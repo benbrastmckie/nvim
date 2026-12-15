@@ -82,6 +82,15 @@
 #                   assessment time -- dropped from both `total_candidates` and `build_errors`.
 #   status          string, one of the schema's declared enum members, derived solely from
 #                   build_errors: null -> "unknown", 0 -> "healthy", >0 -> "critical".
+#   stranded_research_count   integer, always measured (0 when none). Count of backlog tasks
+#                   resting at [RESEARCHED] with vehicle-only (report/probe) artifacts and no
+#                   usable landing_target, per check-stranded-research.sh's own eligibility and
+#                   R1 located-obstruction rules. Merged in verbatim from that script's --json
+#                   output; never computed inline here, and never affects `status`'s own
+#                   derivation above (which stays solely a function of `build_errors`).
+#   stranded_research_tasks   array of {project_number, project_name, vehicle_artifact_paths},
+#                   empty in the healthy case -- the concrete per-task detail backing
+#                   stranded_research_count. Same merge-in-verbatim sourcing as the count above.
 #
 # Exit codes:
 #   0 - success, JSON emitted to stdout.
@@ -248,6 +257,23 @@ count_marker() {
 todo_count="$(count_marker "TODO")"
 fixme_count="$(count_marker "FIXME")"
 
+# ── Stranded-research detector: merged in verbatim, never recomputed here ──────────────────────
+# check-stranded-research.sh is itself always-exit-0 and advisory-only; this call is additionally
+# defensive on top of that (a missing script, a non-JSON stdout, or any other surprise all
+# degrade to the same 0/[] default a mktemp -d fixture tree with no detector script at all would
+# need) so a problem in that script can never make THIS script's own exit code or its five
+# pre-existing fields waver.
+STRANDED_DETECTOR="$SCRIPT_DIR/check-stranded-research.sh"
+stranded_json='{"stranded_research_count":0,"stranded_research_tasks":[]}'
+if [ -f "$STRANDED_DETECTOR" ]; then
+  detector_out="$(bash "$STRANDED_DETECTOR" --root "$ROOT" --json 2>/dev/null)" || detector_out=""
+  if [ -n "$detector_out" ] && printf '%s' "$detector_out" | jq empty >/dev/null 2>&1; then
+    stranded_json="$detector_out"
+  fi
+fi
+stranded_research_count="$(printf '%s' "$stranded_json" | jq -c '.stranded_research_count // 0')"
+stranded_research_tasks="$(printf '%s' "$stranded_json" | jq -c '.stranded_research_tasks // []')"
+
 last_assessed="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 jq -n \
@@ -257,11 +283,15 @@ jq -n \
   --argjson build_errors "$build_errors_json" \
   --arg status "$status" \
   --argjson phantom_paths "$phantom_paths" \
+  --argjson stranded_research_count "$stranded_research_count" \
+  --argjson stranded_research_tasks "$stranded_research_tasks" \
   '{
     last_assessed: $last_assessed,
     todo_count: $todo_count,
     fixme_count: $fixme_count,
     build_errors: $build_errors,
     status: $status,
-    phantom_paths: $phantom_paths
+    phantom_paths: $phantom_paths,
+    stranded_research_count: $stranded_research_count,
+    stranded_research_tasks: $stranded_research_tasks
   }'

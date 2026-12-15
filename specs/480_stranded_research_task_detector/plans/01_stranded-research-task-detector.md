@@ -135,7 +135,7 @@ directly from the source store, plus the shellcheck lint below.
 
 ---
 
-### Phase 2: Wire to one surface, extend the schema, record the ruling [NOT STARTED]
+### Phase 2: Wire to one surface, extend the schema, record the ruling [COMPLETED]
 
 **Goal**: `assess-repo-health.sh` emits the two new fields; the schema and both documentation
 surfaces admit them; the ruling, R1 and R4 are recorded at the definition site.
@@ -145,23 +145,35 @@ commit-blocking `line_count` coupling below), so they share territory and no con
 boundary is available between them.
 
 **Tasks**:
-- [ ] `scripts/assess-repo-health.sh`: call the detector in `--json` mode (resolved via the
+- [x] `scripts/assess-repo-health.sh`: call the detector in `--json` mode (resolved via the
       existing `SCRIPT_DIR`) and merge both fields into the final `jq -n` object. Do not touch
       `status`'s derivation. Update its header field documentation; keep its exit-code invariant.
-- [ ] `context/schemas/state-schema.json`: add both properties beside `phantom_paths` inside
+      *(completed)*
+- [x] `context/schemas/state-schema.json`: add both properties beside `phantom_paths` inside
       `repository_health` — required, since that object carries `"additionalProperties": false`.
-- [ ] `context/reference/state-management-schema.md`: matching rows in the Repository Health
-      Fields table, beside the `phantom_paths` row.
-- [ ] `context/standards/task-creation-standard.md`: one short additive section — not a
+      *(completed)*
+- [x] `context/reference/state-management-schema.md`: matching rows in the Repository Health
+      Fields table, beside the `phantom_paths` row. *(completed)*
+- [x] `context/standards/task-creation-standard.md`: one short additive section — not a
       restatement of the four kinds or the gate, per that file's own "one definition, many
       pointers" principle — naming `check-stranded-research.sh` by path, recording the
       one-surface wiring ruling with its reasoning, anchoring R1 against the file's own
-      "not a stranding" language, and stating R4 explicitly.
-- [ ] `scripts/tests/test-assess-repo-health.sh`: assert both new fields are present and
+      "not a stranding" language, and stating R4 explicitly. *(completed)*
+- [x] `scripts/tests/test-assess-repo-health.sh`: assert both new fields are present and
       well-typed in the emitted object, including in the no-`state.json` fixture case.
-- [ ] Regenerate the coupled surface:
+      *(completed: added to the clean and Bar 2 fixtures, plus a new Bar 7 end-to-end
+      integration fixture proving a nonzero count/array through the real merge)*
+- [x] Regenerate the coupled surface:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
-      (a source-store writer by construction, per its own header).
+      (a source-store writer by construction, per its own header). *(completed: 3 line_count
+      rows corrected for the three edited context files; run via the deployed copy with
+      PATH_SCOPE unaffected, since the tool resolves the source store by its own construction
+      regardless of which copy of itself executes)*
+- [x] *(unplanned, discovered during this phase's own `verify-touched.sh` run)*
+      `agent-system/extensions/core/manifest.json`: registered Phase 1's two new scripts
+      (`check-stranded-research.sh`, `tests/test-check-stranded-research.sh`) in
+      `provides.scripts`, via `sync-manifest-scripts.sh --write`, after `test-manifest-scripts-sync.sh`
+      caught them as a real gap. *(completed; see Phase 2 progress file deviations)*
 
 **Timing**: 1 hour
 
@@ -190,6 +202,16 @@ and `state-schema.json` each carry an `index-entries.json` row whose `summary` m
 against the new content and either updated or explicitly concluded stable; none of the three has
 a `README.md` row (confirmed at plan time), so no README row is owed. Record the conclusion for
 each either way.
+
+**Conclusion (recorded at implementation time)**: all three `summary` rows concluded STABLE,
+unchanged. `task-creation-standard.md`'s summary ("Defines landing target (four admissible
+kinds) and the creation-time gate plus research-close contract that reference it") still
+accurately describes the file's primary subject; the new additive section is a pointer
+consistent with, not a change to, that subject. `state-management-schema.md`'s ("Schema for
+state.json and TODO.md") and `state-schema.json`'s ("Draft-07 JSON Schema for specs/state.json,
+and the single machine-readable anchor for the closed 13-value task-status enum") are both
+already generic enough to cover two new table rows / schema properties without becoming
+inaccurate. No README.md row exists for any of the three (re-confirmed live), so none is owed.
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/assess-repo-health.sh` - call detector, merge two fields

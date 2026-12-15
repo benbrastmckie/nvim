@@ -131,3 +131,42 @@ standard as a worked example of a description that would trip the gate at creati
 whose eventual work still landed in an admissible kind — demonstrating that the
 inference-and-propose guardrail would have produced the right proposal rather than blocking a
 run that turned out fine.
+
+## Backlog-Wide Detection: Stranded Research
+
+The creation-time gate and the Research-Phase Completion Contract above both act at a single
+task's own lifecycle moment. Neither one re-checks the backlog later, so a task could still end
+up resting at `researched` with no recorded landing target — through an agent definition that
+has not yet been updated to actually emit the field, through a located obstruction recorded
+incompletely, or through drift of any other kind. `scripts/check-stranded-research.sh` is the
+backlog-wide, periodic counterpart: it scans every task resting at `researched` whose only
+artifacts are vehicle-only (`report`/`probe`) and flags the ones with no usable `landing_target`,
+naming the concrete artifact paths that task's eventual archival would discard.
+
+**Wiring ruling.** The check is wired to exactly one surface, `scripts/assess-repo-health.sh`,
+never to `scripts/validate-state.sh`. The reasoning is an exit-code property, not a style
+preference: `assess-repo-health.sh`'s exit code is never a function of its own content findings
+— it is 0 on success regardless of what it measures, and non-zero only for a usage or
+missing-tool error. `validate-state.sh` has no equivalent guarantee: its `--strict` mode folds
+its entire warnings counter into the exit-blocking total with no per-check carve-out, which would
+make "this check never changes an exit code" true only by the convention that nobody passes that
+flag — a trap for whichever caller adds the next `--strict` invocation. A check whose own
+never-blocking contract is structural, by construction, is therefore the right home; one whose
+never-blocking contract depends on every future caller's own restraint is not. `validate-state.sh`
+needs no edit to admit the new fields either way: it checks only that `repository_health` is a
+known top-level key, never that object's own sub-shape.
+
+**A complete located obstruction is not flagged.** `landing_target.resolved == false` reads, in
+isolation, as "no landing target was named" — yet a located obstruction is already defined above
+as "a complete outcome, not a failure and not a stranding," in exactly those words. The detector
+follows that word choice rather than the literal reading: it flags a located obstruction only
+when the `obstruction` record itself is missing, is not an object, or omits one of its four
+required parts — malformed, not located. A fully populated obstruction record is treated as the
+complete outcome this standard already says it is.
+
+**Promotion to a blocking check is out of scope.** The detector ships advisory-only, by design,
+and nothing in this check (or in any change that introduced it) promotes it to a gate. A
+plausible future promotion criterion, recorded here only so a later reader has one rather than
+inventing one: once every research-agent definition actually emits `landing_target` and a
+default-mode sweep of the live backlog shows zero findings, promotion could be reconsidered —
+until then, a high finding count reflects that producer gap, not a defect in the detector.

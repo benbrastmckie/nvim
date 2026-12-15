@@ -101,6 +101,24 @@ assert_status_in_enum() {
   fi
 }
 
+# assert_stranded_fields_present_and_typed <json_out> <label> -- checks the two
+# check-stranded-research.sh-merged fields are present with the right JSON types in any emitted
+# object, regardless of fixture shape (both fields are always measured per their own schema
+# description: never absent, never null).
+assert_stranded_fields_present_and_typed() {
+  local out="$1" label="$2"
+  if echo "$out" | jq -e '(.stranded_research_count | type) == "number"' >/dev/null 2>&1; then
+    common_test_pass "$label: stranded_research_count is present and well-typed (number)"
+  else
+    common_test_fail "$label: stranded_research_count missing or wrong type (got: $(echo "$out" | jq -c '.stranded_research_count // "ABSENT"'))"
+  fi
+  if echo "$out" | jq -e '(.stranded_research_tasks | type) == "array"' >/dev/null 2>&1; then
+    common_test_pass "$label: stranded_research_tasks is present and well-typed (array)"
+  else
+    common_test_fail "$label: stranded_research_tasks missing or wrong type (got: $(echo "$out" | jq -c '.stranded_research_tasks // "ABSENT"'))"
+  fi
+}
+
 common_test_info "Fixture workdirs below are created via mktemp -d, which are never git work trees -- every case passing is itself the proof assess-repo-health.sh's non-git find fallback works, not just its git ls-files path."
 
 # =====================================================================
@@ -129,6 +147,12 @@ if CLEAN_OUT="$(bash "$TOOL" --root "$CLEAN_DIR" 2>"$WORKDIR/clean_stderr")"; th
     common_test_fail "clean fixture (control): status != healthy (got: $clean_status)"
   fi
   assert_status_in_enum "$clean_status" "clean fixture"
+  assert_stranded_fields_present_and_typed "$CLEAN_OUT" "clean fixture"
+  if echo "$CLEAN_OUT" | jq -e '.stranded_research_count == 0 and .stranded_research_tasks == []' >/dev/null 2>&1; then
+    common_test_pass "clean fixture (control, no specs/state.json): stranded_research_count == 0, stranded_research_tasks == [] (no-state.json degrade path)"
+  else
+    common_test_fail "clean fixture (control): stranded fields did not degrade to 0/[] with no specs/state.json present"
+  fi
 else
   common_test_fail "clean fixture (control): assess-repo-health.sh exited non-zero; stderr: $(cat "$WORKDIR/clean_stderr")"
 fi
@@ -194,6 +218,7 @@ if BAR2_OUT="$(bash "$TOOL" --root "$BAR2_DIR" 2>"$WORKDIR/bar2_stderr")"; then
     common_test_fail "Bar 2 (no-probe fixture): status != unknown (got: $bar2_status)"
   fi
   assert_status_in_enum "$bar2_status" "Bar 2"
+  assert_stranded_fields_present_and_typed "$BAR2_OUT" "Bar 2 (no-probe fixture)"
 else
   common_test_fail "Bar 2 (no-probe fixture): assess-repo-health.sh exited non-zero; stderr: $(cat "$WORKDIR/bar2_stderr")"
 fi
@@ -410,6 +435,60 @@ EOF
   else
     common_test_fail "Bar 6 (all-phantom degenerate, git fixture): assess-repo-health.sh exited non-zero; stderr: $(cat "$WORKDIR/bar6_stderr")"
   fi
+fi
+
+# =====================================================================
+# Bar 7: stranded-research integration -- a mktemp -d root carrying a real specs/state.json with
+# one researched, vehicle-only task and no .return-meta.json at all. Proves the END-TO-END merge
+# (assess-repo-health.sh calling check-stranded-research.sh and folding its output in), not just
+# that detector's own standalone suite. A valid good.sh/good.json pair is also planted so the
+# pre-existing build_errors/status probe has something to measure, keeping this fixture's other
+# fields in the ordinary "healthy" shape instead of the unrelated zero-candidate "unknown" case.
+# =====================================================================
+BAR7_DIR="$WORKDIR/bar7"
+mkdir -p "$BAR7_DIR/specs/001_stranded_fixture_task/reports"
+cat > "$BAR7_DIR/good.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "hello"
+EOF
+cat > "$BAR7_DIR/good.json" <<'EOF'
+{"a": 1}
+EOF
+echo "placeholder report" > "$BAR7_DIR/specs/001_stranded_fixture_task/reports/01_stranded_fixture_task.md"
+cat > "$BAR7_DIR/specs/state.json" <<'EOF'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "stranded_fixture_task",
+      "status": "researched",
+      "artifacts": [{"type": "report", "path": "specs/001_stranded_fixture_task/reports/01_stranded_fixture_task.md", "summary": "x"}]
+    }
+  ]
+}
+EOF
+
+if BAR7_OUT="$(bash "$TOOL" --root "$BAR7_DIR" 2>"$WORKDIR/bar7_stderr")"; then
+  assert_stranded_fields_present_and_typed "$BAR7_OUT" "Bar 7 (stranded-research integration)"
+  if echo "$BAR7_OUT" | jq -e '.stranded_research_count == 1' >/dev/null 2>&1; then
+    common_test_pass "Bar 7 (stranded-research integration): stranded_research_count == 1"
+  else
+    common_test_fail "Bar 7 (stranded-research integration): stranded_research_count != 1 (got: $(echo "$BAR7_OUT" | jq -c '.stranded_research_count'))"
+  fi
+  if echo "$BAR7_OUT" | jq -e '.stranded_research_tasks[0].project_number == 1 and .stranded_research_tasks[0].vehicle_artifact_paths == ["specs/001_stranded_fixture_task/reports/01_stranded_fixture_task.md"]' >/dev/null 2>&1; then
+    common_test_pass "Bar 7 (stranded-research integration): flagged entry names the right project and report path"
+  else
+    common_test_fail "Bar 7 (stranded-research integration): flagged entry shape wrong (got: $(echo "$BAR7_OUT" | jq -c '.stranded_research_tasks'))"
+  fi
+  bar7_status="$(echo "$BAR7_OUT" | jq -r '.status')"
+  if [ "$bar7_status" = "healthy" ]; then
+    common_test_pass "Bar 7 (stranded-research integration): status == healthy (unaffected by the stranded-research merge)"
+  else
+    common_test_fail "Bar 7 (stranded-research integration): status != healthy (got: $bar7_status) -- the stranded-research merge must never affect status"
+  fi
+else
+  common_test_fail "Bar 7 (stranded-research integration): assess-repo-health.sh exited non-zero; stderr: $(cat "$WORKDIR/bar7_stderr")"
 fi
 
 echo ""

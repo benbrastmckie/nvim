@@ -76,6 +76,34 @@
         "phantom_paths": {
           "type": "integer",
           "description": "Count of git-index entries among the last scan's structural (*.sh/*.json) candidates that were absent from the worktree at assessment time -- e.g. a tracked file moved or deleted but not yet staged. Always an integer (0 when none), never null: unlike build_errors, this count is always measurable. Excluded from build_errors and from the candidate total build_errors is derived from."
+        },
+        "stranded_research_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Advisory, never-blocking count of backlog tasks resting at [RESEARCHED] whose only artifacts are vehicle-only (report/probe) and which name no usable landing_target. Produced by check-stranded-research.sh and merged verbatim by assess-repo-health.sh; never affects `status`, which stays derived solely from build_errors. Always an integer (0 when none), never null."
+        },
+        "stranded_research_tasks": {
+          "type": "array",
+          "description": "The concrete per-task detail backing stranded_research_count: one entry per flagged task, each naming the vehicle-only artifact paths that task's archival would discard. Empty array in the healthy case.",
+          "items": {
+            "type": "object",
+            "required": ["project_number", "project_name", "vehicle_artifact_paths"],
+            "properties": {
+              "project_number": {
+                "type": "integer"
+              },
+              "project_name": {
+                "type": "string"
+              },
+              "vehicle_artifact_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false

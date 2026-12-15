@@ -742,6 +742,8 @@ by this evaluator and remains human-lift-only.
 | `fixme_count` | number | Documented-optional, confirmed live. Count of FIXME:/FIX: tags found by the last scan |
 | `build_errors` | number or null | Documented-optional, confirmed live. Count of build/lint errors found by the last scan. `null` means no applicable structural probe found -- not measured (same nullable-field pattern as `default_task_type`), distinct from both `0` and any positive count |
 | `phantom_paths` | number | Count of git-index entries among the last scan's structural (`*.sh`/`*.json`) candidates that were absent from the worktree at assessment time (e.g. a tracked file moved or deleted but not yet staged). Always an integer, never `null` -- excluded from both `build_errors` and the candidate total it is derived from |
+| `stranded_research_count` | number | Advisory, never-blocking count of backlog tasks resting at `[RESEARCHED]` whose only artifacts are vehicle-only (`report`/`probe`) and which name no usable `landing_target` (see `context/standards/task-creation-standard.md`'s Definition and Research-Phase Completion Contract sections). Produced by `scripts/check-stranded-research.sh` and merged verbatim by `scripts/assess-repo-health.sh`; never affects `status`, which stays derived solely from `build_errors`. Always an integer, never `null` |
+| `stranded_research_tasks` | array | The concrete per-task detail backing `stranded_research_count`: one entry per flagged task (`project_number`, `project_name`, `vehicle_artifact_paths` -- the report/probe paths that task's archival would discard). Empty array in the healthy case |
 
 ### Vault Fields
 

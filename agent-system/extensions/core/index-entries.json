@@ -1524,7 +1524,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 975,
+      "line_count": 977,
       "keywords": [
         "reference",
         "state",
@@ -1655,7 +1655,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 1036,
+      "line_count": 1064,
       "keywords": [
         "state",
         "schema",
@@ -2075,7 +2075,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Defines landing target (four admissible kinds) and the creation-time gate plus research-close contract that reference it",
-      "line_count": 133,
+      "line_count": 172,
       "keywords": [
         "landing target",
         "task creation",
