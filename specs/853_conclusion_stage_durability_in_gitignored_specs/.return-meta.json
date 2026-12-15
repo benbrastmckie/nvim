@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
+      "summary": "Confirms conclusion-stage.md Steps 4b/4c commit calls are a correctly-classified, benign V13 no-op under the whole-tree gitignored-specs opt-in, and that the real durability guarantee is the preceding unconditional events-append.sh disk write; recommends a documentation-only fix to conclusion-stage.md plus a related 'never gitignored' overclaim fix in issue-log.md/events-format.md."
+    }
+  ],
+  "next_steps": "Run /orchestrate 853 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_853",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 6
+  },
+  "memory_candidates": [
+    {
+      "content": "A contract document that issues a git-commit-scoped.sh call against specs/** should explicitly state what it guarantees under the documented whole-tree specs/ gitignore opt-in (V13 exit 8/9, a correctly-classified benign no-op per specs-ignore-lib.sh), rather than letting its prose imply the commit is the persistence step. The real persistence in that posture is the preceding events-append.sh/issue-record.sh disk write, which is unconditional and independent of the commit outcome; durability from that point on is local-disk-only (orchestrator-runtime-files.md's 'Durability of an ignored specs/ tree' section is the canonical cross-reference). A related overclaim pattern: format docs stating a file is 'never gitignored' must be posture-conditional, since a parent-directory exclusion (the whole-tree opt-in) cannot be re-included by a narrower nested rule, overriding any inner ephemeral-class carve-out.",
+      "category": "PATTERN",
+      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["gitignored specs", "git-commit-scoped.sh", "V13", "durability", "conclusion-stage", "contract-honesty"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, documentation-only fix to three already-identified markdown files with no behavior change and no code premise left to verify.",
+    "evidence": ["three named edit sites with exact text to change", "no script/test changes needed", "no shared territory with concurrent sibling tasks' file_scope"]
+  },
+  "dispatch_seq": 4
+}
