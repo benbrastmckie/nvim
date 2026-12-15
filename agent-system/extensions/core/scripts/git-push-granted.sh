@@ -14,10 +14,17 @@
 #
 # Usage:
 #   git-push-granted.sh --remote <name> --ref <branch-or-tag> [--force-with-lease] [--tag] \
-#       [--session <sid>] [--revoke] [--help]
+#       [--session <sid>] [--repo-dir <path>] [--revoke] [--help]
 #
 # --revoke deletes every live grant and exits 0 (used by /tag cancel paths so a
 # cancelled flow does not leave a live grant for the rest of the 600s window).
+#
+# --repo-dir <path>: the push itself (and every other repository-scoped git call below) runs
+# inside <path> via `git -C`, while the grant lookup always stays in THIS repository's own
+# store -- PROJECT_ROOT stays the unconditional `cd` target below, never <path>, because
+# pg_grant_dir() is CWD-relative and the store-siting decision keeps it sited in the invocation
+# (parent) repository. <path> must resolve to a git repository nested inside this repository's
+# working tree; re-checked here via pg_repo_contained rather than trusted from the grant.
 #
 # Exit codes:
 #   0 - push performed (grant consumed) or --revoke completed
@@ -44,13 +51,16 @@ source "${SCRIPT_DIR}/lib/push-grant-lib.sh" || { echo "ERROR: push-grant-lib.sh
 usage() {
   cat >&2 <<'USAGE'
 Usage: git-push-granted.sh --remote <name> --ref <branch-or-tag> [--force-with-lease] [--tag] \
-    [--session <sid>] [--revoke] [--help]
+    [--session <sid>] [--repo-dir <path>] [--revoke] [--help]
 
 Pushes exactly the (remote, ref) pair a live, matching, unconsumed grant authorizes, consuming
 that grant. Refuses (exit 2) on any categorical exclusion or missing/invalid/mismatched grant --
 never infers or widens the request. --tag selects ACTION_CLASS=push_tag matching (the grant's
 own REF field is the literal pattern "refs/tags/*" for a tag grant; this flag tells the wrapper
-which ACTION_CLASS to match against, it is not itself part of the pushed refspec).
+which ACTION_CLASS to match against, it is not itself part of the pushed refspec). --repo-dir
+<path> names the git repository the push itself runs inside -- a git repository nested inside
+this repository's working tree (e.g. a vendored dependency checkout) -- while the grant lookup
+itself always stays in this repository's own store; see the PROJECT_ROOT comment below for why.
 USAGE
   exit 1
 }
@@ -61,6 +71,7 @@ force="0"
 is_tag=0
 session_id=""
 do_revoke=0
+target_repo_raw=""
 
 # shellcheck disable=SC2034  # --session's session_id is accepted and documented in usage()
 # for CLI interface consistency with other commands' --session flag; not currently read by this
@@ -73,12 +84,18 @@ while [ "$#" -gt 0 ]; do
     --force-with-lease) force="lease"; shift ;;
     --tag) is_tag=1; shift ;;
     --session) [ "$#" -ge 2 ] || usage; session_id="$2"; shift 2 ;;
+    --repo-dir) [ "$#" -ge 2 ] || usage; target_repo_raw="$2"; shift 2 ;;
     --revoke) do_revoke=1; shift ;;
     -h|--help) usage ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage ;;
   esac
 done
 
+# Keep this unconditional. pg_grant_dir()/pg_key_path() are CWD-relative (push-grant-lib.sh's
+# own header), so the grant store MUST resolve in THIS (invocation/parent) repository -- the
+# store-siting decision made executable. A target repository named by --repo-dir is reached via
+# `git -C "$target_repo"` on every repository-scoped call below instead; do not "simplify" this
+# into a conditional `cd "$target_repo"`, which would relocate the grant store into the target.
 cd "$PROJECT_ROOT" || exit 2
 
 if [ "$do_revoke" -eq 1 ]; then
@@ -88,6 +105,25 @@ if [ "$do_revoke" -eq 1 ]; then
 fi
 
 [ -n "$remote" ] && [ -n "$ref" ] || usage
+
+# --repo-dir: resolve both toplevels and enforce containment, re-checked here rather than
+# trusted from the grant -- the same boundary the mint path (please-grant.sh) enforces. Never
+# trusts target_repo_raw itself as a path to store; only pg_target_repo_resolve's own resolved,
+# absolute toplevel output is ever passed to pg_grant_consume or used in a `git -C` call.
+target_repo=""
+if [ -n "$target_repo_raw" ]; then
+  invocation_toplevel="$(git rev-parse --show-toplevel 2>/dev/null)" || invocation_toplevel=""
+  target_repo="$(pg_target_repo_resolve "$target_repo_raw")" || target_repo=""
+  if [ -z "$invocation_toplevel" ] || [ -z "$target_repo" ]; then
+    echo "ERROR: --repo-dir '${target_repo_raw}' could not be resolved to a git repository." >&2
+    exit 2
+  fi
+  if ! pg_repo_contained "$target_repo" "$invocation_toplevel"; then
+    echo "ERROR: --repo-dir must name a git repository nested inside this repository's working" \
+      "tree." >&2
+    exit 2
+  fi
+fi
 
 ACTION_CLASS="push_branch"
 MATCH_REF="$ref"
@@ -104,16 +140,28 @@ if [ -n "$EXCLUDE_REASON" ]; then
   exit 2
 fi
 
-if ! pg_grant_consume "$ACTION_CLASS" "$remote" "$MATCH_REF" "$force" "git-push-granted.sh"; then
+# GIT_T: the `git -C` prefix for every repository-scoped call below -- empty (bare git) when no
+# --repo-dir was given, so the default path stays byte-identical to before this field existed.
+GIT_T=()
+[ -n "$target_repo" ] && GIT_T=(-C "$target_repo")
+
+if [ -n "$target_repo" ]; then
+  pg_grant_consume "$ACTION_CLASS" "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" "$target_repo" && CONSUME_OK=1 || CONSUME_OK=0
+else
+  pg_grant_consume "$ACTION_CLASS" "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" && CONSUME_OK=1 || CONSUME_OK=0
+fi
+if [ "$CONSUME_OK" -ne 1 ]; then
   echo "ERROR: no matching, fresh, verifying grant for ${ACTION_CLASS} ${remote} ${MATCH_REF}" \
-    "(force=${force}). Run /please push ${remote} ${ref}$( [ "$force" = lease ] && echo ' --force-with-lease' ) first." >&2
+    "(force=${force})$( [ -n "$target_repo" ] && echo " in target repository ${target_repo}" )." \
+    "Run /please push ${remote} ${ref}$( [ "$force" = lease ] && echo ' --force-with-lease' )" \
+    "$( [ -n "$target_repo" ] && echo "--repo-dir ${target_repo} " )first." >&2
   exit 2
 fi
 
 PUSH_ARGS=(push "$remote" "$ref")
 [ "$force" = "lease" ] && PUSH_ARGS+=(--force-with-lease)
 
-if ! git "${PUSH_ARGS[@]}"; then
+if ! git "${GIT_T[@]}" "${PUSH_ARGS[@]}"; then
   echo "ERROR: git push failed after the grant was already consumed. The grant is gone; a new" >&2
   echo "/please request is required to retry." >&2
   exit 2
@@ -123,10 +171,12 @@ fi
 # markers among them) can resolve its remote. Set after the push, not as a push flag, so the push
 # command the grant was minted for is unchanged. Repoint-and-report: a different prior upstream
 # is named rather than hidden; a tracking failure is reported on stderr rather than swallowed.
-# Never fatal either way -- the push already succeeded and the grant is already consumed.
-if [ "${is_tag:-0}" != 1 ] && git show-ref --verify --quiet "refs/heads/${ref}"; then
-  prior_upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
-  if git branch --set-upstream-to="${remote}/${ref}" "$ref" >/dev/null 2>&1; then
+# Never fatal either way -- the push already succeeded and the grant is already consumed. Every
+# repository-scoped call here is prefixed with GIT_T (empty, i.e. bare, when no --repo-dir was
+# given) so this tracking logic runs against the TARGET repository, not the invocation one.
+if [ "${is_tag:-0}" != 1 ] && git "${GIT_T[@]}" show-ref --verify --quiet "refs/heads/${ref}"; then
+  prior_upstream="$(git "${GIT_T[@]}" rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+  if git "${GIT_T[@]}" branch --set-upstream-to="${remote}/${ref}" "$ref" >/dev/null 2>&1; then
     if [ -n "$prior_upstream" ] && [ "$prior_upstream" != "${remote}/${ref}" ]; then
       echo "git-push-granted.sh: ${ref} repointed from tracking ${prior_upstream} to ${remote}/${ref}."
     fi
@@ -137,5 +187,10 @@ if [ "${is_tag:-0}" != 1 ] && git show-ref --verify --quiet "refs/heads/${ref}";
   fi
 fi
 
-echo "git-push-granted.sh: pushed ${remote} ${ref} (force=${force})."
+if [ -n "$target_repo" ]; then
+  echo "git-push-granted.sh: pushed ${remote} ${ref} (force=${force}) in target repository" \
+    "${target_repo}."
+else
+  echo "git-push-granted.sh: pushed ${remote} ${ref} (force=${force})."
+fi
 exit 0

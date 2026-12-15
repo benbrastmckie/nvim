@@ -311,7 +311,7 @@ inside the invocation repository's working tree.
 
 ---
 
-### Phase 3: Repository-aware consume path [NOT STARTED]
+### Phase 3: Repository-aware consume path [COMPLETED]
 
 **Goal**: `git-push-granted.sh --repo-dir <path>` looks the grant up in the invocation
 repository's own store, matches it against the resolved target repository, and performs the push
@@ -319,26 +319,26 @@ inside that target repository.
 
 **Tasks**:
 
-- [ ] Add `--repo-dir <path>` to the argument loop, `usage()`, the `Usage:` header block, and the
+- [x] Add `--repo-dir <path>` to the argument loop, `usage()`, the `Usage:` header block, and the
       header's flag documentation.
-- [ ] **Keep `cd "$PROJECT_ROOT"` at line 82 unconditional.** This is the store-siting decision
+- [x] **Keep `cd "$PROJECT_ROOT"` at line 82 unconditional.** This is the store-siting decision
       made executable: `pg_grant_dir()` is CWD-relative, so the grant store must resolve in the
       invocation repository. Add a comment saying so, naming the hazard, so a future reader does
       not "simplify" it into a conditional `cd "$target_repo"`.
-- [ ] Resolve `--repo-dir` to an absolute toplevel via `pg_target_repo_resolve` after the `cd`,
+- [x] Resolve `--repo-dir` to an absolute toplevel via `pg_target_repo_resolve` after the `cd`,
       refusing (`exit 2`) when it fails. Resolve the invocation toplevel too and refuse unless
       `pg_repo_contained` succeeds -- the same boundary the mint path enforces, re-checked here
       rather than trusted from the grant.
-- [ ] Pass the resolved toplevel as `pg_grant_consume`'s 6th argument; pass nothing extra when
+- [x] Pass the resolved toplevel as `pg_grant_consume`'s 6th argument; pass nothing extra when
       the flag is absent.
-- [ ] Prefix every repository-scoped git call with `git -C "$target_repo"` when a target was
+- [x] Prefix every repository-scoped git call with `git -C "$target_repo"` when a target was
       given, leaving the bare form otherwise: the `push` itself (`PUSH_ARGS`), the
       `git show-ref --verify --quiet "refs/heads/${ref}"` tracking precondition, the
       `git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}"` prior-upstream read, and the
       `git branch --set-upstream-to` call.
-- [ ] Extend the no-matching-grant error to name the target repository and to include
+- [x] Extend the no-matching-grant error to name the target repository and to include
       `--repo-dir <path>` in the `/please` retry line it prints.
-- [ ] Extend the success line to name the target repository when one was given.
+- [x] Extend the success line to name the target repository when one was given.
 
 **Timing**: 1.5 hours
 
