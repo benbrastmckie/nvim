@@ -1,5 +1,5 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "dispatch_seq": 44,
   "phase": "implement",
   "summary": "Fixed the MAX_ARG_STRLEN argv-ceiling defect in backlog-prompt-filter.sh and audit-task-proposals.sh by swapping --argjson for --slurpfile-with-process-substitution at both direct-jq call sites. Added a non-vacuous 300934-byte oversized-document regression case to test-backlog-prompt-filter.sh (confirmed red against the pre-fix copy, green against the fix). Both phases completed, redeployed, and verified against the deployed tree via verify-touched.sh.",
@@ -12,13 +12,6 @@
   ],
   "phases_completed": 2,
   "phases_total": 2,
-  "blockers": [
-    {
-      "phase": "implement",
-      "target": "WORK (i) per-cycle scoped commit (git-commit-scoped.sh)",
-      "what_was_tried": "git-commit-scoped.sh was invoked for this cycle's per-task commit (message: \"task 757: complete implementation\").",
-      "why_it_failed": "git-commit-scoped.sh exited 3 for task 757's per-cycle commit (see context/standards/git-staging-scope.md's exit-code table for this code's meaning). The work is on disk, UNCOMMITTED — commit it by hand, or let a later cycle's commit pick it up."
-    }
-  ],
+  "blockers": [],
   "continuation_path": null
 }

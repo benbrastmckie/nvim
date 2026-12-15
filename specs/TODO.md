@@ -13,7 +13,7 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,757,768,775,797,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,768,775,797,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859 | 530,533,552,559,566,593,670,718,747,797,833,840,856,858 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817 | 561,594,719,728,754,815 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
@@ -87,7 +87,6 @@ next_project_number: 861
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-757 [PARTIAL] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNED] — Port the test-suite git guard into core common.sh
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
@@ -1671,7 +1670,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 - **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 757
 - **Research**: [768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md]
 - **Plan**: [768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md]
 
@@ -1732,7 +1731,7 @@ DONE WHEN
 ---
 
 ### 757. Fix backlog prompt filter arg strlen
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
