@@ -1,27 +1,22 @@
 {
   "task_number": 852,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Wrote a light-tier, 2-phase plan. Research had already refuted the task's described fragmentation defect and shown the normalisation mechanism live in scripts/lib/class-fold.jq, so the plan discharges the task's literal deliverable as the missing durable record: a new 'Where Normalisation Lives' subsection in agent-system/extensions/core/context/formats/issue-log.md stating group-time-only normalisation and why write-time and both-sites are rejected, plus the coupled index-entries.json line_count and a redeploy phase. The deferred semantic-alias long tail is an explicit Non-Goal. Three issue-log entries recorded (the absent-record design gap, the light-tier size WARN residue, and a win on the selector-measured review-target scoping).",
+  "summary": "Landed the missing durable record of where issue-log class normalisation lives: a new '### Where Normalisation Lives' subsection in agent-system/extensions/core/context/formats/issue-log.md (group-time-only via scripts/lib/class-fold.jq; write time non-mutating/warn-only; neither write-time mutation nor a second mutating site is used). Reconciled the coupled index-entries.json line_count (397 -> 420) and extended its summary, then redeployed via deploy-headless.sh with its own internal 43-check verify-deploy pass green. Both plan phases closed with green, scoped verification (9 selector-named suites in both source-store and deployed modes; the deploy's own gate battery; and a scoped verify-touched.sh pass of 43 suites with 0 owed).",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md",
+      "summary": "Documents landing the issue-log class-normalisation site decision (group-time-only; write-time non-mutating/warn-only) as a new subsection, reconciling the coupled index-entries.json line_count, and redeploying."
+    },
+    {
       "type": "plan",
       "path": "specs/852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md",
-      "summary": "Light-tier, 2-phase plan: record the group-time-only class-normalisation site decision in issue-log.md, reconcile the coupled line_count, then redeploy."
+      "summary": "Light-tier, 2-phase plan, both phases closed [COMPLETED]."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the deliverable is a bounded single-file prose record plus a redeploy, with no further research, revision, or division needed.",
-    "evidence": [
-      "Research round refuted the described defect against live data and confirmed the mechanism already exists (scripts/lib/class-fold.jq)",
-      "Remaining gap is the absent durable record of the site decision, which this plan's Phase 1 writes",
-      "Deferred semantic-alias curation is explicitly a Non-Goal, not a blocked dependency",
-      "validate-artifact.sh exits 0 (one light-tier size WARN only)"
-    ]
-  },
-  "dispatch_seq": 10
+  "dispatch_seq": 23
 }

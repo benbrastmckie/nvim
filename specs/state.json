@@ -9074,7 +9074,7 @@
     {
       "project_number": 852,
       "project_name": "issue_class_normalisation_for_grouping",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\norchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.\n\nMEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including \"plan deviation\"/\"plan-deviation\" (12 occurrences) and \"scope drift\"/\"scope-drift\" (3).\n\nDELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.\n\nCONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.",
@@ -9100,10 +9100,15 @@
           "path": "specs/852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md",
           "type": "plan",
           "summary": "Light-tier, 2-phase plan: record the group-time-only class-normalisation site decision in issue-log.md, reconcile the coupled line_count, then redeploy."
+        },
+        {
+          "path": "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md",
+          "type": "summary",
+          "summary": "Documents landing the issue-log class-normalisation site decision (group-time-only; write-time non-mutating/warn-only) as a new subsection, reconciling the coupled index-entries.json line_count, and redeploying."
         }
       ],
       "created": "2026-12-15T06:26:10Z",
-      "last_updated": "2026-12-15T12:23:05Z",
+      "last_updated": "2026-12-15T12:44:01Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
@@ -9158,7 +9163,8 @@
         "846": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "Added a `### Where Normalisation Lives` subsection to context/formats/issue-log.md recording that issue-log class normalisation lives at group time only (scripts/lib/class-fold.jq), that write time (issue-record.sh) is non-mutating and warn-only, and why neither write-time mutation nor a second mutating site is used; reconciled the coupled index-entries.json line_count (397 -> 420) and summary, then redeployed with all gates green."
     },
     {
       "project_number": 853,

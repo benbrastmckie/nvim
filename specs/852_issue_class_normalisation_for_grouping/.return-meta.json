@@ -1,10 +1,102 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 23,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md",
+      "summary": "Documents landing the issue-log class-normalisation site decision (group-time-only; write-time non-mutating/warn-only) as a new subsection, reconciling the coupled index-entries.json line_count, and redeploying."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a `### Where Normalisation Lives` subsection to context/formats/issue-log.md recording that issue-log class normalisation lives at group time only (scripts/lib/class-fold.jq), that write time (issue-record.sh) is non-mutating and warn-only, and why neither write-time mutation nor a second mutating site is used; reconciled the coupled index-entries.json line_count (397 -> 420) and summary, then redeployed with all gates green."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/issue-log.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json",
+    "specs/852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md",
+    "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan phase's Scope Hypothesis names a coupled derived quantity (e.g. index-entries.json line_count) as a hypothesis to confirm rather than a measured fact, run the reconciliation script (generate-context-line-counts.sh --write) rather than hand-computing or hand-editing the new value -- it both confirms the current value and writes the post-edit value atomically.",
+      "category": "PATTERN",
+      "source_artifact": "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "line_count",
+        "index-entries.json",
+        "scope hypothesis",
+        "reconciliation",
+        "generate-context-line-counts"
+      ]
+    },
+    {
+      "content": "A dispatch's Batch Gate Deferral directive names which specific phases (by number) it narrows, by their own declared Verification Tier -- it does not apply uniformly to every phase in the plan. A phase declaring a lighter tier (e.g. 'local') still runs its own plan-specified verification criteria directly; only the phase(s) explicitly named as 'full' tier are discharged via the narrowed verify-touched.sh form.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/852_issue_class_normalisation_for_grouping/summaries/01_record-normalisation-site-decision-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "batch gate deferral",
+        "verification tier",
+        "verify-touched",
+        "dispatch directive"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "issue-log class normalisation site",
+      "value": "Normalisation of issues.jsonl's `class` field is group-time-only (scripts/lib/class-fold.jq's fold_class/class_aliases/canon_class), never at write time; issue-record.sh's issue_fold_class() is non-mutating and warn-only, so a stored class value is always byte-identical to what the caller passed. This is now a documented decision in context/formats/issue-log.md's '### Where Normalisation Lives' subsection, not only something recoverable by reading three scripts.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/formats/issue-log.md:381"
+    },
+    {
+      "subject": "task 852's description's measured figures",
+      "value": "The task description's claimed figures (34 non-seed classes outside the 18-class seed enum; 12 'plan deviation' occurrences; 3 'scope drift' occurrences) were already refuted by the prior research round against live data in this repository and were carried into the plan as refuted, not as scope -- they were not re-measured during implementation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md"
+    },
+    {
+      "subject": "verify-deploy.sh batch-gate-pending deferral under a multi-task /orchestrate batch",
+      "value": "Running verify-deploy.sh unfiltered while a batch-gate-pending marker is live (even one left behind by a crashed prior orchestrator session over 3 days stale) causes it to DEFER rather than run, printing a verdict naming --only-gate/--gate8-touched or --override-batch-gate-deferral as the only ways to get a result now. The correct response for an ordinary implementation dispatch is to use the scoped narrowing form (verify-touched.sh), never to override the deferral.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "verify-touched.sh cost on a broadly-matched touched path",
+      "value": "Passing .claude-extensions.json as an explicit touched path to verify-touched.sh resolves a large suite set (43 suites) and took roughly 5-6 minutes wall time in this repository, because that manifest file is referenced broadly across the suite-selection corpus rather than having a narrow per-path mapping entry.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's own internal verification",
+      "value": "deploy-headless.sh runs its own internal verify-deploy pass (the complete, unfiltered gate battery, e.g. 43 checks) as part of landing a redeploy and reports RESULT=landed_verify_clean on success. This is the deploy script's own contract, not a second independent full sweep a calling dispatch chose to run -- it should not be read as violating a 'no additional full sweep' directive aimed at the calling dispatch's own choices.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

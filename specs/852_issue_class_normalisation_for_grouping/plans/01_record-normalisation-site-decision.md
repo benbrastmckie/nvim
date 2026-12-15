@@ -1,7 +1,7 @@
 # Implementation Plan: Task #852
 
 - **Task**: 852 - Issue class normalisation for grouping
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md
