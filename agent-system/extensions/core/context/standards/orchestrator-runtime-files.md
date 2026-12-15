@@ -185,6 +185,10 @@ the two-axis blind-spot explanation in more detail.
 
 ### Retired conventions and Check B's coverage limit
 
+Check B reads tracked paths under `specs/` only, where every class member is written. A
+runtime-shaped path tracked elsewhere, such as a test fixture that reproduces a task directory, is
+source and is not reported.
+
 `check-runtime-file-tracking.sh`'s Check B scans only for the canonical class members named in
 the Class Table above. This is a coverage limit, not a bug: a filename shape belonging to a
 **retired** convention — one no writer produces any more and no reader consults — was never a

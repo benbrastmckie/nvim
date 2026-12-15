@@ -256,6 +256,43 @@ else
 fi
 
 # =====================================================================
+# Case 7 (Check B scope): a runtime-shaped file tracked OUTSIDE specs/ is source (a test fixture
+# reproducing a task directory), not live runtime state, so Check B passes; the same shape
+# tracked under specs/ still fails.
+# =====================================================================
+FIXTUREREPO="$WORKDIR/fixture-outside-specs-repo"
+mkdir -p "$FIXTUREREPO/test/fixtures/tree/817_example/.lock"
+git -C "$FIXTUREREPO" init -q
+runtime_ignore_block > "$FIXTUREREPO/.gitignore"
+echo '{}' > "$FIXTUREREPO/test/fixtures/tree/817_example/.lock/holder.json"
+echo '{}' > "$FIXTUREREPO/test/fixtures/tree/817_example/.orchestrator-loop-guard"
+git -C "$FIXTUREREPO" add .gitignore
+git -C "$FIXTUREREPO" add -f test/fixtures/tree/817_example/.lock/holder.json \
+  test/fixtures/tree/817_example/.orchestrator-loop-guard
+git_commit "$FIXTUREREPO" "track runtime-shaped test fixtures outside specs/"
+
+common_test_info "Case 7: Check B is scoped to specs/"
+case7_output="$(cd "$FIXTUREREPO" && bash "$CHECK_SCRIPT" 2>&1)"
+case7_exit=$?
+if [[ "$case7_exit" -eq 0 ]] && echo "$case7_output" | grep -q 'Check B passed'; then
+  common_test_pass "Case 7: runtime-shaped fixtures tracked outside specs/ do not fail Check B"
+else
+  common_test_fail "Case 7: expected exit 0 and 'Check B passed', got exit $case7_exit:"
+  echo "$case7_output" | grep -a "FAIL" | sed 's/^/    /'
+fi
+mkdir -p "$FIXTUREREPO/specs/817_example"
+echo '{}' > "$FIXTUREREPO/specs/817_example/.orchestrator-loop-guard"
+git -C "$FIXTUREREPO" add -f specs/817_example/.orchestrator-loop-guard
+case7b_output="$(cd "$FIXTUREREPO" && bash "$CHECK_SCRIPT" 2>&1)"
+case7b_exit=$?
+if [[ "$case7b_exit" -eq 1 ]] \
+    && echo "$case7b_output" | grep -qF 'git rm --cached "specs/817_example/.orchestrator-loop-guard"'; then
+  common_test_pass "Case 7: the same shape tracked under specs/ still fails Check B"
+else
+  common_test_fail "Case 7: expected exit 1 naming the specs/ path, got exit $case7b_exit"
+fi
+
+# =====================================================================
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [[ "$FAILED" -eq 0 ]]; then

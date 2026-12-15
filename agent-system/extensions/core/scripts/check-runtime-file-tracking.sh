@@ -6,8 +6,8 @@
 #   A - Ignore coverage: every ephemeral-class pattern actually ignores a representative path
 #       (tested via `git check-ignore -q`, not by grepping .gitignore text, so inherited or
 #       differently-worded patterns are still detected).
-#   B - Tracked ephemeral files: no file of an ephemeral class is currently tracked by git. Any
-#       hit prints the exact `git rm --cached` (or `git rm -r --cached`) remediation command and
+#   B - Tracked ephemeral files: no file of an ephemeral class is currently tracked by git under
+#       specs/, the only tree runtime files are written to. Any hit prints the exact `git rm --cached` (or `git rm -r --cached`) remediation command and
 #       notes that the file stays on disk.
 #   C - Provenance not over-ignored: `.orchestrator-handoff.json` and `.return-meta.json` are
 #       NOT ignored. A repo that ignores them fails this check with the offending .gitignore
@@ -107,7 +107,10 @@ echo ""
 echo "Check B - no ephemeral-class file is currently tracked:"
 b_failed=0
 b_patterns=("${RUNTIME_FILE_B_REGEX[@]}")
-tracked_files=$(git ls-files 2>/dev/null)
+# Scoped to specs/: every class member lives there (each RUNTIME_FILE_PROBES entry is a specs/
+# path), so a runtime-shaped path elsewhere is source, such as a test fixture that reproduces a
+# task directory, and untracking it would break that fixture.
+tracked_files=$(git ls-files -- specs/ 2>/dev/null)
 for pattern in "${b_patterns[@]}"; do
   hits=$(echo "$tracked_files" | grep -E "$pattern" || true)
   if [ -n "$hits" ]; then
