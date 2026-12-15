@@ -1,0 +1,55 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md",
+      "summary": "Reproduces and confirms the cd-then-relative-write leak as a cross-Bash-tool-call cwd reset for dispatched agent threads (not same-call cd+write, which is safe), rejects the dispatch's proposed guard hook as mis-targeted, and recommends a documentation-only recipe-change remedy."
+    }
+  ],
+  "next_steps": "Run /orchestrate 837 to create implementation plan",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "pattern-file",
+    "target": "agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md (new; name is a suggestion for the implementation phase)",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The round confirmed the mechanism and closed the open scope-item-2 choice (documentation-only, no hook), leaving a self-contained but multi-part deliverable -- a new pattern file plus locating/adding a point-of-use reference in an existing surface -- that benefits from the edit sites being named explicitly before implementation.",
+    "evidence": [
+      "premise claim refuted: scope item 2's proposed guard-hook shape was shown unsafe-to-build (severe false-positive risk against 22 existing test scripts), so the plan must specify the documentation-only path, not the hook path the dispatch description had left open",
+      "no existing canonical surface references a scratch-repository pattern file yet, so the plan needs to name which surface(s) get the new pointer",
+      "single new area (one pattern file + reference edits), no phased dependency order, no shared territory with concurrent siblings"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1797355291_160d2b_837",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 4
+  },
+  "memory_candidates": [
+    {
+      "content": "Claude Code dispatched agent threads (subagents, including dispatched research/implementation agents) reset their Bash tool working directory to the agent's starting directory at the start of EVERY separate Bash tool call. A `cd` issued in one call has zero effect on a later, separate call -- the next call's cwd is the agent's start directory, not the cd target, with no error reported. `cd` and a relative-path write issued together WITHIN one call are unaffected and safe. This is a harness-level behavior (confirmed absent from this codebase's own documentation via corpus grep) and is the actual mechanism behind any 'my relative write landed in the wrong repo' surprise when building a disjoint scratch repository across multiple Bash calls.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["bash-tool", "cwd-reset", "scratch-repository", "cd", "relative-path", "agent-thread"]
+    },
+    {
+      "content": "Before proposing a write-time guard hook against a shell-usage pattern, grep the existing scripts/tests corpus for that exact pattern's frequency in known-safe use -- a hook literally matching 'cd followed by a relative write in the same command' would have fired on 22 of this codebase's own test scripts, all safe and routine, revealing the proposed hook targeted the wrong call shape entirely (the real hazard spanned separate calls, which a single-command hook cannot see).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["false-positive-check", "guard-hook-design", "corpus-grep", "hook-calibration"]
+    }
+  ],
+  "modified_files": [
+    "specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md"
+  ]
+}

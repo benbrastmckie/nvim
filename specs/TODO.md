@@ -25,7 +25,7 @@ next_project_number: 861
 
 480 [RESEARCHING] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-605 [RESEARCHED] — Flag an advisory known-failures roster row whose named suite...
+605 [PLANNING] — Flag an advisory known-failures roster row whose named suite...
 745 [PLANNING] — Rule on the agent-system / core-agent-system topic boundary...
 757 [PLANNING] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNING] — Port the test-suite git guard into core common.sh
@@ -71,7 +71,7 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [RESEARCHING] — Diagnose and contain relative-path writes that reach the...
+837 [RESEARCHED] — Diagnose and contain relative-path writes that reach the...
 838 [RESEARCHING] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
@@ -866,10 +866,11 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md]
 
 **Description**: Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
 
@@ -2849,7 +2850,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
