@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "findings_count": 7,
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_850",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "next_steps": "Run /orchestrate 850 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md",
+      "summary": "Recommends adding a zero-execution path_exists clears_when predicate plus a human-invoked sanctioned blocker-discharge writer (deliverable 1), and narrowing orchestrate-cycle-plan.sh's forced_round_complete check to only fire when the natural route leaves the forced phase set (deliverable 2); both grounded in existing hold_until/command_exits_zero and blocker-identity-digest prior art."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a task asks for a third clears_when predicate kind capable of expressing an external-world condition, check context/contracts/route-verdict.md's hold_until Condition Vocabulary first: it already solved the directly analogous problem for a different schema, deliberately declining to widen clears_when with a command-executing kind (clears_when is re-evaluated every cycle by the triage classifier, which has a 'neither executes anything' charter). The reusable move is to add path_exists (the zero-execution positive counterpart of clears_when's existing path_absent) rather than command_exits_zero, and pair it with a human-invoked sanctioned writer script that creates a sentinel file once a human has personally verified the external fact -- this keeps the classifier's no-execution invariant intact while still letting an external, human-observed condition drive routing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["clears_when", "hold_until", "blocker-discharge", "path_exists", "triage-classify"]
+    },
+    {
+      "content": "orchestrate-cycle-postflight.sh already computes a stable, content-derived blocker identity (partial_blocker_identity: a 16-hex-char sha256 prefix over sorted phase+target/description strings of a partial handoff's blockers[]), tagged onto issue-log entries as tags.blocker_identity for cross-dispatch deduplication. Any new mechanism that needs to name 'which blocker, specifically' (a discharge writer, a sentinel filename, a cross-reference) should reuse this identity scheme rather than inventing a new one or keying off array index, which is fragile across handoff re-authoring.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["blocker_identity", "issue-record", "deduplication", "sha256", "handoff"]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh's forced_round_complete classification (section (f), ~line 3065) fires whenever a task's force_phases_remaining queue empties after being seeded this run, unconditionally -- it does not check whether the task's own natural status-derived route (triage_group[$t]) would land back inside the same forced phase set. This is broader than the documented defect it was built to fix (silent advancement to an unrequested, DIFFERENT phase -- see orchestrate-state-machine.md's worked example). A conservative narrowing is to only block when the natural route falls outside canonical_force_phases_json (the uniform, invocation-wide forced set), letting a same-phase continuation (e.g. a partial implement outcome whose natural route is implement again) proceed instead of being blocked for the rest of the run. MAX_CYCLES remains the independent backstop against runaway iteration.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["force-phases", "forced_round_complete", "orchestrate-cycle-plan", "MAX_CYCLES"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Both deliverables are self-contained, well-bounded code changes (one new clears_when kind plus a small writer script; one narrowed conditional in an existing classification branch) with concrete file/line targets and existing test coverage to extend -- no open design uncertainty remains that would warrant a probe or divide, but the two separable deliverables and the doc/schema/validator fan-out (5 sites for deliverable 1) justify a written plan rather than implementing directly.",
+    "evidence": [
+      "Deliverable 1 design fully specified: path_exists predicate (mirrors existing path_absent) + sanctioned writer script reusing the existing blocker_identity digest",
+      "Deliverable 2 fix is a single conditional narrowing in orchestrate-cycle-plan.sh with a precise regression test already named",
+      "No unresolved external dependency or ambiguity requiring further research or a probe question",
+      "Five-site fan-out for deliverable 1 (lib, validator, schema, two docs) plus a new script and test cases argues for a phased plan over direct implementation"
+    ]
+  }
+}

@@ -128,7 +128,7 @@ next_project_number: 861
 
 ### Orchestrate Triage
 
-850 [RESEARCHING] — Give a human-discharged blocker a route back to dispatch that...
+850 [RESEARCHED] — Give a human-discharged blocker a route back to dispatch that...
 
 ### Nix Extension
 
@@ -476,10 +476,11 @@ Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
 ---
 
 ### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
+- **Research**: [850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

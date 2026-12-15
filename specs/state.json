@@ -8751,7 +8751,7 @@
     {
       "project_number": 850,
       "project_name": "blocker_discharge_external_condition",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nscripts/lib/transient-blocker-lib.sh's clears_when vocabulary is exactly two predicate kinds (task_status_is, path_absent), neither of which can state an external-world condition such as \"a remote ref now points at sha X\".\n\nMEASURED: after the owner pushed a dependency fix to a fork, orchestrate-triage-classify.sh still read the handoff's non-empty blockers[] as needs_human; one whole cycle produced only an aux blocker-research row for a blocker that was already discharged. The only route through was --force-phases implement, which carries a second, separable defect: it also terminates the task for the rest of the run (\"forced round complete\"), so the next phase could not follow in the same invocation.\n\nTWO DELIVERABLES, to be treated as separable:\n1. A third clears_when predicate kind capable of stating an external-world condition -- or, as an alternative to be weighed against it, a sanctioned blocker-discharge writer by which a human records a blocker as discharged.\n2. Decoupling forced admission from run-termination, so that --force-phases admits a phase for dispatch without also ending that task's participation in the remainder of the run.\n\nEvidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).",
@@ -8762,10 +8762,16 @@
         "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md",
+          "type": "report",
+          "summary": "Recommends adding a zero-execution path_exists clears_when predicate plus a human-invoked sanctioned blocker-discharge writer (deliverable 1), and narrowing orchestrate-cycle-plan.sh's forced_round_complete check to only fire when the natural route leaves the forced phase set (deliverable 2); both grounded in existing hold_until/command_exits_zero and blocker-identity-digest prior art."
+        }
+      ],
       "created": "2026-12-15T06:26:09Z",
-      "last_updated": "2026-12-15T07:56:21Z",
-      "session_id": "sess_1797321344_ddafec_850",
+      "last_updated": "2026-12-15T08:13:52Z",
+      "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
           "id": "blocker_discharge_external_condition",
@@ -8782,7 +8788,27 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Both deliverables are self-contained, well-bounded code changes (one new clears_when kind plus a small writer script; one narrowed conditional in an existing classification branch) with concrete file/line targets and existing test coverage to extend -- no open design uncertainty remains that would warrant a probe or divide, but the two separable deliverables and the doc/schema/validator fan-out (5 sites for deliverable 1) justify a written plan rather than implementing directly.",
+        "evidence": [
+          "Deliverable 1 design fully specified: path_exists predicate (mirrors existing path_absent) + sanctioned writer script reusing the existing blocker_identity digest",
+          "Deliverable 2 fix is a single conditional narrowing in orchestrate-cycle-plan.sh with a precise regression test already named",
+          "No unresolved external dependency or ambiguity requiring further research or a probe question",
+          "Five-site fan-out for deliverable 1 (lib, validator, schema, two docs) plus a new script and test cases argues for a phased plan over direct implementation"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-15T08:13:52Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 851,
