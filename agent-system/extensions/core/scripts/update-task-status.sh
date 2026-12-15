@@ -29,7 +29,9 @@
 #   2 - state.json update failed
 #   3 - plan file update failed after state.json was written, on implement postflight only
 #       (retry after fixing the plan file; the state.json write is idempotent and will no-op
-#       on retry, so the plan/phase updates re-fire and the retry is genuinely effective)
+#       on retry, so the plan/phase updates re-fire and the retry is genuinely effective).
+#       Not reached by a task whose route verdict is implement_direct and which has neither a
+#       recorded plan artifact nor a plan file: there is nothing to stamp, so the stamp is skipped.
 #   4 - Phase-accounting backstop refused the transition (the task's plan file shows incomplete
 #       phases); no state.json write and no plan-file status stamp occurred. Only reachable when
 #       --phase-check=refuse is explicitly passed on a postflight implement call.
@@ -1908,6 +1910,32 @@ update_plan_file() {
 
   if [[ -z "$project_name" || "$project_name" == "null" ]]; then
     echo "Warning: could not determine project_name for task $task_number" >&2
+    return 0
+  fi
+
+  # A dispatched task on an accepted implement_direct route verdict is planless by design, so
+  # there is nothing to stamp. The verdict alone is not enough: a plan artifact recorded in
+  # state.json, or any plan file on disk, means a plan DOES exist, and a failure to stamp it must
+  # still reach the fatal branch below.
+  local planless_direct
+  planless_direct=$(jq -r --arg num "$task_number" \
+    '.active_projects[] | select(.project_number == ($num | tonumber))
+     | (.route_verdict.verdict? == "implement_direct")
+       and ([(.artifacts // [])[] | select(.type == "plan")] | length == 0)' \
+    "$STATE_FILE" 2>/dev/null) || planless_direct=false
+  if [[ "$planless_direct" == "true" ]]; then
+    local padded_number plan_candidate
+    padded_number=$(printf "%03d" "$task_number")
+    for plan_candidate in "$PROJECT_ROOT/specs/${padded_number}_${project_name}/plans"/*.md \
+                          "$PROJECT_ROOT/specs/${task_number}_${project_name}/plans"/*.md; do
+      if [[ -e "$plan_candidate" ]]; then
+        planless_direct=false
+        break
+      fi
+    done
+  fi
+  if [[ "$planless_direct" == "true" ]]; then
+    echo "NOTE: [planless-dispatch] task $task_number: skipping the plan-file [$plan_status] stamp -- its route verdict is implement_direct and no plan artifact or plan file exists." >&2
     return 0
   fi
 

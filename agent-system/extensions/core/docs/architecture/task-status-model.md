@@ -56,7 +56,10 @@ operator-only. The measured case the ordinary gate exists to prevent — a dispa
 phases still open — fails precondition 1 outright (a plan and minted dispatches both exist) and
 precondition 2 independently, so this addition cannot reopen it. A real routing path that mints a
 dispatch with no plan artifact at all is excluded specifically by precondition 2, since it always
-mints a dispatch sequence even without a plan.
+mints a dispatch sequence even without a plan. That path completes through the ordinary
+lead-signalled `postflight implement`: when the task's route verdict is `implement_direct` and it
+has neither a recorded plan artifact nor a plan file, the plan-file stamp is skipped, because there
+is nothing to stamp. A missing plan in any other case stays fatal.
 
 ## Derived Signals That Are Not Enum Members, and Why
 

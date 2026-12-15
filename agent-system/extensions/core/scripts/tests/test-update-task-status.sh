@@ -1844,6 +1844,70 @@ else
 fi
 
 # =====================================================================
+# Case 22e-22g: a DISPATCHED planless task (accepted implement_direct route verdict) has no plan
+# file to stamp. Covers: (e) both the preflight and the lead-signalled postflight succeed with a
+# NOTE and no malformed-plan diagnostic; (f) a missing plan file WITHOUT that verdict is still
+# fatal (exit 3); (g) the verdict does not excuse a plan artifact that state.json records but
+# that is missing on disk (exit 3).
+# =====================================================================
+common_test_info "=== Case 22e-22g: dispatched planless implement_direct plan-stamp skip ==="
+
+seed_planless_case() {
+  local filter="$1"
+  build_fixture_repo "$FIXTURE_ROOT"
+  mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task"
+  rm -rf "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+  echo '{"dispatch_seq_counter": 2, "detected_defects": [], "infra_failures": 0}' \
+    > "$FIXTURE_ROOT/specs/001_fixture_task/.orchestrator-loop-guard"
+  jq "$filter" "$FIXTURE_ROOT/specs/state.json" > "$FIXTURE_ROOT/specs/state.json.tmp" \
+    && mv "$FIXTURE_ROOT/specs/state.json.tmp" "$FIXTURE_ROOT/specs/state.json"
+}
+DIRECT_VERDICT='.active_projects[0].route_verdict = {"verdict":"implement_direct","rationale":"fixture","evidence":["fixture"]}'
+
+FIXTURE_ROOT="$WORKDIR/case22e"
+seed_planless_case "$DIRECT_VERDICT"
+UTS preflight 1 implement sess_test_c22e >"$WORKDIR/c22e-pre.out" 2>"$WORKDIR/c22e-pre.err"
+rc22e_pre=$?
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c22e \
+    >"$WORKDIR/c22e.out" 2>"$WORKDIR/c22e.err"
+rc22e=$?
+if [[ "$rc22e_pre" -eq 0 && "$rc22e" -eq 0 && "$(task_status)" == "completed" ]]; then
+  common_test_pass "22e: a dispatched implement_direct planless task completes with exit 0"
+else
+  common_test_fail "22e: expected exit 0/0 and completed, got $rc22e_pre/$rc22e and '$(task_status)' (see $WORKDIR/c22e.err)"
+fi
+if grep -q "planless-dispatch" "$WORKDIR/c22e-pre.err" && grep -q "planless-dispatch" "$WORKDIR/c22e.err" \
+    && ! grep -q "plan file update failed\|failed to update plan file" "$WORKDIR/c22e-pre.err" "$WORKDIR/c22e.err"; then
+  common_test_pass "22e: both operations name the skip and neither reports a failed plan-file update"
+else
+  common_test_fail "22e: expected the planless-dispatch NOTE on both operations and no failure diagnostic"
+fi
+
+FIXTURE_ROOT="$WORKDIR/case22f"
+seed_planless_case '.'
+UTS preflight 1 implement sess_test_c22f >/dev/null 2>&1 || true
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c22f \
+    >"$WORKDIR/c22f.out" 2>"$WORKDIR/c22f.err"
+rc22f=$?
+if [[ "$rc22f" -eq 3 ]]; then
+  common_test_pass "22f: a missing plan file without an implement_direct verdict is still fatal (exit 3)"
+else
+  common_test_fail "22f: expected exit 3, got $rc22f (see $WORKDIR/c22f.err)"
+fi
+
+FIXTURE_ROOT="$WORKDIR/case22g"
+seed_planless_case "$DIRECT_VERDICT"' | .active_projects[0].artifacts = [{"type":"plan","path":"specs/001_fixture_task/plans/01_gone.md"}]'
+UTS preflight 1 implement sess_test_c22g >/dev/null 2>&1 || true
+UPDATE_TASK_STATUS_LEAD_CALL=1 UTS postflight 1 implement sess_test_c22g \
+    >"$WORKDIR/c22g.out" 2>"$WORKDIR/c22g.err"
+rc22g=$?
+if [[ "$rc22g" -eq 3 ]]; then
+  common_test_pass "22g: a recorded-but-missing plan artifact is still fatal under implement_direct (exit 3)"
+else
+  common_test_fail "22g: expected exit 3, got $rc22g (see $WORKDIR/c22g.err)"
+fi
+
+# =====================================================================
 # Case 23: no-op-branch failure propagation -- each of the six state-write.sh call sites inside
 # update_state_json()'s state_is_noop branch must, on a forced write failure, exit nonzero and
 # print no "OK:" line. Each sub-case sets up the fixture with the REAL state-write.sh so the
