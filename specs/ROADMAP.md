@@ -52,11 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-15T03:50:42Z -- session sess_1797299369_3ca411
+Recorded 2026-12-15T04:40:09Z -- session sess_1797302259_dc9baf
 
 ```
-839 completed       Thread a target-repository argument through both halves of the /please grant ...
-841 completed       update_task_status_no_op_branch_silent_write_failure
+843 completed       nvim_keymap_plays_recap_without_claude_code
 ```
 
 ### Dispatch order
@@ -68,7 +67,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 840, 842, 843, 844
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 840, 842, 844
 2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 754, 797, 801, 815, 818, 824, 845
 3. 454, 595, 720, 729, 755, 798, 817
 4. 596, 641, 721, 769
@@ -500,6 +499,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
 840 ready           Replace /please's closed grant grammar with an open any-git-command class, ga...
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
-843 ready           nvim_keymap_plays_recap_without_claude_code
 844 ready           non_lake_offload_target_and_solver_cloud_gate
 ```
