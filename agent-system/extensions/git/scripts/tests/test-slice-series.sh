@@ -305,6 +305,152 @@ run_ss_stdin "$repo" "$doc" check
 assert_refusal "a declared glob matching zero difference paths refuses with glob_empty, exit 25" 25 glob_empty
 rm -rf "$repo"
 
+# =====================================================================
+# unclaimed_deletion_or_rename (exit 36) -- the K4 sighting's own fix. make_repo's own fixture
+# only ever ADDS files between target and work branches, so these three new helpers each put a
+# target-branch-only path in the BASE commit, then delete, rename, or (for the standing case)
+# archive it on the work branch -- the shape the existing fixtures never exercise.
+# =====================================================================
+
+# make_repo_with_deletion -- same shape as make_repo, plus a target-branch-only file
+# ("orphan/old.txt") that the work branch DELETES and that no slice's paths and no
+# not_landing glob claims -- the K4 regression shape itself: an unclaimed deletion that
+# ss_check_assignment_and_globs's own --name-only enumeration is status-blind to.
+make_repo_with_deletion() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/orphan"
+  echo gone >"$d/orphan/old.txt"
+  git -C "$d" add README.md orphan >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" rm -q orphan/old.txt >/dev/null 2>&1
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# make_repo_with_specs_deletion -- same shape, but the target-branch-only file lives under
+# specs/ (a task directory being archived) instead of orphan/ -- the standing-exemption case.
+make_repo_with_specs_deletion() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/specs/716_x"
+  echo plan >"$d/specs/716_x/plan.md"
+  git -C "$d" add README.md specs >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" rm -q specs/716_x/plan.md >/dev/null 2>&1
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# make_repo_with_rename -- same shape, but the target-branch-only file is RENAMED (git mv, no
+# content change, so similarity detection is unambiguous) into sliceA/ on the work branch --
+# sliceA's own glob claims the NEW location, but nothing claims the OLD one.
+make_repo_with_rename() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/orphan"
+  echo content >"$d/orphan/old.txt"
+  git -C "$d" add README.md orphan >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA" "$d/sliceB" "$d/notland"
+  echo one >"$d/sliceA/f1.txt"
+  echo one >"$d/sliceA/f2.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" mv orphan/old.txt sliceA/renamed.txt
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# K4 regression case itself: an unclaimed deletion, covered by no slice's paths and no
+# not_landing glob at all, must not pass silently -- it refuses 36 naming the path and its
+# status letter. (Measured directly against the pre-fix script during implementation: this
+# exact fixture refused 23 path_unassigned there, not a silent pass -- see the
+# not_landing-independence case immediately below for the fixture that DOES reproduce K4's own
+# silent-OK symptom, which required the deletion to be pre-absorbed into not_landing exactly as
+# commands/slice.md's STEP 4 defect-detector fold does today.)
+repo="$(make_repo_with_deletion)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "an unclaimed deletion no slice or not_landing glob covers refuses with unclaimed_deletion_or_rename, exit 36" 36 unclaimed_deletion_or_rename
+rm -rf "$repo"
+
+# not_landing-independence case -- this is K4's own silent-pass reproduction: the SAME deletion,
+# now explicitly covered by a document not_landing glob (standing in for commands/slice.md's
+# STEP 4 fold that pre-absorbs every uncovered diff path into not_landing before check ever
+# runs). Measured directly: against the pre-fix script, this fixture exits 0 with OK -- the
+# silent pass this task exists to close. Against the fixed script it must still refuse 36: a
+# not_landing glob is not exempt from this check (Decision D3), unlike the standing specs/** set.
+repo="$(make_repo_with_deletion)"
+doc="$(base_doc | jq '.not_landing += ["orphan/*"]')"
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "the same deletion, covered by a document not_landing glob, still refuses with unclaimed_deletion_or_rename, exit 36 (K4's own silent-pass reproduction)" 36 unclaimed_deletion_or_rename
+rm -rf "$repo"
+
+# Standing-exemption case: a deleted specs/** path is exempt from this check (Decision D3) --
+# task-directory archival is routine and intended, with no correct remedy available (declaring
+# it in a slice's own paths would force task artifacts into a reviewable slice).
+repo="$(make_repo_with_specs_deletion)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "a deleted specs/** path is exempt from the unclaimed-deletion check (standing holdback, Decision D3), exit 0"
+else
+  common_test_fail "specs/** deletion standing-exemption case" "expected exit 0 with OK, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# Rename case: the OLD half of a rename, claimed by no slice, refuses 36 naming the OLD path --
+# even though the NEW half (sliceA/renamed.txt) is claimed by sliceA's own glob.
+repo="$(make_repo_with_rename)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 36 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: unclaimed_deletion_or_rename:" \
+  && printf '%s' "$LAST_OUT" | grep -q "orphan/old.txt"; then
+  common_test_pass "a rename whose OLD half no slice claims refuses unclaimed_deletion_or_rename naming the OLD path, even though the NEW half is claimed"
+else
+  common_test_fail "rename OLD-half-unclaimed case" "expected exit 36 naming orphan/old.txt, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
 repo="$(make_repo)"
 doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
 run_ss_stdin "$repo" "$doc" check

@@ -198,6 +198,13 @@
 #  34   defer_stdin_unsupported    defer was given `-`; stdin has nothing on disk to update
 #  35   defer_slice_unknown        `defer <id>` named an id not declared in the given document;
 #                                   writes nothing
+#  36   unclaimed_deletion_or_rename   a target->work_ref difference path is a deletion, or the
+#                                   OLD half of a rename, that no slice's own `paths` glob
+#                                   claims. The standing `specs/**` holdback is exempt; a
+#                                   document-declared `not_landing` glob is NOT -- declare the
+#                                   path in the owning slice's own `paths` instead. Checked
+#                                   BEFORE 23 path_unassigned, so a D/R path reaches this named
+#                                   code rather than the generic one.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -332,6 +339,14 @@ ss_check_ancestor() {
   fi
 }
 
+# _ss_path_matches_glob <path> <glob> -- the shared shell-glob membership test
+# ss_check_assignment_and_globs and ss_check_no_unclaimed_deletions both call, rather than each
+# inlining its own copy of the intentional unquoted-RHS idiom.
+_ss_path_matches_glob() {
+  # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
+  [[ "$1" == $2 ]]
+}
+
 # ss_check_assignment_and_globs -- validates (b) and (c) together: every difference path is in
 # exactly one slice's paths or matched by not_landing, and no declared glob (a slice's own, or
 # not_landing) matches zero difference paths. Sets SS_ASSIGNED / SS_UNASSIGNED / SS_TWO /
@@ -380,8 +395,7 @@ ss_check_assignment_and_globs() {
     local slice_hits=0 nl_hit=0
     local j
     for ((j = 0; j < n; j++)); do
-      # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
-      if [[ "$p" == ${g_pattern[j]} ]]; then
+      if _ss_path_matches_glob "$p" "${g_pattern[j]}"; then
         g_hits[j]=$((g_hits[j] + 1))
         if [ "${g_kind[j]}" = "slice" ]; then
           slice_hits=$((slice_hits + 1))
@@ -400,8 +414,7 @@ ss_check_assignment_and_globs() {
       local standing_hit=0
       local standing_pattern
       for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
-        # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
-        if [[ "$p" == $standing_pattern ]]; then
+        if _ss_path_matches_glob "$p" "$standing_pattern"; then
           standing_hit=1
           break
         fi
@@ -428,6 +441,80 @@ ss_check_assignment_and_globs() {
         SS_NOTLAND_DEGRADED+=("${g_pattern[j]}"$'\x1f'"${nl_reason}")
       fi
     fi
+  done
+}
+
+# ss_check_no_unclaimed_deletions -- refuses (36, unclaimed_deletion_or_rename) a
+# target->work_ref deletion, or the OLD half of a rename, that no slice's own `paths` glob
+# claims -- the K4 failure's own mechanism: a deletion nobody declared is invisible to
+# ss_check_assignment_and_globs's `--name-only` enumeration above, so it never reaches any
+# refusal there. Self-contained: runs its OWN `git diff --find-renames --name-status -z`
+# invocation, deliberately not reusing or altering ss_check_assignment_and_globs's own
+# `--name-only` enumeration, so that well-covered function's behavior carries no risk from this
+# addition. Tests only a `D`-status path and an `R###` line's OLD path against each slice's own
+# `paths` glob (never the NEW half of a rename, and never an ordinary modified/added path --
+# those are ss_check_assignment_and_globs's business, unchanged). The standing `specs/**`
+# holdback (SS_STANDING_NOT_LANDING) is exempt, same as above, because task-management
+# artifacts are routinely deleted or renamed on archival with no correct remedy available; a
+# document-declared `not_landing` glob is deliberately NOT consulted here at all -- it is
+# precisely the K4 failure this check exists to catch, and the correct remedy is to declare the
+# path in the owning slice's own `paths`, never a `not_landing` entry. Called BEFORE
+# ss_check_assignment_and_globs (from both ss_cmd_check and the build path, after
+# ss_check_ancestor) so a D/R path reaches this named, informative code before it could ever
+# reach the generic `23 path_unassigned` -- see Decision D2 in this fix's own implementation
+# plan for why that ordering, rather than checking after, is required.
+ss_check_no_unclaimed_deletions() {
+  local -a all_patterns tokens
+  local i n status p pat claimed standing_hit standing_pattern
+
+  mapfile -d '' -t all_patterns < <(printf '%s' "$SS_DOC" | jq -j '
+    (.slices[] | (.paths // [])[]) | . + "\u0000"
+  ')
+
+  mapfile -d '' -t tokens < <(git diff --find-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+
+  n="${#tokens[@]}"
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    status="${tokens[$i]}"
+    i=$((i + 1))
+    case "$status" in
+      R*)
+        # R### lines carry OLD then NEW path; only the OLD half is a refusal candidate here.
+        p="${tokens[$i]}"
+        i=$((i + 2))
+        ;;
+      D)
+        p="${tokens[$i]}"
+        i=$((i + 1))
+        ;;
+      *)
+        # An ordinary single-path record (M, A, ...) is not this check's concern.
+        i=$((i + 1))
+        continue
+        ;;
+    esac
+    [ -n "$p" ] || continue
+
+    claimed=0
+    for pat in "${all_patterns[@]+"${all_patterns[@]}"}"; do
+      if _ss_path_matches_glob "$p" "$pat"; then
+        claimed=1
+        break
+      fi
+    done
+    [ "$claimed" -eq 1 ] && continue
+
+    standing_hit=0
+    for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
+      if _ss_path_matches_glob "$p" "$standing_pattern"; then
+        standing_hit=1
+        break
+      fi
+    done
+    [ "$standing_hit" -eq 1 ] && continue
+
+    ss_refuse 36 unclaimed_deletion_or_rename "path '${p}' (status ${status}) is deleted or renamed in the target->work_ref difference and is not claimed by any slice's paths"
   done
 }
 
@@ -607,6 +694,7 @@ ss_cmd_check() {
   ss_load_document "$1"
   ss_resolve_commits
   ss_check_ancestor
+  ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
   ss_check_depends_on
@@ -879,6 +967,7 @@ ss_cmd_build() {
   ss_load_document "$input_path"
   ss_resolve_commits
   ss_check_ancestor
+  ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
   ss_print_degraded_notes

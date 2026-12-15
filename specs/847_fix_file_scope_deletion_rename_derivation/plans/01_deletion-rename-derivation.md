@@ -263,39 +263,44 @@ post-edit output, rather than inferring byte-for-byte equivalence from the signa
 
 ---
 
-### Phase 2: A Status-Aware Refusal for an Unclaimed Deletion or Rename [NOT STARTED]
+### Phase 2: A Status-Aware Refusal for an Unclaimed Deletion or Rename [COMPLETED]
 
 **Goal**: `slice-series.sh check` and `build` refuse a candidate whose target->work_ref difference
 contains a deletion, or the old half of a rename, that no slice's own `paths` glob claims — so the
 K4 failure becomes a refusal rather than a red pull request.
 
 **Tasks**:
-- [ ] Add `ss_check_no_unclaimed_deletions`, self-contained: it runs its own
+- [x] Add `ss_check_no_unclaimed_deletions`, self-contained: it runs its own
       `git diff --find-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT"`, deliberately
       NOT reusing or altering `ss_check_assignment_and_globs`'s `--name-only` enumeration
       (`slice-series.sh:356`), so that well-covered function's behavior carries no risk.
-- [ ] For every `D`-status path and every `R###` line's OLD path, test membership against each
+      *(completed)*
+- [x] For every `D`-status path and every `R###` line's OLD path, test membership against each
       slice's own `paths` glob using the same intentional unquoted-RHS `[[ "$p" == $pat ]]` idiom at
       `slice-series.sh:384`. Factor that idiom into one small shared helper both functions call
-      rather than copying it.
-- [ ] Exempt a path matched by `SS_STANDING_NOT_LANDING` (`specs/**`, `slice-series.sh:261`). Do
+      rather than copying it. *(completed: `_ss_path_matches_glob`)*
+- [x] Exempt a path matched by `SS_STANDING_NOT_LANDING` (`specs/**`, `slice-series.sh:261`). Do
       NOT exempt a path matched only by a document-declared `not_landing` glob. See Decision D3.
-- [ ] Refuse `36 unclaimed_deletion_or_rename`, naming the path and its status letter in the
-      message.
-- [ ] Call it from `ss_cmd_check` (`slice-series.sh:610`) and from the `build` path
+      *(completed)*
+- [x] Refuse `36 unclaimed_deletion_or_rename`, naming the path and its status letter in the
+      message. *(completed)*
+- [x] Call it from `ss_cmd_check` (`slice-series.sh:610`) and from the `build` path
       (`slice-series.sh:882`) **before** `ss_check_assignment_and_globs`, after
-      `ss_check_ancestor`. See Decision D2.
-- [ ] Add the `36` row to the script's own exit-code table immediately after the `35` row
-      (`slice-series.sh:199`), following that table's two-column convention exactly.
-- [ ] Add the K4 regression fixture to `test-slice-series.sh`, extending `make_repo`'s pattern
+      `ss_check_ancestor`. See Decision D2. *(completed)*
+- [x] Add the `36` row to the script's own exit-code table immediately after the `35` row
+      (`slice-series.sh:199`), following that table's two-column convention exactly. *(completed)*
+- [x] Add the K4 regression fixture to `test-slice-series.sh`, extending `make_repo`'s pattern
       (`test-slice-series.sh:89-99`): a target-branch file that the work branch DELETES and that no
       slice's `paths` claims; assert `check` refuses `36` naming the path. This is the case that
-      must not pass silently.
-- [ ] Add the `not_landing`-independence case: the same deletion explicitly covered by a document
-      `not_landing` glob still refuses `36`.
-- [ ] Add the standing-exemption case: a deleted `specs/**` path does not refuse.
-- [ ] Add the rename case: the work branch renames a path whose OLD location no slice claims and
-      whose NEW location one slice does; assert `36` names the old path.
+      must not pass silently. *(completed: measured 23->36 against the pre-fix script, not a
+      silent pass -- see the not_landing-independence case below for the fixture that reproduces
+      K4's own exit-0-OK symptom)*
+- [x] Add the `not_landing`-independence case: the same deletion explicitly covered by a document
+      `not_landing` glob still refuses `36`. *(completed: this is the fixture that reproduces K4's
+      own silent-pass symptom -- measured exit 0 OK against the pre-fix script)*
+- [x] Add the standing-exemption case: a deleted `specs/**` path does not refuse. *(completed)*
+- [x] Add the rename case: the work branch renames a path whose OLD location no slice claims and
+      whose NEW location one slice does; assert `36` names the old path. *(completed)*
 
 **Timing**: 2 hours
 
