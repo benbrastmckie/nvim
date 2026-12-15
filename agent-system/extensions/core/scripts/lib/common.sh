@@ -24,7 +24,7 @@
 # common_timestamp_iso/_epoch/_date, common_log_error/_warn/_info, common_test_pass/_fail/_info,
 # common_test_repo_root, common_test_ext_root, common_test_resolve_candidate,
 # common_test_resolve_subject, common_test_declare_subject, common_test_workdir_init,
-# common_shared_corpus_available, common_shared_corpus_files).
+# common_shared_corpus_available, common_shared_corpus_files, _common_test_git_guard).
 # A local redefinition silently shadows the shared implementation and defeats the single-source
 # guarantee this library exists to provide. In particular, a test suite that sources this file
 # MUST NOT also define its own `pass()`/`fail()`/`info()` -- call `common_test_pass`/
@@ -619,3 +619,65 @@ common_shared_corpus_files() {
   unset _common_rel _common_pat _common_matched
   return 0
 }
+
+# Test-suite git guard -- installed only when the top-level script sourcing this file is a
+# `test-*.sh` suite; production scripts that source it keep the real `git` untouched.
+#
+# A fixture that builds its scratch repo as `repo="$(mktemp -d -p "$WORKDIR")"` and then runs
+# `git -C "$repo" config user.email ...` writes into the REAL repository it was launched from
+# whenever `$repo` comes back empty (a deleted or never-created `$WORKDIR`, e.g. the
+# `WORKDIR="$(common_test_workdir_init)"` misuse described above): `git -C ""` leaves the
+# working directory unchanged, and the fixture identity then persists in the
+# real repo's `.git/config` and authors every later commit made there.
+#
+# The guard refuses two shapes, returning 97 with a FATAL line on stderr, and passes every other
+# call straight to `command git`:
+#   - any `-C` whose path argument is empty;
+#   - a repo-local `config user.name`/`config user.email` write whose target git directory lies
+#     outside the system temp root (`$TMPDIR`, else /tmp).
+_common_test_git_guard() {
+  local _cg_prev="" _cg_arg _cg_sub="" _cg_key=false _cg_mutate=false _cg_scoped=false
+  local -a _cg_lead=()
+  for _cg_arg in "$@"; do
+    if [ "$_cg_prev" = "-C" ] && [ -z "$_cg_arg" ]; then
+      echo "FATAL: test git guard: 'git -C \"\"' would act on the current directory's repository ($PWD) -- refusing" >&2
+      return 97
+    fi
+    if [ -z "$_cg_sub" ]; then
+      case "$_cg_prev" in
+        -C|-c) _cg_lead+=("$_cg_prev" "$_cg_arg") ;;
+        *) case "$_cg_arg" in
+             -C|-c) ;;
+             -*) _cg_lead+=("$_cg_arg") ;;
+             *) _cg_sub="$_cg_arg" ;;
+           esac ;;
+      esac
+    elif [ "$_cg_sub" = "config" ]; then
+      case "$_cg_arg" in
+        user.name|user.email) _cg_key=true ;;
+        --global|--system|--file|--file=*|-f|--blob|--blob=*) _cg_scoped=true ;;
+        --unset|--unset-all|--replace-all|--add) _cg_mutate=true ;;
+        *) $_cg_key && _cg_mutate=true ;;
+      esac
+    fi
+    _cg_prev="$_cg_arg"
+  done
+  if $_cg_key && $_cg_mutate && ! $_cg_scoped; then
+    local _cg_gitdir _cg_tmp
+    _cg_gitdir="$(command git "${_cg_lead[@]}" rev-parse --absolute-git-dir 2>/dev/null)" || _cg_gitdir=""
+    _cg_tmp="$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P)" || _cg_tmp=""
+    if [ -n "$_cg_gitdir" ]; then
+      case "$(cd "$_cg_gitdir" && pwd -P)/" in
+        "${_cg_tmp:-/nonexistent-temp-root}"/*) ;;
+        *)
+          echo "FATAL: test git guard: refusing to write a fixture identity into $_cg_gitdir, which is outside the temp root ${_cg_tmp:-${TMPDIR:-/tmp}}" >&2
+          return 97 ;;
+      esac
+    fi
+  fi
+  command git "$@"
+}
+
+case "$(basename -- "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")" in
+  test-*.sh) git() { _common_test_git_guard "$@"; } ;;
+esac

@@ -208,33 +208,41 @@ trusting this figure.
 
 ---
 
-### Phase 2: Land the guard, prove GREEN, and sweep the fixture-identity corpus [NOT STARTED]
+### Phase 2: Land the guard, prove GREEN, and sweep the fixture-identity corpus [COMPLETED]
 
 **Goal**: `_common_test_git_guard` and its activation `case` are appended to the shared test
 library, the 8-case suite passes, and every suite that sets a fixture git identity is confirmed
 free of guard-attributable refusals.
 
 **Tasks**:
-- [ ] Append `_common_test_git_guard` with its full header comment, and the activation
+- [x] Append `_common_test_git_guard` with its full header comment, and the activation
       `case "$(basename -- "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")" in test-*.sh) git() { ... } ;; esac`
       block, to the end of `agent-system/extensions/core/scripts/lib/common.sh` (currently 621
       lines, ending at `common_shared_corpus_files`'s closing brace). Copy the function body
       verbatim from `git show 13521526:extensions/core/scripts/lib/common.sh` (lines 649 onward);
-      port nothing else from that file.
-- [ ] Add `_common_test_git_guard` to the FORBID-LOCAL-REDEFINITION list in the file's header
+      port nothing else from that file. *(completed: appended verbatim, 621 -> 683 lines)*
+- [x] Add `_common_test_git_guard` to the FORBID-LOCAL-REDEFINITION list in the file's header
       comment, matching the convention that names every other exported helper there.
-- [ ] Re-run `test-common-git-guard.sh` against the edited library and confirm all 8 cases pass
-      (the GREEN half of the red-then-green proof Phase 1 opened).
-- [ ] Run `test-common-lib.sh` and confirm it still passes — the direct regression suite for this
-      same file.
-- [ ] Enumerate the suites that set a fixture git identity, confirming the hypothesis below, then
+      *(completed)*
+- [x] Re-run `test-common-git-guard.sh` against the edited library and confirm all 8 cases pass
+      (the GREEN half of the red-then-green proof Phase 1 opened). *(completed: 8 passed / 0
+      failed, exit 0)*
+- [x] Run `test-common-lib.sh` and confirm it still passes — the direct regression suite for this
+      same file. *(completed: 74 passed / 0 failed -- baseline-unchanged)*
+- [x] Enumerate the suites that set a fixture git identity, confirming the hypothesis below, then
       run every enumerated suite from the source store and inspect each failure's output for the
-      guard's own refusal signature (exit status 97, or its `FATAL` line on stderr).
-- [ ] Budget `test-git-commit-scoped.sh` as exceeding 300s. Run it as a bounded foreground
+      guard's own refusal signature (exit status 97, or its `FATAL` line on stderr). *(completed:
+      re-derived at implementation time -- 70 suites now match (69 baseline + this task's own new
+      test-common-git-guard.sh, which is self-referential and excluded from the sweep proper), 64
+      source common.sh (baseline-unchanged, identical 5-file non-sourcing list), all 64 run; zero
+      occurrences of 'FATAL: test git guard' or exit 97 anywhere in the sweep output)*
+- [x] Budget `test-git-commit-scoped.sh` as exceeding 300s. Run it as a bounded foreground
       `timeout N` invocation, or detached under `context/patterns/bounded-build-waiter.md`'s
-      captured-PID `kill -0` wait — never an unbounded watch.
-- [ ] If any suite shows a guard-attributable refusal, correct the guard in `common.sh` (declared
+      captured-PID `kill -0` wait — never an unbounded watch. *(completed: ran via
+      `timeout 580 bash run-all.sh --only test-git-commit-scoped.sh`, passed, exit 0)*
+- [x] If any suite shows a guard-attributable refusal, correct the guard in `common.sh` (declared
       in this phase's file list) and re-run that suite plus `test-common-git-guard.sh`.
+      *(completed: not needed -- zero refusals found)*
 
 **Timing**: 90 minutes (dominated by the corpus sweep)
 
