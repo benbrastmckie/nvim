@@ -1,0 +1,26 @@
+{
+  "task_number": 838,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 37,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a light-tier four-phase implementation plan for discriminating a context-exhausted dispatch from an abandoned background wait. Phase 1 pins the measured shape's stall verdict with a characterization fixture (settling the task's third decision empirically rather than inheriting the description's unverified claim); Phase 2 adds the --context-exhausted flag, the sibling arm ahead of the decline-reason switch, the additive context_exhaustion extra-signal, and the two phase-count fields on the re-prompt entry; Phase 3 adds lead-side narration and signal-conditioned remedy text across four doc surfaces plus the registration-description review; Phase 4 redeploys and closes. All five description premises were re-derived against live source-store state and the suite selector was run once per phase over its whole declared file set.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/plans/01_discriminate-context-exhaustion.md",
+      "summary": "Light-tier four-phase plan covering the discrimination, the signal-conditioned remedy, and the redeploy close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the one open question is sequenced as Phase 1's own empirical check rather than left as a research gap, and every design decision has a stated disposition.",
+    "evidence": [
+      "research report resolved decisions #1 and #2; decision #3 is settled by Phase 1's characterization fixture, not by further research",
+      "all five description premises re-derived against live source-store state at plan time",
+      "selector measured once per phase over its whole declared Files to modify set; validate-artifact.sh passes with only the light-tier size WARN"
+    ]
+  }
+}
