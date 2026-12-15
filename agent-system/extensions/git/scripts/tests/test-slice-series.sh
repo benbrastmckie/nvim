@@ -306,6 +306,48 @@ assert_refusal "a declared glob matching zero difference paths refuses with glob
 rm -rf "$repo"
 
 # =====================================================================
+# Directory-shaped declared entry (a trailing "/"). Before the normalization in
+# _ss_path_matches_glob, "sliceA/" was a literal pattern no git-diff path could satisfy -- none
+# ends in a slash -- so a slice declaring one refused with glob_empty (25) while every path it
+# plainly meant to claim fell through to path_unassigned (23), and a not_landing entry declaring
+# one silently held nothing back. All three cases below fail without that normalization.
+# =====================================================================
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q 'assigned=3 unassigned=0'; then
+  common_test_pass "a slice's directory-shaped path entry claims every path beneath it, exit 0"
+else
+  common_test_fail "a slice's directory-shaped path entry claims every path beneath it, exit 0" "expected exit 0 with assigned=3 unassigned=0, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.not_landing = ["notland/"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q 'not_landing=1'; then
+  common_test_pass "a directory-shaped not_landing entry holds back the paths beneath it, exit 0"
+else
+  common_test_fail "a directory-shaped not_landing entry holds back the paths beneath it, exit 0" "expected exit 0 with not_landing=1, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# One slice declaring BOTH a directory entry and an explicit member path beneath it is a
+# redundant declaration within ONE slice, never a two-slice collision. Check 24's slice_hits
+# counted matching PATTERNS rather than distinct slice ids, so this shape refused with
+# path_in_two_slices (24) naming a single slice -- a false refusal the directory normalization
+# above would otherwise have made routine.
+repo="$(make_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/", "sliceA/f1.txt"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q 'in_two_slices=0'; then
+  common_test_pass "one slice declaring a directory entry beside an explicit member path beneath it does not refuse path_in_two_slices, exit 0"
+else
+  common_test_fail "one slice declaring a directory entry beside an explicit member path beneath it does not refuse path_in_two_slices, exit 0" "expected exit 0 with in_two_slices=0, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
 # unclaimed_deletion_or_rename (exit 36) -- the K4 sighting's own fix. make_repo's own fixture
 # only ever ADDS files between target and work branches, so these three new helpers each put a
 # target-branch-only path in the BASE commit, then delete, rename, or (for the standing case)

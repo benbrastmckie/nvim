@@ -92,7 +92,9 @@
 #     source             one of: "declared" | "measured" | "default" | "chosen at prompt".
 #     n                  number, optional; the sample size backing a "measured" source.
 #   }
-#   not_landing          array of path globs (shell-style wildcards); a diff path matching one
+#   not_landing          array of path globs (shell-style wildcards, plus the directory-shaped
+#                         trailing-slash form documented at _ss_path_matches_glob); a diff path
+#                         matching one
 #                         of these, and no slice's paths, does not land in this series. A
 #                         declared not_landing glob matching zero difference paths is a reported
 #                         no-op (ss_print_degraded_notes' not_landing_degraded= line), never a
@@ -111,7 +113,11 @@
 #     id                 string, unique within this document.
 #     title              string.
 #     paths              array of path globs (shell-style wildcards) this slice's commit
-#                         carries.
+#                         carries. An entry ending in "/" declares a directory and claims every
+#                         path beneath it at any depth -- see _ss_path_matches_glob. Two entries
+#                         in the SAME slice may overlap (a directory entry beside an explicit
+#                         member path beneath it): that is a redundant declaration, not a
+#                         path_in_two_slices (24) collision, which counts distinct slice ids.
 #     depends_on         array of other slice ids this slice is built on top of.
 #     over_bar_reason     one of "single_file" | "generated_tree" | "" (unset); the only two
 #                         accepted escapes from the size bar (a single file that cannot be
@@ -342,9 +348,23 @@ ss_check_ancestor() {
 # _ss_path_matches_glob <path> <glob> -- the shared shell-glob membership test
 # ss_check_assignment_and_globs and ss_check_no_unclaimed_deletions both call, rather than each
 # inlining its own copy of the intentional unquoted-RHS idiom.
+#
+# DIRECTORY-SHAPED ENTRY: a pattern ending in "/" declares a directory and matches every path
+# beneath it, at any depth -- `tests/contracts/goldens/` is read as `tests/contracts/goldens/*`.
+# Without this, such an entry is a literal pattern that no `git diff --name-only` path can ever
+# satisfy, since none ends in a slash: a slice declaring one refused with `glob_empty` (25) and a
+# not_landing entry declaring one silently held nothing back, in both cases naming the pattern
+# rather than the real fault. A bare `*` on the right of `[[ == ]]` is pattern matching, not
+# pathname expansion, so it crosses `/` and no `globstar` shopt is needed for the any-depth reach.
+# The trailing slash is the only shape normalized here; every other pattern is passed through
+# unchanged, so an explicitly declared `dir/*` or `dir/**` behaves exactly as it always has.
 _ss_path_matches_glob() {
+  local _pat="$2"
+  case "$_pat" in
+    */) _pat="${_pat}*" ;;
+  esac
   # shellcheck disable=SC2053 # intentional unquoted RHS: shell glob match, not literal
-  [[ "$1" == $2 ]]
+  [[ "$1" == $_pat ]]
 }
 
 # ss_check_assignment_and_globs -- validates (b) and (c) together: every difference path is in
@@ -392,20 +412,32 @@ ss_check_assignment_and_globs() {
   local p
   for p in "${diff_paths[@]}"; do
     [ -n "$p" ] || continue
-    local slice_hits=0 nl_hit=0
+    # slice_owners -- the DISTINCT slice ids claiming this path, not the count of matching
+    # patterns. Check 24 asks "is this path in two slices", so one slice declaring two patterns
+    # that both reach the same path (`dir/` beside an explicit `dir/file.json`, or `a/*` beside
+    # `a/b`) is a redundant declaration within ONE slice, never a two-slice collision; counting
+    # patterns reported it as the latter and refused. The per-pattern g_hits[] tally below is
+    # deliberately still per-pattern: it feeds the glob_empty (25) zero-hit check, which is a
+    # question about each pattern's own reach and would be wrong to dedupe.
+    local slice_owners="" nl_hit=0
     local j
     for ((j = 0; j < n; j++)); do
       if _ss_path_matches_glob "$p" "${g_pattern[j]}"; then
         g_hits[j]=$((g_hits[j] + 1))
         if [ "${g_kind[j]}" = "slice" ]; then
-          slice_hits=$((slice_hits + 1))
+          case " $slice_owners " in
+            *" ${g_owner[j]} "*) ;;
+            *) slice_owners="${slice_owners}${slice_owners:+ }${g_owner[j]}" ;;
+          esac
         else
           nl_hit=1
         fi
       fi
     done
+    local slice_hits=0
+    [ -n "$slice_owners" ] && slice_hits=$(set -- $slice_owners; echo $#)
     if [ "$slice_hits" -ge 2 ]; then
-      ss_refuse 24 path_in_two_slices "path '${p}' matches more than one slice's paths"
+      ss_refuse 24 path_in_two_slices "path '${p}' matches more than one slice's paths (slices: ${slice_owners// /, })"
     elif [ "$slice_hits" -eq 1 ]; then
       SS_ASSIGNED=$((SS_ASSIGNED + 1))
     elif [ "$nl_hit" -eq 1 ]; then
