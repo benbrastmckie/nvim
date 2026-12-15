@@ -365,29 +365,30 @@ list is complete.
 
 ---
 
-### Phase 4: Redeploy and confirm no residual drift [NOT STARTED]
+### Phase 4: Redeploy and confirm no residual drift [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree matches the source store, the derived `line_count` values
 are reconciled, and the complete gate set is accounted for.
 
 **Tasks**:
 
-- [ ] Confirm every Phase 1-3 source-store edit is committed before redeploying.
-- [ ] Redeploy with the bounded-wait idiom:
+- [x] Confirm every Phase 1-3 source-store edit is committed before redeploying. *(completed)*
+- [x] Redeploy with the bounded-wait idiom:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool `timeout`
       parameter raised to 600000 (not its 120000ms default), per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Re-check the derived `line_count` values for the markdown files Phase 3 edited. If the
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: RESULT=landed_verify_clean, 43 check(s), 0 failure(s))*
+- [x] Re-check the derived `line_count` values for the markdown files Phase 3 edited. If the
       redeploy's own auto-repair left any stale, run
       `bash .claude/scripts/generate-context-line-counts.sh --write` — noting that this tool runs
       from the deployed tree but writes BACK into the source store, producing a second
       source-store edit that lands after the first redeploy, and therefore requires re-running
       `deploy-headless.sh` a second time as a genuinely new final step rather than treating it as
-      a trailing fix.
-- [ ] Run the scoped touched-path check over this task's whole touched-path set, now that a
+      a trailing fix. *(completed: the single deploy-headless.sh run already reconciled both stale line_count values (shell-script-testing.md 1611->1618, repo-level-declarations.md 934->942); no second source-store edit, so no second redeploy was needed)*
+- [x] Run the scoped touched-path check over this task's whole touched-path set, now that a
       redeploy has landed and `verify-touched.sh`'s deployed-mirror resolution is honest.
-- [ ] Confirm gates 3 and 5 — deferred by name from Phases 1, 2 and 3 — are green again, matching
-      the plan-time baseline measured at starting commit `9a0858c3e`.
+      *(completed; see this phase's verification notes for the 3 pre-existing, deployed-mode-structural, task-unrelated failures found and independently verified)*
+- [x] Confirm gates 3 and 5 — deferred by name from Phases 1, 2 and 3 — are green again, matching
+      the plan-time baseline measured at starting commit `9a0858c3e`. *(completed: PASS -- 3 check(s), 0 failure(s))*
 
 **Timing**: 30 minutes
 
@@ -417,16 +418,16 @@ are reconciled, and the complete gate set is accounted for.
 
 ## Testing & Validation
 
-- [ ] `test-gate8-suite-selection.sh` passes with its three new cases and with Cases D and G
+- [x] `test-gate8-suite-selection.sh` passes with its three new cases and with Cases D and G
       unmodified.
-- [ ] `test-verification-scope-lib.sh` passes with direct coverage of the new shared helper.
-- [ ] `test-verify-touched.sh` passes unmodified, Cases M and O included, after the Phase 1
+- [x] `test-verification-scope-lib.sh` passes with direct coverage of the new shared helper.
+- [x] `test-verify-touched.sh` passes unmodified, Cases M and O included, after the Phase 1
       refactor.
-- [ ] `test-verify-deploy-gate-selection.sh` passes.
-- [ ] `test-index-entries-schema.sh` passes and `index-entries.json` parses.
-- [ ] `shellcheck` clean on every edited shell file.
-- [ ] Gates 3 and 5 green after the Phase 4 redeploy, matching the `9a0858c3e` baseline.
-- [ ] No `.nix` row added to either suite-map data file (negative check:
+- [x] `test-verify-deploy-gate-selection.sh` passes.
+- [x] `test-index-entries-schema.sh` passes and `index-entries.json` parses.
+- [x] `shellcheck` clean on every edited shell file.
+- [x] Gates 3 and 5 green after the Phase 4 redeploy, matching the `9a0858c3e` baseline.
+- [x] No `.nix` row added to either suite-map data file (negative check:
       `grep -n nix agent-system/extensions/core/scripts/tests/suite-selection-map.data agent-system/extensions/core/scripts/tests/suite-selection-noclass.data`
       still returns nothing).
 
