@@ -2,14 +2,14 @@
 
 - **Task**: 764 - Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
 - **Status**: [IMPLEMENTING]
-- **Effort**: 3 hours
+- **Effort**: 3.25 hours
 - **Dependencies**: None (803 is landed; its ruling scopes this plan, it does not block it)
-- **Research Inputs**: specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md
+- **Research Inputs**: specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md; blocker-research findings delivered inline to this revision dispatch (no separate report file was written)
 - **Artifacts**: plans/02_v4-blob-equality-exemption.md (this file)
 - **Standards**: plan-format.md, status-markers.md, artifact-management.md, tasks.md
 - **Type**: meta
 - **Lean Intent**: false
-- **Plan Tier**: light
+- **Plan Tier**: phased
 
 ## Overview
 
@@ -22,6 +22,18 @@ predicate carries the carve-out, its negative control is observed to bite, the c
 redeployed, and the suite-and-gate wall-clock cost task reaches completed through an ordinary
 postflight run.
 
+The predicate work (Phases 1-2) is complete, deployed, and independently verified. What this
+revision changes is Phase 3's *mechanism*, not its goal: the original Phase 3 instructed a
+dispatched implementer to execute the consumer task's own finalizing `postflight implement`
+write, which `update-task-status.sh`'s PHASE 0.4 lead-call gate refuses unconditionally for any
+caller that is not one of the four enumerated lead-side issuers. That instruction was
+unexecutable by construction, not blocked by a defect; it is replaced below by a verified
+precondition audit plus a terminating read-back that closes on either branch of the lead's
+timing. **Plan Tier moves from `light` to `phased`** because the task's stored `route_verdict`
+is `implement`, which maps to `phased` under the planner's tier mapping (`light_plan` is the
+only value mapping to `light`); the previously-absent `Artifacts & Outputs` section is added
+below to satisfy that tier's required-section set.
+
 ### Research Integration
 
 Report 02 reproduced the defect live (`--check` on task 586 -> exit 12, 2 paths), independently
@@ -29,6 +41,20 @@ re-derived the carried 49-added-line figure (42 + 7, all present verbatim at tip
 prior proof), and designed the per-path net-added-line presence check implemented here. Both
 downstream proof readers (`batch_admission_append_landing_proof`, `milestone-review-handoff.sh`)
 tolerate an additive field with no change.
+
+This revision additionally integrates blocker-research findings delivered inline (no report file
+was produced for them): the consumer task's stall is **not** a defect in the predicate fix and
+needs no code change. The V4 carve-out is verified working — `task-landing-verify.sh <N>
+--session <SID> --check` exits 0, emitting `LANDING-EXEMPT ... [V4 blob equality]` for both
+diverged paths (`tests/run-all.sh`, `verify-deploy.sh`) against end commit `8f8ea7b0e44a`,
+followed by `LANDING-VERIFIED ... commits=16 end=8f8ea7b0e44a paths=5`. Every other gate on the
+promotion path was independently checked and is clear: `reconcile-task-status.sh <N> --dry-run`
+reports `Would promote: implementing -> completed via postflight implement`; the consumer plan
+shows 5 of 5 phases closed (one `[COMPLETED WITH EXCLUSIONS]`) so `--phase-check=refuse` passes;
+its summary artifact exists and is already linked; its handoff permits promotion; and PHASE 0.5's
+deploy-freshness gate cannot fire because that task's own `.return-meta.json` `modified_files`
+lists a single `specs/` path with no `agent-system/extensions/**` overlap. Only the lead-side
+signal is missing, and it is missing by design.
 
 ### Prior Plan Reference
 
@@ -43,8 +69,8 @@ No roadmap context was provided to this dispatch (no `roadmap_path`, no `roadmap
 **Goals**: V4 reports which of blob equality or exemption satisfied it, on stderr and on the
 proof; a task whose added content is verifiably intact at tip passes instead of exiting 12; a
 genuinely clobbered path still exits 12, proven by a control observed to bite; the stuck
-suite-and-gate wall-clock cost task reaches completed through an ordinary postflight; the change
-lands in the core source store and survives a redeploy.
+suite-and-gate wall-clock cost task reaches completed through an ordinary postflight *run by a
+legitimate lead-side issuer*; the change lands in the core source store and survives a redeploy.
 
 **Non-Goals**: **DEFECT 1 (the V2 gitignored-specs exemption) is deliberately not implemented** —
 the user's recorded answer this cycle scoped this task to DEFECT 2 only, so the DONE WHEN bullets
@@ -53,6 +79,14 @@ case applies the already-documented reverse-opt-in remedy (untrack the whole-tre
 `git add` the now-trackable durable files, commit under the task's subject convention). The
 summary must record this exclusion explicitly. Also out of scope: any change to either downstream
 proof reader; `git push` and PR creation (`rules/pr-prohibition.md`).
+
+**Also a non-goal, newly and explicitly: performing the consumer task's finalizing
+`postflight implement` state write from inside a dispatch of this task.** That write is
+lead-owned by mechanical enforcement, not convention — see the Decisions entry below. This plan
+owns making the write *succeed when a legitimate issuer runs it* and proving every other gate on
+its path is clear; it does not own issuing it. Setting `UPDATE_TASK_STATUS_LEAD_CALL=1` or the
+operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` by hand is prohibited, and hand-writing the
+status or forging a proof remains prohibited by the task's own DONE WHEN wording.
 
 ## Risks & Mitigations
 
@@ -66,6 +100,11 @@ proof reader; `git push` and PR creation (`rules/pr-prohibition.md`).
   HEAD before calling it new.
 - No batch record lists the stuck task, so the predicate passes but records no proof (M/L): Phase 3
   checks the batch record first and reports that plainly; never forges a proof.
+- The lead's promotion of the consumer task has not landed by the time Phase 4 runs, so the real
+  recorded proof cannot be read back (impact L, likelihood M): Phase 4 is written with two
+  terminating branches so it closes either way and can never return `partial` on this account —
+  the whole point of this revision. A dispatch that finds the task still `implementing` records
+  that fact and closes; it never retries the refused call and never escalates it as a blocker.
 
 ## Decisions
 
@@ -78,6 +117,18 @@ proof reader; `git push` and PR creation (`rules/pr-prohibition.md`).
   lose); say so in a comment at the check site.
 - Nothing under `agent-system/**` may carry a task-number reference or record-versioning language
   (`rules/no-task-references-in-deliverables.md`, `rules/no-record-versioning-in-deliverables.md`).
+- **The consumer task's finalizing status write is issued by a lead-side call site, never by a
+  dispatch of this task.** `update-task-status.sh` PHASE 0.4 refuses `postflight <N> implement`
+  unconditionally unless the invocation carries `UPDATE_TASK_STATUS_LEAD_CALL=1`, exported as a
+  prefix assignment by exactly four legitimate issuers — `skill-base.sh`'s
+  `skill_postflight_update()`, `command-gate-out.sh`, `reconcile-task-status.sh`, and
+  `orchestrator-postflight.sh` Stage 7 — or the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`
+  escape hatch an agent must not set. The refusal is clean by design (exit 8, no state write, no
+  plan stamp) and it precedes every other gate, so it costs nothing. The ordinary mechanism that
+  discharges this is the `/orchestrate` entry path's own live, non-dry-run
+  `reconcile-task-status.sh <task> <session>` call (`skills/skill-orchestrate/SKILL.md`), which
+  self-synthesizes the signal only after independently verifying the summary artifact, the
+  phase-check, and the handoff's permission — the same three facts Phase 3 audited.
 
 ## Implementation Phases
 
@@ -87,6 +138,7 @@ proof reader; `git push` and PR creation (`rules/pr-prohibition.md`).
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
+| 4 | 4 | 3 |
 
 ### Phase 1: V4 Content-Presence Exemption, Proof Disposition, and Controls [COMPLETED]
 
@@ -212,10 +264,12 @@ rather than assuming this edit is the only delta.
 
 ---
 
-### Phase 3: Drive the Stuck Task to Completed Through an Ordinary Postflight [PARTIAL]
+### Phase 3: Verify the Fixed Predicate and Clear the Consumer Task's Promotion Path [COMPLETED WITH EXCLUSIONS]
 
-**Goal**: The suite-and-gate wall-clock cost task reaches completed through the ordinary
-postflight path against the fixed, deployed predicate, recording a real landing proof.
+**Goal**: Against the fixed, deployed predicate, the suite-and-gate wall-clock cost task's
+landing check passes with the exemption disposition and every other gate on its ordinary
+postflight path is independently verified clear — so the one remaining action is the lead-side
+issuance itself, named and handed off rather than attempted here.
 
 **Tasks**:
 - [x] Re-run `bash .claude/scripts/task-landing-verify.sh 586 --session "$SESSION_ID" --check` and
@@ -226,26 +280,37 @@ postflight path against the fixed, deployed predicate, recording a real landing 
 - [x] Confirm a batch record under `specs/.orchestration/batch/` lists task number 586; if none
       does, the predicate passes but records no proof — report that plainly rather than forging one.
       *(completed: `specs/.orchestration/batch/sess_1797281682_e118fa.json` lists task number 586)*
-- [ ] Run the ordinary transition
-      `bash .claude/scripts/update-task-status.sh postflight 586 implement "$SESSION_ID"` and
-      confirm the landing gate admits it. Never hand-write a status. *(deviation: blocked --
-      refused by the live lead-call-gate: "the finalizing postflight:implement write is
-      lead-owned ... this invocation did not carry the lead-side signal." UPDATE_TASK_STATUS_LEAD_CALL=1
-      is documented as set only by legitimate lead-side issuers (skill-base.sh,
-      command-gate-out.sh, reconcile-task-status.sh, orchestrator-postflight.sh Stage 7), never
-      by a dispatched implementer; this agent's own Critical Requirements independently forbid
-      invoking postflight directly or setting either escape-hatch env var. No state.json write
-      and no plan-file status stamp occurred -- clean refusal. Deferred to the orchestrator
-      lead's own legitimate postflight pipeline, which will now succeed on its next pass for
-      task 586 since the predicate itself is confirmed fixed.)*
-- [ ] Read the recorded proof back (`task-landing-verify.sh 586 --print-body`, or the batch record
-      directly) and confirm its `v4` object names the exemption and its reason. *(deviation:
-      deferred -- depends on the status-write task immediately above, which did not occur in
-      this dispatch)*
+- [x] Audit every remaining gate on the consumer task's ordinary promotion path with read-only
+      probes, and record each verdict. Run
+      `bash .claude/scripts/reconcile-task-status.sh 586 "$SESSION_ID" --dry-run` (the `--dry-run`
+      form only — it writes nothing) and read: the summary artifact's presence and linkage, the
+      `--phase-check=refuse` precondition (all five consumer phases closed), the handoff's
+      permission to promote, and PHASE 0.5's deploy-freshness gate against that task's own
+      `.return-meta.json` `modified_files`. *(completed: dry-run reports "Would promote:
+      implementing -> completed via postflight implement"; summary already linked; 5/5 consumer
+      phases closed, one `[COMPLETED WITH EXCLUSIONS]`; handoff permits promotion; deploy-freshness
+      gate cannot fire -- a single `specs/` path, no `agent-system/extensions/**` overlap)*
+- [x] Record the one remaining lead-side action in the dispatch handoff, naming the call site that
+      must issue it, so a lead reading the handoff can act without re-deriving the gate. Do not
+      issue it here — see the Reasoned Exclusions record below. *(completed:
+      `handoffs/phase-3-handoff-20261215T005830Z.md` names the action, the four legitimate
+      issuers, and the clean-refusal evidence)*
 - [x] Confirm unchanged behaviour where the carve-out does not apply: a task with no divergence
       still takes the blob-equality path, recorded from the suite run rather than asserted.
       *(completed: Phase 1's new positive-V4 fixture asserts "an undiverged task's proof still
       records plain blob_equality" for the sibling task, observed PASS in the suite run)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Issuing the consumer task's finalizing `update-task-status.sh postflight 586 implement` write from a dispatch of this task | The write is lead-owned by mechanical enforcement: PHASE 0.4 refuses it unconditionally for any caller not carrying `UPDATE_TASK_STATUS_LEAD_CALL=1`, a signal exported only by four enumerated lead-side issuers and never by a dispatched implementer; setting it, or the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`, is prohibited. The decision is that this item is **not applicable to any dispatch of this task** -- not a stuck attempt. | Observed clean refusal (exit 8, stderr `[lead-call-gate] refusing postflight implement for task 586 ... did not carry the lead-side signal`, no `specs/state.json` write and no plan stamp), recorded in `handoffs/phase-3-handoff-20261215T005830Z.md`; gate source at `.claude/scripts/update-task-status.sh` PHASE 0.4, whose comment block enumerates the four legitimate issuers. |
+| Reading back the *recorded* landing proof inside this phase | `--print-body` reads a proof that exists only after the lead's promotion runs, so the read-back cannot sit in a phase that deliberately does not perform that promotion. Moved, not dropped: it is Phase 4's entire content. | `.claude/scripts/task-landing-verify.sh`: `--print-body: read the recorded proof, evaluate nothing`; Phase 4 below. |
+
+**No residual work for this phase**: every item above is either done or decided. The lead-side
+issuance belongs to the consumer task's own lifecycle and is discharged by the ordinary
+`/orchestrate` entry-path reconcile; no future dispatch of *this* task can or should attempt it.
+The one remaining observable -- the recorded proof -- is the separate, terminating phase below.
 
 **Timing**: 0.5 hours
 
@@ -254,18 +319,84 @@ postflight path against the fixed, deployed predicate, recording a real landing 
 **Verification Tier**: full
 
 **Files to modify**:
-- `specs/state.json` - task 586's status transition, written by `update-task-status.sh`, never by
-  hand
-- `specs/TODO.md` - regenerated from state.json by the same writer
+- (none) - every step in this phase is a read-only probe; the consumer task's `specs/state.json`
+  and `specs/TODO.md` writes belong to the lead-side issuer, not to this phase
 
 **Verification**:
-- Task 586's status in `specs/state.json` is `completed` and its landing proof exists in the batch
-  record with `v4` populated.
-- Scoped touched-path check:
-  `bash .claude/scripts/verify-touched.sh specs/state.json specs/TODO.md`.
+- `task-landing-verify.sh 586 --session "$SESSION_ID" --check` exits 0 with the exemption
+  disposition and the same path list as the pre-fix baseline.
+- `reconcile-task-status.sh 586 "$SESSION_ID" --dry-run` reports it would promote
+  `implementing -> completed via postflight implement`, with no write performed.
+- The dispatch handoff names the one remaining lead-side action and its call site.
 - The complete gate set is deferred to the orchestration close
   (`context/contracts/batch-gate-stage.md`) under `/orchestrate`; a standalone run instead invokes
   `bash .claude/scripts/verify-deploy.sh` directly.
+
+---
+
+### Phase 4: Read Back the Recorded Proof Once the Lead's Promotion Lands [COMPLETED WITH EXCLUSIONS]
+
+**Goal**: Confirm from the durable record -- never by assertion -- that the consumer task's real
+landing proof carries the `v4` exemption disposition and its reason; or, if the lead's promotion
+has not yet run, record that and close without retrying a call this dispatch may not make.
+
+**Tasks**:
+- [x] Read the consumer task's current status:
+      `jq -r '.active_projects[] | select(.project_number==586) | .status' specs/state.json`.
+      Branch on the observed value and take exactly one of the two arms below -- never both,
+      never neither. *(completed: observed status is `implementing` -> Arm B applies)*
+- [ ] **Arm A, status is `completed`**: run
+      `bash .claude/scripts/task-landing-verify.sh 586 --session "$SESSION_ID" --print-body` (or
+      read the batch record under `specs/.orchestration/batch/` directly), confirm the proof's
+      `v4` object names `exemption` as its disposition and carries a non-empty reason, and quote
+      the object. Close this phase `[COMPLETED]`. *(not taken: observed status was `implementing`,
+      not `completed` -- Arm B below applies instead)*
+- [x] **Arm B, status is anything else**: record the observed status, re-confirm with
+      `bash .claude/scripts/reconcile-task-status.sh 586 "$SESSION_ID" --dry-run` that the
+      promotion is still admissible, and close this phase `[COMPLETED WITH EXCLUSIONS]` with a
+      one-row `#### Reasoned Exclusions` table whose Item is the proof read-back, whose Reason is
+      that the lead-side promotion has not yet run, and whose Evidence is that dry-run output plus
+      Phase 3's exclusion record. **Do not** re-run the refused `postflight implement` call, set
+      either escape-hatch environment variable, hand-write a status, forge a proof, or return this
+      as a blocker -- the predicate fix, which is this task's actual deliverable, is already
+      verified by Phases 1-3. *(completed: observed status `implementing`; re-confirmed via
+      `reconcile-task-status.sh 586 "$SESSION_ID" --dry-run` -> "Would promote: implementing ->
+      completed via postflight implement", no write performed; closed below with the
+      Reasoned Exclusions table this task names)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Reading back the consumer task's *recorded* landing proof (`v4` disposition and reason) | The lead-side promotion that would populate the recorded proof has not yet run as of this dispatch; `--print-body` reads a proof that does not exist for a task still `implementing`. This is categorically not retriable from inside a dispatch of this task -- the decision is that the read-back cannot be performed here, not that the attempt failed. | `jq -r '.active_projects[] \| select(.project_number==586) \| .status' specs/state.json` -> `implementing`; `reconcile-task-status.sh 586 "$SESSION_ID" --dry-run` -> "Would promote: implementing -> completed via postflight implement" (no write); Phase 3's own `#### Reasoned Exclusions` record naming the same lead-call-gate boundary. |
+
+**No residual work for this phase, or for this task**: the predicate fix (Phases 1-2) is complete,
+deployed, and independently verified; every precondition on the consumer task's promotion path is
+independently confirmed clear (Phase 3); only the lead-side issuance itself remains, and it is
+discharged by the ordinary `/orchestrate` entry-path reconcile the next time it processes task 586
+-- not by any future dispatch of this task's own plan.
+
+**Timing**: 0.25 hours
+
+**Depends on**: 3
+
+**Verification Tier**: local
+
+**Tier Justification**: the phase reads two durable records (`specs/state.json`, then either the
+recorded proof or the batch record) and writes nothing; no suite reaches a read-back, and the
+predicate's own suites were discharged in Phase 1.
+
+**Scope Hypothesis**: which arm runs depends on the lead's timing, which this plan does not
+control and must not assert in advance; read the status and let the observed value pick the arm.
+
+**Files to modify**:
+- (none) - read-only
+
+**Verification**:
+- Exactly one arm ran, and the phase heading carries that arm's own terminal marker.
+- Under Arm A, the quoted `v4` object comes from the recorded proof, not from a fixture or a
+  `--check` run.
+- Under Arm B, the dry-run output is quoted and no write of any kind occurred.
 
 ## Testing & Validation
 
@@ -276,8 +407,29 @@ postflight path against the fixed, deployed predicate, recording a real landing 
 - [ ] The `weaken "$d" V4` mutation seam still disables the refusal after the edit.
 - [ ] Unchanged-behaviour check: a task with no divergence still passes via blob equality.
 - [ ] The seventeen selected source-store suites pass in Phase 1; gate 5 passes in Phase 2.
-- [ ] The stuck task reaches completed through `update-task-status.sh postflight`, with a real
-      recorded proof.
+- [ ] Every gate on the stuck task's ordinary promotion path is verified clear by read-only probe
+      (landing check, phase-check, summary linkage, handoff permission, deploy-freshness), and the
+      one lead-owned action is named in the handoff rather than attempted.
+- [ ] Phase 4 closes on exactly one of its two arms: the recorded proof's `v4` object quoted from
+      the durable record, or the pending lead-side promotion recorded as a reasoned exclusion.
+
+## Artifacts & Outputs
+
+| Artifact | Path | Produced by |
+|----------|------|-------------|
+| Revised plan (this file) | `specs/764_landing_verify_gitignored_specs_exemption/plans/02_v4-blob-equality-exemption.md` | plan / revision rounds |
+| Research report | `specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md` | research round |
+| Implementation summary | `specs/764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md` | implement round (updated as Phases 3-4 close) |
+| Phase handoff | `specs/764_landing_verify_gitignored_specs_exemption/handoffs/phase-3-handoff-20261215T005830Z.md` | Phase 3 |
+| Source-store predicate | `agent-system/extensions/core/scripts/task-landing-verify.sh` | Phase 1 |
+| Source-store fixture | `agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh` | Phase 1 |
+| Landing-proof field table | `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md` | Phase 1 |
+| Context index entry | `agent-system/extensions/core/index-entries.json` | Phase 1 |
+| Regenerated deployed tree | `.claude/**` (gitignored deploy artifact) | Phase 2 |
+
+The consumer task's own `specs/state.json` / `specs/TODO.md` transition and its recorded landing
+proof are deliberately **not** outputs of this plan: they are written by the lead-side issuer, and
+Phase 4 only reads them.
 
 ## Rollback/Contingency
 
