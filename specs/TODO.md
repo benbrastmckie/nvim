@@ -1,5 +1,5 @@
 ---
-next_project_number: 846
+next_project_number: 847
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 846
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -92,6 +92,7 @@ next_project_number: 846
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+846 [NOT STARTED] — Create a /fix command and skill that fixes what a run left...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -128,6 +129,17 @@ next_project_number: 846
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 846. Create a /fix command and skill that fixes what a run left open and files a task for what needs research
+- **Effort**: 3 hours
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Create a `/fix` command and the `skill-fix` skill it runs, for use at the end of a run: fix directly everything the run left open that can be fixed directly, and create a task for anything that needs research first. The user's own words for it: "fix anything you can directly creating a task if further research is needed". GROUND: the `/orchestrate` conclusion stage already classifies a run's issue-log entries into direct fixes (a), agent-system changes (b) and follow-up tasks (c), but by contract (agent-system/extensions/core/context/contracts/conclusion-stage.md, Overview) only (a) executes, and (b) and (c) are appended to specs/events.jsonl for a later /telemetry --meta. So the operator reads a `### Needs Attention` list and then types the same instruction by hand each time. This command is that instruction. WORKED EXAMPLE (2026-12-14, after a two-task batch in a consumer repository), which the skill should be able to reproduce: it re-ran a skipped knowledge-note write; fixed a status-script bug in this source store with a regression case shown failing first; redeployed; found that the redeploy's one red gate was a false positive from a check scanning test fixtures, and fixed the check rather than applying its suggested `git rm --cached`, which would have broken the fixtures; caught and repaired a lint failure its own edit had introduced; found that one gap was already covered by an open task and filed nothing for it; left another live session's uncommitted files alone; and created a task only for measurements that had not been made. WORK: (1) agent-system/extensions/core/commands/fix.md, a thin command that delegates to the skill, taking an optional free-text argument that narrows what to fix. (2) agent-system/extensions/core/skills/skill-fix/SKILL.md, whose procedure is: GATHER the open items from what the current conversation reported and from durable state (the run's per-task issues.jsonl through scripts/orchestrate-conclusion-aggregate.sh --aggregate, its .return-meta-multi file, its conclusion_proposal_recorded events), so that it also works from a fresh session; SORT each item into fix now, task, already covered by an open task, or needs no action, with one stated reason; FIX, VERIFY and COMMIT each direct fix by explicit path; CREATE tasks for the rest through the `/task` creation path, with its backlog audit and landing-target gate; REPORT what was fixed with its evidence, what was filed, and what was left and why. (3) Registration in agent-system/extensions/core/manifest.json, the command and skill tables of agent-system/extensions/core/merge-sources/claudemd.md, and whichever index and README rows the command conventions require. RULES THE SKILL MUST CARRY: an item is fixed now only when its cause is established and the remedy is local and verifiable, and otherwise it becomes a task; a check is never weakened merely to make it pass, so a change to a gate needs a case showing that it still catches the real defect; an edit to the agent system lands in the source store and is then redeployed, never hand-written under .claude/; a task is created in the repository that holds its edit target; files another session has modified are neither edited nor committed; nothing is pushed and no pull request is opened; anything destructive or outward-facing is still confirmed first. RESEARCH MUST SETTLE: (i) how the name coexists with the existing `/fix-it`, which scans source comments for FIX:/NOTE:/TODO:/QUESTION: tags and is one token away (keep both with each naming the other, or rename one, and whether prefix completion makes the pair error-prone); (ii) whether `### Needs Attention` needs a durable carrier, since it is rendered on screen only and a fresh session cannot read it; (iii) how `/fix` relates to the conclusion stage's channel (a), which asks for approval before it executes: typing `/fix` is itself the approval for direct fixes, so state whether channel (a) should defer to it, and keep /telemetry --meta from re-proposing items `/fix` has already disposed of; (iv) whether the skill executes directly or dispatches general-implementation-agent for larger fixes, and the size at which a direct fix becomes a task. LEFT OUT: running `/fix` automatically at the end of `/orchestrate`, and any change to what the conclusion stage records. DONE WHEN: `/fix` run after a batch that left at least one directly fixable item and one needing research fixes and commits the first with its verification shown and creates the second as a task; an item an open task already covers produces no duplicate; a run with nothing open says so and changes nothing; and verify-deploy.sh passes after the redeploy
+
+---
 
 ### 845. Give /please a privileged-operation grant class so any agent-system operation behind an agent-prohibited hatch or a doorless gate -- task-status writes first -- is reachable after one approval
 - **Status**: [BLOCKED]
