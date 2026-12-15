@@ -133,6 +133,14 @@
                   },
                   "required": ["kind", "path"],
                   "additionalProperties": false
+                },
+                {
+                  "properties": {
+                    "kind": { "const": "path_exists" },
+                    "path": { "type": "string" }
+                  },
+                  "required": ["kind", "path"],
+                  "additionalProperties": false
                 }
               ]
             }

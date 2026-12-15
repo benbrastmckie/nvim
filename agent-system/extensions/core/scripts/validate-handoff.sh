@@ -549,8 +549,15 @@ if [[ "$blockers_count" -gt 0 ]]; then
                     invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
                   fi
                   ;;
+                path_exists)
+                  cw_has_path=$(jq -r ".blockers[$i].clears_when[$j] | (has(\"path\") and (.path | type) == \"string\")" "$HANDOFF_FILE" 2>/dev/null)
+                  if [[ "$cw_has_path" != "true" ]]; then
+                    log_fail "blockers[$i].clears_when[$j]: kind path_exists requires a string path"
+                    invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
+                  fi
+                  ;;
                 *)
-                  log_fail "blockers[$i].clears_when[$j]: unrecognized kind '${cw_kind}' -- expected task_status_is or path_absent"
+                  log_fail "blockers[$i].clears_when[$j]: unrecognized kind '${cw_kind}' -- expected task_status_is, path_absent, or path_exists"
                   invalid_clears_when_entries=$((invalid_clears_when_entries + 1))
                   ;;
               esac
@@ -592,7 +599,7 @@ if [[ "$blockers_count" -gt 0 ]]; then
   # emitted inside the loop. Entirely silent (no line at all) when every present clears_when is
   # well-formed and no blocker carries one at all -- absence is the normal case.
   if [[ "$invalid_clears_when_entries" -gt 0 ]]; then
-    log_warn "$invalid_clears_when_entries clears_when element(s) are malformed -- see the blockers[N].clears_when[M] lines above for the offending indices; per docs/architecture/handoff-schema.md's clears_when subsection, each element must be an object with a recognized kind (task_status_is or path_absent) and that kind's required fields"
+    log_warn "$invalid_clears_when_entries clears_when element(s) are malformed -- see the blockers[N].clears_when[M] lines above for the offending indices; per docs/architecture/handoff-schema.md's clears_when subsection, each element must be an object with a recognized kind (task_status_is, path_absent, or path_exists) and that kind's required fields"
   fi
 else
   log_pass "Blockers array is empty or absent (normal for implemented status)"

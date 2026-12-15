@@ -1,7 +1,7 @@
 # Implementation Plan: Blocker discharge for an external-world condition
 
 - **Task**: 850 - Blocker discharge for an external-world condition
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md
@@ -72,25 +72,26 @@ already written without `clears_when`.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Add `path_exists` to the `clears_when` Vocabulary [NOT STARTED]
+### Phase 1: Add `path_exists` to the `clears_when` Vocabulary [COMPLETED]
 
 **Goal**: A third `clears_when` predicate kind, recognized identically by the evaluator, the
 handoff validator, the JSON schema, and the doc.
 
 **Tasks**:
-- [ ] Add `_tbl_path_exists_satisfied()` to `scripts/lib/transient-blocker-lib.sh` as the positive
+- [x] Add `_tbl_path_exists_satisfied()` to `scripts/lib/transient-blocker-lib.sh` as the positive
       mirror of `_tbl_path_absent_satisfied()` (same traversal/absolute/containment guards,
       `[ -e "$resolved" ]`), plus a `path_exists)` arm in `_tbl_predicate_satisfied()` and a
-      header-comment entry beside the `path_absent` one.
-- [ ] Add a `path_exists)` arm to `scripts/validate-handoff.sh`'s `case "$cw_kind"`; update both
-      "expected task_status_is or path_absent" message strings to name all three kinds.
-- [ ] Add a third `oneOf` branch `{"kind": {"const": "path_exists"}, "path": ...}` to
-      `context/schemas/orchestrator-handoff-schema.json`, modelled on `path_absent`.
-- [ ] Update `docs/architecture/handoff-schema.md`'s `### clears_when` subsection: three kinds,
+      header-comment entry beside the `path_absent` one. *(completed)*
+- [x] Add a `path_exists)` arm to `scripts/validate-handoff.sh`'s `case "$cw_kind"`; update both
+      "expected task_status_is or path_absent" message strings to name all three kinds. *(completed)*
+- [x] Add a third `oneOf` branch `{"kind": {"const": "path_exists"}, "path": ...}` to
+      `context/schemas/orchestrator-handoff-schema.json`, modelled on `path_absent`. *(completed)*
+- [x] Update `docs/architecture/handoff-schema.md`'s `### clears_when` subsection: three kinds,
       document `path_exists`, one sentence distinguishing it from `hold_until`'s same-named kind
-      (same predicate, separate schema and evaluator).
-- [ ] Extend `test-transient-blocker-lib.sh` (satisfied / unsatisfied / traversal-refused) and
-      `test-validate-handoff.sh` (well-formed accepted; missing-`path` rejected).
+      (same predicate, separate schema and evaluator). *(completed)*
+- [x] Extend `test-transient-blocker-lib.sh` (satisfied / unsatisfied / traversal-refused) and
+      `test-validate-handoff.sh` (well-formed accepted; missing-`path` rejected). *(completed:
+      added path_exists Accept/Reject cases)*
 
 **Timing**: 1.5 hours
 

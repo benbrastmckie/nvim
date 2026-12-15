@@ -30,13 +30,18 @@
 # any internal error -- fail closed on every doubt, exactly as orchestrate-triage-classify.sh's
 # own revision_supersedes already does. Always returns 0.
 #
-# Predicate vocabulary (exactly two kinds; neither executes anything):
+# Predicate vocabulary (exactly three kinds; none executes anything):
 #   {"kind": "task_status_is", "task": <int>, "status": "<taskStatus>"}
 #     True iff task_lookup_entry finds that project number with that status (archive-aware).
 #   {"kind": "path_absent", "path": "<repo-root-relative>"}
 #     True iff the path does not exist. Guarded: the path must be relative, must contain no ".."
 #     segment, and must resolve inside <project_root>; otherwise the predicate is unrecognized
 #     and fails closed (see _tbl_path_absent_satisfied below).
+#   {"kind": "path_exists", "path": "<repo-root-relative>"}
+#     True iff the path DOES exist -- the positive mirror of path_absent, same containment guard.
+#     States a human-verified external-world fact via a sentinel file a human (or
+#     scripts/discharge-blocker.sh) creates; never a command-executing predicate (see
+#     _tbl_path_exists_satisfied below).
 #
 # Satisfaction is all-or-nothing: a blockers[] entry is discharged iff its clears_when is a
 # non-empty array AND every element is a recognized kind with its required fields AND every
@@ -101,6 +106,57 @@ _tbl_path_absent_satisfied() {
     echo "false"
   else
     echo "true"
+  fi
+  return 0
+}
+
+# ─── _tbl_path_exists_satisfied <path> <project_root> ──────────────────────────────────────────
+# Echoes "true" or "false". Positive mirror of _tbl_path_absent_satisfied above: same
+# containment guard (relative, no ".." segment, resolves inside <project_root>; an absolute
+# path, a ".." segment, or a path that does not resolve inside <project_root> is unrecognized and
+# echoes "false", failing closed). A relative path with no ".." segment that resolves inside
+# <project_root> is evaluated by existence: "true" (satisfied) iff it DOES exist on disk.
+_tbl_path_exists_satisfied() {
+  local path="$1"
+  local project_root="$2"
+  local resolved segment
+
+  if [ -z "$path" ] || [ -z "$project_root" ]; then
+    echo "false"
+    return 0
+  fi
+
+  case "$path" in
+    /*)
+      echo "false"
+      return 0
+      ;;
+  esac
+
+  local IFS=/
+  for segment in $path; do
+    if [ "$segment" = ".." ]; then
+      echo "false"
+      return 0
+    fi
+  done
+  unset IFS
+
+  resolved="$project_root/$path"
+  case "$resolved" in
+    "$project_root"/*|"$project_root")
+      :
+      ;;
+    *)
+      echo "false"
+      return 0
+      ;;
+  esac
+
+  if [ -e "$resolved" ]; then
+    echo "true"
+  else
+    echo "false"
   fi
   return 0
 }
@@ -170,6 +226,15 @@ _tbl_predicate_satisfied() {
         return 0
       fi
       _tbl_path_absent_satisfied "$path" "$project_root"
+      return 0
+      ;;
+    path_exists)
+      path=$(printf '%s' "$predicate_json" | jq -r 'if (.path|type) == "string" then .path else "" end' 2>/dev/null) || path=""
+      if [ -z "$path" ]; then
+        echo "false"
+        return 0
+      fi
+      _tbl_path_exists_satisfied "$path" "$project_root"
       return 0
       ;;
     *)

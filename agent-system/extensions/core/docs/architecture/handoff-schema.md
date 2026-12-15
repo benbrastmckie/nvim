@@ -381,7 +381,7 @@ every handoff written before this field existed routes exactly as it did before.
 modelled as the field's absence, not as a second `kind: "permanent"` label — there is nothing for
 such a label to add once a predicate-bearing entry already exists for the transient case.
 
-**Predicate vocabulary (exactly two kinds; neither executes anything; both read data the
+**Predicate vocabulary (exactly three kinds; none executes anything; all read data the
 classifier already reads):**
 
 1. `{"kind": "task_status_is", "task": <int>, "status": "<taskStatus>"}` — true iff the
@@ -389,6 +389,16 @@ classifier already reads):**
 2. `{"kind": "path_absent", "path": "<repo-root-relative>"}` — true iff the path does not exist.
    Guarded: the path must be relative, must contain no `..` segment, and must resolve inside the
    project root; otherwise the predicate is treated as unrecognized and fails closed.
+3. `{"kind": "path_exists", "path": "<repo-root-relative>"}` — true iff the path exists, the
+   positive mirror of `path_absent` above with the same containment guard. States a
+   human-verified external-world fact (one that `task_status_is` and `path_absent` cannot
+   express, e.g. "a remote ref now points at sha X") via a sentinel file; the sanctioned way to
+   create that sentinel is `scripts/discharge-blocker.sh` (human-invoked only — see below), which
+   re-derives the blocker's identity before writing it. `hold_until`'s condition vocabulary
+   (`context/contracts/route-verdict.md`) carries a same-named `path_exists` kind evaluating the
+   identical predicate, but the two are deliberately separate schemas with separate evaluators,
+   not one shared kind — `clears_when`'s is evaluated every cycle by
+   `orchestrate-triage-classify.sh`; `hold_until`'s by `evaluate_hold_until_conditions()`.
 
 **Satisfaction is all-or-nothing and fail-closed.** A blocker is discharged iff `clears_when` is a
 non-empty array AND every element is a recognized kind with its required fields AND every element
@@ -401,7 +411,7 @@ routing.
 - Any shell/command string, ever. The classifier's own header states a read-only, no-mutation,
   no-execution charter; this field keeps that charter textually unchanged.
 - Any git-invoking predicate (e.g. a worktree-cleanliness or log-contains check). These would give
-  the classifier its first subprocess beyond `jq`/`stat`, and the two kinds above already cover
+  the classifier its first subprocess beyond `jq`/`stat`, and the three kinds above already cover
   the motivating case. Named as a possible later extension conditional on revisiting the charter
   paragraph first.
 - A return-metadata-status predicate. Tempting, because a blocker's prose sometimes names a

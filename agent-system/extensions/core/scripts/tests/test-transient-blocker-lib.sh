@@ -186,6 +186,59 @@ else
 fi
 
 # =====================================================================
+# Fixture: satisfied path_exists -> 1 (the path DOES exist).
+# =====================================================================
+write_handoff "$WORKDIR/h-pe-sat.json" <<'EOF'
+{"blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_exists", "path": "really-exists"}]}]}
+EOF
+out="$(transient_blocker_discharged_count "$WORKDIR/h-pe-sat.json" "$STATE_FILE" "$WORKDIR")"
+if [ "$out" = "1" ]; then
+  common_test_pass "satisfied path_exists -> 1"
+else
+  common_test_fail "satisfied path_exists: expected 1, got '$out'"
+fi
+
+# =====================================================================
+# Fixture: unsatisfied path_exists (path does not exist) -> 0.
+# =====================================================================
+write_handoff "$WORKDIR/h-pe-unsat.json" <<'EOF'
+{"blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_exists", "path": "does/not/exist"}]}]}
+EOF
+out="$(transient_blocker_discharged_count "$WORKDIR/h-pe-unsat.json" "$STATE_FILE" "$WORKDIR")"
+if [ "$out" = "0" ]; then
+  common_test_pass "unsatisfied path_exists -> 0"
+else
+  common_test_fail "unsatisfied path_exists: expected 0, got '$out'"
+fi
+
+# =====================================================================
+# Fixture: path_exists absolute path -> 0 (containment guard).
+# =====================================================================
+write_handoff "$WORKDIR/h-pe-abs.json" <<'EOF'
+{"blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_exists", "path": "/etc/definitely-not-a-real-path-xyz"}]}]}
+EOF
+out="$(transient_blocker_discharged_count "$WORKDIR/h-pe-abs.json" "$STATE_FILE" "$WORKDIR")"
+if [ "$out" = "0" ]; then
+  common_test_pass "path_exists absolute path -> 0 (containment guard)"
+else
+  common_test_fail "path_exists absolute path: expected 0, got '$out'"
+fi
+
+# =====================================================================
+# Fixture: path_exists ".." traversal -> 0 (containment guard, refused even if the resolved
+# target would exist).
+# =====================================================================
+write_handoff "$WORKDIR/h-pe-traverse.json" <<'EOF'
+{"blockers": [{"phase": 1, "target": "x", "clears_when": [{"kind": "path_exists", "path": "../outside-the-root"}]}]}
+EOF
+out="$(transient_blocker_discharged_count "$WORKDIR/h-pe-traverse.json" "$STATE_FILE" "$WORKDIR")"
+if [ "$out" = "0" ]; then
+  common_test_pass "path_exists \"..\" traversal -> 0 (containment guard)"
+else
+  common_test_fail "path_exists \"..\" traversal: expected 0, got '$out'"
+fi
+
+# =====================================================================
 # Fixture: unrecognized kind -> 0 (fail closed).
 # =====================================================================
 write_handoff "$WORKDIR/h-unknown-kind.json" <<'EOF'

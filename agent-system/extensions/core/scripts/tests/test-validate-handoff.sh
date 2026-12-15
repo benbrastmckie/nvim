@@ -426,6 +426,20 @@ assert_accept "accept-clears-when-path-absent" '{
   ]
 }'
 
+# Accept 9: a well-formed path_exists predicate.
+assert_accept "accept-clears-when-path-exists" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with one self-clearing blocker.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "path_exists", "path": "specs/123_x/.blocker-discharged-abc123"}]}
+  ]
+}'
+
 # Reject 11: clears_when is an empty array -- never valid; must be non-empty.
 assert_reject_with_pattern "reject-clears-when-empty-array" "blockers\[0\].clears_when" '{
   "status": "partial",
@@ -478,6 +492,20 @@ assert_reject_with_pattern "reject-clears-when-path-absent-missing-path" "blocke
   "blockers": [
     {"phase": 2, "target": "close goal foo",
      "clears_when": [{"kind": "path_absent"}]}
+  ]
+}'
+
+# Reject 14b: path_exists missing its required path field.
+assert_reject_with_pattern "reject-clears-when-path-exists-missing-path" "blockers\[0\].clears_when\[0\]" '{
+  "status": "partial",
+  "summary": "Stopped mid-phase with a malformed clears_when.",
+  "artifacts": [],
+  "phases_completed": 1,
+  "phases_total": 3,
+  "continuation_path": "specs/000_x/handoffs/phase-1-handoff-20260101T000000Z.md",
+  "blockers": [
+    {"phase": 2, "target": "close goal foo",
+     "clears_when": [{"kind": "path_exists"}]}
   ]
 }'
 
