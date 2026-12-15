@@ -1,0 +1,44 @@
+{
+  "status": "researched",
+  "dispatch_seq": 27,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md",
+      "summary": "Design research: context exhaustion should be a sibling arm to the existing quota branch in orchestrate-cycle-postflight.sh (same structural position, same non-defect posture, but feeding the existing one-re-prompt relay via a new mv3_extra_signals value instead of halting the run), with Move 4's fixed remedy text conditioned on the signal label using phases_completed/phases_total already corroborated in-script. Flags one unverified premise in the dispatch (whether stall_suspected was actually true or false in the measured occurrence) for the plan phase to settle with a fixture before committing to a signal_label design."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797355291_160d2b_838",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-postflight.sh already has a reusable, never-widened fold-in channel (mv3_extra_signals, a '+'-joined free string currently carrying 'outer_bound'/'idle_notice') for adding a new re-prompt trigger into the existing pending_stall_reprompt[]/stall_reprompted[] relay without touching stall_suspected's or stranded_suspected's own canonical trigger expressions. Any future new detector that should feed the same one-re-prompt-per-dispatch_seq mechanism belongs here, as a new value of this string, not as a disjunct folded into either canonical field.",
+      "category": "PATTERN",
+      "source_artifact": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-cycle-postflight", "mv3_extra_signals", "stall_suspected", "re-prompt relay", "signal_label"]
+    },
+    {
+      "content": "The Quota Branch in infra-failure-discrimination.md/orchestrate-state-machine.md is a reusable template for any future 'this is a narrated failureReason-keyed cause, not a defect' classification: check the new cause as a sibling arm structurally ahead of the decline_reason switch that emits defect classes (so it bypasses them by construction rather than needing reclassification), default the new flag to false (fail-safe, unchanged behavior for an un-updated caller), and explicitly enumerate a MUST NOT list (no system-defect-record.sh, no artifact-round advancement, no rd_* corroboration) mirroring the quota arm's own documented one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["quota branch", "failureReason", "infra-failure-discrimination", "non-defect classification", "fail-safe default"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The design is almost entirely a matter of threading one new narrated flag through an already-built sibling-arm structure and conditioning existing remedy text on an existing signal label -- no new detection mechanism, probe, or schema is needed, and the only open item (the stall_suspected premise check) is a small, boundable fixture-first step the plan can sequence as its first phase.",
+    "evidence": [
+      "quota arm's structural position, MUST NOT list, and plumbing style (--quota-exhausted flag shape) are directly reusable for the new --context-exhausted flag",
+      "mv3_extra_signals fold-in channel already exists and already supports additive new values with zero change to stall_suspected/stranded_suspected",
+      "phases_completed/phases_total are already corroborated and already emitted in this script's own output JSON before the point a new arm would run",
+      "one factual premise in the dispatch (stall_suspected's true/false value in the measured occurrence) is unverified and should be settled by a fixture before the signal_label design is finalized"
+    ]
+  }
+}
