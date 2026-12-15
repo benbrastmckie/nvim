@@ -1,7 +1,7 @@
 # Implementation Plan: Task #846
 
 - **Task**: 846 - Create a `/fix` command and the `skill-fix` skill it runs
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md
