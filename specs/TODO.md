@@ -13,9 +13,9 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,855,858,860 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,855,858 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,856,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,745,747,833,840,856,858 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -110,9 +110,8 @@ next_project_number: 861
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-855 [IMPLEMENTING] — Demote /slice's local greenness check from default to opt-in
-  └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
-    └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
+856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
+  └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -297,8 +296,7 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855
@@ -340,12 +338,13 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 847, Task 852
 - **Research**: [855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md]
 - **Plan**: [855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md]
+- **Summary**: [855_slice_local_greenness_opt_in/summaries/01_slice-local-greenness-opt-in-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

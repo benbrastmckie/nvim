@@ -1,7 +1,7 @@
 # Implementation Plan: Task #855
 
 - **Task**: 855 - slice_local_greenness_opt_in
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md

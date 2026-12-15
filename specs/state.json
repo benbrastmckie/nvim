@@ -9353,7 +9353,7 @@
     {
       "project_number": 855,
       "project_name": "slice_local_greenness_opt_in",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Demote /slice's local greenness check from default to opt-in",
       "topic": "agent-system-git-surface",
@@ -9381,10 +9381,15 @@
           "path": "specs/855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md",
           "type": "plan",
           "summary": "Light-tier 4-phase plan: command-file flag gating, test-suite assertions, contract-doc and registration review, redeploy and verify."
+        },
+        {
+          "path": "specs/855_slice_local_greenness_opt_in/summaries/01_slice-local-greenness-opt-in-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary across all four phases, including the GUARD/LIBDIR test-infra fix and the reproducible, unrelated test-gate-cache-equivalence.sh timeout observed under concurrent batch load."
         }
       ],
       "created": "2026-12-15T06:31:21Z",
-      "last_updated": "2026-12-15T12:45:01Z",
+      "last_updated": "2026-12-15T14:06:23Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
@@ -9442,7 +9447,8 @@
         "852": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "Demoted /slice's local greenness verdict behind an explicit --local-greenness opt-in flag across all six text sites in commands/slice.md, extended test-slice-greenness.sh with six new static assertions (fixing a pre-existing GUARD/LIBDIR resolution bug along the way), corrected context/contracts/slice-greenness-check.md's Integration Points section, and redeployed with verify-deploy.sh passing clean (43 checks, 0 failures)."
     },
     {
       "project_number": 856,

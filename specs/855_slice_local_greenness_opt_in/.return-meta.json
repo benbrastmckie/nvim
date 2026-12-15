@@ -1,10 +1,95 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 24,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/855_slice_local_greenness_opt_in/summaries/01_slice-local-greenness-opt-in-summary.md",
+      "summary": "All four plan phases landed: commands/slice.md gated behind --local-greenness, test-slice-greenness.sh extended to assert both paths (plus a pre-existing GUARD/LIBDIR resolution fix), the contract doc corrected, and the redeploy/verify close completed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Demoted /slice's local greenness verdict behind an explicit --local-greenness opt-in flag across all six text sites in commands/slice.md, extended test-slice-greenness.sh with six new static assertions (fixing a pre-existing GUARD/LIBDIR resolution bug along the way), corrected context/contracts/slice-greenness-check.md's Integration Points section, and redeployed with verify-deploy.sh passing clean (43 checks, 0 failures)."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh",
+    "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+    "agent-system/extensions/git/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "common_test_resolve_subject's GUARD/LIBDIR-as-sibling-of-SG pattern (deriving one subject's helper paths from wherever a DIFFERENT subject resolved, rather than resolving each independently) breaks whenever CORE_TEST_SUBJECT_MODE=source-store forces the first subject into an extension's own source-store tree that doesn't carry the helper files (they live only in a different extension, e.g. core, flattened alongside everything else only at deploy time). Resolve each subject independently via its own deploy-tree-first candidates instead of deriving siblings from another subject's resolved directory.",
+      "category": "PATTERN",
+      "source_artifact": "specs/855_slice_local_greenness_opt_in/summaries/01_slice-local-greenness-opt-in-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "test-infra",
+        "sibling-derivation"
+      ]
+    },
+    {
+      "content": "For a markdown-prose command file with no drivable control flow (e.g. commands/slice.md), the mechanical proxy for 'a default invocation takes no action X' is a static assertion suite checking that: (1) the flag is named in both the argument-hint and argument-parsing paragraph (two-part shape), (2) every call site forks into present/absent branches with equal present-count and absent-count, (3) the absent branch prints an explicit not-measured sentence, and (4) any pre-existing honesty text (e.g. exit-code skip reporting) survives unconditionally. This is the pattern test-slice-series.sh already used for --skip-review and was extended here for --local-greenness.",
+      "category": "PATTERN",
+      "source_artifact": "specs/855_slice_local_greenness_opt_in/summaries/01_slice-local-greenness-opt-in-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "markdown-prose-testing",
+        "static-assertion",
+        "slice.md",
+        "opt-in-flag",
+        "mechanical-proxy"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-gate-cache-equivalence.sh under concurrent multi-task batch load",
+      "value": "This suite reproducibly hit its own 600s per-suite TIMEOUT bound twice in one /orchestrate batch run (20 concurrent sibling dispatches across tasks 846-855), with every one of its own sub-assertions passing before the kill both times. It is unrelated to the touched paths of the task that observed it, suggesting it is sensitive to ambient system load rather than to any particular code change -- a candidate for either a longer per-suite timeout or load-aware scheduling in a heavily parallel batch.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh"
+    },
+    {
+      "subject": "common_test_resolve_subject's sibling-derivation pattern for helper scripts",
+      "value": "A test suite that derives a helper script's path (e.g. deploy-root-guard.sh, lib/) as a sibling of wherever a DIFFERENT already-resolved subject landed is only correct when both subjects' candidate directories are guaranteed to co-locate the helper files in every resolution mode. It silently breaks when CORE_TEST_SUBJECT_MODE=source-store is exported and the primary subject resolves into an extension's own source-store tree that doesn't carry the helper (owned by a different extension, flattened in only at deploy time). Fixed in test-slice-greenness.sh by resolving the helper independently via its own deploy-tree-first candidates.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh"
+    },
+    {
+      "subject": "demotion of /slice's local greenness check to an opt-in flag",
+      "value": "The decided resolution for /slice paying for a local greenness verdict on every invocation (slow: a git worktree add per distinct commit; not authoritative: a consuming repository's own closing_gate can diverge from its CI check) was demotion, not removal -- discovery via CI by default, with the local facility preserved behind an explicit --local-greenness opt-in flag for anyone who wants it. slice-greenness.sh itself needed no code change; only commands/slice.md's decision to call it changed.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "verify-touched.sh --task-dir OWED recording",
+      "value": "verify-touched.sh --task-dir <dir> <paths> durably writes an OWED-but-not-covered touched path to <dir>/records/full-sweep-owed.jsonl (observed: context/contracts/slice-greenness-check.md, reason: 'no map row and no class row; ran the --cost-class free fallback set'). Without --task-dir, the same condition is only reported to stderr with a WARNING, never durably recorded.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
