@@ -14,5 +14,13 @@
     "timestamp": "2026-12-10T22:07:59Z",
     "description_fingerprint": "7746d787d841d00c082bb8786eddd85d81ccae12ec9f7507de6c042b2c5ab633",
     "obligation": "Dispose of 764 without a planning round on a superseded premise."
+  },
+  {
+    "question": "This task's own DEFECT 1 (a V2 gitignored-specs exemption in task-landing-verify.sh) was carried forward unedited when the task was recovered from the archive and widened to add DEFECT 2 (the V4 blob-equality case). DEFECT 1's exact reproduction scenario -- a consumer repository whose .gitignore carries a whole-tree /specs/ entry -- is the precise case task 803's landed, reasoned ruling assigned to disposition (d) (rest below completed until the consumer reverses its own opt-in) rather than a permanent checker-side exemption, explicitly rejecting the exemption-declaration design this task's own prior report proposed. Should this task (a) proceed with only DEFECT 2 (V4), leaving DEFECT 1 unimplemented and pointing any stuck repository at 803's own already-documented reverse-opt-in remedy, or (b) override 803's ruling and build DEFECT 1's V2 exemption too, per this task's current literal DONE WHEN wording?",
+    "answer": "(a) Scope to DEFECT 2 (V4) only; apply 803's existing remedy for any DEFECT-1-shaped repository",
+    "cycle": 1,
+    "timestamp": "2026-12-15T00:07:41Z",
+    "description_fingerprint": "1704842e479041377ea5830e4e78b493becf3d606854cd3c21ceec68a33855dc",
+    "obligation": "Avoid silently re-implementing a checker-side design task 803's landed ruling explicitly considered (crediting this task's own prior research by name) and rejected, while still fully resolving DEFECT 2, which is unconflicted and is actively blocking task 586's completion today."
   }
 ]

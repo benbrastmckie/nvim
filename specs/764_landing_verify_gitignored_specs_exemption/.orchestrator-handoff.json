@@ -1,0 +1,28 @@
+{
+  "task_number": 764,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797292372_cc5551_764",
+  "dispatch_seq": 37,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase light-tier plan for the V4 content-presence exemption in the core extension's task-landing-verify.sh, scoped to DEFECT 2 only per this cycle's recorded user decision. Phase 1 adds the per-path net-added-line presence check, the v4 proof disposition, the distinct exemption pass line, a positive fixture and the observed-to-bite negative control, plus two coupled surfaces the research round had not named (the landing-proof field table in orchestrator-runtime-files.md and its index-entries.json line_count). Phase 2 redeploys and discharges the drift gate Phase 1 defers to it by name; Phase 3 drives the stuck suite-and-gate cost task to completed through an ordinary postflight against the fixed, deployed predicate. The plan exceeds the light tier's ~10KB advisory target at ~15KB after two trimming passes; recorded in issues.jsonl alongside two wins.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/764_landing_verify_gitignored_specs_exemption/plans/02_v4-blob-equality-exemption.md",
+      "summary": "Three-phase light-tier plan: V4 exemption plus v4 proof disposition and controls, redeploy, then driving the stuck task to completed via ordinary postflight."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against report 02's re-verified design and this cycle's recorded scope decision; no further research, revision, or division needed.",
+    "evidence": [
+      "research_path provided and read in full; its V4 mechanism was live-reproduced and its carried figures independently re-derived that round",
+      "the DEFECT 1 / 803 conflict was settled by this cycle's recorded user answer (scope to DEFECT 2 only), so no premise remains open",
+      "edit target re-derived at plan time: jq -r '.extensions.core.source_dir' .claude-extensions.json -> agent-system/extensions/core",
+      "Tier Justification selector run once over each phase's whole declared path set; Phase 1 returns seventeen suites, recorded verbatim"
+    ]
+  }
+}
