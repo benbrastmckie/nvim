@@ -1,7 +1,7 @@
 # Implementation Plan: Task #838
 
 - **Task**: 838 - Discriminate context exhaustion from an abandoned wait
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md

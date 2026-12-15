@@ -1,12 +1,113 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-15T17:50:43Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, parsing dispatch file and plan for task 838 implement phase."
-  },
+  "status": "implemented",
   "dispatch_seq": 40,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/summaries/01_discriminate-context-exhaustion-summary.md",
+      "summary": "All four plan phases complete: pinned the measured shape's stall verdict empirically (correcting the dispatch's unverified premise), added a structural --context-exhausted bypass arm and relay plumbing, narrated the signal lead-side with a signal-conditioned remedy, and redeployed with every deferred drift gate and the scoped touched-path check clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Discriminated a context-exhausted dispatch from an abandoned background wait in orchestrate-cycle-postflight.sh via a structural --context-exhausted bypass arm (sibling to the quota arm, charged as a genuine work cycle), folded the new signal into the existing stall/strand re-prompt relay with phases_completed/phases_total carried on the queued entry, and conditioned Move 4's remedy text to name the open phase instead of prescribing a full foreground verification re-run."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+    "agent-system/extensions/core/context/patterns/context-exhaustion-detection.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "specs/838_discriminate_context_exhaustion_from_abandoned_wait/summaries/01_discriminate-context-exhaustion-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a postflight/relay script needs several orthogonal narrated-judgment signals (e.g. quota-exhausted, context-exhausted) to combine into one '+'-joined label field, initialize the label variable empty once, then have each independent signal branch assign via the additive idiom ${var:+${var}+}newvalue rather than a plain overwrite. This makes every branch commutative and combinable regardless of which fired first or how many fire together, without needing a single combined conditional.",
+      "category": "PATTERN",
+      "source_artifact": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bash",
+        "jq",
+        "signal-combination",
+        "additive-join",
+        "relay"
+      ]
+    },
+    {
+      "content": "To add a new orthogonal narrated-judgment signal to an existing dispatch postflight script's case-arm chain (mirroring an existing signal like a quota class), the safe structural pattern is a sibling `elif` positioned ahead of the generic catch-all switch, with the existing signal's MUST-NOT list mirrored verbatim in a comment and every divergence (what it does differently and why) stated explicitly inline rather than left implicit. This keeps the new arm from accidentally inheriting side effects (defect recording, status restore, run halt) that only make sense for the signal it was copied from.",
+      "category": "WORKFLOW",
+      "source_artifact": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "dispatch-postflight",
+        "sibling-arm",
+        "signal-classification",
+        "mirrored-divergence"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh's stall_suspected field",
+      "value": "stall_suspected is computed completely unconditionally (gated only on phase in {implement, plan}, have_outcome != true, dispatch_start_ts known, and >= 1 commit in the dispatch window) -- it never reads decline_reason and is not nested inside the case \"$decline_reason\" switch. A dispatch can therefore have BOTH stall_suspected=true AND a HANDOFF_STALE_OR_ABSENT defect recorded in the same postflight cycle; the defect-class attribution and the re-prompt-queuing decision are independent, not mutually exclusive.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "a prior task description's claim about stall_suspected in a measured occurrence",
+      "value": "A dispatch description asserted that stall_suspected was correctly false in a measured abandoned-dispatch occurrence (implement phase, handoff absent, 7 of 8 phases committed). Building a characterization fixture reproducing that exact shape and running it against the real code showed the opposite: stall_suspected computed true, because its trigger does not depend on which decline_reason arm fires. The premise did not survive contact with the code path it described.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "context-exhaustion vs. quota-exhaustion cycle-accounting disposition",
+      "value": "Decided to charge a context-exhausted dispatch cycle as genuine work (never infra-exempt), mirroring stall_suspected's own disposition, rather than the quota class's infra-exempt disposition -- because the dispatch did real, committed work and consumed a real dispatch slot, unlike a transport death (nothing ran) or a quota wall (account-wide, uncontrollable). Infra-exemption here would let a dispatch that runs out of context on every attempt escape the cycle budget entirely.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md"
+    },
+    {
+      "subject": "test-stall-reprompt-wiring.sh's coupling to orchestrate-cycle-postflight.sh's jq program",
+      "value": "test-stall-reprompt-wiring.sh re-extracts the real jq program text (never hand-transcribed) from orchestrate-cycle-postflight.sh and re-invokes it directly with a fixed set of --argjson/--arg bindings. Any new $variable referenced inside that jq program (e.g. adding two new object fields) breaks this suite's own invocations with an unbound-variable jq compile error (rc=3) until the test's own call sites are updated with matching bindings -- a non-obvious, easy-to-miss coupling between a production jq program and this one specific test file.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh"
+    },
+    {
+      "subject": "generate-context-line-counts.sh's invocation-root requirement",
+      "value": "generate-context-line-counts.sh (and likely other repo tools resolving a relative '../..' as repo root) refuses to run when invoked from the agent-system source-store location directly, even though it reads and writes the source-store index-entries.json files by design. It must be invoked via the deployed .claude/scripts/ copy; that deployed copy's own logic still correctly targets and rewrites the source-store files.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "skills/skill-orchestrate/SKILL.md's context-budget ceiling (Gate 20)",
+      "value": "SKILL.md has an actively-managed, warn-mode-by-default context-budget ceiling in context/config/orchestrator-context-budget.json, with a well-established, repeatedly-used house convention: when a necessary, non-duplicative addition pushes the file over its ceiling, compact to the file's pointer-dense floor first, then if still over, record a dated ceiling-move entry in the config's own derivation ledger (round the new measured size up to the next 500 B). This is a sanctioned, expected procedure for landing real new mechanism, not a blocker to work around.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "extending the Abandoned Wrap-Up re-prompt relay with a new signal's remedy text",
+      "value": "Established pattern for adding a fifth (or later) signal to orchestrate's Abandoned Wrap-Up re-prompt relay: read the queued entry's own 'signal' field at remedy-composition time and override only the one instruction that signal's own cause makes actively wrong (e.g. a foreground verification re-run is wrong for a context-exhausted dispatch), leaving every other instruction unchanged. This avoids inventing a new relay mechanism per signal and keeps the five-instruction remedy text as the shared default.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
@@ -15,9 +116,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh"
-  ]
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

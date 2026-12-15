@@ -1,26 +1,16 @@
 {
-  "task_number": 838,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 37,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 40,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a light-tier four-phase implementation plan for discriminating a context-exhausted dispatch from an abandoned background wait. Phase 1 pins the measured shape's stall verdict with a characterization fixture (settling the task's third decision empirically rather than inheriting the description's unverified claim); Phase 2 adds the --context-exhausted flag, the sibling arm ahead of the decline-reason switch, the additive context_exhaustion extra-signal, and the two phase-count fields on the re-prompt entry; Phase 3 adds lead-side narration and signal-conditioned remedy text across four doc surfaces plus the registration-description review; Phase 4 redeploys and closes. All five description premises were re-derived against live source-store state and the suite selector was run once per phase over its whole declared file set.",
+  "summary": "Discriminated a context-exhausted dispatch from an abandoned background wait in orchestrate-cycle-postflight.sh: added a structural --context-exhausted bypass arm (sibling to the quota arm, charged as a genuine work cycle rather than infra-exempt), folded the new signal into the existing stall/strand re-prompt relay with phases_completed/phases_total carried on the queued entry, and conditioned Move 4's remedy text to name the open phase instead of prescribing a full foreground verification re-run. Phase 1 empirically corrected the dispatch's own premise about stall_suspected's firing behavior before any production edit landed. All four plan phases closed with their own commits; deploy-headless.sh landed clean and the scoped touched-path check passed.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/plans/01_discriminate-context-exhaustion.md",
-      "summary": "Light-tier four-phase plan covering the discrimination, the signal-conditioned remedy, and the redeploy close."
+      "type": "summary",
+      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/summaries/01_discriminate-context-exhaustion-summary.md",
+      "summary": "Full implementation summary covering all four phases, decisions, deviations, and verification results."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one open question is sequenced as Phase 1's own empirical check rather than left as a research gap, and every design decision has a stated disposition.",
-    "evidence": [
-      "research report resolved decisions #1 and #2; decision #3 is settled by Phase 1's characterization fixture, not by further research",
-      "all five description premises re-derived against live source-store state at plan time",
-      "selector measured once per phase over its whole declared Files to modify set; validate-artifact.sh passes with only the light-tier size WARN"
-    ]
-  }
+  "plan_markers_verified": true
 }

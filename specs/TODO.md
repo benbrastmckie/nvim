@@ -13,7 +13,7 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,745,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
@@ -57,7 +57,6 @@ next_project_number: 861
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
-838 [IMPLEMENTING] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -816,12 +815,13 @@ DONE WHEN the cross-repository case is demonstrated end to end by a real push au
 ---
 
 ### 838. Discriminate context exhaustion from abandoned wait
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md]
 - **Plan**: [838_discriminate_context_exhaustion_from_abandoned_wait/plans/01_discriminate-context-exhaustion.md]
+- **Summary**: [838_discriminate_context_exhaustion_from_abandoned_wait/summaries/01_discriminate-context-exhaustion-summary.md]
 
 **Description**: Discriminate a context-exhausted dispatch from an abandoned background wait, so the stall remedy and the attributed defect class match the actual cause
 
