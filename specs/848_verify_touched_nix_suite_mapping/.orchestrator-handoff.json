@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan re-scoped onto the entry point the research round found still broken: verify-deploy.sh --gate8-touched, not verify-touched.sh. Phase 1 promotes the project_gates input_corpus matcher into verification-scope-lib.sh and makes Gate 8 suppress its full-sweep escalation for a project-gate-covered path, invoking that gate instead; Phase 2 covers it while pinning the preserved fail-safe (Cases D/G unedited); Phase 3 states the rule in the nix rule file and corrects repo-level-declarations.md plus its index summary; Phase 4 redeploys. Gates 3 and 5 were measured PASS at starting commit 9a0858c3e and deferred by name from every earlier phase.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/848_verify_touched_nix_suite_mapping/plans/01_gate8-project-gate-alignment.md",
+      "summary": "Four-phase plan aligning verify-deploy.sh --gate8-touched with verification_scope.project_gates, with test coverage, the nix-extension rule statement, and a redeploy phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that re-verified its own premise against live post-854 code; the open design question the report flagged (Gate 8 default behavior for every caller) is settled in the plan's Decisions section, so no further research, revision, or division is needed.",
+    "evidence": [
+      "callers of --gate8-touched enumerated at plan time: orchestrate-batch-gate.sh plus manual invocation; existing Cases D/G pin the fallback",
+      "design chosen is additive suppression, which leaves every repository declaring no verification_scope exactly where it is today",
+      "gates 3 and 5 measured PASS at starting commit 9a0858c3e and recorded as the plan's baseline",
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh yields 12 declared paths including __WHOLE_TREE__ and .claude-extensions.json"
+    ]
+  },
+  "dispatch_seq": 20
+}
