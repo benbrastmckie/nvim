@@ -1844,6 +1844,255 @@ else
 fi
 
 # =====================================================================
+# Case 23: no-op-branch failure propagation -- each of the six state-write.sh call sites inside
+# update_state_json()'s state_is_noop branch must, on a forced write failure, exit nonzero and
+# print no "OK:" line. Each sub-case sets up the fixture with the REAL state-write.sh so the
+# setup transition(s) land normally, then swaps in a stub that always fails before the one call
+# under test, so only that call's own write is forced to fail.
+# =====================================================================
+common_test_info "=== Case 23: no-op-branch failure propagation (six sites) ==="
+
+install_failing_state_write() {
+  local root="$1"
+  cat > "$root/.claude/scripts/state-write.sh" << 'STUBEOF'
+#!/usr/bin/env bash
+# Forced-failure stub for Case 23: deterministically refuses every call without touching any
+# file, standing in for a jq transform failure (state-write.sh's own real behavior on a
+# transform error: fail loudly, write nothing -- that part is explicitly out of scope and is
+# not what this stub is testing; this stub only exercises the CALLER's reaction to a failure).
+echo "Error: stubbed state-write.sh failure (Case 23 fixture)" >&2
+exit 1
+STUBEOF
+  chmod +x "$root/.claude/scripts/state-write.sh"
+}
+
+# --- 23a: file_scope merge (site 1) ---
+FIXTURE_ROOT="$WORKDIR/case23a"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c23asetup >/dev/null 2>&1 || true
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS preflight 1 implement sess_test_c23a --file-scope-add='["x.sh"]' \
+    >"$WORKDIR/c23a.out" 2>"$WORKDIR/c23a.err"
+rc23a=$?
+if [[ "$rc23a" -ne 0 ]]; then
+  common_test_pass "23a: file_scope merge site propagates a forced write failure as nonzero exit ($rc23a)"
+else
+  common_test_fail "23a: file_scope merge site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23a.out"; then
+  common_test_fail "23a: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23a.out)"
+else
+  common_test_pass "23a: no OK: line on stdout"
+fi
+if grep -q "file_scope merge did not land" "$WORKDIR/c23a.err"; then
+  common_test_pass "23a: stderr names the file_scope merge mutation that did not land"
+else
+  common_test_fail "23a: stderr does not name the file_scope merge mutation (see $WORKDIR/c23a.err)"
+fi
+AFTER_23A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_23A" == "$AFTER_23A" ]]; then
+  common_test_pass "23a: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23a: state.json changed despite the forced write failure, before='$BEFORE_23A' after='$AFTER_23A'"
+fi
+
+# --- 23b: research_questions/route_verdict write (site 2) ---
+FIXTURE_ROOT="$WORKDIR/case23b"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 research sess_test_c23bsetup >/dev/null 2>&1 || true
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 needs_research sess_test_c23b --research-questions='["q1"]' \
+    >"$WORKDIR/c23b.out" 2>"$WORKDIR/c23b.err"
+rc23b=$?
+if [[ "$rc23b" -ne 0 ]]; then
+  common_test_pass "23b: research_questions/route_verdict write site propagates a forced write failure as nonzero exit ($rc23b)"
+else
+  common_test_fail "23b: research_questions/route_verdict write site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23b.out"; then
+  common_test_fail "23b: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23b.out)"
+else
+  common_test_pass "23b: no OK: line on stdout"
+fi
+if grep -q "research_questions/route_verdict write did not land" "$WORKDIR/c23b.err"; then
+  common_test_pass "23b: stderr names the research_questions/route_verdict mutation that did not land"
+else
+  common_test_fail "23b: stderr does not name the research_questions/route_verdict mutation (see $WORKDIR/c23b.err)"
+fi
+AFTER_23B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_23B" == "$AFTER_23B" ]]; then
+  common_test_pass "23b: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23b: state.json changed despite the forced write failure, before='$BEFORE_23B' after='$AFTER_23B'"
+fi
+
+# --- 23c: hold-reason update (site 3) ---
+FIXTURE_ROOT="$WORKDIR/case23c"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 hold sess_test_c23csetup --hold-reason="initial" >/dev/null 2>&1 || true
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS preflight 1 hold sess_test_c23c --hold-reason="updated" \
+    >"$WORKDIR/c23c.out" 2>"$WORKDIR/c23c.err"
+rc23c=$?
+if [[ "$rc23c" -ne 0 ]]; then
+  common_test_pass "23c: hold-reason update site propagates a forced write failure as nonzero exit ($rc23c)"
+else
+  common_test_fail "23c: hold-reason update site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23c.out"; then
+  common_test_fail "23c: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23c.out)"
+else
+  common_test_pass "23c: no OK: line on stdout"
+fi
+if grep -q "hold-reason update did not land" "$WORKDIR/c23c.err"; then
+  common_test_pass "23c: stderr names the hold-reason update mutation that did not land"
+else
+  common_test_fail "23c: stderr does not name the hold-reason update mutation (see $WORKDIR/c23c.err)"
+fi
+AFTER_23C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_23C" == "$AFTER_23C" ]]; then
+  common_test_pass "23c: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23c: state.json changed despite the forced write failure, before='$BEFORE_23C' after='$AFTER_23C'"
+fi
+
+# --- 23d: blocked_cause update (site 4) ---
+FIXTURE_ROOT="$WORKDIR/case23d"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS postflight 1 blocked sess_test_c23dsetup --blocked-cause-kind=failed --blocked-cause-detail="initial" \
+    >/dev/null 2>&1 || true
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 blocked sess_test_c23d --blocked-cause-kind=failed --blocked-cause-detail="updated" \
+    >"$WORKDIR/c23d.out" 2>"$WORKDIR/c23d.err"
+rc23d=$?
+if [[ "$rc23d" -ne 0 ]]; then
+  common_test_pass "23d: blocked_cause update site propagates a forced write failure as nonzero exit ($rc23d)"
+else
+  common_test_fail "23d: blocked_cause update site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23d.out"; then
+  common_test_fail "23d: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23d.out)"
+else
+  common_test_pass "23d: no OK: line on stdout"
+fi
+if grep -q "blocked_cause update did not land" "$WORKDIR/c23d.err"; then
+  common_test_pass "23d: stderr names the blocked_cause update mutation that did not land"
+else
+  common_test_fail "23d: stderr does not name the blocked_cause update mutation (see $WORKDIR/c23d.err)"
+fi
+AFTER_23D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_23D" == "$AFTER_23D" ]]; then
+  common_test_pass "23d: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23d: state.json changed despite the forced write failure, before='$BEFORE_23D' after='$AFTER_23D'"
+fi
+
+# --- 23e: dependencies merge (site 5) -- mirrors Case 17c's own valid-acyclic-edge setup, which
+# is already a status no-op against build_multi_task_fixture_repo's initial fixture (entry 3 is
+# already "researched"), so no setup transition is needed before installing the failing stub. ---
+FIXTURE_ROOT="$WORKDIR/case23e"
+build_multi_task_fixture_repo "$FIXTURE_ROOT"
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23E="$(all_active)"
+UTS postflight 3 research sess_test_c23e --depends-on-add='[1]' \
+    >"$WORKDIR/c23e.out" 2>"$WORKDIR/c23e.err"
+rc23e=$?
+if [[ "$rc23e" -ne 0 ]]; then
+  common_test_pass "23e: dependencies merge site propagates a forced write failure as nonzero exit ($rc23e)"
+else
+  common_test_fail "23e: dependencies merge site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23e.out"; then
+  common_test_fail "23e: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23e.out)"
+else
+  common_test_pass "23e: no OK: line on stdout"
+fi
+if grep -q "dependencies merge did not land" "$WORKDIR/c23e.err"; then
+  common_test_pass "23e: stderr names the dependencies merge mutation that did not land"
+else
+  common_test_fail "23e: stderr does not name the dependencies merge mutation (see $WORKDIR/c23e.err)"
+fi
+AFTER_23E="$(all_active)"
+if [[ "$BEFORE_23E" == "$AFTER_23E" ]]; then
+  common_test_pass "23e: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23e: state.json changed despite the forced write failure, before='$BEFORE_23E' after='$AFTER_23E'"
+fi
+
+# --- 23f: bare TODO.md regen (site 6, the "else" arm with no flags at all) -- mirrors Case 4's
+# plain idempotent-replay setup. ---
+FIXTURE_ROOT="$WORKDIR/case23f"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 research sess_test_c23fsetup1 >/dev/null 2>&1 || true
+UTS postflight 1 research sess_test_c23fsetup2 >/dev/null 2>&1 || true
+install_failing_state_write "$FIXTURE_ROOT"
+BEFORE_23F="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 research sess_test_c23f \
+    >"$WORKDIR/c23f.out" 2>"$WORKDIR/c23f.err"
+rc23f=$?
+if [[ "$rc23f" -ne 0 ]]; then
+  common_test_pass "23f: bare TODO.md regen site propagates a forced write failure as nonzero exit ($rc23f)"
+else
+  common_test_fail "23f: bare TODO.md regen site exited 0 despite a forced state-write.sh failure"
+fi
+if grep -q "^OK:" "$WORKDIR/c23f.out"; then
+  common_test_fail "23f: stdout still printed an OK: line despite the forced failure (see $WORKDIR/c23f.out)"
+else
+  common_test_pass "23f: no OK: line on stdout"
+fi
+if grep -q "TODO.md regen did not land" "$WORKDIR/c23f.err"; then
+  common_test_pass "23f: stderr names the TODO.md regen mutation that did not land"
+else
+  common_test_fail "23f: stderr does not name the TODO.md regen mutation (see $WORKDIR/c23f.err)"
+fi
+AFTER_23F="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_23F" == "$AFTER_23F" ]]; then
+  common_test_pass "23f: state.json is byte-identical after the forced failure (nothing written)"
+else
+  common_test_fail "23f: state.json changed despite the forced write failure, before='$BEFORE_23F' after='$AFTER_23F'"
+fi
+
+# =====================================================================
+# Case 24: --depends-on-add boundary refusal on a PRE-EXISTING non-object dependency_rationale
+# -- refused at argument-validation time, before any transform runs, writing nothing. Live
+# specs/state.json held zero such entries at plan time (not reproducible against live state),
+# so this fixture is synthetic, injected directly.
+# =====================================================================
+common_test_info "=== Case 24: --depends-on-add pre-existing non-object dependency_rationale ==="
+FIXTURE_ROOT="$WORKDIR/case24"
+build_multi_task_fixture_repo "$FIXTURE_ROOT"
+# Inject a malformed (string-valued) dependency_rationale onto entry 1 -- the exact shape
+# observed in a consuming repository (schema requires an object keyed by predecessor task
+# number).
+tmp_state="$(mktemp)"
+jq '(.active_projects[] | select(.project_number == 1) | .dependency_rationale) = "a string, not an object"' \
+  "$FIXTURE_ROOT/specs/state.json" > "$tmp_state" && mv "$tmp_state" "$FIXTURE_ROOT/specs/state.json"
+BEFORE_24="$(all_active)"
+UTS postflight 1 research sess_test_c24 --depends-on-add='[2]' \
+    >"$WORKDIR/c24.out" 2>"$WORKDIR/c24.err"
+rc24=$?
+if [[ "$rc24" -eq 1 ]]; then
+  common_test_pass "24: pre-existing string-valued dependency_rationale refused with exit 1"
+else
+  common_test_fail "24: expected exit 1, got $rc24 (see $WORKDIR/c24.err)"
+fi
+if grep -q "dependency_rationale is a JSON string, not an object" "$WORKDIR/c24.err"; then
+  common_test_pass "24: refusal names the actual type and the required shape"
+else
+  common_test_fail "24: refusal does not name the type/shape mismatch (see $WORKDIR/c24.err)"
+fi
+AFTER_24="$(all_active)"
+if [[ "$BEFORE_24" == "$AFTER_24" ]]; then
+  common_test_pass "24: state.json is byte-identical after the refusal (nothing written, no transform ran)"
+else
+  common_test_fail "24: state.json changed despite the refusal, before='$BEFORE_24' after='$AFTER_24'"
+fi
+
+# =====================================================================
 # Real-tree contamination guard (delta check against the pre-suite baseline; see
 # test-skill-base-lifecycle.sh's identical guard for why this is a delta, not an absolute
 # emptiness check).

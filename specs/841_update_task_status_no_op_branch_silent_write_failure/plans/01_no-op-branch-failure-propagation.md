@@ -1,7 +1,7 @@
 # Implementation Plan: Task #841
 
 - **Task**: 841 - Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md
@@ -90,31 +90,33 @@ Per the dispatch's Carried-Figure trigger on its DEFECT 2 paragraph, checked aga
 
 Phases 1 and 2 own disjoint files and may run concurrently.
 
-### Phase 1: Failure Propagation and Boundary Refusal in update-task-status.sh [NOT STARTED]
+### Phase 1: Failure Propagation and Boundary Refusal in update-task-status.sh [COMPLETED]
 
 **Goal**: every no-op-branch write that carries a caller-requested mutation reports its own
 failure, and a pre-existing non-object `dependency_rationale` is refused before any transform runs.
 
 **Tasks**:
-- [ ] At each of the six sites, keep (or reword) the `Warning:` line, then print
+- [x] At each of the six sites, keep (or reword) the `Warning:` line, then print
       `Error: task $task_number: <mutation-name> did not land (state-write.sh failed)` naming that
       site's own mutation and `exit 2` **directly** — not `return 1`, which would let line 1826's
       generic `Error: failed to update state.json ...` become the real final line. Exit 2 is
-      already documented as "state.json update failed"; add no new code.
-- [ ] Add one comment at the top of the no-op branch requiring this propagation shape of any future
+      already documented as "state.json update failed"; add no new code. *(completed: all six
+      sites edited at update-task-status.sh; verified via Case 23a-23f)*
+- [x] Add one comment at the top of the no-op branch requiring this propagation shape of any future
       site here, naming the discriminator: a swallowed failure is acceptable only where the failed
-      thing is not what the caller asked for.
-- [ ] Add a validation block beside the `--depends-on-add` existence refusal (around lines 744-752),
+      thing is not what the caller asked for. *(completed)*
+- [x] Add a validation block beside the `--depends-on-add` existence refusal (around lines 744-752),
       guarded by `[[ "$DEPENDS_ON_ADD_LEN" -gt 0 ]]`: read the task's current
       `dependency_rationale` from `STATE_FILE` and, if present and not a JSON object, print a named
       `Error:` and `exit 1` — the shape `--file-scope-add`/`--research-questions`/`--route-verdict`
       already use. This also defangs the dry-run preview path (lines 1521-1533), which makes the
-      same unguarded read.
-- [ ] Extend `tests/test-update-task-status.sh`: six cases, one per in-scope site, forcing
+      same unguarded read. *(completed: verified via Case 24)*
+- [x] Extend `tests/test-update-task-status.sh`: six cases, one per in-scope site, forcing
       `state-write.sh` to fail deterministically inside the fixture (stub/wrap the fixture's own
       copy — its real transform logic is out of scope) and asserting nonzero exit AND no `OK:` line;
       one boundary case (sibling to 17a-17h) on a string-valued stored `dependency_rationale`
       asserting exit 1 and the named message; and confirm case 17c2 still passes unmodified.
+      *(completed: Case 23a-23f, Case 24; 157 passed, 0 failed, 17c/17c2 unaffected)*
 
 **Timing**: 2 hours
 

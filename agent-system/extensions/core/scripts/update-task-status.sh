@@ -753,6 +753,25 @@ if [[ "$DEPENDS_ON_ADD_LEN" -gt 0 ]]; then
     echo "Error: --depends-on-add references nonexistent task number(s): $(echo "$_depends_missing_preds" | tr '\n' ' ')" >&2
     exit 1
   fi
+
+  # --depends-on-add pre-existing dependency_rationale validation: same malformed-value-is-a-
+  # hard-error shape as --file-scope-add/--research-questions/--route-verdict above, applied to
+  # a value already STORED on this task rather than one passed as a flag argument. Schema
+  # requires dependency_rationale to be absent, null, or an object keyed by predecessor task
+  # number (never a bare string or other scalar/array) -- a non-object value reaching the no-op
+  # merge filter's `has($k)` call below, or the dry-run preview's identical `// {}` read further
+  # down, crashes jq deep inside a transform instead of failing loudly here. task_number's own
+  # existence in active_projects is confirmed later (search "Validate task exists"); if the task
+  # does not exist this lookup yields nothing and is silently skipped, letting that later check
+  # report the real error.
+  _depends_rationale_type="$(jq -r --arg num "$task_number" \
+    '(.active_projects[] | select(.project_number == ($num | tonumber)) | .dependency_rationale) as $dr
+     | if $dr == null then "null" else ($dr | type) end' \
+    "$STATE_FILE" 2>/dev/null)"
+  if [[ -n "$_depends_rationale_type" && "$_depends_rationale_type" != "null" && "$_depends_rationale_type" != "object" ]]; then
+    echo "Error: task $task_number's existing dependency_rationale is a JSON $_depends_rationale_type, not an object -- --depends-on-add requires dependency_rationale to be absent, null, or an object keyed by predecessor task number." >&2
+    exit 1
+  fi
 fi
 
 # --- Status mapping ---
@@ -1555,6 +1574,18 @@ update_state_json() {
   fi
 
   if [[ "$state_is_noop" == "true" ]]; then
+    # RECURRENCE GUARD: every conditional state-write.sh call in this branch that carries a
+    # caller-requested mutation MUST, on failure, print a named `Error:` line stating which
+    # mutation did not land and `exit 2` directly -- never fall through to the branch's own
+    # `return 0` below, which would make the write's failure indistinguishable (in both exit
+    # status and final stdout line) from its success. The discriminator for a NEW site added
+    # here: a swallowed failure (`Warning: ... (non-fatal)`, no exit) is acceptable ONLY where
+    # the failed thing is not what the caller asked for (see the two out-of-scope `non-fatal`
+    # sites outside this branch -- the plan-file update and the deploy_pending marker clear --
+    # which are genuinely advisory side effects, not the caller's requested mutation). Every
+    # site below carries a caller-requested mutation, so every site follows the named-Error-
+    # then-exit-2 shape, not the swallow shape.
+    #
     # Preserves the original guard exactly: the workflow-active marker write below is scoped to
     # the REAL (non-noop) write path only, matching pre-conversion behavior byte-for-byte -- a
     # noop preflight replay does not refresh the marker. A pending --file-scope-add still rides
@@ -1571,6 +1602,8 @@ update_state_json() {
         emit_file_scope_notice "$task_number" "$_file_scope_delta_json" "$_file_scope_delta_len"
       else
         echo "Warning: state-write.sh failed during no-op file_scope merge (non-fatal)" >&2
+        echo "Error: task $task_number: file_scope merge did not land (state-write.sh failed)" >&2
+        exit 2
       fi
     elif [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 || "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
       # COMBINED branch, unlike every other branch in this chain: research_questions and
@@ -1604,6 +1637,8 @@ update_state_json() {
         "${_noop_rq_args[@]}" \
         --regen-todo || {
         echo "Warning: state-write.sh failed during no-op research_questions/route_verdict write (non-fatal)" >&2
+        echo "Error: task $task_number: research_questions/route_verdict write did not land (state-write.sh failed)" >&2
+        exit 2
       }
     elif [[ "$HOLD_SET" == "true" ]]; then
       # Reached only when the task was ALREADY held (STATE_STATUS="hold" == current_state_status
@@ -1621,6 +1656,8 @@ update_state_json() {
         --arg prior_status "$HOLD_PRIOR_STATUS" \
         --regen-todo || {
         echo "Warning: state-write.sh failed during no-op hold-reason update (non-fatal)" >&2
+        echo "Error: task $task_number: hold-reason update did not land (state-write.sh failed)" >&2
+        exit 2
       }
     elif [[ "$BLOCKED_CAUSE_SET" == "true" ]]; then
       # Reached when the task is ALREADY persisted `blocked` (the exact, expected shape for the
@@ -1637,6 +1674,8 @@ update_state_json() {
         --arg bc_detail "$BLOCKED_CAUSE_DETAIL" \
         --regen-todo || {
         echo "Warning: state-write.sh failed during no-op blocked_cause update (non-fatal)" >&2
+        echo "Error: task $task_number: blocked_cause update did not land (state-write.sh failed)" >&2
+        exit 2
       }
     elif [[ "$DEPENDS_ON_ADD_LEN" -gt 0 ]]; then
       # Mirrors the file_scope no-op branch's union-merge shape exactly (`unique`, not overwrite)
@@ -1667,10 +1706,14 @@ update_state_json() {
         --argjson dep "$DEPENDS_ON_ADD" \
         --regen-todo || {
         echo "Warning: state-write.sh failed during no-op dependencies merge (non-fatal)" >&2
+        echo "Error: task $task_number: dependencies merge did not land (state-write.sh failed)" >&2
+        exit 2
       }
     else
       "$SCRIPT_DIR/state-write.sh" '.' --session-id "$session_id" --regen-todo || {
         echo "Warning: state-write.sh failed during no-op TODO.md regen (non-fatal)" >&2
+        echo "Error: task $task_number: TODO.md regen did not land (state-write.sh failed)" >&2
+        exit 2
       }
     fi
     return 0
