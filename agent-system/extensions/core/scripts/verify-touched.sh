@@ -84,6 +84,18 @@
 # "<root>/agent-system/extensions/core/scripts/tests/run-all.sh" (the source-store copy) second;
 # a root resolving neither is skipped with a named, loud Note (never silently treated as a pass).
 #
+# PROJECT GATES
+# -------------
+# A consumer repository's own declared `verification_scope.project_gates` entries (see
+# scripts/lib/verification-scope-lib.sh's reader (f)) are classified AHEAD of the OWED fallback,
+# never per-root and never per-path: each declared gate whose `input_corpus` covers at least one
+# otherwise-unresolved touched path is invoked EXACTLY ONCE for that gate (not once per matching
+# path), from this script's own invocation root -- honoring `accepts_paths` by appending the
+# matched paths as trailing CLI arguments when `true`, or invoking with none when `false`. A
+# matched path is removed from the OWED-bound set and reported under the `PROJECT-GATE`
+# disposition (see "VERDICT STRINGS" below) instead. A non-zero exit from a declared gate folds
+# into the same `overall_rc` a genuine suite failure would.
+#
 # TIMINGS
 # -------
 # Every scoped run-all.sh invocation's --timings output is diagnostic-only. It is NOT an input to
@@ -97,7 +109,10 @@
 # run-all.sh's "all discovered suites passed", and verify-deploy.sh's --gate8-touched narrowed
 # "... (narrowed by --gate8-touched -- NOT a full-battery pass)") -- see the final verdict block
 # near the end of this file for the exact text; a subset pass is never rendered as a full pass,
-# in output or in any record.
+# in output or in any record. The `PROJECT-GATE` disposition introduced above is not itself a
+# distinct verdict string -- a matched path is folded into the ordinary pass verdict's composition
+# report (gate count alongside suite/owed/no-suite-by-class counts) and its gate's exit code folds
+# into the same `overall_rc` a suite failure would.
 
 set -uo pipefail
 
@@ -186,6 +201,16 @@ while IFS= read -r _vt_r; do
 done < <(verification_scope_project_suite_roots "$INVOCATION_ROOT")
 unset _vt_r
 declare -a ALL_ROOTS=("${TREE_ROOTS[@]}" "${PROJECT_SUITE_ROOTS[@]}")
+
+# project_gates: a consumer repository's own declared gate scripts (see header "PROJECT GATES"
+# and repo-level-declarations.md's "The verification_scope Entry Schema" section). Resolved here,
+# alongside tree_roots/project_suite_roots, so it is in hand before the classification stage below
+# runs. Absent/empty output (the normal, today-universal case) changes nothing downstream.
+declare -a PROJECT_GATES=()
+while IFS= read -r _vt_g; do
+  [ -n "$_vt_g" ] && PROJECT_GATES+=("$_vt_g")
+done < <(verification_scope_project_gates "$INVOCATION_ROOT")
+unset _vt_g
 
 # _vt_resolve_run_all_sh <root> -- stdout: the resolved run-all.sh path for <root> under the
 # dual-mode, deployed-mirror-first / source-store-second pattern; empty (rc 1) if neither exists.
@@ -347,6 +372,67 @@ for _vt_line in "${RESOLVE_OUT[@]:-}"; do
 done
 unset _vt_line _vt_tok _vt_suite_seen
 
+# ─── project-gates classification (ahead of OWED): a touched path falling under a declared
+# gate's input_corpus prefix is removed from UNRESOLVED_PATHS -- it never reaches
+# unmapped_fallback_classify / OWED -- and recorded as a PROJECT-GATE <path> <gate-name> line.
+# input_corpus entries are matched as repo-root-relative path PREFIXES (a prefix/substring test,
+# not a glob); the first declared gate, in declaration order, that matches any of its
+# input_corpus entries wins. ─────────────────────────────────────────────────────────────────────
+declare -a PROJECT_GATE_SUMMARY=()
+declare -A _vt_gate_paths=()   # gate index -> newline-joined matched touched paths
+if [ "${#PROJECT_GATES[@]}" -gt 0 ] && [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
+  declare -a _vt_still_unresolved=()
+  for _vt_path in "${UNRESOLVED_PATHS[@]}"; do
+    _vt_matched_gi=""
+    for _vt_gi in "${!PROJECT_GATES[@]}"; do
+      declare -a _vt_corpus=()
+      mapfile -t _vt_corpus < <(printf '%s' "${PROJECT_GATES[$_vt_gi]}" | jq -r '.input_corpus[]' 2>/dev/null)
+      for _vt_prefix in "${_vt_corpus[@]}"; do
+        [ -n "$_vt_prefix" ] || continue
+        case "$_vt_path" in
+          "${_vt_prefix}"*) _vt_matched_gi="$_vt_gi" ;;
+        esac
+        [ -n "$_vt_matched_gi" ] && break
+      done
+      [ -n "$_vt_matched_gi" ] && break
+    done
+    if [ -n "$_vt_matched_gi" ]; then
+      _vt_gate_name="$(printf '%s' "${PROJECT_GATES[$_vt_matched_gi]}" | jq -r '.name')"
+      PROJECT_GATE_SUMMARY+=("PROJECT-GATE ${_vt_path} ${_vt_gate_name}")
+      _vt_gate_paths[$_vt_matched_gi]="${_vt_gate_paths[$_vt_matched_gi]:-}"$'\n'"${_vt_path}"
+    else
+      _vt_still_unresolved+=("$_vt_path")
+    fi
+  done
+  UNRESOLVED_PATHS=("${_vt_still_unresolved[@]}")
+  unset _vt_still_unresolved _vt_path _vt_gi _vt_corpus _vt_prefix _vt_matched_gi _vt_gate_name
+fi
+
+# ─── project-gates invocation: once per matched gate (never once per path), honoring
+# accepts_paths, from the invocation root. A non-zero exit folds into overall_rc, declared here
+# (rather than in the "Run" section below) so a gate's own failure is never overwritten by that
+# section's prior behaviour of resetting it to 0. ──────────────────────────────────────────────
+overall_rc=0
+PROJECT_GATE_COUNT=0
+for _vt_gi in "${!_vt_gate_paths[@]}"; do
+  _vt_gate_json="${PROJECT_GATES[$_vt_gi]}"
+  _vt_gate_name="$(printf '%s' "$_vt_gate_json" | jq -r '.name')"
+  _vt_gate_cmd="$(printf '%s' "$_vt_gate_json" | jq -r '.command')"
+  _vt_gate_accepts_paths="$(printf '%s' "$_vt_gate_json" | jq -r '.accepts_paths')"
+  declare -a _vt_gp=()
+  while IFS= read -r _vt_p; do
+    [ -n "$_vt_p" ] && _vt_gp+=("$_vt_p")
+  done <<< "${_vt_gate_paths[$_vt_gi]}"
+  PROJECT_GATE_COUNT=$((PROJECT_GATE_COUNT + 1))
+  echo "verify-touched.sh: PROJECT-GATE '${_vt_gate_name}' matched ${#_vt_gp[@]} path(s) -- invoking: ${_vt_gate_cmd}"
+  if [ "$_vt_gate_accepts_paths" = "true" ]; then
+    ( cd "$INVOCATION_ROOT" && bash -c "${_vt_gate_cmd} \"\$@\"" bash "${_vt_gp[@]}" ) || overall_rc=1
+  else
+    ( cd "$INVOCATION_ROOT" && bash -c "$_vt_gate_cmd" ) || overall_rc=1
+  fi
+done
+unset _vt_gi _vt_gate_json _vt_gate_name _vt_gate_cmd _vt_gate_accepts_paths _vt_gp _vt_p
+
 declare -a NOCLASS_SUITES=()
 declare -a OWED_PATHS=()
 declare -a NOCLASS_LINES=()
@@ -396,6 +482,10 @@ if [ "${#NOCLASS_LINES[@]}" -gt 0 ]; then
   echo "  NO-SUITE-BY-CLASS:"
   printf '      %s\n' "${NOCLASS_LINES[@]}"
 fi
+if [ "${#PROJECT_GATE_SUMMARY[@]}" -gt 0 ]; then
+  echo "  PROJECT-GATE (matched a declared verification_scope.project_gates entry; never reaches OWED):"
+  printf '      %s\n' "${PROJECT_GATE_SUMMARY[@]}"
+fi
 if [ "${#OWED_PATHS[@]}" -gt 0 ]; then
   echo "  OWED (fallback set: --cost-class $(unmapped_fallback_cost_class)):"
   printf '      %s\n' "${OWED_PATHS[@]}"
@@ -405,7 +495,8 @@ if [ "${#OWED_PATHS[@]}" -gt 0 ]; then
 fi
 
 # ─── Run: per declared root, dual-mode resolve run-all.sh and invoke ───────────────────────────
-overall_rc=0
+# overall_rc is already declared above (project-gates invocation) -- never reset to 0 here, or a
+# project gate's own failure would be silently discarded.
 any_root_ran=false
 for root in "${ALL_ROOTS[@]}"; do
   ra="$(_vt_resolve_run_all_sh "$root")" || {
@@ -439,7 +530,7 @@ fi
 
 # ─── Verdict (see header "VERDICT STRINGS") ─────────────────────────────────────────────────────
 if [ "$overall_rc" -eq 0 ]; then
-  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
+  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${PROJECT_GATE_COUNT} project gate(s) run, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
 else
   echo "verify-touched.sh: touched-path run reported a failure -- see the run-all.sh output above (touched-path narrowed via verify-touched.sh, NOT a full-battery pass)."
 fi

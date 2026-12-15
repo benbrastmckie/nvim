@@ -365,6 +365,120 @@ else
   common_test_fail "Case L: verify-touched.sh's emitted lines unexpectedly contain a pre-existing pass string verbatim"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Project-gates fixtures (Cases M-P). STUBBED gate script, same argv-to-marker-file precedent as
+# the run-all.sh stub above: first CLI arg is a label (so distinct declared gates in the same
+# case don't clobber each other's marker file), every remaining arg is recorded verbatim.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+cat > "$SANDBOX/gate-stub.sh" << 'GATESTUBEOF'
+#!/usr/bin/env bash
+set -uo pipefail
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+label="${1:-unlabeled}"
+shift || true
+printf '%s\n' "$@" > "${SELF_DIR}/.gate-stub-args.${label}"
+if [ -f "${SELF_DIR}/.gate-stub-force-fail.${label}" ]; then
+  exit 1
+fi
+exit 0
+GATESTUBEOF
+chmod +x "$SANDBOX/gate-stub.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case M: a declared well-formed project_gates entry whose input_corpus covers an otherwise-
+# unmapped path classifies PROJECT-GATE, invokes the stub gate, and writes NO owed record.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file" "$SANDBOX/.gate-stub-args.m-basic"
+rm -rf "$TASKDIR/records"
+printf '{"verification_scope":{"project_gates":[{"name":"m-basic","command":"bash %s/gate-stub.sh m-basic","input_corpus":["totally/gated/"],"accepts_paths":true}]}}\n' "$SANDBOX" \
+  > "$SANDBOX/.claude-extensions.json"
+M_OUT="$(run_vt "totally/gated/unknown/path.sh" 2>&1)"
+M_RC=$?
+if [ "$M_RC" -eq 0 ] && printf '%s' "$M_OUT" | grep -qF "PROJECT-GATE totally/gated/unknown/path.sh m-basic"; then
+  common_test_pass "Case M: declared gate covering the path classifies PROJECT-GATE (exit 0)"
+else
+  common_test_fail "Case M: expected PROJECT-GATE classification, got rc=$M_RC output=<<<$M_OUT>>>"
+fi
+if [ -f "$SANDBOX/.gate-stub-args.m-basic" ]; then
+  common_test_pass "Case M: the stub gate was invoked"
+else
+  common_test_fail "Case M: the stub gate was never invoked"
+fi
+M_OWED_FILE="$TASKDIR/records/full-sweep-owed.jsonl"
+if [ ! -f "$M_OWED_FILE" ] || [ ! -s "$M_OWED_FILE" ]; then
+  common_test_pass "Case M: no owed record was written for the gate-covered path"
+else
+  common_test_fail "Case M: an owed record was written despite the path being gate-covered: $(cat "$M_OWED_FILE" 2>/dev/null)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case N: accepts_paths: true appends the matched paths to the stub's argv while
+# accepts_paths: false does not invoke it with any.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$SANDBOX/.gate-stub-args.n-accepts"
+printf '{"verification_scope":{"project_gates":[{"name":"n-accepts","command":"bash %s/gate-stub.sh n-accepts","input_corpus":["totally/gated/"],"accepts_paths":true}]}}\n' "$SANDBOX" \
+  > "$SANDBOX/.claude-extensions.json"
+run_vt "totally/gated/accepts-case.sh" >/dev/null 2>&1
+if [ -f "$SANDBOX/.gate-stub-args.n-accepts" ] && grep -qF "totally/gated/accepts-case.sh" "$SANDBOX/.gate-stub-args.n-accepts"; then
+  common_test_pass "Case N: accepts_paths: true appends the matched path to the stub's argv"
+else
+  common_test_fail "Case N: expected the matched path in the stub's argv, got: $(cat "$SANDBOX/.gate-stub-args.n-accepts" 2>/dev/null)"
+fi
+
+rm -f "$SANDBOX/.gate-stub-args.n-noaccepts"
+printf '{"verification_scope":{"project_gates":[{"name":"n-noaccepts","command":"bash %s/gate-stub.sh n-noaccepts","input_corpus":["totally/gated/"],"accepts_paths":false}]}}\n' "$SANDBOX" \
+  > "$SANDBOX/.claude-extensions.json"
+run_vt "totally/gated/noaccepts-case.sh" >/dev/null 2>&1
+if [ -f "$SANDBOX/.gate-stub-args.n-noaccepts" ] && ! grep -qF "totally/gated/noaccepts-case.sh" "$SANDBOX/.gate-stub-args.n-noaccepts"; then
+  common_test_pass "Case N: accepts_paths: false invokes the stub with no path arguments"
+else
+  common_test_fail "Case N: expected the stub invoked with no path args, got: $(cat "$SANDBOX/.gate-stub-args.n-noaccepts" 2>/dev/null)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case O: a declared entry whose input_corpus does NOT cover the touched path leaves Case G's
+# OWED behavior byte-for-byte intact -- the non-vacuousness contrast this suite's own header
+# requires (a declared-but-irrelevant gate must never swallow an unrelated owed path).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+printf '{"verification_scope":{"project_gates":[{"name":"o-irrelevant","command":"bash %s/gate-stub.sh o-irrelevant","input_corpus":["totally/gated/"],"accepts_paths":false}]}}\n' "$SANDBOX" \
+  > "$SANDBOX/.claude-extensions.json"
+O_OUT="$(run_vt "totally/unmapped/unknown/path.sh" 2>&1)"
+if [ $? -eq 0 ] && printf '%s' "$O_OUT" | grep -qF "OWED" && ! printf '%s' "$O_OUT" | grep -qF "PROJECT-GATE"; then
+  common_test_pass "Case O: a non-covering declared gate leaves the unrelated path's OWED classification intact"
+else
+  common_test_fail "Case O: expected plain OWED with no PROJECT-GATE line, got output=<<<$O_OUT>>>"
+fi
+if [ -f "$stub_args_file" ] && grep -qF -- "--cost-class" "$stub_args_file" && ! grep -qF -- "--only" "$stub_args_file"; then
+  common_test_pass "Case O: stub's invocation still ran the --cost-class fallback set alone (byte-for-byte Case G behavior)"
+else
+  common_test_fail "Case O: expected the bare --cost-class fallback invocation, got: $(cat "$stub_args_file" 2>/dev/null)"
+fi
+if [ ! -f "$SANDBOX/.gate-stub-args.o-irrelevant" ]; then
+  common_test_pass "Case O: the declared-but-non-covering gate was never invoked"
+else
+  common_test_fail "Case O: the non-covering gate was unexpectedly invoked"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case P: a stub gate exiting non-zero flips verify-touched.sh's own overall_rc and verdict
+# wording -- the project-gates PASS-path assertions above are not vacuously true regardless of
+# the gate's own real result (same non-vacuousness precedent as Case K for ordinary suites).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+printf '{"verification_scope":{"project_gates":[{"name":"p-fails","command":"bash %s/gate-stub.sh p-fails","input_corpus":["totally/gated/"],"accepts_paths":false}]}}\n' "$SANDBOX" \
+  > "$SANDBOX/.claude-extensions.json"
+: > "$SANDBOX/.gate-stub-force-fail.p-fails"
+P_OUT="$(run_vt "totally/gated/fails-case.sh" 2>&1)"
+P_RC=$?
+rm -f "$SANDBOX/.gate-stub-force-fail.p-fails"
+rm -f "$SANDBOX/.claude-extensions.json"
+if [ "$P_RC" -ne 0 ] && printf '%s' "$P_OUT" | grep -qF "touched-path run reported a failure"; then
+  common_test_pass "Case P: a failing project gate flips verify-touched.sh's own exit code and verdict wording"
+else
+  common_test_fail "Case P: expected a nonzero exit and failure wording, got rc=$P_RC output=<<<$P_OUT>>>"
+fi
+
 echo ""
 echo "Passed: $PASSED"
 echo "Failed: $FAILED"

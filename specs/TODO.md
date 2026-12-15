@@ -13,8 +13,8 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,851,852,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,848,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,854,855,858 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,851,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,848,852,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,846,854,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -31,12 +31,12 @@ next_project_number: 861
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
-854 [PLANNED] — Stop verify-touched.sh passing silently when it selects no suites
+854 [IMPLEMENTING] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
+852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
 ### Extensions
@@ -102,7 +102,7 @@ next_project_number: 861
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-846 [PLANNED] — Create a /fix command and skill that fixes what a run left...
+846 [IMPLEMENTING] — Create a /fix command and skill that fixes what a run left...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -384,7 +384,7 @@ DONE WHEN
 ---
 
 ### 854. Stop verify-touched.sh passing silently when it selects no suites
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -429,10 +429,11 @@ DELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State wh
 ---
 
 ### 852. Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #846 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 846
 - **Research**: [852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md]
 - **Plan**: [852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md]
 
@@ -513,7 +514,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 848. Verify touched nix suite mapping
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 854
@@ -607,7 +608,7 @@ amend it explicitly; do not contradict it silently.
 
 ### 846. Create a /fix command and skill that fixes what a run left open and files a task for what needs research
 - **Effort**: 3 hours
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

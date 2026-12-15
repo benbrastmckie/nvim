@@ -90,7 +90,7 @@
 # string or not", never to validating the command's own runtime behavior.
 #
 # Consumers:
-#   - scripts/verify-touched.sh (the entry point; reads (a)-(d))
+#   - scripts/verify-touched.sh (the entry point; reads (a)-(d) and (f))
 #   - scripts/lib/suite-resolver-lib.sh (the declared-backend invocation; reads (c) and (d))
 #   - scripts/report-suite-coverage.sh (the coverage report; reads (a))
 #   - scripts/orchestrate-batch-gate.sh (the orchestration-close stage; reads (e))

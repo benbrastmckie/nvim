@@ -1,7 +1,7 @@
 # Implementation Plan: Task #854
 
 - **Task**: 854 - Stop verify-touched.sh passing silently when it selects no suites
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None (task 848 depends on this task, not the reverse)
 - **Research Inputs**: specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md
@@ -180,42 +180,44 @@ below names its own ordering edge.
 
 ---
 
-### Phase 1: Wire `project_gates` into the resolution chain ahead of OWED [NOT STARTED]
+### Phase 1: Wire `project_gates` into the resolution chain ahead of OWED [COMPLETED]
 
 **Goal**: A touched path falling under a declared `project_gates[].input_corpus` prefix is
 classified as covered by that gate and the gate's `command` is actually invoked, instead of the
 path becoming OWED and getting only the generic fallback battery.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/verify-touched.sh` immediately before editing
-      (concurrency: four sibling tasks dispatch this same cycle on this shared tree).
-- [ ] Add `verification_scope_project_gates "$INVOCATION_ROOT"` resolution alongside the existing
+- [x] Re-read `agent-system/extensions/core/scripts/verify-touched.sh` immediately before editing
+      (concurrency: four sibling tasks dispatch this same cycle on this shared tree). *(completed)*
+- [x] Add `verification_scope_project_gates "$INVOCATION_ROOT"` resolution alongside the existing
       `tree_roots` / `project_suite_roots` resolution block (around `verify-touched.sh:168-186`),
       reading one compact JSON object per line into an array. Absent/empty output is the normal
-      case and must change nothing.
-- [ ] Insert a classification stage between the `UNRESOLVED_PATHS` collection
+      case and must change nothing. *(completed)*
+- [x] Insert a classification stage between the `UNRESOLVED_PATHS` collection
       (`verify-touched.sh:~343`) and the `unmapped_fallback_classify` call
       (`verify-touched.sh:~352`): for each unresolved path, test it against each declared gate's
       `input_corpus` entries as repo-root-relative path *prefixes* (the shape the field already
       documents — a prefix/substring test, not a glob), first matching gate wins. A matched path
       is removed from the set handed to `unmapped_fallback_classify` and recorded under a new
-      `PROJECT-GATE <path> <gate-name>` disposition.
-- [ ] Invoke each matched gate's `command` exactly once per gate (not once per path), from the
+      `PROJECT-GATE <path> <gate-name>` disposition. *(completed)*
+- [x] Invoke each matched gate's `command` exactly once per gate (not once per path), from the
       invocation root. When `accepts_paths` is literally `true`, append that gate's own matched
       touched paths as arguments; when `false`, invoke `command` with no path arguments. Fold a
-      non-zero exit into `overall_rc`.
-- [ ] Print matched gates in the existing `resolution summary` block as a `PROJECT-GATE` section,
+      non-zero exit into `overall_rc`. *(completed: command invoked via `bash -c "$cmd \"\$@\"" bash "${paths[@]}"` when accepts_paths is true, `bash -c "$cmd"` otherwise; overall_rc declared ahead of the per-root Run section so a gate failure is never reset to 0)*
+- [x] Print matched gates in the existing `resolution summary` block as a `PROJECT-GATE` section,
       alongside `SELECT` / `NO-SUITE-BY-CLASS` / `OWED`, and include the gate count in the pass
-      verdict line's composition report.
-- [ ] Update `verify-touched.sh`'s own header: the library list already sources
+      verdict line's composition report. *(completed)*
+- [x] Update `verify-touched.sh`'s own header: the library list already sources
       `verification-scope-lib.sh`, so no source line changes; add `project_gates` to the
       `DUAL-MODE` / summary narrative and note the new disposition under `VERDICT STRINGS`.
-- [ ] Correct `verification-scope-lib.sh`'s `Consumers:` header line
+      *(completed: new "PROJECT GATES" header subsection added after DUAL-MODE, VERDICT STRINGS
+      paragraph amended)*
+- [x] Correct `verification-scope-lib.sh`'s `Consumers:` header line
       (`verification-scope-lib.sh:93`), which reads `scripts/verify-touched.sh (the entry point;
       reads (a)-(d))` and becomes false the moment this phase lands. This is a comment-only edit
       to a different file, placed here rather than deferred because the claim it carries is
-      falsified by this phase specifically and by nothing else.
-- [ ] Add fixture cases to
+      falsified by this phase specifically and by nothing else. *(completed)*
+- [x] Add fixture cases to
       `agent-system/extensions/core/scripts/tests/test-verify-touched.sh`, modeled on Case G's
       existing sandbox + argv-marker shape: (a) a declared well-formed `project_gates` entry
       whose `input_corpus` covers an otherwise-unmapped path classifies `PROJECT-GATE`, invokes
@@ -223,8 +225,8 @@ path becoming OWED and getting only the generic fallback battery.
       paths to the stub's argv while `accepts_paths: false` does not; (c) a declared entry whose
       `input_corpus` does NOT cover the path leaves Case G's OWED behavior byte-for-byte intact
       (the non-vacuousness contrast this suite's own header requires); (d) a stub gate exiting
-      non-zero flips `verify-touched.sh`'s `overall_rc`.
-- [ ] Run the phase's verification below and commit each green sub-step as it lands.
+      non-zero flips `verify-touched.sh`'s `overall_rc`. *(completed: Cases M, N, O, P added)*
+- [x] Run the phase's verification below and commit each green sub-step as it lands. *(completed)*
 
 **Timing**: 2 hours
 
