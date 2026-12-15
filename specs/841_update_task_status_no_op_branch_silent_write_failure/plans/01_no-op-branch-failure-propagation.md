@@ -150,23 +150,24 @@ file.
 
 ---
 
-### Phase 2: Check 14 Type Guard and Call-Site Exit-Status Check [NOT STARTED]
+### Phase 2: Check 14 Type Guard and Call-Site Exit-Status Check [COMPLETED]
 
 **Goal**: a non-object `dependency_rationale` draws a named WARN instead of crashing Check 14's jq
 program into a silent PASS, and a future crash on that program can no longer read as PASS either.
 
 **Tasks**:
-- [ ] Bind `$entry.dependency_rationale` as `$raw` ahead of the `keys`-based comprehension; when
+- [x] Bind `$entry.dependency_rationale` as `$raw` ahead of the `keys`-based comprehension; when
       `$raw != null and ($raw | type) != "object"`, emit one named finding stating the actual type
       and the expected shape; otherwise fall through to `($raw // {}) as $dr` and the existing
-      comprehension unchanged. Keep the check at WARN tier.
-- [ ] Harden the call site (around line 1493): capture jq's exit status and report a named finding
+      comprehension unchanged. Keep the check at WARN tier. *(completed; verified via C14f)*
+- [x] Harden the call site (around line 1493): capture jq's exit status and report a named finding
       when the program itself fails, rather than letting empty stdout plus `[[ -z ]]` reach
-      `log_pass`.
-- [ ] Extend `tests/test-validate-state.sh` with a Check 14 fixture (sibling to C14a-C14e) whose
+      `log_pass`. *(completed)*
+- [x] Extend `tests/test-validate-state.sh` with a Check 14 fixture (sibling to C14a-C14e) whose
       `dependency_rationale` is a string, asserting the named WARN appears and the run still exits
       0; plus explicit absent and null fixtures asserting no finding. Resolve the validator under
       test via the existing `resolve_content_gated` source-store-first helper.
+      *(completed: C14f string, C14e absent (pre-existing), C14g null; 126 passed, 0 failed)*
 
 **Timing**: 1 hour
 

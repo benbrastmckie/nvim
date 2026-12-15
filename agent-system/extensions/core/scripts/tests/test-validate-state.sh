@@ -2077,6 +2077,47 @@ JSON
     common_test_info "$out"
   fi
 
+  # --- C14f: a string-valued dependency_rationale (the malformed shape a jq crash previously
+  # read as a clean PASS) draws a named WARN and the run still exits 0 ---
+  cat > "$WORKDIR/c14-string-fixture.json" <<'JSON'
+{
+  "next_project_number": 999713,
+  "active_projects": [
+    {"project_number": 999711, "project_name": "c14-string", "status": "not_started", "task_type": "meta", "title": "string", "description": "d", "dependencies": [999712], "dependency_rationale": "a string, not an object"},
+    {"project_number": 999712, "project_name": "c14-string-pred", "status": "not_started", "task_type": "meta", "title": "pred", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-string-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q 'dependency_rationale is a JSON string, not an object' <<< "$out"; then
+    common_test_pass "C14f: a string-valued dependency_rationale draws a named WARN and the run still exits 0"
+  else
+    common_test_fail "C14f: string-valued fixture did not produce the expected WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- C14g: an explicit null dependency_rationale draws no finding (same as absence) ---
+  cat > "$WORKDIR/c14-null-fixture.json" <<'JSON'
+{
+  "next_project_number": 999715,
+  "active_projects": [
+    {"project_number": 999713, "project_name": "c14-null", "status": "not_started", "task_type": "meta", "title": "null", "description": "d", "dependencies": [999714], "dependency_rationale": null},
+    {"project_number": 999714, "project_name": "c14-null-pred", "status": "not_started", "task_type": "meta", "title": "pred", "description": "d", "dependencies": []}
+  ]
+}
+JSON
+  out=$(bash "$C14_VALIDATOR" "$WORKDIR/c14-null-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && grep -q "Check 14: dependency_rationale key consistency" <<< "$out" \
+      && ! grep -q "dependency_rationale is a JSON" <<< "$out"; then
+    common_test_pass "C14g: an explicit null dependency_rationale draws no finding (treated like absence)"
+  else
+    common_test_fail "C14g: null-valued fixture unexpectedly produced a finding (rc=$rc)"
+    common_test_info "$out"
+  fi
+
   # --- C14-strict: the orphan WARN from C14b is promoted to exit-blocking under --strict ---
   out=$(bash "$C14_VALIDATOR" --strict "$WORKDIR/c14-orphan-fixture.json" 2>&1)
   rc=$?

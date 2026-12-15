@@ -1463,35 +1463,60 @@ fi
 # dependencies[] member -- i.e. once the field is populated widely enough that a violation is
 # certainly an authoring mistake rather than routine, expected sparsity. --strict promotes this
 # WARN to exit-blocking today for an opt-in caller, same as Checks 3/4/8-11/13.
+# Type guard: $raw is bound BEFORE the `// {}` fallback and BEFORE the `keys`-based
+# comprehension below. A non-null, non-object $raw (a string, number, array, or bool -- the
+# malformed shape observed in a consuming repository was a bare string) would otherwise reach
+# `keys[]`/`has()` inside the comprehension and crash the whole jq program; `// {}` does NOT
+# admit a non-null value, so without this guard that crash is the only outcome, and the call
+# site below used to read the resulting empty stdout as a clean PASS (see the hardened call
+# site's own comment). An absent or null dependency_rationale remains legitimate (by design --
+# see this check's own header comment) and falls through to the existing comprehension
+# unchanged, exactly as before this guard was added.
 _check14_prog='
 [
   .active_projects[] |
   . as $entry |
   ($entry.project_number) as $pn |
   (($entry.dependencies // []) | map(tostring)) as $dep_strs |
-  ($entry.dependency_rationale // {}) as $dr |
-  [
-    ($dr | keys[]) as $k |
-    ($dr[$k]) as $v |
-    (
-      (if ($dep_strs | index($k)) == null then
-         ["project_number \($pn): dependency_rationale key \"\($k)\" is not a member of this entry dependencies[] (orphaned rationale)"]
-       else [] end)
-      +
-      (if (($v.kind // "") as $kind | ($kind != "semantic" and $kind != "serialization")) then
-         ["project_number \($pn): dependency_rationale[\"\($k)\"].kind is \"\($v.kind // "<absent>")\", not a member of the semantic|serialization enum"]
-       else [] end)
-      +
-      (if ($v.kind == "semantic") and (($v.consumes // "") | length) == 0 then
-         ["project_number \($pn): dependency_rationale[\"\($k)\"] has kind semantic but an absent or empty consumes"]
-       else [] end)
-    )[]
-  ][]
+  ($entry.dependency_rationale) as $raw |
+  (
+    if ($raw != null) and (($raw | type) != "object") then
+      ["project_number \($pn): dependency_rationale is a JSON \($raw | type), not an object keyed by predecessor task number (expected absent, null, or {\"<pred>\": {\"kind\": \"semantic\"|\"serialization\", ...}})"]
+    else
+      ($raw // {}) as $dr |
+      [
+        ($dr | keys[]) as $k |
+        ($dr[$k]) as $v |
+        (
+          (if ($dep_strs | index($k)) == null then
+             ["project_number \($pn): dependency_rationale key \"\($k)\" is not a member of this entry dependencies[] (orphaned rationale)"]
+           else [] end)
+          +
+          (if (($v.kind // "") as $kind | ($kind != "semantic" and $kind != "serialization")) then
+             ["project_number \($pn): dependency_rationale[\"\($k)\"].kind is \"\($v.kind // "<absent>")\", not a member of the semantic|serialization enum"]
+           else [] end)
+          +
+          (if ($v.kind == "semantic") and (($v.consumes // "") | length) == 0 then
+             ["project_number \($pn): dependency_rationale[\"\($k)\"] has kind semantic but an absent or empty consumes"]
+           else [] end)
+        )[]
+      ]
+    end
+  )[]
 ]
 | .[]
 '
-check14_findings=$(jq -r "$_check14_prog" "$STATE_FILE" 2>/dev/null)
-if [[ -z "$check14_findings" ]]; then
+# Hardened call site: capture jq's own exit status and stderr rather than letting a crashed
+# program's empty stdout reach the `[[ -z ]]` branch below and read as a clean PASS -- the exact
+# footgun the type guard above closes for THIS program, but which would otherwise remain live
+# for any future change to this program that reintroduces a crash. A nonzero jq exit WARNs by
+# name instead of silently passing; it never FAILs, matching this check's own WARN-only tier.
+_check14_stderr_file="$(mktemp)"
+check14_findings=$(jq -r "$_check14_prog" "$STATE_FILE" 2>"$_check14_stderr_file")
+check14_rc=$?
+if [[ "$check14_rc" -ne 0 ]]; then
+  log_warn "Check 14: dependency_rationale jq program exited $check14_rc (treated as inconclusive, not PASS) -- $(tr '\n' ' ' < "$_check14_stderr_file")"
+elif [[ -z "$check14_findings" ]]; then
   log_pass "Check 14: dependency_rationale key consistency (no orphaned key, off-enum kind, or empty-consumes semantic entry)"
 else
   while IFS= read -r _c14_msg; do
@@ -1499,6 +1524,7 @@ else
     log_warn "Check 14: $_c14_msg"
   done <<< "$check14_findings"
 fi
+rm -f "$_check14_stderr_file"
 
 # ─── Check 15: route_verdict / route_verdict_history shape (WARN-only, base mode) ──────────────
 # Advisory-first, matching every neighbouring entry-field check on this page (Checks 8, 11, 13,
