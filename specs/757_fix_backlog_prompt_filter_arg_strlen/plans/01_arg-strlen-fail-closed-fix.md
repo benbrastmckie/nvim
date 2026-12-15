@@ -1,7 +1,7 @@
 # Implementation Plan: Task #757
 
 - **Task**: 757 - Fix backlog-prompt-filter.sh passing its proposals document as a command-line argument, which exceeds MAX_ARG_STRLEN and fails the filter closed on any mature backlog
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md
@@ -60,27 +60,32 @@ admitting duplicates.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Remove the argv ceiling at both direct-jq call sites, with a regression case [NOT STARTED]
+### Phase 1: Remove the argv ceiling at both direct-jq call sites, with a regression case [COMPLETED]
 
 **Goal**: Both scripts pass their proposals document by file descriptor rather than by value, and
 the filter suite asserts exit 0 on a document comfortably above 131072 bytes.
 
 **Tasks**:
-- [ ] `backlog-prompt-filter.sh`: replace line 295's `--argjson proposals "$PROPOSALS_DOC" \` with
+- [x] `backlog-prompt-filter.sh`: replace line 295's `--argjson proposals "$PROPOSALS_DOC" \` with
       `--slurpfile proposals_arr <(printf '%s' "$PROPOSALS_DOC") \`, matching lines 296-297.
-- [ ] Same file: replace line 290's `$proposals[] as $entry |` with
+      *(completed)*
+- [x] Same file: replace line 290's `$proposals[] as $entry |` with
       `$proposals_arr[0][] as $entry |`, then `grep -n '\$proposals\b'` and confirm no bare
-      reference remains.
-- [ ] `audit-task-proposals.sh`: the identical swap at line 502
+      reference remains. *(completed: grep confirms only `$proposals_arr[0][]` and
+      `--slurpfile proposals_arr` remain, no bare `$proposals` reference)*
+- [x] `audit-task-proposals.sh`: the identical swap at line 502
       (`--slurpfile proposals_arr <(printf '%s' "$PROPOSALS_JSON") \`) and line 497
-      (`$proposals_arr[0][] as $p |`), same grep confirmation.
-- [ ] `tests/test-backlog-prompt-filter.sh`: add one case generating an NDJSON proposals document
+      (`$proposals_arr[0][] as $p |`), same grep confirmation. *(completed)*
+- [x] `tests/test-backlog-prompt-filter.sh`: add one case generating an NDJSON proposals document
       exceeding 131072 bytes once `jq -cs`-slurped (a bash loop emitting N padded verdict objects
       into one proposal's `verdicts` array -- size is the only variable that matters, realism is
       not), feed it through the existing `run_filter()` helper against the existing fixture
       corpus, assert exit 0 plus well-formed `counts`. Reuse the suite's `common_test_*`
-      conventions; add no new test infrastructure.
-- [ ] Run the measured suite set from the source store (see **Verification**) and confirm green.
+      conventions; add no new test infrastructure. *(completed: Fixture 13, 400 padded verdicts,
+      300934-byte document, confirmed non-vacuous -- exit 2 against a pre-fix copy, exit 0 with
+      corroborated=400/prompt=true against the fix)*
+- [x] Run the measured suite set from the source store (see **Verification**) and confirm green.
+      *(completed: 3 passed, 0 failed)*
 
 **Timing**: 1 hour
 

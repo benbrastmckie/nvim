@@ -494,12 +494,12 @@ def proposal_result($p; $corpus; $threshold; $df; $N):
 full_corpus($live_doc; $archive_doc) as $corpus |
 document_frequency($corpus) as $df |
 ($corpus | length) as $N |
-$proposals[] as $p |
+$proposals_arr[0][] as $p |
 proposal_result($p; $corpus; $threshold; $df; $N)
 JQPROG
 
 RESULT="$(jq -c -n \
-  --argjson proposals "$PROPOSALS_JSON" \
+  --slurpfile proposals_arr <(printf '%s' "$PROPOSALS_JSON") \
   --slurpfile live_arr <(printf '%s' "$LIVE_DOC") \
   --slurpfile archive_arr <(printf '%s' "$ARCHIVE_DOC") \
   --argjson threshold 0.4 \

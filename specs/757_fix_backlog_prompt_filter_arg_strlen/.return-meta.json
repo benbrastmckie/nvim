@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/plans/01_arg-strlen-fail-closed-fix.md",
-      "summary": "Light-tier, 2-phase plan: swap --argjson for --slurpfile-with-process-substitution at both direct-jq call sites plus an oversized-document regression case, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose fix was already live-verified; both carried premises re-confirmed at plan time and no open question remains.",
-    "evidence": [
-      "getconf PAGE_SIZE 4096 / ARG_MAX 2097152 re-measured: MAX_ARG_STRLEN 131072 confirmed binding, ARG_MAX not",
-      "backlog-prompt-filter.sh:290,295 and audit-task-proposals.sh:497,502 confirmed unchanged at the cited lines",
-      "suite_selection_select over phase 1's declared path set returned test-audit-task-proposals.sh, test-backlog-prompt-filter.sh, test-slice-series.sh",
-      "validate-artifact.sh PASS with 0 warnings"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 757 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_757",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 33
+  "dispatch_seq": 44
 }

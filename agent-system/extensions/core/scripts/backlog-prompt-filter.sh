@@ -287,12 +287,12 @@ def catchall_set($records; $freq_threshold):
 all_corpus_records($live_doc; $archive_doc) as $records |
 scope_index($records) as $index |
 catchall_set($records; $catchall_freq) as $catchall_set |
-$proposals[] as $entry |
+$proposals_arr[0][] as $entry |
 classify_proposal($entry; $index; $catchall_set; $dilution_min; $prompt_sem_threshold)
 JQPROG
 
 RESULT="$(jq -c -n \
-  --argjson proposals "$PROPOSALS_DOC" \
+  --slurpfile proposals_arr <(printf '%s' "$PROPOSALS_DOC") \
   --slurpfile live_arr <(printf '%s' "$LIVE_DOC") \
   --slurpfile archive_arr <(printf '%s' "$ARCHIVE_DOC") \
   --argjson dilution_min "$DILUTION_MIN_RATIO" \

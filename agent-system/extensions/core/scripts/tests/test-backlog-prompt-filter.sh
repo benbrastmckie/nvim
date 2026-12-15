@@ -319,6 +319,51 @@ else
 fi
 
 # =====================================================================
+# Fixture 13: oversized-document regression (the defect this suite exists to catch going
+# forward). The script's own stdin-slurp (`jq -cs '.'`, building PROPOSALS_DOC) is then handed
+# to the `jq -c -n` invocation that classifies every verdict -- before the fix, via
+# `--argjson proposals "$PROPOSALS_DOC"`, which places the WHOLE document on argv and is bound
+# by MAX_ARG_STRLEN (131072 bytes on Linux, fixed, not configurable, and NOT the same ceiling as
+# ARG_MAX); after the fix, via `--slurpfile proposals_arr <(printf '%s' "$PROPOSALS_DOC")`,
+# matching its two --slurpfile siblings two lines below, which crosses a /dev/fd path instead
+# and has no such ceiling. This fixture pads one proposal's own `verdicts` array with N
+# near-identical oversized verdict objects until the slurped document is comfortably above
+# 131072 bytes -- size is the only variable that matters, realism is not. Each padded verdict
+# is an exact match against Fixture 1's own narrow_match record (project 1), so a correct run
+# must classify every one of them Corroborated, exactly as Fixture 1 does for a single copy.
+#
+# Setup deliberately avoids `--argjson` itself (building the oversized document via
+# `--slurpfile`/a temp file, never by value) so the SETUP does not independently trip the same
+# argv ceiling this fixture exists to exercise only inside the script under test.
+# =====================================================================
+common_test_info "=== Fixture 13: oversized document (> MAX_ARG_STRLEN) regression ==="
+FX13_PAD="$(printf 'x%.0s' $(seq 1 500))"
+jq -nc --arg pad "$FX13_PAD" \
+  '[range(400) | {"verdict":"covered-by-closed","project_number":1,"project_name":"narrow_match",
+    "discharging_artifact":{"path":"specs/1_narrow_match/summaries/01_narrow-match-summary.md","type":"summary"},
+    "mechanical_class":"exact","semantic_score":0.01,"padding":$pad}]' > "$WORKDIR/fx13-verdicts.json"
+jq -n --slurpfile verdicts_arr "$WORKDIR/fx13-verdicts.json" \
+  '{"proposal": {"id":"fx13","project_number":null,"title":"oversized proposal","file_scope":["src/foo.sh","src/bar.sh"]},
+    "verdicts": $verdicts_arr[0]}' -c > "$WORKDIR/fx13.json"
+FX13_BYTES="$(jq -c '.' "$WORKDIR/fx13.json" | jq -cs '.' | wc -c)"
+if [[ "$FX13_BYTES" -le 131072 ]]; then
+  common_test_fail "Fixture 13 SETUP: generated document is only $FX13_BYTES bytes, not > 131072 -- increase padding/count"
+else
+  common_test_info "Fixture 13: generated document is $FX13_BYTES bytes (> 131072-byte MAX_ARG_STRLEN cap)"
+  set +e
+  FX13_OUT="$(run_filter "$WORKDIR/fx13.json" "$CORPUS_DIR/state.json" "$CORPUS_DIR/archive/state.json")"
+  FX13_RC=$?
+  set -e 2>/dev/null || true
+  if [[ "$FX13_RC" -eq 0 ]] && \
+     [[ "$(printf '%s' "$FX13_OUT" | jq '.counts.corroborated')" == "400" ]] && \
+     [[ "$(printf '%s' "$FX13_OUT" | jq '.prompt')" == "true" ]]; then
+    common_test_pass "Fixture 13: oversized (> MAX_ARG_STRLEN) document exits 0 with well-formed counts (corroborated=400, prompt=true)"
+  else
+    common_test_fail "Fixture 13: expected exit 0, corroborated=400, prompt=true; got rc=$FX13_RC" "$FX13_OUT"
+  fi
+fi
+
+# =====================================================================
 # No specs/** touched by this suite.
 # =====================================================================
 common_test_info "=== specs/** untouched ==="
