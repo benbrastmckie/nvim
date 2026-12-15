@@ -1,5 +1,5 @@
 ---
-next_project_number: 848
+next_project_number: 850
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 848
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -30,6 +30,8 @@ next_project_number: 848
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
+848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
+849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -130,6 +132,26 @@ next_project_number: 848
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 849. Prune orphaned deployed commands
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Teach the deploy to prune orphaned command files that no extension owns, and decide whether implement.md, plan.md and research.md should still exist at all. In a consuming repository, .claude/commands/implement.md, plan.md and research.md are dated 2026-07-27 and appear in no extension commands/ directory in the source store; deploy-headless.sh adds and overwrites but never removes a deployed file that has stopped being owned, so they survive every redeploy. They are the sole cause of the standing test-common-lib.sh single-source failure (inline sess_$(date generation outside lib/common.sh), which reds every scoped verification sweep in that repository and is routinely dismissed as a known unrelated failure. A redeploy does not clear it, because the files have no source to redeploy from. Research first whether anything still invokes these three commands -- the documented lifecycle now runs through /orchestrate -- then propose retire-or-keep with evidence. Landing target: either their removal plus a prune step in deploy-headless.sh for unowned deployed files, or, if they are to be kept, their reinstatement in the core extension source store with session-id generation sourced from lib/common.sh.
+
+---
+
+### 848. Verify touched nix suite mapping
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.
+
+---
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
