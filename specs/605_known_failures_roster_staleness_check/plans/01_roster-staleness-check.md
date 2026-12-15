@@ -1,7 +1,7 @@
 # Implementation Plan: Task #605
 
 - **Task**: 605 - Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: 476, 523, 586, 604
 - **Research Inputs**: specs/605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md

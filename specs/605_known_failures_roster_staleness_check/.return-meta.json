@@ -24,21 +24,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["run-all.sh", "fixture", "RUN_ALL_REPO_ROOT", "test-isolation", "shell-testing"]
+      "suggested_keywords": [
+        "run-all.sh",
+        "fixture",
+        "RUN_ALL_REPO_ROOT",
+        "test-isolation",
+        "shell-testing"
+      ]
     },
     {
       "content": "verify-touched.sh resolving a single touched path that IS run-all.sh itself (the shared test harness) maps to a broad suite battery (~30-80 suites via --jobs auto), not a narrow one -- because touching the harness is treated as potentially affecting everything it runs. Under heavy concurrent-dispatch load this took ~10-15 minutes per invocation. When a plan phase's Tier Justification names verify-touched.sh against a file this central, budget for a multi-minute wait (poll via a backgrounded-and-kill-0 bounded loop, never an external `timeout` piped into `tail` -- the pipe buffers output until completion and the external timeout kills the process mid-run before anything is captured) rather than assuming 'local' tier implies a fast check.",
       "category": "INSIGHT",
       "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "batch-gate", "bounded-wait", "tier-justification"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "run-all.sh",
+        "batch-gate",
+        "bounded-wait",
+        "tier-justification"
+      ]
     },
     {
       "content": "When a dispatch description states that an earlier ruling (e.g. 'PASSED-vs-NOT-RUN') 'applies unchanged' to a newly-amended second dimension, check whether the ORIGINAL predicate (PASSED-only) would defeat the amendment's own stated motivating example before reusing it verbatim. Here, gating a dangling-citation check on PASSED-only would have never caught the dispatch's own measured instance (a still-failing, load-sensitive known-failure row's dangling citation) -- the correct generalization was RAN (passed or failed), not PASSED, since citation staleness is orthogonal to pass/fail outcome while suite-passing staleness is not.",
       "category": "INSIGHT",
       "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["advisory-check", "gating-predicate", "dispatch-interpretation", "ran-vs-passed"]
+      "suggested_keywords": [
+        "advisory-check",
+        "gating-predicate",
+        "dispatch-interpretation",
+        "ran-vs-passed"
+      ]
     }
   ],
   "sapience_notes": [
@@ -111,7 +128,11 @@
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

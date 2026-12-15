@@ -13,9 +13,9 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,605,640,670,671,674,679,686,718,747,757,768,775,808,813,822,830,833,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,797,801,815,818,824,837,845,857,859 | 530,533,552,559,593,605,670,718,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,757,768,775,797,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859 | 530,533,552,559,566,593,670,718,747,797,833,840,856,858 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817 | 561,594,719,728,754,815 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -56,12 +56,12 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
 
 ### Agent System
 
@@ -86,7 +86,6 @@ next_project_number: 861
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
-605 [IMPLEMENTING] — Flag an advisory known-failures roster row whose named suite...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 757 [PLANNED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNED] — Port the test-suite git guard into core common.sh
@@ -860,8 +859,7 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #605 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605
@@ -1570,8 +1568,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #605 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605, Task 745, Task 789
@@ -2850,12 +2847,13 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 476, Task 480, Task 523, Task 586, Task 604
 - **Research**: [605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md]
 - **Plan**: [605_known_failures_roster_staleness_check/plans/01_roster-staleness-check.md]
+- **Summary**: [605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).
 
