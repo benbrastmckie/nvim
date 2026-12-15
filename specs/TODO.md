@@ -56,7 +56,7 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [PLANNING] — Diagnose and contain relative-path writes that reach the...
+837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
 838 [IMPLEMENTING] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
@@ -862,11 +862,12 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md]
+- **Plan**: [837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md]
 
 **Description**: Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
 
