@@ -1,7 +1,7 @@
 # Implementation Plan: Blocker discharge for an external-world condition
 
 - **Task**: 850 - Blocker discharge for an external-world condition
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md

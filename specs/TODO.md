@@ -13,7 +13,7 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,850,851,852,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,851,852,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,848,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,854,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -124,10 +124,6 @@ next_project_number: 861
 ### Solver Extension
 
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
-
-### Orchestrate Triage
-
-850 [IMPLEMENTING] — Give a human-discharged blocker a route back to dispatch that...
 
 ### Nix Extension
 
@@ -481,12 +477,13 @@ Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
 ---
 
 ### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
 - **Research**: [850_blocker_discharge_external_condition/reports/01_blocker_discharge_external_condition.md]
 - **Plan**: [850_blocker_discharge_external_condition/plans/01_blocker-discharge-external-condition.md]
+- **Summary**: [850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

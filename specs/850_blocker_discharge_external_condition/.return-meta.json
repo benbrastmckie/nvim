@@ -1,10 +1,124 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+      "summary": "Four-phase implementation summary: path_exists clears_when kind, discharge-blocker.sh writer, decoupled forced-admission termination, and redeploy/close."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a third, zero-execution path_exists clears_when predicate kind (lib, validator, schema, doc) plus the sanctioned human-invoked writer discharge-blocker.sh; narrowed forced_round_complete in orchestrate-cycle-plan.sh so a forced phase matching the task's own natural route no longer terminates the task's participation in the rest of the run. All four plan phases closed [COMPLETED]; deployed via deploy-headless.sh (RESULT=landed_verify_clean, 43/0) and verified byte-identical against the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh",
+    "agent-system/extensions/core/scripts/validate-handoff.sh",
+    "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/scripts/tests/test-transient-blocker-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/scripts/discharge-blocker.sh",
+    "agent-system/extensions/core/scripts/tests/test-discharge-blocker.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/docs/reference/utility-scripts-inventory.md",
+    "agent-system/extensions/core/README.md",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/scripts/tests/test-force-phases.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "This repository's run-all.sh (scripts/tests/run-all.sh) discovers test-*.sh suites dynamically via glob in both source-store and deployed modes, including for --only validation (checked against the dynamically discovered basename set, not a static array). A new test suite file needs NO manual registration edit anywhere -- confirmed by precedent (test-orchestrate-record-decision.sh has no run-all.sh entry) and reproduced when adding test-discharge-blocker.sh. Plan tasks that say 'register it in run-all.sh' are describing an outcome auto-satisfied by file placement, not a required edit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "run-all.sh",
+        "test suite discovery",
+        "glob registration",
+        "manifest",
+        "plan task interpretation"
+      ]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh's Fix 2 identical-dispatch convergence guard hashes the composed .dispatch/N.md file to detect a stuck loop, but an ORDINARY (non-hard-mode) multi-phase implement dispatch's composed body carries NO phase-progress content at all (the only such interpolation is gated on --phase-number, hard-mode-only) -- so two dispatches of an unchanged plan hash byte-identical and can trip the guard's streak=2 halt even when a genuine partial-progress scenario is being simulated. The documented escape is last_dispatch_phases_completed: the guard freezes (does not increment) the streak when the LIVE plan file's own [COMPLETED]-heading count strictly increases versus the persisted prior measurement -- never the handoff's self-reported phases_completed, which can be stale or absent on a partial return. Anyone building a test fixture for a forced-implement/partial scenario in this codebase must mark real plan-file phase progress between cycles or this unrelated guard will mask the behavior actually under test.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "identical-dispatch guard",
+        "orchestrate-cycle-plan.sh",
+        "test fixture",
+        "forced implement",
+        "last_dispatch_phases_completed"
+      ]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh's section (f) Phase 5 gate ('no plan artifact; run --plan first') blocks ANY forced implement dispatch (forced_this_cycle[$t]==true) when the task has no plans/*.md file, regardless of any other routing logic -- and critically, force_phases_remaining[$t] is only popped AFTER a task survives this and every other blocking check, strictly before actual dispatch. A forced-implement test fixture with no plan artifact will be blocked before the queue is ever consumed, so a later cycle's 'queue already emptied' branch is never reached at all.",
+      "category": "CONFIG",
+      "source_artifact": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "orchestrate-cycle-plan.sh",
+        "force_phases_remaining",
+        "plan artifact gate",
+        "forced implement"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "run-all.sh test-suite registration",
+      "value": "run-all.sh (agent-system/extensions/core/scripts/tests/run-all.sh) discovers test-*.sh suites dynamically via filesystem glob in both source-store and deployed modes; --only validates against that dynamically discovered basename set rather than a static array. A new suite requires no manual registration edit anywhere in run-all.sh -- confirmed via the pre-existing test-orchestrate-record-decision.sh (no entry) and reproduced for test-discharge-blocker.sh.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "identical-dispatch convergence guard blind spot",
+      "value": "orchestrate-cycle-plan.sh's Fix 2 identical-dispatch convergence guard hashes the composed dispatch file to detect a stuck loop, but an ordinary (non-hard-mode) multi-phase implement dispatch's composed body carries no phase-progress content at all -- two dispatches of an unchanged plan hash byte-identical. The documented freeze backstop requires the LIVE plan file's own completed-phase heading count to strictly increase versus a persisted prior measurement (last_dispatch_phases_completed), never the handoff's self-reported phases_completed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:4461-4591"
+    },
+    {
+      "subject": "clears_when path_exists kind design",
+      "value": "path_exists was added to blockers[].clears_when as a zero-execution, read-only predicate (positive mirror of path_absent, same containment guard), deliberately kept in a separate schema from hold_until's own same-named path_exists kind rather than unified with it -- clears_when's invariant is that it executes nothing, while hold_until additionally supports a command-executing kind (command_exits_zero), which is the actual reason the two vocabularies stay separate.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/architecture/handoff-schema.md"
+    },
+    {
+      "subject": "forced-implement plan-artifact gate",
+      "value": "orchestrate-cycle-plan.sh's section (f) Phase 5 gate ('no plan artifact; run --plan first') blocks any forced implement dispatch (forced_this_cycle[$t]==true) when the task has no plans/*.md file. force_phases_remaining[$t] is only popped after a task survives this and every other blocking check, strictly before actual dispatch -- a forced-implement task with no plan artifact never reaches the pop, so its forced queue stays non-empty indefinitely.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:3424-3436"
+    },
+    {
+      "subject": "sync-manifest-scripts.sh git-tracking dependency",
+      "value": "sync-manifest-scripts.sh's on-disk/declared comparison for provides.scripts is driven by `git ls-files`, not a raw filesystem glob -- a newly created but not-yet-staged (git add) script file is invisible to both --check and --write until it is staged, even though it already exists on disk.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

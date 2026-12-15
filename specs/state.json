@@ -8818,7 +8818,7 @@
     {
       "project_number": 850,
       "project_name": "blocker_discharge_external_condition",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nscripts/lib/transient-blocker-lib.sh's clears_when vocabulary is exactly two predicate kinds (task_status_is, path_absent), neither of which can state an external-world condition such as \"a remote ref now points at sha X\".\n\nMEASURED: after the owner pushed a dependency fix to a fork, orchestrate-triage-classify.sh still read the handoff's non-empty blockers[] as needs_human; one whole cycle produced only an aux blocker-research row for a blocker that was already discharged. The only route through was --force-phases implement, which carries a second, separable defect: it also terminates the task for the rest of the run (\"forced round complete\"), so the next phase could not follow in the same invocation.\n\nTWO DELIVERABLES, to be treated as separable:\n1. A third clears_when predicate kind capable of stating an external-world condition -- or, as an alternative to be weighed against it, a sanctioned blocker-discharge writer by which a human records a blocker as discharged.\n2. Decoupling forced admission from run-termination, so that --force-phases admits a phase for dispatch without also ending that task's participation in the remainder of the run.\n\nEvidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).",
@@ -8854,10 +8854,15 @@
           "path": "specs/850_blocker_discharge_external_condition/plans/01_blocker-discharge-external-condition.md",
           "type": "plan",
           "summary": "Four-phase light-tier plan covering both deliverables plus redeploy."
+        },
+        {
+          "path": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+          "type": "summary",
+          "summary": "Four-phase implementation summary covering both deliverables and the redeploy/close verification."
         }
       ],
       "created": "2026-12-15T06:26:09Z",
-      "last_updated": "2026-12-15T08:37:20Z",
+      "last_updated": "2026-12-15T09:51:26Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
@@ -8906,7 +8911,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 14
-      }
+      },
+      "completion_summary": "Added a third, zero-execution path_exists clears_when predicate kind (lib, validator, schema, doc) plus the sanctioned human-invoked writer discharge-blocker.sh; narrowed forced_round_complete in orchestrate-cycle-plan.sh so a forced phase matching the task's own natural route no longer terminates the task's participation in the rest of the run. All four plan phases closed [COMPLETED]; deployed via deploy-headless.sh (RESULT=landed_verify_clean, 43/0) and verified byte-identical against the source store."
     },
     {
       "project_number": 851,

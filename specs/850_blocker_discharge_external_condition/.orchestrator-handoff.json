@@ -1,27 +1,18 @@
 {
   "task": 850,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797321344_ddafec_850",
-  "dispatch_seq": 14,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1797321344_ddafec",
+  "dispatch_seq": 16,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase light-tier implementation plan for both separable deliverables. Phases 1-2 add the zero-execution path_exists clears_when kind (lib, validator, schema, doc) plus a human-invoked discharge-blocker.sh writer keyed on the existing partial_blocker_identity digest; Phase 3 narrows forced_round_complete to fire only when the natural route leaves the forced set; Phase 4 redeploys. Every code site cited by the research report was re-confirmed on disk at plan time. Two issue-log entries recorded (light-tier size warning; a __FULL_SWEEP__ token false-positive in Tier Justification wording).",
+  "summary": "Implemented both deliverables across four phases, all closed [COMPLETED]. Added a third, zero-execution path_exists clears_when predicate kind (lib, validator, JSON schema, doc) plus the sanctioned human-invoked writer discharge-blocker.sh, which re-derives the blocker's identity from the live handoff before creating the sentinel. Narrowed orchestrate-cycle-plan.sh's forced_round_complete so a forced phase that still matches the task's own natural route no longer terminates the task's participation in the rest of the run. Redeployed via deploy-headless.sh (RESULT=landed_verify_clean, 43 checks/0 failures) and confirmed the three key deployed files are byte-identical to the source store.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/850_blocker_discharge_external_condition/plans/01_blocker-discharge-external-condition.md",
-      "summary": "Four-phase light-tier plan covering both deliverables plus redeploy."
+      "type": "summary",
+      "path": "specs/850_blocker_discharge_external_condition/summaries/01_blocker-discharge-external-condition-summary.md",
+      "summary": "Four-phase implementation summary covering both deliverables and the redeploy/close verification."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Both deliverables are fully scoped against stable research with every cited code site re-confirmed on disk at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "All five deliverable-1 edit sites and the single deliverable-2 branch confirmed present at the cited line numbers in the source store",
-      "Both required test suites (test-transient-blocker-lib.sh, test-force-phases.sh) exist and are already registered in run-all.sh",
-      "validate-artifact.sh PASSes with one non-blocking light-tier size warning"
-    ]
-  }
+  ]
 }
