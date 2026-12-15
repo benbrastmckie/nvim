@@ -10341,12 +10341,54 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797302259_dc9baf",
-    "recorded_at": "2026-12-15T04:40:09Z",
+    "session_id": "sess_1797321344_ddafec",
+    "recorded_at": "2026-12-15T14:07:24Z",
     "tasks": [
       {
-        "number": 843,
-        "title": "nvim_keymap_plays_recap_without_claude_code",
+        "number": 846,
+        "title": "Create a /fix command and skill that fixes what a run left open and files a task for what needs research",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 847,
+        "title": "Capture deletions and rename pairs when a milestone's member file_scope is derived and validated",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 848,
+        "title": "verify_touched_nix_suite_mapping",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 850,
+        "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 852,
+        "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 853,
+        "title": "State what durability the conclusion stage offers where specs is gitignored",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 854,
+        "title": "Stop verify-touched.sh passing silently when it selects no suites",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 855,
+        "title": "Demote /slice's local greenness check from default to opt-in",
         "outcome": "completed",
         "milestone": null
       }
@@ -10354,7 +10396,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 843,
+        "task": 853,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10362,7 +10404,119 @@
         "disposition": "accepted"
       },
       {
-        "task": 843,
+        "task": 855,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 852,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 853,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 846,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 847,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 850,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 854,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 852,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 855,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 846,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 850,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 854,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 847,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 848,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 848,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
