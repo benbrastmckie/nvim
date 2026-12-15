@@ -1,7 +1,7 @@
 # Implementation Plan: Task #848
 
 - **Task**: 848 - Verify touched nix suite mapping
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: task 854 (satisfied — landed and deployed before this round)
 - **Research Inputs**: specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md

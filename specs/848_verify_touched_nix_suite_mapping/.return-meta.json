@@ -1,10 +1,128 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md",
+      "summary": "Both verify-touched.sh and verify-deploy.sh --gate8-touched now honor a declared verification_scope.project_gates entry via a shared corpus-matching helper; nix.md states the declaration pattern; all four plan phases completed and committed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the Gate 8 project-gate-awareness gap: added verification_scope_classify_by_project_gates to verification-scope-lib.sh, rewired verify-touched.sh onto it, and made verify-deploy.sh --gate8-touched suppress its full-sweep sentinel (all-or-nothing on the exact unmapped remainder) when a declared project gate covers an otherwise-unmapped touched path, invoking that gate and folding a non-zero exit into Gate 8's own failure accounting. Added nix.md's declaration-pattern documentation, corrected the now-closed two-entry-point divergence note in repo-level-declarations.md and shell-script-testing.md, redeployed, and confirmed gates 3/5 green."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/context/standards/shell-script-testing.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh",
+    "agent-system/extensions/core/scripts/tests/test-verification-scope-lib.sh",
+    "agent-system/extensions/core/scripts/verify-deploy.sh",
+    "agent-system/extensions/core/scripts/verify-touched.sh",
+    "agent-system/extensions/nix/rules/nix.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A touched-path narrowing mechanism that detects an unmapped path only via a UNION-level sentinel (suite_selection_select's __FULL_SWEEP__ contribution) cannot tell WHICH path in a multi-path set was unmappable. The fix is a separate, per-call query (suite_selection_unmapped) that names the exact unmapped subset, consulted only once the sentinel is detected -- never trying to infer per-path unmappability from the union output alone.",
+      "category": "PATTERN",
+      "source_artifact": "specs/848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "suite-selection",
+        "sentinel",
+        "unmapped-path",
+        "verify-deploy",
+        "narrowing"
+      ]
+    },
+    {
+      "content": "When promoting an inline matching loop (e.g. input_corpus prefix matching) into a shared library function so two call sites stop duplicating it, preserve the EXACT index/ordering contract: the new function should re-derive its own ordered list via the same existing reader function (e.g. verification_scope_project_gates) the caller already calls separately, so the index returned by the new classifier always agrees with the caller's own already-built array, with no index-remapping needed at either call site.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "shared-helper",
+        "refactor",
+        "declaration-order",
+        "index-consistency"
+      ]
+    },
+    {
+      "content": "verify-touched.sh resolves against the deployed .claude/ mirror first, then the source-store tree second. A suite that reads a source-store-only path (e.g. merge-sources/*.json, never deployed to .claude/) or that structurally depends on the source-store extensions tree being reachable will fail when discovered and run in deployed mode, independent of any real regression -- verify this class of failure by running the specific suite directly from the source store (agent-system/extensions/.../scripts/tests/) before attributing it to a current change.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deployed-mode",
+        "source-store",
+        "verify-touched",
+        "false-positive",
+        "triage"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-deploy.sh --gate8-touched project-gate suppression design",
+      "value": "Suppression of Gate 8's full-sweep sentinel fallback is all-or-nothing on the exact unmapped remainder (via suite_selection_unmapped), never per-path -- because Gate 8's only signal at the union level is the sentinel's bare presence/absence, not a per-path breakdown. One uncovered path among several unmapped paths still falls back to the full battery, deliberately mirroring verify-touched.sh's own mixed-remainder fail-safe.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "verification_scope_classify_by_project_gates index contract",
+      "value": "The shared helper's gate_index in its TAB-separated output is the 0-based declaration-order position in verification_scope_project_gates's own output -- a caller that already built an array via that same reader function can index directly into it with no remapping, because both calls resolve the identical, deterministic, order-preserving jq pipeline over the same .claude-extensions.json content.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh"
+    },
+    {
+      "subject": "test-notification-matcher-parity.sh deployed-mode failure",
+      "value": "test-notification-matcher-parity.sh fails when run-all.sh discovers and runs it in deployed mode (against .claude/scripts/tests/run-all.sh) because it reads .claude/merge-sources/settings-hooks.json, a source-store-only path (merge-sources/ is never deployed to .claude/). It passes cleanly when run from the source store (agent-system/extensions/core/scripts/tests/). This is a pre-existing, task-independent structural failure mode, not a regression.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-notification-matcher-parity.sh"
+    },
+    {
+      "subject": "test-gate-slow-bucket-split.sh case(a) deployed-mode failure",
+      "value": "test-gate-slow-bucket-split.sh's case(a) ('slow+nonslow union != real discovered total') fails in deployed mode with a discovered total of 0, but passes cleanly from the source store with 278 really-discovered suites. This is the same source-store-vs-deployed structural distinction already documented for test-gate-cache-equivalence.sh in known-failures.txt, extended here by direct measurement to a second suite.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh"
+    },
+    {
+      "subject": "No suite-map rows for .nix paths",
+      "value": "The task's original landing target (adding .nix rows to suite-selection-map.data / suite-selection-noclass.data) was ruled structurally invalid by the research report and adopted as a plan Non-Goal: no suite in this agent system's shell test corpus scans a consuming repository's own Nix/flake/home-manager content, so such a row would be dishonest coverage. The correct mechanism is a declared verification_scope.project_gates entry naming the consuming repository's own gate command (nix flake check), resolved via the shared touched-path entry points instead.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/848_verify_touched_nix_suite_mapping/plans/01_gate8-project-gate-alignment.md"
+    },
+    {
+      "subject": "Phase-end verify-touched.sh invocation cost for widely-referenced touched files",
+      "value": "A touched-path set spanning several widely-referenced files (index-entries.json, verification-scope-lib.sh, verify-deploy.sh, verify-touched.sh together) resolved to 111 real covering suites in one verify-touched.sh invocation, taking several minutes even with --jobs auto -- consistent with the prior measured finding that a single widely-referenced file alone can already map to dozens of suites.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "delegation_depth": 2
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

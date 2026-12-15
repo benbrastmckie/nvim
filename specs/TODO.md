@@ -13,7 +13,7 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,848,849,851,852,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,852,855,858,860 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -30,7 +30,6 @@ next_project_number: 861
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
-848 [IMPLEMENTING] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -509,12 +508,13 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 ---
 
 ### 848. Verify touched nix suite mapping
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 854
 - **Research**: [848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md]
 - **Plan**: [848_verify_touched_nix_suite_mapping/plans/01_gate8-project-gate-alignment.md]
+- **Summary**: [848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md]
 
 **Description**: Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.
 

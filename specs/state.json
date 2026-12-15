@@ -127,12 +127,12 @@
     {
       "project_number": 848,
       "project_name": "verify_touched_nix_suite_mapping",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.",
       "topic": "core-agent-system",
       "created": "2026-12-15T06:22:29Z",
-      "last_updated": "2026-12-15T11:13:16Z",
+      "last_updated": "2026-12-15T12:19:33Z",
       "audit_override": "no mechanical or semantic match in this repository's backlog",
       "dependencies": [
         854
@@ -180,6 +180,11 @@
           "path": "specs/848_verify_touched_nix_suite_mapping/plans/01_gate8-project-gate-alignment.md",
           "type": "plan",
           "summary": "Four-phase plan aligning verify-deploy.sh --gate8-touched with verification_scope.project_gates, with test coverage, the nix-extension rule statement, and a redeploy phase."
+        },
+        {
+          "path": "specs/848_verify_touched_nix_suite_mapping/summaries/01_gate8-project-gate-alignment-summary.md",
+          "type": "summary",
+          "summary": "Both verify-touched.sh and verify-deploy.sh --gate8-touched now honor a declared verification_scope.project_gates entry via a shared corpus-matching helper; nix.md states the declaration pattern; all four plan phases completed and committed."
         }
       ],
       "next_artifact_number": 2,
@@ -202,7 +207,8 @@
         "agent-system/extensions/core/scripts/verify-deploy.sh",
         "agent-system/extensions/core/scripts/verify-touched.sh",
         "agent-system/extensions/nix/rules/nix.md"
-      ]
+      ],
+      "completion_summary": "Closed the Gate 8 project-gate-awareness gap: added verification_scope_classify_by_project_gates to verification-scope-lib.sh, rewired verify-touched.sh onto it, and made verify-deploy.sh --gate8-touched suppress its full-sweep sentinel (all-or-nothing on the exact unmapped remainder) when a declared project gate covers an otherwise-unmapped touched path, invoking that gate and folding a non-zero exit into Gate 8's own failure accounting. Added nix.md's declaration-pattern documentation, corrected the now-closed two-entry-point divergence note in repo-level-declarations.md and shell-script-testing.md, redeployed, and confirmed gates 3/5 green."
     },
     {
       "project_number": 847,
