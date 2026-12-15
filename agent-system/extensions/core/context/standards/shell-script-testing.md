@@ -1010,9 +1010,16 @@ fixture) lives in `tests/test-run-all-selection.sh`.
 internal `run-all.sh` invocation to `--only <that set>` when a real suite set comes back. This
 changes WHAT Gate 8 runs; it never changes WHICH gates run (`--only-gate` remains the only way to
 select gates), and the flag's absence leaves every caller's output byte-identical to a build with
-no narrowing capability at all -- `GATE8_TOUCHED` is read nowhere on that path. A touched path
-with no covering suite (or a missing `suite-selection-lib.sh` copy) falls back to today's
-unnarrowed invocation via the full-sweep sentinel, never a zero-suite `--only`.
+no narrowing capability at all -- `GATE8_TOUCHED` is read nowhere on that path. Before falling
+back, the exact unmapped remainder (`suite_selection_unmapped`) is checked against this
+repository's own declared `verification_scope.project_gates` entries via the shared
+`verification_scope_classify_by_project_gates` helper (also consulted by `verify-touched.sh`);
+suppression is all-or-nothing on that remainder, so the fallback still fires whenever one
+unmapped path remains uncovered. A touched path with no covering suite and no covering declared
+gate (or a missing `suite-selection-lib.sh`/`verification-scope-lib.sh` copy) falls back to
+today's unnarrowed invocation via the full-sweep sentinel, never a zero-suite `--only`. See
+`context/standards/repo-level-declarations.md`'s "Two entry points" note for the full
+cross-entry-point account.
 
 **Honesty constraint, stated plainly and not softened**: a narrowed Gate 8 pass is NOT evidence
 of full-battery coverage, the same accepted trade-off this document already states for

@@ -270,43 +270,53 @@ after Phase 1 lands and comparing against this assertion before writing anything
 
 ---
 
-### Phase 3: State the rule and correct the surfaces that assert the divergence [NOT STARTED]
+### Phase 3: State the rule and correct the surfaces that assert the divergence [COMPLETED]
 
 **Goal**: `nix.md` tells a consuming repository what a Nix-only edit should verify and how to
 declare it; no surface still asserts the two-entry-point divergence Phase 1 closed.
 
 **Tasks**:
 
-- [ ] Add a subsection to `agent-system/extensions/nix/rules/nix.md`'s existing
+- [x] Add a subsection to `agent-system/extensions/nix/rules/nix.md`'s existing
       `## Testing and Verification` section stating that the orchestrator-level answer for a
       Nix-only touched-path edit is a declared `verification_scope.project_gates` entry in the
       consuming repository's own `.claude-extensions.json`, with a worked example naming
-      `nix flake check` as the gate command.
-- [ ] Write that example explicitly as a template: an inline note that `input_corpus` must name
+      `nix flake check` as the gate command. *(completed)*
+- [x] Write that example explicitly as a template: an inline note that `input_corpus` must name
       THAT repository's own actual Nix-relevant directories (the example's `flake.nix`, `hosts/`,
       `modules/` are illustrative, not a convention), and that `input_corpus` entries are matched
-      as repo-root-relative path prefixes, not globs.
-- [ ] Cross-reference `context/standards/repo-level-declarations.md`'s
+      as repo-root-relative path prefixes, not globs. *(completed)*
+- [x] Cross-reference `context/standards/repo-level-declarations.md`'s
       `verification_scope` entry schema from the new subsection rather than restating the field
-      schema there.
-- [ ] Rewrite `agent-system/extensions/core/context/standards/repo-level-declarations.md`'s
+      schema there. *(completed)*
+- [x] Rewrite `agent-system/extensions/core/context/standards/repo-level-declarations.md`'s
       "Two entry points, diverging unmapped-path behavior" paragraph (currently lines ~259-268).
       Its central claim — that `verify-deploy.sh --gate8-touched` falls through to the sentinel
       where `verify-touched.sh` classifies — is false once Phase 1 lands. State what remains true
       instead: both entry points now honor `project_gates`, and they still differ in what they do
       with a path covered by NOTHING (bounded classification plus loud refusal vs. the full-sweep
-      fail-safe), which is a deliberate difference rather than a gap.
-- [ ] Reach a stated conclusion on this note's registration descriptions, having read both
+      fail-safe), which is a deliberate difference rather than a gap. *(completed)*
+- [x] Reach a stated conclusion on this note's registration descriptions, having read both
       against the rewritten content: (a) `index-entries.json`'s `summary` for
       `standards/repo-level-declarations.md` explicitly enumerates "the
       verify-touched.sh/verify-deploy.sh --gate8-touched two-entry-point note" and is therefore
       overturned by the rewrite above — update that clause; (b) no `README.md` row exists for this
       note (confirmed at plan time: `grep -n repo-level-declarations
       agent-system/extensions/core/README.md` returns nothing), so no README edit is owed —
-      re-confirm at HEAD before concluding the same.
-- [ ] Leave `index-entries.json`'s derived `line_count` for
+      re-confirm at HEAD before concluding the same. *(completed: re-confirmed at HEAD, still no README row; index-entries.json summary clause rewritten)*
+- [x] Leave `index-entries.json`'s derived `line_count` for
       `standards/repo-level-declarations.md` to Phase 4's redeploy, which repairs it as a side
-      effect. Declared here because this phase moves the quantity.
+      effect. Declared here because this phase moves the quantity. *(completed: left untouched for Phase 4)*
+- [x] *(deviation: altered — a fresh `grep -rn "gate8-touched" agent-system/ --include=*.md` sweep
+      found one more surface describing `--gate8-touched`'s own fallback condition without
+      mentioning project-gate awareness:
+      `agent-system/extensions/core/context/standards/shell-script-testing.md`'s
+      "Gate 8's own touched-paths narrowing" section. It does not frame the two entry points as
+      diverging (no comparison to `verify-touched.sh` there), so it is not strictly "asserting
+      the closed divergence" this phase's Goal targets, but leaving it silent on project-gate
+      awareness would be stale. Added a short clause plus a cross-reference to
+      `repo-level-declarations.md`'s "Two entry points" note, widening file_scope by this one
+      path via `update-task-status.sh preflight --file-scope-add` before committing.)*
 
 **Timing**: 45 minutes
 

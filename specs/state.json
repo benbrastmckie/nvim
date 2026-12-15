@@ -192,6 +192,7 @@
         ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/context/standards/shell-script-testing.md",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh",
         "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh",

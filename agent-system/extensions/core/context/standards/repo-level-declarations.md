@@ -256,16 +256,24 @@ hosts `derived_artifact_probes` and `coupled_generated_surfaces` above; a third 
 needs, rather than each adding its own sibling key — "not a second declaration surface" applies
 across records, not only within one.
 
-**Two entry points, diverging unmapped-path behavior.** `scripts/verify-touched.sh` and
-`scripts/verify-deploy.sh --gate8-touched` are parallel mechanisms over the same general problem
-(turning a touched-path set into a narrowed verification run), but they do not treat an unmapped
-path the same way: `verify-touched.sh` classifies it (`NO-SUITE-BY-CLASS` / `OWED-NOT-PAID` /
-`PROJECT-GATE`) ahead of a bounded fallback battery, and refuses loudly rather than passing when
-that classification leaves zero real coverage; `verify-deploy.sh --gate8-touched` falls through
-to its own `__FULL_SWEEP__` sentinel instead. A report describing an "unmapped path caused a
-full sweep" symptom is attributable to whichever of these two entry points actually produced the
-run — checking which one is in play is the first thing worth confirming, since the fix differs
-by entry point.
+**Two entry points, both project-gate-aware, differing only on a path covered by nothing at
+all.** `scripts/verify-touched.sh` and `scripts/verify-deploy.sh --gate8-touched` are parallel
+mechanisms over the same general problem (turning a touched-path set into a narrowed
+verification run), and both now classify a declared `project_gates` entry's covered path ahead
+of their own respective fallbacks, via the shared `verification_scope_classify_by_project_gates`
+helper: a touched path a declared gate's `input_corpus` covers is invoked through that gate and
+never reaches either entry point's own uncovered-path handling. The two entry points still
+differ, deliberately, on what happens to a path covered by NOTHING declared at all:
+`verify-touched.sh` classifies it (`NO-SUITE-BY-CLASS` / `OWED-NOT-PAID`) ahead of a bounded
+fallback battery, and refuses loudly rather than passing when that classification leaves zero
+real coverage; `verify-deploy.sh --gate8-touched` falls through to its own `__FULL_SWEEP__`
+sentinel instead, all-or-nothing across the whole unmapped remainder (one covered path alongside
+one genuinely uncovered path still falls back to the full battery, since Gate 8's only signal is
+the sentinel's presence in the aggregate resolver output, not a per-path breakdown). A report
+describing an "unmapped path caused a full sweep" symptom despite a declared `project_gates`
+entry is attributable to a path that entry's `input_corpus` does not actually cover, or — for
+`verify-deploy.sh --gate8-touched` specifically — to a mixed remainder where a sibling path has
+no covering gate at all.
 
 **Fail-open-on-absence guarantee** (same shape as `derived_artifact_probes` and
 `coupled_generated_surfaces` above):

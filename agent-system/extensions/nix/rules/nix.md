@@ -197,6 +197,42 @@ Two invocation details that silently produce a green result for the wrong reason
   trailing path argument is swallowed as another exclude pattern. Feed paths from `find`
   instead.
 
+### Orchestrator-Level Touched-Path Verification
+
+A Nix-only touched-path edit (a home-manager module, a host's `hosts/` file, `flake.nix` itself)
+has no covering suite in this agent system's own shell test corpus — no suite scans a consuming
+repository's flake or module content, so adding a row for `.nix` paths to the suite-selection
+data files would be dishonest coverage. The correct answer for "what should a Nix-only edit
+verify" is a declared `verification_scope.project_gates` entry in the consuming repository's
+own `.claude-extensions.json`, naming `nix flake check` (see "The Gate" above) as the gate
+command. Both touched-path entry points (`verify-touched.sh` and `verify-deploy.sh
+--gate8-touched`) honor a declared entry: a touched path the entry's `input_corpus` covers is
+invoked through that gate instead of falling back to a full, unnarrowed battery or sweep. See
+`context/standards/repo-level-declarations.md`'s "The verification_scope Entry Schema" section
+for the full field schema this declaration uses.
+
+A worked example (template, not a universal convention — `input_corpus` must name THIS
+repository's own actual Nix-relevant directories, not the three illustrative paths below):
+
+```json
+{
+  "verification_scope": {
+    "project_gates": [
+      {
+        "name": "nix-flake-check",
+        "command": "nix flake check",
+        "input_corpus": ["flake.nix", "hosts/", "modules/"],
+        "accepts_paths": false
+      }
+    ]
+  }
+}
+```
+
+`input_corpus` entries are matched as repo-root-relative path PREFIXES, never globs — a path
+like `hosts/myhost/default.nix` is covered by the `hosts/` entry above because it starts with
+that literal prefix, not because of any pattern expansion.
+
 ### Build Commands
 ```bash
 # Check flake syntax and evaluate
