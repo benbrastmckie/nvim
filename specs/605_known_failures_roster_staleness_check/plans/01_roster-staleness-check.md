@@ -190,22 +190,32 @@ behavior regresses.
 
 ---
 
-### Phase 3: Document both checks and reconcile the context index [NOT STARTED]
+### Phase 3: Document both checks and reconcile the context index [COMPLETED]
 
 **Goal**: `shell-script-testing.md` describes both checks and their posture, and the index's
 derived line count matches the edited file.
 
 **Tasks**:
-- [ ] Add a short subsection under the existing "End-of-run failure roster and the known-failures
+- [x] Add a short subsection under the existing "End-of-run failure roster and the known-failures
       baseline" area: both checks, their unconditional-but-non-blocking posture, the `[FAIL]`-token
       prohibition, the `reason`-field-only boundary. Keep it narrow -- shared territory.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to refresh the derived
+      *(completed: new "Roster-staleness checks: a stale row, and a dangling citation"
+      subsection, inserted between the existing roster subsection and "Known pre-existing
+      failures and flakes")*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to refresh the derived
       `line_count` for `standards/shell-script-testing.md` in the source store's
       `index-entries.json` (the script is already deployed and writes to the source store, so it
-      needs no redeploy of this phase's own edit).
-- [ ] Read both registration descriptions against the new content -- the `index-entries.json`
+      needs no redeploy of this phase's own edit). *(completed: line_count now 1646, matching
+      `wc -l`; 1 of 619 entries changed, exactly this file)*
+- [x] Read both registration descriptions against the new content -- the `index-entries.json`
       summary field and the extension `README.md` row if one exists -- and record a conclusion for
-      each. "No change required" is legitimate, but only after reading both.
+      each. "No change required" is legitimate, but only after reading both. *(completed: the
+      index-entries.json summary ("Core shell-test harness convention: location rule, helper
+      naming, fixture and mutation-check discipline") stays accurate at its existing level of
+      generality -- it already omits other major pre-existing subsections (known-failures.txt,
+      --fail-on-new, Gate 8) by design, so a new advisory check within the same document doesn't
+      make it less accurate; no change required. No row for this file exists in
+      agent-system/extensions/core/README.md at all, so there is nothing to update there.)*
 
 **Timing**: 0.5 hours
 

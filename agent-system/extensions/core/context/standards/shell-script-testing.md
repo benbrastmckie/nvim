@@ -1193,6 +1193,34 @@ flaky-reproduction confirmation steps in `orchestrate-batch-gate.sh` and `orches
 exist precisely to catch an inconsistently-reproducing finding, which covers the practical
 consequence of this residual.
 
+### Roster-staleness checks: a stale row, and a dangling citation
+
+The classification above is one-directional: it asks whether a *failing* suite is in the roster.
+Two advisory checks, printed in the same end-of-run block, ask the inverse question of the
+roster itself, and are strictly non-blocking in the same sense as the roster above — unconditional
+report, zero exit-status impact, never the literal `[FAIL]` token.
+
+- **Stale row** — a roster row whose named suite RAN and PASSED in this invocation (`[run-all]
+  STALE ROSTER ROW: ...`). The predicate is PASSED, not merely absent from the failing set: a
+  suite narrowed out via `--only`, or `[SKIP]`ped, never reaches this check (it is never appended
+  to `PASSED_SUITE_NAMES`), so a narrowed run never false-positives every unrelated row.
+- **Dangling citation** — a `specs/`-rooted path-shaped token in a row's `reason` field (never the
+  `owner` field, a URL, or non-path-shaped prose) that does not resolve on disk (`[run-all]
+  DANGLING ROSTER CITATION: ...`), naming an existing `specs/archive/<same-basename>/...` sibling
+  when one exists. This check's predicate is RAN (passed or failed), not PASSED-only — a
+  citation's staleness is a property of the manifest text, independent of this invocation's
+  pass/fail outcome for that suite, so a still-failing, still-correctly-rostered row's dangling
+  citation is still flagged. A suite narrowed out via `--only`, or `[SKIP]`ped, stays silent here
+  too, on the same narrowed-run grounds as the stale-row check.
+
+Neither check is wired into `verify-deploy.sh`'s Gate 8: Gate 8 reads only the exit code and the
+`[run-all] Failing suites (` header, so these separately-worded lines are invisible there by
+default, matching their non-blocking design. No automatic repair is attempted for a dangling
+citation — a stale citation may have causes other than archival (a renamed report, a genuinely
+deleted record), and guessing is worse than reporting. Regression coverage for both checks,
+including the narrowed-run guard for each and the still-failing-row case, lives alongside the
+roster's own coverage in `tests/test-run-all-failure-reporting.sh`.
+
 ### Known pre-existing failures and flakes (baseline, not regressions)
 
 **Source of truth: `scripts/tests/known-failures.txt`**, not this section. Maintaining the same
