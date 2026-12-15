@@ -1,48 +1,33 @@
 {
-  "status": "researched",
-  "task_number": 841,
-  "dispatch_seq": 3,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md",
-      "summary": "Confirms both defects against live code (six swallowed-failure sites in update-task-status.sh's no-op branch; Check 14's false PASS caused by a jq keys-on-string crash aborting the whole array build, not by // {} admitting the string), resolves the core extension source store, and names concrete fix sites/precedents for all three required changes plus their tests."
-    }
-  ],
-  "next_steps": "Run /orchestrate 841 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797299369_3ca411_841",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "In agent-system/extensions/core/scripts/validate-state.sh's Check 14 (dependency_rationale key consistency), a string-valued dependency_rationale does NOT silently pass through the '// {}' default -- a string is truthy so '// {}' leaves it unchanged, and the subsequent 'keys' call on that string raises a genuine jq runtime error (exit 5). Because the whole check's comprehension is one top-level array literal spanning every active_projects[] entry, that error aborts the ENTIRE array build with no partial output, and the call site (`$(jq ... 2>/dev/null)` with no exit-status check) reads the resulting empty stdout as 'no findings' -> false PASS. The general pattern -- a jq crash silently misread as an empty/passing result because stderr is discarded and exit status is never checked -- is worth checking for at any other `2>/dev/null` jq call site in this codebase that assumes empty-output-means-no-findings.",
-      "category": "PATTERN",
-      "source_artifact": "specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["jq", "validate-state.sh", "Check 14", "dependency_rationale", "error-swallowing", "false-pass"]
-    },
-    {
-      "content": "update-task-status.sh's update_state_json() function has two established, reusable precedents for this task's fix shape: (1) its own REAL (non-no-op) write branch already does `if ! state-write.sh ...; then return 1; fi` (propagating failure to the caller's `if ! update_state_json; then exit 2; fi`), while its no-op branch's six parallel sites instead swallow failure via `|| { echo Warning ...; }` -- an inconsistency within the same function, not a deliberate design split. (2) update_plan_file()'s postflight branch prints specific named Error lines then calls `exit N` directly (bypassing the generic caller-side message) whenever the requirement is that a named line be genuinely the final output -- the right precedent to copy whenever a 'last line must name X' requirement would otherwise be defeated by a later generic message.",
-      "category": "PATTERN",
-      "source_artifact": "specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["update-task-status.sh", "error-propagation", "exit-code", "no-op-branch", "state-write.sh"]
-    }
-  ],
-  "claim_invalidations": [
-    {
-      "declaration_names": ["Check 14 dependency_rationale false PASS", "// {} binding dependency_rationale"],
-      "kind": "refutation",
-      "claim": "The hypothesis that validate-state.sh's `// {}` default alone explains Check 14's false PASS on a string-valued dependency_rationale is false: `// {}` leaves a string value unchanged (it is truthy), and the actual cause is a jq runtime error (`keys` called on that string) that aborts the check's whole top-level array construction, combined with the call site discarding stderr and never checking jq's exit status.",
-      "evidence_path": "specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md"
+      "type": "plan",
+      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md",
+      "summary": "Light-tier 3-phase plan: six no-op-branch failure-propagation sites plus a dependency_rationale boundary refusal in update-task-status.sh, a Check 14 type guard and call-site exit-status check in validate-state.sh, then redeploy and final gate."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained, fully-diagnosed defect across update-task-status.sh (six mechanically-identical sites plus one boundary validation) and validate-state.sh (one type-guard addition), each with an established in-file precedent to copy; no dependency ordering between the edits, no phased waves needed, but enough independent sites and matching test files that a short plan naming each edit site and its verification command adds value over direct implementation.",
-    "evidence": ["three files touched (two source scripts, two test files) with no ordering constraint between them", "every fix site already has a directly-analogous precedent elsewhere in the same file", "verification commands are already named in the dispatch (six nonzero-exit cases, two Check-14 fixtures, one boundary-validation case, one idempotence re-check)", "no external dependency, no multi-repo concern, no architectural ambiguity remaining"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose two premise claims were re-confirmed at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "six in-scope no-op-branch sites confirmed live at update-task-status.sh:1573,1606,1623,1639,1669,1673",
+      "Check 14's dependency_rationale binding confirmed live at validate-state.sh:1472",
+      "selector output measured once per non-final phase over its whole declared path set (26 and 11 suites)",
+      "every edit site has a directly-analogous precedent in the same file, named in the plan"
+    ]
+  },
+  "user_decision": null,
+  "next_steps": "Run /orchestrate 841 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797299369_3ca411_841",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 4,
+    "dependency_waves": [[1, 2], [3]]
+  },
+  "dispatch_seq": 4
 }

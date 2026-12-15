@@ -30,7 +30,7 @@ next_project_number: 843
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-841 [RESEARCHED] — Make update-task-status.sh's no-op branch report a failed...
+841 [PLANNED] — Make update-task-status.sh's no-op branch report a failed...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
@@ -141,11 +141,12 @@ next_project_number: 843
 ---
 
 ### 841. Update task status no op branch silent write failure
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md]
+- **Plan**: [841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md]
 
 **Description**: Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.
 
@@ -214,7 +215,7 @@ DONE WHEN the open class mints and consumes an argv-bound grant for a git comman
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #841 (researched)
+- **Dependency-blocked**: resting status is PLANNED, held by task #841 (planned)
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841

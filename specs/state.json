@@ -8179,18 +8179,23 @@
     {
       "project_number": 841,
       "project_name": "update_task_status_no_op_branch_silent_write_failure",
-      "status": "researched",
+      "status": "planned",
       "task_type": "general",
       "topic": "core-agent-system",
       "description": "Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.\n\nOBSERVED, 2026-12-14, in a consuming repository: `update-task-status.sh preflight <N> edge_only <sid> --depends-on-add=[<M>]` printed\n\n    Error: jq transform failed; .../specs/state.json left untouched.\n    jq: error (at .../specs/state.json:8196): Cannot check whether string has a string key\n    Warning: state-write.sh failed during no-op dependencies merge (non-fatal)\n    OK: task <N> state.json already at 'not_started' (no-op); plan/phase updates re-applied\n\nand exited 0. The requested edge was NOT added -- verified by reading `dependencies[]` afterwards. A caller that checks the exit status, or reads the last line, concludes the edge landed. The edge had to be applied through `state-write.sh` directly instead.\n\nDEFECT 1, the subject of this task: in the no-op branch, each conditional write is invoked as `\"$SCRIPT_DIR/state-write.sh\" ... || { echo \"Warning: ... (non-fatal)\" >&2 }` and the branch then falls through to an unconditional `return 0`. The write failing is therefore indistinguishable from the write succeeding, in both the exit status and the final stdout line. There are SIX such sites in the no-op branch alone -- file_scope merge, research_questions/route_verdict write, hold-reason update, blocked_cause update, the dependencies merge, and the bare TODO.md regen -- and they share one shape, so a fix at one site that is not applied to all six leaves the same hazard at the other five. Two further `non-fatal` sites outside this branch (the plan-file update and the deploy_pending marker clear) are a DIFFERENT class and are explicitly out of scope: those are genuinely advisory side effects, not the caller's requested mutation. The discriminator to implement is exactly that -- a swallowed failure is acceptable only where the failed thing is not what the caller asked for.\n\nRequired behaviour: when a no-op-branch write that carries a caller-requested mutation fails, the script exits nonzero and its final line names the mutation that did not land. The existing `Warning:` line is kept or reworded, but it must not be followed by an `OK:` line or a zero exit. Preserve idempotence: a repeated call with an already-present value must stay a byte-for-byte no-op and keep exiting 0, which is what makes this primitive safe to replay.\n\nDEFECT 2, in scope because it is why the bad input was invisible: the jq error was provoked by an `active_projects[]` entry whose `dependency_rationale` was a STRING, where the schema is an object keyed by predecessor task number (`{\"<pred>\": {\"kind\": \"semantic\"|\"serialization\", ...}}`). The no-op merge filter does `($base | has($k))` against that value, and `has` on a string is the reported error. Three such string-valued entries were present, and `validate-state.sh`'s Check 14 (\"dependency_rationale key consistency\") nevertheless reported PASS on that same file -- its filter binds `($entry.dependency_rationale // {}) as $dr`, which admits a string unchanged because a string is not null. Check 14 must additionally report a `dependency_rationale` whose type is not object (and must keep passing on an absent or null one, which remains legitimate). Determine the actual mechanism by which the string survived the existing filter before changing it; do not assume the `// {}` binding is the whole story.\n\nALSO REQUIRED: whatever writes `dependency_rationale` through this script should refuse a non-object value at argument-validation time, in the same malformed-value-is-a-hard-error shape the file already uses for `--depends-on-add`, `--file-scope-add`, `--research-questions` and `--route-verdict`. A hard error at the boundary is cheaper than a jq error from inside a transform, and it is the shape the surrounding code already establishes.\n\nVERIFICATION: a test that drives the no-op branch with a deliberately failing state write and asserts a nonzero exit plus no `OK:` line, for each of the six in-scope sites; a test that Check 14 reports a string-valued `dependency_rationale` and still passes on absent/null; and a replay test proving idempotence is unbroken. `scripts/test-state-write-concurrency.sh` is the established neighbour for suites of this kind.\n\nOUT OF SCOPE: `state-write.sh`'s own behaviour, which worked correctly throughout -- it refused the transform, said so, and left the file untouched. The fault is entirely in how the caller treats that refusal.\n\nWHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a real edge write that silently did not happen. A lifecycle helper that prints OK after skipping the mutation it was asked to perform will be trusted by every future caller, including an orchestrator that has no way to notice.",
       "dependencies": [],
       "dependency_rationale": {},
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/update-task-status.sh",
         "agent-system/extensions/core/scripts/validate-state.sh"
       ],
       "created": "2026-12-14T19:42:17Z",
-      "last_updated": "2026-12-15T01:57:53Z",
+      "last_updated": "2026-12-15T02:06:23Z",
       "audit_verdict": {
         "proposal": {
           "id": "update_task_status_no_op_branch_silent_write_failure",
@@ -8244,13 +8249,13 @@
       },
       "session_id": "sess_1797299369_3ca411",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained, fully-diagnosed defect across update-task-status.sh (six mechanically-identical sites plus one boundary validation) and validate-state.sh (one type-guard addition), each with an established in-file precedent to copy; no dependency ordering between the edits, no phased waves needed, but enough independent sites and matching test files that a short plan naming each edit site and its verification command adds value over direct implementation.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report whose two premise claims were re-confirmed at plan time; no further research, revision, or division needed.",
         "evidence": [
-          "three files touched (two source scripts, two test files) with no ordering constraint between them",
-          "every fix site already has a directly-analogous precedent elsewhere in the same file",
-          "verification commands are already named in the dispatch (six nonzero-exit cases, two Check-14 fixtures, one boundary-validation case, one idempotence re-check)",
-          "no external dependency, no multi-repo concern, no architectural ambiguity remaining"
+          "six in-scope no-op-branch sites confirmed live at update-task-status.sh:1573,1606,1623,1639,1669,1673",
+          "Check 14's dependency_rationale binding confirmed live at validate-state.sh:1472",
+          "selector output measured once per non-final phase over its whole declared path set (26 and 11 suites)",
+          "every edit site has a directly-analogous precedent in the same file, named in the plan"
         ]
       },
       "route_verdict_history": [
@@ -8260,6 +8265,13 @@
           "dispatch_seq": 3,
           "timestamp": "2026-12-15T01:57:53Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-15T02:06:23Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -8267,9 +8279,19 @@
           "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md",
           "type": "report",
           "summary": "Confirms both defects against live code (six swallowed-failure sites in update-task-status.sh's no-op branch; Check 14's false PASS caused by a jq keys-on-string crash aborting the whole array build, not by // {} admitting the string), resolves the core extension source store, and names concrete fix sites/precedents for all three required changes plus their tests."
+        },
+        {
+          "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: six no-op-branch failure-propagation sites plus a dependency_rationale boundary refusal, a Check 14 type guard and call-site exit-status check, then redeploy and final gate."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 3
+      }
     }
   ],
   "completed_projects": [],
