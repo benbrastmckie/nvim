@@ -1,17 +1,110 @@
 {
-  "status": "in_progress",
+  "status": "partial",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md",
+      "summary": "Implementation summary: Phases 1-2 (V4 content-presence exemption, controls, redeploy) complete and verified; Phase 3 confirms the predicate fix works for task 586 but the status-write step is deferred to the orchestrator lead's own postflight pipeline (lead-call-gate refusal)."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/764_landing_verify_gitignored_specs_exemption/handoffs/phase-3-handoff-20261215T005830Z.md",
+      "summary": "Phase 3 handoff: nothing further for a dispatched implementer to do; the orchestrator lead needs to run task 586's ordinary postflight through a legitimate lead-side call site now that the predicate is fixed and deployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented and deployed V4's content-presence exemption in task-landing-verify.sh (per-path net-added-line presence check, disposition/reason on the proof, positive fixture, docs/index updates) -- Phases 1 and 2 complete and verified (17/17 and 98/98 suites green, Gate 5 clean). Phase 3 confirmed the fix unblocks task 586's predicate (exit 0, exemption disposition, same offending paths as the pre-fix baseline), but could not perform task 586's own postflight status-write itself: that write is lead-owned and refused this dispatch's direct call (lead-call-gate), consistent with the same refusal shape already observed for other tasks in specs/events.jsonl."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/task-landing-verify.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "update-task-status.sh postflight <N> implement refuses any caller that does not export UPDATE_TASK_STATUS_LEAD_CALL=1 as a prefix assignment (the 'lead-call-gate'). That signal is set only inside legitimate lead-side call sites (skill-base.sh's skill_postflight_update(), command-gate-out.sh, reconcile-task-status.sh, orchestrator-postflight.sh Stage 7) -- never by a dispatched implementer, even when that implementer's own plan literally instructs the direct call (e.g. to drive a DIFFERENT, already-fully-implemented task to completed as part of unblocking it). The refusal is clean (no state.json write, no plan stamp) and non-fatal; specs/events.jsonl shows this identical refusal has already fired for other tasks (e.g. task 730, which later reached completed normally through the lead's own pipeline), confirming it is general, expected behavior rather than a one-off edge case.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["lead-call-gate", "update-task-status.sh", "postflight", "UPDATE_TASK_STATUS_LEAD_CALL", "dispatched-implementer-boundary"]
+    },
+    {
+      "content": "verify-touched.sh (the deployed-tree script at .claude/scripts/verify-touched.sh) runs suites in 'deployed' mode against .claude/scripts -- it silently exercises the STALE deployed copy, not a source-store edit that has not yet been redeployed. When a plan phase's own Tier Justification says to verify 'against the source store directly because the edit is not yet redeployed', the correct invocation is the source store's own tests/run-all.sh (e.g. agent-system/extensions/<ext>/scripts/tests/run-all.sh --only <suites>), which auto-detects 'source-store' mode from its own file location. Using verify-touched.sh in that situation gives a false signal (it may even time out a large suite under machine contention while testing code that was never actually changed) and should be reserved for phases that declare 'Verification Tier: full' under a dispatch's Batch Gate Deferral directive, which is itself scoped only to the phases it names.",
+      "category": "PATTERN",
+      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "source-store-mode", "deployed-mode", "batch-gate-deferral"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "update-task-status.sh's postflight-implement lead-call-gate",
+      "value": "The finalizing `postflight <N> implement` write is lead-owned and refuses any invocation lacking the cooperative UPDATE_TASK_STATUS_LEAD_CALL=1 signal, which only skill-base.sh, command-gate-out.sh, reconcile-task-status.sh, and orchestrator-postflight.sh Stage 7 are documented to set. A dispatched implementer cannot complete a DIFFERENT task's postflight directly even when its own plan explicitly instructs the direct call as part of unblocking that other task.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh (PHASE 0.4 lead-call-gate)"
+    },
+    {
+      "subject": "task-landing-verify.sh V4 content-presence exemption",
+      "value": "V4 now grants an exemption (disposition 'exemption' vs 'blob_equality' on the landing proof's new v4 field) when a mismatched path's own net-added lines -- computed via a two-dot git diff from the parent of the task's first commit touching the path through its end_commit, keeping +-prefixed non-blank lines -- are all present verbatim (grep -qxF) in the blob at the branch tip. This lets a task whose first landing is delayed while sibling tasks edit the same source-store files land cleanly instead of refusing forever with exit 12, while a genuinely clobbered path still refuses.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh:300-360"
+    },
+    {
+      "subject": "task-landing-verify.sh test harness's weaken() mutation seam for V4",
+      "value": "The V4 negative-control mutation seam does a literal sed on the line beginning with exactly 4 spaces then 'refuse 12 '. Any restructuring of that call site (e.g. wrapping it in a new if/else to add exemption logic) must keep that exact line's indentation and leading text unchanged, or the seam silently stops matching and the negative control stops proving anything while still reporting PASS. The working pattern: compute the gating boolean first, then gate the unchanged refuse-call line with a preceding guard clause ([ \"$cond\" = true ] ||) that ends in a bare || before the newline, rather than nesting an if around it.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh:140-158"
+    },
+    {
+      "subject": "task 586 (suite-and-gate wall-clock cost)",
+      "value": "As of this task's Phase 3, task 586 passes task-landing-verify.sh's V4 check via the new exemption disposition (exit 0, same two paths -- run-all.sh and verify-deploy.sh -- and the same offending-commit lists as the earlier exit-12 baseline). It is listed in batch record specs/.orchestration/batch/sess_1797281682_e118fa.json. Its actual completed status still requires the orchestrator lead to run its postflight transition through a legitimate lead-side call site.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/.orchestration/batch/sess_1797281682_e118fa.json"
+    },
+    {
+      "subject": "task 764 scope decision this cycle",
+      "value": "Task 764 was scoped to DEFECT 2 (V4 blob-equality exemption) only; DEFECT 1 (a V2 gitignored-specs exemption) was explicitly excluded because task 803's landed, reasoned ruling already assigned that exact scenario to a different disposition (reverse the opt-in) rather than a checker-side exemption, and this cycle's recorded user decision ratified leaving DEFECT 1 unimplemented rather than overriding that ruling.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/764_landing_verify_gitignored_specs_exemption/.decisions.json"
+    },
+    {
+      "subject": "verify-touched.sh deployed-mode vs source-store-mode run-all.sh",
+      "value": "run-all.sh auto-detects 'deployed' vs 'source-store' mode from its own file location, not from a flag. Invoking the deployed-tree copy (via .claude/scripts/verify-touched.sh) to check an edit that exists only in the source store (pre-redeploy) silently tests the stale deployed copy and proves nothing about the actual edit; the correct invocation for a not-yet-deployed phase is the source store's own tests/run-all.sh --only <suites>.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    }
+  ],
+  "proposed_file_scope": [
+    ".claude-extensions.json"
+  ],
+  "partial_progress": {
+    "stage": "phase_3_blocked_on_lead_call_gate",
+    "details": "Phases 1 and 2 are complete and verified. Phase 3's verifiable sub-objectives (re-check task 586, confirm batch record membership, confirm unchanged blob_equality behaviour via the test suite) are done; the status-write step (update-task-status.sh postflight 586 implement) is refused by the lead-call-gate for a dispatched implementer and is deferred to the orchestrator lead's own legitimate postflight pipeline. See the phase-3 handoff for the exact remedy.",
+    "handoff_path": "specs/764_landing_verify_gitignored_specs_exemption/handoffs/phase-3-handoff-20261215T005830Z.md",
+    "phases_completed": 2,
+    "phases_total": 3
+  },
   "metadata": {
     "session_id": "sess_1797292372_cc5551",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 3
   },
-  "dispatch_seq": 38,
-  "proposed_file_scope": [
-    ".claude-extensions.json"
-  ]
+  "dispatch_seq": 38
 }
