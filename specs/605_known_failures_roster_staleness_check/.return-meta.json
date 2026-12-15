@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797355291_160d2b_605",
+  "dispatch_seq": 30,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md",
+      "summary": "Identifies the exact run-all.sh sites for a roster-now-passes stale check (mirroring FAILED_SUITE_NAMES with a new PASSED_SUITE_NAMES array) and a dangling specs/-path-citation check (capturing the already-parsed but discarded reason field), plus the verdict-line [FAIL]-token constraint both must honor and the matching test-run-all-failure-reporting.sh fixture site for coverage."
+    }
+  ],
+  "next_steps": "Run /orchestrate 605 to create implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, single-script change with two clearly identified edit sites (PASSED_SUITE_NAMES addition, reason-field capture) plus a matching test file and a doc file to update -- no phase dependency waves beyond the ordinary implement-then-test-then-doc-then-redeploy sequence, but two open output-posture decisions (opt-in flag naming, Gate 8 visibility) are worth naming explicitly before implementation.",
+    "evidence": [
+      "two concrete, already-located edit sites in run-all.sh (lines ~901/~1139 for PASSED_SUITE_NAMES; ~565-569 for reason capture)",
+      "3-4 files touched: run-all.sh, known-failures.txt (doc comment only), shell-script-testing.md, test-run-all-failure-reporting.sh",
+      "no phase dependency order beyond implement -> test -> doc -> redeploy",
+      "two explicit open design decisions (unconditional-warning vs opt-in exit-code flag; Gate 8 visibility) deferred to planning by the dispatch itself"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "run-all.sh's verdict-line extraction contract (shell-script-testing.md): any new non-blocking advisory output added to run-all.sh must never emit the literal token [FAIL] anywhere, because verify-deploy.sh's Gate 8 greps raw output for `[FAIL]` and folds every hit into a FINDING gate8 row. The existing EXPECTED/NEW roster annotation already honors this by using token-free narration; any future advisory addition to this script must follow the same discipline.",
+      "category": "PATTERN",
+      "source_artifact": "specs/605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["run-all.sh", "verdict-line", "FAIL token", "Gate 8", "advisory output"]
+    },
+    {
+      "content": "run-all.sh tracks FAILED_SUITE_NAMES at exactly two PASS/FAIL-branch sites (sequential and parallel execution paths) but has no equivalent PASSED_SUITE_NAMES array -- any future check needing 'which suites passed' (not just 'which failed') requires adding a mirror array at the two PASS branches, not a new scan. This mirrors the existing --only/--class/--tag/--cost-class narrowing guarantee: a suite excluded from the final SUITES array before TOTAL_DISCOVERED is computed can never land in either array, so 'ran and passed' vs 'not run' is correct by construction at these sites.",
+      "category": "PATTERN",
+      "source_artifact": "specs/605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["run-all.sh", "PASSED_SUITE_NAMES", "FAILED_SUITE_NAMES", "narrowing", "test harness"]
+    }
+  ]
+}

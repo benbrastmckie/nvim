@@ -25,10 +25,10 @@ next_project_number: 861
 
 480 [RESEARCHING] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-605 [RESEARCHING] — Flag an advisory known-failures roster row whose named suite...
+605 [RESEARCHED] — Flag an advisory known-failures roster row whose named suite...
 745 [PLANNING] — Rule on the agent-system / core-agent-system topic boundary...
 757 [PLANNING] — Fix backlog-prompt-filter.sh passing its proposals document...
-768 [RESEARCHED] — Port the test-suite git guard into core common.sh
+768 [PLANNING] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -1673,7 +1673,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 768. Port the test-suite git guard into core common.sh
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -2849,10 +2849,11 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
+- **Research**: [605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md).
 
