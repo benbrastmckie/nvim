@@ -1919,8 +1919,7 @@ update_plan_file() {
   # still reach the fatal branch below.
   local planless_direct
   planless_direct=$(jq -r --arg num "$task_number" \
-    '.active_projects[] | select(.project_number == ($num | tonumber))
-     | (.route_verdict.verdict? == "implement_direct")
+    '.active_projects[] | select(.project_number == ($num | tonumber)) | (.route_verdict.verdict? == "implement_direct")
        and ([(.artifacts // [])[] | select(.type == "plan")] | length == 0)' \
     "$STATE_FILE" 2>/dev/null) || planless_direct=false
   if [[ "$planless_direct" == "true" ]]; then
