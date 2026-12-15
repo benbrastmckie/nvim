@@ -9294,18 +9294,12 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797299369_3ca411",
-    "recorded_at": "2026-12-15T03:50:42Z",
+    "session_id": "sess_1797302259_dc9baf",
+    "recorded_at": "2026-12-15T04:40:09Z",
     "tasks": [
       {
-        "number": 839,
-        "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 841,
-        "title": "update_task_status_no_op_branch_silent_write_failure",
+        "number": 843,
+        "title": "nvim_keymap_plays_recap_without_claude_code",
         "outcome": "completed",
         "milestone": null
       }
@@ -9313,7 +9307,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 841,
+        "task": 843,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9321,7 +9315,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 841,
+        "task": 843,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
