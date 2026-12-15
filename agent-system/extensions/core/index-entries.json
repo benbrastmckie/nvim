@@ -1904,7 +1904,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Git safety guidelines and patterns",
-      "line_count": 706,
+      "line_count": 719,
       "keywords": [
         "standards",
         "git",
@@ -3479,8 +3479,8 @@
       "path": "standards/push-consent-relay.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "How a dispatched agent (which cannot call AskUserQuestion) requests a git push via a blocking user_decision, why a YES never mints a grant, and why the .decisions.json replay hazard is closed by construction",
-      "line_count": 180,
+      "summary": "How a dispatched agent (which cannot call AskUserQuestion) requests a git push via a blocking user_decision, why a YES never mints a grant, and why the .decisions.json replay hazard is closed by construction -- including the cross-repository --repo-dir form that binds a TARGET_REPO field into the grant and its store-siting decision",
+      "line_count": 247,
       "keywords": [
         "push-consent",
         "please-grant",

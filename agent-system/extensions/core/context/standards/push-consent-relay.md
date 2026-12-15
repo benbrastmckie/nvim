@@ -165,6 +165,73 @@ instead (as `scripts/tests/test-please-grant.sh` already does) — this tests th
 human's willingness to comply with a suggested string, and needs no live harness-config change
 and no human in the loop at all.
 
+## Cross-Repository Scope (`--repo-dir`)
+
+A push authorized by `/please` can target a git repository other than the one the command was
+typed in — a vendored dependency checkout, a submodule — via `--repo-dir <path>`. `<path>` must
+resolve to a git repository nested inside the invocation repository's own working tree; a
+sibling, a parent, or any other unrelated absolute path is refused at both mint
+(`hooks/please-grant.sh`) and consume (`scripts/git-push-granted.sh`), independently re-checked
+rather than trusted from the grant.
+
+**The grant binds its target repository, not merely carries it.** A new `TARGET_REPO` field
+joins the HMAC-signed grant body (defaulting to the sentinel `(same-repo)` when no
+`--repo-dir` was given) and is a required-equality term in the match predicate
+(`pg_grant_find_match`). A grant minted for a vendored checkout can never be consumed against
+the parent repository's identically-named ref, and vice versa — two branches of the same name in
+two different repositories, even at the exact same commit SHA, are distinguished by this field
+alone; see `scripts/tests/test-guard-git-push.sh`'s cross-repo case (d) for the executable proof
+of the same-SHA case specifically.
+
+**Store-siting decision: the grant store stays in the invocation (parent) repository, keyed by
+`TARGET_REPO`** — never relocated to the target repository, and `TARGET_REPO` is this repository's
+sole record of WHICH other repository a grant authorizes. Reasoning, stated here because the
+choice has real consequences, not merely stated as "which":
+
+1. A vendored checkout typically has no `specs/` layout, no `.claude/` deploy, and no `0600` key
+   convention of its own to bootstrap — the grant mechanism's entire scaffold
+   (`pg_dir_ensure`'s self-ignoring `.gitignore`, `pg_key_ensure`'s key lifecycle,
+   `deploy-root-guard.sh`'s deployed-tree requirement) assumes a repository shaped like this one,
+   which a vendored checkout is not.
+2. A vendored checkout is routinely gitignored by its parent (`.lake/packages/`,
+   `node_modules/`, `vendor/`) and can be wiped without warning by an ordinary dependency
+   update — siting the store there would let a routine update silently destroy an in-flight
+   grant and its audit trail, with no warning and no recovery path.
+3. The parent store already carries the self-ignoring `.gitignore`, the buffer-then-flush audit
+   plumbing (`pg_audit_buffer`/`pg_audit_flush`), and the externally-sited HMAC key path
+   (`pg_key_path`, outside the repo entirely) — reusing it costs nothing new.
+
+The one real cost of this choice — the store names a repository it does not itself
+contain — is a single field value (`TARGET_REPO`), not new infrastructure. The mechanism that
+keeps this executable, not merely documented, is `scripts/git-push-granted.sh`'s own unconditional
+`cd "$PROJECT_ROOT"`: because `pg_grant_dir()`/`pg_key_path()` are CWD-relative
+(this file's own header), a conditional `cd "$target_repo"` would relocate the grant store INTO
+the target repository, defeating this decision outright. Every repository-scoped git call (the
+push itself, the tracking read/write) uses `git -C "$target_repo"` instead, while the grant
+lookup itself always runs from the unconditional `cd "$PROJECT_ROOT"`.
+
+**Rejected alternative: siting the store in the target repository, keyed by nothing special.**
+This was considered and rejected on its own merits, not dismissed by default. Its one advantage
+is directness: a grant authorizing a push INTO repository X would live IN repository X, which
+reads intuitively. It loses for exactly the three reasons above, restated from the target's own
+perspective: the target repository would need the same `specs/.push-grant/` scaffold and key
+convention as a first-class citizen of a system it was never designed to participate in; a grant
+sited there is exactly as exposed to being wiped by the dependency-update hazard (worse,
+actually — the store would be destroyed by the very update that makes the push necessary in the
+first place, a more direct collision than the parent-sited alternative's "wiped incidentally");
+and it would require building a second, parallel audit/key/ignore-rule scaffold rather than
+reusing the one that already exists and already works. Parent-sited-and-keyed is the only option
+of the two that extends existing infrastructure instead of duplicating it per target repository.
+
+**The never-list's "outside this repository," settled.** `commands/please.md`'s never-list
+refuses "deletion outside this repository" unconditionally, and this reading is now explicit:
+"outside this repository" is read against the invocation repository's own working tree, so a git
+repository nested inside that tree (a vendored dependency checkout, a submodule) is INSIDE it and
+may be named by `--repo-dir`; any other absolute path is outside it and is refused. The never-list
+exists to stop `/please` becoming a general escape hatch to arbitrary filesystem paths, and a
+nested checkout the user already has open in their own working tree is not an arbitrary
+path — it is part of that tree, not an escape from it.
+
 ## References
 
 - `context/standards/user-decision-contract.md` — the general `user_decision` field contract

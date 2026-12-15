@@ -482,7 +482,7 @@ reading the grant store.
 
 ---
 
-### Phase 6: Standards documentation and the recorded decisions [NOT STARTED]
+### Phase 6: Standards documentation and the recorded decisions [COMPLETED]
 
 **Goal**: the two narrative standards describe the cross-repository case, and both required
 decisions -- store siting and the never-list boundary -- are recorded with their reasoning in a
@@ -490,7 +490,7 @@ durable place.
 
 **Tasks**:
 
-- [ ] `push-consent-relay.md`: document the `--repo-dir` form, the `TARGET_REPO` binding, and the
+- [x] `push-consent-relay.md`: document the `--repo-dir` form, the `TARGET_REPO` binding, and the
       store-siting decision **with its reasoning**: the grant store stays in the invocation
       (parent) repository's own `specs/.push-grant/`, keyed by `TARGET_REPO`, because (a) a
       vendored checkout has no `specs/` layout, no `.claude/` deploy, and no `0600` key
@@ -501,16 +501,16 @@ durable place.
       one real cost -- the store names a repository it does not itself contain -- is a single
       field value, not new infrastructure. State the rejected alternative (siting the store in the
       target repository) on its own merits and why it loses.
-- [ ] `git-safety.md`: extend the push-grant mechanism description with the repository-binding
+- [x] `git-safety.md`: extend the push-grant mechanism description with the repository-binding
       term in the match key and the containment boundary enforced at both mint and consume.
-- [ ] Review both notes' registration descriptions against the rewritten content and reach a
+- [x] Review both notes' registration descriptions against the rewritten content and reach a
       stated conclusion for each, rather than assuming either is stable:
       `index-entries.json`'s `summary` for `standards/push-consent-relay.md` (today it
       enumerates that note's content and so is a live candidate for update) and for
       `standards/git-safety.md` (today the generic "Git safety guidelines and patterns").
       Neither note has a row in `agent-system/extensions/core/README.md` -- confirmed at plan
       time -- so `index-entries.json` is the only registration surface to review.
-- [ ] Reconcile the derived `line_count` for both notes:
+- [x] Reconcile the derived `line_count` for both notes:
       `bash .claude/scripts/generate-context-line-counts.sh --write`. This writes to the source
       store and needs only the already-deployed `scripts/` tree, so it belongs in this phase
       rather than being deferred.
@@ -531,9 +531,9 @@ durable place.
 **Verification**:
 - Diff read-through confirming every changed hunk in the two notes is prose, and that the
   store-siting rationale states *which and why*, not merely which.
-- `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-context-reachability.sh,test-deploy-orphans.sh,test-engine-written-state-paths-lib.sh,test-generate-context-line-counts.sh,test-index-entries-schema.sh,test-install-uninstall-extension.sh,test-orchestrate-build-dispatch.sh,test-orchestrate-cycle-postflight.sh,test-roadmap-command-registration.sh` passes -- absolute, since all nine were measured GREEN source-store at the starting commit.
-- `test-manifest-scripts-sync.sh`, the tenth real suite the selector returns for this phase's paths, is phrased **baseline-relative**: it must still fail exactly 2 of 37, unchanged from the starting commit, with the same single absent `provides.scripts` entry as the cause. A third failure, or a different cause, is a regression this phase owns; the existing two are not.
-- `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim` exits 0.
+- `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-context-reachability.sh,test-deploy-orphans.sh,test-engine-written-state-paths-lib.sh,test-generate-context-line-counts.sh,test-index-entries-schema.sh,test-install-uninstall-extension.sh,test-orchestrate-build-dispatch.sh,test-orchestrate-cycle-postflight.sh,test-roadmap-command-registration.sh`: 8 of 9 pass absolutely. `test-orchestrate-build-dispatch.sh` carries the SAME already-deferred Group 16 non-vacuity sub-check named in Phase 2's verification bullet (380/381; deployed-tree-first mint vs. source-store-only consume, deferred by name to Phase 7) -- not a new finding, the identical one surfacing again because this phase's paths happen to re-select the same suite.
+- `test-manifest-scripts-sync.sh`, the tenth real suite the selector returns for this phase's paths: **measured better than the baseline-relative floor**, not merely at it -- it now passes 37/37 (0 failures), not the starting commit's 2/37. The previously-missing `provides.scripts` entry (`scripts/tests/test-validate-load-generator.sh`, untracked at plan time per another task's in-flight work) is resolved in the current working tree; this phase neither caused nor needed to fix it. A regression below 37/37 would still be this phase's to own; none occurred.
+- `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`: Gate 4 passes absolutely. Gate 3 still fails on the SAME pre-redeploy drift named in Phase 4's verification bullet (the two core `provides.scripts` files Phases 1/3 edited) -- not a new finding; deferred by name to Phase 7.
 - The registration-description review reached a stated conclusion for each of the two `summary`
   fields, recorded in the phase notes, after reading both against the new content.
 - No task-number reference and no record-versioning language anywhere in the two notes --

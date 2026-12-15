@@ -123,11 +123,24 @@ already-identified action without the agent itself deciding it is permitted.
 
 **The design, in one sentence**: a single-use, HMAC-signed grant, minted ONLY by a literal human
 prompt submission (never by anything a model can write), binds the exact action class, remote,
-branch/tag, commit SHA, and force-or-not — so a YES answer to "may I push?" never becomes a
-blank cheque for *some* push, only for *this* push. For `push_branch`, the bound commit SHA is
-the named branch's own commit, resolved via `refs/heads/<branch>` at both mint and consume time;
-for every other action class (including `push_tag` and the destructive-guard classes) it is
-`HEAD`'s commit.
+branch/tag, commit SHA, target repository, and force-or-not — so a YES answer to "may I push?"
+never becomes a blank cheque for *some* push, only for *this* push. For `push_branch`, the bound
+commit SHA is the named branch's own commit, resolved via `refs/heads/<branch>` at both mint and
+consume time; for every other action class (including `push_tag` and the destructive-guard
+classes) it is `HEAD`'s commit.
+
+**The repository-binding term**: `TARGET_REPO` (defaulting to the sentinel `(same-repo)`) joins
+the match key alongside action class, remote, ref, and force, via `--repo-dir <path>` on the
+`/please` mint path (`hooks/please-grant.sh`) and the `git-push-granted.sh` consume path.
+`<path>` must resolve to a git repository nested inside the invocation repository's own working
+tree — enforced by a purpose-built, fail-closed `pg_repo_contained` predicate (deliberately
+distinct from the file-scope Containment rule's fail-open posture; this is a security boundary)
+— and the boundary is re-checked independently at both mint and consume, never trusted from the
+grant itself. This is what makes a grant minted for a vendored checkout unconsumable against the
+parent repository's identically-named ref, and vice versa, even when both branches resolve to
+the exact same commit SHA. See `context/standards/push-consent-relay.md`'s "Cross-Repository
+Scope" section for the full mechanism and the store-siting decision (the grant store itself
+always stays in the invocation repository, never the target).
 
 **Why the mint path has to be a `UserPromptSubmit` hook**: any grant file the model itself can
 `Write` is forgeable by construction — the model could simply write itself a valid-looking grant.
