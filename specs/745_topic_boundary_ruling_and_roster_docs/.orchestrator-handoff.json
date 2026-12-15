@@ -1,26 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a light-tier 3-phase plan executing the research report's disposition (b) ruling: fold core-agent-system into agent-system across specs/state.json, reconcile the rest of active_topics against live task topics, record the flat-roster rule and its grounds in task-order-format.md's Topic Taxonomy section plus a path-only note in topic-assignment-pattern.md, then redeploy. Re-measured the carried premise at HEAD: the grep still returns zero hits, but the live core-agent-system count has moved from the report's 11 to 20, and plan-time measurement surfaced further roster drift (3 orphaned active_topics values, 2 off-roster live entries) now scoped explicitly into Phase 1. Suite selector was run once per non-final phase over its whole declared path set; no manage-topics.sh behaviour change is required.",
+  "summary": "Executed all 3 phases of the topic-boundary-fold plan: folded 14 task entries' topics (core-agent-system, agent-system-quality, mis-cased nix extension) into agent-system/nix-extension in specs/state.json, reconciled active_topics from 17 to 12 values with exact bidirectional agreement against the live-entry set, documented the flat-roster rule with a worked example in task-order-format.md and a deliberately-path-only note in topic-assignment-pattern.md, and redeployed via deploy-headless.sh to RESULT=landed_verify_clean (43/43 checks on the second run, after an isolated retry confirmed the first run's single gate timeout was load-correlated, not a regression). Several transient test/gate timeouts surfaced during this dispatch under heavy concurrent /orchestrate-batch load; every one cleared on an immediate isolated re-run and was recorded via issue-record.sh, with none traced to this task's own edits.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md",
+      "summary": "Folded the stale agent-system/core-agent-system topic split into a single flat agent-system topic, reconciled active_topics to agree exactly with the live-entry set, recorded the flat-roster rule and worked example in the source store, and redeployed clean."
+    },
+    {
       "type": "plan",
       "path": "specs/745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md",
-      "summary": "Light-tier 3-phase plan: fold the topic and reconcile the roster; record the rule in two source-store docs; redeploy and close."
+      "summary": "Light-tier 3-phase plan: fold the topic and reconcile the roster; record the rule in two source-store docs; redeploy and close. All 3 phases [COMPLETED]."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Ruling is settled by the research report and re-confirmed at plan time; every step is mechanical with no remaining design ambiguity.",
-    "evidence": [
-      "grep for core-agent-system under agent-system/ and .claude/context/ still returns zero hits",
-      "manage-topics.sh set/add/remove suffice for the fold with no script change",
-      "both doc landing targets confirmed present at plan time",
-      "suite selector run once per non-final phase over its whole declared path set"
-    ]
-  },
-  "dispatch_seq": 26
+  "dispatch_seq": 38
 }
