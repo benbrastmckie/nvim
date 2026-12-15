@@ -1,7 +1,7 @@
 # Implementation Plan: Task #745
 
 - **Task**: 745 - Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md
@@ -71,20 +71,20 @@ C's stale `.claude/` / `specs/` path-prefix row, which does not match `agent-sys
 Phases 1 and 2 hold disjoint file territory (`specs/**` vs `agent-system/**`) and can run in
 parallel.
 
-### Phase 1: Fold the topic and reconcile the roster [NOT STARTED]
+### Phase 1: Fold the topic and reconcile the roster [COMPLETED]
 
 **Goal**: `specs/state.json` carries no `core-agent-system` reference, and `active_topics` agrees
 exactly with the topics live task entries carry.
 
 **Tasks**:
-- [ ] Re-measure at HEAD: the `core-agent-system` entry list, the full topic group-by, and `active_topics`.
-- [ ] For each live `core-agent-system` entry except 745, `bash .claude/scripts/manage-topics.sh set <N> agent-system`. Run 745's own `set` last.
-- [ ] Fold the live `agent-system-quality` entry with `manage-topics.sh set <N> agent-system`.
-- [ ] Normalize the live `nix extension` entry: `manage-topics.sh set <N> nix-extension`, then `manage-topics.sh remove "nix extension"`.
-- [ ] `manage-topics.sh remove core-agent-system` once no entry references it.
-- [ ] `manage-topics.sh remove <topic>` for each orphaned `active_topics` value (one no live entry carries).
-- [ ] `bash .claude/scripts/generate-todo.sh`.
-- [ ] Confirm agreement both directions: no live topic absent from `active_topics`, no `active_topics` value unused.
+- [x] Re-measure at HEAD: the `core-agent-system` entry list, the full topic group-by, and `active_topics`. *(completed: 12 live core-agent-system entries at HEAD, not 20 -- the plan's 20 figure counted completed entries too; active_topics held 4 orphaned values, not 3)*
+- [x] For each live `core-agent-system` entry except 745, `bash .claude/scripts/manage-topics.sh set <N> agent-system`. Run 745's own `set` last. *(completed: 860, 859, 849, 842, 757, 454, 480, 566, 605, 768, 769, then 745)*
+- [x] Fold the live `agent-system-quality` entry with `manage-topics.sh set <N> agent-system`. *(completed: 824)*
+- [x] Normalize the live `nix extension` entry: `manage-topics.sh set <N> nix-extension`, then `manage-topics.sh remove "nix extension"`. *(completed: 813)*
+- [x] `manage-topics.sh remove core-agent-system` once no entry references it. *(completed)*
+- [x] `manage-topics.sh remove <topic>` for each orphaned `active_topics` value (one no live entry carries). *(deviation: altered — found a 4th orphaned value, orchestrate-triage (zero live entries, 2 completed-only), beyond the plan's 3-value hypothesis; removed opencode, lean-extension, typescript-extension, orchestrate-triage)*
+- [x] `bash .claude/scripts/generate-todo.sh`. *(completed)*
+- [x] Confirm agreement both directions: no live topic absent from `active_topics`, no `active_topics` value unused. *(completed: 12 topics, exact match both directions via comm -23/-13)*
 
 **Timing**: 30 minutes
 

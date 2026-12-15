@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md",
-      "summary": "Light-tier 3-phase plan executing disposition (b): fold core-agent-system into agent-system in state.json, reconcile active_topics, record the flat-roster rule in two source-store docs, redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Ruling is settled by the research report and re-confirmed at plan time; every step is mechanical with no remaining design ambiguity.",
-    "evidence": [
-      "grep for core-agent-system under agent-system/ and .claude/context/ still returns zero hits",
-      "manage-topics.sh set/add/remove suffice for the fold with no script change",
-      "both doc landing targets confirmed present at plan time",
-      "suite selector run once per non-final phase over its whole declared path set"
-    ]
-  },
-  "phase_count": 3,
-  "estimated_hours": 2,
-  "dependency_waves": 2,
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 745 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 38,
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_745",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 26
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
