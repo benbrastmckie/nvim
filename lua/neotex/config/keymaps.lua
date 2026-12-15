@@ -43,6 +43,8 @@ TERMINAL MODE KEYBINDINGS                      | DESCRIPTION
                                                 | output half a page, wherever the input
                                                 | cursor is
 <M-h>, <M-l>, <M-Left>, <M-Right>              | Resize terminal window horizontally
+<M-r>                                          | Claude Code terminals only: play the latest
+                                                | orchestration recap (press again to stop)
 
 ----------------------------------------------------------------------------------
 GENERAL KEYBINDINGS                            | DESCRIPTION
@@ -140,6 +142,62 @@ function M.classify_terminal(cmd_str, bufname)
   end
 
   return "generic"
+end
+
+--- Extract the working directory a terminal buffer was launched in, from the buffer's own
+--- name. Pure: reads no buffer, window, or global state, so it can be called directly from a
+--- headless spec with plain strings.
+---
+--- Neovim's own `:terminal` buffer naming convention is `term://<cwd>//<pid>:<cmd>` (see
+--- `M.classify_terminal`'s doc comment above for the measured citation); this extracts the
+--- `<cwd>` segment non-greedily up to the first `//<pid>:` boundary, so it is the exact
+--- directory the terminal was launched in -- never `vim.fn.getcwd()` (which can diverge after
+--- a `:cd`/`:tcd`/`:lcd`) and never a `.git`-root walk (a terminal buffer name is not a
+--- filesystem path to walk upward from).
+---@param bufname string The terminal buffer's name.
+---@return string|nil cwd The launch directory, or nil if `bufname` does not match the
+---  `term://<cwd>//<pid>:<cmd>` shape.
+function M.terminal_cwd(bufname)
+  return (bufname or ""):match("^term://(.-)//%d+:")
+end
+
+--- Play the latest orchestration recap through `tts.lua`'s text seam.
+---
+--- Resolves the CURRENT buffer's own repository via `M.terminal_cwd` (invoked from a
+--- buffer-local `t`-mode map, so buffer 0 is always the terminal the key was pressed in),
+--- shells out synchronously to that repository's deployed `.claude/scripts/orchestrate-recap.sh`
+--- with `TTS_ENABLED=0` (text-only: the script's own three-branch resolution ladder, exit codes
+--- and `--write` mode are untouched -- this only ever reaches its default speak-mode branch
+--- with audio suppressed), and speaks the captured stdout via
+--- `require('neotex.util.tts').toggle({ text = ... })`. A nil cwd or an unreadable script path
+--- produces a named `vim.notify` at ERROR level naming the attempted path -- never silence. A
+--- missing recap file is NOT a Lua-side case: the script itself already resolves that to its
+--- own generic fallback sentence and exits 0.
+function M._play_recap()
+  local bufname = vim.api.nvim_buf_get_name(0)
+  local cwd = M.terminal_cwd(bufname)
+  if not cwd then
+    vim.notify(
+      "[recap] could not parse a repository cwd from terminal buffer name: " .. bufname,
+      vim.log.levels.ERROR
+    )
+    return
+  end
+
+  local script_path = cwd .. "/.claude/scripts/orchestrate-recap.sh"
+  if vim.fn.filereadable(script_path) ~= 1 then
+    vim.notify(
+      "[recap] no orchestrate-recap.sh found at " .. script_path
+        .. " -- is this a deployed agent-system repo?",
+      vim.log.levels.ERROR
+    )
+    return
+  end
+
+  local text = vim.fn.system(
+    string.format("TTS_ENABLED=0 %s", vim.fn.shellescape(script_path))
+  )
+  require("neotex.util.tts").toggle({ text = text })
 end
 
 function M.setup()
@@ -254,6 +312,17 @@ function M.setup()
     buf_map(0, "t", "<M-Left>", "<Cmd>vertical resize +2<CR>", "Resize left")
     buf_map(0, "t", "<M-l>", "<Cmd>vertical resize -2<CR>", "Resize right")
     buf_map(0, "t", "<M-h>", "<Cmd>vertical resize +2<CR>", "Resize left")
+
+    -- Recap playback: scoped to the `claude` label only (not global like <C-t>/<M-*> above),
+    -- since the feature's whole point is "inside a Claude Code terminal" -- a global map would
+    -- also fire inside opencode/sf1/sf1_dev/aerc terminals, none of which relate to the recap
+    -- feature and some of which reserve Alt-letter combinations for their own app (e.g. sf1's
+    -- readline emacs keymap). A separate `if` here, rather than folding into the <C-hjkl> label
+    -- chain above, keeps that chain's one concern (window-nav vs. app passthrough) undisturbed.
+    if label == "claude" then
+      buf_map(0, "t", "<M-r>", "<Cmd>lua require('neotex.config.keymaps')._play_recap()<CR>",
+        "Play latest orchestration recap")
+    end
   end
 
   -- Markdown-specific keybindings (called by markdown filetype autocmd)

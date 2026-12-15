@@ -77,3 +77,33 @@ describe("neotex.config.keymaps classify_terminal", function()
     end
   )
 end)
+
+describe("neotex.config.keymaps terminal_cwd", function()
+  it("extracts the cwd from a normal absolute-path buffer name", function()
+    local keymaps = fresh_keymaps()
+    assert.equals(
+      "/home/user/project",
+      keymaps.terminal_cwd("term:///home/user/project//12345:claude")
+    )
+  end)
+
+  it("returns nil for a non-term:// buffer name", function()
+    local keymaps = fresh_keymaps()
+    assert.is_nil(keymaps.terminal_cwd("some-shell"))
+    assert.is_nil(keymaps.terminal_cwd(nil))
+  end)
+
+  it(
+    "known limitation: a cwd containing a literal '//' is mis-split at the first '//', "
+      .. "since the pattern is non-greedy up to the first `//<pid>:` boundary -- not expected "
+      .. "in practice (no real filesystem path contains a literal '//' segment), documented "
+      .. "here rather than guarded against in code",
+    function()
+      local keymaps = fresh_keymaps()
+      assert.equals(
+        "/home/user//weird",
+        keymaps.terminal_cwd("term:///home/user//weird//12345:claude")
+      )
+    end
+  )
+end)

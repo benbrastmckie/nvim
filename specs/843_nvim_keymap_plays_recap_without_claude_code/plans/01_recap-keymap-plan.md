@@ -122,32 +122,47 @@ argument the new `opts` parameter would swallow.
 
 ---
 
-### Phase 2: Claude-Scoped `<M-r>` Keymap and Repository Resolution [NOT STARTED]
+### Phase 2: Claude-Scoped `<M-r>` Keymap and Repository Resolution [COMPLETED]
 
 **Goal**: `<M-r>` inside a `claude`-labelled terminal resolves that terminal's own repository,
 shells out with `TTS_ENABLED=0`, and speaks the result through Phase 1's seam — with a named
 notify when the script or the cwd cannot be resolved.
 
 **Tasks**:
-- [ ] Confirm the Scope Hypothesis against a live Claude Code terminal buffer before writing the
-      parser.
-- [ ] Add a pure, public `M.terminal_cwd(bufname)` to `lua/neotex/config/keymaps.lua` returning
+- [x] Confirm the Scope Hypothesis against a live Claude Code terminal buffer before writing the
+      parser. *(deviation: altered — a literal live `claudecode.nvim` terminal buffer could not
+      be driven interactively from this headless implementation dispatch; confirmed instead via
+      the two existing static citations already in this codebase: `keymaps.lua`'s own
+      `M.classify_terminal` doc comment (measured `term://<cwd>//<pid>:<cmd>` shape) and
+      `autocmds.lua:199-217`'s `is_claude_terminal`/`TermOpen` handler, which matches the same
+      buffer-name convention on pattern `term://*` for every terminal including Claude Code's.
+      This is the best available confirmation path given this dispatch's tool access; a future
+      interactive session can re-confirm against a live buffer if ever in doubt.)*
+- [x] Add a pure, public `M.terminal_cwd(bufname)` to `lua/neotex/config/keymaps.lua` returning
       the `<cwd>` segment via `"^term://(.-)//%d+:"`, and `nil` for a non-matching name.
-- [ ] Add a local play function: resolve `M.terminal_cwd` for the current buffer; build
+- [x] Add a local play function: resolve `M.terminal_cwd` for the current buffer; build
       `<cwd>/.claude/scripts/orchestrate-recap.sh`; on a nil cwd or
       `vim.fn.filereadable(path) ~= 1`, emit a named `vim.notify(..., vim.log.levels.ERROR)`
       naming the attempted path and return; otherwise `vim.fn.system` with `TTS_ENABLED=0` and the
       absolute `shellescape`d path, passing stdout to
-      `require('neotex.util.tts').toggle({ text = out })`.
-- [ ] In `set_terminal_keymaps`, after the four `<M-*>` resize calls, add
+      `require('neotex.util.tts').toggle({ text = out })`. *(deviation: altered — implemented as
+      `M._play_recap()` (public-but-underscored on the module table, not a file-local function),
+      because `buf_map`'s `<Cmd>lua ...<CR>` string rhs needs a require()-reachable path. It
+      resolves the owning buffer's name via `vim.api.nvim_buf_get_name(0)` internally rather than
+      taking `bufname` as a parameter, since the `<Cmd>` string cannot close over a Lua local; `0`
+      always means the terminal buffer the key was pressed in.)*
+- [x] In `set_terminal_keymaps`, after the four `<M-*>` resize calls, add
       `if label == "claude" then buf_map(0, "t", "<M-r>", "<Cmd>lua ...<CR>", "Play latest orchestration recap") end`,
       with a comment stating why it is `claude`-scoped not global. Change nothing in the `<Esc>`
       guard or the `<C-hjkl>` label chain.
-- [ ] Extend `lua/neotex/config/keymaps_spec.lua` with `M.terminal_cwd` specs: a normal absolute
+- [x] Extend `lua/neotex/config/keymaps_spec.lua` with `M.terminal_cwd` specs: a normal absolute
       cwd, a non-`term://` name returning nil, and one comment-documented case for a cwd
       containing a literal `//` (comment, not defensive code).
-- [ ] Update the module docstring keymap tables at `keymaps.lua:37`/`:52` if they enumerate
-      terminal-mode bindings that would now omit `<M-r>`.
+- [x] Update the module docstring keymap tables at `keymaps.lua:37`/`:52` if they enumerate
+      terminal-mode bindings that would now omit `<M-r>`. *(the TERMINAL MODE table at the
+      original `:32-45` range did; a row was added. The table at the original `:52` neighborhood
+      is the GENERAL KEYBINDINGS table of normal-mode globals, not terminal-mode, and needed no
+      edit.)*
 
 **Timing**: 1.5 hours
 
