@@ -1,7 +1,7 @@
 # Implementation Plan: Task #838
 
 - **Task**: 838 - Discriminate context exhaustion from an abandoned wait
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/838_discriminate_context_exhaustion_from_abandoned_wait/reports/01_discriminate-context-exhaustion.md
@@ -96,21 +96,25 @@ reason for each of the task's three decisions.
 | 3 | 3 | 2 |
 | 4 | 4 | 3 |
 
-### Phase 1: Pin the Measured Shape's Stall Verdict [NOT STARTED]
+### Phase 1: Pin the Measured Shape's Stall Verdict [COMPLETED]
 
 **Goal**: Settle decision #3 by observation — which path owns a dispatch that dies mid-phase
 after committing — so Phase 2's `signal_label` design and Phase 3's branch condition rest on
 measured behavior, not on the description's unverified claim.
 
 **Tasks**:
-- [ ] Add a characterization fixture to `scripts/tests/test-orchestrate-cycle-postflight.sh`
+- [x] Add a characterization fixture to `scripts/tests/test-orchestrate-cycle-postflight.sh`
       reproducing the measured occurrence's shape: handoff absent, `handoff_expected=true`,
       `phase=implement`, `.return-meta.json` missing or unparseable so `decline_reason` falls to
-      the `*` catch-all, and at least one commit landed inside the dispatch window.
-- [ ] Observe the emitted `stall_suspected` value, the resulting `signal_label`, and which branch
-      recorded the defect; write assertions matching what the script actually does.
-- [ ] Record the resolution via `issue-record.sh` and carry it into the summary, so a later reader
-      does not look in the wrong path.
+      the `*` catch-all, and at least one commit landed inside the dispatch window. *(completed:
+      candidate #1200)*
+- [x] Observe the emitted `stall_suspected` value, the resulting `signal_label`, and which branch
+      recorded the defect; write assertions matching what the script actually does. *(completed:
+      stall_suspected=true AND HANDOFF_STALE_OR_ABSENT both fire, since stall_suspected's trigger
+      is computed unconditionally and does not read decline_reason — decision #3 resolved: the
+      `*` catch-all owns defect-class attribution; stall_suspected fires independently of it)*
+- [x] Record the resolution via `issue-record.sh` and carry it into the summary, so a later reader
+      does not look in the wrong path. *(completed)*
 
 **Timing**: 1 hour
 

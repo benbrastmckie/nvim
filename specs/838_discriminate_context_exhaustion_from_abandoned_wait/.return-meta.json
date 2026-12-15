@@ -1,31 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/838_discriminate_context_exhaustion_from_abandoned_wait/plans/01_discriminate-context-exhaustion.md",
-      "summary": "Light-tier four-phase plan: premise-pinning fixture, the --context-exhausted sibling arm plus relay plumbing in orchestrate-cycle-postflight.sh, lead-side narration with signal-conditioned remedy text across four doc surfaces, then redeploy and close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one open question is sequenced as Phase 1's own empirical check rather than left as a research gap, and every design decision has a stated disposition.",
-    "evidence": [
-      "research report resolved decisions #1 and #2; decision #3 is settled by Phase 1's characterization fixture, not by further research",
-      "all five description premises re-derived against live source-store state at plan time",
-      "selector measured once per phase over its whole declared Files to modify set; validate-artifact.sh passes with only the light-tier size WARN"
-    ]
+  "status": "in_progress",
+  "started_at": "2026-12-15T17:50:43Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, parsing dispatch file and plan for task 838 implement phase."
   },
-  "memory_candidates": [],
+  "dispatch_seq": 40,
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_838",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4,
-    "dependency_waves": [[1], [2], [3], [4]]
-  },
-  "next_steps": "Run /orchestrate 838 to execute the plan",
-  "dispatch_seq": 37
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

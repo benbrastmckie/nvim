@@ -2723,6 +2723,71 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (MEASURED SHAPE), candidate #1200: pins the stall verdict for the exact measured
+# occurrence this plan's decision #3 had to settle by observation, not by restating an
+# unverified premise. Shape: handoff absent, .return-meta.json ALSO absent (so
+# orchestrate-recover-outcome.sh declines with reason=META_MISSING, which falls to the `*`
+# catch-all case arm -- HANDOFF_STALE_OR_ABSENT, never RECOVERY_DECLINED, since there is no
+# .return-meta.json for the switch's STATUS_IN_PROGRESS|STATUS_NOT_SUCCESS|
+# META_DISPATCH_SEQ_MISMATCH arm to match against), phase=implement (matching the measured
+# occurrence's own implementation dispatch, not fixture 1000's phase=plan), and >=1 commit
+# attributed to this task landed inside the dispatch window (the "closed seven of eight phases
+# with their own phase commits" signature).
+#
+# RESULT (observed, not assumed): `stall_suspected` is computed completely unconditionally
+# (orchestrate-cycle-postflight.sh's own stall_suspected block, gated only on phase in
+# {implement, plan}, have_outcome!=true, dispatch_start_ts known, and a commit landed in-window)
+# -- it does not read $decline_reason and is not nested inside the `case "$decline_reason"`
+# switch at all. So BOTH fire together here: the `*` catch-all records HANDOFF_STALE_OR_ABSENT
+# (attributed to skill-orchestrate/SKILL.md) AND stall_suspected=true, in the identical shape
+# fixture 1000 pins for the RECOVERY_DECLINED/STATUS_IN_PROGRESS case. This CONTRADICTS the
+# dispatch description's premise that `stall_suspected` was correctly false in the measured
+# occurrence -- the premise does not survive contact with the code path it describes.
+#
+# DECISION #3 DISPOSITION: the missing-handoff path (the `*` catch-all, recording
+# HANDOFF_STALE_OR_ABSENT) is what owns the DEFECT-CLASS attribution for this case, exactly as
+# the dispatch description says -- but `stall_suspected` ALSO fires simultaneously, because its
+# trigger is independent of which decline_reason arm matched. A future reader asking "does the
+# stall conjunction fire here" should look at the stall_suspected block itself (unconditional),
+# never infer non-firing from which defect class got recorded.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture 1200: the measured shape (handoff absent, return-meta absent, implement phase, in-window commit) records HANDOFF_STALE_OR_ABSENT AND stall_suspected=true simultaneously"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1200_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1200, "project_name": "candidate", "task_type": "meta", "status": "implementing", "description": "candidate #1200 -- measured shape: handoff absent, return-meta absent, implement phase, in-window commit", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1200_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+window_start=$(now_ts)
+# No .return-meta.json written at all -- this is the "missing or unparseable" premise the
+# dispatch names, in its simplest (missing) form.
+echo "progress" > "$WORKDIR/specs/1200_candidate/note.txt"
+# task-ref-ok:begin category 6-adjacent: synthetic fixture data asserting commit-attribution-
+# lib.sh's own message-key convention match on a real-shaped subject -- never a citation of this
+# repo's own ephemeral task tracker. 1200 is the fixture's arbitrary candidate number.
+( cd "$WORKDIR" && git add specs/1200_candidate/note.txt >/dev/null 2>&1 && git commit -q -m "task 1200 phase 7: seventh of eight phases landed" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut specs/1200_candidate --session sess_1200 --phase implement --task-type meta \
+  --agent general-implementation-agent --loop-guard-file specs/1200_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 1200
+
+if [ "$(jqf '.verdict')" = "failed" ] && [ "$(jqf '.stall_suspected')" = "true" ]; then
+  common_test_pass "fixture 1200: measured shape yields verdict=failed stall_suspected=true"
+else
+  common_test_fail "fixture 1200: expected verdict=failed stall_suspected=true, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+f1200_defect_classes=$(jq -c '[.detected_defects[].defect_class] | sort' "$WORKDIR/specs/1200_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$f1200_defect_classes" = '["HANDOFF_STALE_OR_ABSENT"]' ]; then
+  common_test_pass "fixture 1200: exactly one HANDOFF_STALE_OR_ABSENT defect recorded (never RECOVERY_DECLINED -- no .return-meta.json existed to decline)"
+else
+  common_test_fail "fixture 1200: expected [\"HANDOFF_STALE_OR_ABSENT\"], got: $f1200_defect_classes"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # WORK (k): --hard invokes orchestrate-churn.sh (three consecutive zero-progress partials on one
 # blocker target reach the three-strikes threshold and request a divergence audit); a base-mode
 # run never invokes it at all.
