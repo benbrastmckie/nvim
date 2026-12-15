@@ -150,20 +150,24 @@ roster rather than relying on any count.
 
 ---
 
-### Phase 2: Regression coverage for both checks [NOT STARTED]
+### Phase 2: Regression coverage for both checks [COMPLETED]
 
 **Goal**: Both checks, and their non-blocking posture, are covered by cases that fail if the
 behavior regresses.
 
 **Tasks**:
-- [ ] Add a case: a fixture-local roster row names an all-green fixture suite -> the stale-row
-      report fires and the run still exits 0.
-- [ ] Add a case: the same roster row, but its suite is excluded via `--only` -> no stale-row
-      report (the narrowed-run false-positive guard).
-- [ ] Path-dimension cases: non-existent `specs/` path -> reported; same path with an existing
+- [x] Add a case: a fixture-local roster row names an all-green fixture suite -> the stale-row
+      report fires and the run still exits 0. *(completed)*
+- [x] Add a case: the same roster row, but its suite is excluded via `--only` -> no stale-row
+      report (the narrowed-run false-positive guard). *(completed)*
+- [x] Path-dimension cases: non-existent `specs/` path -> reported; same path with an existing
       `specs/archive/` sibling -> reported with the sibling named; resolving path -> silent;
       no path-shaped token -> silent; trailing sentence punctuation -> excluded from the token.
-- [ ] Assert in at least one case that the new output contains no `[FAIL]` token.
+      *(completed: a repo-root-shaped fixture under agent-system/extensions/core/... mirrors the
+      real layout so specs/ citations resolve against the fixture's own RUN_ALL_REPO_ROOT;
+      additionally covers a still-failing known-failure row's citation (RAN gate, not
+      PASSED-only) and the dimension-2 narrowed-run guard -- see this phase's deviation note)*
+- [x] Assert in at least one case that the new output contains no `[FAIL]` token. *(completed)*
 
 **Timing**: 1 hour
 

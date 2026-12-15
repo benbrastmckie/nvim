@@ -264,6 +264,143 @@ else
   common_test_pass "roster-header format-stability: an all-green run never carries the roster-header prefix (the discriminator's clean-case safety)"
 fi
 
+# =====================================================================
+# Roster-staleness checks: regression coverage for Dimension 1 (a rostered suite that now
+# PASSES) and Dimension 2 (a `specs/`-rooted path citation in a row's `reason` field that no
+# longer resolves). Both checks are strictly advisory: never affect exit status, never emit the
+# [FAIL] token, and stay silent for a suite narrowed out via --only or SKIPped.
+# =====================================================================
+
+# ── Dimension 1: stale-row report fires on an all-green fixture; run still exits 0 ────────────
+cat > "$GREEN_TESTS_DIR/known-failures.txt" << EOF
+test-fixture-pass1.sh|real-defect|no path citation in this reason|needs-owner
+EOF
+stale_out="$(bash "$GREEN_TESTS_DIR/run-all.sh" 2>&1)"
+stale_rc=$?
+if printf '%s\n' "$stale_out" | grep -qF "STALE ROSTER ROW: test-fixture-pass1.sh is listed in known-failures.txt but PASSED in this run"; then
+  common_test_pass "stale-row: an all-green fixture roster row fires the stale-row report"
+else
+  common_test_fail "stale-row: expected a STALE ROSTER ROW line for test-fixture-pass1.sh: $stale_out"
+fi
+if [ "$stale_rc" -eq 0 ]; then
+  common_test_pass "stale-row: the run still exits 0 (advisory only -- no exit-status impact)"
+else
+  common_test_fail "stale-row: expected exit 0, got $stale_rc"
+fi
+if printf '%s\n' "$stale_out" | grep -qF '[FAIL]'; then
+  common_test_fail "stale-row: output unexpectedly contains the [FAIL] token: $stale_out"
+else
+  common_test_pass "stale-row: output contains no [FAIL] token"
+fi
+
+# ── Dimension 1 narrowed-run guard: excluding the rostered suite via --only suppresses the
+# stale-row report entirely (the PASSED-vs-NOT-RUN false-positive guard) ──────────────────────
+narrowed_out="$(bash "$GREEN_TESTS_DIR/run-all.sh" --only test-fixture-pass2.sh 2>&1)"
+if printf '%s\n' "$narrowed_out" | grep -q 'STALE ROSTER ROW'; then
+  common_test_fail "stale-row narrowed-run guard: unexpectedly reported staleness for a suite excluded via --only: $narrowed_out"
+else
+  common_test_pass "stale-row narrowed-run guard: no stale-row report when the rostered suite is excluded via --only"
+fi
+rm -f "$GREEN_TESTS_DIR/known-failures.txt"
+
+# ── Dimension 2: dangling specs/ path citations, repo-root-shaped fixture ──────────────────────
+# A dedicated fixture nested as agent-system/extensions/core/scripts/tests/run-all.sh (mirroring
+# the real repo layout exactly, unlike TESTS_DIR/GREEN_TESTS_DIR's shorter exts/core/... nesting)
+# so RUN_ALL_REPO_ROOT resolves to this fixture's own root and specs/ citations can be tested in
+# isolation from the real repository's specs/ tree.
+PATH_REPO_ROOT="$WORKDIR/path_repo"
+PATH_TESTS_DIR="$PATH_REPO_ROOT/agent-system/extensions/core/scripts/tests"
+mkdir -p "$PATH_TESTS_DIR"
+echo '{}' > "$PATH_REPO_ROOT/agent-system/extensions/core/manifest.json"
+cp "$RUN_ALL_SRC" "$PATH_TESTS_DIR/run-all.sh"
+chmod +x "$PATH_TESTS_DIR/run-all.sh"
+PATH_RUNNER="$PATH_TESTS_DIR/run-all.sh"
+
+cat > "$PATH_TESTS_DIR/test-fixture-pathpass.sh" << 'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+cat > "$PATH_TESTS_DIR/test-fixture-pathfail.sh" << 'EOF'
+#!/usr/bin/env bash
+echo "deliberate fixture failure"
+exit 1
+EOF
+cat > "$PATH_TESTS_DIR/test-fixture-pathother.sh" << 'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$PATH_TESTS_DIR/test-fixture-pathpass.sh" "$PATH_TESTS_DIR/test-fixture-pathfail.sh" "$PATH_TESTS_DIR/test-fixture-pathother.sh"
+
+# An archived sibling exists for 900_archived_demo; 777_gone has no sibling at all; 800_live_demo
+# resolves and must stay silent. The 900_archived_demo citation below ends its sentence with a
+# "." immediately after the filename (no space) -- the trailing-punctuation trim case.
+mkdir -p "$PATH_REPO_ROOT/specs/archive/900_archived_demo/reports"
+echo "archived" > "$PATH_REPO_ROOT/specs/archive/900_archived_demo/reports/ledger.md"
+mkdir -p "$PATH_REPO_ROOT/specs/800_live_demo/reports"
+echo "live" > "$PATH_REPO_ROOT/specs/800_live_demo/reports/live.md"
+
+cat > "$PATH_TESTS_DIR/known-failures.txt" << 'EOF'
+test-fixture-pathpass.sh|real-defect|triage documented in specs/900_archived_demo/reports/ledger.md. Also see specs/777_gone/reports/x.md for the other citation, and specs/800_live_demo/reports/live.md which still resolves fine.|needs-owner
+test-fixture-pathfail.sh|load-sensitive|known-failure citing specs/900_archived_demo/reports/ledger.md for triage|needs-owner
+test-fixture-pathother.sh|real-defect|no specs path citation in this reason at all, just prose|needs-owner
+EOF
+
+path_full_out="$(bash "$PATH_RUNNER" 2>&1)"
+
+dangling_count="$(printf '%s\n' "$path_full_out" | grep -c 'DANGLING ROSTER CITATION')"
+if [ "$dangling_count" = "3" ]; then
+  common_test_pass "path-dimension: exactly 3 dangling-citation lines (2 from pathpass, 1 from pathfail -- the resolving and no-token citations stay silent)"
+else
+  common_test_fail "path-dimension: expected 3 dangling-citation lines, got $dangling_count: $path_full_out"
+fi
+if printf '%s\n' "$path_full_out" | grep -qF "DANGLING ROSTER CITATION: test-fixture-pathpass.sh's reason cites 'specs/900_archived_demo/reports/ledger.md', which does not resolve -- an archived sibling exists at 'specs/archive/900_archived_demo/reports/ledger.md'"; then
+  common_test_pass "path-dimension: non-resolving path with an existing archive sibling names the sibling (and the trailing '.' is trimmed from the cited token)"
+else
+  common_test_fail "path-dimension: expected the archive-sibling-named finding for pathpass's first citation: $path_full_out"
+fi
+if printf '%s\n' "$path_full_out" | grep -qF "DANGLING ROSTER CITATION: test-fixture-pathpass.sh's reason cites 'specs/777_gone/reports/x.md', which does not resolve (advisory only"; then
+  common_test_pass "path-dimension: non-resolving path with no archive sibling is reported without a sibling suggestion"
+else
+  common_test_fail "path-dimension: expected the no-sibling finding for pathpass's second citation: $path_full_out"
+fi
+if printf '%s\n' "$path_full_out" | grep -qF 'specs/800_live_demo'; then
+  common_test_fail "path-dimension: the resolving citation (specs/800_live_demo/...) unexpectedly appears in a DANGLING finding: $path_full_out"
+else
+  common_test_pass "path-dimension: a resolving citation stays silent"
+fi
+if printf '%s\n' "$path_full_out" | grep -qF "DANGLING ROSTER CITATION: test-fixture-pathfail.sh's reason cites 'specs/900_archived_demo/reports/ledger.md'"; then
+  common_test_pass "path-dimension: a STILL-FAILING known-failure row's dangling citation is still flagged (the check is gated on RAN, not PASSED-only)"
+else
+  common_test_fail "path-dimension: expected pathfail's dangling citation to be flagged even though it is still failing: $path_full_out"
+fi
+if printf '%s\n' "$path_full_out" | grep -qF "test-fixture-pathother.sh's reason cites"; then
+  common_test_fail "path-dimension: pathother's no-citation reason unexpectedly produced a DANGLING finding: $path_full_out"
+else
+  common_test_pass "path-dimension: a reason with no path-shaped token produces no dangling-citation finding"
+fi
+# NOTE: this fixture deliberately includes a genuinely-failing suite (pathfail), so the overall
+# output DOES legitimately contain the pre-existing [FAIL] token from run-all.sh's own inline
+# failure reporting -- that is unrelated to the new checks and expected. The new checks' own
+# [FAIL]-token prohibition is instead asserted narrowly, against the STALE/DANGLING lines alone
+# (the all-green stale-row case above already covers the whole-output case).
+if printf '%s\n' "$path_full_out" | grep -E 'STALE ROSTER ROW|DANGLING ROSTER CITATION' | grep -qF '[FAIL]'; then
+  common_test_fail "path-dimension: a STALE/DANGLING line unexpectedly contains the [FAIL] token: $path_full_out"
+else
+  common_test_pass "path-dimension: no STALE/DANGLING line contains the [FAIL] token"
+fi
+
+# ── Dimension 2 narrowed-run guard: excluding BOTH rostered suites via --only suppresses their
+# dangling-citation reports entirely -- the same PASSED-vs-NOT-RUN discipline as Dimension 1,
+# applied to RAN (not PASSED-only) since this is an AMENDMENT to the dispatch amending the
+# original stale-row check with a second staleness dimension that is gated on whether the suite
+# ran at all, not on whether it passed. ─────────────────────────────────────────────────────────
+path_narrowed_out="$(bash "$PATH_RUNNER" --only test-fixture-pathother.sh 2>&1)"
+if printf '%s\n' "$path_narrowed_out" | grep -qE 'pathpass|pathfail'; then
+  common_test_fail "path-dimension narrowed-run guard: a narrowed-out suite's roster row unexpectedly produced output: $path_narrowed_out"
+else
+  common_test_pass "path-dimension narrowed-run guard: no stale-row or dangling-citation report for either suite excluded via --only"
+fi
+
 echo ""
 echo "==================================================================="
 echo "Results: $PASSED passed, $FAILED failed"
