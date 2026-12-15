@@ -2117,12 +2117,12 @@
     {
       "project_number": 757,
       "project_name": "fix_backlog_prompt_filter_arg_strlen",
-      "status": "implementing",
+      "status": "partial",
       "task_type": "meta",
       "description": "Fix backlog-prompt-filter.sh passing its proposals document as a command-line argument, which exceeds MAX_ARG_STRLEN and fails the filter closed on any mature backlog\n\nLANDING TARGET. agent-system/extensions/core/scripts/backlog-prompt-filter.sh (source store; the deployed .claude/scripts/ copy is byte-identical and regenerates from it).\n\nSYMPTOM. The script exits 2 with its own fail-closed message: \"ERROR: backlog-prompt-filter.sh: internal jq error -- fail CLOSED: .../jq: Argument list too long\". Because it fails closed, every caller then treats EVERY non-genuinely-new, non-scope-blind verdict as prompt-worthy, so the AskUserQuestion backlog-check prompt fires on spurious sub-0.11 semantic-score matches at every single task creation. The filter's entire purpose -- suppressing low-confidence noise so the common genuinely-new case stays friction-free -- is therefore inoperative.\n\nROOT CAUSE, measured. Around line 296 the jq invocation passes the proposals document by value:\n  RESULT=\"$(jq -c -n \\\n    --argjson proposals \"$PROPOSALS_DOC\" \\\n    --slurpfile live_arr <(printf '%s' \"$LIVE_DOC\") \\\n    --slurpfile archive_arr <(printf '%s' \"$ARCHIVE_DOC\") \\\n    ...\nThe two --slurpfile arguments correctly use process substitution, so they pass a short /dev/fd path and have no size ceiling. --argjson does not: it places the whole JSON document in the argv array.\n\nThe binding limit is MAX_ARG_STRLEN, the PER-ARGUMENT cap, NOT ARG_MAX. On Linux MAX_ARG_STRLEN is fixed at 32 * PAGE_SIZE = 131072 bytes and is not configurable; ARG_MAX on the measuring machine was 2097152, i.e. sixteen times larger and never the constraint. Raising ulimit therefore CANNOT fix this, and anyone diagnosing it from the \"Argument list too long\" text alone will reach for that first and be misled.\n\nMEASUREMENT that establishes the threshold. Taken in the BimodalLogic repository at 104 active_projects entries: the audit document produced by audit-task-proposals.sh measured 162344 bytes for one proposal and 150597 for another, against the 131072-byte per-argument cap. Both exceed it, and the filter failed on both. The script is thus permanently broken in that repository and in any repository whose audit document passes roughly 128 KiB -- which scales with the size of the backlog, so every repository reaches it eventually and none recovers on its own.\n\nSUGGESTED FIX, not prejudged. Pass the proposals document the same way its two siblings in the same invocation already do, via --slurpfile with process substitution, then read $proposals_arr[0] where the program body currently reads $proposals; or write it to a temp file and --slurpfile that. Either removes the argv ceiling. Whichever is chosen, audit the same file (and its siblings under extensions/core/scripts/) for any other --argjson or --arg whose value is a whole document rather than a scalar, since this defect class is latent wherever that pattern appears.\n\nWORTH CONSIDERING during planning. The fail-closed posture is correct and should be kept -- it is what kept this defect merely noisy instead of silently admitting duplicate tasks. But the failure was invisible as a defect for as long as it has existed, because a fail-closed filter and a filter that is merely conservative look identical from the caller's side. A regression test that feeds the script a document comfortably above 131072 bytes and asserts exit 0 would make a recurrence visible; consider whether the fail-closed branch should also distinguish \"the filter could not run\" from \"the filter ran and found everything prompt-worthy\" in what it reports to its caller.\n\nVERIFICATION. The script exits 0 and emits well-formed prompt_worthy_verdicts and counts on an audit document above 131072 bytes (reproduce by running audit-task-proposals.sh in a repository with a backlog of ~100 active projects, or by synthesising a document of that size). A task creation whose verdicts are all low-score no longer fires the backlog-check prompt. Existing behaviour on small documents is unchanged.\n\nCONFIRMING CONTRAST, same script and same caller, only document size differing. In this repository the audit document for this very proposal measured 15972 bytes, below the 131072 cap, and the filter exited 0 and rendered its counts correctly (corroborated 0, weakly_corroborated 5, uncorroborated 45, prompt_worthy 0). In BimodalLogic at 104 active projects the documents measured 150597 and 162344 bytes, above the cap, and the same script exited 2 on both. Size is the only variable, which is what makes MAX_ARG_STRLEN rather than anything in the jq program the cause.",
       "topic": "agent-system",
       "created": "2026-12-03T21:52:45Z",
-      "last_updated": "2026-12-15T22:12:30Z",
+      "last_updated": "2026-12-15T22:24:51Z",
       "audit_verdict": {
         "proposal": {
           "id": "fix_backlog_prompt_filter_arg_strlen",
@@ -2177,6 +2177,11 @@
           "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/plans/01_arg-strlen-fail-closed-fix.md",
           "type": "plan",
           "summary": "Light-tier, 2-phase plan: --slurpfile swap at both direct-jq call sites plus an oversized-document regression case, then redeploy."
+        },
+        {
+          "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/summaries/01_arg-strlen-fail-closed-fix-summary.md",
+          "type": "summary",
+          "summary": "Both direct-jq call sites now pass their proposals document via --slurpfile/process-substitution instead of --argjson, closing the MAX_ARG_STRLEN ceiling; one non-vacuous oversized-document regression case added; redeployed and verified."
         }
       ],
       "next_artifact_number": 2,
@@ -2191,7 +2196,8 @@
         "agent-system/extensions/core/scripts/audit-task-proposals.sh",
         "agent-system/extensions/core/scripts/backlog-prompt-filter.sh",
         "agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh"
-      ]
+      ],
+      "completion_summary": "Fixed the MAX_ARG_STRLEN argv-ceiling defect in backlog-prompt-filter.sh and its sibling audit-task-proposals.sh by swapping --argjson for --slurpfile-with-process-substitution at both direct-jq call sites, added a non-vacuous 300934-byte oversized-document regression case to test-backlog-prompt-filter.sh (red against the pre-fix copy, green against the fix), and redeployed so the fix reaches the tree task creation runs against."
     },
     {
       "project_number": 745,
@@ -8043,7 +8049,7 @@
     {
       "project_number": 797,
       "project_name": "next_batch_command_and_priority_ranking",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "A command that answers which batch to run next, scoped to a goal and ranked by priority",
       "description": "Give the batch suggester a door and a ranking, so that choosing the next batch is a command rather than a sentence the operator retypes. GROUND (measured 2026-12-09 in this source store): agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh is 75,623 B and already implements the hard parts -- Mode A walks the authored roadmap batches of every non-closed milestone through lib/roadmap-entries-lib.sh, readiness-filters each locally via build_ready_set()/task_is_ready(), probes the first non-empty filtered batch through the SAME unmodified suggest_from_candidates() -> probe_candidate_set() -> orchestrate-batch-admit.sh chain every other candidate source uses, and falls back to three labelled mechanical selection doctrines (shared territory, topic cohesion, graph width) when no authored batch admits. Its --write-edges flag already performs the dependency write, re-probes the same candidate set, and shows both members flip to admit; in its default form it only PRINTS the exact update-task-status.sh --depends-on-add=[...] command and never mutates specs/state.json unasked. TWO GAPS, both measured. FIRST, NO ENTRY POINT: grepping every caller in this source store finds the conclusion stage's Step 7, /orchestrate's Mode B refusal path, orchestrate-recap.sh, roadmap-agent.md, the lint and the tests -- and nothing else. core/commands/ holds fifteen commands and none exposes the suggester, so a suggestion reaches the operator only as a trailer on a run whose batch was already chosen, never from a cold start, which is the only moment the suggestion is wanted. SECOND, NO SCOPING AND NO RANKING: the script accepts --next-batch/--alternatives/--help, --session-id, --max-tasks and --write-edges, and no topic, goal, milestone or filter argument of any kind, so the candidate pool cannot be aimed at a stated goal; and `priority` is a real field on every task record (10 high, 11 medium, 40 unset among this store's open tasks) that neither this script nor scripts/lib/task-readiness-lib.sh reads -- zero occurrences in either file -- so a declared high priority has no effect on what is proposed. WORK: (1) A COMMAND, named by research from the fifteen existing command names rather than asserted here, wrapping Mode A and defaulting to the roadmap-aware path, read-only, ending in ONE approval gate that offers to land the proposed --depends-on-add edges via the existing --write-edges path rather than a second implementation of it. (2) AN OPTIONAL GOAL ARGUMENT that scopes the candidate pool before any probing. This must change only WHICH sets get probed and never WHAT establishes admissibility -- the script's own header already draws exactly that line for the roadmap candidate source, so follow that established seam and state in the header that the new filter sits on it. Research must decide what the argument matches against: `topic` alone, or topic plus a milestone id, and what an unmatched goal does (an explicit zero-candidate line, never a silent fall-through to the unscoped pool). (3) PRIORITY RANKING inside the existing readiness predicate, ordering candidates within a doctrine, never across one. It MUST NOT disturb the territory-mandatory ordering the script already guarantees -- territory members are ordered first so a --max-tasks trim never splits a mandatory group off the end -- and research must state how an unset priority sorts against medium, since 40 of this store's open tasks carry none. If research finds the field unsalvageable, the alternative it must cost is removing it outright rather than leaving it half-read. CONSTRAINTS: strictly additive to the suggester's contract -- both modes must still leave specs/state.json unchanged in their default non---write-edges form, every rendered suggestion must keep stating that the set was admissible WHEN SUGGESTED and is to be re-verified at dispatch, and no form may silently drop a colliding pair from a suggestion. Register the new command in manifest.json and index-entries.json as the conventions require and document it in merge-sources/claudemd.md's command table. Extend scripts/tests/test-orchestrate-suggest-next-batch.sh and scripts/tests/test-task-readiness-lib.sh rather than adding a new harness. ORDERING: the topic taxonomy this feature's scoping reads is itself unsettled -- `agent-system` (19 open tasks) and `core-agent-system` (10) are two names for one plausible territory, which fragments the largest cohesion group in the store, and the task ruling on that boundary is the declared dependency of this record. LEFT OUT: cross-repository blockers, which are settled separately; any change to orchestrate-batch-admit.sh's admission logic; and any new selection doctrine beyond the three that exist. DONE WHEN: the command runs from a cold start in a repository with no orchestration in flight and renders a batch; a goal argument narrows the pool and an unmatched goal says so explicitly; a declared high priority demonstrably changes the proposed order within one doctrine while leaving territory-mandatory ordering intact; the approval gate lands real edges through the existing --write-edges path and the re-probe shows the members flip to admit; and the default form is shown leaving specs/state.json byte-identical",
@@ -8172,8 +8178,8 @@
         "degradations_count": 45
       },
       "roadmap_annotation": "the /next door and ranking follow the topic ruling it needs; left out of that batch because a new command is not a self-description defect",
-      "last_updated": "2026-12-15T22:21:38Z",
-      "session_id": "sess_1797355291_160d2b",
+      "last_updated": "2026-12-15T22:22:08Z",
+      "session_id": "sess_1797355291_160d2b_797",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The change spans a library (task-readiness-lib.sh), the suggester script (orchestrate-suggest-next-batch.sh), a new command+direct-execution skill pair, two test files, three registration surfaces (manifest.json, index-entries.json line_count regen, merge-sources/claudemd.md), one correction to state-management-schema.md, and ends in a redeploy -- a clear dependency order (library change before script change before command/skill before registration before redeploy) that a phased plan should make explicit.",
@@ -8192,7 +8198,12 @@
           "timestamp": "2026-12-15T22:21:38Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 43
+      }
     },
     {
       "project_number": 798,
