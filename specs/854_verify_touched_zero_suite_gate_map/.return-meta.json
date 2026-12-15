@@ -1,0 +1,49 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797321344_ddafec_854",
+  "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md",
+      "summary": "Confirms the zero-suite OWED-NOT-PAID silent-pass defect in verify-touched.sh, traces it to project_gates being read by orchestrate-build-dispatch.sh's prose directive but never by verify-touched.sh itself, finds the owed-ledger discharge condition does not actually re-verify owed paths, and finds task 848's own __FULL_SWEEP__ symptom attributes to the wrong entry point (verify-deploy.sh --gate8-touched, not verify-touched.sh)."
+    }
+  ],
+  "findings_count": 5,
+  "memory_candidates": [
+    {
+      "content": "agent-system/extensions/core's verification_scope.project_gates declaration (name/command/input_corpus/accepts_paths) is read by exactly one consumer today, orchestrate-build-dispatch.sh's prose-composed Batch Gate Deferral directive -- never by verify-touched.sh's own mechanical resolver (verification-scope-lib.sh's header states verify-touched.sh reads only readers (a)-(d): tree_roots/project_suite_roots/resolver.command/resolver.compose). A touched path matching a declared project_gates entry's input_corpus still falls through verify-touched.sh's own resolution to OWED-NOT-PAID and the generic --cost-class free fallback, because nothing in the mechanical resolver consults project_gates at all.",
+      "category": "PATTERN",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched", "project_gates", "verification_scope", "OWED-NOT-PAID", "suite-resolver-lib"]
+    },
+    {
+      "content": "orchestrate-batch-gate.sh's full-sweep-owed.jsonl discharge condition (around line 561) fires on 'gate_exit_code -eq 0 && dry_run!=true && bg_scope==full' -- i.e. ANY clean full-scope close discharges every open owed row for a task, regardless of whether that close's own command (verify-deploy.sh, or a declared closing_gate) has any power to re-verify the specific owed path. For a consuming project's own custom gate scripts with no declared closing_gate, the debt is marked discharged_ts by a run that never touched the path -- the 'owed, never forgiven' guarantee does not hold for exactly this path class.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-batch-gate", "full-sweep-owed", "discharge", "closing_gate", "ledger"]
+    },
+    {
+      "content": "Task 650 (landed 2026-11-18, commits b618b3352/f7b9d2ce8) eliminated the __FULL_SWEEP__ sentinel from verify-touched.sh's own call chain entirely by having suite-resolver-lib.sh's _srl_default_resolve_one check suite_selection_unmapped BEFORE ever calling suite_selection_select for a given path, falling through to a TSV map lookup instead. The sentinel still lives, unreplaced, in the OLDER, separate verify-deploy.sh --gate8-touched entry point (verify-deploy.sh ~line 1537-1578), which calls suite_selection_select directly with no map pre-pass and falls back to the complete unnarrowed battery whenever the sentinel appears in its output. A defect report citing __FULL_SWEEP__/a full-suite-count battery today is almost certainly describing --gate8-touched, not verify-touched.sh.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["__FULL_SWEEP__", "gate8-touched", "verify-deploy", "sentinel", "suite-resolver-lib"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 854 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Multi-file change with a real dependency order (wire project_gates into the resolver before changing verdict semantics, then add test fixtures, then the loud-refusal backstop) plus a mandatory batching relationship with task 848 whose own premise this round partially corrected, raising coordination risk beyond a single-phase edit.",
+    "evidence": [
+      "touches verify-touched.sh, suite-resolver-lib.sh/unmapped-fallback-lib.sh, test-verify-touched.sh, and repo-level-declarations.md documentation",
+      "natural ordering: resolver wiring before verdict-text/exit-code change before new test fixtures",
+      "BATCH WITH THE NIX SUITE-MAPPING TASK (848) requirement in the dispatch, now revised by this round's finding that 848's own symptom was mis-attributed",
+      "no existing project_gates declarer anywhere in the corpus to validate against, so new test fixtures are part of the work, not incidental"
+    ]
+  }
+}
