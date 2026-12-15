@@ -147,19 +147,19 @@ widens this phase rather than deferring.
 
 ---
 
-### Phase 2: Redeploy and Close [NOT STARTED]
+### Phase 2: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree matches the corrected source store, and this task's
 verification obligation is discharged or explicitly deferred to the orchestration close.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from source.
-- [ ] Review `git status --short` afterwards: `deploy-headless.sh` runs
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from source. *(completed: landed_verify_clean, 43/43 checks passed -- all Phase 1 source edits were already committed before this run, per the Deploy Ordering requirement)*
+- [x] Review `git status --short` afterwards: `deploy-headless.sh` runs
       `generate-context-line-counts.sh --write` over the WHOLE corpus before deploying, so it may
       also correct sibling task 855's `agent-system/extensions/git/index-entries.json`. Stage
       nothing outside this task's declared paths; report a foreign modification rather than
-      committing or reverting it.
-- [ ] Run the scoped touched-path check below and record its verdict.
+      committing or reverting it. *(completed: git status --short post-deploy showed no index-entries.json changes of any kind -- not even this task's own four entries, already committed in Phase 1 -- and no sibling 855 drift; only this task's own plan-file annotation and pre-existing unrelated dirty files were present, none requiring action)*
+- [x] Run the scoped touched-path check below and record its verdict. *(completed: verify-touched.sh over the 5 declared paths -- 15 suite(s) selected, 0 owed, 0 no-suite-by-class, all 15 PASS)*
 
 **Timing**: 0.5 hours
 
