@@ -3533,7 +3533,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Full task-reference exemption taxonomy and enforcement narrative, companion to the always-eager no-task-references-in-deliverables.md rule",
-      "line_count": 182,
+      "line_count": 192,
       "keywords": [
         "task-references",
         "exemptions",
