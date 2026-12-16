@@ -1,10 +1,95 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 46,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md",
+      "summary": "Ported _common_test_git_guard and its 8-case regression suite into the core shared test library, red-then-green proven, corpus-swept for zero false refusals, registered, and redeployed; fixed a real basename regression found during the redeploy phase's verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Ported the sf1-engine test-git-guard fix into agent-system/extensions/core/scripts/lib/common.sh plus the new test-common-git-guard.sh suite, proved red-then-green, swept the fixture-identity corpus with zero false refusals, registered the suite, and redeployed. During the redeploy phase's own verify-touched.sh sweep, found and fixed a real regression (an unconditional external `basename` call in the ported activation case broke an unrelated fail-open fixture); all four phases are now [COMPLETED]."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-common-git-guard.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/lib/common.sh",
+    "agent-system/extensions/core/manifest.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Porting a test-library activation gate that shells out to an external binary (e.g. `basename`) at source time is risky: any fixture that deliberately empties/narrows PATH to simulate a missing-tool environment (e.g. to test fail-open behavior for a missing `jq`) will also strip that binary and crash the guard for an unrelated reason. Prefer the bash parameter-expansion equivalent (`${var##*/}` for basename-like stripping) in any code that runs unconditionally at library-source time.",
+      "category": "PATTERN",
+      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "basename",
+        "PATH",
+        "fail-open",
+        "test fixture",
+        "shell portability"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's scoped-touched-path resolution can legitimately resolve to the near-complete suite battery (255/287 suites observed) when one of the touched paths is a maximally cross-cutting file like the shared test library common.sh, sourced by almost every test-*.sh suite. This is not a misuse of the narrowing form -- it is the correct, narrow-form result for a cross-cutting edit, matching the plan's own 'full' verification-tier justification for the same file.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "cross-cutting edit",
+        "full verification tier",
+        "common.sh",
+        "suite resolution"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "common.sh test-git-guard activation case",
+      "predicate": "constraint is",
+      "value": "The ported _common_test_git_guard activation case's `case \"$(basename -- ...)\"` form calls the external basename binary unconditionally at common.sh source time, which breaks under any fixture that strips basename from PATH (e.g. to simulate a missing-jq environment). Fixed by replacing with the bash builtin parameter expansion `${BASH_SOURCE[...]##*/}`, which needs no external command and is source-time-safe.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:681"
+    },
+    {
+      "subject": "verify-touched.sh resolution breadth for a cross-cutting edit",
+      "predicate": "finding is",
+      "value": "Passing explicit touched-path arguments to verify-touched.sh that include a widely-sourced shared library (common.sh) resolves to nearly the full suite battery (255 of 287 discovered suites observed), not a small subset -- this is the correct narrow-form behavior for a cross-cutting file, not a sign of misuse of the --task-dir/explicit-PATH narrowing form.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md"
+    },
+    {
+      "subject": "fixture-identity git guard in agent-system/extensions/core",
+      "predicate": "decision is",
+      "value": "_common_test_git_guard (ported from sf1-engine commit 13521526) shadows git() only inside a top-level script whose basename matches test-*.sh, refusing an empty `-C` path and a repo-local user.name/user.email write outside $TMPDIR; production scripts sourcing common.sh keep the real git. This closes the root cause of a fixture identity ('Test Suite') previously leaking into both this repository's own .git/config and the sf1-engine repository's commit history.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh"
+    },
+    {
+      "subject": "test-notification-matcher-parity.sh missing fixture file",
+      "predicate": "finding is",
+      "value": "test-notification-matcher-parity.sh errors with 'expected file at .claude/scripts/tests/../../merge-sources/settings-hooks.json' because that file does not exist anywhere on disk in this repository -- reproduces standalone, unrelated to any task-768 edit, and predates this task.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/tests/test-notification-matcher-parity.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 46
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

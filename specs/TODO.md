@@ -13,9 +13,9 @@ next_project_number: 862
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,768,775,808,813,822,830,833,837,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 530,533,552,559,593,670,718,747,768,833,840,858,861 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,797,808,813,822,830,833,837,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,856,859 | 530,533,552,559,566,593,670,718,747,797,833,840,858,861 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,857 | 561,594,719,728,754,815,856 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -56,10 +56,10 @@ next_project_number: 862
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [PLANNED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -87,7 +87,6 @@ next_project_number: 862
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-768 [IMPLEMENTING] — Port the test-suite git guard into core common.sh
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
@@ -1616,8 +1615,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #768 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605, Task 745, Task 768, Task 789
@@ -1718,12 +1716,13 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 768. Port the test-suite git guard into core common.sh
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 757
 - **Research**: [768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md]
 - **Plan**: [768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md]
+- **Summary**: [768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md]
 
 **Description**: Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo="$(mktemp -d -p "$WORKDIR")" and then run git -C "$repo" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR="$(common_test_workdir_init)" misuse deletes it), repo is empty and git -C "" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.
 

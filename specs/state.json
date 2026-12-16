@@ -7867,7 +7867,7 @@
     {
       "project_number": 768,
       "project_name": "port_test_git_guard_to_core_common_lib",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Port the test-suite git guard into core common.sh",
       "description": "Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo=\"$(mktemp -d -p \"$WORKDIR\")\" and then run git -C \"$repo\" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR=\"$(common_test_workdir_init)\" misuse deletes it), repo is empty and git -C \"\" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.",
@@ -7885,6 +7885,11 @@
           "path": "specs/768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md",
           "type": "plan",
           "summary": "Four-phase plan: port the suite and prove RED; land the guard, prove GREEN and sweep the corpus; sync the manifest; redeploy."
+        },
+        {
+          "path": "specs/768_port_test_git_guard_to_core_common_lib/summaries/01_port-test-git-guard-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all four phases, the basename regression found and fixed during Phase 4's verification, and the four unrelated verify-touched.sh failures deferred to the batch's full gate close."
         }
       ],
       "audit_verdict": {
@@ -7916,7 +7921,7 @@
         },
         "degradations_count": 46
       },
-      "last_updated": "2026-12-15T22:36:33Z",
+      "last_updated": "2026-12-16T06:55:27Z",
       "session_id": "sess_1797355291_160d2b",
       "route_verdict": {
         "verdict": "implement",
@@ -7964,7 +7969,8 @@
         "757": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "Ported the sf1-engine test-git-guard fix into agent-system/extensions/core/scripts/lib/common.sh plus the new test-common-git-guard.sh suite, proved red-then-green, swept the fixture-identity corpus with zero false refusals, registered the suite, and redeployed. During the redeploy phase's own verify-touched.sh sweep, found and fixed a real regression (an unconditional external `basename` call in the ported activation case broke an unrelated fail-open fixture); all four phases are now [COMPLETED]."
     },
     {
       "project_name": "gate20_eager_load_budget_over_baseline",
