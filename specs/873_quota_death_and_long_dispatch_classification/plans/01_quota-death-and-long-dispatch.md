@@ -1,7 +1,7 @@
 # Implementation Plan: Task #873
 
 - **Task**: 873 - Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md
@@ -158,34 +158,45 @@ territory, not for logic: both edit `orchestrate-cycle-postflight.sh`, and
 `git-commit-phase.sh`/`git-commit-scoped.sh` stage whole files, so the two must not be in flight
 at once.
 
-### Phase 1: Reach the Usage-Limit Arm Through a Stale Handoff [NOT STARTED]
+### Phase 1: Reach the Usage-Limit Arm Through a Stale Handoff [COMPLETED]
 
 **Goal**: `--quota-exhausted true` classifies the dispatch as infrastructure even when an older
 dispatch of the same task left a handoff file on disk.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` immediately
       before editing (a sibling may have touched it), and confirm the gate is still at line 1146
-      and still reads `if [ ! -f "$handoff_file" ]; then`.
-- [ ] Widen that one condition to `if [ ! -f "$handoff_file" ] || [ "$handoff_stale" = "true" ]`,
+      and still reads `if [ ! -f "$handoff_file" ]; then`. *(completed: confirmed unchanged at :1146)*
+- [x] Widen that one condition to `if [ ! -f "$handoff_file" ] || [ "$handoff_stale" = "true" ]`,
       and extend the block's own header comment to say that a handoff belonging to another
       dispatch is treated as absent here, naming `handoff_stale`'s two computation sites as the
-      single source of truth.
-- [ ] Confirm by reading `:925-940` that the `pending_defect_class` captured by the mtime and
+      single source of truth. *(completed)*
+- [x] Confirm by reading `:925-940` that the `pending_defect_class` captured by the mtime and
       `dispatch_seq`-mismatch gates is suppressed, not recorded, on this newly-reachable quota
       path — matching the existing record-after-recovery suppression discipline. If it is not,
-      extend the suppression to cover it and say so in the commit body.
-- [ ] Add a fixture to
+      extend the suppression to cover it and say so in the commit body. *(completed: it was NOT
+      suppressed -- the record-after-recovery block at the former :1127 fires unconditionally on
+      `recovered=false`, before the widened gate is ever reached. Extended the suppression with a
+      new guard mirroring the recovered=true branch's own "superseded by a clean outcome" note,
+      scoped to `handoff_expected=true && (quota_exhausted=true || context_exhausted=true)`.
+      Discovering this also surfaced a second, independent bug: the widened outer gate made the
+      general `elif handoff_expected=true` RECOVERY_DECLINED branch (and its sibling final
+      `else`) ALSO reachable for a present-but-stale, non-exempt handoff, double-recording/
+      misattributing the defect under the wrong site (`absent-expected-writer`) -- caught by the
+      pre-existing regression fixtures (#710, #711, acceptance 4c). Fixed by restricting those two
+      arms to genuine absence (`[ ! -f "$handoff_file" ]`) and adding an explicit no-op final else
+      for the present-but-stale/non-exempt fallthrough.)*
+- [x] Add a fixture to
       `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh` mirroring
       the existing `QUOTA_EXHAUSTED` fixture at `:6473-6541`, but writing a
       `.orchestrator-handoff.json` carrying an OLDER `dispatch_seq` than the expected one.
       Assert: `infra_exempt_cycle=true`, `quota_halt` populated (not `null`), `verdict` not
       `failed`, no `RECOVERY_DECLINED` defect recorded, no stall re-prompt queued, and no
-      `HANDOFF_STALE_OR_ABSENT` defect recorded.
-- [ ] Add a companion negative fixture: a FRESH handoff at the expected `dispatch_seq` with
+      `HANDOFF_STALE_OR_ABSENT` defect recorded. *(completed: candidate #1102)*
+- [x] Add a companion negative fixture: a FRESH handoff at the expected `dispatch_seq` with
       `--quota-exhausted true` still takes the handoff-present path, so the widening does not
-      swallow a legitimate handoff read.
+      swallow a legitimate handoff read. *(completed: candidate #1103)*
 
 **Timing**: 1.5 hours
 
@@ -212,7 +223,7 @@ has shifted the line numbers, locate the gate by its literal condition text rath
 
 ---
 
-### Phase 2: State `dispatch_seq` at the Early Write, in the Contract and in the Three Agents That Inline It [NOT STARTED]
+### Phase 2: State `dispatch_seq` at the Early Write, in the Contract and in the Three Agents That Inline It [COMPLETED]
 
 **Goal**: an agent following the shared contract writes `dispatch_seq` on its Stage-0
 `.return-meta.json`, so `dispatch-return-meta-probe.sh` can decide freshness instead of reporting
@@ -220,38 +231,51 @@ has shifted the line numbers, locate the gate by its literal condition text rath
 
 **Tasks**:
 
-- [ ] Add `dispatch_seq` to both worked JSON examples in
+- [x] Add `dispatch_seq` to both worked JSON examples in
       `agent-system/extensions/core/context/patterns/early-metadata-pattern.md` — the "Stage 0:
       Initial Metadata Creation" example and the "Agent Integration Template" example — carrying
       the same "echo verbatim from the delegation context; omit it entirely when the context
-      carries none" instruction every terminal-write section already uses.
-- [ ] In `agent-system/extensions/core/context/formats/return-metadata-file.md`'s
+      carries none" instruction every terminal-write section already uses. *(completed)*
+- [x] In `agent-system/extensions/core/context/formats/return-metadata-file.md`'s
       `### dispatch_seq (optional)` section, state explicitly that the field is expected at EVERY
       write to this file that has a `dispatch_seq` to echo, the Stage-0 early write included, not
-      only the terminal write.
-- [ ] In that same section, record that its two consumers degrade differently on an absent value —
+      only the terminal write. *(completed: scoped precisely to the Stage-0 and terminal writes,
+      with an explicit carve-out stating a mid-phase `partial_progress` overwrite is NOT held to
+      this expectation -- needed for internal consistency with the next task's own conclusion
+      below, and stated explicitly rather than left for a reader to infer)*
+- [x] In that same section, record that its two consumers degrade differently on an absent value —
       `dispatch-return-meta-probe.sh` reports resolution `unknown` (`:26-27`), while
       `orchestrate-recover-outcome.sh` (`:262-270`) logs a `WARN` and falls back to mtime-only
       discrimination — so a future contract change does not have to rediscover which consumers
-      exist or which one this gap actually hurt.
-- [ ] Add `dispatch_seq` to the inlined Stage-0 JSON block in
+      exist or which one this gap actually hurt. *(completed: both line ranges re-derived and
+      confirmed unchanged against live source before writing)*
+- [x] Add `dispatch_seq` to the inlined Stage-0 JSON block in
       `agent-system/extensions/cslib/agents/cslib-vet-agent.md` (`:60-80`) and in
       `agent-system/extensions/present/agents/slide-planner-agent.md` (`:80-89`). Neither file
       references the shared pattern from its Stage 0 prose, so neither is reached by the contract
-      edits above.
-- [ ] Read `agent-system/extensions/cslib/agents/cslib-implementation-agent.md` (`:193-200`) and
+      edits above. *(completed)*
+- [x] Read `agent-system/extensions/cslib/agents/cslib-implementation-agent.md` (`:193-200`) and
       reach a stated conclusion on whether its inlined JSON is a Stage-0 write (needing the field)
       or a mid-phase progress update (not needing it). Authoring-time reading says the latter;
-      confirm or correct that in the commit body rather than assuming it.
-- [ ] Re-read `index-entries.json`'s `summary` for both edited context notes against their new
+      confirm or correct that in the commit body rather than assuming it. *(completed: CONFIRMED
+      the latter -- the inlined block sits under "Write-First Metadata Pattern" / "After each
+      phase completion", a mid-phase `partial_progress` overwrite, not Stage 0 (whose own section
+      in this same file already points to early-metadata-pattern.md by reference, with no inlined
+      JSON of its own). No edit made to this file.)*
+- [x] Re-read `index-entries.json`'s `summary` for both edited context notes against their new
       content and record a conclusion for each — either the edit the summary needs, or an explicit
       "no registration change required" reached AFTER reading, never assumed up front. Core's own
       `README.md` carries no per-context-file row by design (its "Intentionally Omitted Sections"
       block says patterns are documented in `context/patterns/`), so that half of the obligation
-      resolves to "no row exists", not "a row was skipped".
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to reconcile
+      resolves to "no row exists", not "a row was skipped". *(completed: both summaries
+      ["Metadata file schema for subagent returns"; "Early metadata creation for interruption
+      recovery"] re-read against the new content -- both remain accurate; no summary edit needed)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to reconcile
       `index-entries.json`'s `line_count` for both edited notes in this phase rather than deferring
-      it to Phase 6.
+      it to Phase 6. *(completed: run via the deployed mirror with `--write --only` scoped to the
+      two edited paths, since the source-store invocation refuses outside a deployed tree --
+      corrected return-metadata-file.md's line_count 1216->1220; early-metadata-pattern.md's
+      declared 258 already matched the post-edit actual count)*
 
 **Timing**: 1 hour
 
@@ -289,41 +313,50 @@ store.
 
 ---
 
-### Phase 3: A Guarded, Core-Side Reader for an Open Offload Run [NOT STARTED]
+### Phase 3: A Guarded, Core-Side Reader for an Open Offload Run [COMPLETED]
 
 **Goal**: one place in core that answers "does this session own an open, progressing offload run?"
 and that behaves identically to today when the solver extension is not loaded.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/scripts/lib/offload-run-probe-lib.sh`, sourced-only,
+- [x] Create `agent-system/extensions/core/scripts/lib/offload-run-probe-lib.sh`, sourced-only,
       following `scripts/lib/suite-selection-lib.sh`'s library conventions: sets no shell options,
       never calls `exit`, prefixes and unsets its internals, and exposes a small public API.
-- [ ] Resolve the solver runstate library through a candidate array checked with `[ -f "$path" ]`,
+      *(completed)*
+- [x] Resolve the solver runstate library through a candidate array checked with `[ -f "$path" ]`,
       covering BOTH layouts: the deployed flat mirror (`.claude/scripts/lib/solver-offload-runstate-lib.sh`,
       confirmed present in this repository) and the source-store path
       (`agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh`). Resolve the
       cost library (`solver-offload-cost-lib.sh`) the same way, independently — an absent cost
       library must degrade the hourly rate to unknown without suppressing the run itself.
-- [ ] Expose `offload_probe_available` (returns 0 when the runstate library resolved) and
+      *(completed: two-candidate array per helper -- same-directory first for the deployed flat
+      mirror, then the source-store sibling-extension layout)*
+- [x] Expose `offload_probe_available` (returns 0 when the runstate library resolved) and
       `offload_probe_open_runs_owned [staleness_window_sec]`, which emits one compact JSON object
       per open run owned by this caller, carrying `run_id`, `provider`, `server_type`,
       `last_updated`, `age_sec`, `progressing` (bool, `age_sec` within the window), and
-      `hourly_usd` (from `cost_lookup_shape`, or `null`).
-- [ ] Derive owner identity by calling the solver library's own `runstate_owner_identity`, never by
+      `hourly_usd` (from `cost_lookup_shape`, or `null`). *(completed)*
+- [x] Derive owner identity by calling the solver library's own `runstate_owner_identity`, never by
       reimplementing its fallback chain. Enumerate open runs via its own `runstate_list_open` and
       read fields via `runstate_get_field`, so this library never reaches into `run.json`'s layout.
-- [ ] Make an empty identity own nothing, matching the runstate library's own documented rule, and
+      *(completed)*
+- [x] Make an empty identity own nothing, matching the runstate library's own documented rule, and
       make every function emit nothing and return 0 when the library did not resolve.
-- [ ] Register both new files in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
+      *(completed; covered by fixtures (a) and (e))*
+- [x] Register both new files in `agent-system/extensions/core/manifest.json`'s `provides.scripts`
       (`lib/offload-run-probe-lib.sh` and `tests/test-offload-run-probe-lib.sh`), which
-      `test-manifest-scripts-sync.sh` enforces.
-- [ ] Write `agent-system/extensions/core/scripts/tests/test-offload-run-probe-lib.sh` covering:
+      `test-manifest-scripts-sync.sh` enforces. *(completed: `test-manifest-scripts-sync.sh`
+      reports both as "absent" pre-commit, since it resolves "on disk" via `git ls-files` and
+      these two files are not yet tracked -- expected to resolve once this phase's commit lands;
+      confirmed 0 "missing" entries, i.e. the registration itself is exactly correct)*
+- [x] Write `agent-system/extensions/core/scripts/tests/test-offload-run-probe-lib.sh` covering:
       library absent (every function silent, returns 0, `offload_probe_available` non-zero); a
       record owned by this identity and recently touched (`progressing=true`); the same record aged
       past the window (`progressing=false`); a record owned by a FOREIGN identity (not emitted); an
       unstamped record with an empty caller identity (not emitted); a closed record (not emitted);
-      and the cost library absent (`hourly_usd` null, run still emitted).
+      and the cost library absent (`hourly_usd` null, run still emitted). *(completed: 7/7 cases
+      pass)*
 
 **Timing**: 2 hours
 

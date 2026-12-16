@@ -1,33 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/873_quota_death_and_long_dispatch_classification/plans/01_quota-death-and-long-dispatch.md",
-      "summary": "Six-phase plan across three waves: the stale-handoff quota gate, the shared dispatch_seq early-write contract plus three inlining agent files, a guarded core-side offload-run probe library, the watchdog's bounded re-arm, the conclusion's open-run bullet, and the two-repository redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one mechanism the research report left open (Fix 2) is resolved here with a stated rejected alternative, and no further research, revision, or division is needed.",
-    "evidence": [
-      "every code-location claim in the research report was re-derived at plan authoring against commit ed9a8dd53",
-      "Fix (2)'s mechanism decided as a bounded re-arm in the rc=124 handler, leaving the internal sweep loop untouched",
-      "Phase 4's two selected suites measured PASS at the starting commit (2 passed, 0 failed, 0 NEW)",
-      "all 19 declared paths harvest cleanly through plan-file-scope-harvest.sh with no drops",
-      "validate-artifact.sh reports PASS with 0 warnings"
-    ]
-  },
-  "next_steps": "Run /orchestrate 873 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 8,
   "metadata": {
-    "session_id": "sess_1797441422_1173df_873",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 11,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 5
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
