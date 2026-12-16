@@ -296,39 +296,41 @@ is deliberately EXCLUDED and must stay untouched.
 
 ---
 
-### Phase 3: The `/next` Command and `skill-next` [NOT STARTED]
+### Phase 3: The `/next` Command and `skill-next` [COMPLETED]
 
 **Goal**: A cold-start `/next [goal]` command exists, backed by a direct-execution `skill-next`
 that invokes the unmodified suggester read-only and gates edge-writing behind exactly one
 `AskUserQuestion`.
 
 **Tasks**:
-- [ ] Create `commands/next.md` with frontmatter `description`, `allowed-tools: Skill`,
+- [x] Create `commands/next.md` with frontmatter `description`, `allowed-tools: Skill`,
       `argument-hint: [goal]`; body carrying `**Purpose**`, `**Layer**: 1 (Direct execution)`,
       `**Delegates To**: skill-next (Direct execution skill)`, a Usage block for the bare and
       goal-argument forms, and a Behavior section. Follow `commands/recap.md`'s structure
-      (minus its `**User Only**` line -- see Decisions).
-- [ ] Create `skills/skill-next/SKILL.md` with frontmatter `name: skill-next`, `description`,
-      `allowed-tools: Bash, AskUserQuestion`.
-- [ ] Skill body step 1: generate a session id with the repository's documented portable form
-      (`sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d ' ')`).
-- [ ] Skill body step 2: invoke
+      (minus its `**User Only**` line -- see Decisions). *(completed)*
+- [x] Create `skills/skill-next/SKILL.md` with frontmatter `name: skill-next`, `description`,
+      `allowed-tools: Bash, AskUserQuestion`. *(completed)*
+- [x] Skill body step 1: generate a session id with the repository's documented portable form
+      (`sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d ' ')`). *(completed)*
+- [x] Skill body step 2: invoke
       `bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id "$sid"`,
       appending `--goal "<arg>"` only when the command received an argument; render stdout
       verbatim. State explicitly that the skill adds no second copy of the
       admissible-when-suggested caveat, because the script already prints it (header section (e)).
-- [ ] Skill body step 3: the edge-write gate. If and only if the rendered output contains a
+      *(completed)*
+- [x] Skill body step 3: the edge-write gate. If and only if the rendered output contains a
       `proposed edge:` line, ask exactly ONE `AskUserQuestion` showing only the proposed-edge /
       ordered-sequence lines, never the joint-batch option lines (which carry no edge to approve).
-      Zero proposed edges means no question is asked at all.
-- [ ] Skill body step 4: on acceptance, re-invoke the SAME script with `--write-edges` added and
+      Zero proposed edges means no question is asked at all. *(completed)*
+- [x] Skill body step 4: on acceptance, re-invoke the SAME script with `--write-edges` added and
       fold its re-probe evidence into the final render. State that the write and the re-probe are
       never re-implemented here. On decline, or with zero proposed edges, the skill ends having
-      left `specs/state.json` untouched.
-- [ ] State in the skill body that all goal matching, priority ranking, and scoping live in the
+      left `specs/state.json` untouched. *(completed)*
+- [x] State in the skill body that all goal matching, priority ranking, and scoping live in the
       script and the readiness library, and that the skill must never re-derive any of them.
-- [ ] State that a non-interactive invocation (no genuine `AskUserQuestion` answer available) ends
-      at the printed `--depends-on-add` command, never an assumed acceptance.
+      *(completed: Non-Goals section)*
+- [x] State that a non-interactive invocation (no genuine `AskUserQuestion` answer available) ends
+      at the printed `--depends-on-add` command, never an assumed acceptance. *(completed)*
 
 **Timing**: 1.5 hours
 
