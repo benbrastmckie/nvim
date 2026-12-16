@@ -75,8 +75,8 @@ queue is what overrides that reading, placed here so a reader meets it before an
 per-milestone `/orchestrate` line below.
 
 1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 862, 866, 868, 870, 874, 875, 876, 877, 878, 879, 881
-2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 845, 851, 859, 863, 871, 880
-3. 454, 595, 720, 729, 755, 817, 864, 867, 872, 882
+2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 863, 871, 880
+3. 454, 595, 720, 729, 755, 817, 845, 851, 864, 867, 872, 882
 4. 596, 641, 721, 769, 865, 883
 5. 642, 722
 
@@ -505,8 +505,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
-845 blocked:840     Give /please a privileged-operation grant class so any agent-system operation...   <- shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it
-851 blocked:840     Resolve the push-grant store from one root and let the wrapper target a neste...   <- same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it
+845 blocked:754,840 Give /please a privileged-operation grant class so any agent-system operation...   <- shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it
+851 blocked:754,840 Resolve the push-grant store from one root and let the wrapper target a neste...   <- same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it
 859 blocked:858     promote_command_for_goals_milestones_and_tasks
 867 blocked:754,840 Give a grant an approver identity and a quorum class, with unanimity reserved...   <- follows both 840 and 754 by edge, so it cannot join the chain that contains them; it opens once that batch lands
 871 blocked:870     Never bill for an idle or ownerless rented machine: a standing sweep that fet...

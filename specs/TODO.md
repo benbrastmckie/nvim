@@ -14,8 +14,8 @@ next_project_number: 884
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,870,874,875,876,877,878,879,881 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,845,851,859,863,871,880 | 530,533,552,559,566,593,670,718,749,833,840,858,862,870,879 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,864,867,872,882 | 561,594,719,728,754,815,863,871,880 | extensions, neovim, orchestrator, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,863,871,880 | 530,533,552,559,566,593,670,718,749,833,840,858,862,870,879 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,864,867,872,882 | 561,594,719,728,754,815,863,871,880 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,865,883 | 454,595,720,755,857,864,872 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -117,8 +117,8 @@ next_project_number: 884
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
+  └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
-851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 
 ### Solver Extension
 
@@ -127,7 +127,7 @@ next_project_number: 884
 ### Git
 
 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
-  └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
+845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
 
 ### Cloud Offload
 
@@ -1321,10 +1321,10 @@ CONSTRAINT: the class field is deliberately open per issue-log.md's Extensibilit
 
 ### 851. Resolve the push-grant store from one root and let the wrapper target a nested package repo
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #754 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 840
+- **Dependencies**: Task 754, Task 840
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each per-extension via .claude-extensions.json's .extensions.git.source_dir and .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -1494,10 +1494,10 @@ amend it explicitly; do not contradict it silently.
 
 ### 845. Give /please a privileged-operation grant class so any agent-system operation behind an agent-prohibited hatch or a doorless gate -- task-status writes first -- is reachable after one approval
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #754 (not_started)
 - **Task Type**: meta
 - **Topic**: git
-- **Dependencies**: Task 840
+- **Dependencies**: Task 754, Task 840
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git and core -- so resolve each via .claude-extensions.json's source_dir, per-extension at .extensions.<name>.source_dir and never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
