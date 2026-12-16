@@ -1,7 +1,265 @@
 {
   "version": "1.1.0",
-  "next_project_number": 880,
+  "next_project_number": 883,
   "active_projects": [
+    {
+      "project_number": 882,
+      "project_name": "next_batch_warns_on_too_many_unfinished_milestones",
+      "title": "Warn when too many milestones are started and unfinished, and prefer finishing one",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "orchestrator",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nWHY NOW\nThe next-batch walk already puts the first open milestone's own batches first, so the default order is right. What it does not say is how many milestones are already part-done. /home/benjamin/Projects/Sapience/sapience-app carried 21 non-closed milestones on 2026-12-16. Interleaved milestones share files and finish together or not at all, which is what makes a branch hard to divide: a cut at one milestone's completion then carries parts of the others.\n\nWHAT TO BUILD\n  1. A COUNT WITH A DEFINITION. A milestone is STARTED when at least one member is past not_started, and UNFINISHED until every member is terminal. Report started-and-unfinished milestones by id with their done and total member counts. A milestone nobody has begun is not counted, and held members are shown as held.\n  2. ONE ADVISORY LINE on the next-batch suggestion when the count is over the limit, naming the milestone closest to done and what is left in it. It never changes admission and never refuses a batch the operator names.\n  3. PREFER FINISHING. When the authored order offers two admissible batches and only one belongs to a started milestone, suggest that one and say so. An explicit --goal always wins, and authored order still decides between two started milestones.\n  4. THE LIMIT IS DECLARED. A flat top-level key in .claude-extensions.json, documented in context/standards/repo-level-declarations.md, with a default research chooses and justifies. Zero turns the line off.\n\nLEFT OUT: closing, merging or reordering milestones, which is roadmap-agent's judgment; any hard gate.\n\nDONE WHEN\n  - A store over the limit prints one line naming the count, the milestone closest to done and its remaining tasks; a store at or under it prints nothing.\n  - A milestone with no started member is not counted.\n  - With a started and an unstarted milestone both admissible, the started one is suggested and the reason is printed.\n  - An explicit --goal, the admission verdicts and a store with no milestone layer behave exactly as they do today.\n  - verify-deploy.sh passes after the redeploy.",
+      "dependencies": [
+        863
+      ],
+      "dependency_rationale": {
+        "863": {
+          "kind": "serialization"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-16T23:07:20Z",
+      "last_updated": "2026-12-16T23:07:20Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "next_batch_warns_on_too_many_unfinished_milestones",
+          "project_number": null,
+          "title": "Warn when too many milestones are started and unfinished, and prefer finishing one"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 54,
+          "overlaps-open": 3,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 729,
+            "project_name": "generalize_vet_standards_conformance_gate_into_core",
+            "shared_paths": [
+              "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08095972718991126
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 798,
+            "project_name": "external_prerequisite_declared_and_surfaced",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09064473451008775
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 862,
+            "project_name": "milestone_slice_candidacy_verdict_at_completion",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.13152711949243504
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 881,
+      "project_name": "propose_milestone_for_every_new_task",
+      "title": "Propose a milestone for every new task, with none as an explicit choice",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "agent-system",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT, MEASURED 2026-12-16\nNo task-creation surface mentions a milestone. Batch membership is written only by roadmap-agent, in a separate /roadmap pass, so a new task sits outside every milestone until someone runs one. 38 of 79 open tasks in this repository are in no milestone, and 22 of 55 in /home/benjamin/Projects/Sapience/sf1-engine. An unplaced task counts towards no milestone's completion, is reached by the next-batch walk only through its mechanical fallback, and belongs to no slice: when the difference is cut, its paths are the ones no milestone claims.\n\nWHAT TO BUILD\nOne shared pattern, context/patterns/milestone-assignment-pattern.md, that every creation surface follows, in the manner of the topic-assignment pattern beside it.\n\n  1. PROPOSE ONE. Rank the non-closed milestones for the new task by evidence that can be shown: a dependency on a member, file_scope shared with members, then the same topic. Name the evidence with the proposal. A milestone is never proposed on wording alone.\n  2. NONE IS AN ANSWER, AND IT IS RECORDED. The choices are the proposed milestone, another open one, and none. None is written to the task as a deliberate disposition, so later counts can tell \"decided\" from \"never asked\".\n  3. NO EXTRA QUESTION WHERE ONE IS ALREADY ASKED. A surface that already renders a confirmation adds the milestone to it. /task asks only when the evidence is ambiguous; on a single clear candidate it states the assignment in its output with the way to change it.\n  4. A TASK SPAWNED OR FILED FROM A MEMBER INHERITS that member's milestone, because the milestone cannot close without it.\n  5. THE WRITE. Membership goes through state-write.sh in the creation call, joining an existing batch or forming a new one under the entry-shape bounds in context/formats/roadmap-entry-template.md. roadmap-agent keeps the judgment over order, batch shape and descriptions, and may move the task later. Creating or reordering a milestone stays with it.\n  6. NON-INTERACTIVE CALLERS never block: they take the clear candidate, or record the task as unplaced.\n\nA repository with no milestone layer behaves exactly as it does today.\n\nLEFT OUT: placing the tasks that already exist, which is a /roadmap pass; any gate that refuses a task for having no milestone.\n\nDONE WHEN\n  - /task, /meta, /fix, /fix-it and /spawn each place a new task in a milestone or record none, through the one shared pattern and with no restated copy of it.\n  - The proposal names the evidence it rests on, and a task with no evidence for any milestone is offered none first.\n  - A spawned task carries its parent's milestone.\n  - No surface asks more questions than it does today, except /task on an ambiguous candidate.\n  - A non-interactive creation completes without a prompt, and a store with no milestones is unchanged.\n  - verify-deploy.sh passes after the redeploy.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/commands/task.md",
+        "agent-system/extensions/core/agents/meta-builder-agent.md",
+        "agent-system/extensions/core/skills/skill-fix/SKILL.md",
+        "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+        "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+        "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+        "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md",
+        "agent-system/extensions/core/index-entries.json"
+      ],
+      "artifacts": [],
+      "created": "2026-12-16T23:07:20Z",
+      "last_updated": "2026-12-16T23:07:20Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "propose_milestone_for_every_new_task",
+          "project_number": null,
+          "title": "Propose a milestone for every new task, with none as an explicit choice"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 209,
+          "overlaps-open": 2,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 559,
+            "project_name": "backlog_audit_duplicate_predicate_component7",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09143968976471964
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 561,
+            "project_name": "bounded_waiter_load_sizing_and_output_capture",
+            "shared_paths": [
+              "agent-system/extensions/core/index-entries.json"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07474106788135827
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 880,
+      "project_name": "slice_cut_at_milestone_completion_commit",
+      "title": "Cut a slice at a milestone's completion commit, for trees that path sets cannot divide",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "agent-system-git-surface",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT, MEASURED 2026-12-16 IN /home/benjamin/Projects/Sapience/sapience-app\nA slice is a path set taken from the work-ref tip. Some trees have no partition whose parts stand alone. There, brain_server.py imports every new module, so its eleven thousand added lines cannot land without nearly all the rest, and several committed goldens enumerate the whole repository, so no partial tree can carry a correct copy. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference.\n\nCutting the same difference at four commits on the branch's first-parent history gave four stacked requests of 130, 950, 262 and 224 files, with no merge conflict between them. Three of those four trees had been within two to seven failing tests of green in CI, because each was a state the whole repository had actually been in. Each layer still needed a small commit of its own, carrying fixes and regenerated baselines.\n\nPath cutting also flattens ancestry. Each slice is a fresh commit on the target, so a live line merged into the work branch is not an ancestor of the result. In that repository, merging the live line into a release line built from slices conflicted in 127 files; a trial merge of a later live tip into a branch that kept the ancestry conflicted in five.\n\nWHAT TO BUILD\nA second cut grain for a slice, chosen per series and recorded in its document.\n\n  1. THE GRAIN. `paths` is today's behaviour and the default. `commit` names one commit on the work ref's first-parent history, by default the milestone's recorded completion commit. The slice's tree is that commit's tree, less the standing not-landing set.\n  2. ANCESTRY IS KEPT. The slice commit has two parents, the named commit and the slice below it (or the target), so its request shows only the difference from the layer below and the merged result contains the history. Plumbing only, as in the existing build: no checkout, no working-tree merge, and a compare-and-swap ref move.\n  3. WHAT IT CANNOT DO IS SAID AT THE PROMPT. A commit cut contains everything on the branch up to that commit, so work belonging to a milestone that was unfinished then comes with it. The proposal lists those milestones and their path counts before approval. A commit that is not on the work ref's first-parent history, or not a descendant of the cut below it, is refused by name.\n  4. THE LAYER'S OWN FIXES HAVE A PLACE. A layer may need a fix or a regenerated baseline that exists only later on the branch. The document records an optional fix commit per slice, which is built on top of the cut; the operator or an ordinary task authors it, and the build step never invents content.\n  5. NOT-LANDING PATHS DO NOT COME BACK AS DELETIONS. A tree without specs/** that is later merged back into the work branch would delete those files there. State the merge-back the work branch needs, and print it at the point where it is due.\n  6. WHEN IT IS OFFERED. When the candidacy verdict says no path partition qualifies and a completion commit is recorded, and whenever the operator asks for it. It is never chosen silently.\n\nTHE DECISION RECORD IS AMENDED, NOT CONTRADICTED. specs/decisions/slice-command-one-path-to-review.md carries \"a slice is a path set cut from the work-ref tip\" as design and rejects recovering units by inference from history. A recorded completion commit is not inference: it is declared when the milestone completes. Add a dated amendment note stating the second grain and the evidence above.\n\nLEFT OUT: hunk-level cutting; any change to the path grain's checks or refusal codes; any push or forge write.\n\nDONE WHEN\n  - On a fixture whose shared file defeats every path partition, a two-milestone series builds two commit-cut slices, each tree equal to the named commit's tree less the not-landing set and each request's difference limited to its own layer.\n  - A branch merged into the work ref before the cut is an ancestor of the built slice.\n  - A cut that carries another milestone's unfinished work names that milestone before approval.\n  - An off-history or out-of-order commit is refused by name.\n  - Merging the landed result back into the work branch by the printed route leaves specs/** intact.\n  - Every existing path-grain case passes unchanged, and the amendment note is in the decision record.\n  - verify-deploy.sh passes after the redeploy.",
+      "dependencies": [
+        879,
+        862,
+        749
+      ],
+      "dependency_rationale": {
+        "879": {
+          "kind": "semantic",
+          "consumes": "the append path in commands/slice.md and slice-series.sh, which a commit-cut slice uses to join a series already in review"
+        },
+        "862": {
+          "kind": "semantic",
+          "consumes": "the milestone's recorded completion commit and the candidacy verdict's statement that no path partition qualifies"
+        },
+        "749": {
+          "kind": "serialization"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+        "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+        "specs/decisions/slice-command-one-path-to-review.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-16T23:07:20Z",
+      "last_updated": "2026-12-16T23:07:20Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_cut_at_milestone_completion_commit",
+          "project_number": null,
+          "title": "Cut a slice at a milestone's completion commit, for trees that path sets cannot divide"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 19,
+          "overlaps-open": 5,
+          "scope-blind": 49,
+          "superset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "superset-of-open",
+            "project_number": 879,
+            "project_name": "slice_append_milestone_to_series_in_review",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md",
+              "agent-system/extensions/git/scripts/slice-series.sh",
+              "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+            ],
+            "mechanical_class": "superset",
+            "semantic_score": 0.22177819399902593
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 749,
+            "project_name": "slice_coherence_governs_amendment",
+            "shared_paths": [
+              "specs/decisions/slice-command-one-path-to-review.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07645290158237349
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 857,
+            "project_name": "pr_repair_task_type_and_proposal",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.11666075889764412
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 864,
+            "project_name": "slice_candidacy_approval_picker",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1484128683717807
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 865,
+            "project_name": "prep_tasks_from_candidacy_defects",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.12382451519821504
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 866,
+            "project_name": "repair_a_pushed_slice_without_closing_its_request",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md",
+              "agent-system/extensions/git/scripts/slice-series.sh",
+              "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.16963210633210632
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_number": 879,
       "project_name": "slice_append_milestone_to_series_in_review",
@@ -8644,15 +8902,13 @@
       "priority": "medium",
       "topic": "extensions",
       "description": "The operator ruled 2026-12-01 that slice boundaries are governed by natural coherence boundaries, and that the size bar is descriptive reporting only, never a gate: a coherent unit is never split to get under it, and an over-bar slice is not a defect. THE MECHANISM IS ALREADY ADVISORY AND THIS RECORD MUST NOT RE-LITIGATE IT: the over-bar-without-reason condition has already been demoted from a refusal to an advisory, commands/slice.md line 325 states that an over-bar slice is never a reason check or build refuses, and the interactive approve / adjust bar / revise / cancel sign-off is already built at STEP 4 recording a replaced bar as \"chosen at prompt\". What is unrecorded is the CRITERION: the decision record still frames the bar as the governing test with a recorded-reason escape, rather than as a report subordinate to coherence. DONE WHEN: a dated cross-document amendment note is applied to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating the coherence-governs criterion -- an amendment note on the decision the record OWNS, never a competing record and never page-level version language; and task 655 (branch_aware_orchestration_and_squash_landing), which consumes the bar-as-refusal semantics, is reconciled with the amended criterion. The separate requirement that no slice absorb unrelated work still binds in full: relaxing size is not a licence to fuse.\n\nNOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rather than the reverse, since the criterion must land before 655 consumes it. That edge is therefore NOT declared as a dependency of this record.",
-      "dependencies": [
-        747
-      ],
+      "dependencies": [],
       "file_scope": [
         "specs/decisions/slice-command-one-path-to-review.md",
         "specs/state.json"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-01T16:46:29Z",
+      "last_updated": "2026-12-16T23:07:20Z",
       "session_id": "sess_1796135934_68d4b4",
       "artifacts": [],
       "next_artifact_number": 1,
@@ -8715,11 +8971,6 @@
           "semantic": true
         },
         "degradations_count": 45
-      },
-      "dependency_rationale": {
-        "747": {
-          "kind": "serialization"
-        }
       }
     },
     {
@@ -11120,15 +11371,18 @@
       "status": "not_started",
       "task_type": "meta",
       "title": "Derive a slice-candidacy verdict against the live difference when a milestone's last member completes",
-      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nWHY NOW\nSlicing is a pull operation today. milestone-review-handoff.sh already derives b_done/b, moves review.state none -> prepared once, and prints one `/slice` line -- but only inside the conclusion stage of the run that happened to complete the last member, and nothing carries that fact any further. A milestone can be complete for days with no standing statement of whether its work is actually slice-able. The operator discovers it by running /slice from a cold start, which is also the moment every unmeasured defect surfaces at once.\n\nThe deeper defect is that nothing computes slice-ABILITY at all. review.state = prepared is a review bookkeeping state derived from member task status; it says nothing about whether the milestone's territory partitions the difference it would be cut over. Measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: a probe draft of the nine review-ready milestones assigned 56 of 1,018 difference paths against origin/main, ten paths were claimed by two to four milestones, and eighteen declared globs matched nothing. Every one of those milestones was `prepared`. Prepared and slice-able are different predicates and the system has only the first.\n\nWHAT TO BUILD\nA new script, scripts/milestone-slice-candidacy.sh, that answers one question for one milestone: if this milestone were cut today, what would happen? It emits a structured verdict, never a prompt, and writes no refs.\n\n  1. CANDIDACY IS MEASURED AGAINST THE LIVE DIFFERENCE, not against declarations. Derive the milestone's territory through milestone_maturity_member_file_scope (as the completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on` settled it), then reconcile that territory against the live `git diff --find-renames --name-status <target>...<work_ref>`, following the derivation the completed record `Capture deletions and rename pairs when a milestone's member file_scope is derived and validated` put in place. A deletion or rename inside the territory that the declaration does not follow is a named defect of the verdict, not a silent omission.\n\n  2. THE VERDICT NAMES THE MILESTONE IT IS ABOUT. milestone_maturity_candidate()'s `head -1` over non-closed roadmap_milestones is the wrong selector here and must not be reused: this script takes a milestone id as an argument and evaluates exactly that one. Its own refusal to guess is part of the contract.\n\n  3. THE DEFECT CLASSES ARE CLOSED AND NAMED, each carrying its evidence (the paths, the globs, the counts) so a reader can act without re-running anything: path_unassigned, path_in_two_slices, glob_empty, unclaimed_deletion_or_rename, member_not_terminal, no_declared_territory, forecast_red. The first four are measured by running `slice-series.sh check` read-only against a THROWAWAY candidate document built for the purpose -- the script's own header already documents that call shape and this script must use it rather than reimplementing the matcher. forecast_red comes from scripts/slice-gate-forecast.sh, which is cheap and takes no worktree capture.\n\n  4. NO LOCAL GREENNESS CAPTURE. The completed record demoting /slice's local greenness check settled that CI is the authority and that a default path never pays a worktree capture. This script inherits that posture: it never calls slice-greenness.sh and never claims a verdict about greenness it did not read from the forge. Silence is reported as not-measured, never as green.\n\n  5. DURABLE, AND DATED. The verdict is recorded under the gitignored specs/.orchestration/ runtime tree beside the slice runtime files, carrying the milestone id, the target and work-ref commits it was measured at, and the timestamp. A verdict whose recorded work-ref commit is no longer the tip is STALE and must be reported as stale rather than as a verdict about the current tip -- the same staleness discipline the CI-tracker record applies to a head sha.\n\n  6. THE CALL SITE. orchestrate-conclusion-roadmap.sh already parses milestone-review-handoff.sh's `PREPARED:` stdout lines and fires its own scoped commit. Evaluate candidacy for exactly the milestones that line names, at that same point, so a milestone that just became complete is measured in the run that completed it. The handoff script's own none -> prepared transition and its STDOUT CONTRACT are unchanged.\n\nLEFT OUT, deliberately: the notification surfaces, the approval picker and the prep-task arm, which are the three records ordered after this one; any push, request or forge write, which rules/pr-prohibition.md reserves to the user; and any change to slice-series.sh's own matcher or refusal codes.\n\nDONE WHEN\n  - A milestone id resolves to a verdict naming every defect class that applies, each with the paths or globs that produced it, measured against the live difference at a named pair of commits.\n  - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.\n  - A verdict measured at a commit that is no longer the tip reports stale.\n  - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.\n  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or touches the forge.\n  - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.\n  - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.\n  - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nWHY NOW\nSlicing is a pull operation today. milestone-review-handoff.sh already derives b_done/b, moves review.state none -> prepared once, and prints one `/slice` line -- but only inside the conclusion stage of the run that happened to complete the last member, and nothing carries that fact any further. A milestone can be complete for days with no standing statement of whether its work is actually slice-able. The operator discovers it by running /slice from a cold start, which is also the moment every unmeasured defect surfaces at once.\n\nThe deeper defect is that nothing computes slice-ABILITY at all. review.state = prepared is a review bookkeeping state derived from member task status; it says nothing about whether the milestone's territory partitions the difference it would be cut over. Measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: a probe draft of the nine review-ready milestones assigned 56 of 1,018 difference paths against origin/main, ten paths were claimed by two to four milestones, and eighteen declared globs matched nothing. Every one of those milestones was `prepared`. Prepared and slice-able are different predicates and the system has only the first.\n\nWHAT TO BUILD\nA new script, scripts/milestone-slice-candidacy.sh, that answers one question for one milestone: if this milestone were cut today, what would happen? It emits a structured verdict, never a prompt, and writes no refs.\n\n  1. CANDIDACY IS MEASURED AGAINST THE LIVE DIFFERENCE, not against declarations. Derive the milestone's territory through milestone_maturity_member_file_scope (as the completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on` settled it), then reconcile that territory against the live `git diff --find-renames --name-status <target>...<work_ref>`, following the derivation the completed record `Capture deletions and rename pairs when a milestone's member file_scope is derived and validated` put in place. A deletion or rename inside the territory that the declaration does not follow is a named defect of the verdict, not a silent omission.\n\n  2. THE VERDICT NAMES THE MILESTONE IT IS ABOUT. milestone_maturity_candidate()'s `head -1` over non-closed roadmap_milestones is the wrong selector here and must not be reused: this script takes a milestone id as an argument and evaluates exactly that one. Its own refusal to guess is part of the contract.\n\n  3. THE DEFECT CLASSES ARE CLOSED AND NAMED, each carrying its evidence (the paths, the globs, the counts) so a reader can act without re-running anything: path_unassigned, path_in_two_slices, glob_empty, unclaimed_deletion_or_rename, member_not_terminal, no_declared_territory, forecast_red. The first four are measured by running `slice-series.sh check` read-only against a THROWAWAY candidate document built for the purpose -- the script's own header already documents that call shape and this script must use it rather than reimplementing the matcher. forecast_red comes from scripts/slice-gate-forecast.sh, which is cheap and takes no worktree capture.\n\n  4. NO LOCAL GREENNESS CAPTURE. The completed record demoting /slice's local greenness check settled that CI is the authority and that a default path never pays a worktree capture. This script inherits that posture: it never calls slice-greenness.sh and never claims a verdict about greenness it did not read from the forge. Silence is reported as not-measured, never as green.\n\n  5. DURABLE, AND DATED. The verdict is recorded under the gitignored specs/.orchestration/ runtime tree beside the slice runtime files, carrying the milestone id, the target and work-ref commits it was measured at, and the timestamp. A verdict whose recorded work-ref commit is no longer the tip is STALE and must be reported as stale rather than as a verdict about the current tip -- the same staleness discipline the CI-tracker record applies to a head sha.\n\n  6. THE CALL SITE. orchestrate-conclusion-roadmap.sh already parses milestone-review-handoff.sh's `PREPARED:` stdout lines and fires its own scoped commit. Evaluate candidacy for exactly the milestones that line names, at that same point, so a milestone that just became complete is measured in the run that completed it. The handoff script's own none -> prepared transition and its STDOUT CONTRACT are unchanged.\n\nLEFT OUT, deliberately: the notification surfaces, the approval picker and the prep-task arm, which are the three records ordered after this one; any push, request or forge write, which rules/pr-prohibition.md reserves to the user; and any change to slice-series.sh's own matcher or refusal codes.\n\nDONE WHEN\n  - A milestone id resolves to a verdict naming every defect class that applies, each with the paths or globs that produced it, measured against the live difference at a named pair of commits.\n  - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.\n  - A verdict measured at a commit that is no longer the tip reports stale.\n  - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.\n  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or writes to the forge.\n  - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.\n  - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.\n  - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.\n\nREVISED 2026-12-16, after four stacked requests were cut by hand in /home/benjamin/Projects/Sapience/sapience-app. Two additions to WHAT TO BUILD; where they differ from the text above, these govern.\n\n  7. THE WORK REF'S OWN CI IS A DEFECT CLASS. Add work_ref_ci_red to the closed list in item 3. Every slice cut from a red tip is red, and in that repository every CI run of the work branch since 2026-12-04 had ended red while nothing said so at the point of slicing. Read the latest completed run for the work ref's head from the forge, read-only, following slice-ci-tracker.sh's own call shape and its degradation: an absent CLI, a failed read, or a run for a different head is reported as not-measured, never as green and never as red. The evidence is the failing check names, the run URL and the head sha.\n\n  8. THE COMPLETION COMMIT IS RECORDED. When the conclusion stage sees a milestone complete, record the work ref's commit at that moment as the milestone's completion commit, together with the ids of the other milestones that are part-done there. It must outlive specs/.orchestration/, so it is recorded with the milestone in state rather than in the runtime tree; research names the field and carries the state validator and roadmap renderer with it. It is written once. A milestone that gains a member later is incomplete again, and its record is replaced when it next completes. This is what lets a later slice be cut at that commit.\n\nDONE WHEN, additionally:\n  - A milestone whose work ref's latest completed CI run is red reports work_ref_ci_red with the check names, run URL and sha; an unreadable or older run reports not-measured.\n  - A completing milestone carries its completion commit in state, and that commit is the work-ref tip at the moment the last member completed.",
       "topic": "agent-system-git-surface",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/milestone-slice-candidacy.sh",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/milestone-slice-candidacy.sh",
         "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/roadmap-integration.sh",
         "agent-system/extensions/core/scripts/tests/test-milestone-slice-candidacy.sh",
-        "agent-system/extensions/core/manifest.json"
+        "agent-system/extensions/core/scripts/validate-state.sh"
       ],
       "artifacts": [],
       "audit_verdict": {
@@ -11169,7 +11423,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "last_updated": "2026-12-16T23:07:20Z"
     },
     {
       "project_number": 863,
@@ -11177,15 +11432,17 @@
       "status": "not_started",
       "task_type": "meta",
       "title": "Carry an achieved milestone and its qualifying slices to the conclusion line, the next session's briefing, and the shared project",
-      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): as work accumulates, the orchestrators notify users when milestones have been achieved and when pull requests are thereby ready to slice into natural chunks. Three surfaces were chosen and a fourth declined: the conclusion line of the run that achieved it, the next session's start briefing, and the shared Sapience project. Spoken notification was declined.\n\nWHY NOW\nA candidacy verdict that only exists in a runtime file nobody reads is the same pull problem in a new place. The conclusion stage already ends by printing a `/slice` line, but that line dies with the terminal it was printed in: a run that finishes overnight leaves no standing statement, and a second member of the team has no way to learn that a milestone landed at all.\n\nWHAT TO BUILD, three surfaces reading ONE verdict\n\n  1. THE CONCLUSION LINE. orchestrate-conclusion-roadmap.sh renders, for each milestone the handoff step reports PREPARED, one block naming the milestone, its qualifying slice count, and each blocking defect class with its count. A milestone that is complete but not slice-able says so and names why; a milestone that qualifies prints the route the operator takes next. This replaces nothing in the existing handoff output -- it reads the verdict the candidacy record produces and adds the reading.\n\n  2. THE NEXT SESSION'S BRIEFING. A standing, durable statement, so a milestone achieved in a run that has already ended still surfaces. Carry it where the session's own start context is assembled, degrading to silence rather than to an error when no verdict exists, and marking a verdict whose recorded work-ref commit is no longer the tip as stale rather than reporting it as current. A verdict already acted on (its slices opened or merged) must stop surfacing; research decides whether that is read from the series document's own slice states or from a disposition field on the verdict, and states the choice.\n\n  3. THE SHARED SAPIENCE PROJECT. One tagged note per achieved milestone, written through the sapience extension's own scripts/sapience-remember.sh at the postflight that completes the milestone's last member, so other members learn the milestone landed and what it makes available. This is a bounded, mechanically anchored write of exactly the shape domain/per-repo-scoping.md's Tagged-Write Call Site already rules: the note is emitted as data and the existing postflight pass performs the call. Do NOT add a proactive mid-run sapience_remember call; domain/review-gate-boundary.md's Write-Tool Disposition section forbids it and the postflight anchor is the remedy it names.\n\n  4. THE ROOM IS AN EXTERNAL PREREQUISITE, NOT A TARGET HERE. Posting into the oliver-ben room is reached by the sf1-room terminal client's contribute subcommand, which lives in /home/benjamin/Projects/Sapience/sf1-engine and is an open record there, not in this source store. Name it as an external prerequisite in the honest, non-gating form the record `A task can name a prerequisite in another repository, surfaced but never gating` designs; do not read, write or gate on that repository here.\n\nCONSTRAINTS\n  - Additive only. No existing conclusion-stage commit, exit status or STDOUT CONTRACT changes; the handoff script's own `PREPARED:` lines are parsed, not altered.\n  - Never claim a verdict that was not measured. A missing, unreadable or stale verdict degrades to one named line.\n  - No push, request, forge write or /slice invocation: rules/pr-prohibition.md reserves each to the user.\n\nDONE WHEN\n  - A run that completes a milestone's last member prints the milestone, its qualifying slice count and each blocking defect with its count.\n  - A session started after that run surfaces the same fact, and stops surfacing it once the milestone's slices have been opened.\n  - A stale verdict is labelled stale on every surface that renders it.\n  - One tagged Sapience note per achieved milestone is written by the existing postflight pass, with no mid-run write added.\n  - The room surface is declared as an external prerequisite and nothing in this store reads or writes that repository.\n  - verify-deploy.sh passes after the redeploy.",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): as work accumulates, the orchestrators notify users when milestones have been achieved and when pull requests are thereby ready to slice into natural chunks. Three surfaces were chosen and a fourth declined: the conclusion line of the run that achieved it, the next session's start briefing, and the shared Sapience project. Spoken notification was declined.\n\nWHY NOW\nA candidacy verdict that only exists in a runtime file nobody reads is the same pull problem in a new place. The conclusion stage already ends by printing a `/slice` line, but that line dies with the terminal it was printed in: a run that finishes overnight leaves no standing statement, and a second member of the team has no way to learn that a milestone landed at all.\n\nWHAT TO BUILD, three surfaces reading ONE verdict\n\n  1. THE CONCLUSION LINE. orchestrate-conclusion-roadmap.sh renders, for each milestone the handoff step reports PREPARED, one block naming the milestone, its qualifying slice count, and each blocking defect class with its count. A milestone that is complete but not slice-able says so and names why; a milestone that qualifies prints the route the operator takes next. This replaces nothing in the existing handoff output -- it reads the verdict the candidacy record produces and adds the reading.\n\n  2. THE NEXT SESSION'S BRIEFING. A standing, durable statement, so a milestone achieved in a run that has already ended still surfaces. Carry it where the session's own start context is assembled, degrading to silence rather than to an error when no verdict exists, and marking a verdict whose recorded work-ref commit is no longer the tip as stale rather than reporting it as current. A verdict already acted on (its slices opened or merged) must stop surfacing; research decides whether that is read from the series document's own slice states or from a disposition field on the verdict, and states the choice.\n\n  3. THE SHARED SAPIENCE PROJECT. One tagged note per achieved milestone, written through the sapience extension's own scripts/sapience-remember.sh at the postflight that completes the milestone's last member, so other members learn the milestone landed and what it makes available. This is a bounded, mechanically anchored write of exactly the shape domain/per-repo-scoping.md's Tagged-Write Call Site already rules: the note is emitted as data and the existing postflight pass performs the call. Do NOT add a proactive mid-run sapience_remember call; domain/review-gate-boundary.md's Write-Tool Disposition section forbids it and the postflight anchor is the remedy it names.\n\n  4. THE ROOM IS AN EXTERNAL PREREQUISITE, NOT A TARGET HERE. Posting into the oliver-ben room is reached by the sf1-room terminal client's contribute subcommand, which lives in /home/benjamin/Projects/Sapience/sf1-engine and is an open record there, not in this source store. Name it as an external prerequisite in the honest, non-gating form the record `A task can name a prerequisite in another repository, surfaced but never gating` designs; do not read, write or gate on that repository here.\n\nCONSTRAINTS\n  - Additive only. No existing conclusion-stage commit, exit status or STDOUT CONTRACT changes; the handoff script's own `PREPARED:` lines are parsed, not altered.\n  - Never claim a verdict that was not measured. A missing, unreadable or stale verdict degrades to one named line.\n  - No push, request, forge write or /slice invocation: rules/pr-prohibition.md reserves each to the user.\n\nDONE WHEN\n  - A run that completes a milestone's last member prints the milestone, its qualifying slice count and each blocking defect with its count.\n  - A session started after that run surfaces the same fact, and stops surfacing it once the milestone's slices have been opened.\n  - A stale verdict is labelled stale on every surface that renders it.\n  - One tagged Sapience note per achieved milestone is written by the existing postflight pass, with no mid-run write added.\n  - The room surface is declared as an external prerequisite and nothing in this store reads or writes that repository.\n  - verify-deploy.sh passes after the redeploy.\n\nREVISED 2026-12-16. One surface is added; where it differs from the text above, this governs.\n\n  5. THE NEXT-BATCH SUGGESTION LEADS WITH WORK THAT IS DONE AND NOT SUBMITTED. Both /next and the suggestion printed at the end of a run propose more tasks without mentioning that a finished milestone is waiting, which is the moment the operator decides what to do next. Before the suggested batch, print one block listing each complete milestone with no slice yet pushed, opened or merged: its id and title, whether it qualifies, and the /slice line or the blocking defect classes. The suggested batch still follows. This is encouragement, never a gate: it changes no ranking and no admission verdict, and it prints nothing when no milestone is waiting. A deferred verdict stays quiet here as on the other surfaces.\n\nDONE WHEN, additionally:\n  - With one complete and unsubmitted milestone, /next and the end-of-run suggestion each name it before the suggested batch; once its slice is pushed, neither does.\n  - With none waiting, both outputs are byte-identical to today's.",
       "topic": "orchestrator",
       "dependencies": [
         862
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
-        "agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh",
         "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
         "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh"
       ],
       "artifacts": [],
@@ -11223,7 +11480,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "last_updated": "2026-12-16T23:07:20Z"
     },
     {
       "project_number": 864,
@@ -11234,8 +11492,10 @@
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): task orchestration is to be fully automated, gated only on user approvals, where it takes only ONE user to approve, through an interactive approval. Users are relied on to wait for consensus by convention; unanimity is reserved for changing the approval ladder itself and is not required here.\n\nWHY NOW\nWith a candidacy verdict computed and notified, the remaining gap is the hop from \"this milestone qualifies\" to \"these slices exist\". Today that hop is a sentence the operator retypes from a cold start, which is also the moment every unmeasured defect surfaces at once. The hop should cost exactly one interactive acceptance and nothing else.\n\nWHAT TO BUILD\nONE approval picker, rendered where a candidacy verdict is in hand, offering a closed set of routes and writing nothing until one is chosen. Writing nothing must always remain an available choice.\n\n  - APPROVE: the verdict is recorded as approved, by whom and when, and the picker prints the exact /slice line that continues from it. The agent does not run /slice: rules/pr-prohibition.md reserves it to the user, and the please-grant.sh mint path only recognises a user-typed prompt, which is the mechanism that makes \"one user approves\" meaningful rather than nominal. The approval is therefore a RECORD plus a printed route, and the record is what a later invocation reads so the operator is not asked twice.\n  - DEFER: the verdict is marked deferred with a timestamp, on the orthogonal operator-intent axis slice-series.sh's own `defer` subcommand already established for a slice. A deferred verdict stops surfacing on the notification surfaces until the work ref moves.\n  - FILE PREP TASKS: routes to the prep-task arm that is the record ordered after this one.\n  - DECLINE: nothing is written at all, and state.json is byte-identical.\n\n  THE PICKER IS ONE QUESTION. It is rendered as one AskUserQuestion with these routes as entries, never as a sequence of questions and never as a second question appended to an existing one. Where a candidacy verdict is surfaced inside a step that already asks a question, the routes join that existing question rather than adding a new call -- the shape commands/slice.md's own continue step already uses.\n\n  THE IMMATURE-NEIGHBOUR DEFECT MUST BE CLOSED FIRST. Until the milestone and goal maturity gate is scoped to the fresh-cut path, an approval route that hands off to /slice can be refused at STEP 1 by a wholly unrelated milestone that happens to be first in roadmap_milestones array order -- which is exactly how an already-built, already-pushed slice became unreachable in /home/benjamin/Projects/Sapience/sf1-engine. That is the declared dependency, not an aside.\n\nCONSTRAINTS\n  - ONE approver suffices and the record names them. No quorum is computed here; the identity and quorum fields the approval record carries are the separate approval-ladder record's subject, and this record writes whatever that one defines without defining it itself. Where the ladder record has not yet landed, the approval records the operator's own session identity and says so.\n  - No forge write, no push, no ref write, no dispatch. The picker files and prints.\n  - Additive: a repository with no candidacy verdict renders no picker and behaves exactly as it does today.\n\nDONE WHEN\n  - A qualifying milestone's verdict renders one question with the four routes, and declining leaves specs/state.json byte-identical.\n  - Approving records the approval with its approver and timestamp and prints a /slice line that, typed by the user, reaches the intended milestone's cut without being refused by an unrelated immature milestone.\n  - A deferred verdict stops surfacing until the work ref moves, then surfaces again.\n  - No route runs /slice, pushes, or writes to the forge.\n  - verify-deploy.sh passes after the redeploy.",
       "topic": "agent-system-git-surface",
       "dependencies": [
+        861,
         862,
-        861
+        863,
+        880
       ],
       "file_scope": [
         "agent-system/extensions/git/commands/slice.md",
@@ -11251,6 +11511,13 @@
         "861": {
           "kind": "semantic",
           "consumes": "the fresh-cut scoping of the milestone maturity gate, without which an approval route handing off to /slice is refused by an unrelated immature milestone"
+        },
+        "863": {
+          "kind": "semantic",
+          "consumes": "the notification surfaces a deferred verdict must fall silent on"
+        },
+        "880": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
@@ -11322,7 +11589,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "last_updated": "2026-12-16T23:07:20Z"
     },
     {
       "project_number": 865,
@@ -12307,16 +12575,30 @@
     {
       "id": "M22",
       "title": "What /slice still owes its operator after the first real series",
-      "aim": "Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.",
-      "gate": "/slice offers a preparation task from its own sign-off prompt instead of a refusal; the disposition for re-cutting a slice already open is defined and covered by the suite; a grant authorizes merging a pushed series, the prohibition names merging explicitly, and the orchestrator eager-load total is back under its recorded baseline; and the size bar is descriptive, subordinate to coherence.",
+      "aim": "Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge grant and the size criterion it depends on settled.",
+      "gate": "A finished milestone says whether it can be sliced and is offered for one approval; it stacks on a series in review without closing a request; a slice can be cut at a completion commit; every new task is offered a milestone; merging is grantable and named in the prohibition; the eager-load total is under its baseline; size is subordinate to coherence.",
       "progress": {
         "status": "active",
-        "note": "754 is ready and leads; 755 and 769 both rewrite pr-prohibition.md, so the grant, the prohibition text and the budget trim run in sequence."
+        "note": "The stacking and announcement batch leads; the merge grant and its prohibition text follow."
       },
       "review": {
         "state": "none"
       },
       "batches": [
+        {
+          "task_ids": [
+            749,
+            879,
+            862,
+            881,
+            863,
+            880,
+            882,
+            864
+          ],
+          "description": "Announce, approve and stack a finished milestone, and keep new work inside one",
+          "rationale": "Added 2026-12-16 on operator direction. The append path is the hard blocker: a second milestone cannot be stacked while the first is in review. 862 computes the verdict and records the completion commit that 863 announces, the commit cut consumes and 864 approves. 749 leads because the commit cut amends the same decision record. The milestone-assignment and unfinished-milestone records are here because a cut at one milestone carries parts of any other in progress."
+        },
         {
           "task_ids": [
             754,
@@ -12328,10 +12610,12 @@
         },
         {
           "task_ids": [
-            749
+            857,
+            865,
+            866
           ],
-          "description": "The coherence-criterion record alone: it waits on 747 in the milestone above",
-          "rationale": "Width 1, and kept out of batch 1 so that batch renders a runnable command. Kept in this milestone rather than beside 747 because its subject is the slice boundary criterion and not the port: the 749 <- 747 edge is a serialization on specs/state.json written by the last orchestrate run, and the Gate Catalogue is explicit that an unmet predecessor is an ordering constraint, never grounds to move a task out of the batch it belongs to."
+          "description": "Give a red request and a blocked milestone a repair that keeps the request open",
+          "rationale": "865 consumes the approval picker 864 builds and the arm shape 857 adds; 866 edits the same two git files, so it runs with them in sequence rather than beside them."
         }
       ]
     },

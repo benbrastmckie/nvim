@@ -1,5 +1,5 @@
 ---
-next_project_number: 879
+next_project_number: 883
 ---
 
 # TODO
@@ -13,10 +13,10 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,870,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,859,863,864,871 | 530,533,552,559,566,593,670,718,747,833,840,858,862,870 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,865,867,872 | 561,594,719,728,754,815,857,864,871 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,870,874,875,876,877,878,879,881 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,845,851,859,863,871,880 | 530,533,552,559,566,593,670,718,749,833,840,858,862,870,879 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,864,867,872,882 | 561,594,719,728,754,815,863,871,880 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,865 | 454,595,720,755,857,864 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -27,7 +27,7 @@ next_project_number: 879
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
-  └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
+749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -61,6 +61,7 @@ next_project_number: 879
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 863 [NOT STARTED] — Carry an achieved milestone and its qualifying slices to the...
+  └─ 882 [NOT STARTED] — Warn when too many milestones are started and unfinished, and...
 
 ### Agent System
 
@@ -94,6 +95,7 @@ next_project_number: 879
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [NOT STARTED] — Extend validate-state.sh's glob-shaped file\_scope check so...
+881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -107,9 +109,12 @@ next_project_number: 879
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
-  └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
-    └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
+    └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
+      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
+  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -138,6 +143,153 @@ next_project_number: 879
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 882. Warn when too many milestones are started and unfinished, and prefer finishing one
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #863 (not_started)
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 863
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.
+
+WHY NOW
+The next-batch walk already puts the first open milestone's own batches first, so the default order is right. What it does not say is how many milestones are already part-done. /home/benjamin/Projects/Sapience/sapience-app carried 21 non-closed milestones on 2026-12-16. Interleaved milestones share files and finish together or not at all, which is what makes a branch hard to divide: a cut at one milestone's completion then carries parts of the others.
+
+WHAT TO BUILD
+  1. A COUNT WITH A DEFINITION. A milestone is STARTED when at least one member is past not_started, and UNFINISHED until every member is terminal. Report started-and-unfinished milestones by id with their done and total member counts. A milestone nobody has begun is not counted, and held members are shown as held.
+  2. ONE ADVISORY LINE on the next-batch suggestion when the count is over the limit, naming the milestone closest to done and what is left in it. It never changes admission and never refuses a batch the operator names.
+  3. PREFER FINISHING. When the authored order offers two admissible batches and only one belongs to a started milestone, suggest that one and say so. An explicit --goal always wins, and authored order still decides between two started milestones.
+  4. THE LIMIT IS DECLARED. A flat top-level key in .claude-extensions.json, documented in context/standards/repo-level-declarations.md, with a default research chooses and justifies. Zero turns the line off.
+
+LEFT OUT: closing, merging or reordering milestones, which is roadmap-agent's judgment; any hard gate.
+
+DONE WHEN
+  - A store over the limit prints one line naming the count, the milestone closest to done and its remaining tasks; a store at or under it prints nothing.
+  - A milestone with no started member is not counted.
+  - With a started and an unstarted milestone both admissible, the started one is suggested and the reason is printed.
+  - An explicit --goal, the admission verdicts and a store with no milestone layer behave exactly as they do today.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 881. Propose a milestone for every new task, with none as an explicit choice
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.
+
+THE DEFECT, MEASURED 2026-12-16
+No task-creation surface mentions a milestone. Batch membership is written only by roadmap-agent, in a separate /roadmap pass, so a new task sits outside every milestone until someone runs one. 38 of 79 open tasks in this repository are in no milestone, and 22 of 55 in /home/benjamin/Projects/Sapience/sf1-engine. An unplaced task counts towards no milestone's completion, is reached by the next-batch walk only through its mechanical fallback, and belongs to no slice: when the difference is cut, its paths are the ones no milestone claims.
+
+WHAT TO BUILD
+One shared pattern, context/patterns/milestone-assignment-pattern.md, that every creation surface follows, in the manner of the topic-assignment pattern beside it.
+
+  1. PROPOSE ONE. Rank the non-closed milestones for the new task by evidence that can be shown: a dependency on a member, file_scope shared with members, then the same topic. Name the evidence with the proposal. A milestone is never proposed on wording alone.
+  2. NONE IS AN ANSWER, AND IT IS RECORDED. The choices are the proposed milestone, another open one, and none. None is written to the task as a deliberate disposition, so later counts can tell "decided" from "never asked".
+  3. NO EXTRA QUESTION WHERE ONE IS ALREADY ASKED. A surface that already renders a confirmation adds the milestone to it. /task asks only when the evidence is ambiguous; on a single clear candidate it states the assignment in its output with the way to change it.
+  4. A TASK SPAWNED OR FILED FROM A MEMBER INHERITS that member's milestone, because the milestone cannot close without it.
+  5. THE WRITE. Membership goes through state-write.sh in the creation call, joining an existing batch or forming a new one under the entry-shape bounds in context/formats/roadmap-entry-template.md. roadmap-agent keeps the judgment over order, batch shape and descriptions, and may move the task later. Creating or reordering a milestone stays with it.
+  6. NON-INTERACTIVE CALLERS never block: they take the clear candidate, or record the task as unplaced.
+
+A repository with no milestone layer behaves exactly as it does today.
+
+LEFT OUT: placing the tasks that already exist, which is a /roadmap pass; any gate that refuses a task for having no milestone.
+
+DONE WHEN
+  - /task, /meta, /fix, /fix-it and /spawn each place a new task in a milestone or record none, through the one shared pattern and with no restated copy of it.
+  - The proposal names the evidence it rests on, and a task with no evidence for any milestone is offered none first.
+  - A spawned task carries its parent's milestone.
+  - No surface asks more questions than it does today, except /task on an ambiguous candidate.
+  - A non-interactive creation completes without a prompt, and a store with no milestones is unchanged.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 879, Task 862, Task 749
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.
+
+THE DEFECT, MEASURED 2026-12-16 IN /home/benjamin/Projects/Sapience/sapience-app
+A slice is a path set taken from the work-ref tip. Some trees have no partition whose parts stand alone. There, brain_server.py imports every new module, so its eleven thousand added lines cannot land without nearly all the rest, and several committed goldens enumerate the whole repository, so no partial tree can carry a correct copy. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference.
+
+Cutting the same difference at four commits on the branch's first-parent history gave four stacked requests of 130, 950, 262 and 224 files, with no merge conflict between them. Three of those four trees had been within two to seven failing tests of green in CI, because each was a state the whole repository had actually been in. Each layer still needed a small commit of its own, carrying fixes and regenerated baselines.
+
+Path cutting also flattens ancestry. Each slice is a fresh commit on the target, so a live line merged into the work branch is not an ancestor of the result. In that repository, merging the live line into a release line built from slices conflicted in 127 files; a trial merge of a later live tip into a branch that kept the ancestry conflicted in five.
+
+WHAT TO BUILD
+A second cut grain for a slice, chosen per series and recorded in its document.
+
+  1. THE GRAIN. `paths` is today's behaviour and the default. `commit` names one commit on the work ref's first-parent history, by default the milestone's recorded completion commit. The slice's tree is that commit's tree, less the standing not-landing set.
+  2. ANCESTRY IS KEPT. The slice commit has two parents, the named commit and the slice below it (or the target), so its request shows only the difference from the layer below and the merged result contains the history. Plumbing only, as in the existing build: no checkout, no working-tree merge, and a compare-and-swap ref move.
+  3. WHAT IT CANNOT DO IS SAID AT THE PROMPT. A commit cut contains everything on the branch up to that commit, so work belonging to a milestone that was unfinished then comes with it. The proposal lists those milestones and their path counts before approval. A commit that is not on the work ref's first-parent history, or not a descendant of the cut below it, is refused by name.
+  4. THE LAYER'S OWN FIXES HAVE A PLACE. A layer may need a fix or a regenerated baseline that exists only later on the branch. The document records an optional fix commit per slice, which is built on top of the cut; the operator or an ordinary task authors it, and the build step never invents content.
+  5. NOT-LANDING PATHS DO NOT COME BACK AS DELETIONS. A tree without specs/** that is later merged back into the work branch would delete those files there. State the merge-back the work branch needs, and print it at the point where it is due.
+  6. WHEN IT IS OFFERED. When the candidacy verdict says no path partition qualifies and a completion commit is recorded, and whenever the operator asks for it. It is never chosen silently.
+
+THE DECISION RECORD IS AMENDED, NOT CONTRADICTED. specs/decisions/slice-command-one-path-to-review.md carries "a slice is a path set cut from the work-ref tip" as design and rejects recovering units by inference from history. A recorded completion commit is not inference: it is declared when the milestone completes. Add a dated amendment note stating the second grain and the evidence above.
+
+LEFT OUT: hunk-level cutting; any change to the path grain's checks or refusal codes; any push or forge write.
+
+DONE WHEN
+  - On a fixture whose shared file defeats every path partition, a two-milestone series builds two commit-cut slices, each tree equal to the named commit's tree less the not-landing set and each request's difference limited to its own layer.
+  - A branch merged into the work ref before the cut is an ancestor of the built slice.
+  - A cut that carries another milestone's unfinished work names that milestone before approval.
+  - An off-history or out-of-order commit is refused by name.
+  - Merging the landed result back into the work branch by the printed route leaves specs/** intact.
+  - Every existing path-grain case passes unchanged, and the amendment note is in the decision record.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 879. Append a finished milestone to a slice series whose requests are still in review
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.
+
+THE DEFECT
+A milestone that completes while an earlier one is in review cannot be stacked on it. commands/slice.md's STEP 5 refuses whenever specs/.orchestration/slices/<series_id>.json exists for the same work ref and target, and the escape it prints is to close the open request by hand, run `abandon`, and re-cut. The continue path does not help: when `next` answers `declared=no` for the new milestone it stops and says a fresh STEP 4 draft is needed, and that draft then meets STEP 5's refusal. So the ordinary case of a stack, one request in review and the next milestone ready to go on top, costs the request that is in review.
+
+The refusal is broader than the property it protects. Decision D9 freezes the declared `paths` of a pushed, open or merged slice. Adding a slice changes none of them, and ss_check_locked_slice_paths already admits a candidate that keeps every locked slice unchanged and declares one more.
+
+WHAT TO BUILD
+An APPEND path: the existing series gains one slice and nothing already in it changes.
+
+  1. REACHED FROM BOTH PLACES THE OPERATOR MEETS THE WALL: the continue step, when `next` reports a milestone with no matching slice, and STEP 5, when a fresh draft resolves to a series id that already exists. Each offers append in place of the refusal when the draft leaves every locked slice byte-identical. When it does not, today's refusal stands unchanged.
+  2. THE CANDIDATE IS THE DURABLE DOCUMENT PLUS ONE SLICE. The new slice's `paths` are the new milestone's derived territory less every path a pushed or open slice already claims. A path both claim is a named finding, because its later content reaches review through the earlier slice's own rebuild and not through the new one; research states how that is disclosed to the operator.
+  3. THE WORK REF MOVES. The recorded work-ref commit advances to the tip the new slice is cut from. A locked slice whose own paths have drifted since its build is reported through the existing `own_path_drift` field and is never rebuilt as a side effect of appending.
+  4. IT STACKS. `depends_on` names the series' last unmerged slice, so the request opens against that slice's branch through the base resolution that already exists, and the existing retarget step moves it to the target once its predecessor merges.
+  5. ONE APPROVAL, the proposal prompt that already exists, showing the locked slices as context and the new slice as the only change.
+
+LEFT OUT: changing a locked slice's declared paths, which is the superseding-cut record's subject; reordering; inserting below an open slice; any push or forge write, which rules/pr-prohibition.md reserves to the user.
+
+DONE WHEN
+  - With one slice open and a second milestone complete, approving the proposal yields a series with both, the first slice's recorded fields byte-identical and the second based on the first's branch.
+  - A draft that would change or drop a pushed or open slice is refused with exit 29 exactly as it is today.
+  - A path claimed by both the open slice and the new milestone is named to the operator before approval.
+  - A drifted locked slice is reported and not rebuilt.
+  - Exit 29 and exit 33 keep their meanings for every existing caller, asserted by the existing suite; new cases in scripts/tests/test-slice-series.sh cover append, refusal and drift.
+  - verify-deploy.sh passes after the redeploy.
+
+---
 
 ### 878. Validate state glob scope check terminal tasks
 - **Status**: [NOT STARTED]
@@ -650,7 +802,7 @@ DONE WHEN
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 862, Task 861
+- **Dependencies**: Task 861, Task 862, Task 863, Task 880
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -722,6 +874,14 @@ DONE WHEN
   - The room surface is declared as an external prerequisite and nothing in this store reads or writes that repository.
   - verify-deploy.sh passes after the redeploy.
 
+REVISED 2026-12-16. One surface is added; where it differs from the text above, this governs.
+
+  5. THE NEXT-BATCH SUGGESTION LEADS WITH WORK THAT IS DONE AND NOT SUBMITTED. Both /next and the suggestion printed at the end of a run propose more tasks without mentioning that a finished milestone is waiting, which is the moment the operator decides what to do next. Before the suggested batch, print one block listing each complete milestone with no slice yet pushed, opened or merged: its id and title, whether it qualifies, and the /slice line or the blocking defect classes. The suggested batch still follows. This is encouragement, never a gate: it changes no ranking and no admission verdict, and it prints nothing when no milestone is waiting. A deferred verdict stays quiet here as on the other surfaces.
+
+DONE WHEN, additionally:
+  - With one complete and unsubmitted milestone, /next and the end-of-run suggestion each name it before the suggested batch; once its slice is pushed, neither does.
+  - With none waiting, both outputs are byte-identical to today's.
+
 ---
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
@@ -759,10 +919,20 @@ DONE WHEN
   - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.
   - A verdict measured at a commit that is no longer the tip reports stale.
   - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.
-  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or touches the forge.
+  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or writes to the forge.
   - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.
   - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.
   - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.
+
+REVISED 2026-12-16, after four stacked requests were cut by hand in /home/benjamin/Projects/Sapience/sapience-app. Two additions to WHAT TO BUILD; where they differ from the text above, these govern.
+
+  7. THE WORK REF'S OWN CI IS A DEFECT CLASS. Add work_ref_ci_red to the closed list in item 3. Every slice cut from a red tip is red, and in that repository every CI run of the work branch since 2026-12-04 had ended red while nothing said so at the point of slicing. Read the latest completed run for the work ref's head from the forge, read-only, following slice-ci-tracker.sh's own call shape and its degradation: an absent CLI, a failed read, or a run for a different head is reported as not-measured, never as green and never as red. The evidence is the failing check names, the run URL and the head sha.
+
+  8. THE COMPLETION COMMIT IS RECORDED. When the conclusion stage sees a milestone complete, record the work ref's commit at that moment as the milestone's completion commit, together with the ids of the other milestones that are part-done there. It must outlive specs/.orchestration/, so it is recorded with the milestone in state rather than in the runtime tree; research names the field and carries the state validator and roadmap renderer with it. It is written once. A milestone that gains a member later is incomplete again, and its record is replaced when it next completes. This is what lets a later slice be cut at that commit.
+
+DONE WHEN, additionally:
+  - A milestone whose work ref's latest completed CI run is red reports work_ref_ci_red with the check names, run URL and sha; an unreadable or older run reports not-measured.
+  - A completing milestone carries its completion commit in state, and that commit is the work-ref tip at the moment the last member completed.
 
 ---
 
@@ -2543,11 +2713,10 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (not_started)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 747
+- **Dependencies**: None
 
 **Description**: The operator ruled 2026-12-01 that slice boundaries are governed by natural coherence boundaries, and that the size bar is descriptive reporting only, never a gate: a coherent unit is never split to get under it, and an over-bar slice is not a defect. THE MECHANISM IS ALREADY ADVISORY AND THIS RECORD MUST NOT RE-LITIGATE IT: the over-bar-without-reason condition has already been demoted from a refusal to an advisory, commands/slice.md line 325 states that an over-bar slice is never a reason check or build refuses, and the interactive approve / adjust bar / revise / cancel sign-off is already built at STEP 4 recording a replaced bar as "chosen at prompt". What is unrecorded is the CRITERION: the decision record still frames the bar as the governing test with a recorded-reason escape, rather than as a report subordinate to coherence. DONE WHEN: a dated cross-document amendment note is applied to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating the coherence-governs criterion -- an amendment note on the decision the record OWNS, never a competing record and never page-level version language; and task 655 (branch_aware_orchestration_and_squash_landing), which consumes the bar-as-refusal semantics, is reconciled with the amended criterion. The separate requirement that no slice absorb unrelated work still binds in full: relaxing size is not a licence to fuse.
 

@@ -16,18 +16,18 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M31: A write that escapes its scratch, and a dispatch death reported as the wrong one](#milestone-m31) | planned | 2/2 | none |
+| [M31: A write that escapes its scratch, and a dispatch death reported as the wrong one](#milestone-m31) | planned | 2/2 | prepared |
 | [M28: A value the system was handed, silently discarded](#milestone-m28) | closed 2026-12-14 | - | prepared |
 | [M30: What a dispatch reports about itself, and what each phase costs](#milestone-m30) | closed 2026-12-14 | - | prepared |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/5 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/3 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/3 | prepared |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/2 | none |
 | [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 1/2 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/2 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 3/6 | none |
 | [M21: The port off Bash: a translation extension that emits its work as tasks](#milestone-m21) | planned | 0/1 | none |
-| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | active | 0/4 | none |
+| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | active | 0/14 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M29: An extension carries the house rules its consumers keep asking for by hand](#milestone-m29) | planned | 0/2 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/6 | none |
@@ -74,10 +74,10 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 851, 856, 858, 860, 862, 868, 869, 870, 873, 874, 875, 876, 877, 878
-2. 561, 576, 594, 655, 672, 719, 728, 749, 754, 798, 801, 815, 818, 824, 845, 857, 859, 863, 864, 866, 871, 872
-3. 454, 595, 720, 729, 755, 817, 865, 867
-4. 596, 641, 721, 769
+1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 862, 866, 868, 870, 874, 875, 876, 877, 878, 879, 881
+2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 845, 851, 859, 863, 871, 880
+3. 454, 595, 720, 729, 755, 817, 864, 867, 872, 882
+4. 596, 641, 721, 769, 865
 5. 642, 722
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -88,7 +88,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 Keep a run's account of its own effects true at two measured points: a relative-path write that reaches the repository root after a mid-script cd into a scratch directory, and a postflight that cannot tell a context-exhausted dispatch from one abandoned on a background wait.
 
 - **Progress**: planned -- 1/1 batches, 2/2 tasks done -- Both ready today, both measured in the run that just finished, and their landing surfaces are disjoint.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-16)
 - **Gate**: A relative-path write issued after a mid-script cd lands in the scratch directory it names, with the rule stated where a writer meets it and a check that fires on the measured form; and postflight tells a context-exhausted dispatch from an abandoned background wait, attributing each to its own source path with the remedy that fits it.
 
 **Batch 1** (done) -- Two fresh defects from one run; the adjacent halt-classification work waits on 533 in M7
@@ -129,7 +129,7 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
 - **Progress**: active -- 1/1 batches, 3/3 tasks done -- 586 is PARTIAL so this is underway; 605 follows it inside the batch. Narrowing is miscalibrated and no task is filed.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-16)
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; no deployed test can write a fixture identity into a real repository; and a narrow edit resolves to a stated, materially smaller suite set.
 
 **Batch 1** (done) -- Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard
@@ -263,13 +263,27 @@ Design the Bash-to-TypeScript port as a translation add-on over the typescript e
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
 
-Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.
+Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge grant and the size criterion it depends on settled.
 
-- **Progress**: active -- 0/2 batches, 0/4 tasks done -- 754 is ready and leads; 755 and 769 both rewrite pr-prohibition.md, so the grant, the prohibition text and the budget trim run in sequence.
+- **Progress**: active -- 0/3 batches, 0/14 tasks done -- The stacking and announcement batch leads; the merge grant and its prohibition text follow.
 - **Review**: none
-- **Gate**: /slice offers a preparation task from its own sign-off prompt instead of a refusal; the disposition for re-cutting a slice already open is defined and covered by the suite; a grant authorizes merging a pushed series, the prohibition names merging explicitly, and the orchestrator eager-load total is back under its recorded baseline; and the size bar is descriptive, subordinate to coherence.
+- **Gate**: A finished milestone says whether it can be sliced and is offered for one approval; it stacks on a series in review without closing a request; a slice can be cut at a completion commit; every new task is offered a milestone; merging is grantable and named in the prohibition; the eager-load total is under its baseline; size is subordinate to coherence.
 
-**Batch 1** -- The merge the pushed series needs, and the budget the prohibition text it edits must fit
+**Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
+
+```
+/orchestrate 749, 879, 862, 881, 863, 880, 882, 864
+863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
+864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
+880 blocked:749,862,879  Cut a slice at a milestone's completion commit, for trees that path sets...
+882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
+749 ready           Record that coherence governs slice boundaries and size is descriptive
+862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
+879 ready           Append a finished milestone to a slice series whose requests are still in review
+881 ready           Propose a milestone for every new task, with none as an explicit choice
+```
+
+**Batch 2** -- The merge the pushed series needs, and the budget the prohibition text it edits must fit
 
 No command until 840 lands -- blocked by an out-of-batch predecessor not in this batch.
 
@@ -279,12 +293,14 @@ No command until 840 lands -- blocked by an out-of-batch predecessor not in this
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 ```
 
-**Batch 2** -- The coherence-criterion record alone: it waits on 747 in the milestone above
+**Batch 3** -- Give a red request and a blocked milestone a repair that keeps the request open
 
-No command until 747 lands -- blocked by an out-of-batch predecessor not in this batch.
+No command until 864 lands -- blocked by an out-of-batch predecessor not in this batch.
 
 ```
-749 blocked:747     Record that coherence governs slice boundaries and size is descriptive
+865 blocked:857,864 Propose one prep task per named candidacy defect class, with its evidence, fi...
+857 ready           Add the pr-repair task type and propose one from a red CI tracker
+866 ready           Let a pushed or open slice be re-cut in place, so repairing one declaration d...
 ```
 
 <a id="milestone-m14"></a>
@@ -482,6 +498,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+870 IN FLIGHT       Let a rented run survive the death of the session driving it: stage per batch...
 808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...   <- premise refuted by its own research (two encodings compared, not one target); parked, and never co-batched with compute-heavy siblings
 798 blocked:566     A task can name a prerequisite in another repository, surfaced but never gating   <- follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch
 815 blocked:533     memory_precondition_before_local_build   <- its one open predecessor is now the build-guard replay hole in M7, so no batch here is dependency-closed over it
@@ -489,29 +506,18 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
 845 blocked:840     Give /please a privileged-operation grant class so any agent-system operation...
-857 blocked:856     Add the pr-repair task type and propose one from a red CI tracker
+851 blocked:840     Resolve the push-grant store from one root and let the wrapper target a neste...
 859 blocked:858     promote_command_for_goals_milestones_and_tasks
-863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
-864 blocked:862     One approval picker that turns a candidacy verdict into slicing, deferral, or...
-865 blocked:857,864 Propose one prep task per named candidacy defect class, with its evidence, fi...
-866 blocked:856     Let a pushed or open slice be re-cut in place, so repairing one declaration d...
 867 blocked:754,840 Give a grant an approver identity and a quorum class, with unanimity reserved...
 871 blocked:870     Never bill for an idle or ownerless rented machine: a standing sweep that fet...
-872 blocked:870     Stop a batch that cannot finish: memory, swap and time limits per batch, with...
+872 blocked:870,871 Stop a batch that cannot finish: memory, swap and time limits per batch, with...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
 840 ready           Replace /please's closed grant grammar with an open any-git-command class, ga...
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
 844 ready           non_lake_offload_target_and_solver_cloud_gate
 849 ready           prune_orphaned_deployed_commands
-851 ready           Resolve the push-grant store from one root and let the wrapper target a neste...
-856 ready           Record a CI tracker when a slice opens and reconcile its conclusion at the co...
 858 ready           optional_task_ordering_and_file_scope_lifecycle
-860 ready           offload_first_batch_spend_gate
-862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
 868 ready           Give every delivery clash a cause: aggregate the ledger per cause and show ea...
-869 ready           Cut a validated slice plan without the milestone verdict it does not depend on
-870 ready           Let a rented run survive the death of the session driving it: stage per batch...
-873 ready           Classify a dispatch that died on a usage limit, or is waiting on a long rente...
 874 ready           Keep exactly the warm images that a repository still uses, and make each hold...
 875 ready           specs_tree_ignored_predicate_mixed_posture
 876 ready           run_all_consumer_mode_skip_channel
