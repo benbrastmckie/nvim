@@ -1,7 +1,7 @@
 # Implementation Plan: Task #860
 
 - **Task**: 860 - Make the confirm-before-paying gate on a rented solve mechanical
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md

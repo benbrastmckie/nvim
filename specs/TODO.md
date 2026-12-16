@@ -13,10 +13,10 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,860,862,866,868,869,875,876,877,878 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,859,863,864,870,874 | 530,533,552,559,566,593,670,718,747,833,840,858,860,862 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,865,867,871 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,872 | 454,595,720,755,871 | neovim, agent-system, cloud-offload |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,869,870,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,859,863,864,871 | 530,533,552,559,566,593,670,718,747,833,840,858,862,870 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,865,867,872 | 561,594,719,728,754,815,857,864,871 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -89,7 +89,6 @@ next_project_number: 879
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-860 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
@@ -259,8 +258,7 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -381,8 +379,7 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -817,12 +814,13 @@ DONE WHEN
 ---
 
 ### 860. Offload first batch spend gate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md]
 - **Plan**: [860_offload_first_batch_spend_gate/plans/01_first-batch-spend-gate.md]
+- **Summary**: [860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/solver/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.solver.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

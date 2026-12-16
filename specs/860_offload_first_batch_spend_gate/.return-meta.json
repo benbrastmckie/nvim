@@ -28,14 +28,25 @@
       "category": "PATTERN",
       "source_artifact": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["dry-run", "remote-exec-seam", "bounded-poll", "predicate-evaluation", "sentinel-dispatch"]
+      "suggested_keywords": [
+        "dry-run",
+        "remote-exec-seam",
+        "bounded-poll",
+        "predicate-evaluation",
+        "sentinel-dispatch"
+      ]
     },
     {
       "content": "A keep-going per-item loop that joins each item's own fallback with `||` and terminates with `;` (e.g. `cmd || echo marker ; `) makes the WHOLE compound statement's own exit status structurally uninformative about any individual item's success -- the compound always exits 0 regardless of which items failed, because the `||` branch itself always succeeds. This is why a caller-declared success predicate, rather than an exit-code check, was the only way to gate on 'did the first batch actually work' for a transport built this way: the signal the gate needs does not exist in the exit code at all.",
       "category": "INSIGHT",
       "source_artifact": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["keep-going-loop", "exit-code-opacity", "caller-declared-predicate", "bash-compound-exit-status"]
+      "suggested_keywords": [
+        "keep-going-loop",
+        "exit-code-opacity",
+        "caller-declared-predicate",
+        "bash-compound-exit-status"
+      ]
     }
   ],
   "sapience_notes": [
@@ -84,7 +95,11 @@
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
