@@ -54,6 +54,7 @@ Stage 7: Return summary
 ```json
 {
   "status": "in_progress",
+  "dispatch_seq": "{echo verbatim from the delegation context; omit this field entirely when the context carries none}",
   "started_at": "{ISO8601 timestamp}",
   "artifacts": [],
   "partial_progress": {
@@ -71,6 +72,11 @@ Stage 7: Return summary
 
 **Key fields**:
 - `status: "in_progress"` - Indicates work has started
+- `dispatch_seq` - Echoed verbatim from the delegation context on THIS write, exactly as on the
+  terminal write; omitted entirely when the context carries none. This is the Stage 0 write a
+  freshness probe reads to decide whether this file predates the current dispatch — see
+  `return-metadata-file.md`'s `### dispatch_seq (optional)` section for the full contract and its
+  two consumers.
 - `started_at` - ISO8601 timestamp for duration calculation
 - `partial_progress` - Tracks where work got to before any failure
 - `metadata.session_id` - Links to overall session for traceability
@@ -213,6 +219,7 @@ Add this to agent execution flow after Stage 1 (Parse Delegation Context):
    ```json
    {
      "status": "in_progress",
+     "dispatch_seq": "{echo verbatim from the delegation context; omit this field entirely when the context carries none}",
      "started_at": "{ISO8601}",
      "artifacts": [],
      "partial_progress": {

@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1199,
+      "line_count": 1220,
       "keywords": [
         "format",
         "metadata",
@@ -926,7 +926,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Early metadata creation for interruption recovery",
-      "line_count": 251,
+      "line_count": 258,
       "keywords": [
         "patterns",
         "metadata",

@@ -255,6 +255,27 @@ fragment holds the exact copyable text.
 `dispatch_seq` field, or (equivalently) the dispatch file's Identity section `dispatch_seq` line.
 Producer-owned: the agent copies the value it was given, never invents or increments one.
 
+**Expected at the Stage-0 early write, not only the terminal write.** `early-metadata-pattern.md`'s
+own Stage-0 worked examples ("Stage 0: Initial Metadata Creation" and the "Agent Integration
+Template") carry this field for exactly this reason: a dispatch that dies before reaching its
+terminal write still leaves a Stage-0 file behind, and a probe deciding whether THAT file belongs
+to the current dispatch (vs. a stale leftover from an earlier one) needs `dispatch_seq` on it to
+do so. A Stage-0 write that omits the field when the delegation context carried one is the exact
+gap this subsection exists to close. An intermediate, mid-phase `partial_progress` overwrite
+between Stage 0 and the terminal write is NOT held to this same expectation — the Stage-0 write
+and the terminal write are the two reads a freshness probe actually depends on; a mid-run
+snapshot that drops the field is not the gap this subsection closes, and a future contract change
+widening that expectation should say so explicitly rather than assuming it already applies.
+
+**Two consumers degrade differently on an absent value — worth knowing before changing either
+side of this contract.** `dispatch-return-meta-probe.sh` (`:26-27`) folds a missing
+`dispatch_seq`/`status` field into its `unknown` resolution value — one of five, never a sixth,
+and never `resolved` on this path (fail-closed). `orchestrate-recover-outcome.sh` (`:262-270`)
+instead logs a named `WARN` and degrades to mtime-only discrimination, continuing rather than
+refusing. Neither consumer treats absence as a hard failure, but they do not degrade identically —
+a future contract change should re-derive this from both scripts directly rather than assuming
+either one speaks for both.
+
 **Placement**: top-level, exactly like `.orchestrator-handoff.json`'s own `dispatch_seq` field
 (`handoff-schema.md`) — the two files share this field's meaning and nesting so a single
 identity-comparison consumer (e.g. `orchestrate-recover-outcome.sh`) can read either without a

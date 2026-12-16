@@ -54,13 +54,16 @@ JSON to the console. The invoking skill reads this file during postflight operat
 
 **CRITICAL**: Create metadata file BEFORE any substantive work.
 
-Parse the delegation context from the prompt to extract `metadata_file_path`, then write:
+Parse the delegation context from the prompt to extract `metadata_file_path`, then write
+(`DISPATCH_SEQ` is echoed verbatim from the delegation context's own `dispatch_seq` field;
+omit the `"dispatch_seq"` line entirely when the context carries none):
 
 ```bash
 mkdir -p "$(dirname "$metadata_file_path")"
 cat > "$metadata_file_path" << 'METAEOF'
 {
   "status": "in_progress",
+  "dispatch_seq": "DISPATCH_SEQ",
   "started_at": "ISO8601_TIMESTAMP",
   "fix_tasks_created": 0,
   "artifacts": [],

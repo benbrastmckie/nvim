@@ -75,13 +75,21 @@ The agent receives a delegation context from skill-slide-planning containing:
 
 ### Stage 0: Initialize Early Metadata
 
-Write initial metadata file to enable recovery if interrupted:
+Write initial metadata file to enable recovery if interrupted. `dispatch_seq` is echoed verbatim
+from the delegation context's own `dispatch_seq` field when present; the `cat` below omits the
+line entirely when the context carries none, mirroring the handoff-echo instruction further down
+this file:
 
 ```bash
+dispatch_seq_line=""
+if [ -n "${dispatch_seq:-}" ]; then
+  dispatch_seq_line="  \"dispatch_seq\": $dispatch_seq,
+"
+fi
 cat > "$metadata_file_path" << EOF
 {
   "status": "in_progress",
-  "agent": "slide-planner-agent",
+${dispatch_seq_line}  "agent": "slide-planner-agent",
   "session_id": "$session_id",
   "started_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "partial_progress": "stage_0_init"
