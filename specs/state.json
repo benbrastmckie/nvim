@@ -9999,7 +9999,7 @@
     {
       "project_number": 861,
       "project_name": "scope_milestone_gate_to_fresh_cut_path",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable",
       "topic": "agent-system-git-surface",
@@ -10009,9 +10009,15 @@
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md",
+          "type": "report",
+          "summary": "Confirms the STEP 1 milestone/goal gate's unconditional STOP (before STEP 2's in-flight-series detection) is the sole live defect, with no change needed to milestone-maturity-lib.sh or slice-series.sh; recommends scoping the STOP to STEP 2's Otherwise branch (deferring, not relocating, the verdict computation) over moving in-flight-series detection earlier, and documents a static-assertion test plan mirroring the existing STEP 2.5 insertion-point precedent in test-slice-series.sh."
+        }
+      ],
       "created": "2026-12-15T23:13:11Z",
-      "last_updated": "2026-12-15T23:13:11Z",
+      "last_updated": "2026-12-16T08:11:25Z",
       "audit_verdict": {
         "proposal": {
           "id": "scope_milestone_gate_to_fresh_cut_path",
@@ -10050,7 +10056,28 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "session_id": "sess_1797408288_48cfcf",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained prose edit to one command file plus one test file, with the exact two candidate implementation shapes already enumerated and a clear recommendation; no further research needed, but the plan must still make and record the explicit shape choice the task description requires.",
+        "evidence": [
+          "single command file is the sole live defect site",
+          "no change needed to shared library or any script",
+          "existing test precedent (STEP 2.5 static-assertion block) is directly reusable",
+          "two named implementation options already compared with a recommendation"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-16T08:11:25Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 862,
