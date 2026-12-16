@@ -1,43 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md",
-      "summary": "Four-phase plan for the repo-agnostic slice CI tracker: contract doc + script + registration, static-assertion test suite, both /slice call sites, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report plus plan-time live re-verification; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
-      "Gates 3, 4, 22, 26, 29 measured PASS at starting commit ed9a8dd53; four named suites measured 4 passed/0 failed at the same commit",
-      "suite_selection_select measured once per non-final phase over its whole declared path set; Phase 3's four-suite claim matches the selector output exactly",
-      "The research report's one flagged gap (GitLab CI-detail reading) was narrowed by live glab 1.99.0 and gh 2.106.0 probes and the irreducible residue carried as a Scope Hypothesis"
-    ]
-  },
-  "research_inputs": [
-    "specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md"
-  ],
-  "phase_count": 4,
-  "estimated_hours": 6.5,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "In this agent system's extension source store, a new scripts/ file and its manifest provides.scripts entry are ATOMIC: check-extension-docs.sh Rule Q (disk-driven) fails any scripts/ file absent from provides.scripts, and the reverse check_manifest_entries loop fails any declared entry with no file on disk. Both directions fail, so committing the file and its declaration separately turns gate 3 red in between. A plan adding new extension scripts should therefore declare Commit Mode: atomic-batch for each file+declaration pair rather than sequencing them as separate substeps. The parallel for a new provides.context entry is weaker but real: generate-context-line-counts.sh only recomputes line_count for entries that already exist and never inserts a new one, so the index-entries.json entry must be hand-authored (Rules S and T), and editing manifest.json without touching README.md trips doc-lint's README-older-than-manifest advisory.",
-      "category": "PATTERN",
-      "source_artifact": "specs/856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["manifest-registration", "atomic-batch", "rule-q", "index-entries", "extension-authoring", "doc-lint"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 856 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 7,
   "metadata": {
-    "session_id": "sess_1797441422_1173df_856",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 4
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

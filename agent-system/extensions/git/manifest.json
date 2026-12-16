@@ -16,12 +16,14 @@
     ],
     "rules": [],
     "context": [
-      "contracts/slice-greenness-check.md"
+      "contracts/slice-greenness-check.md",
+      "contracts/slice-ci-tracker.md"
     ],
     "scripts": [
       "slice-series.sh",
       "slice-greenness.sh",
       "slice-gate-forecast.sh",
+      "slice-ci-tracker.sh",
       "tests/test-slice-series.sh",
       "tests/test-slice-greenness.sh",
       "tests/test-slice-gate-forecast.sh",

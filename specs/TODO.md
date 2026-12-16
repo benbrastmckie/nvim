@@ -56,7 +56,7 @@ next_project_number: 879
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-873 [PLANNED] — Classify a dispatch that died on a usage limit, or is waiting...
+873 [IMPLEMENTING] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -106,7 +106,7 @@ next_project_number: 879
 
 ### Agent System Git Surface
 
-856 [PLANNED] — Record a CI tracker when a slice opens and reconcile its...
+856 [IMPLEMENTING] — Record a CI tracker when a slice opens and reconcile its...
   └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
   └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
@@ -289,7 +289,7 @@ DONE WHEN tests with a stub provider show a superseded image deleted, a matching
 
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -416,7 +416,7 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856, Task 861
@@ -573,7 +573,7 @@ DONE WHEN
 
 ### 866. Let a pushed or open slice be re-cut in place, so repairing one declaration does not cost a closed request
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -929,7 +929,7 @@ SEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_
 
 ### 857. Add the pr-repair task type and propose one from a red CI tracker
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -977,7 +977,7 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861

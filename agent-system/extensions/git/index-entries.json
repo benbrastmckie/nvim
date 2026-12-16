@@ -24,6 +24,31 @@
         "task_types": []
       },
       "on_demand": true
+    },
+    {
+      "path": "contracts/slice-ci-tracker.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Repo-agnostic CI tracker for an opened slice request: the record-now/reconcile-later model and why no blocking wait appears anywhere, the tracker's siting/key/JSON shape, the four named dispositions plus the separate unread fail-open degrade, the local stale-before-forge-call ordering and its two reasons, the GitHub/GitLab platform-detection and classification asymmetry, the closed exit-code table, and the abandon-residue note",
+      "line_count": 157,
+      "keywords": [
+        "slice-ci-tracker",
+        "record-now-reconcile-later",
+        "gh-pr-checks",
+        "glab-mr-view",
+        "stale-tracker",
+        "fail-open"
+      ],
+      "topics": [
+        "contracts",
+        "slice",
+        "verification"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": []
+      },
+      "on_demand": true
     }
   ]
 }

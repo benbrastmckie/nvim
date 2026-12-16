@@ -1,7 +1,7 @@
 # Implementation Plan: Task #856
 
 - **Task**: 856 - Slice CI tracker: record and reconcile
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: 855, 861
 - **Research Inputs**: specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md
@@ -240,21 +240,21 @@ phase. No pre-redeploy phase asserts an absolute clean pass on any of the three.
 
 ---
 
-### Phase 1: Contract Document, Tracker Script, and Their Registration [NOT STARTED]
+### Phase 1: Contract Document, Tracker Script, and Their Registration [COMPLETED]
 
 **Goal**: The new contract doc and the new `slice-ci-tracker.sh` exist in the source store, each
 landing together with its own `manifest.json` declaration, its index entry, and its README
 membership row.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/git/context/contracts/slice-ci-tracker.md`, mirroring
+- [x] Write `agent-system/extensions/git/context/contracts/slice-ci-tracker.md`, mirroring
       `contracts/slice-greenness-check.md`'s structure: the RECORD NOW / RECONCILE LATER model
       and why no blocking wait appears anywhere; the tracker's siting, key, and JSON shape; the
       four-way disposition vocabulary plus the separate `unread` degrade outcome and why the two
       are never conflated; the local-`stale`-before-forge-call ordering and its two reasons; the
       named GitHub/GitLab classification asymmetry; the closed exit-code table; and the
-      abandon-residue note from the Risks table.
-- [ ] Write `agent-system/extensions/git/scripts/slice-ci-tracker.sh` with the sibling
+      abandon-residue note from the Risks table. *(completed)*
+- [x] Write `agent-system/extensions/git/scripts/slice-ci-tracker.sh` with the sibling
       conventions: `set -uo pipefail`; `SCRIPT_DIR` via
       `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd`; `source "${SCRIPT_DIR}/lib/common.sh"`;
       `PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"`;
@@ -263,58 +263,58 @@ membership row.
       a `_usage()` printing to stderr and exiting 2; one `_refuse <code> <reason> <message>`
       called only as a plain statement, never inside `"$(...)"`; a `THIS SCRIPT NEVER CALLS:`
       header sentence; and a `sct_main` dispatcher routing every unknown or missing subcommand
-      through the one refusal.
-- [ ] Give the script a closed, numbered EXIT CODE header table: `0` success; `2` usage_error;
+      through the one refusal. *(completed)*
+- [x] Give the script a closed, numbered EXIT CODE header table: `0` success; `2` usage_error;
       `10` document_invalid; `11` document_unreadable; `12` slice_id_unknown; `13`
       record_requires_path (`record` refuses `-`, mirroring `abandon`'s own rationale); `14`
-      head_sha_mismatch; `15` tracker_unwritable. No disposition-bearing code — see Decisions.
-- [ ] Implement `record <document-path> <slice-id> <request-url> <head-sha>`: load and validate
+      head_sha_mismatch; `15` tracker_unwritable. No disposition-bearing code — see Decisions. *(completed)*
+- [x] Implement `record <document-path> <slice-id> <request-url> <head-sha>`: load and validate
       the document (reusing `sg_load_document`'s refusal wording as prior art), refuse `-` (13),
       refuse an undeclared slice id (12), refuse a sha that does not equal that slice's recorded
       `commit` (14), then write
       `specs/.orchestration/slices/<series_id>/ci-tracker/<slice-id>.json` holding
       `{"slice_id", "request_url", "head_sha", "recorded_at"}`, building the path exactly the way
       `sg_cache_path` builds the greenness cache path, with `mkdir -p` on the `ci-tracker/`
-      directory and a refusal (15) on a write failure.
-- [ ] Implement `check <document-path|->`: for each slice in the document that has a tracker
+      directory and a refusal (15) on a write failure. *(completed)*
+- [x] Implement `check <document-path|->`: for each slice in the document that has a tracker
       file, compute `stale` FIRST by comparing the tracker's `head_sha` against that slice's
       current `commit` in the document, and on a mismatch print the `stale` line and make no
-      forge call for that slice.
-- [ ] Implement `check`'s platform branch for a non-stale tracked slice: switch on the tracker's
+      forge call for that slice. *(completed)*
+- [x] Implement `check`'s platform branch for a non-stale tracked slice: switch on the tracker's
       own `request_url` (`*gitlab*` versus default), falling back to whichever of
       `gh auth status` / `glab auth status` succeeds when the URL names neither host, and
-      reporting `unread` when neither resolves.
-- [ ] Implement the GitHub arm: `command -v gh` guard, then
+      reporting `unread` when neither resolves. *(completed)*
+- [x] Implement the GitHub arm: `command -v gh` guard, then
       `gh pr checks "<request_url>" --json name,state,bucket,link,workflow 2>/dev/null` captured
       via `out="$(...)" || rc=$?`. Classify: `rc` of `8`, or any `bucket` of `pending` with no
       `fail`, reports `running`; any `bucket` of `fail` reports `red`, naming each failing
       check's `name`, and for detail extracts the run id from that check's own `link` field (the
       path segment after `/runs/`) and calls `gh run view <run_id> --log-failed`; every entry
-      `pass` or `skipping` reports `green`.
-- [ ] Implement the GitLab arm: `command -v glab` guard, then
+      `pass` or `skipping` reports `green`. *(completed)*
+- [x] Implement the GitLab arm: `command -v glab` guard, then
       `glab mr view "<request_url>" -F json 2>/dev/null` captured the same way, reading the
       pipeline status string and mapping `success` to `green`, `failed` to `red` (naming the
       pipeline and its URL, not per-job detail), and
-      `running|pending|created|waiting_for_resource|preparing|scheduled` to `running`.
-- [ ] Implement the single fail-open collapse: an absent CLI, a non-zero exit with no recognized
+      `running|pending|created|waiting_for_resource|preparing|scheduled` to `running`. *(completed)*
+- [x] Implement the single fail-open collapse: an absent CLI, a non-zero exit with no recognized
       code, empty output, unparseable JSON, or an unrecognized `bucket`/status value all print
       the ONE `unread` line, structurally mirroring `ss_forge_request_reconciled`'s collapse and
-      never emitting `green` for a conclusion that was not actually read.
-- [ ] Append `"slice-ci-tracker.sh"` to `manifest.json`'s `provides.scripts` and
-      `"contracts/slice-ci-tracker.md"` to its `provides.context`.
-- [ ] Add a hand-authored entry for `contracts/slice-ci-tracker.md` to
+      never emitting `green` for a conclusion that was not actually read. *(completed)*
+- [x] Append `"slice-ci-tracker.sh"` to `manifest.json`'s `provides.scripts` and
+      `"contracts/slice-ci-tracker.md"` to its `provides.context`. *(completed)*
+- [x] Add a hand-authored entry for `contracts/slice-ci-tracker.md` to
       `agent-system/extensions/git/index-entries.json` with every Rule T required key (`path`,
       `domain`, `subdomain`, `summary`, `line_count`), modelled on the existing
       `contracts/slice-greenness-check.md` entry, then run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/git/context/contracts/slice-ci-tracker.md`
-      to set `line_count` correctly without sweeping any sibling's drift into this commit.
-- [ ] Add `scripts/slice-ci-tracker.sh` and `context/contracts/slice-ci-tracker.md` to
+      to set `line_count` correctly without sweeping any sibling's drift into this commit. *(completed)*
+- [x] Add `scripts/slice-ci-tracker.sh` and `context/contracts/slice-ci-tracker.md` to
       `README.md`'s Membership list, and in the same edit add the two rows that list already
       omits (`scripts/slice-gate-forecast.sh`, `scripts/tests/test-slice-gate-forecast.sh`) —
-      see Decisions. Touch no other section of that file.
-- [ ] Confirm `bash -n agent-system/extensions/git/scripts/slice-ci-tracker.sh` is clean and
+      see Decisions. Touch no other section of that file. *(completed)*
+- [x] Confirm `bash -n agent-system/extensions/git/scripts/slice-ci-tracker.sh` is clean and
       `jq -e . agent-system/extensions/git/manifest.json agent-system/extensions/git/index-entries.json`
-      parses.
+      parses. *(completed)*
 
 **Timing**: 3 hours
 
