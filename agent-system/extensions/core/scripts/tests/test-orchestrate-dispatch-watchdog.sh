@@ -487,9 +487,14 @@ rm -f "$PIDFILE2" "$INNERPIDFILE2"
 # merely incidental).
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 REPO_ROOT_FOR_SOLVER="$(common_test_repo_root "$SCRIPT_DIR")"
+# common_test_ext_root is the sanctioned alternative to a literal multi-level
+# `$SCRIPT_DIR/../../../solver/...` walk, which lint-test-root-resolution.sh forbids past this
+# file's own SAFE_LEVELS boundary (2, for a scripts/tests/*.sh file).
+SOLVER_EXT_ROOT_FOR_WATCHDOG="$(common_test_ext_root "$REPO_ROOT_FOR_SOLVER")"
 REAL_RUNSTATE_LIB="$(common_test_resolve_subject "solver-offload-runstate-lib.sh" "deploy-tree-first" \
   "$REPO_ROOT_FOR_SOLVER/.claude/scripts/lib/solver-offload-runstate-lib.sh" \
-  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-runstate-lib.sh")" || {
+  "$SOLVER_EXT_ROOT_FOR_WATCHDOG/solver/scripts/lib/solver-offload-runstate-lib.sh")" && \
+  common_test_declare_subject "$REAL_RUNSTATE_LIB" || {
   echo "ERROR: cannot resolve solver-offload-runstate-lib.sh for the re-arm fixtures -- skipping Cases 12-17" >&2
   REAL_RUNSTATE_LIB=""
 }

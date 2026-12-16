@@ -14,6 +14,12 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+# common_test_ext_root resolves agent-system/extensions regardless of source-store/deployed
+# context (reading .claude-extensions.json's core.source_dir when the agent-system directory
+# itself does not exist at REPO_ROOT) -- the sanctioned alternative to a literal multi-level
+# `$SCRIPT_DIR/../../../solver/...` walk, which lint-test-root-resolution.sh forbids past this
+# file's own SAFE_LEVELS boundary (2, for a scripts/tests/*.sh file).
+SOLVER_EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")"
 
 LIB="$(common_test_resolve_subject "offload-run-probe-lib.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/lib/offload-run-probe-lib.sh" \
@@ -26,10 +32,12 @@ common_test_declare_subject "$LIB"
 # below so a case can exercise "library absent" without touching the real solver extension.
 RUNSTATE_LIB="$(common_test_resolve_subject "solver-offload-runstate-lib.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/lib/solver-offload-runstate-lib.sh" \
-  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-runstate-lib.sh")" || exit 2
+  "$SOLVER_EXT_ROOT/solver/scripts/lib/solver-offload-runstate-lib.sh")" || exit 2
+common_test_declare_subject "$RUNSTATE_LIB"
 COST_LIB="$(common_test_resolve_subject "solver-offload-cost-lib.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/lib/solver-offload-cost-lib.sh" \
-  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-cost-lib.sh")" || exit 2
+  "$SOLVER_EXT_ROOT/solver/scripts/lib/solver-offload-cost-lib.sh")" || exit 2
+common_test_declare_subject "$COST_LIB"
 
 PASSED=0
 FAILED=0

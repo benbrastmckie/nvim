@@ -64,9 +64,14 @@ done
 # subject. A missing resolution degrades those fixtures to a skip (common_test_info), never an
 # environment error for the whole suite.
 REPO_ROOT_FOR_SOLVER="$(common_test_repo_root "$SCRIPT_DIR")"
+# common_test_ext_root is the sanctioned alternative to a literal multi-level
+# `$SCRIPT_DIR/../../../solver/...` walk, which lint-test-root-resolution.sh forbids past this
+# file's own SAFE_LEVELS boundary (2, for a scripts/tests/*.sh file).
+SOLVER_EXT_ROOT_FOR_POSTFLIGHT="$(common_test_ext_root "$REPO_ROOT_FOR_SOLVER")"
 REAL_RUNSTATE_LIB="$(common_test_resolve_subject "solver-offload-runstate-lib.sh" "deploy-tree-first" \
   "$REPO_ROOT_FOR_SOLVER/.claude/scripts/lib/solver-offload-runstate-lib.sh" \
-  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-runstate-lib.sh" 2>/dev/null)" || REAL_RUNSTATE_LIB=""
+  "$SOLVER_EXT_ROOT_FOR_POSTFLIGHT/solver/scripts/lib/solver-offload-runstate-lib.sh" 2>/dev/null)" || REAL_RUNSTATE_LIB=""
+[ -n "$REAL_RUNSTATE_LIB" ] && common_test_declare_subject "$REAL_RUNSTATE_LIB"
 OFFLOAD_PROBE_LIB_SRC="$CORE_DIR/lib/offload-run-probe-lib.sh"
 
 if ! command -v jq >/dev/null 2>&1; then
