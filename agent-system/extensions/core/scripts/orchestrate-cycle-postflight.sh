@@ -329,6 +329,14 @@ source "${SCRIPT_DIR}/lib/commit-attribution-lib.sh"
 # Guarded: with the library absent the territory degrades to the state directory alone.
 # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
 [ -f "${SCRIPT_DIR}/lib/batch-admission-lib.sh" ] && source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
+# OPTIONAL, same guarded-absence posture: lib/offload-run-probe-lib.sh is always co-located
+# under this script's own lib/ (both core's own files), so a single `[ -f ]` guard is the
+# correct form -- see that library's own header and orchestrate-dispatch-watchdog.sh's mirrored
+# sourcing for the full rationale. Its absence leaves every open-offload-run append below
+# silently inert (no entries appended, never a failure) -- core must not depend on the solver
+# extension being loaded.
+# shellcheck source=lib/offload-run-probe-lib.sh disable=SC1091
+[ -f "${SCRIPT_DIR}/lib/offload-run-probe-lib.sh" ] && source "${SCRIPT_DIR}/lib/offload-run-probe-lib.sh"
 
 # ── Structural output-channel discipline (emit direction) ──────────────────────────────────────
 # Same fd-3 discipline as orchestrate-cycle-plan.sh (see that script's own header for the full
@@ -370,6 +378,50 @@ if [ -z "$_RETURN_META_STATUS_LIB_FILE" ]; then
 fi
 # shellcheck disable=SC1090
 . "$_RETURN_META_STATUS_LIB_FILE"
+
+# _record_open_offload_runs <task_number> -- called at every one of this script's three
+# death/stall/strand classification sites (quota-dead, stall-suspected, strand-suspected) to
+# name a still-running rented machine in the conclusion (D5: advisory only, never a verdict
+# input -- appends to `.open_offload_runs`, touches nothing else). A no-op (silent, zero
+# appends) when the probe library never resolved, or this session owns no open run at all --
+# core must not depend on the solver extension being loaded.
+#
+# takeover_command is computed HERE, at call time, rather than hardcoded: probed for a
+# `--attach`/`--fetch` flag on solver-offload-run.sh/solver-offload-reap.sh via `grep -q --`,
+# measured ABSENT in both scripts at plan-authoring time, so today this always resolves to the
+# destructive `solver-offload-reap.sh <run_id>` form with an explicit caveat. Neither form is a
+# permanent fixture string -- once #870 lands a non-destructive `--attach`/`--fetch` flag, this
+# probe flips to naming it instead, with no further edit needed here.
+_record_open_offload_runs() {
+  local tnum="$1"
+  command -v offload_probe_open_runs_owned >/dev/null 2>&1 || return 0
+  local run_json
+  while IFS= read -r run_json; do
+    [ -n "$run_json" ] || continue
+    local run_id provider server_type hourly_usd
+    run_id="$(jq -r '.run_id // empty' <<<"$run_json" 2>/dev/null)"
+    provider="$(jq -r '.provider // empty' <<<"$run_json" 2>/dev/null)"
+    server_type="$(jq -r '.server_type // empty' <<<"$run_json" 2>/dev/null)"
+    hourly_usd="$(jq -r 'if .hourly_usd == null then "" else (.hourly_usd | tostring) end' <<<"$run_json" 2>/dev/null)"
+    [ -n "$run_id" ] || continue
+
+    local run_sh="${SCRIPT_DIR}/solver-offload-run.sh" reap_sh="${SCRIPT_DIR}/solver-offload-reap.sh"
+    local takeover_command
+    if { [ -f "$run_sh" ] && grep -q -- '--attach' "$run_sh" 2>/dev/null; } \
+       || { [ -f "$reap_sh" ] && grep -q -- '--fetch' "$reap_sh" 2>/dev/null; }; then
+      takeover_command="bash .claude/scripts/solver-offload-run.sh --attach ${run_id}"
+    else
+      takeover_command="bash .claude/scripts/solver-offload-reap.sh ${run_id}  # DESTRUCTIVE: destroys whatever has not already been retrieved from this run"
+    fi
+
+    if is_live; then
+      skill_orchestrate_append_open_offload_run "$defect_store" "$notice_prefix" "$tnum" \
+        "$run_id" "$provider" "$server_type" "$hourly_usd" "$takeover_command"
+    else
+      echo "${notice_prefix} [dry-run] would record open_offload_runs entry for run '${run_id}' (task ${tnum}) -- no write performed." >&2
+    fi
+  done < <(offload_probe_open_runs_owned 2>/dev/null)
+}
 
 usage() {
   cat <<'USAGE'
@@ -1228,6 +1280,9 @@ else
         if is_live && [ -z "$loop_guard_file" ] && [ -f "$mt_state_file" ]; then
           jq --argjson qh "$quota_halt_json" '.quota_halt = $qh' "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
         fi
+        # Name a still-running rented machine in the conclusion (D5, advisory only) -- a usage-
+        # limit death is one of the three classification sites this appends from.
+        _record_open_offload_runs "$task_number"
       elif [ "$handoff_expected" = "true" ] && [ "$context_exhausted" = "true" ]; then
         # ─── CONTEXT_EXHAUSTED: a SEPARATE case arm from the `case "$decline_reason"` switch
         # below -- modeled structurally on the QUOTA_EXHAUSTED arm immediately above (same
@@ -3174,6 +3229,8 @@ if { [ "$phase" = "implement" ] || [ "$phase" = "plan" ]; } && [ "$have_outcome"
   if [ "${stall_commit_count:-0}" -gt 0 ]; then
     stall_suspected=true
     echo "${notice_prefix} STALL SUSPECTED for task ${task_number} (${phase}): no usable outcome was recovered, yet ${stall_commit_count} commit(s) for this task landed during this dispatch window. This is the abandoned-wrap-up signature (bounded-build-waiter.md symptom 2): the agent did the work, then ended its turn on an unresolved background wait instead of writing its summary/.return-meta.json/.orchestrator-handoff.json. REMEDY: re-prompt this same dispatch ONCE, instructing it to re-run its verification in the FOREGROUND (bounded timeout, redirect to a file, grep the file -- never await a harness notification), to derive its failure inventory solely from that re-run's own output -- treating any error count or list carried over from the interrupting context as unverified and non-exhaustive, a lower bound at best and never a stopping condition -- and to close every phase and write all three artifacts before returning. Do NOT charge this to failed_tasks without that re-prompt: the committed work is intact and only the wrap-up is missing." >&2
+    # Name a still-running rented machine in the conclusion (D5, advisory only).
+    _record_open_offload_runs "$task_number"
   fi
 fi
 
@@ -3222,6 +3279,8 @@ if [ "$have_outcome" != "true" ] && [ "$dispatch_start_ts" != "9999999999" ] \
    && [ "$strand_probe_verdict" = "stranded" ]; then
   stranded_suspected=true
   echo "${notice_prefix} STRAND SUSPECTED for task ${task_number} (${phase}): no usable outcome was recovered, and dispatch-strand-probe.sh reports a stale heartbeat with a live holder pid, artifact quiescence, and commit quiescence -- the signature of a dispatch that ended its turn awaiting a harness notification that will never arrive (bounded-build-waiter.md symptom 2), not a healthy long final phase. REMEDY: the lead routes this into the existing one-re-prompt relay (same mechanism as stall_suspected) -- stop this dispatch, run postflight, then issue a fresh dispatch at the same dispatch_seq. Do NOT charge this to failed_tasks without that re-prompt." >&2
+  # Name a still-running rented machine in the conclusion (D5, advisory only).
+  _record_open_offload_runs "$task_number"
 fi
 
 # ─── WORK (o): Move-3 bookkeeping fold-in and routing (folded in from skill-orchestrate/SKILL.md's

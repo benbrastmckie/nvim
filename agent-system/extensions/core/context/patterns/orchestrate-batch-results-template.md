@@ -89,8 +89,8 @@ Re-run sequence (dependency order; printed, not executed):
 (Rendered only when at least one bullet class below has content; omitted entirely otherwise —
 this is R1's `(ii)` half. Order: failed tasks, skipped tasks, still-deferred self-modifying
 tasks, redeploy-checkpoint deferrals, pre-existing deploy-verify failures, System Defects
-Detected, Held on a Condition, the roadmap degrade arm, then the two D6 channel-failure
-carve-outs. A terminal-status
+Detected, Open offload runs, Held on a Condition, the roadmap degrade arm, then the two D6
+channel-failure carve-outs. A terminal-status
 `self_modifying` deferral — one that was deferred at least one cycle but WENT ON TO COMPLETE
 before loop exit — and every `file_scope_collision` deferral, whether an admitted idle-overlap
 advisory or an "other admission exclusion", are deliberately ABSENT from this section: neither
@@ -143,6 +143,23 @@ a slip.)
   `agent-system/extensions/**`; the durable record of each firing is already in
   `specs/events.jsonl`. **No task was excluded and no task status was mutated because of these
   rows** — unlike a Deferred bullet above, this one costs the batch nothing.
+- **Open offload runs** (rendered only when `open_offload_runs` is non-empty): renders on a
+  SUCCEEDED (`"implemented"`) batch just as readily as a `"partial"` one — a rented machine
+  still billing is an OBSERVATION about the world, never a verdict input, and is never omitted
+  merely because the batch otherwise completed cleanly. One bullet per `open_offload_runs` /
+  `specs/.orchestration/.return-meta-multi-{session_id}.json`'s `open_offload_runs` entry: `#{task}
+  — offload run {run_id} ({provider}/{server_type}) still open at dispatch death ({hourly_usd}/hr
+  or "rate unknown" when null). Takeover: {takeover_command}`. Appended by
+  `skill_orchestrate_append_open_offload_run` (`scripts/skill-base.sh`) at one of three
+  classification sites in `orchestrate-cycle-postflight.sh` — quota-dead, stall-suspected, or
+  strand-suspected — via the guarded `lib/offload-run-probe-lib.sh` reader; absent entirely when
+  that library never resolved or this session owns no open run. `takeover_command` is computed at
+  append time, never a permanent fixture string: today it is always the destructive
+  `solver-offload-reap.sh <run_id>` form (with an explicit "destroys whatever has not already
+  been retrieved" caveat), since neither `solver-offload-run.sh` nor `solver-offload-reap.sh`
+  carries a non-destructive `--attach`/`--fetch` flag yet — once one lands, this bullet
+  automatically names that form instead. **No task was excluded and no task status, verdict, or
+  `infra_exempt_cycle` was mutated because of these rows.**
 - **Held on a condition** (rendered only when `held_on_condition_notices` is non-empty): one
   bullet per entry — `#{task} — paused on a '{kind}' hold_until condition: {note}`. Every entry
   in this array is, by construction, a condition `evaluate_hold_until_conditions()`

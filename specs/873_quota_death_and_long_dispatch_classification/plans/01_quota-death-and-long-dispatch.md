@@ -464,56 +464,68 @@ sibling may have landed an edit in between.
 
 ---
 
-### Phase 5: Name a Still-Running Rented Machine in the Conclusion [NOT STARTED]
+### Phase 5: Name a Still-Running Rented Machine in the Conclusion [COMPLETED]
 
 **Goal**: when a dispatch dies with an open offload run, the conclusion names the run, its hourly
 cost, and the command that takes it over — advisory only, changing no verdict and no status.
 
 **Tasks**:
 
-- [ ] Re-read every file in this phase's set immediately before editing; Phase 1 has already
+- [x] Re-read every file in this phase's set immediately before editing; Phase 1 has already
       touched `orchestrate-cycle-postflight.sh` and a sibling task may have touched others.
-- [ ] Add `| .open_offload_runs //= []` to `orchestrate-cycle-plan.sh`'s non-destructive
+      *(completed)*
+- [x] Add `| .open_offload_runs //= []` to `orchestrate-cycle-plan.sh`'s non-destructive
       initializer block (alongside `.held_on_condition_notices //= []`) and add the field name to
-      that script's own `mt_state_file` field-list header comment.
-- [ ] Add `skill_orchestrate_append_open_offload_run` to `agent-system/extensions/core/scripts/skill-base.sh`,
+      that script's own `mt_state_file` field-list header comment. *(completed)*
+- [x] Add `skill_orchestrate_append_open_offload_run` to `agent-system/extensions/core/scripts/skill-base.sh`,
       mirroring `skill_orchestrate_append_detected_defect`'s shape exactly: an unconditional
       `.open_offload_runs += [$entry]` append that is safe against a store written before the field
       existed (`null + [x]` is `[x]`), emitting its own loud stderr notice so no call site can
-      append silently.
-- [ ] Call that helper from `orchestrate-cycle-postflight.sh` at the point a dispatch is classified
+      append silently. *(completed)*
+- [x] Call that helper from `orchestrate-cycle-postflight.sh` at the point a dispatch is classified
       quota-dead, stall-suspected, or strand-suspected, sourcing `lib/offload-run-probe-lib.sh`
       through the same guarded candidate-array idiom and appending one entry per owned open run:
-      `{cycle, task, run_id, provider, server_type, hourly_usd, takeover_command}`.
-- [ ] Compute `takeover_command` at call time rather than hardcoding it: probe
+      `{cycle, task, run_id, provider, server_type, hourly_usd, takeover_command}`. *(completed via
+      a shared `_record_open_offload_runs` helper function called from all three sites, avoiding
+      three independent copies of the same probe/takeover-command logic)*
+- [x] Compute `takeover_command` at call time rather than hardcoding it: probe
       `solver-offload-run.sh` (and `solver-offload-reap.sh`) for a `--attach`/`--fetch` flag with a
       `grep -q --`; when absent — measured absent at plan authoring in both scripts — emit the
       destructive `solver-offload-reap.sh <run_id>` with an explicit caveat that it destroys
       whatever has not been retrieved; when present, emit the non-destructive form instead. Neither
-      form is a permanent fixture string.
-- [ ] Add an `**Open offload runs**` bullet class to
+      form is a permanent fixture string. *(completed: re-measured absent at implementation time
+      too, confirmed by `grep -c -- '--attach\|--fetch'` returning 0 on both scripts)*
+- [x] Add an `**Open offload runs**` bullet class to
       `agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md`'s
       `### Needs Attention` section, rendered whenever `open_offload_runs` is non-empty, carrying
       the same "renders on a SUCCEEDED batch as readily as a partial one; no task was excluded and
       no status was mutated" posture that "System Defects Detected" already states for itself.
-      Add it to that section's own stated bullet order.
-- [ ] Update `agent-system/extensions/core/context/contracts/conclusion-stage.md`'s `(ii)`
+      Add it to that section's own stated bullet order. *(completed)*
+- [x] Update `agent-system/extensions/core/context/contracts/conclusion-stage.md`'s `(ii)`
       enumeration of what `### Needs Attention` gathers (`:587`) so the two lists do not drift.
       `commands/orchestrate.md:367` names the section without enumerating its classes and needs no
-      edit — confirm that before closing this task.
-- [ ] Re-read `index-entries.json`'s `summary` for the template and for `conclusion-stage.md`
+      edit — confirm that before closing this task. *(completed: confirmed commands/orchestrate.md
+      names the section generically with no per-class enumeration, so no edit needed there)*
+- [x] Re-read `index-entries.json`'s `summary` for the template and for `conclusion-stage.md`
       against their new content and record a stated conclusion for each, then run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh` to reconcile
-      `line_count` in this phase rather than deferring it.
-- [ ] File the cross-task note the research report asked for: record in task #870's own
+      `line_count` in this phase rather than deferring it. *(completed: both summaries
+      ["Consolidated-output template for /orchestrate batch (multi-task) results, with
+      per-section rendering gates"; "Orchestration conclusion stage (Move 5): ..."] remain
+      accurate after the edits -- no summary change needed. line_count reconciled via the
+      deployed mirror's `--write --only`: orchestrate-batch-results-template.md 417->434;
+      conclusion-stage.md already matched.)*
+- [x] File the cross-task note the research report asked for: record in task #870's own
       description, or as an `issue-record.sh` entry on this task, that #870's implementation should
       confirm this render-time probe flips to its `--fetch`/`--attach` form once that command
-      lands. This plan creates no dependency edge itself.
-- [ ] Add fixtures to `test-orchestrate-cycle-postflight.sh` asserting: an owned open run at a
+      lands. This plan creates no dependency edge itself. *(completed via an issue-record.sh entry
+      on this task, class "cross-task note for #870")*
+- [x] Add fixtures to `test-orchestrate-cycle-postflight.sh` asserting: an owned open run at a
       quota death appends exactly one `open_offload_runs` entry with a non-empty
       `takeover_command`; no open run appends nothing; the probe library absent appends nothing and
       changes no other field; and the appended entry never alters `verdict`,
-      `infra_exempt_cycle`, or any task status.
+      `infra_exempt_cycle`, or any task status. *(completed: fixtures (a)/(b)/(c), candidates
+      #1104-#1106; all pass, 510/510 in the whole suite)*
 
 **Timing**: 3 hours
 

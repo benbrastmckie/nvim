@@ -59,6 +59,16 @@ for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-ro
   require_file "$CORE_DIR/lib/$f"
 done
 
+# Resolved once, for the "Open offload runs" fixtures further below -- deploy-tree-first, since
+# the real solver-offload-runstate-lib.sh is a SIBLING extension's file, not this suite's own
+# subject. A missing resolution degrades those fixtures to a skip (common_test_info), never an
+# environment error for the whole suite.
+REPO_ROOT_FOR_SOLVER="$(common_test_repo_root "$SCRIPT_DIR")"
+REAL_RUNSTATE_LIB="$(common_test_resolve_subject "solver-offload-runstate-lib.sh" "deploy-tree-first" \
+  "$REPO_ROOT_FOR_SOLVER/.claude/scripts/lib/solver-offload-runstate-lib.sh" \
+  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-runstate-lib.sh" 2>/dev/null)" || REAL_RUNSTATE_LIB=""
+OFFLOAD_PROBE_LIB_SRC="$CORE_DIR/lib/offload-run-probe-lib.sh"
+
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq is required and is not on PATH" >&2
   exit 2
@@ -7117,6 +7127,164 @@ if jq -e '.failed_tasks | index(1161)' "$mv3_mt_1161" >/dev/null 2>&1; then
   common_test_pass "fixture (CONTEXT_EXHAUSTED default-false): with no signal fired at all, 1161 is charged into failed_tasks as before (non-vacuous: no pending_stall_reprompt entry exists either)"
 else
   common_test_fail "fixture (CONTEXT_EXHAUSTED default-false): expected 1161 charged into failed_tasks, got: $(jq -c '.failed_tasks' "$mv3_mt_1161")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixtures (Open offload runs): _record_open_offload_runs, called at the quota-dead
+# classification site, appends to `.open_offload_runs` -- advisory only (D5), never a verdict
+# input. lib/offload-run-probe-lib.sh and the REAL solver-offload-runstate-lib.sh are copied
+# into the sandbox ONLY for these fixtures (same-directory candidate, mirroring the deployed
+# tree's own flat lib/ layout) -- every other fixture in this suite never has this library
+# present, which is itself fixture (c) below's "probe absent" case made structural rather than
+# incidental.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+install_offload_probe_pf() {
+  cp "$OFFLOAD_PROBE_LIB_SRC" "$WORKDIR/.claude/scripts/lib/offload-run-probe-lib.sh"
+  cp "$REAL_RUNSTATE_LIB" "$WORKDIR/.claude/scripts/lib/solver-offload-runstate-lib.sh"
+}
+open_offload_fixture_run_pf() {
+  local run_id="$1" owner="$2"
+  (
+    export XDG_STATE_HOME="$OFFLOAD_STATE_HOME_PF"
+    export SOLVER_OFFLOAD_OWNER="$owner"
+    unset CLAUDE_CODE_SESSION_ID
+    # shellcheck disable=SC1090
+    source "$REAL_RUNSTATE_LIB"
+    runstate_open "$run_id" "lbl-$run_id" "hetzner" "cpx11" "hel1" "/tmp/x" "Target" >/dev/null
+  )
+}
+
+if [ -n "$REAL_RUNSTATE_LIB" ]; then
+  # --- Fixture (a): an owned open run at a quota death -> exactly one open_offload_runs entry
+  # with a non-empty takeover_command, and verdict/infra_exempt_cycle/status are UNAFFECTED
+  # (identical to fixture (QUOTA_EXHAUSTED) #1100's own behavior) -------------------------------
+  common_test_info "Fixture (Open offload runs, a): an owned open run at a quota death appends exactly one entry"
+  setup_sandbox
+  install_offload_probe_pf
+  OFFLOAD_STATE_HOME_PF="$WORKDIR/state-offload-1104"
+  mkdir -p "$OFFLOAD_STATE_HOME_PF"
+  open_offload_fixture_run_pf "run-1104" "owner-sess-1104"
+  mkdir -p "$WORKDIR/specs/1104_candidate"
+  write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1104, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1104 -- quota-exhausted dispatch with an owned open offload run", "dependencies": [], "file_scope": []}]}
+EOF
+  echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+  commit_fixture
+  cat > "$WORKDIR/specs/1104_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0,
+ "pending_dispatch": {"seq": 1, "phase": "plan", "forced": false, "prior_status": "researched",
+                       "prior_last_updated": "2026-12-01T00:00:00Z", "prior_session_id": "sess_prior"}}
+EOF
+  window_start=$(now_ts)
+  cat > "$WORKDIR/specs/1104_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME_PF"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-1104"
+  run_sut specs/1104_candidate --session sess_1104 --phase plan --task-type meta \
+    --agent planner-agent --loop-guard-file specs/1104_candidate/.orchestrator-loop-guard \
+    --dispatch-seq 1 --dispatch-start-ts "$window_start" --quota-exhausted true \
+    --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model "opus" --quota-alternatives "sonnet,haiku" 1104
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  oor_count_a="$(jq '.open_offload_runs | length' "$WORKDIR/specs/1104_candidate/.orchestrator-loop-guard" 2>/dev/null)"
+  if [ "$oor_count_a" = "1" ]; then
+    common_test_pass "fixture (Open offload runs, a): exactly one open_offload_runs entry appended"
+  else
+    common_test_fail "fixture (Open offload runs, a): expected exactly 1 entry, got $oor_count_a: $(jq -c '.open_offload_runs' "$WORKDIR/specs/1104_candidate/.orchestrator-loop-guard")"
+  fi
+  oor_takeover_a="$(jq -r '.open_offload_runs[0].takeover_command // ""' "$WORKDIR/specs/1104_candidate/.orchestrator-loop-guard" 2>/dev/null)"
+  if [ -n "$oor_takeover_a" ]; then
+    common_test_pass "fixture (Open offload runs, a): the appended entry carries a non-empty takeover_command ($oor_takeover_a)"
+  else
+    common_test_fail "fixture (Open offload runs, a): expected a non-empty takeover_command"
+  fi
+  if [ "$(jqf '.infra_exempt_cycle')" = "true" ]; then
+    common_test_pass "fixture (Open offload runs, a): infra_exempt_cycle=true, unaffected by the append"
+  else
+    common_test_fail "fixture (Open offload runs, a): expected infra_exempt_cycle=true unaffected, got: $LAST_STDOUT"
+  fi
+  if [ "$(jqf '.persisted_status')" = "researched" ]; then
+    common_test_pass "fixture (Open offload runs, a): pre-dispatch status (researched) still restored, unaffected by the append"
+  else
+    common_test_fail "fixture (Open offload runs, a): expected persisted_status=researched unaffected, got: $LAST_STDOUT"
+  fi
+  (
+    export XDG_STATE_HOME="$OFFLOAD_STATE_HOME_PF"
+    export SOLVER_OFFLOAD_OWNER="owner-sess-1104"
+    unset CLAUDE_CODE_SESSION_ID
+    # shellcheck disable=SC1090
+    source "$REAL_RUNSTATE_LIB"
+    runstate_close "run-1104" "destroyed" >/dev/null 2>&1 || true
+  )
+
+  # --- Fixture (b): no open run owned -> open_offload_runs appends nothing -----------------
+  common_test_info "Fixture (Open offload runs, b): no owned open run -- nothing appended"
+  setup_sandbox
+  install_offload_probe_pf
+  OFFLOAD_STATE_HOME_PF="$WORKDIR/state-offload-1105"
+  mkdir -p "$OFFLOAD_STATE_HOME_PF"
+  mkdir -p "$WORKDIR/specs/1105_candidate"
+  write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1105, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1105 -- quota-exhausted dispatch with no open offload run", "dependencies": [], "file_scope": []}]}
+EOF
+  echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+  commit_fixture
+  cat > "$WORKDIR/specs/1105_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0}
+EOF
+  window_start=$(now_ts)
+  cat > "$WORKDIR/specs/1105_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME_PF"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-1105"
+  run_sut specs/1105_candidate --session sess_1105 --phase plan --task-type meta \
+    --agent planner-agent --loop-guard-file specs/1105_candidate/.orchestrator-loop-guard \
+    --dispatch-seq 1 --dispatch-start-ts "$window_start" --quota-exhausted true 1105
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  oor_count_b="$(jq -r '.open_offload_runs // [] | length' "$WORKDIR/specs/1105_candidate/.orchestrator-loop-guard" 2>/dev/null)"
+  if [ "$oor_count_b" = "0" ]; then
+    common_test_pass "fixture (Open offload runs, b): no owned open run -- zero entries appended"
+  else
+    common_test_fail "fixture (Open offload runs, b): expected 0 entries, got $oor_count_b"
+  fi
+else
+  common_test_info "Fixtures (Open offload runs, a/b) skipped: could not resolve a real solver-offload-runstate-lib.sh fixture"
+fi
+
+# --- Fixture (c): the probe library is absent entirely -> appends nothing, changes no other
+# field (byte-comparable to fixture (QUOTA_EXHAUSTED) #1100's own known-good behavior) --------
+common_test_info "Fixture (Open offload runs, c): probe library absent -- appends nothing, no other field changes"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1106_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1106, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1106 -- quota-exhausted dispatch, probe library absent", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1106_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0,
+ "pending_dispatch": {"seq": 1, "phase": "plan", "forced": false, "prior_status": "researched",
+                       "prior_last_updated": "2026-12-01T00:00:00Z", "prior_session_id": "sess_prior"}}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/1106_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+run_sut specs/1106_candidate --session sess_1106 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/1106_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" --quota-exhausted true \
+  --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model "opus" --quota-alternatives "sonnet,haiku" 1106
+oor_count_c="$(jq -r '.open_offload_runs // [] | length' "$WORKDIR/specs/1106_candidate/.orchestrator-loop-guard" 2>/dev/null)"
+if [ "$oor_count_c" = "0" ]; then
+  common_test_pass "fixture (Open offload runs, c): probe library absent -- zero entries appended"
+else
+  common_test_fail "fixture (Open offload runs, c): expected 0 entries with the probe library absent, got $oor_count_c"
+fi
+if [ "$(jqf '.infra_exempt_cycle')" = "true" ] && [ "$(jqf '.persisted_status')" = "researched" ]; then
+  common_test_pass "fixture (Open offload runs, c): every other field (infra_exempt_cycle, persisted_status) unchanged from the probe-absent baseline"
+else
+  common_test_fail "fixture (Open offload runs, c): expected infra_exempt_cycle=true and persisted_status=researched unaffected, got: $LAST_STDOUT"
 fi
 
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is

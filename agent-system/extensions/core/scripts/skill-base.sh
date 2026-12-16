@@ -2028,6 +2028,35 @@ skill_orchestrate_append_detected_defect() {
   echo "${notice_prefix} [system-defect:auto] queued for postflight summary — defect_class=${class} attributed_path=${attributed_path} detecting_site=${site}" >&2
 }
 
+# skill_orchestrate_append_open_offload_run <loop_guard_file> <notice_prefix> <task_number>
+#   <run_id> <provider> <server_type> <hourly_usd_or_empty> <takeover_command>
+# Appends one entry to `.open_offload_runs` on the given loop guard / mt_state_file, mirroring
+# skill_orchestrate_append_detected_defect's shape exactly: an UNCONDITIONAL
+# `.open_offload_runs += [$entry]` append, safe against a store written before the field existed
+# (`null + [x]` is `[x]`), with its own loud stderr notice so no call site can append silently.
+# ADVISORY ONLY (D5): this entry never alters verdict, infra_exempt_cycle, or any task status --
+# it is an observation about the world (a rented machine is still billing), rendered by
+# orchestrate-batch-results-template.md's "Open offload runs" bullet class, exactly like
+# "System Defects Detected" renders on a clean batch as readily as a partial one.
+# `hourly_usd_or_empty`: pass the empty string for "unknown" (cost library unavailable or a
+# lookup miss) -- never a fabricated rate; this becomes JSON `null`, never `0` or `"unknown"`.
+skill_orchestrate_append_open_offload_run() {
+  local loop_guard_file="$1" notice_prefix="$2" tnum="$3" run_id="$4" provider="$5" \
+        server_type="$6" hourly_usd="${7:-}" takeover_command="$8"
+  jq --argjson entry "$(jq -c -n \
+        --argjson cycle "${cycle_count:-0}" --argjson task "$tnum" --arg run_id "$run_id" \
+        --arg provider "$provider" --arg server_type "$server_type" --arg hourly "$hourly_usd" \
+        --arg takeover "$takeover_command" \
+        '{cycle:$cycle, task:$task, run_id:$run_id, provider:$provider,
+          server_type:$server_type,
+          hourly_usd: (if $hourly == "" then null else ($hourly | tonumber? // null) end),
+          takeover_command:$takeover}')" \
+      '.open_offload_runs += [$entry]' \
+      "$loop_guard_file" > "${loop_guard_file}.tmp" \
+    && mv "${loop_guard_file}.tmp" "$loop_guard_file"
+  echo "${notice_prefix} [open-offload-run] task ${tnum}: offload run '${run_id}' (${provider}/${server_type}) still open at dispatch death -- recorded for the conclusion's advisory bullet, no verdict/status change." >&2
+}
+
 # skill_orchestrate_propagate_completion <task_number> <task_type> <task_dir> <dispatch_start_ts>
 #   [precomputed_json] [notice_prefix]
 # Single propagation path for every terminal "implemented" exit in both orchestrate engines. A

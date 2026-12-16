@@ -52,6 +52,11 @@
 #   remedy_cycles_since_dispatch (aux-only cycles since the last real dispatch; see
 #   convergence_guard_evaluate()'s INVARIANT block),
 #   verify_deploy_baseline_notices, defer_ledger, detected_defects, held_on_condition_notices,
+#   open_offload_runs (advisory-only: an open rented-machine run still billing at a dispatch's
+#   death, appended by skill_orchestrate_append_open_offload_run from
+#   orchestrate-cycle-postflight.sh -- never read by, or fed back into, any verdict/status
+#   decision this script or that one makes; see orchestrate-batch-results-template.md's
+#   "Open offload runs" bullet class for its sole consumer),
 #   forward_progress_violated,
 #   idle_overlap_ledger, absent_scope_ledger, cross_session_hazard_ledger,
 #   unrecognized_defer_reason_ledger (three additive ledger fields mirroring idle_overlap_ledger's
@@ -848,6 +853,7 @@ mt_json=$(jq -c \
   | .absent_scope_ledger //= []
   | .cross_session_hazard_ledger //= []
   | .dirty_scope_ledger //= []
+  | .open_offload_runs //= []
   | .unrecognized_defer_reason_ledger //= []
   | .cycle_modified_files //= []
   | .invocation_modified_files //= {}

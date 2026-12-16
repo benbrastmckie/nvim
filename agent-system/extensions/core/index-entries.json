@@ -3681,7 +3681,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Consolidated-output template for /orchestrate batch (multi-task) results, with per-section rendering gates",
-      "line_count": 417,
+      "line_count": 434,
       "keywords": [
         "patterns",
         "orchestrate",

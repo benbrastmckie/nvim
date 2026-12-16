@@ -586,10 +586,10 @@ of the template — never re-derived here.
 
 (ii) `### Needs Attention` gathers everything that failed or needs the operator: failed and
 skipped tasks, still-deferred self-modifying tasks, redeploy-checkpoint deferrals, pre-existing
-deploy-verify failures, System Defects Detected rows, a degraded roadmap verdict, and D6's two
-channel-failure carve-outs — a channel (a) fix that was approved but failed to apply, and a
-failed channel (b)/(c) `specs/events.jsonl` write. It is omitted entirely when none of those has
-content.
+deploy-verify failures, System Defects Detected rows, Open offload runs rows, a degraded roadmap
+verdict, and D6's two channel-failure carve-outs — a channel (a) fix that was approved but
+failed to apply, and a failed channel (b)/(c) `specs/events.jsonl` write. It is omitted entirely
+when none of those has content.
 
 (iii) `### Next Batch` carries Step 7's suggester output (the `**Suggested next batch**:` and
 `**Proposed edges and the edge-write approval outcome**:` lines) — always rendered, since Step 7
