@@ -318,7 +318,7 @@ segment and reasoning about it. If the merge does need changing, record the devi
 
 ---
 
-### Phase 3: Documentation, registration descriptions, and the honest limit [NOT STARTED]
+### Phase 3: Documentation, registration descriptions, and the honest limit [COMPLETED]
 
 **Goal**: `cloud-offload.md` documents the gate, states plainly what it does not catch, and
 records why the declaration surface is a run-invocation argument rather than a policy field —
@@ -330,33 +330,34 @@ the recorded outcome field, which Phase 2 fixes. Writing it earlier would docume
 rather than a behaviour. This is an ordering edge, not a thematic split.
 
 **Tasks**:
-- [ ] Add a subsection to `context/project/solver/domain/cloud-offload.md` immediately after the
+- [x] Add a subsection to `context/project/solver/domain/cloud-offload.md` immediately after the
       existing `**Batch mode**` paragraph, documenting: the two flags and their parse-time
       refusal contract; that the predicate is declared by the caller and never inferred; the
       two-dispatch evaluation point; and that an undeclared predicate leaves behaviour unchanged.
-- [ ] In that same subsection, state the limit explicitly and without hedging: this gate catches a
+      *(completed)*
+- [x] In that same subsection, state the limit explicitly and without hedging: this gate catches a
       target that is uniformly broken in a way the first batch reveals; it does NOT catch a target
       that fails only in a later batch, and it does NOT catch a target whose first batch is
       unrepresentative of the rest. Say in terms that it bounds the cost of exactly one failure
-      mode, not every failure mode.
-- [ ] Record the machine disposition with the billing model named: destroyed immediately through
+      mode, not every failure mode. *(completed: "What this gate does and does not catch" paragraph)*
+- [x] Record the machine disposition with the billing model named: destroyed immediately through
       the `EXIT`-trap-routed `dispose_owned_by_label`, because billing is in whole hours with no
       partial-hour refund — the first hour is bought when the machine is created, so destroying
       now costs nothing beyond what the predicate batch already cost, while holding idle risks a
-      second full hour for a target already judged broken.
-- [ ] Record the staging disposition and the explicit meeting point with the keep-going batch
+      second full hour for a target already judged broken. *(completed)*
+- [x] Record the staging disposition and the explicit meeting point with the keep-going batch
       behaviour documented in the same `Batch mode` paragraph: a predicate refusal stages
       NOTHING, deliberately unlike a batch failure, because an unmet predicate signals that what
-      built may be present but wrong rather than merely absent.
-- [ ] Record the declaration-surface choice and its reason: a run-invocation argument following
+      built may be present but wrong rather than merely absent. *(completed)*
+- [x] Record the declaration-surface choice and its reason: a run-invocation argument following
       `--batch-list`'s run-scoped precedent, not the `ceiling_usd` standing-policy-plus-override
-      precedent, because a success predicate has no sensible standing default.
-- [ ] Review the `Lifetime and Disposal-Owner Specification` section against the new behaviour and
+      precedent, because a success predicate has no sensible standing default. *(completed)*
+- [x] Review the `Lifetime and Disposal-Owner Specification` section against the new behaviour and
       reach a stated conclusion. Its claim that "no run-script option grants a no-destroy or
       keep-warm escape of any kind" is expected to hold unchanged — the gate shortens the sequence
       to `destroy`, it does not pause before it — but confirm rather than assume, and amend if it
-      does not hold.
-- [ ] Review BOTH of `cloud-offload.md`'s registration descriptions against its new content and
+      does not hold. *(completed: confirmed to hold unchanged; a one-sentence review note was added to the section itself)*
+- [x] Review BOTH of `cloud-offload.md`'s registration descriptions against its new content and
       reach a stated conclusion about each, recording "no change required" only after actually
       reading both against the new text: (a) the `summary` field of the
       `project/solver/domain/cloud-offload.md` entry in
@@ -364,12 +365,15 @@ rather than a behaviour. This is an ordering edge, not a thematic split.
       enumeration currently names batch mode's keep-going behaviour but nothing about a spend
       gate; (b) the `context/project/solver/domain/cloud-offload.md` row in
       `agent-system/extensions/solver/README.md`'s `Context Tree` table, both its
-      `Registration description` cell and its `Review conclusion` cell.
-- [ ] Review the `scripts/solver-offload-run.sh` and `scripts/solver-offload-ledger.sh` rows in
+      `Registration description` cell and its `Review conclusion` cell. *(completed: both amended to
+      add the spend-gate clause, with a stated review conclusion recorded in the README cell)*
+- [x] Review the `scripts/solver-offload-run.sh` and `scripts/solver-offload-ledger.sh` rows in
       `README.md`'s `Cloud Offload Scripts` table against Phase 1 and Phase 2's changes and reach
       a stated conclusion about each. Both are short generic purpose lines and are expected to
-      hold unchanged; confirm rather than assume.
-- [ ] Correct `index-entries.json`'s `line_count` for `project/solver/domain/cloud-offload.md`
+      hold unchanged; confirm rather than assume. *(completed: both reviewed and found to need no
+      change -- neither purpose line names a specific flag or step count that Phase 1/2 altered;
+      see the implementation summary for the full stated conclusion)*
+- [x] Correct `index-entries.json`'s `line_count` for `project/solver/domain/cloud-offload.md`
       after the prose edit lands, with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`
       — the narrowed write form, so a concurrent sibling's unrelated drift elsewhere in the corpus
@@ -377,9 +381,12 @@ rather than a behaviour. This is an ordering edge, not a thematic split.
       (resolving each entry as `agent-system/extensions/<ext>/context/<entry.path>`), so running
       the deployed `.claude/scripts/` copy before Phase 4's redeploy reads the edited source file,
       not a stale deployed mirror; the deployed copy is used only because the source-store copy
-      refuses to run directly under its deploy-root guard.
-- [ ] Write every one of these files with no task-number reference and no record-versioning
+      refuses to run directly under its deploy-root guard. *(completed: 1089 -> 1145; corpus-wide
+      check reports 621/621 exact)*
+- [x] Write every one of these files with no task-number reference and no record-versioning
       language, per the two repository rules that exempt `specs/**` but not `agent-system/**`.
+      *(completed: confirmed via test-check-task-references.sh and test-check-record-versioning.sh,
+      both passing in this phase's verification run)*
 
 **Timing**: 1.5 hours
 

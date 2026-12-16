@@ -192,6 +192,59 @@ all -- so composing `--batch-list` with several `--target` flags still ships exa
 build, while the verify step afterward covers the full target list regardless of how the remote
 build was batched.
 
+**The first-batch spend gate**: `--first-batch-predicate CMD` (requires `--batch-list`; a hard
+refusal, exit 2, before any resource is created otherwise) declares a success check the CALLER
+supplies, never one this transport infers -- it structurally cannot know what a given target's
+success looks like, so an undeclared predicate leaves the whole batch build on today's single
+dispatch, byte-for-byte unchanged. When declared, the batch segment that `--batch-list` would
+otherwise send as one remote command is split into two: the first carries the exports, the `cd`,
+the one truncation of the remote failed-modules file, the controls-regeneration clause, and
+batches `1..--predicate-after-batch`'s own build segment (default 1), polled on its own sentinel;
+the second carries the exports, the `cd`, the remaining batches' segment, the merge segment, the
+pin gate and the single `lake cache stage`, polled on its own sentinel of its own. `CMD` is
+evaluated on the remote host between the two dispatches, through the same `_remote_exec` seam
+every other remote check uses and under the same bounded-poll/deadline idiom the build sentinel
+itself uses -- never a bare synchronous call, so a predicate that is malformed, hangs, or never
+returns is bounded by the build deadline rather than hanging this script's own ssh call forever.
+A non-zero exit and a deadline expiry are treated identically as a refusal. On refusal: the
+remaining batches are never dispatched, nothing is staged (`stage`/`return`/`unstage`/`verify`
+never run), the run's own record gains `predicate_refused: true` and a `predicate_refusal: {cmd,
+batch, at}` record via `runstate_record_predicate_refusal`, `solver-offload-ledger.sh view`
+renders the row `PREDICATE-REFUSED` (composing with any other flag the row carries, never
+replacing it), and the machine is destroyed immediately through the existing `EXIT`-trap-routed
+`dispose_owned_by_label` -- the same sole disposal authority every other teardown path already
+uses, with no new disposal path and no new escape flag. Destroyed rather than held: billing is
+in whole hours with no partial-hour refund, the first hour is bought the instant the machine is
+created, so destroying now costs nothing beyond what the predicate batch already cost, while
+holding the machine idle risks crossing into a second full hour for a target this gate has just
+judged broken; `record-cost --resource-destroyed` still bills the refused run `billed-hours`,
+never `no-resource` -- a predicate refusal rented a real machine. Nothing is staged on refusal,
+deliberately unlike a batch failure under keep-going batch mode above: there, a failed module's
+absence from the output is a strict loss with nothing to gain by discarding what did build; here,
+an unmet predicate signals that what the first batch built may be *present but wrong* rather than
+merely absent (the measured incident motivating this gate was exactly that: every variant's
+tactic sequence printed its satisfying model and then reported `unsolved goals`, so the built
+artifact existed and was wrong), and importing that into the local Lake cache as if verified is a
+correctness hazard the keep-going case does not carry.
+
+The declaration surface is a run-invocation argument, following `--batch-list`'s own run-scoped
+precedent, not the `ceiling_usd` standing-policy-plus-per-invocation-override shape documented in
+`offload-authorization.md`: that shape fits a control with a sensible repository-wide standing
+default (a cost ceiling), and a success predicate has none by its own premise above -- the
+transport cannot infer it, so there is nothing to default it to.
+
+**What this gate does and does not catch**: it catches a target that is UNIFORMLY broken in a
+way the declared first batch reveals -- the only failure mode the measurement behind this gate
+observed (twelve of twelve variants failing from the first batch onward). It does NOT catch a
+target that fails only in a LATER batch, after the predicate has already passed the earlier ones
+and the remaining batches are already provisioned and billing; and it does NOT catch a target
+whose first batch is UNREPRESENTATIVE of the rest, whether more favorable or less. This gate
+bounds the cost of exactly one failure mode -- a uniformly broken target caught early -- and must
+never be read as bounding every way a rented solve can go wrong. Batch partitioning, machine-shape
+selection, and concurrent batch execution (which could shrink the window a later-only failure
+has to run up a bill) are the consuming repository's own calibration concern and are explicitly
+outside this gate's scope.
+
 **Unstage**: `lake cache unstage <dir>` runs under an exclusive `flock` keyed on the resolved
 toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concurrent restores,
 no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a staging path that
@@ -339,7 +392,10 @@ This is a specification of what already holds, not a new behavior: "every target
 this same run creates and destroys within the hour" (see **Several targets, one machine**
 above) remains exactly true, and `--run-id` resumption (see **The replay gate** below) is crash
 recovery for an interrupted run, never a mechanism for stacking several independent runs onto
-one already-warm machine. See
+one already-warm machine. **Reviewed against the first-batch spend gate above and confirmed to
+still hold**: the gate shortens the sequence to `destroy` on an unmet predicate, exactly as any
+other mid-run failure already does -- it introduces no pause before `destroy` and no new
+no-destroy or keep-warm path, so this specification's claim is unchanged by its existence. See
 `context/project/solver/domain/warm-queue-collection-decision.md` for the decision record this
 specification is drawn from, including the premise re-check, the collection-site argument, and
 the serial-queue premise (the account's dedicated-vCPU ceiling leaves no room for two full-size
