@@ -313,7 +313,7 @@ trusting this count; if a third assignment site exists, record `host_ip` there t
 
 ---
 
-### Phase 3: Stage After Each Batch [NOT STARTED]
+### Phase 3: Stage After Each Batch [COMPLETED]
 
 **Goal**: An interrupted batched run has banked whatever already built. `lake cache stage` runs
 once per batch instead of once after the last batch, the verified marker is re-stamped on every
@@ -321,31 +321,52 @@ stage call, and the local marker check runs only against a staging directory tha
 fetch.
 
 **Tasks**:
-- [ ] Re-read `scripts/solver-offload-run.sh` immediately before editing.
-- [ ] Move `lake cache stage` into `_BATCH_SEGMENT_PIECE`, staging that batch's own
+- [x] Re-read `scripts/solver-offload-run.sh` immediately before editing. *(completed)*
+- [x] Move `lake cache stage` into `_BATCH_SEGMENT_PIECE`, staging that batch's own
   `outputs-${BATCH_COUNT}.jsonl` into `${REMOTE_STAGING_DIR}` as the batch completes. Keep the
   existing keep-going shape: a batch's stage call must not abort the remaining batches, so it joins
   the segment with the same non-`&&` discipline the failure-marker fork already uses.
-- [ ] Keep the `MERGE_OUTPUTS_SEGMENT` and the one final `lake cache stage outputs.jsonl` in place
+  *(completed: each batch's own outputs-N.jsonl is folded into a single running outputs.jsonl --
+  the same header-once-then-append technique MERGE_OUTPUTS_SEGMENT already uses, run
+  incrementally -- then that running manifest is staged via `lake cache stage outputs.jsonl`,
+  since lake cache stage always deposits its manifest at that fixed filename; see Plan
+  Deviations/approaches_tried for why a per-batch-numbered manifest name was rejected. Batches
+  destined for a pre-first-batch-predicate segment stay unstaged (BARE piece), preserving the
+  predicate gate's own "nothing staged on refusal" guarantee -- only post-predicate or
+  no-predicate batches get the staged variant)*
+- [x] Keep the `MERGE_OUTPUTS_SEGMENT` and the one final `lake cache stage outputs.jsonl` in place
   as the end-of-run reconciliation, so a run that completes normally produces exactly the same
   final staging-directory content it does today. Incremental staging is additive, not a replacement.
-- [ ] Leave the non-batch (`--batch-list`-absent) assembly byte-identical — there is only one build
-  and one stage there, and per-batch staging has no meaning.
-- [ ] Re-stamp the verified marker after each stage call: extend the remote `STAGE_CHECK_CMD` seam
+  *(completed: unchanged)*
+- [x] Leave the non-batch (`--batch-list`-absent) assembly byte-identical — there is only one build
+  and one stage there, and per-batch staging has no meaning. *(completed: unchanged, confirmed by
+  case (19k) and case (37) continuing to pass unmodified)*
+- [x] Re-stamp the verified marker after each stage call: extend the remote `STAGE_CHECK_CMD` seam
   so `guard_write_verified_marker` runs against the staging directory's current content, and
   confirm from `scripts/lib/solver-offload-guard-lib.sh` that `guard_check_staging_dir` needs no
   logic change for a partly-filled directory (the research finding, re-confirmed by reading
-  `guard_check_mappings` rather than assumed).
-- [ ] **Invert the two existing regression guards in the same step that changes the behaviour**:
+  `guard_check_mappings` rather than assumed). *(completed: each staged per-batch piece sources the
+  guard library and calls guard_check_staging_dir && guard_write_verified_marker immediately after
+  its own stage call; guard-lib header note added recording no logic change needed; the separate
+  "stage" step's own STAGE_CHECK_CMD is unchanged and still re-stamps at the very end too)*
+- [x] **Invert the two existing regression guards in the same step that changes the behaviour**:
   `test-solver-offload-run-dryrun.sh` case (19b) asserts a 2-batch run emits exactly one `lake
   cache stage outputs.jsonl`, and case (19l) asserts the same for a 3-batch run. Both now assert
   the per-batch count plus the single final reconciliation stage, with the case text updated to
-  state the new invariant rather than the retired one.
-- [ ] Add a dry-run case asserting that each batch's own `outputs-N.jsonl` is staged, in batch
-  order, and that a batch whose build failed still lets the following batch stage.
-- [ ] Add a guard-suite case asserting `guard_check_staging_dir` accepts a staging directory holding
+  state the new invariant rather than the retired one. *(completed: (19b) now asserts 3 total
+  stage calls for 2 batches, (19l) asserts 4 for 3 batches; also updated (19f), (19h) and (35),
+  the other structural assertions a `git grep` for 'lake cache stage outputs\.jsonl' surfaced as
+  describing the retired single-stage-call shape)*
+- [x] Add a dry-run case asserting that each batch's own `outputs-N.jsonl` is staged, in batch
+  order, and that a batch whose build failed still lets the following batch stage. *(completed:
+  case (19m), byte-offset ordering across both batch boundaries of a 3-batch run, plus the
+  existence-and-nonempty guard count proving a failed/empty batch's own merge step cannot block
+  or corrupt the next batch's)*
+- [x] Add a guard-suite case asserting `guard_check_staging_dir` accepts a staging directory holding
   only a subset of a target's hashes, against cache bookkeeping that attributes exactly those
   hashes — the affirmative answer to WORK (1)'s own research question, proved rather than cited.
+  *(completed: test-solver-offload-guard.sh's new "subset" case, a one-of-two-hash manifest
+  against the fixture's own two-hash cache bookkeeping)*
 
 **Timing**: 4 hours
 

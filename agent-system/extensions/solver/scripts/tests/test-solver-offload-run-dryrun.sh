@@ -991,14 +991,17 @@ fi
 
 # =====================================================================
 # (19) PER-BATCH BUILD LOOP: N batches produce N `lake build` invocations, each with its own
-# outputs-<N>.jsonl and its own module list, in order, followed by exactly ONE `lake cache
-# stage` call (never one per batch). GOOD_BATCH_LIST (case 18b) has 2 batches.
+# outputs-<N>.jsonl and its own module list, in order. Each batch's own output is folded into a
+# running `outputs.jsonl` and staged immediately (Phase 3: stage after each batch, not only
+# once at the end), so N batches produce N per-batch `lake cache stage outputs.jsonl` calls plus
+# the single, unconditional final reconciliation stage after the last batch -- N+1 total, never
+# just 1 and never just N. GOOD_BATCH_LIST (case 18b) has 2 batches.
 # =====================================================================
 export XDG_STATE_HOME="${WORKDIR}/state-batch-loop"; mkdir -p "$XDG_STATE_HOME"
 OUT19="$(run_dryrun "batch-loop-run" --batch-list "$GOOD_BATCH_LIST")"
 CODE19=$?
 BUILD_INVOCATIONS_19="$(echo "$OUT19" | grep -oE 'lake build -o outputs-[0-9]+\.jsonl[^&;]*' )"
-STAGE_COUNT_19="$(echo "$OUT19" | grep -oc 'lake cache stage outputs\.jsonl')"
+STAGE_COUNT_19="$(echo "$OUT19" | grep -oE 'lake cache stage outputs\.jsonl' | wc -l | tr -d ' ')"
 if [ "$CODE19" -eq 0 ] \
    && echo "$BUILD_INVOCATIONS_19" | grep -qF "outputs-1.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example1 LogosAgentSystems.SF1.Controls.Generated.Example2" \
    && echo "$BUILD_INVOCATIONS_19" | grep -qF "outputs-2.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example3" \
@@ -1007,15 +1010,29 @@ if [ "$CODE19" -eq 0 ] \
 else
   common_test_fail "(19a) 2 batches produce exactly 2 'lake build' invocations, each with its own outputs-<N>.jsonl and its own batch's modules, in order" "code=$CODE19 invocations=[$BUILD_INVOCATIONS_19] out=$OUT19"
 fi
-if [ "$STAGE_COUNT_19" = "1" ]; then
-  common_test_pass "(19b) exactly one 'lake cache stage' call runs, after the last batch, never once per batch"
+if [ "$STAGE_COUNT_19" = "3" ]; then
+  common_test_pass "(19b) 2 batches produce 3 'lake cache stage' calls total: one immediately after each batch plus the single final reconciliation stage after the last batch"
 else
-  common_test_fail "(19b) exactly one 'lake cache stage' call runs, after the last batch, never once per batch" "stage count=$STAGE_COUNT_19 out=$OUT19"
+  common_test_fail "(19b) 2 batches produce 3 'lake cache stage' calls total: one immediately after each batch plus the single final reconciliation stage after the last batch" "stage count=$STAGE_COUNT_19 out=$OUT19"
 fi
 if echo "$OUT19" | grep -qF ': > outputs.jsonl'; then
   common_test_pass "(19c) the per-batch outputs are merged into one outputs.jsonl before staging"
 else
   common_test_fail "(19c) the per-batch outputs are merged into one outputs.jsonl before staging" "$OUT19"
+fi
+
+# (19c-ii) PER-BATCH STAGE AND MARKER RE-STAMP: each batch's own piece stages the running
+# outputs.jsonl immediately (not only the final per-run reconciliation) and re-stamps the
+# verified marker against it, via the SAME guard library both this and the separate "stage"
+# step source -- a driver killed between batches leaves a staging directory whose manifest and
+# marker are both already correct for whatever batches finished.
+STAGE_CALL_COUNT_19="$(echo "$OUT19" | grep -oE 'lake cache stage outputs\.jsonl' | wc -l | tr -d ' ')"
+GUARD_SOURCE_COUNT_19="$(echo "$OUT19" | grep -oE "source '[^']*solver-offload-guard-lib\.sh' && guard_check_staging_dir" | wc -l | tr -d ' ')"
+MARKER_WRITE_COUNT_19="$(echo "$OUT19" | grep -oE 'guard_write_verified_marker' | wc -l | tr -d ' ')"
+if [ "$GUARD_SOURCE_COUNT_19" = "2" ] && [ "$MARKER_WRITE_COUNT_19" = "2" ] && [ "$STAGE_CALL_COUNT_19" = "3" ]; then
+  common_test_pass "(19c-ii) each of the 2 batches re-stamps the verified marker via guard_check_staging_dir/guard_write_verified_marker immediately after its own per-batch stage call"
+else
+  common_test_fail "(19c-ii) each batch re-stamps the verified marker after its own per-batch stage call" "guard_source=$GUARD_SOURCE_COUNT_19 marker_write=$MARKER_WRITE_COUNT_19 stage_calls=$STAGE_CALL_COUNT_19 out=$OUT19"
 fi
 
 # (19d) DEADLINE/CONCURRENCY COUPLING WARNING: batch mode at the bare 7200s default warns.
@@ -1033,15 +1050,17 @@ else
   common_test_fail "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default" "$OUT19E"
 fi
 
-# (19f) KEEP-GOING CHAIN: no bare `&&` joins two batch build segments together -- each batch's
-# own `lake build` is followed by `||` (the keep-going fork), never `&&` (the old all-or-nothing
-# join), and consecutive batches are joined by `;`, not `&&`.
-if ! echo "$OUT19" | grep -qE 'outputs-1\.jsonl[^|;]*&&[^|;]*elan run.*outputs-2\.jsonl' \
+# (19f) KEEP-GOING CHAIN: no bare `&&` joins one batch's own build to the next batch's build,
+# or to its own per-batch merge/stage/guard follow-up -- every join along the chain, from the
+# `lake build` failure fork through the per-batch stage and marker re-stamp and into the next
+# batch's own build, is `;`-separated, so a failure or refusal anywhere in one batch's own piece
+# never blocks the next batch.
+if ! echo "$OUT19" | grep -qE 'lake build -o outputs-1\.jsonl[^|;]*&&[^|;]*lake build -o outputs-2\.jsonl' \
    && echo "$OUT19" | grep -qE 'outputs-1\.jsonl[^;]* \|\| echo' \
-   && echo "$OUT19" | grep -qE '>> /root/offload-failed-modules\.log ; elan run.*outputs-2\.jsonl'; then
-  common_test_pass "(19f) consecutive batch build segments are never bare-&&-joined; each is '|| echo ... ; ' keep-going instead"
+   && echo "$OUT19" | grep -qF '} ; elan run $(tr -d '"'"'[:space:]'"'"' < lean-toolchain) lake build -o outputs-2.jsonl'; then
+  common_test_pass "(19f) the keep-going chain holds end to end: no batch's build-failure fork, stage call, or guard re-stamp is bare-&&-joined into the next batch's own build"
 else
-  common_test_fail "(19f) consecutive batch build segments are never bare-&&-joined; each is '|| echo ... ; ' keep-going instead" "$OUT19"
+  common_test_fail "(19f) the keep-going chain holds end to end: no batch's build-failure fork, stage call, or guard re-stamp is bare-&&-joined into the next batch's own build" "$OUT19"
 fi
 
 # (19g) PER-BATCH FAILURE-MARKER CONSTRUCT: exactly one failure-marker fork per batch segment
@@ -1056,13 +1075,15 @@ else
   common_test_fail "(19g) exactly one failure-marker construct per batch segment, each naming its own batch number and module list directly" "marker count=$MARKER_COUNT_19 out=$OUT19"
 fi
 
-# (19h) TRUNCATION: the failed-modules file is truncated once, at the head of the batch
-# branch's BUILD_CMD, inside the same exported-environment prologue (after `cd
-# <repo> &&`, before the controls-regen clause).
-if echo "$OUT19" | grep -qE 'cd [^&]*&& : > /root/offload-failed-modules\.log && \{ \[ -f scripts/check-controls\.sh \]'; then
-  common_test_pass "(19h) the failed-modules file is truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue"
+# (19h) TRUNCATION: both the failed-modules file AND the running outputs.jsonl manifest are
+# truncated once each, at the head of the batch branch's BUILD_CMD, inside the same
+# exported-environment prologue (after `cd <repo> &&`, before the controls-regen clause) -- the
+# manifest truncation guards against a stale outputs.jsonl surviving from an earlier, incomplete
+# attempt on the same remote clone, so the per-batch incremental merge always starts clean.
+if echo "$OUT19" | grep -qE 'cd [^&]*&& : > /root/offload-failed-modules\.log && : > outputs\.jsonl && \{ \[ -f scripts/check-controls\.sh \]'; then
+  common_test_pass "(19h) the failed-modules file and the running outputs.jsonl manifest are each truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue"
 else
-  common_test_fail "(19h) the failed-modules file is truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue" "$OUT19"
+  common_test_fail "(19h) the failed-modules file and the running outputs.jsonl manifest are each truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue" "$OUT19"
 fi
 
 # (19i) DEFENSIVE MERGE: the merge segment's per-file existence-and-nonempty guard is present
@@ -1094,9 +1115,10 @@ else
   common_test_fail "(19k) the non---batch-list branch's assembled BUILD_CMD carries no failed-modules-file construct at all" "$OUT19K"
 fi
 
-# (19l) STAGE COUNT IS BATCH-COUNT-INVARIANT: a 3-batch list still produces exactly one 'lake
-# cache stage' call (19b already covers the 2-batch case; this confirms the invariant holds
-# as batch count varies, not merely at N=2).
+# (19l) STAGE COUNT TRACKS BATCH COUNT: a 3-batch list produces 4 'lake cache stage' calls
+# total (one per batch plus the single final reconciliation stage) and exactly 3 per-batch
+# failure-marker constructs -- (19b) already covers the 2-batch case (3 total); this confirms
+# the N -> N+1 relationship holds as batch count varies, not merely at N=2.
 THREE_BATCH_LIST="${WORKDIR}/batch-list-three.jsonl"
 cat > "$THREE_BATCH_LIST" <<'EOF2'
 {"batch":1,"total_weight":1,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example1"]}
@@ -1105,12 +1127,38 @@ cat > "$THREE_BATCH_LIST" <<'EOF2'
 EOF2
 export XDG_STATE_HOME="${WORKDIR}/state-batch-loop-three"; mkdir -p "$XDG_STATE_HOME"
 OUT19L="$(run_dryrun "batch-loop-three-run" --batch-list "$THREE_BATCH_LIST")"
-STAGE_COUNT_19L="$(echo "$OUT19L" | grep -oc 'lake cache stage outputs\.jsonl')"
+STAGE_COUNT_19L="$(echo "$OUT19L" | grep -oE 'lake cache stage outputs\.jsonl' | wc -l | tr -d ' ')"
 MARKER_COUNT_19L="$(echo "$OUT19L" | grep -oE '>> /root/offload-failed-modules\.log' | wc -l)"
-if [ "$STAGE_COUNT_19L" = "1" ] && [ "$MARKER_COUNT_19L" = "3" ]; then
-  common_test_pass "(19l) a 3-batch list still produces exactly one 'lake cache stage' call and exactly 3 per-batch failure-marker constructs -- the invariant holds as batch count varies"
+if [ "$STAGE_COUNT_19L" = "4" ] && [ "$MARKER_COUNT_19L" = "3" ]; then
+  common_test_pass "(19l) a 3-batch list produces 4 'lake cache stage' calls (3 per-batch plus the final reconciliation) and exactly 3 per-batch failure-marker constructs -- the N -> N+1 stage-count relationship holds as batch count varies"
 else
-  common_test_fail "(19l) a 3-batch list still produces exactly one 'lake cache stage' call and exactly 3 per-batch failure-marker constructs" "stage count=$STAGE_COUNT_19L marker count=$MARKER_COUNT_19L out=$OUT19L"
+  common_test_fail "(19l) a 3-batch list produces 4 'lake cache stage' calls and exactly 3 per-batch failure-marker constructs" "stage count=$STAGE_COUNT_19L marker count=$MARKER_COUNT_19L out=$OUT19L"
+fi
+
+# (19m) PER-BATCH MERGE ORDER AND FAILED-BATCH ROBUSTNESS: each batch's own build, merge-check,
+# stage and guard-re-stamp sequence precedes the NEXT batch's own build -- byte-offset order,
+# not merely textual presence, so a 3-batch list proves the relationship holds across more than
+# one boundary. Each merge-check step is existence-and-nonempty tested (`[ -s
+# "outputs-<N>.jsonl" ]`), exactly like MERGE_OUTPUTS_SEGMENT's own final reconciliation loop
+# (19i) -- so a batch whose build failed and left its own outputs-<N>.jsonl missing or empty is
+# skipped by its OWN merge step rather than corrupting the running manifest, and the following
+# batch's build, merge and stage are a separate, `;`-joined segment that runs regardless.
+_first_byte_offset() { grep -abo -- "$1" <<<"$2" | head -1 | cut -d: -f1; }
+BUILD1_OFF_19M="$(_first_byte_offset 'lake build -o outputs-1.jsonl' "$OUT19L")"
+STAGE1_OFF_19M="$(_first_byte_offset 'lake cache stage outputs.jsonl' "$OUT19L")"
+BUILD2_OFF_19M="$(_first_byte_offset 'lake build -o outputs-2.jsonl' "$OUT19L")"
+STAGE2_OFF_19M="$(echo "$OUT19L" | grep -abo 'lake cache stage outputs\.jsonl' | sed -n '2p' | cut -d: -f1)"
+BUILD3_OFF_19M="$(_first_byte_offset 'lake build -o outputs-3.jsonl' "$OUT19L")"
+STAGE3_OFF_19M="$(echo "$OUT19L" | grep -abo 'lake cache stage outputs\.jsonl' | sed -n '3p' | cut -d: -f1)"
+EXISTENCE_GUARD_COUNT_19M="$(echo "$OUT19L" | grep -oE '\[ -s "outputs-[0-9]+\.jsonl" \]' | wc -l | tr -d ' ')"
+if [ -n "$BUILD1_OFF_19M" ] && [ -n "$STAGE1_OFF_19M" ] && [ -n "$BUILD2_OFF_19M" ] \
+   && [ -n "$STAGE2_OFF_19M" ] && [ -n "$BUILD3_OFF_19M" ] && [ -n "$STAGE3_OFF_19M" ] \
+   && [ "$BUILD1_OFF_19M" -lt "$STAGE1_OFF_19M" ] && [ "$STAGE1_OFF_19M" -lt "$BUILD2_OFF_19M" ] \
+   && [ "$BUILD2_OFF_19M" -lt "$STAGE2_OFF_19M" ] && [ "$STAGE2_OFF_19M" -lt "$BUILD3_OFF_19M" ] \
+   && [ "$BUILD3_OFF_19M" -lt "$STAGE3_OFF_19M" ] && [ "$EXISTENCE_GUARD_COUNT_19M" = "3" ]; then
+  common_test_pass "(19m) each batch's own build/merge/stage sequence precedes the next batch's own build, in strict byte-offset order across both boundaries; each merge step is existence-and-nonempty gated"
+else
+  common_test_fail "(19m) each batch's own build/merge/stage sequence precedes the next batch's own build, in strict order" "build1=$BUILD1_OFF_19M stage1=$STAGE1_OFF_19M build2=$BUILD2_OFF_19M stage2=$STAGE2_OFF_19M build3=$BUILD3_OFF_19M stage3=$STAGE3_OFF_19M existence_guards=$EXISTENCE_GUARD_COUNT_19M out=$OUT19L"
 fi
 
 # =====================================================================
@@ -1425,21 +1473,33 @@ fi
 
 # (35) a predicate declared and PASSING (THREE_BATCH_LIST, default --predicate-after-batch 1):
 # two 'would run on remote:' build commands are emitted; the truncation construct appears
-# exactly once across both; exactly one 'lake cache stage' call and BATCH_COUNT (3) per-batch
-# failure-marker constructs appear across both.
+# exactly once across both; BATCH_COUNT (3) per-batch failure-marker constructs appear across
+# both; and 'lake cache stage' runs 3 times total -- batches 2 and 3 (the two POST-predicate
+# batches, the only ones staged as they land) plus the single final reconciliation stage. Batch
+# 1 (PRE-predicate) is never staged here -- see (36) for the refusal case this protects.
 : > "$STUB_CREATE_LOG"
 OUT35="$(run_dryrun "predicate-pass-run" --batch-list "$THREE_BATCH_LIST" --first-batch-predicate true)"
 CODE35=$?
 BUILD_LINES_35="$(echo "$OUT35" | grep -F 'would run on remote:')"
 BUILD_LINE_COUNT_35="$(echo "$BUILD_LINES_35" | grep -c .)"
 TRUNCATION_COUNT_35="$(echo "$OUT35" | grep -oE ': > /root/offload-failed-modules\.log' | wc -l)"
-STAGE_COUNT_35="$(echo "$OUT35" | grep -oc 'lake cache stage outputs\.jsonl')"
+STAGE_COUNT_35="$(echo "$OUT35" | grep -oE 'lake cache stage outputs\.jsonl' | wc -l | tr -d ' ')"
 MARKER_COUNT_35="$(echo "$OUT35" | grep -oE '>> /root/offload-failed-modules\.log' | wc -l)"
 if [ "$CODE35" -eq 0 ] && [ "$BUILD_LINE_COUNT_35" = "2" ] && [ "$TRUNCATION_COUNT_35" = "1" ] \
-   && [ "$STAGE_COUNT_35" = "1" ] && [ "$MARKER_COUNT_35" = "3" ]; then
-  common_test_pass "(35) a passing predicate emits two build commands, the truncation exactly once, one 'lake cache stage' call, and 3 per-batch markers across both"
+   && [ "$STAGE_COUNT_35" = "3" ] && [ "$MARKER_COUNT_35" = "3" ]; then
+  common_test_pass "(35) a passing predicate emits two build commands, the truncation exactly once, 3 'lake cache stage' calls (batches 2 and 3 plus the final reconciliation), and 3 per-batch markers across both"
 else
-  common_test_fail "(35) a passing predicate emits two build commands, the truncation exactly once, one 'lake cache stage' call, and 3 per-batch markers across both" "code=$CODE35 lines=$BUILD_LINE_COUNT_35 truncation=$TRUNCATION_COUNT_35 stage=$STAGE_COUNT_35 markers=$MARKER_COUNT_35 out=$OUT35"
+  common_test_fail "(35) a passing predicate emits two build commands, the truncation exactly once, 3 'lake cache stage' calls, and 3 per-batch markers across both" "code=$CODE35 lines=$BUILD_LINE_COUNT_35 truncation=$TRUNCATION_COUNT_35 stage=$STAGE_COUNT_35 markers=$MARKER_COUNT_35 out=$OUT35"
+fi
+# (35c) batch 1, PRE-predicate, is never staged or guard-re-stamped in the first dispatch --
+# staging it before the predicate is evaluated would defeat the first-batch-spend gate's own
+# "nothing is staged on refusal" guarantee (see (36) below).
+FIRST_DISPATCH_35="$(echo "$BUILD_LINES_35" | sed -n '1p')"
+if ! echo "$FIRST_DISPATCH_35" | grep -q 'lake cache stage' \
+   && ! echo "$FIRST_DISPATCH_35" | grep -q 'guard_write_verified_marker'; then
+  common_test_pass "(35c) the first (pre-predicate) dispatch never stages or re-stamps the marker for batch 1"
+else
+  common_test_fail "(35c) the first (pre-predicate) dispatch never stages or re-stamps the marker for batch 1" "$FIRST_DISPATCH_35"
 fi
 # The first command carries batch 1's own module; the second carries batches 2 and 3's.
 if echo "$BUILD_LINES_35" | sed -n '1p' | grep -qF "outputs-1.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example1" \

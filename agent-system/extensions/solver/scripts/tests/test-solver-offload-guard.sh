@@ -80,6 +80,26 @@ else
 fi
 rm -f /tmp/guard-test-stage-good.$$
 
+# PARTIAL (SUBSET) STAGING DIRECTORY (Phase 3): a staging directory holding only a SUBSET of a
+# target's eventual hashes -- exactly what per-batch staging produces after one of several
+# batches has run -- is accepted on the same terms as a complete one. guard_check_staging_dir's
+# ownership derivation reads whatever hashes the given outputs.jsonl currently holds against
+# whatever cache_dir/outputs/ bookkeeping currently exists; it has no dependency on how many
+# stage calls preceded this one or how many batches the manifest will eventually represent, so a
+# one-hash-of-two manifest is attributed exactly like the two-hash fixture above.
+STAGE_DIR_PARTIAL="${WORKDIR}/staging-partial"
+mkdir -p "$STAGE_DIR_PARTIAL"
+{
+  echo '"2026-03-17"'
+  echo '["aaaa1111aaaa1111","root-artifact-one.ltar"]'
+} > "${STAGE_DIR_PARTIAL}/outputs.jsonl"
+if guard_check_staging_dir "$STAGE_DIR_PARTIAL" "$ROOT_PKG" "$CACHE_DIR" 2>/tmp/guard-test-stage-partial.$$; then
+  common_test_pass "guard_check_staging_dir accepts a staging directory holding only a subset (one of two) of a target's hashes"
+else
+  common_test_fail "guard_check_staging_dir accepts a staging directory holding only a subset of a target's hashes" "$(cat /tmp/guard-test-stage-partial.$$ 2>/dev/null)"
+fi
+rm -f /tmp/guard-test-stage-partial.$$
+
 STAGE_DIR_BAD="${WORKDIR}/staging-bad"
 mkdir -p "$STAGE_DIR_BAD"
 cp "$MAP_DEP_ARTIFACT" "${STAGE_DIR_BAD}/outputs.jsonl"

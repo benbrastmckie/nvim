@@ -694,6 +694,25 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       BATCH_BUILD_SEGMENT_1=""
       BATCH_BUILD_SEGMENT_2=""
       BATCH_COUNT=0
+      # STAGE AFTER EACH BATCH (Phase 3): the guard library and the remote cache directory are
+      # resolved HERE, before the per-batch pieces are assembled below, so each batch's own
+      # `lake cache stage` call can re-stamp the verified marker against the staging directory's
+      # CURRENT content as soon as that batch lands -- not only once, at the separate "stage"
+      # step, after the whole build completes. A driver killed mid-batch never reaches "stage"
+      # at all, so a resumed/fetched process must find a verified marker already correct for
+      # whatever staged before the kill. This mirrors the "stage" step's own (unchanged)
+      # resolution exactly; re-running it there afterward is a harmless, idempotent repeat.
+      # Resolved only when batching is active -- the non-batch path's single, unconditional,
+      # end-of-build "lake cache stage outputs.jsonl" is untouched and needs none of this.
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+          REMOTE_GUARD_LIB="${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+        else
+          _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh" "/root/solver-offload-guard-lib.sh"
+          REMOTE_GUARD_LIB="/root/solver-offload-guard-lib.sh"
+          REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
+        fi
+      fi
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
           [ -n "$_batch_line" ] || continue
@@ -710,18 +729,46 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             _batch_modules_joined="${_batch_modules_joined}${_batch_modules_joined:+ }${_batch_mod}"
           done <<<"$(jq -r '.modules[]' <<<"$_batch_line")"
           [ "$RUN_FAILED" -eq 1 ] && break
-          _BATCH_SEGMENT_PIECE="elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
-          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}${_BATCH_SEGMENT_PIECE}"
+          # PER-BATCH STAGE (Phase 3): staged and marker-stamped immediately as this batch's own
+          # output lands, KEEP-GOING (`;`-joined, never `&&`) exactly like the failure-marker
+          # fork just before it -- a batch whose stage or guard call fails must never abort the
+          # remaining batches. `lake cache stage` is always invoked against the SAME, growing
+          # `outputs.jsonl` manifest the final reconciliation stage already uses (never a
+          # per-batch-numbered manifest name) -- this batch's own `outputs-${BATCH_COUNT}.jsonl`
+          # is folded into that running manifest first (the SAME header-once-then-append
+          # technique MERGE_OUTPUTS_SEGMENT uses below, run incrementally here instead of once at
+          # the end), so every per-batch stage call is staging the cumulative set banked so far,
+          # not just this one batch in isolation -- a driver killed between batches leaves a
+          # staging directory whose manifest already names every batch that finished, not only
+          # the last one. Each piece is wrapped in its own `{ ... ; }` group so an internal `&&`
+          # failure (the merge test, guard_check_staging_dir, or guard_write_verified_marker)
+          # stays contained rather than propagating past the group. guard_check_staging_dir needs
+          # no logic change for a partly-filled directory (confirmed by this phase's own
+          # guard-suite case); only the marker's own stamp needs re-running on every stage call,
+          # which is what this does.
+          #
+          # TWO VARIANTS, not one: a BARE piece (build + failure-marker only, today's unchanged
+          # shape) and a STAGED piece (bare plus the incremental merge/stage/guard above). The
+          # split below picks between them per batch, never unconditionally staged, because the
+          # first-batch-spend gate's own "nothing is staged on refusal" guarantee
+          # (cloud-offload.md's "The first-batch spend gate": an unmet predicate signals that
+          # what built may be present but wrong, so importing it into the local Lake cache before
+          # the predicate passes is the exact correctness hazard that gate exists to prevent)
+          # would otherwise be silently defeated by staging pre-predicate batches as they land.
+          _BATCH_SEGMENT_PIECE_BARE="elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
+          _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
+          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}${_BATCH_SEGMENT_PIECE_STAGED}"
           # PREDICATE SPLIT POINT: with --first-batch-predicate declared, every batch up to and
-          # including --predicate-after-batch goes into the FIRST dispatch's own segment; every
-          # later batch goes into the SECOND -- the only place this split is decided, so both
-          # assemblies below read the correct half regardless of how many batches the caller
-          # gave. Absent, both halves are never read (BUILD_CMD_2 stays empty below) so this
-          # accumulation is harmless bookkeeping on the unchanged path.
+          # including --predicate-after-batch goes into the FIRST dispatch's own segment, BARE
+          # (never staged -- see above); every later batch goes into the SECOND, STAGED -- the
+          # only place this split is decided, so both assemblies below read the correct half
+          # regardless of how many batches the caller gave. Absent, both halves are never read
+          # (BUILD_CMD_2 stays empty below) so this accumulation is harmless bookkeeping on the
+          # unchanged path, and BATCH_BUILD_SEGMENT (always staged, above) is what actually runs.
           if [ -n "$FIRST_BATCH_PREDICATE" ] && [ "$BATCH_COUNT" -le "$PREDICATE_AFTER_BATCH" ]; then
-            BATCH_BUILD_SEGMENT_1="${BATCH_BUILD_SEGMENT_1}${_BATCH_SEGMENT_PIECE}"
+            BATCH_BUILD_SEGMENT_1="${BATCH_BUILD_SEGMENT_1}${_BATCH_SEGMENT_PIECE_BARE}"
           else
-            BATCH_BUILD_SEGMENT_2="${BATCH_BUILD_SEGMENT_2}${_BATCH_SEGMENT_PIECE}"
+            BATCH_BUILD_SEGMENT_2="${BATCH_BUILD_SEGMENT_2}${_BATCH_SEGMENT_PIECE_STAGED}"
           fi
         done < "$BATCH_LIST_FILE"
       fi
@@ -754,10 +801,10 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           # remaining batches' segment, the merge segment, the pin gate and the single `lake
           # cache stage` -- the truncation, the controls-regeneration clause and the
           # merge/pin/stage tail each appear in exactly one of the two, never both.
-          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT_1}"
+          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && : > outputs.jsonl && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT_1}"
           BUILD_CMD_2="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && ${BATCH_BUILD_SEGMENT_2}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
         else
-          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && : > outputs.jsonl && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
         fi
       else
         BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET_ARGS} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"

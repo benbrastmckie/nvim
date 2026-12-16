@@ -1,7 +1,87 @@
 {
   "version": "1.1.0",
-  "next_project_number": 879,
+  "next_project_number": 880,
   "active_projects": [
+    {
+      "project_number": 879,
+      "project_name": "slice_append_milestone_to_series_in_review",
+      "title": "Append a finished milestone to a slice series whose requests are still in review",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "agent-system-git-surface",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT\nA milestone that completes while an earlier one is in review cannot be stacked on it. commands/slice.md's STEP 5 refuses whenever specs/.orchestration/slices/<series_id>.json exists for the same work ref and target, and the escape it prints is to close the open request by hand, run `abandon`, and re-cut. The continue path does not help: when `next` answers `declared=no` for the new milestone it stops and says a fresh STEP 4 draft is needed, and that draft then meets STEP 5's refusal. So the ordinary case of a stack, one request in review and the next milestone ready to go on top, costs the request that is in review.\n\nThe refusal is broader than the property it protects. Decision D9 freezes the declared `paths` of a pushed, open or merged slice. Adding a slice changes none of them, and ss_check_locked_slice_paths already admits a candidate that keeps every locked slice unchanged and declares one more.\n\nWHAT TO BUILD\nAn APPEND path: the existing series gains one slice and nothing already in it changes.\n\n  1. REACHED FROM BOTH PLACES THE OPERATOR MEETS THE WALL: the continue step, when `next` reports a milestone with no matching slice, and STEP 5, when a fresh draft resolves to a series id that already exists. Each offers append in place of the refusal when the draft leaves every locked slice byte-identical. When it does not, today's refusal stands unchanged.\n  2. THE CANDIDATE IS THE DURABLE DOCUMENT PLUS ONE SLICE. The new slice's `paths` are the new milestone's derived territory less every path a pushed or open slice already claims. A path both claim is a named finding, because its later content reaches review through the earlier slice's own rebuild and not through the new one; research states how that is disclosed to the operator.\n  3. THE WORK REF MOVES. The recorded work-ref commit advances to the tip the new slice is cut from. A locked slice whose own paths have drifted since its build is reported through the existing `own_path_drift` field and is never rebuilt as a side effect of appending.\n  4. IT STACKS. `depends_on` names the series' last unmerged slice, so the request opens against that slice's branch through the base resolution that already exists, and the existing retarget step moves it to the target once its predecessor merges.\n  5. ONE APPROVAL, the proposal prompt that already exists, showing the locked slices as context and the new slice as the only change.\n\nLEFT OUT: changing a locked slice's declared paths, which is the superseding-cut record's subject; reordering; inserting below an open slice; any push or forge write, which rules/pr-prohibition.md reserves to the user.\n\nDONE WHEN\n  - With one slice open and a second milestone complete, approving the proposal yields a series with both, the first slice's recorded fields byte-identical and the second based on the first's branch.\n  - A draft that would change or drop a pushed or open slice is refused with exit 29 exactly as it is today.\n  - A path claimed by both the open slice and the new milestone is named to the operator before approval.\n  - A drifted locked slice is reported and not rebuilt.\n  - Exit 29 and exit 33 keep their meanings for every existing caller, asserted by the existing suite; new cases in scripts/tests/test-slice-series.sh cover append, refusal and drift.\n  - verify-deploy.sh passes after the redeploy.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-16T23:07:20Z",
+      "last_updated": "2026-12-16T23:07:20Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_append_milestone_to_series_in_review",
+          "project_number": null,
+          "title": "Append a finished milestone to a slice series whose requests are still in review"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 15,
+          "overlaps-open": 3,
+          "scope-blind": 49,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 857,
+            "project_name": "pr_repair_task_type_and_proposal",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.13090100208799732
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 864,
+            "project_name": "slice_candidacy_approval_picker",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.18088193575637668
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 865,
+            "project_name": "prep_tasks_from_candidacy_defects",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.12192585835763306
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 866,
+            "project_name": "repair_a_pushed_slice_without_closing_its_request",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md",
+              "agent-system/extensions/git/scripts/slice-series.sh",
+              "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.2247861029411697
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_number": 878,
       "project_name": "validate_state_glob_scope_check_terminal_tasks",

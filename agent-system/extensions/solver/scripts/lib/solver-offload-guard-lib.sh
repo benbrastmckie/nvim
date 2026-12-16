@@ -178,6 +178,17 @@ guard_check_mappings() {
 # the exact name `lake cache stage`/`unstage` themselves read and write (confirmed live from the
 # toolchain's own help text). This is the guard's single attachment point on BOTH the cloud-side
 # stage and the laptop-side unstage.
+#
+# INCREMENTAL (PER-BATCH) STAGING NEEDS NO LOGIC CHANGE HERE: this function's ownership
+# derivation reads whatever hashes the given `outputs.jsonl` currently holds against whatever
+# `<lake_cache_dir>/outputs/` bookkeeping currently exists on the remote -- it has no dependency
+# on how many `lake cache stage` calls preceded this one, or how many batches the manifest
+# currently represents. A staging directory holding only a SUBSET of a target's eventual hashes
+# (the normal state after one of several batches has staged) is checked exactly like a complete
+# one: every hash present is attributed against the remote's own cache bookkeeping, nothing more
+# is assumed. Only the caller's OWN re-stamping discipline (calling `guard_write_verified_marker`
+# again after every stage call, never only once at the end) needs to change for incremental
+# staging to be safe -- see `scripts/solver-offload-run.sh`'s per-batch build segment.
 guard_check_staging_dir() {
   local staging_dir="$1" root_pkg="$2" cache_dir="$3"
 
