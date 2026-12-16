@@ -1,10 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+      "summary": "Four fixes to /orchestrate's dispatch-death/long-build classification: the stale-handoff quota gate, the watchdog's bounded re-arm for a progressing offload run, the conclusion's open-offload-run bullet, and the dispatch_seq Stage-0 contract gap plus its two inlined agent files. Redeployed to this repository and to the consumer repository."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all six plan phases: widened the usage-limit quota gate to treat a present-but-stale handoff as absent (with a discovered-and-fixed double-recording regression in the general RECOVERY_DECLINED arm); added a bounded outer-bound re-arm to the dispatch watchdog for a progressing offload run; added a guarded core-side offload-run probe library; added an advisory open-offload-runs bullet to the conclusion; and closed the dispatch_seq Stage-0 metadata contract gap in the shared pattern doc and two inlined agent files. Redeployed cleanly to this repository and to the consumer repository (solver extension confirmed loaded there)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/patterns/early-metadata-pattern.md",
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/offload-run-probe-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/skill-base.sh",
+    "agent-system/extensions/core/scripts/tests/test-offload-run-probe-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/cslib/agents/cslib-vet-agent.md",
+    "agent-system/extensions/present/agents/slide-planner-agent.md",
+    ".claude-extensions.json",
+    "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Widening the entry condition of a multi-arm if/elif/elif/else block (to let a new case reach an inner arm) can silently make OTHER, previously-unreachable arms reachable too -- not just the one intended to benefit. When widening such a gate, audit every arm inside it, not only the target arm. Caught here via pre-existing regression fixtures that pinned the exact detecting_site/attribution of a sibling arm.",
+      "category": "PATTERN",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "if-elif-else", "gate-widening", "regression", "orchestrate-cycle-postflight"]
+    },
+    {
+      "content": "lint-test-root-resolution.sh forbids a literal multi-level '$SCRIPT_DIR/../../../other-extension/...' relative-path walk in a test suite past that file's own SAFE_LEVELS boundary (2 for a scripts/tests/*.sh file). The sanctioned replacement when a test fixture needs a SIBLING extension's directory (not this suite's own subject) is common_test_ext_root(repo_root) from lib/common.sh, which resolves agent-system/extensions robustly across source-store and deployed contexts (falling back to .claude-extensions.json's core.source_dir). Every call to common_test_resolve_subject must additionally be paired with common_test_declare_subject -- lint-subject-resolution-declaration.sh checks this for EVERY resolved subject, including secondary fixture-setup collaborator libraries, not only a suite's own primary subject under test.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["shellcheck", "lint", "test-fixture", "common_test_ext_root", "common_test_declare_subject"]
+    },
+    {
+      "content": "git-commit-phase.sh derives its stage list entirely from the current phase's progress-file files_touched arrays. If files_touched is left empty (e.g. a progress file created but never updated with the actual per-objective touched paths before calling the commit wrapper), the phase commit silently includes ONLY the fixed task-directory scope -- the real source edits are left uncommitted with no error. Always populate files_touched on every objective before the phase-closing git-commit-phase.sh call; a missing recovery follow-up commit via git-commit-scoped.sh is needed otherwise.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-commit-phase.sh", "progress-file", "files_touched", "phase-commit"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh's quota/context-exhaustion gate widening",
+      "value": "Widening an outer if-condition on a multi-arm if/elif/elif/else block (to also treat a present-but-stale handoff like a genuinely-absent one) made the GENERAL RECOVERY_DECLINED elif arm reachable for the stale-but-non-exempt case too, where it had never fired before -- double-recording/misattributing a defect under the wrong detecting_site. The fix: restrict every other arm in the block to its own genuinely-intended trigger (here, literal file absence) rather than relying on the widened outer gate alone.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "CLAUDE_CODE_SESSION_ID inheritance in this harness",
+      "value": "CLAUDE_CODE_SESSION_ID is exported in the ambient Claude Code session shell and is inherited by child processes, including a backgrounded nohup setsid bash child (the shape /orchestrate's dispatch watchdog launch uses). Measured directly via a bash -c child-process check, not assumed. This means solver-offload-runstate-lib.sh's runstate_owner_identity fallback chain (SOLVER_OFFLOAD_OWNER, else CLAUDE_CODE_SESSION_ID) resolves to a real, non-empty identity in practice whenever a watchdog or postflight script is launched from the same session that opened an offload run -- the owner-based filtering in a new offload-run probe is not merely theoretical/inert in this environment.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "A mid-batch redeploy can capture a stale intermediate source-store state",
+      "value": "While implementing a two-round fix to the same file (a first fix, then a second corrective fix discovered via regression fixtures), a redeploy that this task did not itself trigger (attributed to a concurrently-dispatched sibling task or the batch's own Inter-Cycle Redeploy Checkpoint) landed between the two rounds, capturing the FIRST fix into the deployed tree but not the second. Running verify-touched.sh against the deployed tree afterward showed 6 failures that were entirely explained by this staleness, not a real regression -- confirmed by diffing the deployed copy against the source-store copy directly. Lesson: before trusting a deployed-tree test failure as evidence against current source-store work, diff the deployed file against the source-store file for the exact lines under test.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "solver-offload-cost-lib.sh's cost_lookup_shape signature",
+      "value": "cost_lookup_shape takes three positional arguments -- <provider> <server_type> <location> -- not a single <server_type> argument as a plan's own Scope Hypothesis had assumed without re-reading the library directly. Confirmed by reading the library source and its existing callers (solver-offload-estimate.sh, solver-offload-ledger.sh, solver-offload-candidate-check.sh), all of which pass all three.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-cost-lib.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's lib/*.sh executable-bit convention",
+      "value": "Sourced-only library files under scripts/lib/ in this repository's agent-system source store are conventionally mode 644 (not executable), matching e.g. suite-selection-lib.sh and manifest-routing-lib.sh, even though they sit in a scripts/ tree where many sibling files are 755. A test *suite* file (scripts/tests/test-*.sh), by contrast, MUST be executable: run-all.sh's own suite-discovery mechanism skips a non-executable test file with a 'not executable (exec-bit regression?)' notice rather than failing loudly, which can silently drop a brand-new test suite from every battery until the bit is fixed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Deferred Batch Gate discharge (verify-touched.sh OWED/NO-SUITE-BY-CLASS classification)",
+      "value": "A prose-only context-doc edit (no suite, no lint, no project gate targets it) is classified OWED by verify-touched.sh and recorded to the task's own records/full-sweep-owed.jsonl rather than silently passing -- this is by design (the once-per-batch close still owns it), not a gap in the per-phase verification. A path belonging to an extension not loaded in the current repository (e.g. editing agent-system/extensions/present/agents/slide-planner-agent.md while the present extension is not loaded here) is classified NO-SUITE-BY-CLASS against a lint family that targets only loaded-extension agent files, for the same reason.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

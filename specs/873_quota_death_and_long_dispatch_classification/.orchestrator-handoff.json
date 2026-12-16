@@ -1,27 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote a six-phase, three-wave plan covering all four items the task names. The research report's Fix (1) mechanism is adopted verbatim and its one open question (Fix 2's mechanism) is resolved as a bounded re-arm inside the watchdog's rc=124 handler, which leaves the internal sweep loop and its existing stranded-detection fixtures untouched. The optional offload read lands once, as a guarded core library consumed by both the watchdog and cycle-postflight, so core never depends on the solver extension being loaded. One research claim was corrected at plan time: three agent files carry an inlined Stage-0 JSON block that no contract edit reaches, so Phase 2's scope is widened to two confirmed agent files plus one contingency.",
+  "summary": "Implemented all six plan phases: widened the usage-limit quota gate to treat a present-but-stale handoff as absent (discovering and fixing a double-recording regression in the general RECOVERY_DECLINED arm along the way); added a bounded outer-bound re-arm to the dispatch watchdog for a progressing offload run; added a guarded core-side offload-run probe library consumed by both; added an advisory open-offload-runs bullet to the conclusion; and closed the dispatch_seq Stage-0 metadata contract gap in the shared pattern doc and two inlined agent files. Redeployed cleanly to this repository and to the consumer repository, with the solver extension confirmed loaded there.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/873_quota_death_and_long_dispatch_classification/plans/01_quota-death-and-long-dispatch.md",
-      "summary": "Six-phase plan across three waves: the stale-handoff quota gate, the shared dispatch_seq early-write contract plus three inlining agent files, a guarded core-side offload-run probe library, the watchdog's bounded re-arm, the conclusion's open-run bullet, and the two-repository redeploy."
+      "type": "summary",
+      "path": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+      "summary": "Four fixes to /orchestrate's dispatch-death/long-build classification, redeployed to this repository and to the consumer repository."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one mechanism the research report left open (Fix 2) is resolved here with a stated rejected alternative, and no further research, revision, or division is needed.",
-    "evidence": [
-      "every code-location claim in the research report was re-derived at plan authoring against commit ed9a8dd53",
-      "Fix (2)'s mechanism decided as a bounded re-arm in the rc=124 handler, leaving the internal sweep loop untouched",
-      "Phase 4's two selected suites measured PASS at the starting commit (2 passed, 0 failed, 0 NEW)",
-      "all 19 declared paths harvest cleanly through plan-file-scope-harvest.sh with no drops",
-      "validate-artifact.sh reports PASS with 0 warnings"
-    ]
-  },
-  "dispatch_seq": 5
+  "dispatch_seq": 8
 }
