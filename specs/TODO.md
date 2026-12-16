@@ -15,8 +15,8 @@ next_project_number: 879
 |------|-------|------------|--------|
 | 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,856,858,860,862,868,873,875,876,877,878 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,857,859,863,864,866,869,870,874 | 530,533,552,559,566,593,670,718,747,833,840,856,858,860,862 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,865,867,871,872 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
+| 3 | 454,595,720,729,755,817,865,867,871 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,872 | 454,595,720,755,871 | neovim, agent-system, cloud-offload |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -134,7 +134,7 @@ next_project_number: 879
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 870 [NOT STARTED] — Let a rented run survive the death of the session driving it:...
   └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
-  └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
+    └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
@@ -318,7 +318,7 @@ DONE WHEN tests show a usage-limit death with a stale handoff classified as infr
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (not_started)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 870
+- **Dependencies**: Task 870, Task 871
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

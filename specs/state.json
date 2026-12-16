@@ -474,7 +474,8 @@
       "status": "not_started",
       "task_type": "meta",
       "dependencies": [
-        870
+        870,
+        871
       ],
       "created": "2026-12-16T08:50:43Z",
       "last_updated": "2026-12-16T08:50:43Z",
@@ -485,6 +486,9 @@
         "870": {
           "kind": "semantic",
           "consumes": "the takeover path: attach, fetch before destroy, and the host and build state kept in the run record"
+        },
+        "871": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
