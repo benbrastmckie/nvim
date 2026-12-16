@@ -1,5 +1,5 @@
 ---
-next_project_number: 874
+next_project_number: 879
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 874
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868,869,870,873 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868,869,870,873,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866,871,872 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862,870 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,865,867 | 561,594,719,728,754,815,857,864 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
@@ -93,6 +93,10 @@ next_project_number: 874
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
+875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
+876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
+877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
+878 [NOT STARTED] — Extend validate-state.sh's glob-shaped file\_scope check so...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -132,12 +136,156 @@ next_project_number: 874
 870 [NOT STARTED] — Let a rented run survive the death of the session driving it:...
   └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
   └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
+874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 878. Validate state glob scope check terminal tasks
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.
+
+THE DEFECT. validate-state.sh's Check 11 (glob-shaped file_scope entries containing `*`, `?`, or `[`; WARN-only in base mode, exit-blocking under --strict) scans NON-TERMINAL tasks only. A task that has reached a terminal status keeps whatever file_scope it carried, and that scope is still read by downstream consumers -- but Check 11 can no longer see it. The check is declared at scripts/validate-state.sh:1155, with its summary at :173 and the --strict interaction at :1101.
+
+MEASURED CONSEQUENCE, a silent wrong answer rather than a missed warning. In the Sapience app repository, a completed task carried 306 file_scope entries each ending in a literal trailing asterisk -- an `ls -F` executable-marker artifact, not a glob. Check 11 reported PASS both before and after those 306 entries were corrected, because the task's terminal status put every one of them outside its scan. The cost was not hypothetical: those malformed entries defeated slice-series.sh's rename-resolution helper, which never matched them against its rename map and so never rewrote them to their post-rename names, and that is what refused a milestone slice candidate outright. A check whose whole purpose is to catch malformed scope entries returned PASS over 306 of them.
+
+THE GENERAL SHAPE. This is the verification hazard where a gate consults a narrower population than the one that can actually carry the fault, and reports PASS over the gap rather than reporting that it did not look. The scan-scope narrowing is presumably a deliberate cost or noise decision, so do not simply widen it blindly.
+
+WHAT A FIX MUST DECIDE AND RECORD. Either (a) widen Check 11 to terminal tasks, and state what that costs on a large state.json and whether it stays WARN-only there, or (b) keep the narrowing and make the check REPORT its own scope explicitly, so a PASS can never be read as "no glob-shaped entries exist" when it means "none among non-terminal tasks". Option (b) is acceptable only if the reported scope is surfaced wherever Check 11's verdict is surfaced, not merely in a comment. Whichever is chosen, a PASS must stop being silently ambiguous about which population it covered.
+
+DONE WHEN: Check 11 either covers terminal tasks or states its own population wherever its verdict is surfaced; a regression fixture carries a TERMINAL task with a trailing-asterisk file_scope entry and asserts the chosen behaviour (a finding under (a), an explicit scope statement under (b)); the decision between (a) and (b) is recorded with the cost evidence it rests on; the --strict interaction documented at scripts/validate-state.sh:1101 is re-stated correctly for whichever option lands; and the change is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.
+
+---
+
+### 877. Fix two red core suites subprocess and fixture
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Fix the two genuinely red core test suites in the source store: batch-admission-lib subprocess count and verify-deploy-context-budget fixture contamination
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: conclusion stage of an /orchestrate invocation over the Sapience app repository, which surfaced eight NEW-tagged red suites; re-measurement in this source-store repository isolated exactly two as genuine. The other six pass here and are a SEPARATE consumer-mode skip-channel task -- do not touch them here.
+
+BOTH FAILURES MEASURED AT AUTHORING TIME, in this repository, against a tree whose only uncommitted changes were under specs/.
+
+FAILURE ONE -- test-batch-admission-lib.sh: 140 passed, 1 failed.
+  [FAIL] (21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)
+A single assertion that layer 3 collapses its dirty-path inspection into one git invocation; the measured count scales with the number of dirty paths (10 paths -> 10 subprocesses) instead of staying at 1. Establish first whether the regression is in the library (a batched call was unbatched) or in the assertion (it asserts a batching guarantee the library never actually made), and fix whichever is wrong -- do not "fix" this by relaxing the assertion without first confirming the library's intended contract from its own header and call sites.
+
+FAILURE TWO -- test-verify-deploy-context-budget.sh: 14 passed, 1 failed.
+  [FAIL] baseline fixture is not clean (rc=1, gate20 finding lines=0) -- fixture setup is broken; later cases are unreliable
+The suite's own message says later cases are unreliable once this fires, so the single failure understates the blast radius. The cause is visible in the same output and is environmental, not a budget regression:
+  FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/task-reference-patterns.sh
+Confirmed independently: `diff -q .claude/scripts/lib/task-reference-patterns.sh agent-system/extensions/core/scripts/lib/task-reference-patterns.sh` reports the files differ. So this repository's own deployed tree carries drift in that one file, the fixture's "baseline is clean" precondition consults the live deployed tree, and unrelated deploy staleness therefore reds a context-budget suite. Two things are wrong and both want a verdict: the drift itself (redeploy or reconcile that file, and determine why it drifted rather than only clearing it), and the fixture's dependence on live deployed-tree cleanliness, which makes this suite red for any contributor whose deployed tree is momentarily stale. Prefer isolating the fixture from the live deployed tree over merely clearing today's drift; clearing alone leaves the same trap armed.
+
+This pairing is deliberate: two small, independent, concretely-measured suite failures in one source-store tree, each landable on its own, neither large enough to warrant its own task.
+
+DONE WHEN: `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed / 0 failed in this repository; for failure one, the library-versus-assertion verdict is recorded with the evidence it rests on; for failure two, the gate3 drift on scripts/lib/task-reference-patterns.sh is resolved AND the fixture no longer depends on live deployed-tree cleanliness, verified by the suite passing against a deliberately drifted deployed tree; neither fix is achieved by deleting or weakening an assertion without a recorded rationale; and any source-store change is redeployed via deploy-headless.sh.
+
+---
+
+### 876. Run all consumer mode skip channel
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Give run-all.sh a consumer-mode skip channel so source-store-only suites are not counted as failures in a deploy consumer
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: conclusion stage (channel c, follow-up) of an /orchestrate invocation over the Sapience app repository, where a whole-tree redeploy surfaced eight NEW-tagged failing suites.
+
+THE MEASUREMENT THAT DEFINES THIS TASK. Eight suites were reported NEW-tagged red by verify-touched.sh in the Sapience app consumer repository. Re-running the SAME eight in this source-store repository separates them cleanly:
+  bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-deploy-propagation.sh,test-git-commit-scoped.sh,test-routing-resolution.sh,test-source-store-path-lib.sh,test-validate-artifact.sh,test-verify-deploy-context-budget.sh,test-verify-deploy-gate-selection.sh
+  -> 6 passed, 2 failed (0 expected, 2 NEW), 0 skipped, 8 total
+The SIX that pass here and failed there are: test-deploy-propagation.sh, test-git-commit-scoped.sh, test-routing-resolution.sh, test-source-store-path-lib.sh, test-validate-artifact.sh, test-verify-deploy-gate-selection.sh. They are green against the source store and red only in a consumer, so they are not defects -- they are structurally unrunnable outside the repository that owns the source store. (The remaining two are genuine source-store failures and are a SEPARATE task; do not fix them here.)
+
+THIS CLASS IS ALREADY NAMED, JUST NOT MECHANIZED. scripts/tests/known-failures.txt's test-gate-cache-equivalence.sh row documents exactly this failure mode for that one suite: in a consumer repository its `git worktree add --detach HEAD` fixture drives only paths under agent-system/extensions/core, "which a consumer's committed HEAD does not carry", and the row states plainly that this "is not slowness and not a gate defect -- the suite is simply not runnable outside the repository owning the source store, and it stays a failure rather than a zero exit because run-all.sh has no in-suite skip channel and would count a zero as a PASS." That missing skip channel is this task's subject. The roster can annotate EXPECTED vs NEW but cannot express "inapplicable here", so every consumer repository reports these suites as NEW red forever.
+
+THE COST. A consumer repository's deploy verification is permanently red for a condition that is correct behaviour, which trains an operator to read red as normal and buries real regressions. This compounds with the separate, already-filed specs-ignore posture defect that makes Check C fail permanently in the same consumer.
+
+WHAT A FIX MUST PROVIDE. A first-class skip channel run-all.sh understands, so a suite can declare "not applicable in this repository role" and be counted as SKIPPED rather than FAILED, without a zero exit being silently miscounted as a PASS (the roster's own stated hazard). Decide and record whether the declaration lives in the suite itself (a preamble probe plus a reserved exit code) or in a manifest alongside known-failures.txt, and make verify-touched.sh honour the same channel, since that is the surface that reported these eight. Keep the existing advisory posture of known-failures.txt: a missing or partial manifest must never change WHICH suites run.
+
+DONE WHEN: a suite can declare source-store-only applicability through a documented channel run-all.sh honours; all six suites named above report SKIPPED rather than FAILED when run in a deploy consumer repository, verified by an actual run in the Sapience app repository; a zero exit from a skipped suite is never counted as a PASS, verified by a regression case; verify-touched.sh honours the same channel; test-gate-cache-equivalence.sh's known-failures.txt row is updated to point at the new channel rather than describing the gap as unmechanizable; and the change is redeployed via deploy-headless.sh.
+
+---
+
+### 875. Specs tree ignored predicate mixed posture
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Fix specs_tree_is_gitignored so a mixed specs posture is detected as whole-tree-ignored
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.
+
+THE DEFECT. scripts/lib/specs-ignore-lib.sh's specs_tree_is_gitignored() runs `git -C "$repo_root" check-ignore -q -- specs` and reports "ignored" only on rc 0. `git check-ignore` is index-aware by default: when ANY file under specs/ is tracked, the bare directory pathspec `specs` returns rc 1 even though the tree is genuinely excluded. The predicate therefore reports "not ignored" for a repository whose specs tree IS ignored, whenever that repository also carries tracked files beneath it.
+
+MEASURED, in the Sapience app repository (/home/benjamin/Projects/Sapience/sapience-app), whose .git/info/exclude line 20 is the bare pattern `/specs/`:
+  git check-ignore -v -- specs                      -> rc 1, no output
+  git check-ignore -v -- specs/                     -> rc 1, no output
+  git check-ignore -v -- specs/zzz_untracked_probe  -> rc 0, ".git/info/exclude:20:/specs/"
+  git check-ignore --no-index -v -- specs           -> rc 0, ".git/info/exclude:20:/specs/"
+  git ls-files specs | wc -l                        -> 14
+So the posture IS whole-tree-ignored for every untracked path, and --no-index names the very exclude line responsible; only the index-aware default, against 14 tracked files, makes the tree-level predicate answer wrongly.
+
+THE CONSEQUENCE, also measured. scripts/check-runtime-file-tracking.sh sources this library correctly and gates its Check C ("durable provenance .orchestrator-handoff.json / .return-meta.json is NOT ignored") behind a posture-aware SKIP arm that calls specs_tree_is_gitignored. Because the predicate answers "not ignored", the SKIP arm never fires, and Check C FAILS on two synthetic probe paths:
+  FAIL specs/000_probe/.orchestrator-handoff.json is ignored (must be tracked): .git/info/exclude:20:/specs/
+  FAIL specs/000_probe/.return-meta.json is ignored (must be tracked): .git/info/exclude:20:/specs/
+Check C's own remediation text then advises "remove the offending .gitignore line", which is wrong for this repository: the exclude line is a deliberate, documented posture choice, carrying its own in-file comment explaining that the task-management tree is local to the working copy and tracked on no branch. The downstream effect is that deploy-headless.sh's bundled verify-deploy.sh reports RESULT=landed_verify_red on EVERY deploy into such a repository, permanently, for a condition the posture split was explicitly written to exempt. A permanently red verify result trains an operator to read red as normal, which is the real cost.
+
+SCOPE CONSTRAINT, load-bearing. Index-awareness is DELIBERATE and tested for the sibling per-path predicate path_is_gitignored(), which git-commit-scoped.sh's V13 gate consults: that gate must never classify a TRACKED path as ignored, and specs-ignore-lib.sh's own header states this as a structural guarantee. A fix MUST change only the tree-level predicate's answer for the mixed posture and MUST leave path_is_gitignored()'s index-aware behaviour exactly as it is. Do not "simplify" by routing both through one shared implementation.
+
+A PRIOR TASK IS ADJACENT BUT DOES NOT COVER THIS. The closed task that authored this library (archived as specs/archive/658_ignored_specs_predicate_and_commit_path/) tested the index-awareness property deliberately, and its summary reasons about repositories as a binary -- a tracked-specs repository versus an ignored-specs repository -- concluding a tracked-specs repository "is unaffected ... by construction (index-awareness)". The MIXED posture (tree excluded, some files beneath it tracked) is the case that reasoning does not cover, and is the case in evidence here. Treat that summary as context, not as a decision to preserve.
+
+DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed posture above (tree matched by an exclude or ignore rule, tracked files present beneath it), verified by a new regression fixture covering BOTH the mixed posture and the already-covered pure postures; AND path_is_gitignored() still returns 1 for a tracked-but-ignore-matching path, verified by the existing V13 baseline cases still passing unchanged; AND check-runtime-file-tracking.sh reports "Check C SKIPPED (whole-tree-ignored posture)" rather than FAILED when run in the Sapience app repository; AND Check C's remediation text no longer advises removing an exclude line in a posture where that advice is wrong; AND the fix is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.
+
+---
+
+### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
+- **Effort**: 2 days
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Make the warm image look after itself. `solver-offload-snapshot.sh --prune` prints advice and deletes nothing, so a superseded image stays until somebody notices it.
+
+WHERE THINGS STAND (2026-12-16). Image 467988095, built for an earlier Veil pin, was deleted by hand at the owner's request. It carried delete protection set by an earlier session, so the deletion needed the protection lifted first. One image is left, 469253918 (2.52 GB), and it matches /home/benjamin/Projects/Sapience/sapience-hackathon. Storage costs 0.0199 USD per GB-month, about 5 cents a month for an image, so retention is a matter of order and not of money. The money is in billed time: rebuilding an image takes about 36 minutes and bills one hour, $0.4431.
+
+WORK
+
+(1) RETENTION. `--prune` deletes every image of this extension whose fingerprint matches none of the repositories named to it, says which and why, and lifts a protection only on an explicit flag. It never deletes the newest image matching a named repository, and it refuses when no repository is named. `--create` offers the same for the images its own success supersedes. An image is superseded only after its replacement is confirmed available.
+
+(2) CONTENT, by measurement first. From the recorded runs, state how the time between provisioning and the first module's build is spent. Each run was seen to clone every dependency from GitHub again although the image was built with them, because the sync step removes the old checkout: measure what that costs and keep the packages if it is worth it. Consider likewise the toolchain, the Lake artifact cache, and the repository's own unseeded modules, which every control elaborates against. Add only what saves more billed time than it costs to keep, with both figures stated.
+
+(3) SWAP comes from the run and not from the image: confirm that no image carries a swap file, so that a run's swap policy is the one it states.
+
+(4) WHEN TO REBUILD. Each change of a dependency pin costs one image. Say so where a pin change is planned, and let preflight name the missing image and its price before a run is started.
+
+DONE WHEN tests with a stub provider show a superseded image deleted, a matching one kept, a protected one left without the flag, and an unnamed repository refused; the time before the first module is tabulated from recorded runs; each item kept in the image has its measured saving; and cloud-offload.md states the retention rule.
+
+---
 
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days

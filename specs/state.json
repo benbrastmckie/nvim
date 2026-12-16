@@ -1,7 +1,300 @@
 {
   "version": "1.1.0",
-  "next_project_number": 874,
+  "next_project_number": 879,
   "active_projects": [
+    {
+      "project_number": 878,
+      "project_name": "validate_state_glob_scope_check_terminal_tasks",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.\n\nTHE DEFECT. validate-state.sh's Check 11 (glob-shaped file_scope entries containing `*`, `?`, or `[`; WARN-only in base mode, exit-blocking under --strict) scans NON-TERMINAL tasks only. A task that has reached a terminal status keeps whatever file_scope it carried, and that scope is still read by downstream consumers -- but Check 11 can no longer see it. The check is declared at scripts/validate-state.sh:1155, with its summary at :173 and the --strict interaction at :1101.\n\nMEASURED CONSEQUENCE, a silent wrong answer rather than a missed warning. In the Sapience app repository, a completed task carried 306 file_scope entries each ending in a literal trailing asterisk -- an `ls -F` executable-marker artifact, not a glob. Check 11 reported PASS both before and after those 306 entries were corrected, because the task's terminal status put every one of them outside its scan. The cost was not hypothetical: those malformed entries defeated slice-series.sh's rename-resolution helper, which never matched them against its rename map and so never rewrote them to their post-rename names, and that is what refused a milestone slice candidate outright. A check whose whole purpose is to catch malformed scope entries returned PASS over 306 of them.\n\nTHE GENERAL SHAPE. This is the verification hazard where a gate consults a narrower population than the one that can actually carry the fault, and reports PASS over the gap rather than reporting that it did not look. The scan-scope narrowing is presumably a deliberate cost or noise decision, so do not simply widen it blindly.\n\nWHAT A FIX MUST DECIDE AND RECORD. Either (a) widen Check 11 to terminal tasks, and state what that costs on a large state.json and whether it stays WARN-only there, or (b) keep the narrowing and make the check REPORT its own scope explicitly, so a PASS can never be read as \"no glob-shaped entries exist\" when it means \"none among non-terminal tasks\". Option (b) is acceptable only if the reported scope is surfaced wherever Check 11's verdict is surfaced, not merely in a comment. Whichever is chosen, a PASS must stop being silently ambiguous about which population it covered.\n\nDONE WHEN: Check 11 either covers terminal tasks or states its own population wherever its verdict is surfaced; a regression fixture carries a TERMINAL task with a trailing-asterisk file_scope entry and asserts the chosen behaviour (a finding under (a), an explicit scope statement under (b)); the decision between (a) and (b) is recorded with the cost evidence it rests on; the --strict interaction documented at scripts/validate-state.sh:1101 is re-stated correctly for whichever option lands; and the change is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.",
+      "topic": "agent-system",
+      "created": "2026-12-16T09:17:23Z",
+      "last_updated": "2026-12-16T09:17:23Z",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/validate-state.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "validate_state_glob_scope_check_terminal_tasks",
+          "project_number": null,
+          "title": "Extend validate-state.sh glob-shaped file_scope check to terminal tasks"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 35,
+          "scope-blind": 49,
+          "subset-of-open": 2
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 566,
+            "project_name": "document_that_the_validatestatesh_cycle_check_requ",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.01067166505854581
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 798,
+            "project_name": "external_prerequisite_declared_and_surfaced",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.01070642153890906
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 877,
+      "project_name": "fix_two_red_core_suites_subprocess_and_fixture",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Fix the two genuinely red core test suites in the source store: batch-admission-lib subprocess count and verify-deploy-context-budget fixture contamination\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage of an /orchestrate invocation over the Sapience app repository, which surfaced eight NEW-tagged red suites; re-measurement in this source-store repository isolated exactly two as genuine. The other six pass here and are a SEPARATE consumer-mode skip-channel task -- do not touch them here.\n\nBOTH FAILURES MEASURED AT AUTHORING TIME, in this repository, against a tree whose only uncommitted changes were under specs/.\n\nFAILURE ONE -- test-batch-admission-lib.sh: 140 passed, 1 failed.\n  [FAIL] (21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)\nA single assertion that layer 3 collapses its dirty-path inspection into one git invocation; the measured count scales with the number of dirty paths (10 paths -> 10 subprocesses) instead of staying at 1. Establish first whether the regression is in the library (a batched call was unbatched) or in the assertion (it asserts a batching guarantee the library never actually made), and fix whichever is wrong -- do not \"fix\" this by relaxing the assertion without first confirming the library's intended contract from its own header and call sites.\n\nFAILURE TWO -- test-verify-deploy-context-budget.sh: 14 passed, 1 failed.\n  [FAIL] baseline fixture is not clean (rc=1, gate20 finding lines=0) -- fixture setup is broken; later cases are unreliable\nThe suite's own message says later cases are unreliable once this fires, so the single failure understates the blast radius. The cause is visible in the same output and is environmental, not a budget regression:\n  FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/task-reference-patterns.sh\nConfirmed independently: `diff -q .claude/scripts/lib/task-reference-patterns.sh agent-system/extensions/core/scripts/lib/task-reference-patterns.sh` reports the files differ. So this repository's own deployed tree carries drift in that one file, the fixture's \"baseline is clean\" precondition consults the live deployed tree, and unrelated deploy staleness therefore reds a context-budget suite. Two things are wrong and both want a verdict: the drift itself (redeploy or reconcile that file, and determine why it drifted rather than only clearing it), and the fixture's dependence on live deployed-tree cleanliness, which makes this suite red for any contributor whose deployed tree is momentarily stale. Prefer isolating the fixture from the live deployed tree over merely clearing today's drift; clearing alone leaves the same trap armed.\n\nThis pairing is deliberate: two small, independent, concretely-measured suite failures in one source-store tree, each landable on its own, neither large enough to warrant its own task.\n\nDONE WHEN: `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed / 0 failed in this repository; for failure one, the library-versus-assertion verdict is recorded with the evidence it rests on; for failure two, the gate3 drift on scripts/lib/task-reference-patterns.sh is resolved AND the fixture no longer depends on live deployed-tree cleanliness, verified by the suite passing against a deliberately drifted deployed tree; neither fix is achieved by deleting or weakening an assertion without a recorded rationale; and any source-store change is redeployed via deploy-headless.sh.",
+      "topic": "agent-system",
+      "created": "2026-12-16T09:16:11Z",
+      "last_updated": "2026-12-16T09:16:11Z",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh",
+        "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "fix_two_red_core_suites_subprocess_and_fixture",
+          "project_number": null,
+          "title": "Fix two genuinely red core test suites in the source store"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 30,
+          "overlaps-open": 1,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 873,
+            "project_name": "quota_death_and_long_dispatch_classification",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+              "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.008760635502057098
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 876,
+      "project_name": "run_all_consumer_mode_skip_channel",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Give run-all.sh a consumer-mode skip channel so source-store-only suites are not counted as failures in a deploy consumer\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel c, follow-up) of an /orchestrate invocation over the Sapience app repository, where a whole-tree redeploy surfaced eight NEW-tagged failing suites.\n\nTHE MEASUREMENT THAT DEFINES THIS TASK. Eight suites were reported NEW-tagged red by verify-touched.sh in the Sapience app consumer repository. Re-running the SAME eight in this source-store repository separates them cleanly:\n  bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-deploy-propagation.sh,test-git-commit-scoped.sh,test-routing-resolution.sh,test-source-store-path-lib.sh,test-validate-artifact.sh,test-verify-deploy-context-budget.sh,test-verify-deploy-gate-selection.sh\n  -> 6 passed, 2 failed (0 expected, 2 NEW), 0 skipped, 8 total\nThe SIX that pass here and failed there are: test-deploy-propagation.sh, test-git-commit-scoped.sh, test-routing-resolution.sh, test-source-store-path-lib.sh, test-validate-artifact.sh, test-verify-deploy-gate-selection.sh. They are green against the source store and red only in a consumer, so they are not defects -- they are structurally unrunnable outside the repository that owns the source store. (The remaining two are genuine source-store failures and are a SEPARATE task; do not fix them here.)\n\nTHIS CLASS IS ALREADY NAMED, JUST NOT MECHANIZED. scripts/tests/known-failures.txt's test-gate-cache-equivalence.sh row documents exactly this failure mode for that one suite: in a consumer repository its `git worktree add --detach HEAD` fixture drives only paths under agent-system/extensions/core, \"which a consumer's committed HEAD does not carry\", and the row states plainly that this \"is not slowness and not a gate defect -- the suite is simply not runnable outside the repository owning the source store, and it stays a failure rather than a zero exit because run-all.sh has no in-suite skip channel and would count a zero as a PASS.\" That missing skip channel is this task's subject. The roster can annotate EXPECTED vs NEW but cannot express \"inapplicable here\", so every consumer repository reports these suites as NEW red forever.\n\nTHE COST. A consumer repository's deploy verification is permanently red for a condition that is correct behaviour, which trains an operator to read red as normal and buries real regressions. This compounds with the separate, already-filed specs-ignore posture defect that makes Check C fail permanently in the same consumer.\n\nWHAT A FIX MUST PROVIDE. A first-class skip channel run-all.sh understands, so a suite can declare \"not applicable in this repository role\" and be counted as SKIPPED rather than FAILED, without a zero exit being silently miscounted as a PASS (the roster's own stated hazard). Decide and record whether the declaration lives in the suite itself (a preamble probe plus a reserved exit code) or in a manifest alongside known-failures.txt, and make verify-touched.sh honour the same channel, since that is the surface that reported these eight. Keep the existing advisory posture of known-failures.txt: a missing or partial manifest must never change WHICH suites run.\n\nDONE WHEN: a suite can declare source-store-only applicability through a documented channel run-all.sh honours; all six suites named above report SKIPPED rather than FAILED when run in a deploy consumer repository, verified by an actual run in the Sapience app repository; a zero exit from a skipped suite is never counted as a PASS, verified by a regression case; verify-touched.sh honours the same channel; test-gate-cache-equivalence.sh's known-failures.txt row is updated to point at the new channel rather than describing the gap as unmechanizable; and the change is redeployed via deploy-headless.sh.",
+      "topic": "agent-system",
+      "created": "2026-12-16T09:14:56Z",
+      "last_updated": "2026-12-16T09:14:56Z",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/known-failures.txt",
+        "agent-system/extensions/core/scripts/verify-touched.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "run_all_consumer_mode_skip_channel",
+          "project_number": null,
+          "title": "Give run-all.sh a consumer-mode skip channel for source-store-only suites"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 51,
+          "overlaps-open": 2,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 873,
+            "project_name": "quota_death_and_long_dispatch_classification",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/tests/known-failures.txt",
+              "agent-system/extensions/core/scripts/tests/run-all.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.009965263601850656
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 670,
+            "project_name": "two_root_contract_dispatch_and_commit_scripts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/verify-touched.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.012081501502866184
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 875,
+      "project_name": "specs_tree_ignored_predicate_mixed_posture",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Fix specs_tree_is_gitignored so a mixed specs posture is detected as whole-tree-ignored\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.\n\nTHE DEFECT. scripts/lib/specs-ignore-lib.sh's specs_tree_is_gitignored() runs `git -C \"$repo_root\" check-ignore -q -- specs` and reports \"ignored\" only on rc 0. `git check-ignore` is index-aware by default: when ANY file under specs/ is tracked, the bare directory pathspec `specs` returns rc 1 even though the tree is genuinely excluded. The predicate therefore reports \"not ignored\" for a repository whose specs tree IS ignored, whenever that repository also carries tracked files beneath it.\n\nMEASURED, in the Sapience app repository (/home/benjamin/Projects/Sapience/sapience-app), whose .git/info/exclude line 20 is the bare pattern `/specs/`:\n  git check-ignore -v -- specs                      -> rc 1, no output\n  git check-ignore -v -- specs/                     -> rc 1, no output\n  git check-ignore -v -- specs/zzz_untracked_probe  -> rc 0, \".git/info/exclude:20:/specs/\"\n  git check-ignore --no-index -v -- specs           -> rc 0, \".git/info/exclude:20:/specs/\"\n  git ls-files specs | wc -l                        -> 14\nSo the posture IS whole-tree-ignored for every untracked path, and --no-index names the very exclude line responsible; only the index-aware default, against 14 tracked files, makes the tree-level predicate answer wrongly.\n\nTHE CONSEQUENCE, also measured. scripts/check-runtime-file-tracking.sh sources this library correctly and gates its Check C (\"durable provenance .orchestrator-handoff.json / .return-meta.json is NOT ignored\") behind a posture-aware SKIP arm that calls specs_tree_is_gitignored. Because the predicate answers \"not ignored\", the SKIP arm never fires, and Check C FAILS on two synthetic probe paths:\n  FAIL specs/000_probe/.orchestrator-handoff.json is ignored (must be tracked): .git/info/exclude:20:/specs/\n  FAIL specs/000_probe/.return-meta.json is ignored (must be tracked): .git/info/exclude:20:/specs/\nCheck C's own remediation text then advises \"remove the offending .gitignore line\", which is wrong for this repository: the exclude line is a deliberate, documented posture choice, carrying its own in-file comment explaining that the task-management tree is local to the working copy and tracked on no branch. The downstream effect is that deploy-headless.sh's bundled verify-deploy.sh reports RESULT=landed_verify_red on EVERY deploy into such a repository, permanently, for a condition the posture split was explicitly written to exempt. A permanently red verify result trains an operator to read red as normal, which is the real cost.\n\nSCOPE CONSTRAINT, load-bearing. Index-awareness is DELIBERATE and tested for the sibling per-path predicate path_is_gitignored(), which git-commit-scoped.sh's V13 gate consults: that gate must never classify a TRACKED path as ignored, and specs-ignore-lib.sh's own header states this as a structural guarantee. A fix MUST change only the tree-level predicate's answer for the mixed posture and MUST leave path_is_gitignored()'s index-aware behaviour exactly as it is. Do not \"simplify\" by routing both through one shared implementation.\n\nA PRIOR TASK IS ADJACENT BUT DOES NOT COVER THIS. The closed task that authored this library (archived as specs/archive/658_ignored_specs_predicate_and_commit_path/) tested the index-awareness property deliberately, and its summary reasons about repositories as a binary -- a tracked-specs repository versus an ignored-specs repository -- concluding a tracked-specs repository \"is unaffected ... by construction (index-awareness)\". The MIXED posture (tree excluded, some files beneath it tracked) is the case that reasoning does not cover, and is the case in evidence here. Treat that summary as context, not as a decision to preserve.\n\nDONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed posture above (tree matched by an exclude or ignore rule, tracked files present beneath it), verified by a new regression fixture covering BOTH the mixed posture and the already-covered pure postures; AND path_is_gitignored() still returns 1 for a tracked-but-ignore-matching path, verified by the existing V13 baseline cases still passing unchanged; AND check-runtime-file-tracking.sh reports \"Check C SKIPPED (whole-tree-ignored posture)\" rather than FAILED when run in the Sapience app repository; AND Check C's remediation text no longer advises removing an exclude line in a posture where that advice is wrong; AND the fix is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.",
+      "topic": "agent-system",
+      "created": "2026-12-16T09:06:08Z",
+      "last_updated": "2026-12-16T09:06:08Z",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
+        "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "specs_tree_ignored_predicate_mixed_posture",
+          "project_number": null,
+          "title": "Fix specs_tree_is_gitignored so a mixed specs posture is detected as whole-tree-ignored"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 10,
+          "duplicate-of-open": 1,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 874,
+            "project_name": "specs_tree_ignored_predicate_mixed_posture",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
+              "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh"
+            ],
+            "mechanical_class": "exact",
+            "semantic_score": 0.035486119269918126
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_name": "offload_warm_image_retention_and_content",
+      "title": "Keep exactly the warm images that a repository still uses, and make each hold what saves billed time",
+      "topic": "cloud-offload",
+      "effort": "2 days",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh",
+        "agent-system/extensions/solver/scripts/tests/",
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+      ],
+      "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nMake the warm image look after itself. `solver-offload-snapshot.sh --prune` prints advice and deletes nothing, so a superseded image stays until somebody notices it.\n\nWHERE THINGS STAND (2026-12-16). Image 467988095, built for an earlier Veil pin, was deleted by hand at the owner's request. It carried delete protection set by an earlier session, so the deletion needed the protection lifted first. One image is left, 469253918 (2.52 GB), and it matches /home/benjamin/Projects/Sapience/sapience-hackathon. Storage costs 0.0199 USD per GB-month, about 5 cents a month for an image, so retention is a matter of order and not of money. The money is in billed time: rebuilding an image takes about 36 minutes and bills one hour, $0.4431.\n\nWORK\n\n(1) RETENTION. `--prune` deletes every image of this extension whose fingerprint matches none of the repositories named to it, says which and why, and lifts a protection only on an explicit flag. It never deletes the newest image matching a named repository, and it refuses when no repository is named. `--create` offers the same for the images its own success supersedes. An image is superseded only after its replacement is confirmed available.\n\n(2) CONTENT, by measurement first. From the recorded runs, state how the time between provisioning and the first module's build is spent. Each run was seen to clone every dependency from GitHub again although the image was built with them, because the sync step removes the old checkout: measure what that costs and keep the packages if it is worth it. Consider likewise the toolchain, the Lake artifact cache, and the repository's own unseeded modules, which every control elaborates against. Add only what saves more billed time than it costs to keep, with both figures stated.\n\n(3) SWAP comes from the run and not from the image: confirm that no image carries a swap file, so that a run's swap policy is the one it states.\n\n(4) WHEN TO REBUILD. Each change of a dependency pin costs one image. Say so where a pin change is planned, and let preflight name the missing image and its price before a run is started.\n\nDONE WHEN tests with a stub provider show a superseded image deleted, a matching one kept, a protected one left without the flag, and an unnamed repository refused; the time before the first module is tabulated from recorded runs; each item kept in the image has its measured saving; and cloud-offload.md states the retention rule.",
+      "project_number": 874,
+      "status": "not_started",
+      "task_type": "meta",
+      "created": "2026-12-16T09:04:04Z",
+      "last_updated": "2026-12-16T09:04:04Z",
+      "session_id": "sess_1797411844_img",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "offload_warm_image_retention_and_content",
+          "project_number": null,
+          "title": "Keep exactly the warm images that a repository still uses, and make each hold what saves billed time"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 21,
+          "overlaps-open": 5,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 872,
+            "project_name": "offload_batch_memory_and_time_limits",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.11770107294092662
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 871,
+            "project_name": "offload_no_unattended_billing",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.10974203586694493
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 870,
+            "project_name": "offload_run_outlives_its_driver",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.109362210000845
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 860,
+            "project_name": "offload_first_batch_spend_gate",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1282403945579825
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 808,
+            "project_name": "offload_remote_solve_slowdown_unaccounted",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.0745752836488632
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_name": "quota_death_and_long_dispatch_classification",
       "title": "Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is",

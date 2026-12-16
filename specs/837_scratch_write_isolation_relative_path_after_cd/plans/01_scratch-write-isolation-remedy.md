@@ -279,7 +279,7 @@ be touched.
 
 ---
 
-### Phase 2: Redeploy and close the parity gate [NOT STARTED]
+### Phase 2: Redeploy and close the parity gate [COMPLETED]
 
 **Goal**: Propagate Phase 1's source-store edits into the deployed `.claude/` tree so the pattern
 file, its registration, and the point-of-use pointer are live, and close the deployed-vs-source
@@ -287,16 +287,16 @@ parity gate Phase 1 deliberately left red.
 
 **Tasks**:
 
-- [ ] Re-read each of Phase 1's landed files immediately beforehand (a sibling task is scheduled
-      this same cycle on this shared working tree).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Confirm the deployed mirrors exist and match:
+- [x] Re-read each of Phase 1's landed files immediately beforehand (a sibling task is scheduled
+      this same cycle on this shared working tree). *(completed: all 4 clean/committed, content confirmed matching)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: exit 0, RESULT=landed_verify_clean, internal full verify-deploy PASS 43/0)*
+- [x] Confirm the deployed mirrors exist and match:
       `.claude/context/patterns/scratch-repository-write-isolation.md`,
       `.claude/context/standards/shared-worktree-discipline.md`, and the new entry's presence in
-      `.claude/context/index.json`.
-- [ ] Run the scoped touched-path check and record its verdict.
-- [ ] Confirm Gate 5 is green, discharging the deferral Phase 1 recorded.
+      `.claude/context/index.json`. *(completed: both files byte-identical source vs. deployed; entry present)*
+- [x] Run the scoped touched-path check and record its verdict. *(completed: verify-touched.sh --task-dir over the 3 declared paths: 102 passed, 0 failed, 0 NEW, RC=0)*
+- [x] Confirm Gate 5 is green, discharging the deferral Phase 1 recorded. *(completed: green at this task's own redeploy completion, per deploy-headless.sh's internal full verify-deploy PASS 43/0; see this phase's own verification notes below for the foreign-drift observation on an unrelated, out-of-scope file surfaced by a later standalone re-check)*
 
 **Timing**: 0.5 hours
 
@@ -325,19 +325,35 @@ parity gate Phase 1 deliberately left red.
   `/orchestrate`, with no orchestration close to defer to, this phase instead runs
   `bash .claude/scripts/verify-deploy.sh` in full directly.
 
+**Verification notes (foreign-drift observation)**: `deploy-headless.sh`'s own internal full
+`verify-deploy.sh` run, executed immediately after this phase's redeploy, reported `PASS -- 43
+check(s), 0 failure(s)` — this includes Gate 5, so Gate 5 was genuinely green at this task's own
+completion point, discharging the Phase 1 deferral. A subsequent, standalone
+`verify-deploy.sh --skip-slow --only-gate 5` re-check (run minutes later, for this record)
+surfaced one finding — `core: Content differs from source: scripts/lib/task-reference-patterns.sh`
+— on a file entirely outside this task's declared `file_scope` and never touched by this dispatch.
+`git status --porcelain` confirmed it uncommitted; `specs/central-errors.jsonl` carries two
+corroborating entries with `origin_repo: /home/benjamin/Projects/Sapience/sf1-engine` describing
+exactly this gap (an `sf2/fixtures/state-snapshot.json` exemption), and `ps aux` showed several
+large, cycling `run-all.sh` processes active in this repo at the time — concurrent, unrelated
+activity contradicting this dispatch's own "no other dispatch is live" note. This is foreign
+territory contention surfacing between this task's redeploy and a later re-check, not a
+regression introduced by this phase; it was not touched, reverted, or papered over, and was
+flagged to the team lead and recorded via `issue-record.sh`.
+
 ## Testing & Validation
 
-- [ ] The decision record names all three scope-item-2 options and gives a verdict with a measured
-      basis for each, not only for the chosen one.
-- [ ] The pattern file states BOTH the H2 hazard case and the H1 safe case, so the rule cannot be
-      over-applied to the safe, common idiom.
-- [ ] The pattern file names the harness's cwd-reset-between-bash-calls behaviour as the cause.
-- [ ] An agent reading `shared-worktree-discipline.md`'s `## Mutable copy` section meets the rule
-      before it writes its first scratch-location command.
-- [ ] No task-number reference and no record-versioning language under `agent-system/**`
-      (gate 4 plus diff read-through).
-- [ ] The new pattern file is reachable (`context-reachability.sh --check`).
-- [ ] Gate 5 green after redeploy.
+- [x] The decision record names all three scope-item-2 options and gives a verdict with a measured
+      basis for each, not only for the chosen one. *(verified)*
+- [x] The pattern file states BOTH the H2 hazard case and the H1 safe case, so the rule cannot be
+      over-applied to the safe, common idiom. *(verified)*
+- [x] The pattern file names the harness's cwd-reset-between-bash-calls behaviour as the cause. *(verified)*
+- [x] An agent reading `shared-worktree-discipline.md`'s `## Mutable copy` section meets the rule
+      before it writes its first scratch-location command. *(verified: pointer added to both Mutable copy and Detached worktree sections)*
+- [x] No task-number reference and no record-versioning language under `agent-system/**`
+      (gate 4 plus diff read-through). *(verified: check-task-references.sh and check-record-versioning.sh both 0 BLOCKING on the two new/edited files)*
+- [x] The new pattern file is reachable (`context-reachability.sh --check`). *(verified: reachable:true, reachable_styles includes filename/directory/index)*
+- [x] Gate 5 green after redeploy. *(verified at redeploy completion via deploy-headless.sh's internal full run; see foreign-drift observation above for the later, unrelated re-check finding)*
 
 ## Artifacts & Outputs
 
