@@ -37,11 +37,6 @@ paths below, without ever touching `task_type` or routing:
 and stays `task_type: "lean4"`; a task whose own deliverable IS the solver interaction takes
 `task_type: "solver"` and dispatches to the two agents above.
 
-### Shape
-
-A **hybrid**: a real `task_type` with `routing_agents`, two skills, a context tree, the Cloud
-Offload scripts, and two hooks with their settings fragment. It provides no commands.
-
 ### Cloud Offload
 
 **Solving runs on a rented machine, never here by an agent's choice**: `guard-local-solve.sh`
