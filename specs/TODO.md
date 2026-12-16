@@ -56,7 +56,7 @@ next_project_number: 879
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-873 [PLANNING] — Classify a dispatch that died on a usage limit, or is waiting...
+873 [PLANNED] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -289,11 +289,12 @@ DONE WHEN tests with a stub provider show a superseded image deleted, a matching
 
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md]
+- **Plan**: [873_quota_death_and_long_dispatch_classification/plans/01_quota-death-and-long-dispatch.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
