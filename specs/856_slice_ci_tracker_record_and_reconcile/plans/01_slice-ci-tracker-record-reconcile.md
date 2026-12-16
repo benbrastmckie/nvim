@@ -505,7 +505,7 @@ static assertions.
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [IN PROGRESS]
 
 **Goal**: The source-store edits are deployed, every deployed-vs-source drift gate deferred by
 Phases 1-3 is discharged, and the deployed tree is verified.
