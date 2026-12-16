@@ -13,9 +13,9 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,851,856,858,860,862,868,869,870,873,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866,871,872 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862,870 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,865,867 | 561,594,719,728,754,815,857,864 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,856,858,860,862,868,873,875,876,877,878 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,857,859,863,864,866,869,870,874 | 530,533,552,559,566,593,670,718,747,833,840,856,858,860,862 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,865,867,871,872 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -106,18 +106,18 @@ next_project_number: 879
 
 ### Agent System Git Surface
 
-851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
   └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
   └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+  └─ 869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
-869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
+851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 
 ### Solver Extension
 
@@ -261,10 +261,11 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (not_started)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: None
+- **Dependencies**: Task 860
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
@@ -379,10 +380,11 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (not_started)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: None
+- **Dependencies**: Task 860
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
@@ -411,10 +413,11 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 ---
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 861
+- **Dependencies**: Task 856, Task 861
 
 **Description**: Let a validated hand-authored slice plan be cut without a milestone-maturity verdict it does not depend on.
 
@@ -1120,10 +1123,11 @@ CONSTRAINT: the class field is deliberately open per issue-log.md's Extensibilit
 ---
 
 ### 851. Resolve the push-grant store from one root and let the wrapper target a nested package repo
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: None
+- **Dependencies**: Task 840
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each per-extension via .claude-extensions.json's .extensions.git.source_dir and .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
