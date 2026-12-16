@@ -1,0 +1,28 @@
+{
+  "task_number": 869,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797441422_1173df_869",
+  "dispatch_seq": 11,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase implementation plan carving the milestone-maturity admission verdict out of the plan-sourced fresh-cut path in commands/slice.md. Adopted the research round's two recommendations (conditional bind with step order unchanged; goal-grain refuses) and decided its one open question: a --plan invocation does not loosen the carve-out when the matching plan fails check. Measured baselines live at the starting commit: the fast verify-deploy tier is green (43 checks, 0 failures) but gate 8 is RED on a pre-existing, out-of-scope test-batch-admission-lib.sh (21e) failure, so every suite criterion is phrased baseline-relative. Also identified and addressed a deployed-tree read hazard: test-slice-series.sh resolves commands/slice.md deploy-tree-first, so the new static assertions need CORE_TEST_SUBJECT_MODE=source-store before the redeploy phase.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/869_slice_plan_sourced_admission_carve_out/plans/01_plan-sourced-admission-carve-out.md",
+      "summary": "Three-phase plan: the conditional bind and its four outcomes in commands/slice.md, the boundary's static and schema-level assertions, then redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; both deferred design questions are decided with reasons and baselines are measured, so no further research, revision, or division is needed.",
+    "evidence": [
+      "Shape and goal-grain dispositions decided as D-A and D-B, adopting the research round's recommendations with their stated reasons",
+      "The research round's one open question (a --plan invocation's effect on a stale matching plan) is decided as D-C",
+      "Fast-tier gate baseline measured green at b6df74f41 (43 checks, 0 failures); gate 8 measured RED on a pre-existing out-of-scope suite failure",
+      "Deployed-tree read hazard in test-slice-series.sh's deploy-tree-first CMD resolution identified and addressed"
+    ]
+  }
+}

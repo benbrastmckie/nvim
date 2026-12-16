@@ -1,41 +1,40 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1797441422_1173df_869",
-  "dispatch_seq": 9,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
-      "summary": "Confirms the admission-STOP/plan-lookup defect against the live source store, recommends the conditional-bind shape (never the STEP-4-reorder shape) with its blast-radius evidence, recommends refusing the carve-out on the goal-grain path, and derives a concrete four-way gate outcome plus a test-suite template from existing precedent."
+      "type": "plan",
+      "path": "specs/869_slice_plan_sourced_admission_carve_out/plans/01_plan-sourced-admission-carve-out.md",
+      "summary": "Three-phase plan carving the milestone-maturity admission verdict out of the plan-sourced fresh-cut path in commands/slice.md, with boundary assertions and a redeploy close."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "A single command file plus its test suite, but with several ordered edit sites (the gated lookup in STEP 2, the STEP 4 cross-reference update, the residual statement, new static+behavioral tests) and a terminal, order-sensitive redeploy+verify-deploy.sh step that must follow both doc and test edits.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; both deferred design questions are decided with reasons and baselines are measured, so no further research, revision, or division is needed.",
     "evidence": [
-      "two files touched (commands/slice.md, test-slice-series.sh) with a shared-registration-style dependency (STEP 4's plan-lookup paragraph must point back at STEP 2's new description)",
-      "a terminal redeploy+verify-deploy.sh step that must come last, per the task's own DONE WHEN",
-      "every premise claim in the task description checked out against live source-store state; no further research round needed",
-      "one design question (step-order shape) fully resolved this round via repo-wide grep evidence, leaving no open unknown a planner would need research for"
+      "Shape and goal-grain dispositions decided as D-A and D-B, adopting the research round's recommendations with their stated reasons",
+      "The research round's one open question (a --plan invocation's effect on a stale matching plan) is decided as D-C",
+      "Fast-tier gate baseline measured green at b6df74f41 (43 checks, 0 failures); gate 8 measured RED on a pre-existing out-of-scope suite failure and every criterion phrased baseline-relative against it",
+      "Deployed-tree read hazard in test-slice-series.sh's deploy-tree-first CMD resolution identified and addressed with the CORE_TEST_SUBJECT_MODE=source-store true-read mechanism"
     ]
+  },
+  "next_steps": "Run /orchestrate 869 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_869",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 3.5,
+    "dependency_waves": 3
   },
   "memory_candidates": [
     {
-      "content": "In this agent-system's /slice command (commands/slice.md), a printed remedy string embedded in batch-admission-lib.sh (the literal text '/slice --plan (STEP 4a)') and a matching test fixture in test-orchestrate-build-dispatch.sh both cite a slice.md step label by literal string. Any task considering renumbering or reordering commands/slice.md's STEP N labels must grep for this literal string (and for 'STEP N' citations in slice-gate-forecast.sh and context/standards/repo-level-declarations.md) first -- the blast radius of a step renumbering extends outside the command file itself into live runtime output text, not just documentation.",
+      "content": "A test suite that resolves its subject deploy-tree-first (common_test_resolve_subject with mode deploy-tree-first, preferring $REPO_ROOT/.claude/... over the source-store copy) will silently assert against the STALE deployed file for any phase that edits the source store before a redeploy. A plan whose later phase adds static assertions over text an earlier phase wrote to the source store must declare CORE_TEST_SUBJECT_MODE=source-store on those runs, or schedule them at/after the redeploy phase. The resolver emits a stderr WARNING when the source copy is newer, but never changes which path it returns or its exit code -- so the run exits clean while verifying nothing.",
       "category": "PATTERN",
-      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
+      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/plans/01_plan-sourced-admission-carve-out.md",
       "confidence": 0.85,
-      "suggested_keywords": ["slice.md", "step renumbering", "batch-admission-lib.sh", "blast radius", "STEP 4a"]
-    },
-    {
-      "content": "The /slice command's series/plan document schema ({series_id, target, work_ref, bar, not_landing, slices}) carries no 'grain' concept (no milestone_id, no goal_id) -- a plan document is purely a (work_ref, target) -> slices mapping with no way to express which drafting source (milestone vs goal) it was authored to satisfy. Any future design question about whether a plan should be allowed to stand in for a specific milestone- or goal-grain request should treat this schema gap as a structural fact, not an oversight: closing it would require a new schema field, which is a larger change than treating the grain disposition as a caller-side policy decision instead.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["slice plan schema", "grain", "milestone", "goal", "slice-series.sh"]
+      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "stale-subject", "source-store", "static-assertion", "plan-phasing"]
     }
-  ]
+  ],
+  "dispatch_seq": 11
 }
