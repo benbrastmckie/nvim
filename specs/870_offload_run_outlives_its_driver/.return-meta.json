@@ -1,35 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md",
-      "summary": "Seven-phase plan making a rented offload run resumable by another process: per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, two run-record fields, the takeover procedure, and a redeploy plus real-machine confirmation."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, every named gate and suite was measured green at the starting commit, and no further research, revision, or division is needed.",
-    "evidence": [
-      "All six solver suites and verify-deploy gates 3, 4, 5, 13 measured PASS at starting commit 7af9ec9b9",
-      "suite_selection_select run once per phase over each phase's whole declared path set; every Tier Justification matches its measured output",
-      "plan-file-scope-harvest.sh harvests all 16 declared paths with no drop or refusal",
-      "validate-artifact.sh reports 0 warnings"
-    ]
-  },
-  "research_inputs": [
-    "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md"
-  ],
-  "phase_count": 7,
-  "estimated_hours": 22,
-  "dependency_waves": [[1, 2], [3], [4], [5], [6], [7]],
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 870 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 15,
   "metadata": {
-    "session_id": "sess_1797441422_1173df_870",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 14
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

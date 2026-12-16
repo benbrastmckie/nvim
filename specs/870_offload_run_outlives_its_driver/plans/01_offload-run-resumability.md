@@ -1,7 +1,7 @@
 # Implementation Plan: Task #870
 
 - **Task**: 870 - Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 22 hours
 - **Dependencies**: Task 860 (landed; its commits are in this plan's starting-commit history)
 - **Research Inputs**: specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md
@@ -189,7 +189,7 @@ and are genuinely concurrently dispatchable; every later boundary is an ordering
 
 ---
 
-### Phase 1: Bounded Destroy Retry in the Disposal Authority [NOT STARTED]
+### Phase 1: Bounded Destroy Retry in the Disposal Authority [COMPLETED]
 
 **Goal**: One failed `hcloud server delete` — a DNS blip, a transient API error — no longer loses a
 machine. `dispose_owned_by_label` retries the single `provider_destroy` call a bounded number of
@@ -197,22 +197,23 @@ consecutive times with a short backoff, and still reports the existing `[ERROR] 
 bash <reap_hint>` line unchanged once the bound is exhausted.
 
 **Tasks**:
-- [ ] Re-read `scripts/lib/solver-offload-dispose-lib.sh` immediately before editing (a sibling
-  task is dispatched this same cycle on this same tree).
-- [ ] Wrap the `if provider_destroy "$id" "$rtype"; then` call in a bounded consecutive-failure
+- [x] Re-read `scripts/lib/solver-offload-dispose-lib.sh` immediately before editing (a sibling
+  task is dispatched this same cycle on this same tree). *(completed)*
+- [x] Wrap the `if provider_destroy "$id" "$rtype"; then` call in a bounded consecutive-failure
   retry loop: a small attempt count and a short sleep between attempts, both named as library-level
   constants with an environment override for the test suite, never magic numbers inline.
-- [ ] Keep every message in the file's own MESSAGE VOCABULARY block byte-identical on the outcomes
+  *(completed: SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS default 3, SOLVER_OFFLOAD_DESTROY_RETRY_SLEEP_SECONDS default 2)*
+- [x] Keep every message in the file's own MESSAGE VOCABULARY block byte-identical on the outcomes
   it already covers; emit a distinct, additional retry-notice line on each retried attempt so a
-  retried destroy is visible rather than silent.
-- [ ] Update the file's header MESSAGE VOCABULARY block to list the new retry-notice line.
-- [ ] Add cases to `scripts/tests/test-solver-offload-dispose.sh`: a destroy that fails once and
+  retried destroy is visible rather than silent. *(completed: new `[RETRY]` line, all existing lines unchanged)*
+- [x] Update the file's header MESSAGE VOCABULARY block to list the new retry-notice line. *(completed)*
+- [x] Add cases to `scripts/tests/test-solver-offload-dispose.sh`: a destroy that fails once and
   then succeeds destroys the resource and does NOT emit `[ERROR]`; a destroy that fails on every
   attempt emits `[ERROR]` exactly once with the unchanged reap hint and still returns non-zero; the
   retry is bounded (attempt count is exactly the configured bound, asserted by counting the
-  retry-notice lines).
-- [ ] Confirm the S4 invariant case still passes — the retry introduces no flag or identifier
-  matching `keep-warm|keep_warm|no-destroy|no_destroy|skip-destroy|skip_destroy`.
+  retry-notice lines). *(completed: cases 11, 12, 13)*
+- [x] Confirm the S4 invariant case still passes — the retry introduces no flag or identifier
+  matching `keep-warm|keep_warm|no-destroy|no_destroy|skip-destroy|skip_destroy`. *(completed: S4 passes)*
 
 **Timing**: 2 hours
 

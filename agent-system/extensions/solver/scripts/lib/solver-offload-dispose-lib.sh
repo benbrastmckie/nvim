@@ -59,11 +59,23 @@
 # re-derive their own wording for a per-resource outcome -- this is now the only place it lives):
 #   [DESTROYED] <type> <id> (run <run_id>)
 #   [DESTROYED] <type> <id> (recovered via label query, run <run_id>)
+#   [RETRY] destroy <type> <id> (run <run_id>) failed, attempt <n>/<bound> -- retrying
 #   [ERROR] failed to destroy <type> <id> (run <run_id>) -- finish with: bash <reap_hint>
 #   [LEAK DETECTED] <type> <id> (run <run_id>) -- not recorded by this run's resources   (stderr)
 #   [DRY-RUN] would destroy: <type> <id> (run <run_id>) [-- LEAK, not recorded by this run]
 #   [RETAINED] snapshot <id> (run <run_id>)                        -- type-excluded, never destroyed
 #   [RETAINED] snapshot <id> (recovered via label query, run <run_id>)
+#
+# DESTROY RETRY: a single `provider_destroy` call is retried a bounded number of consecutive
+# times on failure (a DNS blip or a transient provider-API error, not a sustained outage) before
+# the unchanged [ERROR] line above is emitted. Both the attempt count and the inter-attempt sleep
+# are library-level constants, each overridable by an environment variable for the test suite --
+# never a magic number inline at the call site:
+#   SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS (default 3) -- total attempts, including the first.
+#   SOLVER_OFFLOAD_DESTROY_RETRY_SLEEP_SECONDS (default 2) -- sleep between attempts.
+# Each retried attempt emits the [RETRY] line above (stderr) so a retried destroy is visible
+# rather than silent; the [ERROR] line is emitted at most once per resource, only after the bound
+# is exhausted, with its wording and the reap hint unchanged from before this retry existed.
 #
 # DRY-RUN: when the caller's own disposal is itself only a report (the reaper's `--dry-run`),
 # nothing is destroyed and nothing is written to the run record -- every resource that WOULD be
@@ -98,6 +110,8 @@
 #   dry_run     -- 0 (default) performs real destroys; 1 reports only, destroys/records nothing.
 dispose_owned_by_label() {
   local run_id="$1" run_label="$2" known_id="$3" known_type="$4" reap_hint="$5" dry_run="${6:-0}"
+  local destroy_retry_attempts="${SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS:-3}"
+  local destroy_retry_sleep="${SOLVER_OFFLOAD_DESTROY_RETRY_SLEEP_SECONDS:-2}"
 
   # Build the de-duplicated union of the known identifier and everything the label query
   # returns. provider_list_owned is consulted UNCONDITIONALLY -- never gated on known_id being
@@ -215,7 +229,20 @@ dispose_owned_by_label() {
       runstate_record_resource "$run_id" "$rtype" "$id" 1 2>/dev/null || true
     fi
 
-    if provider_destroy "$id" "$rtype"; then
+    local destroy_attempt=1 destroy_ok=0
+    while [ "$destroy_attempt" -le "$destroy_retry_attempts" ]; do
+      if provider_destroy "$id" "$rtype"; then
+        destroy_ok=1
+        break
+      fi
+      if [ "$destroy_attempt" -lt "$destroy_retry_attempts" ]; then
+        echo "[RETRY] destroy ${rtype} ${id} (run ${run_id}) failed, attempt ${destroy_attempt}/${destroy_retry_attempts} -- retrying" >&2
+        sleep "$destroy_retry_sleep"
+      fi
+      destroy_attempt=$(( destroy_attempt + 1 ))
+    done
+
+    if [ "$destroy_ok" -eq 1 ]; then
       case "$classification" in
         recovered|leak)
           echo "[DESTROYED] ${rtype} ${id} (recovered via label query, run ${run_id})"

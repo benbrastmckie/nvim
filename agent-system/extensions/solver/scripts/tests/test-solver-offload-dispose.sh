@@ -45,6 +45,7 @@ source "$DISPOSE_LIB"
 STUB_OWNED_FILE=""
 STUB_DESTROY_LOG=""
 STUB_DESTROY_FAIL=""
+STUB_DESTROY_FAIL_COUNT=""
 
 provider_list_owned() {
   if [ -n "$STUB_OWNED_FILE" ] && [ -f "$STUB_OWNED_FILE" ]; then
@@ -53,11 +54,26 @@ provider_list_owned() {
 }
 provider_destroy() {
   echo "destroy $1 $2" >> "${STUB_DESTROY_LOG:-/dev/null}"
+  # STUB_DESTROY_FAIL_COUNT, when set, fails exactly that many remaining calls then succeeds --
+  # used by the retry-succeeds/retry-exhausts/retry-is-bounded cases below. Checked before the
+  # unconditional STUB_DESTROY_FAIL (always-fail) flag so a case can use either independently.
+  if [ -n "$STUB_DESTROY_FAIL_COUNT" ] && [ -f "$STUB_DESTROY_FAIL_COUNT" ]; then
+    remaining="$(cat "$STUB_DESTROY_FAIL_COUNT")"
+    if [ "$remaining" -gt 0 ]; then
+      echo "$(( remaining - 1 ))" > "$STUB_DESTROY_FAIL_COUNT"
+      return 1
+    fi
+    return 0
+  fi
   if [ -n "$STUB_DESTROY_FAIL" ] && [ -f "$STUB_DESTROY_FAIL" ]; then
     return 1
   fi
   return 0
 }
+
+# Fast, deterministic retries for every case in this suite -- no real sleep.
+export SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS=3
+export SOLVER_OFFLOAD_DESTROY_RETRY_SLEEP_SECONDS=0
 
 export XDG_STATE_HOME="${WORKDIR}/state"
 mkdir -p "$XDG_STATE_HOME"
@@ -67,9 +83,10 @@ new_case() {
   STUB_OWNED_FILE="${WORKDIR}/owned-$1.txt"
   STUB_DESTROY_LOG="${WORKDIR}/destroy-$1.log"
   STUB_DESTROY_FAIL="${WORKDIR}/destroy-fail-$1"
+  STUB_DESTROY_FAIL_COUNT="${WORKDIR}/destroy-fail-count-$1"
   : > "$STUB_OWNED_FILE"
   : > "$STUB_DESTROY_LOG"
-  rm -f "$STUB_DESTROY_FAIL"
+  rm -f "$STUB_DESTROY_FAIL" "$STUB_DESTROY_FAIL_COUNT"
 }
 
 REAP_HINT="scripts/solver-offload-reap.sh"
@@ -279,6 +296,66 @@ if [ "$CODE10" -eq 0 ] && [ "$SNAP10_DESTROY_LINES" = "0" ] \
   common_test_pass "(10) dry-run with a labeled snapshot: [RETAINED] printed, never 'would destroy'"
 else
   common_test_fail "(10) dry-run with a labeled snapshot: [RETAINED] printed, never 'would destroy'" "code=$CODE10 lines=$SNAP10_DESTROY_LINES out=$OUT10"
+fi
+
+# =====================================================================
+# (11) destroy retry succeeds: fails once, then succeeds on the second attempt -> destroyed,
+#      no [ERROR] line, exactly one [RETRY] line
+# =====================================================================
+new_case "case11"
+runstate_open "case11-run" "case11-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case11-run" "server" "retry-id-11" 1 >/dev/null
+echo "1" > "$STUB_DESTROY_FAIL_COUNT"
+
+OUT11="$(dispose_owned_by_label "case11-run" "case11-run" "retry-id-11" "server" "$REAP_HINT" 2>&1)"
+CODE11=$?
+RETRY11_LINES="$(echo "$OUT11" | grep -c '^\[RETRY\]' || true)"
+DESTROY11_COUNT="$(grep -c "destroy retry-id-11 server" "$STUB_DESTROY_LOG")"
+if [ "$CODE11" -eq 0 ] && [ "$RETRY11_LINES" = "1" ] && [ "$DESTROY11_COUNT" = "2" ] \
+   && echo "$OUT11" | grep -qF "[DESTROYED] server retry-id-11 (run case11-run)" \
+   && ! echo "$OUT11" | grep -q '\[ERROR\]'; then
+  common_test_pass "(11) destroy retry succeeds: fails once then succeeds, destroyed, one retry notice, no [ERROR]"
+else
+  common_test_fail "(11) destroy retry succeeds: fails once then succeeds, destroyed, one retry notice, no [ERROR]" "code=$CODE11 retry_lines=$RETRY11_LINES destroy_count=$DESTROY11_COUNT out=$OUT11"
+fi
+
+# =====================================================================
+# (12) destroy retry exhausts: fails on every attempt -> [ERROR] emitted exactly once with the
+#      unchanged reap hint, non-zero return
+# =====================================================================
+new_case "case12"
+runstate_open "case12-run" "case12-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case12-run" "server" "retry-id-12" 1 >/dev/null
+touch "$STUB_DESTROY_FAIL"
+
+OUT12="$(dispose_owned_by_label "case12-run" "case12-run" "retry-id-12" "server" "$REAP_HINT" 2>&1)"
+CODE12=$?
+ERROR12_LINES="$(echo "$OUT12" | grep -c '^\[ERROR\]' || true)"
+if [ "$CODE12" -ne 0 ] && [ "$ERROR12_LINES" = "1" ] \
+   && echo "$OUT12" | grep -qF "[ERROR] failed to destroy server retry-id-12 (run case12-run) -- finish with: bash ${REAP_HINT}"; then
+  common_test_pass "(12) destroy retry exhausts: [ERROR] emitted exactly once, unchanged reap hint, non-zero return"
+else
+  common_test_fail "(12) destroy retry exhausts: [ERROR] emitted exactly once, unchanged reap hint, non-zero return" "code=$CODE12 error_lines=$ERROR12_LINES out=$OUT12"
+fi
+
+# =====================================================================
+# (13) destroy retry is bounded: the retry-notice count equals exactly
+#      SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS - 1 (the attempt count minus the final, unretried
+#      failure), never more
+# =====================================================================
+new_case "case13"
+runstate_open "case13-run" "case13-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case13-run" "server" "retry-id-13" 1 >/dev/null
+touch "$STUB_DESTROY_FAIL"
+
+OUT13="$(dispose_owned_by_label "case13-run" "case13-run" "retry-id-13" "server" "$REAP_HINT" 2>&1)"
+RETRY13_LINES="$(echo "$OUT13" | grep -c '^\[RETRY\]' || true)"
+DESTROY13_ATTEMPTS="$(grep -c "destroy retry-id-13 server" "$STUB_DESTROY_LOG")"
+EXPECTED_RETRY_LINES=$(( SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS - 1 ))
+if [ "$RETRY13_LINES" = "$EXPECTED_RETRY_LINES" ] && [ "$DESTROY13_ATTEMPTS" = "$SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS" ]; then
+  common_test_pass "(13) destroy retry is bounded: exactly ${SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS} attempts, ${EXPECTED_RETRY_LINES} retry notices"
+else
+  common_test_fail "(13) destroy retry is bounded" "retry_lines=$RETRY13_LINES (expected $EXPECTED_RETRY_LINES) destroy_attempts=$DESTROY13_ATTEMPTS (expected $SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS)"
 fi
 
 # =====================================================================
