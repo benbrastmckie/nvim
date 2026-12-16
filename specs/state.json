@@ -11629,7 +11629,8 @@
         "note": "Both ready today, both measured in the run that just finished, and their landing surfaces are disjoint."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-16"
       },
       "batches": [
         {
@@ -11750,7 +11751,11 @@
           "description": "Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard",
           "rationale": "Three members, dependency-closed, with the cost consumer resumable from PARTIAL and the roster-staleness check behind it inside the batch. The landed members were dropped rather than retained: each is archived or terminal, and a batch id that outlives its own numbering is the defect this pass clears. 768 is added from no batch -- the test-suite git guard is battery territory, it leaked a fixture identity into two real repositories, it declares no dependency and is ready today, and it brings the batch back to the advisory width floor of three. Narrowing is still miscalibrated with no task filed."
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-16"
+      }
     },
     {
       "id": "M4",
