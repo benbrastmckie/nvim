@@ -1,7 +1,7 @@
 # Implementation Plan: Task #837
 
 - **Task**: 837 - Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md
@@ -120,7 +120,7 @@ including where the description is confirmed unchanged:
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Record the remedy decision, author the pattern file, register it, and place it at the point of use [NOT STARTED]
+### Phase 1: Record the remedy decision, author the pattern file, register it, and place it at the point of use [COMPLETED]
 
 **Goal**: Land all four authored artifacts in the source store and in `specs/decisions/`, so the
 mechanism, the rule, the justification, and the point-of-use pointer all exist before anything is
@@ -128,7 +128,7 @@ redeployed.
 
 **Tasks**:
 
-- [ ] Write `specs/decisions/scratch-repository-write-isolation-remedy.md`. State the reproduced
+- [x] Write `specs/decisions/scratch-repository-write-isolation-remedy.md`. State the reproduced
       mechanism in one paragraph (cross-Bash-tool-call cwd reset for dispatched agent threads),
       then the three options the task's scope named and the verdict on each: documented recipe
       change **chosen**; write-time guard hook refusing a relative write in a `cd`-bearing call
@@ -138,8 +138,8 @@ redeployed.
       consequence. Add the deferral condition explicitly: a repeat incident despite the
       documentation is the signal to reconsider a stateful, cross-call hook, with its own measured
       false-positive evaluation, and not a retrofit of the rejected single-command shape. Task
-      numbers and version language are permitted in this file (it lives under `specs/**`).
-- [ ] Write `agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md`.
+      numbers and version language are permitted in this file (it lives under `specs/**`). *(completed)*
+- [x] Write `agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md`.
       Carry: (a) the H2 hazard case and the H1 safe case, both stated plainly enough that an agent
       recognizes its own in-progress recipe; (b) the rule — every scratch-repository write uses an
       absolute or scratch-prefix-variable destination (`"$DEMO/specs/TODO.md"`, never a bare
@@ -149,23 +149,23 @@ redeployed.
       cwd-reset-between-bash-calls behaviour for agent threads named as the underlying cause, so a
       future reader does not chase it as a sandboxing bug; (e) a one-line condensation of the
       hook rejection pointing at the decision record by filename. **No task-number references and
-      no record-versioning language anywhere in this file.**
-- [ ] Add the new pattern file's entry to `agent-system/extensions/core/index-entries.json`.
+      no record-versioning language anywhere in this file.** *(completed)*
+- [x] Add the new pattern file's entry to `agent-system/extensions/core/index-entries.json`.
       Required keys, per `check-extension-docs.sh` Rule T: `path`, `domain` (`core`), `subdomain`
       (`patterns`), `summary`, `line_count`. Forbidden keys: `description`, `tags`. `load_when`
       keys are restricted to `agents`, `commands`, `task_types`, `always`. Mirror
       `standards/shared-worktree-discipline.md`'s own broad registration — the full
       implementation-agent roster plus `/orchestrate` — rather than a single agent, for the reason
       that entry's own summary already gives: a narrow registration reproduces the very
-      discoverability gap the page closes. Append the entry; do not reformat the surrounding array.
-- [ ] Add the point-of-use pointer to
+      discoverability gap the page closes. Append the entry; do not reformat the surrounding array. *(completed)*
+- [x] Add the point-of-use pointer to
       `agent-system/extensions/core/context/standards/shared-worktree-discipline.md`. The
       `## Mutable copy` section (currently 5 lines, telling an agent to "extract it to the session
       scratchpad directory") is the moment an agent is about to write to a scratch location:
       append the rule's one-line form plus a by-filename pointer to the new pattern file there.
       Also add the pointer to the `## Detached worktree` section, which likewise directs a command
-      at a path outside the shared tree.
-- [ ] Review the new pattern file's registration descriptions and reach a stated conclusion on
+      at a path outside the shared tree. *(completed)*
+- [x] Review the new pattern file's registration descriptions and reach a stated conclusion on
       each: (i) `README.md`'s own text — confirmed at authoring time to carry **no per-pattern
       row** (it says only "Patterns are documented in `context/patterns/`"), so no README change is
       owed; re-confirm this at HEAD rather than assuming it; (ii) the `summary` field of the new
@@ -173,16 +173,16 @@ redeployed.
       final content before closing the phase. Separately, `shared-worktree-discipline.md`'s own
       existing `index-entries.json` `summary` is a registration description of a file whose content
       this phase changes: read it against the amended content and either leave it or amend it, and
-      record which, rather than assuming it is stable.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` so both the new entry's
+      record which, rather than assuming it is stable. *(completed: README.md re-confirmed no row owed; new entry's summary authored fresh; shared-worktree-discipline.md's existing summary reviewed and left unchanged as still accurate)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` so both the new entry's
       `line_count` and `shared-worktree-discipline.md`'s amended one are accurate. `line_count`
       drift is advisory (a warning with a 10%/min-10-line tolerance in `validate-context-index.sh`,
       which is not a `verify-deploy.sh` gate), so this is not commit-blocking — but the coupled
       surface is declared and regenerated in this same phase regardless, because the regeneration
-      is cheap and the phase's own edits are what move the input.
-- [ ] Re-run the point-of-use survey at HEAD before closing the phase (the greps in this phase's
+      is cheap and the phase's own edits are what move the input. *(completed: 1 changed entry, shared-worktree-discipline.md 67->79 lines)*
+- [x] Re-run the point-of-use survey at HEAD before closing the phase (the greps in this phase's
       Scope Hypothesis). If a second surface genuinely instructs scratch-repository construction,
-      add the pointer there too.
+      add the pointer there too. *(completed: Scope Hypothesis confirmed exactly, no second surface found)*
 
 **Timing**: 2 hours
 

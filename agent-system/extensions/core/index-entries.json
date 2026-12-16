@@ -4177,13 +4177,50 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Point-of-use shared-worktree discipline: read history with git show/git diff, copy to scratchpad for mutable experiments, never git stash/checkout -- <path>/restore <path> on a shared tree; detached worktree mentioned only as a labelled read-only inspection technique. Registered against all 15 in-scope implementation agents (not a single one) so the index itself does not reproduce the discoverability gap this page closes.",
-      "line_count": 67,
+      "line_count": 79,
       "keywords": [
         "shared-worktree",
         "git-show",
         "git-diff",
         "git-stash",
         "history-read"
+      ],
+      "topics": [
+        "git-workflow"
+      ],
+      "load_when": {
+        "agents": [
+          "general-implementation-agent",
+          "books-implementation-agent",
+          "cslib-implementation-agent",
+          "pr-review-implementation-agent",
+          "email-implementation-agent",
+          "latex-implementation-agent",
+          "nix-implementation-agent",
+          "neovim-implementation-agent",
+          "python-implementation-agent",
+          "rust-implementation-agent",
+          "typst-implementation-agent",
+          "web-implementation-agent",
+          "solver-implementation-agent"
+        ],
+        "commands": [
+          "/orchestrate"
+        ]
+      }
+    },
+    {
+      "path": "patterns/scratch-repository-write-isolation.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "The write-path rule for building or populating a disjoint scratch repository: every write uses an absolute or scratch-prefix-variable path, in every Bash call, regardless of any cd. States the reproduced cross-Bash-tool-call cwd-reset mechanism (the hazard) distinctly from the safe, common same-call cd-then-relative-write idiom, and points to the decision record rejecting a guard hook. Registered against the same implementation-agent roster as shared-worktree-discipline.md, the surface that points to it at the point of use.",
+      "line_count": 63,
+      "keywords": [
+        "scratch-repository",
+        "cwd-reset",
+        "relative-path-write",
+        "cd",
+        "working-directory"
       ],
       "topics": [
         "git-workflow"

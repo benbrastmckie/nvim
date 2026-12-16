@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md",
-      "summary": "2-phase plan: author the decision record, pattern file, index registration and point-of-use pointer in the source store, then redeploy and close the deployed-vs-source parity gate."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research round that reproduced the mechanism and settled the remedy choice; no further research, revision, or division is needed.",
-    "evidence": [
-      "Mechanism reproduced (Test H2) and the dispatch's own same-call framing disproved (Test H1)",
-      "All six declared paths plus the __WHOLE_TREE__ sentinel harvest cleanly via plan-file-scope-harvest.sh",
-      "Selected-suite baseline measured at c990461c2 (30 passed, 1 failed, 1 expected, 0 NEW)",
-      "validate-artifact.sh reports the plan valid with 0 warnings"
-    ]
-  },
-  "next_steps": "Run /orchestrate 837 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 2.5,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "A plan-round Tier Justification measured with suite_resolver_resolve can materially under-report the covering suite set that validate-artifact.sh checks against, because the validator calls suite_selection_select (the default backend) directly while suite_resolver_resolve additionally composes a declared resolver backend. Measured instance: the same declared path set returned 8 suites through suite_resolver_resolve and 31 through suite_selection_select. Author a Tier Justification by invoking suite_selection_select ONCE over the phase's whole Files-to-modify set, which is the function the validator itself uses; note also that suite_resolver_resolve's first positional argument is tree_root, not a path, so passing only paths silently consumes the first path as the root.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "suite-selection-select", "suite-resolver-resolve", "validate-artifact", "plan-authoring", "verification-tier"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 48,
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_837",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 36
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

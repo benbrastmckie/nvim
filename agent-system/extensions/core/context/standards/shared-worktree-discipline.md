@@ -31,6 +31,13 @@ If an experiment genuinely needs a writable copy of historical content, extract 
 session scratchpad directory (the path the environment block names) — never materialize it back
 into the shared tree.
 
+**Building a disjoint scratch repository there**: use an absolute path, or a path explicitly
+prefixed by the scratch repository's own path variable, for every write in every Bash tool call,
+regardless of any `cd` issued earlier in the same call or in any prior call — a bare relative
+path in a later, separate call silently resolves against the primary repository root instead, with
+no error. See `../patterns/scratch-repository-write-isolation.md` for the reproduced mechanism and
+the rule in full.
+
 ## Never, on a shared tree
 
 - `git stash` (bare or whole-tree) — reverts every uncommitted path to HEAD, not just the one
@@ -51,6 +58,11 @@ and torn down within one dispatch, writes nothing to the shared tree, and is not
 or a reopening of the settled per-dispatch worktree-isolation question above. It differs from
 that settled question in both duration (seconds, inside one dispatch) and effect (zero writes to
 the shared tree), and nothing here proposes, defers, or re-argues it.
+
+A command run against the detached worktree's own path is subject to the same rule as any other
+scratch location: use an absolute path, or a path prefixed by the detached worktree's own path
+variable, in every Bash tool call — never a bare relative path that depends on an earlier call's
+`cd` into it still being in effect. See `../patterns/scratch-repository-write-isolation.md`.
 
 ## Placement
 
