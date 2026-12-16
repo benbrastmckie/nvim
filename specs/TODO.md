@@ -1,5 +1,5 @@
 ---
-next_project_number: 869
+next_project_number: 874
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 869
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868,869,870,873 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866,871,872 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862,870 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,865,867 | 561,594,719,728,754,815,857,864 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -56,7 +56,8 @@ next_project_number: 869
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+837 [IMPLEMENTING] — Diagnose and contain relative-path writes that reach the...
+873 [NOT STARTED] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -110,6 +111,7 @@ next_project_number: 869
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -127,12 +129,206 @@ next_project_number: 869
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
+870 [NOT STARTED] — Let a rented run survive the death of the session driving it:...
+  └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
+  └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
 
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
+- **Effort**: 3 days
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Two misreadings by the orchestrator, both seen in one run that was driving rented machines.
+
+EVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.
+
+(1) THE USAGE-LIMIT ARM IS NOT REACHED WHEN A STALE HANDOFF EXISTS. In `orchestrate-cycle-postflight.sh` the arm for `--quota-exhausted true` sits inside `if [ ! -f "$handoff_file" ]`. A task dispatched many times always has an older handoff on disk. Observed: the handoff was of dispatch 31, the dead dispatch was 33, and the result was a failed verdict, a suspected stall and a recommended re-prompt, which would have dispatched again onto the same exhausted model. A death on a usage limit is a fact about the infrastructure whether or not a handoff exists: test it first, and treat a handoff of another dispatch as absent.
+
+(2) THE WATCHDOG'S OUTER BOUND IS TOO SHORT FOR A RENTED BUILD. The default is 3000 s. It fired `outer_bound_reached` during a healthy build of 2 h 21 min, and postflight took that for a stall. Let a dispatch that has an open run record in the offload ledger, owned by its session, extend the bound while the record shows progress. Core must not depend on the solver extension being loaded: read the record if it is there, and behave as today if not.
+
+(3) WHAT IS LEFT RUNNING. When a dispatch dies with an open offload run, the conclusion names the run, what it costs an hour, and the command that takes it over. Today nothing says a machine is still up.
+
+ALSO CHECK whether the implementing agent's first `.return-meta.json` write carried its dispatch number. In this run the probe reported it missing, so freshness could not be decided. If the cause is in an agent file or the shared metadata contract, widen the scope to it and say so.
+
+DONE WHEN tests show a usage-limit death with a stale handoff classified as infrastructure, with no failure charged and no re-prompt; a dispatch with a progressing open run passes the old bound with no alert; one with no run record alerts as before; and an open run appears in the conclusion.
+
+---
+
+### 872. Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded
+- **Effort**: 4 days
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (not_started)
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: Task 870
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Fail fast and cheaply when a module does not fit the machine, and bring home the measurement that says by how much.
+
+EVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.
+
+WHAT HAPPENED. Two modules were killed by the kernel with one process at 60.2 GiB resident, after about 20 minutes each. A third ran three checkers at once, filled 61 GiB of memory and most of 32 GiB of swap, and spent six hours at a load of about 2 on 16 cores before the last of them was killed. Nothing in the transport could stop it. The peaks were read by hand from the kernel log.
+
+THE SWAP QUESTION IS NOT SETTLED BY THIS RUN. The draft proposes removing swap. The run before it (`t28-ph8-1797346976`) completed seven targets with no failure, and three of them used 12 to 16 GiB of swap, so without swap they would have been lost. The fault is thrashing and not swap: decide from progress, not from the amount in use.
+
+WORK
+
+(1) A LIMIT PER BATCH, optional in the batch list: wall time and memory. A batch over its limit is stopped, recorded by name with the reason, and the chain goes on to the next. Absent limits leave behaviour as it is.
+
+(2) A THRASHING TEST: memory exhausted, swap in heavy use and CPU low for a stated time. Derive the threshold from the two runs' memory logs so that it stops the third module above early and stops none of the seven targets that finished.
+
+(3) KILL THE WORK AND NOT THE CHAIN. Put each batch in its own process group or cgroup. A kill by name pattern has already taken down the whole chain once, because the parent shell's command line held the pattern.
+
+(4) RECORD, for each batch, its wall time, peak memory, peak swap and how it ended (built, failed, stopped at a limit, killed by the kernel), and bring that home in the run record in a form the consuming repository can read into its cost table.
+
+OUT OF SCOPE: how the consuming repository partitions its batches or sizes its models. This task carries limits that are given to it and measures what happens.
+
+DONE WHEN a test with a synthetic memory hog shows the batch stopped at its limit and the next batch built; the recorded peaks match a known allocation; the thrashing test is checked against both recorded memory logs; and cloud-offload.md says what a stopped batch means and what it does not.
+
+---
+
+### 871. Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run
+- **Effort**: 4 days
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (not_started)
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: Task 870
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Bound what a rental can cost when nobody is watching it.
+
+EVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.
+
+WHAT HAPPENED. The machine billed for five and a half hours after its build had ended, and the run passed the $5.00 ceiling without anything noticing. The ceiling is checked only before a rental and never during one. The open ledger row was found by chance.
+
+WORK
+
+(1) A STANDING SWEEP on the operator's machine, as a systemd user timer (`agent-system/extensions/core/scripts/install-systemd-timer.sh` is the precedent), which reads every open run record and asks the provider and the machine what state it is in. Rule the action for each state. Proposed: build ended and no live driver means fetch, then destroy; over its ceiling means stop, fetch what is staged, then destroy; still building and under the ceiling means report and leave alone. The reaper's header is right that no age tells a dead run from a live one, so decide from the remote sentinel and the record and not from age.
+
+(2) THE CEILING DURING A RUN. The driver and the sweep both compute the cost so far and act before the next billed hour starts, with the per-run ceiling of offload-policy.json and its per-invocation override.
+
+(3) A LIMIT THAT DOES NOT NEED THIS MACHINE. The sweep cannot act if the laptop is off or offline. Establish from the provider's own documentation whether a server that is shut down is still billed. If it is, a shutdown timer on the remote saves nothing, and the choices are a narrowly scoped token on the machine or accepting the gap. Weigh them, recommend one, and put a token on a rented machine to the owner as a question.
+
+(4) TELL THE OWNER. A desktop notification when a machine is destroyed by the sweep, when one is left up, and when a fetch fails.
+
+(5) Candidate records are never open runs: the sweep and `reap --all` skip them without a warning.
+
+DONE WHEN tests with a stub provider show each state taking its ruled action; a run over its ceiling is stopped before the next billed hour; a working build under its ceiling is never touched; and the timer's install, status and removal are documented. The destroying action is switched on only after the owner has confirmed it.
+
+---
+
+### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
+- **Effort**: 1 week
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Make each stage of a rented run resumable by another process. Today one foreground process provisions, polls, fetches and destroys, and everything after the build lives only inside it.
+
+EVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.
+
+WHAT HAPPENED. The driving agent hit its model usage limit 45 minutes in. Nothing in the transport could take the run over, so two hand-written watcher scripts did the work of the missing commands. The first gave up at its own deadline without fetching or destroying. The next session was then lost to connection errors. The machine finished its build at 03:15 UTC and stood idle until 08:45, when the one good result was fetched by hand with the transport's own guard functions and the machine was destroyed.
+
+WORK
+
+(1) STAGE PER BATCH. `lake cache stage` runs once, after the last batch, so an interrupted run has nothing staged. Stage after each batch. `guard_check_staging_dir` reads package ownership from the remote cache: show that it accepts a partly filled staging directory.
+
+(2) ATTACH. `--attach <run_id>` finds the host from the run record or the label query, skips provision and build, waits for the remote sentinel, and enters the existing stage, return, unstage and verify steps. It is a second entrance to the existing stage machine and not a copy of it.
+
+(3) FETCH BEFORE DESTROY. The reaper has no transfer logic, so reaping an orphan throws its results away. `solver-offload-reap.sh --fetch <run_id>` brings home what is staged, with the logs, and then destroys. A failed fetch leaves the machine up and says so.
+
+(4) THE DEADLINE. When `--build-deadline-seconds` expires, the run is failed and the machine destroyed with everything it built. Bring home what is staged first.
+
+(5) NETWORK LOSS. One failed `ssh` or one failed name lookup is not a dead machine. Polls tolerate a stated number of failures in a row, and a destroy that fails is retried. The measured run's destroy failed on `lookup api.hetzner.cloud: no such host` and was never tried again.
+
+(6) THE RECORD. The run record keeps the host address and whether the build has ended, so a later process and the sweep can tell an idle machine from a working one.
+
+DONE WHEN the dry-run suite kills the driver at each stage and a second process completes the run by `--attach` and, separately, by `--fetch`; a fetch that fails destroys nothing; a deadline expiry brings home the batches that finished; a seeded single network failure changes no outcome; and cloud-offload.md states the takeover procedure. Confirm once on a real machine with a small target, driver killed on purpose, within the standing ceiling.
+
+---
+
+### 869. Cut a validated slice plan without the milestone verdict it does not depend on
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 861
+
+**Description**: Let a validated hand-authored slice plan be cut without a milestone-maturity verdict it does not depend on.
+
+SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE DEFECT, MEASURED LIVE (2026-12-16, /home/benjamin/Projects/Sapience/sf1-engine, branch integration/work at 4ca09362, measured AFTER a redeploy so the source store's current shape is what was observed)
+
+A hand-authored slice plan that `slice-series.sh check` validates clean cannot be cut while the milestone whose id the series is derived from has a non-terminal member. The admission verdict that refuses it is a statement about milestone territory; the plan does not read milestone territory at all.
+
+EVIDENCE CHAIN, read directly rather than inferred:
+  - .slice-plans/integration-work-by-folder.json declares 13 slices. `bash .claude/scripts/slice-series.sh check` on it exits 0 and reports: diff_total=931 assigned=874 unassigned=0 in_two_slices=0 not_landing=57, not_landing_standing=specs/** hits=0, every SLICE row over=no. No path is unassigned, no path is in two slices, and no deletion or rename is unclaimed. By the command's own validator this is a cuttable division.
+  - commands/slice.md STEP 1's milestone branch resolves `candidate` through milestone_maturity_candidate(), evaluates it, and on refuse records admission_verdict="refuse" with the headline, per-member report and route line as admission_message.
+  - commands/slice.md STEP 2 item 1, the paragraph beginning "Immediately after this detection": when admission_verdict == "refuse" and no in-flight series was found for this work ref, the admission_message is printed and the command STOPs -- no candidate set, no question.
+  - commands/slice.md STEP 4's FIRST instruction is the plan lookup: list <plan_dir>/*.json and select the document whose work_ref resolves to the current work ref and whose target matches. That branch reads each slice's `paths` verbatim from the document and explicitly does NOT re-derive from roadmap_milestones. It is two steps downstream of the STOP above and is therefore never reached on a fresh cut.
+  - Measured consequence: milestone O6's members (two tasks, both `implementing`) make milestone_maturity_evaluate return refuse with clause member_not_done. Neither member can be finished to clear it -- one member's own declared work IS adopting this plan, and the other's stated blocker was an operator closing a forge request that is already CLOSED, so the milestone's progress note is itself stale. Thirteen reviewable slices, validated, with their body files already written under specs/.orchestration/slices/integration-work-by-folder/, are unreachable.
+
+WHY THIS IS A CATEGORY ERROR RATHER THAN A TUNING QUESTION
+
+The maturity gate is a genuine precondition for STEP 4's MILESTONE DRAFTER: that branch derives each slice's `paths` from milestone_maturity_member_file_scope, the union of member tasks' recorded file_scope, so a member still being implemented means a file_scope still being written and therefore an unreliable path set. That reasoning does not transfer to a plan-sourced proposal, whose `paths` were authored by the operator and validated by `check` against the live difference. commands/slice.md's own "Hand-authored and declared plans" section already states that a hand-authored plan whose slices are not one-per-milestone is admissible whenever `check` passes. The gate is being applied to a drafting source that structurally does not depend on what the gate protects.
+
+RELATION TO THE RECORDS AROUND IT, stated so no planner re-derives or re-litigates it
+
+  - The record named `scope_milestone_gate_to_fresh_cut_path` is the DECLARED DEPENDENCY and shares commands/slice.md with this one. It separated the continue path from the fresh-cut path and introduced the admission_verdict/admission_message deferral this record's evidence chain cites. Its own DONE WHEN asserts that an immature milestone STILL refuses a fresh cut with its message, per-member report and route line unchanged. This record is therefore its COMPLEMENT, not a re-opening of it: that record keeps every fresh cut refusing, and this one carves out exactly the plan-sourced fresh cut. Read its artifacts and build on them; do not restate or revise its ruling.
+  - The record named `milestone_slice_candidacy_verdict_at_completion` computes slice-ability for a NAMED MILESTONE against the live difference, building a throwaway candidate document from milestone territory. It never reads the declared slice_plan_dir, and `member_not_terminal` is one of its own defect classes. It is adjacent, not overlapping, and nothing here changes its contract or its milestone-id argument.
+  - The record named `slice_candidacy_approval_picker` addresses an UNRELATED milestone blocking a cut by virtue of being first in roadmap_milestones array order. The case here is the INTENDED milestone being immature while a validated plan that does not depend on it exists. Different cause, different remedy.
+
+SCOPE
+
+  1. MAKE THE ADMISSION VERDICT NON-BINDING ON THE PLAN-SOURCED PATH. Choose ONE of two shapes and state the choice with its reason in the plan; do not implement both. Either move STEP 4's plan lookup ahead of STEP 2's bind, or leave step order alone and make the bind conditional on no plan matching the work-ref/target pair. Weigh them on their own merits: the first changes step order in a command whose steps are cited by number throughout its own text and by the gate-forecast script's contract; the second keeps order but moves a plan-directory read into STEP 2, ahead of where plan_dir's consumer is otherwise reached.
+
+  2. THE CARVE-OUT IS CONDITIONAL ON BOTH FACTS, never on a plan's mere existence: exactly one plan document matches the current work ref (by the live `git rev-parse` comparison the existing lookup already specifies) and the resolved target, AND `check` passes on that document. A matching plan that FAILS `check` is not a carve-out: the existing staleness handling must still fire (print the refusal verbatim, name the `--plan` re-run as the remedy, stop), and must not become reachable as a route around admission. More than one match still refuses by name, naming every matching path, as it does today.
+
+  3. THE MILESTONE-DERIVED PATH IS UNCHANGED, demonstrated rather than asserted. A fresh cut with no matching plan must refuse with the same headline, the same per-member report, and the same route line per clause as it does now.
+
+  4. THE GOAL-GRAIN DISPOSITION IS DECIDED, NOT INHERITED. goal_maturity_evaluate's refuse branch records the same admission_verdict and reaches the same bind. State explicitly whether a free-text token that resolves to a goal id, combined with a matching validated plan, is carved out or refused, and why. A goal token is an explicit operator request for a goal-grain cut, which is an argument for refusing rather than silently cutting the plan instead.
+
+  5. NO NEW BYPASS ANYWHERE ELSE. The integration-branch admission half, the remote resolution, the fetch attempt and the printed resolution block all keep running unchanged and in the same order on every path. A non-ancestor target, an absent remote, and the pushed/open/merged locked-paths rule all still refuse. This narrows exactly one gate's reach over exactly one drafting source and adds no escape from any other gate, grant or refusal. No push, no forge call, and no change to slice-series.sh's matcher or refusal codes.
+
+  6. NO SILENT PATH SELECTION. When the maturity verdict would have refused but a validated plan carries the cut, the operator must see BOTH facts: the refusal that no longer stops them, and the plan that is being cut instead. Never suppress the refusal text merely because it is no longer binding. This mirrors the same non-silence obligation the dependency record already established for its own continue path.
+
+  7. STATE THE RESIDUAL WHERE A READER WILL MEET IT. Carving out the plan-sourced path means a plan can be cut while its milestone's members are still open, so the milestone layer and the branch can disagree about what has landed. That is the intended consequence of the operator's ruling, not a defect, and it belongs in commands/slice.md's own text rather than being discovered later.
+
+  8. TESTS. Extend scripts/tests/test-slice-series.sh or add a sibling asserting both halves of the new boundary: a matching, check-passing plan reaches the proposal despite a refusing verdict, and a work ref with no matching plan still refuses. Assert the ordering or conditionality property statically where the existing suite's style allows, not only behaviourally.
+
+EXPLICITLY NOT IN SCOPE: the size-bar coherence criterion, which another open record owns; any change to milestone_maturity_evaluate, goal_maturity_evaluate or milestone-maturity-lib.sh, whose verdicts are correct and are merely being consulted by the wrong caller; the candidacy script, its defect vocabulary and its milestone-id contract; and any new refusal, grant, dispatch or forge call.
+
+A SEPARATE FINDING, recorded because it was measured while this record was created and belongs to no open record: that consumer repository's deployed .claude/ tree was STALE against the source store -- its commands/slice.md carried zero occurrences of admission_verdict against the source store's six, so the deferral the dependency record introduced was absent there entirely. It was redeployed 2026-12-16 and now matches byte-for-byte. This is a redeploy, not a defect in either copy, but it means the refusal first observed was the pre-deferral shape; the defect above was re-measured against the CURRENT source store and survives the redeploy. Separately and unrelatedly, that repository's verify-deploy.sh reports one red fast gate -- the task-reference lint, with all 28 findings inside a single tracked fixture that is itself a copy of a state.json, whose task-number references are legitimate content sitting outside the specs/** exemption. That red predates and is independent of this work; it is named here only so a planner does not mistake it for this task's own.
+
+DONE WHEN
+  - A work ref carrying exactly one matching, check-passing plan reaches the proposal and can be approved into a series while the resolved milestone's members are still non-terminal.
+  - A work ref with no matching plan refuses with today's headline, per-member report and route line unchanged, shown rather than asserted.
+  - A matching plan that fails `check` still produces the staleness refusal and its named remedy, with no carve-out.
+  - The goal-grain disposition from scope item 4 is implemented as recorded, with its reason.
+  - The chosen shape from scope item 1 is recorded with its reason, and only one of the two is implemented.
+  - Both facts from scope item 6 are printed when the carve-out fires.
+  - The residual from scope item 7 is stated in commands/slice.md itself.
+  - A non-ancestor target, an absent remote, and the locked-paths rule all still refuse.
+  - The test suite asserts both halves of the new boundary.
+  - verify-deploy.sh passes in the source store after the redeploy.
+
+---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
 - **Status**: [NOT STARTED]
@@ -1200,7 +1396,7 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605, Task 797
