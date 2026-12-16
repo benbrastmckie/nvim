@@ -1,0 +1,51 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md",
+      "summary": "Recommends a caller-declared --first-batch-predicate run-invocation flag (requiring --batch-list), evaluated via the existing _remote_exec seam between batch 1 and the remaining batches; on refusal, destroys the machine immediately and stages nothing; records the outcome as a new additive run-record field plus a PREDICATE-REFUSED ledger flag, distinct from cost_basis; and documents the gate's limits in cloud-offload.md."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans solver-offload-run.sh's build-step restructuring, a new runstate helper, a ledger view-flag addition, cloud-offload.md documentation, two hand-authored companion surfaces (index-entries.json summary + line_count regen, README.md table row), and new dry-run test cases, with a clear dependency order (runstate helper before ledger consumer before run.sh consumer before docs/companions before tests).",
+    "evidence": [
+      "six-plus files touched across three concerns (transport restructuring, ledger/runstate additive fields, documentation)",
+      "dependency order: build-step restructuring must land before new dry-run test cases can pin it",
+      "precedent sibling task (offload_failed_module_non_fatal_stage_what_built) used a multi-phase plan for a structurally similar, smaller-scoped change"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_860",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  },
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/solver/scripts/solver-offload-run.sh, --batch-list mode dispatches ALL batches as one remote bash invocation (one setsid nohup, one sentinel) today -- there is no local re-entry point between batch 1 and later batches. Any future gate that needs to act 'after batch N, before batch N+1' requires splitting that single remote dispatch into two, reusing the existing REMOTE_SENTINEL bounded-poll idiom for each half.",
+      "category": "PATTERN",
+      "source_artifact": "specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["solver-offload-run.sh", "batch-list", "remote dispatch", "sentinel poll", "cloud offload"]
+    },
+    {
+      "content": "offload-authorization.md's ceiling_usd (standing policy file value + --offload-ceiling per-invocation override) is NOT a one-size-fits-all shape for every future solver-offload-run.sh declared input. It fits a generic, repo-wide, sensibly-defaultable numeric value. A caller-declared, inherently target-specific input (e.g. a success predicate, where no sensible default exists) instead matches the --batch-list FILE precedent: a per-invocation argument with no standing-policy counterpart, absent meaning 'behave exactly as today'.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["offload-policy.json", "ceiling_usd", "batch-list", "declared-by-caller", "shape precedent"]
+    },
+    {
+      "content": "Editing agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md forces two hand-authored companion surfaces stale: index-entries.json's entry for that path (summary array is hand-authored, line_count is regenerated via generate-context-line-counts.sh -- run the deployed .claude/scripts/ copy, the source-store copy refuses to run directly) and README.md's own table row (entirely hand-authored prose, never generated). Confirmed by the completed offload_failed_module_non_fatal_stage_what_built task, which updated all three in the same commit.",
+      "category": "PATTERN",
+      "source_artifact": "specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["index-entries.json", "generate-context-line-counts.sh", "README.md", "companion surfaces", "cloud-offload.md"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 860 to create a phased implementation plan",
+  "dispatch_seq": 3
+}

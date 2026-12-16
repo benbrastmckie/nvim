@@ -90,7 +90,7 @@ next_project_number: 879
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-860 [RESEARCHING] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
+860 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
@@ -262,7 +262,7 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researched)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -382,7 +382,7 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researched)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -818,10 +818,11 @@ DONE WHEN
 ---
 
 ### 860. Offload first batch spend gate
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/solver/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.solver.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
