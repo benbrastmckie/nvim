@@ -1,34 +1,29 @@
 {
-  "status": "planned",
-  "phase": "plan",
+  "status": "implemented",
+  "phase": "implement",
   "task_number": 837,
-  "session_id": "sess_1797355291_160d2b_837",
-  "dispatch_seq": 36,
-  "phases_completed": 0,
+  "session_id": "sess_1797355291_160d2b",
+  "dispatch_seq": 48,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Wrote a 2-phase plan for the scratch-write isolation remedy. Phase 1 authors a decision record under specs/decisions/, a new source-store pattern file carrying the reproduced mechanism and the absolute-path rule, that file's index-entries.json registration, and a point-of-use pointer in shared-worktree-discipline.md's Mutable copy section; Phase 2 redeploys and closes the deployed-vs-source parity gate. Premise re-validation found the dispatch description's own same-Bash-call attribution superseded by the research report's Test H1 (that shape reproduced SAFE) in favour of cross-call cwd reset, so the guard hook named in scope item 2 is deliberately not built. The 31-suite selected set was measured at starting commit c990461c2 and is NOT green (RC=1, one EXPECTED failure in test-gate-cache-equivalence.sh), so Phase 1's criterion is phrased baseline-relative as 0 NEW rather than exits 0.",
+  "summary": "Landed the documented-recipe-change remedy for scratch-repository write isolation: a decision record naming all three considered options, a new source-store pattern file stating the reproduced H1-safe/H2-hazard mechanism and the absolute-path rule, its index-entries.json registration, and a point-of-use pointer in shared-worktree-discipline.md's Mutable copy and Detached worktree sections. No guard hook was built -- rejected on measured grounds (22 of this repository's own test scripts use the safe same-call idiom). Both phases closed [COMPLETED], redeployed, and verified; Gate 5 was confirmed green at redeploy completion despite a later, unrelated foreign-drift finding from a concurrent cross-repo writer on an out-of-scope file.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md",
-      "summary": "2-phase plan: author the decision record, pattern file, index registration and point-of-use pointer in the source store, then redeploy and close the parity gate."
+      "type": "summary",
+      "path": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+      "summary": "Implementation summary covering both phases: decision record, pattern file, registration, point-of-use pointer, redeploy, and verification evidence."
+    },
+    {
+      "type": "decision",
+      "path": "specs/decisions/scratch-repository-write-isolation-remedy.md",
+      "summary": "Decision record naming the chosen documented-recipe-change option and the two rejected guard-hook alternatives, each with a measured basis."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research round that reproduced the mechanism and settled the remedy choice; no further research, revision, or division is needed.",
-    "evidence": [
-      "Mechanism reproduced (Test H2) and the dispatch's own same-call framing disproved (Test H1), so the remedy rests on a confirmed mechanism rather than a guess",
-      "All four deliverable paths plus two declared review/contingency paths resolve cleanly through plan-file-scope-harvest.sh, including the __WHOLE_TREE__ sentinel for the redeploy phase",
-      "Selected-suite baseline measured at c990461c2 (30 passed, 1 failed, 1 expected, 0 NEW), so Phase 1's criterion is achievable as phrased",
-      "validate-artifact.sh reports the plan valid with 0 warnings"
-    ]
-  },
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_837",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }

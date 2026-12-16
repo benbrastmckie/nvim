@@ -1,10 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 48,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+      "summary": "Both phases completed: decision record, pattern file, index registration, and point-of-use pointer landed in the source store and redeployed; Gate 5 confirmed green at redeploy completion despite a later, unrelated foreign-drift finding from a concurrent cross-repo writer."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed the documented-recipe-change remedy for the scratch-repository write-isolation hazard: a decision record naming all three considered options, a new pattern file stating the reproduced H1-safe/H2-hazard mechanism and the absolute-path rule, its index-entries.json registration, and a point-of-use pointer in shared-worktree-discipline.md. No guard hook was built (rejected on measured grounds). Both phases closed [COMPLETED] and the source-store edits were redeployed and verified."
+  },
+  "modified_files": [
+    "specs/decisions/scratch-repository-write-isolation-remedy.md",
+    "agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/context/standards/shared-worktree-discipline.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "context-reachability.sh enumerates candidate files via `git ls-files` (tracked-only) when the root is a git worktree, not a plain filesystem walk. A brand-new, untracked context file under agent-system/extensions/*/context/** is therefore invisible to --check and to the default JSON output alike until it is at least `git add`-ed (staged is sufficient; need not be committed). When verifying a new pattern file's reachability before its own phase commit, stage it first or the check will silently report it as a non-candidate rather than unreachable.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "context-reachability",
+        "git-ls-files",
+        "untracked-file",
+        "verification-timing",
+        "index-entries"
+      ]
+    },
+    {
+      "content": "A plain foreground Bash call piped into `tail` (e.g. `long_cmd 2>&1 | tail -60`) that runs past the harness's ~120s default Bash-tool timeout is auto-backgrounded with NO PID captured by the caller. Recovering from this without violating the no-poll-loop / no-filler-call discipline requires finding the real PID via `ps aux` (matching the exact command text), then waiting on it with a single bounded `kill -0 \"$pid\"` loop inside ONE Bash call whose own `timeout` parameter is raised above the loop's own bound (e.g. loop bound 540s inside a 570000ms tool-call timeout) -- never a second bare `timeout N cmd | tail` which itself re-triggers the same auto-background.",
+      "category": "PATTERN",
+      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash-auto-background",
+        "bounded-build-waiter",
+        "kill-0",
+        "tool-timeout-parameter",
+        "pid-recovery"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh unconditionally stages specs/TODO.md and specs/state.json into every phase commit regardless of whether this task's own work touched them. Under a multi-task /orchestrate batch, this means a phase commit can legitimately absorb concurrent housekeeping (another task's creation, next_project_number advancing, etc.) landed by a sibling dispatch between this task's own edits and its commit call. This is expected, not a scope violation or a sign of accidental cross-task staging -- do not attempt to narrow the pathspec to work around it; just note the occurrence in return metadata as instructed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "git-commit-phase",
+        "TODO.md-staging",
+        "state.json-staging",
+        "multi-task-batch",
+        "concurrent-housekeeping"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "scratch-repository write isolation mechanism",
+      "value": "The relative-path write leak into a primary repository's root after building a disjoint scratch repository is NOT caused by same-Bash-call `cd`-then-relative-write (reproduced safe). It is caused by a dispatched agent thread's working directory resetting to its own starting directory at the start of every new Bash tool invocation -- a `cd` in one call has zero effect on a later, separate call, and a bare relative write in that later call silently resolves against the primary repo root.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/patterns/scratch-repository-write-isolation.md"
+    },
+    {
+      "subject": "guard hook for the scratch-write cross-call hazard",
+      "value": "Rejected, on a measured basis: the hook shape originally proposed (refuse a relative write in a Bash call that also contains a `cd`) targets the SAME-call shape, which is safe and in routine use by 22 of this repository's own test scripts; it would false-positive against all of them while providing zero protection against the actual cross-call hazard. A correctly-targeted hook would need new cross-Bash-tool-call session state, judged disproportionate once the documented-recipe-change remedy closes the hazard at zero false-positive cost.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/decisions/scratch-repository-write-isolation-remedy.md"
+    },
+    {
+      "subject": "context-reachability.sh candidate enumeration",
+      "value": "Enumerates agent-system/extensions/*/context/** candidates via `git ls-files` when run inside a git worktree, not a filesystem walk. A brand-new untracked markdown file is invisible to it (absent from both --check output and the full JSON) until staged with `git add`, even though the file exists on disk and is otherwise complete.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/context-reachability.sh"
+    },
+    {
+      "subject": "the nvim config repository's role as the agent-system source store",
+      "value": "Confirmed live: specs/central-errors.jsonl aggregates cross-repo entries (observed origin_repo: /home/benjamin/Projects/Sapience/sf1-engine) describing gaps in shared core library code (task-reference-patterns.sh), and an uncommitted fix for exactly that gap was observed landing directly in this repository's own source-store copy of that file while this task's own dispatch was running -- evidence that this repository is the canonical upstream for agent-system/extensions/core/**, with fixes discovered in consumer repos being promoted back here.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/central-errors.jsonl"
+    },
+    {
+      "subject": "gate-5 (manifest parity) evidence timing under concurrent writers",
+      "value": "deploy-headless.sh's own internal full verify-deploy.sh run is the authoritative snapshot of gate greenness at the moment a task's own redeploy completes. A later, standalone --only-gate re-check of the same gate can fail purely from an unrelated concurrent writer's uncommitted edit to a file outside the task's own file_scope landing in the interim -- this is foreign territory contention, not a regression, and should be evidenced by citing the earlier clean run rather than re-run indefinitely waiting for the foreign drift to clear.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

@@ -1516,12 +1516,12 @@
     {
       "project_number": 837,
       "project_name": "scratch_write_isolation_relative_path_after_cd",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: measured during an /orchestrate run in this repository, 2026-12-14, in the implement dispatch of the plan-revision-rebrief work. Recorded at the time via issue-record.sh, class \"tooling bug or gap\", severity costly.\n\nSEVERITY: costly. Committed repository content was silently destroyed and caught only by chance. The recipe that triggered it is in routine use whenever a dispatch demonstrates a mechanism end-to-end against a disjoint scratch repository.\n\n## The defect\n\nRelative-path writes issued after a mid-script `cd` into a scratch directory also land at the primary repository's root, in the same Bash call, with no error reported.\n\nMEASURED. One multi-line Bash call did `cd \"$DEMO\"` (a disjoint scratch git repository under the session scratchpad) and then wrote several relative paths intended for that repository: `specs/TODO.md`, `specs/777_demo/.return-meta.json`, `src/a.txt`. An `ls -la \"$DEMO\"` immediately afterward showed the correct nested structure -- the scratch repository genuinely received the right content. The identical content ALSO landed in the primary repository's own root at the same timestamp, truncating `specs/TODO.md` from 4350 lines to a one-line `# TODO` stub and leaving `specs/777_demo/`, `specs/state_fixture.json` and `src/` as untracked debris at the repository root. The truncated `specs/TODO.md` was committed into that dispatch's own phase commit before anyone noticed, then recovered by regenerating it via generate-todo.sh and landing a scoped follow-up commit; the three debris paths were removed after confirming they carried only that dispatch's own fixture content.\n\nWHY THIS IS NOT ONE AGENT'S MISTAKE. The explicit `cd` appeared to succeed, and the evidence that it succeeded was immediate and correct -- the scratch repository's own content was right. Nothing in the call's output indicated a second set of writes had occurred elsewhere. An agent following the scratch-repository recipe has no signal that this happened, and the damage lands on paths it never named.\n\nROOT CAUSE NOT DIAGNOSED. A sandboxing or path-resolution interaction with a mid-script `cd` across a Bash tool call is suspected but unconfirmed. Establishing what actually happened is this task's first obligation; do not write a rule against a mechanism that has not been reproduced.\n\n## Scope\n\n1. Reproduce the behaviour deliberately, in a throwaway location, and state what actually resolves the relative path. If it cannot be reproduced, say so plainly and treat the rest of this task as blocked rather than guessing -- an unreproduced mechanism is not a basis for a guard.\n2. Choose among, and record the reason for choosing among: a documented recipe change (every write in a scratch-repository fixture uses an absolute, prefix-variable destination, never a bare relative path, even after a `cd`); a write-time guard hook that refuses a relative-path write in a Bash call that also contains a `cd`; or both. Weigh the hook's false-positive cost honestly -- `cd` followed by relative writes is an extremely common and usually correct shell idiom, so a guard needs a measured false-positive rate before it lands.\n3. Whatever lands, state where an agent constructing a disjoint scratch repository will MEET the rule at the moment it is about to write, not only where the rule is recorded.\n\nLANDING TARGET: a guard hook under agent-system/extensions/core/hooks/ with its own test under scripts/tests/, or a pattern file under agent-system/extensions/core/context/patterns/ referenced from the surfaces that instruct an agent to build a scratch repository, or both -- plus a record stating which of the three options in scope item 2 was chosen and why.\n\nNON-GOALS: do not forbid scratch repositories or end-to-end demonstration against a deployed tree. The demonstration this incident came from was correct and valuable and caught two real defects. Do not land a guard that fires on ordinary `cd`-then-write shell usage without a measured false-positive rate.\n\nDONE WHEN the mechanism is reproduced and named, or explicitly recorded as unreproducible with the evidence that was gathered; the chosen remedy is justified against the alternatives in scope item 2; and an agent about to construct a scratch repository meets the rule at its own point of use.",
       "topic": "orchestrator",
       "created": "2026-12-14T14:59:40Z",
-      "last_updated": "2026-12-16T08:47:39Z",
+      "last_updated": "2026-12-16T09:20:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "scratch_write_isolation_relative_path_after_cd",
@@ -1690,6 +1690,11 @@
           "path": "specs/837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md",
           "type": "plan",
           "summary": "2-phase plan: author the decision record, pattern file, index registration and point-of-use pointer in the source store, then redeploy and close the parity gate."
+        },
+        {
+          "path": "specs/837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering both phases: decision record, pattern file, registration, point-of-use pointer, redeploy, and verification evidence."
         }
       ],
       "next_artifact_number": 2,
@@ -1732,7 +1737,8 @@
         "797": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "Landed the documented-recipe-change remedy for the scratch-repository write-isolation hazard: a decision record naming all three considered options, a new pattern file stating the reproduced H1-safe/H2-hazard mechanism and the absolute-path rule, its index-entries.json registration, and a point-of-use pointer in shared-worktree-discipline.md. No guard hook was built (rejected on measured grounds). Both phases closed [COMPLETED] and the source-store edits were redeployed and verified."
     },
     {
       "project_number": 836,

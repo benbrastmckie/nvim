@@ -1,7 +1,7 @@
 # Implementation Plan: Task #837
 
 - **Task**: 837 - Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md

@@ -13,7 +13,7 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868,869,870,873,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,851,856,858,860,862,868,869,870,873,874,875,876,877,878 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866,871,872 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862,870 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,865,867 | 561,594,719,728,754,815,857,864 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
@@ -56,7 +56,6 @@ next_project_number: 879
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [IMPLEMENTING] — Diagnose and contain relative-path writes that reach the...
 873 [NOT STARTED] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -1544,12 +1543,13 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605, Task 797
 - **Research**: [837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md]
 - **Plan**: [837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md]
+- **Summary**: [837_scratch_write_isolation_relative_path_after_cd/summaries/01_scratch-write-isolation-remedy-summary.md]
 
 **Description**: Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
 
