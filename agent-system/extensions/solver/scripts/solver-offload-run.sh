@@ -65,6 +65,7 @@ Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET [--tar
                               [--run-id ID] [--dry-run] [--force-cold]
                               [--build-deadline-seconds N] [--batch-list FILE]
                               [--lean-num-threads N]
+                              [--first-batch-predicate CMD] [--predicate-after-batch N]
 
 --target is repeatable: pass it once per target to build several Lake targets on one rented
 machine (one provision, one teardown, one hourly minimum for the whole list).
@@ -96,6 +97,21 @@ malformed one. A non-zero exit from the producer (`--emit-batches`) means the ge
 tree was stale when the file was written; that producer-side contract is the CALLER's
 responsibility to honor before passing --batch-list here, since this transport is never told
 the producer's own exit status, only given the file.
+
+--first-batch-predicate CMD declares the confirm-before-paying gate: after the batch named by
+--predicate-after-batch (default 1) has been built, CMD is evaluated on the remote host (via the
+same _remote_exec seam every other remote check uses, under a bounded poll/deadline rather than
+a bare synchronous call) and a non-zero exit or a deadline expiry refuses to dispatch the
+remaining batches -- the machine is destroyed immediately through the existing EXIT-trap-routed
+disposal and nothing is staged. CMD is declared by the CALLER and never inferred: this transport
+structurally cannot know what a given target's success looks like, so absent (the default) is
+today's unchanged single-dispatch behavior, with no new refusal and no silent new default.
+Requires --batch-list -- a "first batch" has no meaning for the single-invocation whole-target
+build -- and is a hard refusal (exit 2, before any resource is created) otherwise.
+
+--predicate-after-batch N (default 1) names which batch --first-batch-predicate is evaluated
+after. A non-positive-integer value, or a value given without --first-batch-predicate, is a hard
+refusal (exit 2) before any resource is created.
 EOF
 }
 
@@ -111,6 +127,8 @@ FORCE_COLD=0
 BUILD_DEADLINE_SECONDS="${SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS:-7200}"
 BATCH_LIST_FILE=""
 LEAN_NUM_THREADS_ARG="${SOLVER_OFFLOAD_LEAN_NUM_THREADS:-}"
+FIRST_BATCH_PREDICATE=""
+PREDICATE_AFTER_BATCH=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -126,6 +144,8 @@ while [ $# -gt 0 ]; do
     --build-deadline-seconds) BUILD_DEADLINE_SECONDS="$2"; shift 2 ;;
     --batch-list) BATCH_LIST_FILE="$2"; shift 2 ;;
     --lean-num-threads) LEAN_NUM_THREADS_ARG="$2"; shift 2 ;;
+    --first-batch-predicate) FIRST_BATCH_PREDICATE="$2"; shift 2 ;;
+    --predicate-after-batch) PREDICATE_AFTER_BATCH="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -199,6 +219,35 @@ if [ -n "$BATCH_LIST_FILE" ]; then
     echo "Error: --batch-list ${BATCH_LIST_FILE}: ${_batch_list_error}" >&2
     exit 2
   fi
+fi
+# --first-batch-predicate / --predicate-after-batch REFUSAL CONTRACT: the predicate is declared
+# by the CALLER, never inferred -- this transport structurally cannot know what a given target's
+# success looks like. --first-batch-predicate without --batch-list is a hard refusal (exit 2,
+# before any resource is created): a "first batch" has no meaning for the single-invocation
+# whole-target path. --predicate-after-batch given without --first-batch-predicate is a hard
+# refusal too, rather than a silently ignored argument -- mirroring --lean-num-threads's own
+# "present means validated, absent means untouched" idiom. With --first-batch-predicate absent,
+# PREDICATE_AFTER_BATCH stays empty and every downstream check of it (build step included) is
+# unreachable, so this block alone decides whether the gate exists for this invocation at all.
+if [ -n "$FIRST_BATCH_PREDICATE" ] && [ -z "$BATCH_LIST_FILE" ]; then
+  echo "Error: --first-batch-predicate requires --batch-list -- a \"first batch\" has no meaning for the single-invocation whole-target build" >&2
+  usage >&2
+  exit 2
+fi
+if [ -n "$PREDICATE_AFTER_BATCH" ] && [ -z "$FIRST_BATCH_PREDICATE" ]; then
+  echo "Error: --predicate-after-batch requires --first-batch-predicate" >&2
+  usage >&2
+  exit 2
+fi
+if [ -n "$FIRST_BATCH_PREDICATE" ]; then
+  PREDICATE_AFTER_BATCH="${PREDICATE_AFTER_BATCH:-1}"
+  case "$PREDICATE_AFTER_BATCH" in
+    ''|*[!0-9]*|0)
+      echo "Error: --predicate-after-batch must be a positive integer, not '${PREDICATE_AFTER_BATCH}'" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
 fi
 REPO="$(cd "$REPO" 2>/dev/null && pwd)" || { echo "Error: --repo does not exist: ${REPO}" >&2; exit 2; }
 
@@ -636,6 +685,8 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       fi
       REMOTE_FAILED_MODULES_FILE="/root/offload-failed-modules.log"
       BATCH_BUILD_SEGMENT=""
+      BATCH_BUILD_SEGMENT_1=""
+      BATCH_BUILD_SEGMENT_2=""
       BATCH_COUNT=0
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
@@ -653,12 +704,28 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             _batch_modules_joined="${_batch_modules_joined}${_batch_modules_joined:+ }${_batch_mod}"
           done <<<"$(jq -r '.modules[]' <<<"$_batch_line")"
           [ "$RUN_FAILED" -eq 1 ] && break
-          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
+          _BATCH_SEGMENT_PIECE="elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
+          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}${_BATCH_SEGMENT_PIECE}"
+          # PREDICATE SPLIT POINT: with --first-batch-predicate declared, every batch up to and
+          # including --predicate-after-batch goes into the FIRST dispatch's own segment; every
+          # later batch goes into the SECOND -- the only place this split is decided, so both
+          # assemblies below read the correct half regardless of how many batches the caller
+          # gave. Absent, both halves are never read (BUILD_CMD_2 stays empty below) so this
+          # accumulation is harmless bookkeeping on the unchanged path.
+          if [ -n "$FIRST_BATCH_PREDICATE" ] && [ "$BATCH_COUNT" -le "$PREDICATE_AFTER_BATCH" ]; then
+            BATCH_BUILD_SEGMENT_1="${BATCH_BUILD_SEGMENT_1}${_BATCH_SEGMENT_PIECE}"
+          else
+            BATCH_BUILD_SEGMENT_2="${BATCH_BUILD_SEGMENT_2}${_BATCH_SEGMENT_PIECE}"
+          fi
         done < "$BATCH_LIST_FILE"
       fi
       if [ "$RUN_FAILED" -eq 1 ]; then
         break
       fi
+      # BUILD_CMD_2 is set only when --first-batch-predicate splits the batch dispatch in two;
+      # absent, it stays empty and every single-dispatch path below (batch or whole-target) is
+      # byte-identical to today's.
+      BUILD_CMD_2=""
       if [ -n "$BATCH_LIST_FILE" ]; then
         # DEFENSIVE MERGE: every batch's own outputs-<N>.jsonl into one outputs.jsonl. Each
         # per-batch file is existence-AND-nonempty tested (`[ -s ... ]`, combining both in one
@@ -668,9 +735,24 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # non-empty file -- never hardcoded to batch 1, which may itself be the failing batch --
         # and every non-empty batch's remaining data lines are appended after it, in batch
         # order. If every batch failed, outputs.jsonl ends up empty and the unconditional `lake
-        # cache stage` below fails on it, exactly as today when the whole build fails.
+        # cache stage` below fails on it, exactly as today when the whole build fails. Unaffected
+        # by the predicate split: this loop already iterates `seq 1 ${BATCH_COUNT}` independently
+        # of how many remote invocations produced those files, so it lives in BUILD_CMD_2 (the
+        # dispatch that always runs last) whether or not a predicate split the batches in two.
         MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && _merge_hdr=0 && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ -s \"outputs-\${_bi}.jsonl\" ]; then if [ \"\$_merge_hdr\" -eq 0 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; _merge_hdr=1; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; done && "
-        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        if [ -n "$FIRST_BATCH_PREDICATE" ]; then
+          # SPLIT DISPATCH: the first command carries the exports, the cd, the ONE truncation of
+          # REMOTE_FAILED_MODULES_FILE, the controls-regeneration clause, and batches
+          # 1..PREDICATE_AFTER_BATCH's own segment, polled on its own sentinel (below) before the
+          # declared predicate is ever evaluated. The second carries the exports, the cd, the
+          # remaining batches' segment, the merge segment, the pin gate and the single `lake
+          # cache stage` -- the truncation, the controls-regeneration clause and the
+          # merge/pin/stage tail each appear in exactly one of the two, never both.
+          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT_1}"
+          BUILD_CMD_2="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && ${BATCH_BUILD_SEGMENT_2}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        else
+          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        fi
       else
         BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET_ARGS} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       fi
@@ -685,11 +767,30 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       fi
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
+      REMOTE_LOG_2="/root/offload-build-2.log"
+      REMOTE_SENTINEL_2="/root/offload-build-2.done"
+      PREDICATE_LOG="/root/offload-predicate.log"
+      PREDICATE_SENTINEL="/root/offload-predicate.done"
       BUILD_REMOTE_FAILED=0
       BUILD_PARTIAL_FAILED=0
+      PREDICATE_REFUSED=0
       FAILED_MODULES_TEXT=""
       if [ "$DRY_RUN" -eq 1 ]; then
         echo "[DRY-RUN] would run on remote: ${BUILD_CMD}"
+        if [ -n "$FIRST_BATCH_PREDICATE" ]; then
+          # Dry-run's _remote_exec is already a local bash -c stand-in (see this script's own
+          # header), so a bare synchronous call here still "exercises it for free" without
+          # needing the bounded-poll dance real mode uses below -- there is no real remote delay
+          # to bound. A caller-supplied predicate command (e.g. `true`/`false` in a test) decides
+          # pass/fail exactly as it would on the real remote seam.
+          if _remote_exec "$HOST_IP" "$FIRST_BATCH_PREDICATE"; then
+            echo "[DRY-RUN] would run on remote: ${BUILD_CMD_2}"
+          else
+            echo "[FAIL] build: first-batch predicate '${FIRST_BATCH_PREDICATE}' (evaluated after batch ${PREDICATE_AFTER_BATCH}) returned non-zero -- refusing to provision the remaining batches" >&2
+            runstate_record_predicate_refusal "$RUN_ID" "$FIRST_BATCH_PREDICATE" "$PREDICATE_AFTER_BATCH"
+            RUN_FAILED=1; break
+          fi
+        fi
         # No real remote and no real lake build under dry-run: seed a SYNTHETIC remote staging
         # directory and a matching SYNTHETIC remote lake-cache bookkeeping tree, so the "stage"
         # step's guard check (run through the SAME _remote_exec seam real mode uses) has real
@@ -760,6 +861,66 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         if [ "$BUILD_POLL_COMPLETED" -ne 1 ]; then
           echo "[FAIL] build: poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
           BUILD_REMOTE_FAILED=1
+        fi
+
+        # PREDICATE EVALUATION -- only reached when the first dispatch above actually completed
+        # (never after a BUILD_REMOTE_FAILED, which already fails the run below regardless of
+        # any predicate). Dispatched and polled exactly like the build sentinel above -- never a
+        # bare synchronous _remote_exec call -- so a predicate command that is malformed, hangs,
+        # or never returns is bounded by the SAME deadline rather than hanging this script's own
+        # ssh call forever; a non-zero exit and a deadline expiry are treated identically as a
+        # refusal.
+        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
+          _remote_exec "$HOST_IP" "setsid nohup bash -c '${FIRST_BATCH_PREDICATE}; echo \$? > ${PREDICATE_SENTINEL}' > ${PREDICATE_LOG} 2>&1 < /dev/null &"
+          deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
+          PREDICATE_POLL_COMPLETED=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            if _remote_exec "$HOST_IP" "test -f ${PREDICATE_SENTINEL} && cat ${PREDICATE_SENTINEL}" 2>/dev/null | grep -q '^0$'; then
+              PREDICATE_POLL_COMPLETED=1
+              break
+            fi
+            if _remote_exec "$HOST_IP" "test -f ${PREDICATE_SENTINEL} && cat ${PREDICATE_SENTINEL}" 2>/dev/null | grep -qE '^[1-9]'; then
+              PREDICATE_REFUSED=1
+              PREDICATE_POLL_COMPLETED=1
+              break
+            fi
+            sleep 15
+          done
+          if [ "$PREDICATE_POLL_COMPLETED" -ne 1 ]; then
+            PREDICATE_REFUSED=1
+          fi
+          if [ "$PREDICATE_REFUSED" -eq 1 ]; then
+            echo "[FAIL] build: first-batch predicate '${FIRST_BATCH_PREDICATE}' (evaluated after batch ${PREDICATE_AFTER_BATCH}) did not pass -- see ${PREDICATE_LOG} on the remote -- refusing to provision the remaining batches" >&2
+            runstate_record_predicate_refusal "$RUN_ID" "$FIRST_BATCH_PREDICATE" "$PREDICATE_AFTER_BATCH"
+            RUN_FAILED=1; break
+          fi
+        fi
+
+        # SECOND DISPATCH -- only reached when a predicate was declared and passed (BUILD_CMD_2
+        # is empty on every other path: no predicate declared, or the single-invocation/no-split
+        # batch path, so this block is a byte-identical no-op there). Polled on its own sentinel,
+        # exactly like the first dispatch.
+        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ -n "$BUILD_CMD_2" ]; then
+          _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD_2}; echo \$? > ${REMOTE_SENTINEL_2}' > ${REMOTE_LOG_2} 2>&1 < /dev/null &"
+          deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
+          BUILD_POLL_COMPLETED=0
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL_2} && cat ${REMOTE_SENTINEL_2}" 2>/dev/null | grep -q '^0$'; then
+              BUILD_POLL_COMPLETED=1
+              break
+            fi
+            if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL_2} && cat ${REMOTE_SENTINEL_2}" 2>/dev/null | grep -qE '^[1-9]'; then
+              echo "[FAIL] build: remote build (second dispatch, after the first-batch predicate) exited non-zero -- see ${REMOTE_LOG_2} on the remote" >&2
+              BUILD_REMOTE_FAILED=1
+              BUILD_POLL_COMPLETED=1
+              break
+            fi
+            sleep 15
+          done
+          if [ "$BUILD_POLL_COMPLETED" -ne 1 ]; then
+            echo "[FAIL] build: second-dispatch poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
+            BUILD_REMOTE_FAILED=1
+          fi
         fi
       fi
 

@@ -225,7 +225,7 @@ existing-branch edit turns out to be required, record the deviation rather than 
 
 ---
 
-### Phase 2: The gate in the transport [NOT STARTED]
+### Phase 2: The gate in the transport [COMPLETED]
 
 **Goal**: A run declaring `--first-batch-predicate` evaluates it after the declared batch and
 refuses to dispatch the remaining batches when it is unmet, destroying the machine and staging
@@ -236,36 +236,37 @@ creates. This is a genuine ordering edge, not a grouping: the call site cannot b
 verified against a function that does not yet exist.
 
 **Tasks**:
-- [ ] Add `--first-batch-predicate CMD` and `--predicate-after-batch N` (default 1) to the
-      argument parser and to `usage()`'s flag list and prose block.
-- [ ] Add the refusal contract at parse time, before any resource is created, mirroring the
+- [x] Add `--first-batch-predicate CMD` and `--predicate-after-batch N` (default 1) to the
+      argument parser and to `usage()`'s flag list and prose block. *(completed)*
+- [x] Add the refusal contract at parse time, before any resource is created, mirroring the
       `--lean-num-threads` / `--batch-list` `case` idiom already in place: `--first-batch-predicate`
       without `--batch-list` is `exit 2` (a "first batch" has no meaning for the single-invocation
       whole-target path); `--predicate-after-batch` that is not a positive integer is `exit 2`;
       `--predicate-after-batch` given without `--first-batch-predicate` is `exit 2` rather than a
-      silently ignored argument.
-- [ ] Restructure the `build` step's batch branch to assemble TWO remote commands instead of one
+      silently ignored argument. *(completed)*
+- [x] Restructure the `build` step's batch branch to assemble TWO remote commands instead of one
       when a predicate is declared: a first command carrying the environment exports, the `cd`,
       the single `: > ${REMOTE_FAILED_MODULES_FILE}` truncation, the controls-regeneration clause
       and batches 1..N's build segments, polled on its own sentinel; and a second carrying the
       exports, the `cd`, batches N+1..`BATCH_COUNT`'s segments, the merge segment, the pin gate
       and the single `lake cache stage`, polled on its own sentinel. Keep the truncation,
       the controls-regeneration clause and the merge/pin/stage tail each in exactly one of the
-      two, never both.
-- [ ] Evaluate the declared predicate between the two dispatches via `_remote_exec` — the same
+      two, never both. *(completed)*
+- [x] Evaluate the declared predicate between the two dispatches via `_remote_exec` — the same
       seam every other remote check uses, so dry-run's local stand-in exercises it for free —
       under the existing bounded-poll/deadline idiom rather than a bare synchronous call. Treat a
-      non-zero exit and a deadline expiry identically as a refusal.
-- [ ] On refusal: emit a `[FAIL]` line naming the declared predicate, the batch it was evaluated
+      non-zero exit and a deadline expiry identically as a refusal. *(completed)*
+- [x] On refusal: emit a `[FAIL]` line naming the declared predicate, the batch it was evaluated
       after, and what it returned; call `runstate_record_predicate_refusal`; then
       `RUN_FAILED=1; break`. The `break` is the whole disposition mechanism — it leaves the step
       loop before `stage`, so `stage`/`return`/`unstage`/`verify` never run (nothing is staged),
       and the `EXIT` trap's `do_destroy` fires (the machine is destroyed immediately through the
       existing sole disposal authority, with `record-cost --resource-destroyed` still billing
-      `billed-hours`). No new disposal path, no new escape flag.
-- [ ] Keep the absent-flag path on today's code: with no predicate declared, assemble and
+      `billed-hours`). No new disposal path, no new escape flag. *(completed)*
+- [x] Keep the absent-flag path on today's code: with no predicate declared, assemble and
       dispatch one command and poll one sentinel exactly as now, with no new branch reachable.
-- [ ] Add dry-run cases to `scripts/tests/test-solver-offload-run-dryrun.sh`: (a) the flag without
+      *(completed)*
+- [x] Add dry-run cases to `scripts/tests/test-solver-offload-run-dryrun.sh`: (a) the flag without
       `--batch-list` exits 2 with no resource created; (b) a non-positive-integer
       `--predicate-after-batch` exits 2; (c) with a predicate declared and a passing predicate
       command, two `would run on remote:` build commands are emitted, the truncation construct
@@ -274,7 +275,7 @@ verified against a function that does not yet exist.
       predicate command, the second build command is never emitted, no staging is attempted, and
       the run exits non-zero with the `[FAIL]` line naming the predicate; (e) with no predicate
       declared, the emitted build command is unchanged from today's for both the batch and the
-      single-invocation paths.
+      single-invocation paths. *(completed: added cases (33)-(37), 99 of 99 passing)*
 
 **Timing**: 2.5 hours
 

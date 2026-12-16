@@ -1389,6 +1389,116 @@ else
 fi
 
 # =====================================================================
+# (33)-(37) --first-batch-predicate / --predicate-after-batch: the confirm-before-paying gate.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-predicate"; mkdir -p "$XDG_STATE_HOME"
+
+# (33) --first-batch-predicate without --batch-list: a hard refusal (exit 2), no resource ever
+# created -- a "first batch" has no meaning for the single-invocation whole-target path.
+: > "$STUB_CREATE_LOG"
+OUT33="$(run_dryrun "predicate-no-batch-list-run" --first-batch-predicate true)"
+CODE33=$?
+if [ "$CODE33" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "requires --batch-list" <<<"$OUT33"; then
+  common_test_pass "(33) --first-batch-predicate without --batch-list is a hard refusal (exit 2), with no resource ever created"
+else
+  common_test_fail "(33) --first-batch-predicate without --batch-list is a hard refusal (exit 2), with no resource ever created" "code=$CODE33 create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT33"
+fi
+
+# (34) a non-positive-integer --predicate-after-batch: a hard refusal (exit 2), no resource
+# ever created. Also: --predicate-after-batch given without --first-batch-predicate refuses.
+: > "$STUB_CREATE_LOG"
+OUT34A="$(run_dryrun "predicate-bad-after-batch-run" --batch-list "$THREE_BATCH_LIST" --first-batch-predicate true --predicate-after-batch 0)"
+CODE34A=$?
+if [ "$CODE34A" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "must be a positive integer" <<<"$OUT34A"; then
+  common_test_pass "(34a) a non-positive-integer --predicate-after-batch is a hard refusal (exit 2), with no resource ever created"
+else
+  common_test_fail "(34a) a non-positive-integer --predicate-after-batch is a hard refusal (exit 2), with no resource ever created" "code=$CODE34A create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT34A"
+fi
+: > "$STUB_CREATE_LOG"
+OUT34B="$(run_dryrun "predicate-after-batch-alone-run" --batch-list "$THREE_BATCH_LIST" --predicate-after-batch 2)"
+CODE34B=$?
+if [ "$CODE34B" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "requires --first-batch-predicate" <<<"$OUT34B"; then
+  common_test_pass "(34b) --predicate-after-batch given without --first-batch-predicate is a hard refusal (exit 2), never a silently ignored argument"
+else
+  common_test_fail "(34b) --predicate-after-batch given without --first-batch-predicate is a hard refusal (exit 2)" "code=$CODE34B create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT34B"
+fi
+
+# (35) a predicate declared and PASSING (THREE_BATCH_LIST, default --predicate-after-batch 1):
+# two 'would run on remote:' build commands are emitted; the truncation construct appears
+# exactly once across both; exactly one 'lake cache stage' call and BATCH_COUNT (3) per-batch
+# failure-marker constructs appear across both.
+: > "$STUB_CREATE_LOG"
+OUT35="$(run_dryrun "predicate-pass-run" --batch-list "$THREE_BATCH_LIST" --first-batch-predicate true)"
+CODE35=$?
+BUILD_LINES_35="$(echo "$OUT35" | grep -F 'would run on remote:')"
+BUILD_LINE_COUNT_35="$(echo "$BUILD_LINES_35" | grep -c .)"
+TRUNCATION_COUNT_35="$(echo "$OUT35" | grep -oE ': > /root/offload-failed-modules\.log' | wc -l)"
+STAGE_COUNT_35="$(echo "$OUT35" | grep -oc 'lake cache stage outputs\.jsonl')"
+MARKER_COUNT_35="$(echo "$OUT35" | grep -oE '>> /root/offload-failed-modules\.log' | wc -l)"
+if [ "$CODE35" -eq 0 ] && [ "$BUILD_LINE_COUNT_35" = "2" ] && [ "$TRUNCATION_COUNT_35" = "1" ] \
+   && [ "$STAGE_COUNT_35" = "1" ] && [ "$MARKER_COUNT_35" = "3" ]; then
+  common_test_pass "(35) a passing predicate emits two build commands, the truncation exactly once, one 'lake cache stage' call, and 3 per-batch markers across both"
+else
+  common_test_fail "(35) a passing predicate emits two build commands, the truncation exactly once, one 'lake cache stage' call, and 3 per-batch markers across both" "code=$CODE35 lines=$BUILD_LINE_COUNT_35 truncation=$TRUNCATION_COUNT_35 stage=$STAGE_COUNT_35 markers=$MARKER_COUNT_35 out=$OUT35"
+fi
+# The first command carries batch 1's own module; the second carries batches 2 and 3's.
+if echo "$BUILD_LINES_35" | sed -n '1p' | grep -qF "outputs-1.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example1" \
+   && echo "$BUILD_LINES_35" | sed -n '1p' | grep -qvF "outputs-2.jsonl" \
+   && echo "$BUILD_LINES_35" | sed -n '2p' | grep -qF "outputs-2.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example2" \
+   && echo "$BUILD_LINES_35" | sed -n '2p' | grep -qF "outputs-3.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example3"; then
+  common_test_pass "(35b) the first dispatch carries batch 1's own segment only; the second carries batches 2 and 3's"
+else
+  common_test_fail "(35b) the first dispatch carries batch 1's own segment only; the second carries batches 2 and 3's" "$BUILD_LINES_35"
+fi
+
+# (36) a predicate declared and FAILING: the second build command is never emitted, no staging
+# is attempted, and the run exits non-zero with the [FAIL] line naming the predicate.
+: > "$STUB_CREATE_LOG"
+OUT36="$(run_dryrun "predicate-fail-run" --batch-list "$THREE_BATCH_LIST" --first-batch-predicate false)"
+CODE36=$?
+BUILD_LINE_COUNT_36="$(echo "$OUT36" | grep -cF 'would run on remote:')"
+if [ "$CODE36" -ne 0 ] && [ "$BUILD_LINE_COUNT_36" = "1" ] \
+   && ! echo "$OUT36" | grep -q 'lake cache stage' \
+   && ! echo "$OUT36" | grep -q 'would run: lake cache' \
+   && grep -qF "[FAIL] build: first-batch predicate 'false'" <<<"$OUT36"; then
+  common_test_pass "(36) a failing predicate never emits the second build command, attempts no staging, and exits non-zero naming the predicate"
+else
+  common_test_fail "(36) a failing predicate never emits the second build command, attempts no staging, and exits non-zero naming the predicate" "code=$CODE36 lines=$BUILD_LINE_COUNT_36 out=$OUT36"
+fi
+# The ledger record itself is PREDICATE-REFUSED, still billed billed-hours (never no-resource,
+# since a real machine -- the stub's provider_create -- was created for this run).
+PREDICATE_RUN_FILE="$(_runstate_file "predicate-fail-run")"
+if [ -f "$PREDICATE_RUN_FILE" ] && jq -e '.predicate_refused == true and .predicate_refusal.cmd == "false" and .predicate_refusal.batch == 1' "$PREDICATE_RUN_FILE" >/dev/null 2>&1; then
+  common_test_pass "(36b) the refused run's own record carries predicate_refused/predicate_refusal naming the command and the batch"
+else
+  common_test_fail "(36b) the refused run's own record carries predicate_refused/predicate_refusal" "$(cat "$PREDICATE_RUN_FILE" 2>/dev/null)"
+fi
+
+# (37) with no predicate declared, the emitted build command is unchanged from today's, for
+# both the batch and the single-invocation paths -- byte-comparison against case (19l)'s own
+# 3-batch, no-predicate capture and case (30)'s own single-invocation capture, both of which
+# predate this gate and never pass either new flag.
+# The run-specific scratch directory (under mktemp -d, named after each case's own --run-id)
+# is embedded in the echoed command (REMOTE_REPO_DIR/REMOTE_STAGING_DIR) and necessarily
+# differs between two separately-invoked cases -- normalize it away before comparing, so this
+# is a structural comparison of the assembled command, not an incidental path mismatch.
+_normalize_run_dir() { sed -E 's#/tmp/[^ ]*/solver-offload-[^/ ]+#<RUNDIR>#g' <<<"$1"; }
+BASELINE_BATCH_LINE="$(_normalize_run_dir "$(echo "$OUT19L" | grep -F 'would run on remote:')")"
+BASELINE_SINGLE_LINE="$(_normalize_run_dir "$(echo "$OUT30" | grep -F 'would run on remote:')")"
+OUT37_BATCH="$(run_dryrun "predicate-absent-batch-run" --batch-list "$THREE_BATCH_LIST")"
+OUT37_SINGLE="$(run_dryrun "predicate-absent-single-run")"
+NEW_BATCH_LINE="$(_normalize_run_dir "$(echo "$OUT37_BATCH" | grep -F 'would run on remote:')")"
+NEW_SINGLE_LINE="$(_normalize_run_dir "$(echo "$OUT37_SINGLE" | grep -F 'would run on remote:')")"
+if [ "$(echo "$OUT37_BATCH" | grep -cF 'would run on remote:')" = "1" ] \
+   && [ "$(echo "$OUT37_SINGLE" | grep -cF 'would run on remote:')" = "1" ] \
+   && [ "$NEW_BATCH_LINE" = "$BASELINE_BATCH_LINE" ] \
+   && [ "$NEW_SINGLE_LINE" = "$BASELINE_SINGLE_LINE" ]; then
+  common_test_pass "(37) with no predicate declared, exactly one build command is emitted on both the batch and single-invocation paths, each byte-identical to its pre-gate baseline"
+else
+  common_test_fail "(37) with no predicate declared, the emitted build command is unchanged from today's" "batch=[$NEW_BATCH_LINE] baseline-batch=[$BASELINE_BATCH_LINE] single=[$NEW_SINGLE_LINE] baseline-single=[$BASELINE_SINGLE_LINE]"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
