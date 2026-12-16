@@ -1,26 +1,22 @@
 {
   "task_number": 856,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase plan for scripts/slice-ci-tracker.sh as a standalone sibling of slice-series.sh and slice-greenness.sh: Phase 1 lands the contract doc, the script, and their manifest/index-entries/README registration as one atomic batch; Phase 2 the static-assertion test suite plus its own manifest entry; Phase 3 both commands/slice.md call sites and the narrowed forge-exclusivity sentence; Phase 4 the redeploy. Plan-time measurement established that gates 3, 4, 22, 26, 29 and the four named suites are all green at starting commit ed9a8dd53, so absolute criteria are used except for the three deployed-vs-source drift gates (3, 5, 13), which are deferred by name to the redeploy phase. Three corrections to the dispatch premise and the research report are recorded in the plan: a stale 'five subcommands' figure, slice.md's already-inaccurate forge-exclusivity claim, and the missing index-entries.json/README registration obligations.",
+  "summary": "Re-prompted after a prior dispatch (dispatch_seq 7) stalled on an unresolved background wait with 3 commits already landed (Phases 1-3 COMPLETED). This re-run confirmed Phase 4's redeploy had already landed (no source-store edit postdates .claude-extensions.json), re-ran both slice suites unforced against the deployed tree (3 passed, 0 failed), confirmed the three deferred deployed-vs-source drift gates (3, 5, 13) now PASS, closed Phase 4 with its own commit, and wrote the implementation summary. All verification was run in the foreground with bounded kill-0 waiters; the scoped verify-touched.sh invocation's own OWED fallback triggered a 64-suite free-cost-class sweep (~15 minutes) that surfaced two pre-existing, unrelated failures (test-batch-admission-lib.sh case 21e, already recorded; test-gate-cache-equivalence.sh timeouts consistent with concurrent-sibling resource contention) -- neither relates to this task's touched files.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md",
+      "summary": "Implementation summary for the repo-agnostic slice CI tracker: record-now/reconcile-later script, its static-assertion test suite, both /slice call sites, and the redeploy/close verification."
+    },
+    {
       "type": "plan",
       "path": "specs/856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md",
-      "summary": "Four-phase plan for the repo-agnostic slice CI tracker: contract doc + script + registration, static-assertion test suite, both /slice call sites, then redeploy."
+      "summary": "Four-phase plan, all phases now COMPLETED, with Phase 4's verification notes and discharge record filled in."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report plus plan-time live re-verification; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
-      "Gates 3, 4, 22, 26, 29 measured PASS at starting commit ed9a8dd53; four named suites measured 4 passed/0 failed at the same commit",
-      "suite_selection_select measured once per non-final phase over its whole declared path set; Phase 3's four-suite claim matches the selector output exactly"
-    ]
-  },
-  "dispatch_seq": 4
+  ]
 }

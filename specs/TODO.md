@@ -13,8 +13,8 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,856,858,860,862,868,875,876,877,878 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,857,859,863,864,866,869,870,874 | 530,533,552,559,566,593,670,718,747,833,840,856,858,860,862 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,860,862,866,868,869,875,876,877,878 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,859,863,864,870,874 | 530,533,552,559,566,593,670,718,747,833,840,858,860,862 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,865,867,871 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,872 | 454,595,720,755,871 | neovim, agent-system, cloud-offload |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -105,14 +105,13 @@ next_project_number: 879
 
 ### Agent System Git Surface
 
-856 [IMPLEMENTING] — Record a CI tracker when a slice opens and reconcile its...
-  └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
-    └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-  └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
-  └─ 869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
+857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
+  └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -415,8 +414,7 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 ---
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856, Task 861
@@ -572,8 +570,7 @@ DONE WHEN
 ---
 
 ### 866. Let a pushed or open slice be re-cut in place, so repairing one declaration does not cost a closed request
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -928,8 +925,7 @@ SEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_
 ---
 
 ### 857. Add the pr-repair task type and propose one from a red CI tracker
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -977,12 +973,13 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861
 - **Research**: [856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md]
 - **Plan**: [856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md]
+- **Summary**: [856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

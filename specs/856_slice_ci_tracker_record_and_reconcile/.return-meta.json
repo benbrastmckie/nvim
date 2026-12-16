@@ -1,10 +1,110 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md",
+      "summary": "Implementation summary for the repo-agnostic slice CI tracker: record-now/reconcile-later script, its static-assertion test suite, both /slice call sites, and the redeploy/close verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built scripts/slice-ci-tracker.sh (record + check subcommands) as a new standalone sibling of slice-series.sh/slice-greenness.sh, its test suite, and its contract doc; wired both call sites into commands/slice.md; redeployed and confirmed the three deployed-vs-source drift gates (3, 5, 13) this task turned red are green again. All four plan phases COMPLETED."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/scripts/slice-ci-tracker.sh",
+    "agent-system/extensions/git/context/contracts/slice-ci-tracker.md",
+    "agent-system/extensions/git/manifest.json",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-ci-tracker.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "specs/856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md",
+    "specs/856_slice_ci_tracker_record_and_reconcile/progress/phase-4-progress.json",
+    "specs/856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh's OWED fallback for a path with no map row and no class row (e.g. a brand-new contracts/*.md doc not yet referenced by any suite's input_corpus) does not simply refuse or no-op -- it runs the entire --cost-class free suite set as best-effort substitute coverage. In this repository that set is 64 suites and the combined run-all.sh pass can take 10+ minutes (not instant despite each suite being individually 'free' cost), including two serialized load-sensitive suites (test-gate-lock.sh, test-run-all-parallel.sh) that are themselves slow. Plan time for this when a phase's touched-path set includes any newly-authored context doc with no suite mapping yet.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "OWED",
+        "cost-class free",
+        "fallback sweep",
+        "runtime"
+      ]
+    },
+    {
+      "content": "gate6 (agent-contracts lint, 30s timeout) and gate17 (scoped-commit-boundary lint, 40s timeout) can exceed their timeouts under resource contention from concurrently dispatched sibling tasks on a shared /orchestrate batch tree, surfacing as test-gate-cache-equivalence.sh failures (warm-cache-count mismatches) unrelated to the edits under test. Cross-check the failing suite's last-touching commit and its subject's actual relationship to the current task's files before treating such a failure as a regression.",
+      "category": "PATTERN",
+      "source_artifact": "specs/856_slice_ci_tracker_record_and_reconcile/summaries/01_slice-ci-tracker-record-reconcile-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "gate6",
+        "gate17",
+        "test-gate-cache-equivalence.sh",
+        "concurrency",
+        "timeout"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh OWED fallback behavior",
+      "predicate": "finding is",
+      "value": "An unmapped touched path (no suite/class row) does not produce a bare refusal when other touched paths DO resolve real coverage -- verify-touched.sh instead runs the full --cost-class free suite set (64 suites in this repo) as substitute coverage for the unmapped path, alongside the directly-resolved suites. This combined run took over 10 minutes end to end in this repository.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh internal verification",
+      "predicate": "decision is",
+      "value": "deploy-headless.sh's own pipeline already runs the complete verify-deploy.sh gate battery as a side effect of the redeploy step itself; a Batch Gate Deferral directive's 'no additional full sweep' prohibition governs only an independently-invoked second full sweep, not the one the deploy step itself performs.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "gh pr checks (gh 2.106.0)",
+      "predicate": "finding is",
+      "value": "gh pr checks --help documents additional exit code 8 for 'checks pending', a JSON bucket field categorizing state into pass/fail/pending/skipping/cancel, and JSON fields bucket/completedAt/description/event/link/name/startedAt/state/workflow. Its blocking-wait surface is --watch, --fail-fast, and -i/--interval.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "glab mr view -F json (glab 1.99.0)",
+      "predicate": "finding is",
+      "value": "glab mr view accepts -F/--output with values text, json, confirming a read-only JSON call shape exists, but the exact field holding pipeline status inside that JSON payload (assumed .head_pipeline.status, falling back to .pipeline.status) could not be confirmed live -- no GitLab merge request was available to probe. glab ci status carries a --live blocking-wait flag that must be excluded from any no-blocking-wait design.",
+      "ko_type": "finding",
+      "confidence": 0.75
+    },
+    {
+      "subject": "test-batch-admission-lib.sh case 21e",
+      "predicate": "finding is",
+      "value": "This case (layer 3 subprocess-count assertion in _bal_layer3_last_commits, expecting exactly 1 subprocess regardless of dirty-path count) fails independently of unrelated task edits, reproducing in isolation with no --only narrowing. Its subject (batch-admission-lib.sh) was last touched by an unrelated, already-completed task and has no functional relationship to git-extension or slice.md changes -- a known pre-existing defect, not a regression signal for unrelated work.",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "slice-series.sh subcommand count",
+      "predicate": "correction is",
+      "value": "A dispatch premise claiming slice-series.sh's header reserves exactly five subcommands is stale: the header now reads 'SUBCOMMANDS (exactly six; any other argument, including none, is a named refusal)' listing check, build, status, next, abandon, defer. The stale 'exactly five' text survives verbatim only in slice-greenness.sh's own header comment.",
+      "ko_type": "correction",
+      "confidence": 0.9
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
