@@ -1,7 +1,7 @@
 # Implementation Plan: Task #860
 
 - **Task**: 860 - Make the confirm-before-paying gate on a rented solve mechanical
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/860_offload_first_batch_spend_gate/reports/01_first-batch-spend-gate.md
@@ -153,36 +153,36 @@ Phases within the same wave can execute in parallel. This plan's waves are each 
 every boundary below rests on a real ordering constraint, stated per phase, not on thematic
 grouping.
 
-### Phase 1: The durable refusal outcome [NOT STARTED]
+### Phase 1: The durable refusal outcome [COMPLETED]
 
 **Goal**: A predicate refusal can be recorded on a run record and read back out of the ledger as
 an outcome distinct from both a completed run and a transport failure — before anything in the
 transport is able to produce one.
 
 **Tasks**:
-- [ ] Add `runstate_record_predicate_refusal <run_id> <predicate_cmd> <batch_n>` to
+- [x] Add `runstate_record_predicate_refusal <run_id> <predicate_cmd> <batch_n>` to
       `scripts/lib/solver-offload-runstate-lib.sh`, writing `.predicate_refused = true` and
       `.predicate_refusal = {cmd, batch, at}` and updating `.last_updated`. Follow
       `runstate_record_cost`'s shape exactly: the missing-`run.json` guard, the `jq` transform,
       `_runstate_write_atomic`, and the ADDITIVE ONLY header contract (no existing field renamed
-      or removed).
-- [ ] Carry the same ADDITIVE ONLY comment the two existing recorders carry, naming what the new
+      or removed). *(completed)*
+- [x] Carry the same ADDITIVE ONLY comment the two existing recorders carry, naming what the new
       field is for ("where did this run get to" vs. "why did it stop"), so a future reader does
-      not reach for `phase_reached` to answer the outcome question.
-- [ ] Add one branch to `cmd_view()` in `scripts/solver-offload-ledger.sh` emitting a
+      not reach for `phase_reached` to answer the outcome question. *(completed)*
+- [x] Add one branch to `cmd_view()` in `scripts/solver-offload-ledger.sh` emitting a
       `PREDICATE-REFUSED` flag when `.predicate_refused` is `true`, accumulating through the
       existing `flags="${flags:+$flags,}..."` idiom alongside `STALE` / `COST-UNKNOWN(...)` /
       `NO-RESOURCE` / `OPEN`. Place it in the non-`CANDIDATE` arm: a candidate never opened a run
-      and can never have been refused.
-- [ ] Leave `cost_basis` untouched on this path. A predicate-refused run rented a real machine
-      and `record-cost --resource-destroyed` must still bill it `billed-hours`.
-- [ ] Add a case to `scripts/tests/test-solver-offload-runstate.sh` asserting the new helper
+      and can never have been refused. *(completed)*
+- [x] Leave `cost_basis` untouched on this path. A predicate-refused run rented a real machine
+      and `record-cost --resource-destroyed` must still bill it `billed-hours`. *(completed)*
+- [x] Add a case to `scripts/tests/test-solver-offload-runstate.sh` asserting the new helper
       writes both fields, leaves every pre-existing field intact, and fails loudly on a
-      non-existent run id.
-- [ ] Add a case to `scripts/tests/test-solver-offload-ledger.sh` asserting a run record carrying
+      non-existent run id. *(completed)*
+- [x] Add a case to `scripts/tests/test-solver-offload-ledger.sh` asserting a run record carrying
       `.predicate_refused: true` renders the `PREDICATE-REFUSED` flag, that it composes with
       another flag rather than replacing it, and that a record without the field renders exactly
-      as it does today.
+      as it does today. *(completed)*
 
 **Timing**: 1 hour
 

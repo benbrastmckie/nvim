@@ -90,6 +90,29 @@ else
 fi
 
 # =====================================================================
+# runstate_record_predicate_refusal: additive fields, no existing field renamed or removed,
+# loud failure on a non-existent run id
+# =====================================================================
+PRE_PREDICATE_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources, cost_usd}' "$RUN_FILE")"
+runstate_record_predicate_refusal "atomic-run" "ssh check-first-batch.sh" "1" >/dev/null
+POST_PREDICATE_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources, cost_usd}' "$RUN_FILE")"
+PREDICATE_REFUSED_VAL="$(jq -r '.predicate_refused' "$RUN_FILE")"
+PREDICATE_CMD_VAL="$(jq -r '.predicate_refusal.cmd' "$RUN_FILE")"
+PREDICATE_BATCH_VAL="$(jq -r '.predicate_refusal.batch' "$RUN_FILE")"
+if [ "$PRE_PREDICATE_FIELDS" = "$POST_PREDICATE_FIELDS" ] && [ "$PREDICATE_REFUSED_VAL" = "true" ] \
+  && [ "$PREDICATE_CMD_VAL" = "ssh check-first-batch.sh" ] && [ "$PREDICATE_BATCH_VAL" = "1" ]; then
+  common_test_pass "runstate_record_predicate_refusal adds predicate_refused/predicate_refusal without altering any existing field"
+else
+  common_test_fail "runstate_record_predicate_refusal adds predicate_refused/predicate_refusal without altering any existing field" "refused=$PREDICATE_REFUSED_VAL cmd=$PREDICATE_CMD_VAL batch=$PREDICATE_BATCH_VAL"
+fi
+
+if runstate_record_predicate_refusal "no-such-run-at-all" "cmd" "1" >/dev/null 2>&1; then
+  common_test_fail "runstate_record_predicate_refusal fails loudly (return 1) on a non-existent run id" "unexpectedly succeeded"
+else
+  common_test_pass "runstate_record_predicate_refusal fails loudly (return 1) on a non-existent run id"
+fi
+
+# =====================================================================
 # write-before-create ordering: label recorded before id; id resolves the SAME entry, not a
 # second one
 # =====================================================================

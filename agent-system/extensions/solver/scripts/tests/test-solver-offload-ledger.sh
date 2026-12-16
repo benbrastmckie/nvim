@@ -273,6 +273,37 @@ else
 fi
 
 # =====================================================================
+# view: a run record carrying .predicate_refused renders PREDICATE-REFUSED, composing with
+# another flag rather than replacing it; a record without the field renders exactly as today.
+# =====================================================================
+runstate_open "predicate-refused-run" "lbl-predicate" "stubprov" "testx" "nowhere" "/tmp/x" "TargetP" >/dev/null
+runstate_record_resource "predicate-refused-run" "server" "51099" 1 >/dev/null
+PR_FILE="$(_runstate_file predicate-refused-run)"
+jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T00:44:11Z"' "$PR_FILE" > "${PR_FILE}.new" && mv "${PR_FILE}.new" "$PR_FILE"
+# record-cost first so this row ALSO carries COST-UNKNOWN (same price-table miss as
+# unpriced-run above) -- proving PREDICATE-REFUSED composes with another flag rather than
+# replacing it.
+run_ledger record-cost predicate-refused-run >/dev/null 2>&1
+runstate_record_predicate_refusal "predicate-refused-run" "ssh check-first-batch.sh" "1" >/dev/null
+VIEW_PREDICATE="$(run_ledger view)"
+PREDICATE_ROW="$(grep "predicate-refused-run" <<<"$VIEW_PREDICATE")"
+if grep -q "PREDICATE-REFUSED" <<<"$PREDICATE_ROW" && grep -q "COST-UNKNOWN" <<<"$PREDICATE_ROW"; then
+  common_test_pass "view flags a predicate-refused row PREDICATE-REFUSED, composing with COST-UNKNOWN rather than replacing it"
+else
+  common_test_fail "view flags a predicate-refused row PREDICATE-REFUSED, composing with COST-UNKNOWN rather than replacing it" "$PREDICATE_ROW"
+fi
+
+# A record with no .predicate_refused field at all (fresh-run-1, already in the fixture set,
+# never touched by runstate_record_predicate_refusal) renders exactly as it does today: never
+# PREDICATE-REFUSED.
+NO_PREDICATE_ROW="$(grep "fresh-run-1" <<<"$VIEW_PREDICATE")"
+if ! grep -q "PREDICATE-REFUSED" <<<"$NO_PREDICATE_ROW"; then
+  common_test_pass "view renders a row with no .predicate_refused field exactly as today -- never PREDICATE-REFUSED"
+else
+  common_test_fail "view renders a row with no .predicate_refused field exactly as today -- never PREDICATE-REFUSED" "$NO_PREDICATE_ROW"
+fi
+
+# =====================================================================
 # check-campaign: the cumulative ceiling's sum rules. A separate state directory, so the sums
 # below are over exactly the records this section writes. Fixture rate: testx/testloc1 at 1.5/h.
 # =====================================================================

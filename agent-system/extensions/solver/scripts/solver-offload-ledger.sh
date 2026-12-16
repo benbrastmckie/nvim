@@ -49,8 +49,11 @@
 #                  though its closed_at is null, since it never opened a run to close). A run
 #                  whose cost_basis is "unknown" shows `unknown` in the cost column and a
 #                  COST-UNKNOWN(<reason>) flag, so it never reads as a run that cost nothing;
-#                  a run with no machine shows 0 and NO-RESOURCE. --target NAME restricts to
-#                  runs whose target matches NAME.
+#                  a run with no machine shows 0 and NO-RESOURCE. A run whose first-batch
+#                  predicate (see solver-offload-run.sh's --first-batch-predicate) refused is
+#                  flagged PREDICATE-REFUSED, composing with any of the above rather than
+#                  replacing them -- the run still rented a real machine and is still billed.
+#                  --target NAME restricts to runs whose target matches NAME.
 #
 # check-campaign   the cumulative ceiling. Answers one question before a rental: would this
 #                  caller's recorded spend, plus one billed hour of <run_id>'s own shape, exceed
@@ -237,7 +240,7 @@ cmd_view() {
     file="${dir}run.json"
     [ -f "$file" ] || continue
     local run_id target shape opened_at closed_at wall_s cost_usd price_stale load_bytes flags candidate
-    local cost_basis cost_reason
+    local cost_basis cost_reason predicate_refused
     run_id="$(jq -r '.run_id' "$file" 2>/dev/null)"
     target="$(jq -r '.target // "?"' "$file" 2>/dev/null)"
     if [ -n "$target_filter" ] && ! _ledger_target_matches "$file" "$target_filter"; then
@@ -271,6 +274,12 @@ cmd_view() {
       elif [ "$cost_basis" = "no-resource" ]; then
         flags="${flags:+$flags,}NO-RESOURCE"
       fi
+      # A predicate-refused run rented a real machine and is still billed billed-hours (see
+      # runstate_record_predicate_refusal's own header) -- this flag is purely an outcome
+      # annotation, orthogonal to cost_basis, so it composes with STALE/COST-UNKNOWN/NO-RESOURCE
+      # rather than replacing any of them.
+      predicate_refused="$(jq -r '.predicate_refused // false' "$file" 2>/dev/null)"
+      [ "$predicate_refused" = "true" ] && flags="${flags:+$flags,}PREDICATE-REFUSED"
       [ -z "$closed_at" ] || [ "$closed_at" = "null" ] && flags="${flags:+$flags,}OPEN"
     fi
     printf '%-36s %-20s %-16s %10s %12s %14s %s\n' \

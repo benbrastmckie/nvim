@@ -242,6 +242,37 @@ runstate_record_cost() {
   _runstate_write_atomic "$run_id" "$content"
 }
 
+# runstate_record_predicate_refusal <run_id> <predicate_cmd> <batch_n> -- writes a durable
+# PREDICATE-REFUSAL outcome into the run's run.json: the declared predicate command, the batch
+# it was evaluated after, and when (predicate_refused: true, predicate_refusal: {cmd, batch,
+# at}). ADDITIVE ONLY, the same guarantee runstate_record_cost and runstate_record_load above
+# carry: no existing field is renamed or removed.
+#
+# WHY THIS FIELD, DISTINCT FROM phase_reached: phase_reached answers "where did this run get
+# to" -- a last-write-wins pointer, overwritten on every runstate_mark call. It cannot also
+# answer "why did it stop": a run that reached "build" normally and a run that reached "build"
+# only because its first-batch predicate refused look identical under phase_reached alone. This
+# field is the outcome record a future reader (the ledger's view, or a human reading run.json
+# directly) reaches for instead of trying to infer a refusal from the phase a run happened to
+# stop at.
+runstate_record_predicate_refusal() {
+  local run_id="$1" predicate_cmd="$2" batch_n="$3"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_predicate_refusal: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq \
+    --arg cmd "$predicate_cmd" --argjson batch "$batch_n" --arg now "$now" \
+    '.predicate_refused = true
+     | .predicate_refusal = {cmd: $cmd, batch: $batch, at: $now}
+     | .last_updated = $now' \
+    "$file")" || { echo "ERROR: runstate_record_predicate_refusal: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
 # runstate_record_load <run_id> <bytes_available> [<source>] -- writes a ONE-SHOT machine-load
 # signal (local_load_signal: {bytes_available, source, captured_at}) into the run's run.json.
 # Deliberately a single snapshot at the moment of capture (normally provision time), NOT a
