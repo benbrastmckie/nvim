@@ -69,6 +69,21 @@ PHASE_PATTERN="\\b([Tt]asks?${TASK_SEP}[0-9]+[[:space:]]+[Pp]hase${TASK_SEP}[0-9
 # context/standards/task-reference-exemptions.md's "Design Principle" section -- the hazard that
 # section names is a hard-coded list of SCAN ROOTS, which silently scanned nothing in a consumer
 # repo; a documented exempt set subtracted from repo-wide scope is the shape it prescribes.
+# A third, narrowly-scoped exact-path exemption follows the two universal zones above: unlike
+# `specs/**`/`.memory/**`, which are layout-independent conventions every consumer repo shares,
+# `sf2/fixtures/state-snapshot.json` is one specific repo's one specific test fixture -- a
+# byte-for-byte copy of that repo's own `specs/state.json` at the moment it was captured,
+# committed as a stable, versioned input a round-trip test (`SF2.Test.Json`) replays against.
+# Its task descriptions are reproduced verbatim as fixture DATA, exactly the same
+# structured-data-not-deliverable-prose reasoning the `.memory/**` zone above already rests on --
+# but since it is not a generically-named convention, it is listed here as one additional exact
+# path rather than folded into either universal zone, and is NOT a new row in
+# context/standards/task-reference-exemptions.md's seven-category taxonomy table (that table's
+# own declined-expansion decision concerns its documented CATEGORY count, not an additional
+# concrete path recognized by this function on the same underlying rationale as an existing
+# category). Regenerating this fixture from a live, constantly-mutating `specs/state.json` at
+# test time instead of keeping it a static commit was considered and rejected: that would break
+# the round-trip test's own reproducibility, which depends on a fixed, stable input.
 is_exempt_path() {
   local path="$1"
   case "$path" in
@@ -76,6 +91,9 @@ is_exempt_path() {
       return 0
       ;;
     .memory/*|*/.memory/*)
+      return 0
+      ;;
+    sf2/fixtures/state-snapshot.json|*/sf2/fixtures/state-snapshot.json)
       return 0
       ;;
     *)
