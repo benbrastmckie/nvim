@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md",
+      "summary": "Confirms and precisely locates all three numbered defects plus the ALSO CHECK item: the quota-exhaustion arm's stale-handoff blind spot (orchestrate-cycle-postflight.sh:1146), the watchdog's ledger-unaware outer bound (orchestrate-dispatch-watchdog.sh), conclusion-time visibility of an open offload run (scoped against sibling task #870), and dispatch_seq's omission from the shared Stage-0 metadata template (early-metadata-pattern.md)."
+    }
+  ],
+  "next_steps": "Run /orchestrate 873 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_873",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 4
+  },
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-postflight.sh already computes a correct handoff_stale flag (mtime predates dispatch window OR dispatch_seq mismatch, set at lines ~744-807) and correctly gates the handoff-present-vs-recovery split on it (line 831: `[ -f \"$handoff_file\" ] && [ \"$handoff_stale\" != \"true\" ]`). But a SECOND, later gate at line 1146 (`if [ ! -f \"$handoff_file\" ]`) that decides whether the QUOTA_EXHAUSTED/CONTEXT_EXHAUSTED/RECOVERY_DECLINED case machinery runs re-tests raw file existence instead of reusing handoff_stale, so a stale-but-present handoff silently skips that entire block. Pattern worth checking elsewhere: a correctly-computed staleness/validity flag can still be bypassed if a downstream gate re-derives presence from scratch instead of reusing the flag.",
+      "category": "PATTERN",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["handoff_stale", "orchestrate-cycle-postflight", "quota_exhausted", "stale-handoff-gate", "dispatch_seq"]
+    },
+    {
+      "content": "context/patterns/early-metadata-pattern.md is the single shared Stage-0 template every research/plan/implement agent's own 'Stage 0: Initialize Early Metadata' section points at (never inlined per-agent). Its two worked JSON examples never include a dispatch_seq field, even though context/formats/return-metadata-file.md documents dispatch_seq as a legitimate top-level field. Consequence: every agent's FIRST .return-meta.json write (the one meant to survive interruption) omits dispatch_seq, and dispatch-return-meta-probe.sh treats a present-but-dispatch_seq-missing file as resolution=unknown by design -- making freshness undecidable for any dispatch that dies before its terminal write. Fixing the shared pattern file fixes every agent at once; no per-agent fix is needed since none inlines its own copy.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["early-metadata-pattern", "dispatch_seq", "Stage 0", "return-meta.json", "dispatch-return-meta-probe"]
+    },
+    {
+      "content": "The solver extension's per-run record (run.json, written by solver-offload-runstate-lib.sh under ${XDG_STATE_HOME:-$HOME/.local/state}/solver-offload/runs/<run_id>/run.json) already carries owner (session identity), last_updated (progress heartbeat), and closed_at (null while open) -- everything a core consumer would need to discriminate a healthy long rented build from a stalled dispatch, with no new field required. No core script reads this record today; core's own established idiom for optionally depending on it without a hard dependency is the existing [ -f \"$path\" ]-then-source pattern already used repeatedly inside orchestrate-cycle-postflight.sh (e.g. its _hv_candidates array for validate-handoff.sh).",
+      "category": "PATTERN",
+      "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["solver-offload-runstate-lib", "run.json", "offload ledger", "optional-extension-dependency", "watchdog"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Spans two subsystems (core postflight/watchdog scripts and the solver extension's run-record format) across at least five files, with one open architectural decision (how to make the watchdog's outer bound ledger-aware without hard-coupling core to the solver extension) deferred explicitly to planning, plus a scope boundary against sibling task #870 that the plan must state.",
+    "evidence": [
+      "four distinct fixes across orchestrate-cycle-postflight.sh, orchestrate-dispatch-watchdog.sh, early-metadata-pattern.md, return-metadata-file.md, and orchestrate-batch-results-template.md",
+      "Fix (2)'s mechanism (re-arming vs. internal elapsed-time tracking against an external timeout) is explicitly left undecided in the report's Decisions section",
+      "Fix (3) depends on a scope boundary against task #870 (currently blocked on #860) that must be stated and tracked in the plan",
+      "existing test fixture at test-orchestrate-cycle-postflight.sh:6473 shows the coverage pattern a new fixture must extend, implying phased verification work alongside the code changes"
+    ]
+  },
+  "dispatch_seq": 2
+}
