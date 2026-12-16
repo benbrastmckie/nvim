@@ -449,33 +449,33 @@ writes (declared in Files to modify below), which no selector can name until it 
 
 ---
 
-### Phase 3: Wire Both Call Sites Into `commands/slice.md` [NOT STARTED]
+### Phase 3: Wire Both Call Sites Into `commands/slice.md` [COMPLETED]
 
 **Goal**: STEP 7's open success path records a tracker, STEP 6's continue step reports each
 tracked slice's CI conclusion, and the record's forge-exclusivity sentence is true.
 
 **Tasks**:
-- [ ] In STEP 7 point 3, immediately after the existing "On success, extract the URL and record
+- [x] In STEP 7 point 3, immediately after the existing "On success, extract the URL and record
       it as that slice's `request_url` in the series document, and set its `state` to `open`"
       bullet, add the `record` call:
       `bash .claude/scripts/slice-ci-tracker.sh record specs/.orchestration/slices/<series_id>.json <id> <request_url> <head-sha>`,
       stating that it runs only after the create call has already succeeded and that a non-zero
       exit from it prints verbatim and does not roll back or re-report the open — the same
-      strictly-separate-outcome posture the existing reviewer-attach bullet already uses.
-- [ ] In STEP 6 point 3, add a new bullet immediately after the existing "Per-slice greenness"
+      strictly-separate-outcome posture the existing reviewer-attach bullet already uses. *(completed)*
+- [x] In STEP 6 point 3, add a new bullet immediately after the existing "Per-slice greenness"
       bullet: ONE
       `bash .claude/scripts/slice-ci-tracker.sh check specs/.orchestration/slices/<series_id>.json`
       invocation over the whole series (never one per slice), printing each returned line, with
       an explicit statement that an `unread` line is a forge-unavailable report and never a
-      greenness or CI claim, and that the step never waits on, polls, or retries anything.
-- [ ] Amend STEP 7's closing forge-exclusivity sentence to assert exclusivity over forge WRITES,
+      greenness or CI claim, and that the step never waits on, polls, or retries anything. *(completed)*
+- [x] Amend STEP 7's closing forge-exclusivity sentence to assert exclusivity over forge WRITES,
       naming the read-only forge calls that already exist elsewhere in the record (STEP 6's
       reviewer-candidate pool, `slice-series.sh`'s `ss_forge_request_reconciled`, and this
-      phase's new STEP 6 reconcile bullet) — see Decisions and premise re-validation item 4.
-- [ ] Confirm the edit introduces no `gh pr create`/`glab mr create` line, no inline
+      phase's new STEP 6 reconcile bullet) — see Decisions and premise re-validation item 4. *(completed)*
+- [x] Confirm the edit introduces no `gh pr create`/`glab mr create` line, no inline
       `--body "`/`--description "` literal, and no `Agent` or `Skill` token on the
       `allowed-tools:` frontmatter line, each of which `test-slice-series.sh` asserts statically
-      over this same file.
+      over this same file. *(completed: also added slice-ci-tracker.sh to the allowed-tools frontmatter line, a necessary consequence not separately enumerated as a plan task)*
 
 **Timing**: 1 hour
 

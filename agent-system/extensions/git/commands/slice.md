@@ -1,6 +1,6 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
 argument-hint: "[--plan] [--skip-review] [--local-greenness] [free-text description of what to slice]"
 model: sonnet
 ---
@@ -1181,6 +1181,15 @@ series exists and resolution found it unambiguous):
        greenness  not measured for this series this invocation (no --local-greenness) -- CI is
                   the sole authority for these slices' greenness
        ```
+   - **Tracked CI reconciliation** (unconditional, independent of `--local-greenness`): run ONE
+     `bash .claude/scripts/slice-ci-tracker.sh check specs/.orchestration/slices/<series_id>.json`
+     over the whole series (never one invocation per slice) and print each returned line
+     verbatim. This step never waits on, polls, or retries anything — it reads whatever
+     conclusion the forge already has recorded, read-only, from a prior `/slice` invocation's
+     own STEP 7 open. An `unread` line is a forge-unavailable report (the CLI absent,
+     unauthenticated, rate-limited, or its output unparseable), never a greenness or CI claim.
+     A `stale` line names a slice whose tracked request no longer matches its current built
+     commit; re-opening or retargeting the slice re-records the tracker on the next STEP 7 pass.
    - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
      `base_slice` differs from its own recorded `base_slice` in the series document (its
      dependency has since merged, so the derived base is now the target), print the old and new
@@ -1220,6 +1229,12 @@ automatically):
    - For GitLab: `glab mr create --target-branch <derived-base> --source-branch slice/<series_id>/<id> --title "<title>" --description "$(cat specs/.orchestration/slices/<series_id>/<id>.md)"`.
    - On success, extract the URL and record it as that slice's `request_url` in the series
      document, and set its `state` to `open`.
+   - **Record the CI tracker** (only after the create call above has already succeeded):
+     `bash .claude/scripts/slice-ci-tracker.sh record specs/.orchestration/slices/<series_id>.json <id> <request_url> <head-sha>`,
+     where `<head-sha>` is the slice's own recorded `commit` in the series document (the exact
+     commit this open just published). A non-zero exit from this call prints verbatim and does
+     not roll back or re-report the open — the same strictly-separate-outcome posture the
+     reviewer-attach bullet below already uses for its own forge call.
    - On failure, print the CLI's error verbatim and leave the series document untouched for that
      slice — the operator can retry `/slice` once the underlying problem (auth, an unpushed ref,
      an existing request) is fixed.
@@ -1249,8 +1264,15 @@ automatically):
      slice, matching the open action's own failure handling.
 
 This is the **only** step in this command, the script, or anywhere else in this record that
-calls a forge CLI — covering all three of this step's forge actions, open (including its
-reviewer attach) and retarget. Nothing upstream of here ever calls one.
+calls a forge CLI to WRITE anything — covering all three of this step's forge actions, open
+(including its reviewer attach) and retarget. Several READ-ONLY forge calls exist elsewhere in
+this record and mutate nothing: STEP 6's reviewer-candidate-pool assembly (`gh api
+repos/{owner}/{repo}/collaborators`, `gh pr list`, `gh api repos/{owner}/{repo}/commits`, `glab
+api :fullpath/members/all`, `glab mr list`), STEP 6's tracked-CI-reconciliation bullet
+(`scripts/slice-ci-tracker.sh check`, itself calling `gh pr checks`, `gh run view`, `glab mr
+view`), and `scripts/slice-series.sh`'s own `ss_forge_request_reconciled` (`gh pr view`, `glab
+mr view`, confined to `abandon`'s pass-1 reconciliation branch). Nothing upstream of here ever
+calls a forge WRITE.
 
 ---
 
