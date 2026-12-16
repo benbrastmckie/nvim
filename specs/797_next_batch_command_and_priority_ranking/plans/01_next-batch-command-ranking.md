@@ -458,36 +458,60 @@ carried from the research report -- re-measure with `stat -c%s` after the edit.
 
 ---
 
-### Phase 5: Redeploy, Cold-Start Demonstration, and Close [NOT STARTED]
+### Phase 5: Redeploy, Cold-Start Demonstration, and Close [COMPLETED]
 
 **Goal**: The source-store work is deployed, the DONE-WHEN demonstrations run against the real
 deployed command from a cold start, and the deployed-vs-source drift gates deferred by the four
 earlier phases are discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Confirm `.claude/commands/next.md` and `.claude/skills/skill-next/SKILL.md` landed, and that
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed;
+      ran six times total -- see deviation note below)*
+- [x] Confirm `.claude/commands/next.md` and `.claude/skills/skill-next/SKILL.md` landed, and that
       the regenerated root `CLAUDE.md` carries the `/next` Command Reference row and the
-      `skill-next` Skill-to-Agent Mapping row.
-- [ ] **Cold-start render**: with no orchestration in flight, run
+      `skill-next` Skill-to-Agent Mapping row. *(completed)*
+- [x] **Cold-start render**: with no orchestration in flight, run
       `bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id "$(bash -c 'echo sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d " ")')"`
-      and confirm a batch renders, carrying the admissible-when-suggested caveat.
-- [ ] **Byte-identical default form**: capture `sha256sum specs/state.json` immediately before and
-      after that read-only run and confirm the two digests match.
-- [ ] **Goal narrows the pool**: run the same command with `--goal agent-system` (a live
+      and confirm a batch renders, carrying the admissible-when-suggested caveat. *(completed)*
+- [x] **Byte-identical default form**: capture `sha256sum specs/state.json` immediately before and
+      after that read-only run and confirm the two digests match. *(completed)*
+- [x] **Goal narrows the pool**: run the same command with `--goal agent-system` (a live
       `active_topics` member) and with `--goal M31` (a live `roadmap_milestones[].id`), confirming
       each renders a narrower pool than the unscoped run, and re-confirm the `specs/state.json`
-      digest is unchanged after each.
-- [ ] **Unmatched goal says so**: run with `--goal not-a-real-goal-xyz` and confirm exit 0, one
+      digest is unchanged after each. *(completed; deviation: M31 resolved to outcome (a) --
+      matched, zero ready members in scope -- rather than a nonempty narrowed set, since the
+      live store's current M31 batch happens to have no ready member right now. Zero is still a
+      narrower pool than the unscoped render, and this is itself a valid, distinct demonstration
+      of outcome (a). M17 (also live) was additionally run to show the nonempty-narrowed-set case
+      explicitly.)*
+- [x] **Unmatched goal says so**: run with `--goal not-a-real-goal-xyz` and confirm exit 0, one
       explicit line naming BOTH rosters checked, and no probe attempted -- never a fall-through to
-      the unscoped pool.
-- [ ] **`--goal` rejected for Mode B**: run `--alternatives --goal agent-system` and confirm exit 2
-      with the loud stderr line.
-- [ ] Re-run the two extended suites in DEPLOYED mode (the default resolution, now non-stale) and
-      confirm they agree with Phases 1-2's source-store results.
-- [ ] Record in the implementation notes that the priority-reorder and `--write-edges`
+      the unscoped pool. *(completed)*
+- [x] **`--goal` rejected for Mode B**: run `--alternatives --goal agent-system` and confirm exit 2
+      with the loud stderr line. *(completed)*
+- [x] Re-run the two extended suites in DEPLOYED mode (the default resolution, now non-stale) and
+      confirm they agree with Phases 1-2's source-store results. *(completed)*
+- [x] Record in the implementation notes that the priority-reorder and `--write-edges`
       edge-landing/re-probe demonstrations are discharged mechanically by the extended fixtures
-      from Phases 1-2, not by mutating the live `specs/state.json` (see Decisions).
+      from Phases 1-2, not by mutating the live `specs/state.json` (see Decisions). *(completed;
+      stated here: the territory/topic/width priority-reorder demonstrations and the
+      `--write-edges` edge-landing/re-probe demonstration are discharged by
+      test-orchestrate-suggest-next-batch.sh's own extended fixtures -- cases (nn), (oo), (pp) for
+      reorder, case (rr) for write-edges-with-priority -- all running against the scratch project
+      root `build_scratch()` creates, never against the live `specs/state.json`.)*
+
+**Deviation**: `deploy-headless.sh` was run six times in this phase, not once. The first run
+landed clean except for gate 20 (eager-load total over baseline), caused by this phase's own
+claudemd.md rows -- resolved by trimming the rows and a reviewed baseline move (see Phase 4's own
+note; the trim/move actually landed here in Phase 5 since gate 20 is a deploy-time-only check).
+Runs 2-3 additionally caught and fixed a real regression in skill-next/SKILL.md (an inline
+session-id generator instead of the canonical `common_session_id()`, flagged by
+`test-common-lib.sh`'s single-source assertion -- see the recorded issue). Runs 4 and 5 each hit
+a transient, unrelated drift finding for `agent-system/extensions/git/scripts/slice-series.sh`
+(and its test file), caused by a live, concurrently-dirty sibling dispatch in this same
+`/orchestrate` batch editing that file -- confirmed via `git status`, not remediated by this task,
+and resolved on its own once that sibling's edit stabilized. The sixth run landed clean,
+`verify-deploy.sh` 43/43.
 
 **Timing**: 0.5 hours
 

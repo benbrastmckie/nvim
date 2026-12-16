@@ -19,7 +19,8 @@ script's own `--write-edges` flag.
 ### Step 1: Generate a Session ID
 
 ```bash
-sid="sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d ' ')"
+source .claude/scripts/lib/common.sh
+sid="$(common_session_id)"
 ```
 
 ### Step 2: Render the Suggestion (Read-Only)
