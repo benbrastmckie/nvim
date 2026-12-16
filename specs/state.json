@@ -332,10 +332,10 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nTwo misreadings by the orchestrator, both seen in one run that was driving rented machines.\n\nEVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.\n\n(1) THE USAGE-LIMIT ARM IS NOT REACHED WHEN A STALE HANDOFF EXISTS. In `orchestrate-cycle-postflight.sh` the arm for `--quota-exhausted true` sits inside `if [ ! -f \"$handoff_file\" ]`. A task dispatched many times always has an older handoff on disk. Observed: the handoff was of dispatch 31, the dead dispatch was 33, and the result was a failed verdict, a suspected stall and a recommended re-prompt, which would have dispatched again onto the same exhausted model. A death on a usage limit is a fact about the infrastructure whether or not a handoff exists: test it first, and treat a handoff of another dispatch as absent.\n\n(2) THE WATCHDOG'S OUTER BOUND IS TOO SHORT FOR A RENTED BUILD. The default is 3000 s. It fired `outer_bound_reached` during a healthy build of 2 h 21 min, and postflight took that for a stall. Let a dispatch that has an open run record in the offload ledger, owned by its session, extend the bound while the record shows progress. Core must not depend on the solver extension being loaded: read the record if it is there, and behave as today if not.\n\n(3) WHAT IS LEFT RUNNING. When a dispatch dies with an open offload run, the conclusion names the run, what it costs an hour, and the command that takes it over. Today nothing says a machine is still up.\n\nALSO CHECK whether the implementing agent's first `.return-meta.json` write carried its dispatch number. In this run the probe reported it missing, so freshness could not be decided. If the cause is in an agent file or the shared metadata contract, widen the scope to it and say so.\n\nDONE WHEN tests show a usage-limit death with a stale handoff classified as infrastructure, with no failure charged and no re-prompt; a dispatch with a progressing open run passes the old bound with no alert; one with no run record alerts as before; and an open run appears in the conclusion.",
       "project_number": 873,
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "created": "2026-12-16T08:50:43Z",
-      "last_updated": "2026-12-16T18:11:49Z",
+      "last_updated": "2026-12-16T20:38:05Z",
       "session_id": "sess_1797441422_1173df",
       "artifacts": [
         {
@@ -347,6 +347,11 @@
           "path": "specs/873_quota_death_and_long_dispatch_classification/plans/01_quota-death-and-long-dispatch.md",
           "type": "plan",
           "summary": "Six-phase plan across three waves: the stale-handoff quota gate, the shared dispatch_seq early-write contract plus three inlining agent files, a guarded core-side offload-run probe library, the watchdog's bounded re-arm, the conclusion's open-run bullet, and the two-repository redeploy."
+        },
+        {
+          "path": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
+          "type": "summary",
+          "summary": "Four fixes to /orchestrate's dispatch-death/long-build classification, redeployed to this repository and to the consumer repository."
         }
       ],
       "next_artifact_number": 2,
@@ -515,7 +520,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Implemented all six plan phases: widened the usage-limit quota gate to treat a present-but-stale handoff as absent (with a discovered-and-fixed double-recording regression in the general RECOVERY_DECLINED arm); added a bounded outer-bound re-arm to the dispatch watchdog for a progressing offload run; added a guarded core-side offload-run probe library; added an advisory open-offload-runs bullet to the conclusion; and closed the dispatch_seq Stage-0 metadata contract gap in the shared pattern doc and two inlined agent files. Redeployed cleanly to this repository and to the consumer repository (solver extension confirmed loaded there)."
     },
     {
       "project_name": "offload_batch_memory_and_time_limits",

@@ -37,21 +37,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["bash", "if-elif-else", "gate-widening", "regression", "orchestrate-cycle-postflight"]
+      "suggested_keywords": [
+        "bash",
+        "if-elif-else",
+        "gate-widening",
+        "regression",
+        "orchestrate-cycle-postflight"
+      ]
     },
     {
       "content": "lint-test-root-resolution.sh forbids a literal multi-level '$SCRIPT_DIR/../../../other-extension/...' relative-path walk in a test suite past that file's own SAFE_LEVELS boundary (2 for a scripts/tests/*.sh file). The sanctioned replacement when a test fixture needs a SIBLING extension's directory (not this suite's own subject) is common_test_ext_root(repo_root) from lib/common.sh, which resolves agent-system/extensions robustly across source-store and deployed contexts (falling back to .claude-extensions.json's core.source_dir). Every call to common_test_resolve_subject must additionally be paired with common_test_declare_subject -- lint-subject-resolution-declaration.sh checks this for EVERY resolved subject, including secondary fixture-setup collaborator libraries, not only a suite's own primary subject under test.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["shellcheck", "lint", "test-fixture", "common_test_ext_root", "common_test_declare_subject"]
+      "suggested_keywords": [
+        "shellcheck",
+        "lint",
+        "test-fixture",
+        "common_test_ext_root",
+        "common_test_declare_subject"
+      ]
     },
     {
       "content": "git-commit-phase.sh derives its stage list entirely from the current phase's progress-file files_touched arrays. If files_touched is left empty (e.g. a progress file created but never updated with the actual per-objective touched paths before calling the commit wrapper), the phase commit silently includes ONLY the fixed task-directory scope -- the real source edits are left uncommitted with no error. Always populate files_touched on every objective before the phase-closing git-commit-phase.sh call; a missing recovery follow-up commit via git-commit-scoped.sh is needed otherwise.",
       "category": "INSIGHT",
       "source_artifact": "specs/873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["git-commit-phase.sh", "progress-file", "files_touched", "phase-commit"]
+      "suggested_keywords": [
+        "git-commit-phase.sh",
+        "progress-file",
+        "files_touched",
+        "phase-commit"
+      ]
     }
   ],
   "sapience_notes": [
@@ -104,7 +121,11 @@
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

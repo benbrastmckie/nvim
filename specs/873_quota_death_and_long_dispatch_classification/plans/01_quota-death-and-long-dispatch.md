@@ -1,7 +1,7 @@
 # Implementation Plan: Task #873
 
 - **Task**: 873 - Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md

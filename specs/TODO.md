@@ -13,7 +13,7 @@ next_project_number: 879
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,856,858,860,862,868,873,875,876,877,878 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,856,858,860,862,868,875,876,877,878 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,851,857,859,863,864,866,869,870,874 | 530,533,552,559,566,593,670,718,747,833,840,856,858,860,862 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,865,867,871 | 561,594,719,728,754,815,857,864,870 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,872 | 454,595,720,755,871 | neovim, agent-system, cloud-offload |
@@ -56,7 +56,6 @@ next_project_number: 879
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-873 [IMPLEMENTING] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -289,12 +288,13 @@ DONE WHEN tests with a stub provider show a superseded image deleted, a matching
 
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [873_quota_death_and_long_dispatch_classification/reports/01_quota-death-and-long-dispatch-classification.md]
 - **Plan**: [873_quota_death_and_long_dispatch_classification/plans/01_quota-death-and-long-dispatch.md]
+- **Summary**: [873_quota_death_and_long_dispatch_classification/summaries/01_quota-death-and-long-dispatch-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
