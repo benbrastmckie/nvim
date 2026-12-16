@@ -1,7 +1,7 @@
 # Implementation Plan: Task #797
 
 - **Task**: 797 - A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 480 (completed), 605 (completed), 745 (completed -- the topic-taxonomy ruling), 789 (completed/archived)
 - **Research Inputs**: specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md
@@ -143,34 +143,43 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Priority Rank in the Readiness Library [NOT STARTED]
+### Phase 1: Priority Rank in the Readiness Library [COMPLETED]
 
 **Goal**: `scripts/lib/task-readiness-lib.sh` exports a populated `READY_PRIORITY_RANK` and a
 `task_priority_rank()` accessor, with `READY_SET`/`READY_REASON`/`build_ready_pool()`'s existing
 output contracts provably unchanged.
 
 **Tasks**:
-- [ ] Append `(.priority // "")` as one more `@tsv` field to `build_ready_set()`'s existing single
-      `jq` query (never a second pass), and widen the `while IFS=$'\t' read -r` tuple to match.
-- [ ] Declare `declare -A READY_PRIORITY_RANK=()` beside the existing two arrays and reset it at
-      the top of `build_ready_set()` alongside them.
-- [ ] Populate the rank for EVERY `active_projects` entry read, including terminal and
+- [x] Append `(.priority // "")` as one more field to `build_ready_set()`'s existing single
+      `jq` query (never a second pass), and widen the `while IFS=... read -r` tuple to match.
+      *(deviation: altered -- the join/read delimiter is `\x01`, not a literal tab/`@tsv`:
+      bash classifies tab as IFS-whitespace regardless of IFS's value, so an empty
+      `dep_pairs_csv` field followed by the new non-empty `priority` field produced two adjacent
+      tabs that silently COLLAPSED into one delimiter, shifting `priority` into
+      `dep_pairs_csv`'s slot and reading every real priority as rank 3 (unset) -- caught by this
+      phase's own new fixtures before landing. `\x01` is never IFS-whitespace, so adjacent
+      delimiters never collapse.)*
+- [x] Declare `declare -A READY_PRIORITY_RANK=()` beside the existing two arrays and reset it at
+      the top of `build_ready_set()` alongside them. *(completed)*
+- [x] Populate the rank for EVERY `active_projects` entry read, including terminal and
       status-excluded ones (the two `continue` branches above the readiness test), so the array's
       coverage matches `READY_REASON`'s rather than `READY_SET`'s narrower membership.
-- [ ] Map the value case-insensitively to `critical=0, high=1, medium=2, ""/unrecognized=3,
-      low=4`. An unrecognized non-empty value sorts as unset (3), never as `low`.
-- [ ] Add `task_priority_rank(<task_num>)`, printing the integer rank and printing the
+      *(completed)*
+- [x] Map the value case-insensitively to `critical=0, high=1, medium=2, ""/unrecognized=3,
+      low=4`. An unrecognized non-empty value sorts as unset (3), never as `low`. *(completed)*
+- [x] Add `task_priority_rank(<task_num>)`, printing the integer rank and printing the
       lowest rank for a task absent from `active_projects` entirely -- the same `absent`
       disposition `task_readiness_reason()` already takes for a stale roadmap member.
-- [ ] Extend the library header's existing `READY_REASON` paragraph with one parallel sentence
+      *(completed)*
+- [x] Extend the library header's existing `READY_REASON` paragraph with one parallel sentence
       naming `READY_PRIORITY_RANK` and the rank order, so the header keeps documenting the whole
-      public surface.
-- [ ] Extend `scripts/tests/test-task-readiness-lib.sh` with fixtures for `critical`, `high`,
+      public surface. *(completed)*
+- [x] Extend `scripts/tests/test-task-readiness-lib.sh` with fixtures for `critical`, `high`,
       `medium`, `low`, unset, an unrecognized value, mixed case, and a task absent from
-      `active_projects`.
-- [ ] Add an explicit assertion, in the same re-assertion style that file already uses after its
+      `active_projects`. *(completed: fixture (m), 9 cases + absent)*
+- [x] Add an explicit assertion, in the same re-assertion style that file already uses after its
       `READY_REASON` fixtures, that `READY_SET` membership and `build_ready_pool()`'s ascending
-      one-number-per-line output are unchanged by the addition.
+      one-number-per-line output are unchanged by the addition. *(completed: fixture (n))*
 
 **Timing**: 1.5 hours
 

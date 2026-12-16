@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/797_next_batch_command_and_priority_ranking/plans/01_next-batch-command-ranking.md",
-      "summary": "Five-phase plan: READY_PRIORITY_RANK in the readiness library, --goal scoping plus within-group priority ordering in the suggester, the /next command and skill-next, registration and the stale-claim correction, then redeploy with the cold-start demonstrations."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research whose every premise re-derived true at HEAD; command name, goal-matching rosters and priority rank order are all decided, and all gate baselines are measured green at the starting commit.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 14 declared paths including __WHOLE_TREE__ and .claude-extensions.json",
-      "verify-deploy.sh --only-gate 3,4 PASS at b2e41cf27; both target suites 2 passed 0 failed in deployed AND source-store mode",
-      "no research questions remain: the topic-taxonomy ordering caveat is discharged by task 745's completed flat active_topics roster"
-    ]
-  },
-  "next_steps": "Run /orchestrate 797 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 9,
-  "dependency_waves": [[1], [2], [3], [4], [5]],
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh mechanically checks a plan phase's **Tier Justification** suite list against suite_selection_select's own output over that phase's whole Files to modify set, in BOTH directions: a suite the selector returns but the line omits warns as 'under-verifies', and a suite the line names but the selector does not return warns as 'fabricates coverage'. A summarizing phrase ('headed by X, Y and Z', 'the registration lint family') therefore does not satisfy it -- the line must enumerate every suite basename the one multi-path call returns, which for a manifest.json/index-entries.json registration phase is routinely 60+ names. The mixed-output rule still holds alongside this: a __FULL_SWEEP__ member contributed by an unmapped path is deliberately NOT reproduced in the claim.",
-      "category": "PATTERN",
-      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/plans/01_next-batch-command-ranking.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["plan-authoring", "tier-justification", "suite-selection", "validate-artifact", "verification-tier"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 47,
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_797",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 45
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -263,6 +263,88 @@ else
 fi
 
 # =====================================================================
+# Fixture (m): READY_PRIORITY_RANK / task_priority_rank() -- critical, high, medium, low, unset,
+# an unrecognized value, mixed case, and a task absent from active_projects entirely. Also
+# covers that the rank is populated for terminal and status-excluded entries (wider coverage
+# than READY_SET, matching READY_REASON).
+#   920 - not_started, priority critical   -> rank 0
+#   921 - not_started, priority high       -> rank 1
+#   922 - not_started, priority HIGH       -> rank 1 (case-insensitive)
+#   923 - not_started, priority medium     -> rank 2
+#   924 - not_started, priority (absent)   -> rank 3 (unset)
+#   925 - not_started, priority nonsense   -> rank 3 (unrecognized sorts as unset, never low)
+#   926 - not_started, priority low        -> rank 4
+#   927 - completed (terminal), priority high -> rank 1 (still populated despite terminal continue)
+#   928 - hold (status-excluded), priority critical -> rank 0 (still populated despite exclusion continue)
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 920, "status": "not_started", "dependencies": [], "priority": "critical"},
+    {"project_number": 921, "status": "not_started", "dependencies": [], "priority": "high"},
+    {"project_number": 922, "status": "not_started", "dependencies": [], "priority": "HIGH"},
+    {"project_number": 923, "status": "not_started", "dependencies": [], "priority": "medium"},
+    {"project_number": 924, "status": "not_started", "dependencies": []},
+    {"project_number": 925, "status": "not_started", "dependencies": [], "priority": "nonsense"},
+    {"project_number": 926, "status": "not_started", "dependencies": [], "priority": "low"},
+    {"project_number": 927, "status": "completed", "dependencies": [], "priority": "high"},
+    {"project_number": 928, "status": "hold", "dependencies": [], "priority": "critical"}
+  ]
+}
+EOF
+build_ready_set
+
+for pair in "920:0" "921:1" "922:1" "923:2" "924:3" "925:3" "926:4" "927:1" "928:0"; do
+  tn="${pair%%:*}"
+  expected_rank="${pair##*:}"
+  got_rank="$(task_priority_rank "$tn")"
+  if [ "$got_rank" = "$expected_rank" ]; then
+    common_test_pass "fixture (m): task_priority_rank($tn) == $expected_rank"
+  else
+    common_test_fail "fixture (m): task_priority_rank($tn) == $expected_rank" "  got: $got_rank"
+  fi
+done
+
+# Absent task (no active_projects entry at all) reads the lowest rank (4) -- the same `absent`
+# disposition task_readiness_reason() takes for a stale roadmap member.
+if [ "$(task_priority_rank 999)" = "4" ]; then
+  common_test_pass "fixture (m): task_priority_rank(999) (absent from active_projects) == 4 (lowest)"
+else
+  common_test_fail "fixture (m): task_priority_rank(999) (absent) == 4" "  got: $(task_priority_rank 999)"
+fi
+
+# Restore the primary fixture state and READY_SET/READY_REASON/READY_PRIORITY_RANK for any later
+# fixture.
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 901, "status": "completed", "dependencies": []},
+    {"project_number": 902, "status": "not_started", "dependencies": []},
+    {"project_number": 903, "status": "hold", "dependencies": []},
+    {"project_number": 904, "status": "implementing", "dependencies": []},
+    {"project_number": 905, "status": "blocked", "dependencies": []},
+    {"project_number": 906, "status": "partial", "dependencies": []},
+    {"project_number": 907, "status": "not_started", "dependencies": [901]},
+    {"project_number": 908, "status": "not_started", "dependencies": [902]},
+    {"project_number": 909, "status": "not_started", "dependencies": [999]}
+  ]
+}
+EOF
+build_ready_set
+
+# =====================================================================
+# Fixture (n): READY_SET membership and build_ready_pool()'s ascending one-number-per-line
+# output are unchanged by the READY_PRIORITY_RANK addition -- re-asserted after the priority
+# fixtures above to confirm no shared state leaked.
+# =====================================================================
+actual_pool_after_priority="$(build_ready_pool)"
+if [ "$actual_pool_after_priority" = "$expected_pool" ]; then
+  common_test_pass "fixture (n): READY_SET membership / build_ready_pool() output is unaffected by READY_PRIORITY_RANK"
+else
+  common_test_fail "fixture (n): READY_SET membership / build_ready_pool() output is unaffected by READY_PRIORITY_RANK" "  got '$actual_pool_after_priority'"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

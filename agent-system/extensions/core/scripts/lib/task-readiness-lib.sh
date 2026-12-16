@@ -17,6 +17,14 @@
 # false. This is purely additive: READY_SET/task_is_ready()/build_ready_pool()'s own output
 # contract is unchanged.
 #
+# Also exports the READY_PRIORITY_RANK associative array and task_priority_rank(), populated
+# additively inside the same single loop for EVERY active_projects entry read (terminal and
+# status-excluded entries included -- the same coverage as READY_REASON, wider than READY_SET).
+# Rank order is `critical=0, high=1, medium=2, ""/unrecognized=3, low=4` (lower number sorts
+# first); an unrecognized non-empty value sorts as unset (3), never as low. task_priority_rank()
+# prints the lowest rank (4) for a task number absent from active_projects entirely -- the same
+# `absent` disposition task_readiness_reason() already takes for a stale roadmap member.
+#
 # Caller contract: the caller must set STATE_FILE (the path to specs/state.json) before calling
 # build_ready_set()/build_ready_pool(), and must have already sourced
 # scripts/lib/task-classification-lib.sh for is_terminal_status() -- this library sources
@@ -39,14 +47,33 @@
 #    empty set. ─────────────────────────────────────────────────────────────────────────────────
 declare -A READY_SET=()
 declare -A READY_REASON=()
+declare -A READY_PRIORITY_RANK=()
 build_ready_set() {
   READY_SET=()
   READY_REASON=()
-  local task_num status dep_pairs_csv all_ok dep_pair dep_num dep_status status_lc
+  READY_PRIORITY_RANK=()
+  local task_num status dep_pairs_csv priority all_ok dep_pair dep_num dep_status status_lc
+  local priority_lc priority_rank
   local first_unsatisfied_num="" first_unsatisfied_status=""
-  while IFS=$'\t' read -r task_num status dep_pairs_csv; do
+  # \x01, not a literal tab: bash classifies tab as "IFS whitespace" REGARDLESS of what IFS is
+  # set to, so a run of IFS-whitespace delimiters (two adjacent tabs, from an empty
+  # dep_pairs_csv field followed by a non-empty priority field) silently COLLAPSES into one
+  # delimiter and shifts every field after it left by one -- caught by this phase's own test
+  # fixtures (critical/high/medium each misread as rank 3) before landing. \x01 is never
+  # classified as IFS whitespace, so adjacent delimiters are never collapsed and empty fields
+  # read back empty, exactly as written.
+  while IFS=$'\x01' read -r task_num status dep_pairs_csv priority; do
     [ -z "$task_num" ] && continue
     status_lc="$(echo "$status" | tr '[:upper:]' '[:lower:]')"
+    priority_lc="$(echo "$priority" | tr '[:upper:]' '[:lower:]')"
+    case "$priority_lc" in
+      critical) priority_rank=0 ;;
+      high) priority_rank=1 ;;
+      medium) priority_rank=2 ;;
+      low) priority_rank=4 ;;
+      *) priority_rank=3 ;; # "" (unset) or unrecognized -- sorts as unset, never as low
+    esac
+    READY_PRIORITY_RANK["$task_num"]="$priority_rank"
     if is_terminal_status "$status"; then
       READY_REASON["$task_num"]="terminal:${status_lc}"
       continue
@@ -94,11 +121,12 @@ build_ready_set() {
     (.active_projects | map({(.project_number|tostring): .status}) | add // {}) as $smap
     | .active_projects[]
     | [
-        .project_number,
+        (.project_number|tostring),
         .status,
-        ((.dependencies // []) | map(((.|tostring) as $d | $d + ":" + ($smap[$d] // "completed"))) | join(","))
+        ((.dependencies // []) | map(((.|tostring) as $d | $d + ":" + ($smap[$d] // "completed"))) | join(",")),
+        (.priority // "")
       ]
-    | @tsv
+    | join("\u0001")
   ' "$STATE_FILE" | sort -n -k1,1)
 }
 
@@ -117,6 +145,16 @@ task_is_ready() {
 task_readiness_reason() {
   local task_num="$1"
   printf '%s\n' "${READY_REASON["$task_num"]:-absent}"
+}
+
+# ── task_priority_rank(): membership read against READY_PRIORITY_RANK (build_ready_set() must
+#    have been called first). Prints the integer rank (`critical=0, high=1, medium=2,
+#    ""/unrecognized=3, low=4`; lower sorts first). Prints the lowest rank (4) for a task_num
+#    with no active_projects entry at all -- the same `absent` disposition task_readiness_reason()
+#    already takes for a stale roadmap member. ─────────────────────────────────────────────────
+task_priority_rank() {
+  local task_num="$1"
+  printf '%s\n' "${READY_PRIORITY_RANK["$task_num"]:-4}"
 }
 
 # ── build_ready_pool(): thin consumer of READY_SET (Decision 4's shared readiness predicate,

@@ -13,8 +13,8 @@ next_project_number: 862
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,797,808,813,822,830,833,837,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,856,859 | 530,533,552,559,566,593,670,718,747,797,833,840,858,861 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,797,808,813,822,830,833,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,837,845,856,859 | 530,533,552,559,566,593,670,718,747,797,833,840,858,861 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,857 | 561,594,719,728,754,815,856 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -56,9 +56,9 @@ next_project_number: 862
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-797 [PLANNED] — A command that answers which batch to run next, scoped to a...
+797 [IMPLEMENTING] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+  └─ 837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -906,10 +906,11 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #797 (implementing)
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 480, Task 605
+- **Dependencies**: Task 480, Task 605, Task 797
 - **Research**: [837_scratch_write_isolation_relative_path_after_cd/reports/01_scratch-write-isolation-cwd-reset.md]
 - **Plan**: [837_scratch_write_isolation_relative_path_after_cd/plans/01_scratch-write-isolation-remedy.md]
 
@@ -1615,7 +1616,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 605, Task 745, Task 768, Task 789
