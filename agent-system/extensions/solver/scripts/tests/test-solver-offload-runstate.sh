@@ -802,6 +802,54 @@ else
 fi
 
 # =====================================================================
+# host_ip / build_dispatched_at: default null, per-setter write, overwrite not append
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-host-ip-build-dispatched"
+mkdir -p "$XDG_STATE_HOME"
+runstate_open "hostip-run" "lbl-hostip" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+HOSTIP_FILE="$(_runstate_file hostip-run)"
+if jq -e '.host_ip == null and .build_dispatched_at == null' "$HOSTIP_FILE" >/dev/null 2>&1; then
+  common_test_pass "host_ip/build_dispatched_at: a freshly opened record carries both fields as null"
+else
+  common_test_fail "host_ip/build_dispatched_at: a freshly opened record carries both fields as null" "$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP_FILE")"
+fi
+
+runstate_record_host_ip "hostip-run" "10.0.0.5" >/dev/null
+if jq -e '.host_ip == "10.0.0.5" and .build_dispatched_at == null' "$HOSTIP_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_host_ip: writes host_ip, leaves build_dispatched_at untouched"
+else
+  common_test_fail "runstate_record_host_ip: writes host_ip, leaves build_dispatched_at untouched" "$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP_FILE")"
+fi
+
+runstate_record_host_ip "hostip-run" "10.0.0.9" >/dev/null
+HOSTIP_COUNT="$(jq -r '.host_ip' "$HOSTIP_FILE")"
+if [ "$HOSTIP_COUNT" = "10.0.0.9" ]; then
+  common_test_pass "runstate_record_host_ip: a second call OVERWRITES rather than appending"
+else
+  common_test_fail "runstate_record_host_ip: a second call OVERWRITES rather than appending" "host_ip=$HOSTIP_COUNT"
+fi
+
+runstate_mark_build_dispatched "hostip-run" >/dev/null
+if jq -e '.host_ip == "10.0.0.9" and (.build_dispatched_at | type) == "string" and .build_dispatched_at != ""' "$HOSTIP_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_mark_build_dispatched: writes build_dispatched_at, leaves host_ip untouched"
+else
+  common_test_fail "runstate_mark_build_dispatched: writes build_dispatched_at, leaves host_ip untouched" "$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP_FILE")"
+fi
+
+# Against a missing record: returns non-zero (matching runstate_record_resource's own posture)
+# but never calls exit -- non-fatal to the calling script, which is free to ignore the status.
+if ! runstate_record_host_ip "no-such-run" "1.2.3.4" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_host_ip: against a missing record, returns non-zero without killing the shell"
+else
+  common_test_fail "runstate_record_host_ip: against a missing record, returns non-zero without killing the shell" "unexpectedly returned 0"
+fi
+if ! runstate_mark_build_dispatched "no-such-run" >/dev/null 2>&1; then
+  common_test_pass "runstate_mark_build_dispatched: against a missing record, returns non-zero without killing the shell"
+else
+  common_test_fail "runstate_mark_build_dispatched: against a missing record, returns non-zero without killing the shell" "unexpectedly returned 0"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

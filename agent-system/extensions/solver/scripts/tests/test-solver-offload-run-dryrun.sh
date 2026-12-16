@@ -1499,6 +1499,22 @@ else
 fi
 
 # =====================================================================
+# (38) host_ip PERSISTENCE (Phase 2): a completed dry run's own record carries a non-null
+# host_ip -- the dry-run stand-in address the stub provider_wait_ready echoes ("127.0.0.1"),
+# written via runstate_record_host_ip at the provision step. Not a live network check: this
+# run never leaves the stub adapter, so the assertion is purely that the record was stamped.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-host-ip"; mkdir -p "$XDG_STATE_HOME"
+OUT38="$(run_dryrun "host-ip-persistence-run")"
+CODE38="$?"
+HOSTIP38_FILE="$(_runstate_file host-ip-persistence-run)"
+if [ "$CODE38" -eq 0 ] && jq -e '.host_ip == "127.0.0.1"' "$HOSTIP38_FILE" >/dev/null 2>&1; then
+  common_test_pass "(38) a completed dry run's own record carries a non-null host_ip (the dry-run stand-in address)"
+else
+  common_test_fail "(38) a completed dry run's own record carries a non-null host_ip" "code=$CODE38 record=$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP38_FILE" 2>&1)"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

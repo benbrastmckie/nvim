@@ -403,6 +403,11 @@ if [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ] && [ "$RE
         echo "ERROR: resume: could not re-resolve a reachable IP for recovered server id ${SERVER_ID} -- it may no longer exist. Run 'bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}' to clear the stale record, then start a fresh run." >&2
         exit 1
       fi
+      # Refresh the record's host_ip: a resumed run may have been provisioned by an earlier,
+      # now-dead process whose own address recovery never ran, or the address may simply have
+      # changed -- this recovery branch's own re-resolution above is the source of truth here,
+      # never the first one the record happened to carry.
+      runstate_record_host_ip "$RUN_ID" "$HOST_IP"
     fi
   fi
 fi
@@ -522,6 +527,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         echo "[FAIL] provision: server never became reachable" >&2
         RUN_FAILED=1; break
       fi
+      runstate_record_host_ip "$RUN_ID" "$HOST_IP"
       # SWAP PROVISIONING AND POST-CREATE ASSERTION: a provisioned machine ships with no swap by
       # default, while a local development machine commonly has swap (and may be substantially
       # overcommitted) to page into -- so a module whose elaboration demand exceeds the shape's
@@ -833,6 +839,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         printf '{"depHash":"deadbeef00000002","inputs":[["FakePkg.Basic:o","eeee5555ffff6666"]],"outputs":"cccc3333dddd4444.so"}' \
           > "${FAKE_PKG_LIB_DIR}/libfakepkg_FakePkg.so.trace"
       else
+        runstate_mark_build_dispatched "$RUN_ID"
         _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
         # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
         # because each poll is its own fresh connection, never a long-held one. The deadline is

@@ -244,33 +244,39 @@ the edit adds no symbol any other module calls.
 
 ---
 
-### Phase 2: Run-Record Host Address and Build-Dispatch Timestamp [NOT STARTED]
+### Phase 2: Run-Record Host Address and Build-Dispatch Timestamp [COMPLETED]
 
 **Goal**: `run.json` persists the host address and the instant a build was dispatched, so a later
 process — `--attach`, `--fetch`, or a future sweep — can tell an idle machine from a working one
 without an SSH-authenticated `provider_wait_ready` round-trip.
 
 **Tasks**:
-- [ ] Re-read both target files immediately before editing.
-- [ ] Add `host_ip` (nullable, default `null`) and `build_dispatched_at` (nullable ISO8601, default
+- [x] Re-read both target files immediately before editing. *(completed)*
+- [x] Add `host_ip` (nullable, default `null`) and `build_dispatched_at` (nullable ISO8601, default
   `null`) to `runstate_open`'s `jq -n` object in
   `scripts/lib/solver-offload-runstate-lib.sh`, alongside the existing `phase_reached` /
-  `closed_at` fields.
-- [ ] Add two setters following the file's existing `_runstate_write_atomic` idiom:
+  `closed_at` fields. *(completed)*
+- [x] Add two setters following the file's existing `_runstate_write_atomic` idiom:
   `runstate_record_host_ip <run_id> <ip>` and `runstate_mark_build_dispatched <run_id>`. Both are
   idempotent and non-fatal on a missing record, matching `runstate_record_resource`'s own posture.
-- [ ] Document both fields and both setters in the file's own public-API header block.
-- [ ] In `scripts/solver-offload-run.sh`, call `runstate_record_host_ip` at the point `HOST_IP`
+  *(completed: both return 1 without calling exit, matching runstate_record_resource exactly)*
+- [x] Document both fields and both setters in the file's own public-API header block.
+  *(completed: this file documents each function directly above its own definition rather than in
+  a single consolidated header block -- both new setters and both new fields follow that existing
+  per-function convention)*
+- [x] In `scripts/solver-offload-run.sh`, call `runstate_record_host_ip` at the point `HOST_IP`
   first becomes known — in the `provision` step's body AND in the resume preamble's
   `provider_wait_ready` recovery branch, so a resumed run refreshes a stale address rather than
-  leaving the first one standing.
-- [ ] Call `runstate_mark_build_dispatched` immediately before the `setsid nohup` dispatch in the
+  leaving the first one standing. *(completed)*
+- [x] Call `runstate_mark_build_dispatched` immediately before the `setsid nohup` dispatch in the
   `build` step, on the real-mode path (the dry-run branch never dispatches a remote build).
-- [ ] Add cases to `scripts/tests/test-solver-offload-runstate.sh`: a freshly opened record carries
+  *(completed: stamped once at the first/main dispatch in the build step's real-mode branch)*
+- [x] Add cases to `scripts/tests/test-solver-offload-runstate.sh`: a freshly opened record carries
   both fields as `null`; each setter writes its field and leaves every other field untouched; a
-  second call to `runstate_record_host_ip` overwrites rather than appending.
-- [ ] Add a dry-run case to `scripts/tests/test-solver-offload-run-dryrun.sh` asserting that a
+  second call to `runstate_record_host_ip` overwrites rather than appending. *(completed)*
+- [x] Add a dry-run case to `scripts/tests/test-solver-offload-run-dryrun.sh` asserting that a
   completed dry run's record carries a non-null `host_ip` (the dry-run stand-in address).
+  *(completed: case 38)*
 
 **Timing**: 2.5 hours
 

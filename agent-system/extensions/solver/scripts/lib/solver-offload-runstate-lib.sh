@@ -72,6 +72,14 @@ runstate_owner_identity() {
 # scalar -- a single-target call (the common case) still writes a 1-element `.targets` and an
 # identical `.target`, so no existing reader observes a behavior change. Refuses loudly (returns
 # 1, no partial write) when no target is given.
+#
+# host_ip and build_dispatched_at both start null (see runstate_record_host_ip and
+# runstate_mark_build_dispatched below for the two setters) -- they let a later process
+# (--attach, --fetch, or a future sweep) tell an idle machine from a working one without an
+# SSH-authenticated provider_wait_ready round-trip: a null host_ip means no address is known yet;
+# a null build_dispatched_at means no build was ever dispatched (not worth an SSH check at all);
+# a non-null build_dispatched_at with no closed_at means a build was dispatched and its outcome
+# is not yet known (worth an SSH check).
 runstate_open() {
   local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6"
   shift 6
@@ -99,7 +107,8 @@ runstate_open() {
       location: $location, target_repo: $target_repo, target: $target, targets: $ARGS.positional,
       owner: (if $owner == "" then null else $owner end),
       opened_at: $now, last_updated: $now, phase_reached: "opened",
-      closed_at: null, resources: [], steps: [{phase: "opened", at: $now}]}' \
+      closed_at: null, resources: [], steps: [{phase: "opened", at: $now}],
+      host_ip: null, build_dispatched_at: null}' \
     "${targets[@]}")"
 
   _runstate_write_atomic "$run_id" "$content"
@@ -139,6 +148,52 @@ runstate_record_resource() {
       )
     ' "$file")" || { echo "ERROR: runstate_record_resource: jq transform failed" >&2; return 1; }
 
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_record_host_ip <run_id> <ip> -- sets the run record's host_ip field to <ip>. Called at
+# every site HOST_IP first becomes known (the provision step's body, and the resume preamble's
+# provider_wait_ready recovery branch, so a resumed run refreshes a stale address rather than
+# leaving the first one standing). A second call OVERWRITES rather than appending -- there is one
+# current address, not a history of them. Idempotent and non-fatal on a missing record, matching
+# runstate_record_resource's own posture: a missing run.json is reported but never treated as
+# fatal to the caller, since this is best-effort bookkeeping, not a step the run depends on to
+# proceed.
+runstate_record_host_ip() {
+  local run_id="$1" ip="$2"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_host_ip: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg ip "$ip" --arg now "$now" \
+    '.host_ip = $ip | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_record_host_ip: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_mark_build_dispatched <run_id> -- stamps the run record's build_dispatched_at with the
+# current instant, immediately before the real-mode `setsid nohup` remote-build dispatch (never
+# called on the dry-run branch, which never dispatches a remote build at all). A timestamp
+# written the instant the dispatch command is issued is the achievable version of "tell an idle
+# machine from a working one": a null value means no build was ever dispatched (not worth
+# checking); a non-null value with no closed_at means a build was dispatched and its outcome is
+# not yet known (worth an SSH check). Idempotent and non-fatal on a missing record, matching
+# runstate_record_host_ip's own posture above.
+runstate_mark_build_dispatched() {
+  local run_id="$1"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_mark_build_dispatched: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg now "$now" \
+    '.build_dispatched_at = $now | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_mark_build_dispatched: jq transform failed" >&2; return 1; }
   _runstate_write_atomic "$run_id" "$content"
 }
 
