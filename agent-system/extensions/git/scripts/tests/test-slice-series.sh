@@ -493,6 +493,55 @@ else
 fi
 rm -rf "$repo"
 
+# =====================================================================
+# old_path_claims (Decision D1/D2) -- the schema field this fix adds. Regression (a)/(b)/(c)
+# below reuse the same make_repo_with_rename fixture as the case immediately above; (d) and (e)
+# live beside ss_check_locked_slice_paths's and the build step's own test groups further down,
+# where their own fixtures and helpers are already in scope.
+# =====================================================================
+
+# (a) a slice declaring the NEW name in paths and the OLD name in old_path_claims passes check
+# at exit 0 -- where the SAME candidate without the field refuses unclaimed_deletion_or_rename
+# (36), exactly the case immediately above.
+repo="$(make_repo_with_rename)"
+doc="$(base_doc | jq '.slices[0].old_path_claims = ["orphan/old.txt"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "old_path_claims (a): a slice claiming a rename's OLD path via old_path_claims passes check at exit 0"
+else
+  common_test_fail "old_path_claims (a)" "expected exit 0 with OK, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (b) that same old_path_claims entry matches ZERO paths of the rename-aware --name-only
+# difference ss_check_assignment_and_globs enumerates (a rename's OLD half never appears there
+# -- only its NEW half does), and must NOT trigger glob_empty (25): being invisible to that one
+# check is old_path_claims's entire purpose (Decision D2), not an omission.
+repo="$(make_repo_with_rename)"
+doc="$(base_doc | jq '.slices[0].old_path_claims = ["orphan/old.txt"]')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -ne 25 ]; then
+  common_test_pass "old_path_claims (b): an old_path_claims entry matching zero paths of the --name-only difference never triggers glob_empty (25)"
+else
+  common_test_fail "old_path_claims (b)" "exit 25 glob_empty must never fire for an old_path_claims entry, got: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (c) a document with no old_path_claims key at all behaves exactly as before the field
+# existed -- the suite's own ordinary happy-path fixture/document and its exact expected counts
+# line, reproduced verbatim, confirming the new `// []` defaults introduce no behavioral change.
+repo="$(make_repo)"
+doc="$(base_doc)"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=1$'; then
+  common_test_pass "old_path_claims (c): a document with no old_path_claims key at all behaves exactly as before the field existed"
+else
+  common_test_fail "old_path_claims (c)" "expected exit 0, OK, assigned=3 unassigned=0 in_two_slices=0 not_landing=1, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
 repo="$(make_repo)"
 doc="$(base_doc | jq '.not_landing = ["notland/*", "nowhere/*"]')"
 run_ss_stdin "$repo" "$doc" check
@@ -1061,6 +1110,56 @@ else
   common_test_fail "deleted-path overlay case" "exit=${LAST_CODE} commit=${built_commit} out=${LAST_OUT}"
 fi
 assert_untouched "$repo" "the deleted-path build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# old_path_claims (e): the build step's overlay force-removes an old_path_claims-declared OLD
+# path -- the correctness half of Decision D1, not a lint formality. Without appending
+# old_path_claims as `:(literal)` pathspecs in ss_slice_diff_entries, the built tree would
+# retain BOTH the stale OLD blob and the NEW one. Mirrors make_repo_with_rename's shape (a
+# target-branch-only file git-mv'd, with no content change, into the slice on the work branch)
+# but trimmed to one slice, matching make_repo_delete's single-slice shape above so the only
+# declared slice's own paths/old_path_claims decide the whole diff with no unassigned path.
+# -----------------------------------------------------------------------
+make_repo_rename_for_build() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/orphan"
+  echo content >"$d/orphan/old.txt"
+  git -C "$d" add README.md orphan >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA"
+  echo one >"$d/sliceA/f1.txt"
+  git -C "$d" mv orphan/old.txt sliceA/renamed.txt
+  git -C "$d" add sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+repo="$(make_repo_rename_for_build)"
+doc="$(one_slice_doc | jq '.slices[0].old_path_claims = ["orphan/old.txt"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$built_commit" ] \
+  && ! git -C "$repo" cat-file -e "${built_commit}:orphan/old.txt" 2>/dev/null \
+  && git -C "$repo" cat-file -e "${built_commit}:sliceA/renamed.txt" 2>/dev/null \
+  && git -C "$repo" cat-file -e "${built_commit}:sliceA/f1.txt" 2>/dev/null \
+  && git -C "$repo" cat-file -e "${built_commit}:README.md" 2>/dev/null; then
+  common_test_pass "old_path_claims (e): the build step's overlay force-removes an old_path_claims-declared OLD path (a no-common-substring rename's old half)"
+else
+  common_test_fail "old_path_claims (e)" "exit=${LAST_CODE} commit=${built_commit} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "the old_path_claims rename build leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
@@ -2394,6 +2493,21 @@ candidate="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].paths = ["sl
 printf '%s' "$candidate" >"$repo/candidate.json"
 run_ss "$repo" check candidate.json
 assert_refusal "D9: a candidate redeclaring a pushed slice's paths refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# old_path_claims (d): a re-cut candidate altering a pushed slice's old_path_claims (same
+# `paths`, different old_path_claims) refuses locked_slice_paths (29) -- the old_path_claims
+# counterpart of the `paths` case immediately above; old_path_claims is immutable for a locked
+# slice on the same footing as `paths` (Decision D9).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "pushed" | .slices[0].old_path_claims = ["orphan/old.txt"]')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].old_path_claims = ["orphan/different.txt"]')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "old_path_claims (d): a candidate altering a pushed slice's old_path_claims refuses locked_slice_paths (29)" 29 locked_slice_paths
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------

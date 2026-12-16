@@ -118,6 +118,21 @@
 #                         in the SAME slice may overlap (a directory entry beside an explicit
 #                         member path beneath it): that is a redundant declaration, not a
 #                         path_in_two_slices (24) collision, which counts distinct slice ids.
+#     old_path_claims    array of literal (NEVER glob) old paths this slice claims as the OLD
+#                         half of a rename (or an ordinary deletion) whose NEW half, if any, is
+#                         declared separately via this slice's own `paths`. Consulted by
+#                         ss_check_no_unclaimed_deletions (36) and by ss_slice_diff_entries's
+#                         pathspec assembly (so ss_overlay_slice_tree's build step actually
+#                         force-removes the stale blob), and by ss_check_locked_slice_paths (29,
+#                         Decision D9) on the same footing as `paths`. Deliberately NOT consulted
+#                         by ss_check_assignment_and_globs: a literal old path never appears in
+#                         its rename-aware `--name-only` (NEW-side) diff enumeration, so including
+#                         it there would always trip glob_empty (25) -- being invisible to that
+#                         one check is this field's entire purpose, not an omission. This is the
+#                         sanctioned way to claim a rename's OLD half when its old and new names
+#                         share no common substring, without an over-broad directory glob. Absent
+#                         or empty reads as an empty array; a document with no old_path_claims key
+#                         at all behaves exactly as before this field existed.
 #     depends_on         array of other slice ids this slice is built on top of.
 #     over_bar_reason     one of "single_file" | "generated_tree" | "" (unset); the only two
 #                         accepted escapes from the size bar (a single file that cannot be
@@ -178,6 +193,9 @@
 #  25   glob_empty                  a declared SLICE glob matches zero paths of the difference.
 #                                   (A zero-hit not_landing glob is no longer a refusal -- it is
 #                                   a reported no-op; see the not_landing_degraded= line below.)
+#                                   A slice's `old_path_claims` entries are NEVER checked here --
+#                                   see the slices schema key's own doc comment above for why
+#                                   that exemption is the field's entire purpose.
 #  26   depends_on_unknown          a depends_on entry names a slice id that is not declared
 #  27   depends_on_cycle            the depends_on edge set contains a cycle
 #  28   over_bar_no_reason         RETAINED, EMITTED BY NOTHING. A slice over the bar with no
@@ -186,14 +204,15 @@
 #                                   and identifier are kept at this number, unrenumbered, so this
 #                                   table and any caller matching on it stay valid.
 #  29   locked_slice_paths         Decision D9: the candidate redeclares a different `paths`
-#                                   set for a slice that is `pushed`/`open`/`merged` in the
-#                                   durable series document at
+#                                   or `old_path_claims` set for a slice that is
+#                                   `pushed`/`open`/`merged` in the durable series document at
 #                                   specs/.orchestration/slices/<series_id>.json, or drops a
 #                                   `pushed`/`open` slice's id entirely. Once a slice reaches
-#                                   `pushed` its declared paths are immutable; only a
-#                                   still-`proposed` slice may be freely redivided by a re-cut.
-#                                   Dropping a `merged` slice's id is NOT this refusal -- see
-#                                   ss_check_locked_slice_paths's own doc comment.
+#                                   `pushed` its declared paths and old_path_claims are
+#                                   immutable; only a still-`proposed` slice may be freely
+#                                   redivided by a re-cut. Dropping a `merged` slice's id is NOT
+#                                   this refusal -- see ss_check_locked_slice_paths's own doc
+#                                   comment.
 #  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
 #                                   had moved since it was read
 #  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
@@ -205,12 +224,16 @@
 #  35   defer_slice_unknown        `defer <id>` named an id not declared in the given document;
 #                                   writes nothing
 #  36   unclaimed_deletion_or_rename   a target->work_ref difference path is a deletion, or the
-#                                   OLD half of a rename, that no slice's own `paths` glob
-#                                   claims. The standing `specs/**` holdback is exempt; a
-#                                   document-declared `not_landing` glob is NOT -- declare the
-#                                   path in the owning slice's own `paths` instead. Checked
-#                                   BEFORE 23 path_unassigned, so a D/R path reaches this named
-#                                   code rather than the generic one.
+#                                   OLD half of a rename, that no slice's own `paths` glob or
+#                                   `old_path_claims` literal entry claims. The standing
+#                                   `specs/**` holdback is exempt; a document-declared
+#                                   `not_landing` glob is NOT -- declare the path in the owning
+#                                   slice's own `paths` instead, or in its `old_path_claims` when
+#                                   it is a rename's OLD half whose name shares no common
+#                                   substring with the NEW name (the sanctioned way to claim such
+#                                   a path without an over-broad directory glob). Checked BEFORE
+#                                   23 path_unassigned, so a D/R path reaches this named code
+#                                   rather than the generic one.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -477,30 +500,40 @@ ss_check_assignment_and_globs() {
 }
 
 # ss_check_no_unclaimed_deletions -- refuses (36, unclaimed_deletion_or_rename) a
-# target->work_ref deletion, or the OLD half of a rename, that no slice's own `paths` glob
-# claims -- the K4 failure's own mechanism: a deletion nobody declared is invisible to
-# ss_check_assignment_and_globs's `--name-only` enumeration above, so it never reaches any
-# refusal there. Self-contained: runs its OWN `git diff --find-renames --name-status -z`
-# invocation, deliberately not reusing or altering ss_check_assignment_and_globs's own
-# `--name-only` enumeration, so that well-covered function's behavior carries no risk from this
-# addition. Tests only a `D`-status path and an `R###` line's OLD path against each slice's own
-# `paths` glob (never the NEW half of a rename, and never an ordinary modified/added path --
-# those are ss_check_assignment_and_globs's business, unchanged). The standing `specs/**`
-# holdback (SS_STANDING_NOT_LANDING) is exempt, same as above, because task-management
-# artifacts are routinely deleted or renamed on archival with no correct remedy available; a
-# document-declared `not_landing` glob is deliberately NOT consulted here at all -- it is
-# precisely the K4 failure this check exists to catch, and the correct remedy is to declare the
-# path in the owning slice's own `paths`, never a `not_landing` entry. Called BEFORE
-# ss_check_assignment_and_globs (from both ss_cmd_check and the build path, after
-# ss_check_ancestor) so a D/R path reaches this named, informative code before it could ever
-# reach the generic `23 path_unassigned` -- see Decision D2 in this fix's own implementation
-# plan for why that ordering, rather than checking after, is required.
+# target->work_ref deletion, or the OLD half of a rename, that no slice's own `paths` glob or
+# `old_path_claims` literal entry claims -- the K4 failure's own mechanism: a deletion nobody
+# declared is invisible to ss_check_assignment_and_globs's `--name-only` enumeration above, so
+# it never reaches any refusal there. Self-contained: runs its OWN
+# `git diff --find-renames --name-status -z` invocation, deliberately not reusing or altering
+# ss_check_assignment_and_globs's own `--name-only` enumeration, so that well-covered function's
+# behavior carries no risk from this addition. Tests only a `D`-status path and an `R###` line's
+# OLD path against each slice's own `paths` glob, then (when unclaimed by any glob) against each
+# slice's own `old_path_claims` by exact string equality -- `old_path_claims` is the sanctioned
+# way to claim a rename's OLD half when its name shares no substring with the NEW name, without
+# which a directory-wide glob would be the only alternative (never the NEW half of a rename, and
+# never an ordinary modified/added path -- those are ss_check_assignment_and_globs's business,
+# unchanged). The standing `specs/**` holdback (SS_STANDING_NOT_LANDING) is exempt, same as
+# above, because task-management artifacts are routinely deleted or renamed on archival with no
+# correct remedy available; a document-declared `not_landing` glob is deliberately NOT consulted
+# here at all -- it is precisely the K4 failure this check exists to catch, and the correct
+# remedy is to declare the path in the owning slice's own `paths` or `old_path_claims`, never a
+# `not_landing` entry. Called BEFORE ss_check_assignment_and_globs (from both ss_cmd_check and
+# the build path, after ss_check_ancestor) so a D/R path reaches this named, informative code
+# before it could ever reach the generic `23 path_unassigned` -- see Decision D2 in this fix's
+# own implementation plan for why that ordering, rather than checking after, is required.
 ss_check_no_unclaimed_deletions() {
-  local -a all_patterns tokens
-  local i n status p pat claimed standing_hit standing_pattern
+  local -a all_patterns all_old_claims tokens
+  local i n status p pat claim claimed standing_hit standing_pattern
 
   mapfile -d '' -t all_patterns < <(printf '%s' "$SS_DOC" | jq -j '
     (.slices[] | (.paths // [])[]) | . + "\u0000"
+  ')
+
+  # old_path_claims -- literal (non-glob) old paths, consulted here on the same footing as
+  # `paths` but matched by exact string equality rather than _ss_path_matches_glob (Decision
+  # D1/D2 in this fix's own implementation plan). Absent or empty reads as an empty array.
+  mapfile -d '' -t all_old_claims < <(printf '%s' "$SS_DOC" | jq -j '
+    (.slices[] | (.old_path_claims // [])[]) | . + "\u0000"
   ')
 
   mapfile -d '' -t tokens < <(git diff --find-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
@@ -535,6 +568,14 @@ ss_check_no_unclaimed_deletions() {
         break
       fi
     done
+    if [ "$claimed" -eq 0 ]; then
+      for claim in "${all_old_claims[@]+"${all_old_claims[@]}"}"; do
+        if [ "$p" = "$claim" ]; then
+          claimed=1
+          break
+        fi
+      done
+    fi
     [ "$claimed" -eq 1 ] && continue
 
     standing_hit=0
@@ -546,7 +587,7 @@ ss_check_no_unclaimed_deletions() {
     done
     [ "$standing_hit" -eq 1 ] && continue
 
-    ss_refuse 36 unclaimed_deletion_or_rename "path '${p}' (status ${status}) is deleted or renamed in the target->work_ref difference and is not claimed by any slice's paths"
+    ss_refuse 36 unclaimed_deletion_or_rename "path '${p}' (status ${status}) is deleted or renamed in the target->work_ref difference and is not claimed by any slice's paths or old_path_claims"
   done
 }
 
@@ -565,7 +606,9 @@ ss_check_no_unclaimed_deletions() {
 # this decision protects, and a merged slice has none. Comparison is order-insensitive (as
 # sorted arrays), since what D9 locks is the path SET, not its declaration order. No special
 # case is needed when the candidate IS the durable document itself: it compares equal to itself
-# by construction.
+# by construction. `old_path_claims` is compared on the same footing as `paths`, as a second,
+# independent sorted-array comparison -- a locked slice's rename claims are as immutable as its
+# ordinary paths, for the same outstanding-review reason.
 ss_check_locked_slice_paths() {
   local series_id durable_path
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
@@ -586,13 +629,20 @@ ss_check_locked_slice_paths() {
     [ -n "$id" ] || continue
     if printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
       # Still declared -- its paths may not be redeclared, whatever its locked state.
-      local durable_paths candidate_paths
+      local durable_paths candidate_paths durable_old_claims candidate_old_claims
       durable_paths="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
       candidate_paths="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
       if [ "$durable_paths" != "$candidate_paths" ]; then
         ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
+      fi
+      durable_old_claims="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.old_path_claims // [])[]] | sort')"
+      candidate_old_claims="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.old_path_claims // [])[]] | sort')"
+      if [ "$durable_old_claims" != "$candidate_old_claims" ]; then
+        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared old_path_claims are immutable and cannot be redeclared by a re-cut"
       fi
     else
       # Dropped entirely. A MERGED slice is exempt from this branch: once its content has
@@ -742,7 +792,15 @@ ss_cmd_check() {
 
 # ss_slice_diff_entries <id> -- NUL-delimited "<status>\0<path>\0..." pairs: this slice's own
 # subset of the target->work_ref difference (git diff --name-status over the slice's own
-# glob pathspecs). Caller reads two NUL-delimited tokens at a time.
+# glob pathspecs, plus its own old_path_claims literal paths -- see below). Caller reads two
+# NUL-delimited tokens at a time.
+#
+# old_path_claims entries are appended as `:(literal)` pathspecs, never `:(glob)`: they are
+# declared non-glob literal old paths (the slices schema's old_path_claims key), and under
+# `--no-renames` a claimed OLD path that no longer exists at the work commit surfaces as its own
+# `D` record for exactly the same reason the paragraph below explains for an ordinary deletion --
+# this is what lets ss_overlay_slice_tree force-remove the stale blob for a rename whose old and
+# new names share no common substring, without widening this slice's own `paths` glob.
 #
 # `--no-renames` is load-bearing, not incidental: rename detection is git's own default
 # (diff.renames, on since git 2.9), and a detected rename emits a THREE-token record
@@ -758,14 +816,25 @@ ss_cmd_check() {
 # invocation for that reason.
 ss_slice_diff_entries() {
   local id="$1"
-  local -a globs pathspecs
+  local -a globs old_claims pathspecs
   mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
     .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+  # old_path_claims -- this slice's own literal old-path claims, appended as `:(literal)`
+  # pathspecs (never `:(glob)`) so the OLD half of a rename this slice claims actually reaches
+  # the `--no-renames` diff below as a `D` line, letting ss_overlay_slice_tree's
+  # `update-index --force-remove` arm drop the stale blob from the overlaid tree. Without this,
+  # a slice declaring only the NEW name in `paths` would build a tree retaining both blobs.
+  mapfile -d '' -t old_claims < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+    .slices[] | select(.id == $id) | (.old_path_claims // [])[] | . + "\u0000"')
   pathspecs=()
   local g
   for g in "${globs[@]}"; do
     [ -n "$g" ] || continue
     pathspecs+=(":(glob)${g}")
+  done
+  for g in "${old_claims[@]}"; do
+    [ -n "$g" ] || continue
+    pathspecs+=(":(literal)${g}")
   done
   [ "${#pathspecs[@]}" -gt 0 ] || return 0
   git diff --no-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null
