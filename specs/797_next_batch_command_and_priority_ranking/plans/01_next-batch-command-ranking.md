@@ -1,7 +1,7 @@
 # Implementation Plan: Task #797
 
 - **Task**: 797 - A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: 480 (completed), 605 (completed), 745 (completed -- the topic-taxonomy ruling), 789 (completed/archived)
 - **Research Inputs**: specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md
