@@ -103,7 +103,7 @@ next_project_number: 869
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-861 [PLANNED] — Scope the milestone and goal maturity gate to the fresh-cut...
+861 [IMPLEMENTING] — Scope the milestone and goal maturity gate to the fresh-cut...
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
@@ -423,7 +423,7 @@ DONE WHEN
 ---
 
 ### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -629,7 +629,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861

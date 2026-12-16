@@ -1,7 +1,7 @@
 # Implementation Plan: Task #861
 
 - **Task**: 861 - Scope milestone gate to fresh-cut path
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md
@@ -60,27 +60,27 @@ structurally preventing the goal/milestone asymmetry (SCOPE item 3).
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Re-scope the admission gate in commands/slice.md [NOT STARTED]
+### Phase 1: Re-scope the admission gate in commands/slice.md [COMPLETED]
 
 **Goal**: STEP 1 records the maturity verdict and prints everything it prints today without
 stopping; the STOP moves into STEP 2, binding only paths that lead to a fresh cut.
 
 **Tasks**:
-- [ ] Replace the goal-grain `refuse` STOP with: print `$GOAL_MATURITY_MESSAGE` and the
+- [x] Replace the goal-grain `refuse` STOP with: print `$GOAL_MATURITY_MESSAGE` and the
       clause-selected route line exactly as today, then set `admission_verdict="refuse"` and
-      record the rendered text; fall through into the shared work-ref/remote block.
-- [ ] Apply the identical transformation to the milestone-grain `refuse` branch, preserving the
+      record the rendered text; fall through into the shared work-ref/remote block. *(completed)*
+- [x] Apply the identical transformation to the milestone-grain `refuse` branch, preserving the
       headline, the verbatim `milestone_maturity_member_report` lines, and the clause route table
-      unchanged; set the SAME `admission_verdict` variable (one mechanism, not two).
-- [ ] Leave untouched and in order: the `ready` branches, the integration-branch admission half,
+      unchanged; set the SAME `admission_verdict` variable (one mechanism, not two). *(completed)*
+- [x] Leave untouched and in order: the `ready` branches, the integration-branch admission half,
       the "No candidate at all" STOP, the remote resolution (including its "no remote at all"
-      STOP), the fetch attempt, and the printed resolution block.
-- [ ] In STEP 2, after item 1's in-flight-series detection, add the STOP for
+      STOP), the fetch attempt, and the printed resolution block. *(completed: verified unchanged by grep/diff)*
+- [x] In STEP 2, after item 1's in-flight-series detection, add the STOP for
       `admission_verdict == "refuse"` with no continue candidate; in the `**Otherwise**` branch,
       add the STOP for `admission_verdict == "refuse"`. Leave the
-      `**If "continue ..." was chosen**` arm untouched — the gate never binds it.
-- [ ] Confirm no new bypass: STEP 6's stale-target bullet, the shared "no remote" STOP, and
-      `slice-series.sh`'s locked-paths/`abandon_open_request` refusals all unmodified (item 4).
+      `**If "continue ..." was chosen**` arm untouched — the gate never binds it. *(completed)*
+- [x] Confirm no new bypass: STEP 6's stale-target bullet, the shared "no remote" STOP, and
+      `slice-series.sh`'s locked-paths/`abandon_open_request` refusals all unmodified (item 4). *(completed: confirmed via grep -- only commands/slice.md changed, slice-series.sh untouched)*
 
 **Timing**: 1.5 hours
 

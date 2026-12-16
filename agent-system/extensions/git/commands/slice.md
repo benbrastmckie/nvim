@@ -157,11 +157,15 @@ and needs no separate refusal message of its own.
       (research, plan, or implement) before retrying.`
     - `goal_not_found` — `route: this names a data error in the state layer; resolve the goal id
       before retrying.`
-    Still **STOP** — no partial proposal, no continuation to STEP 2.
+    Set `admission_verdict="refuse"` and record the headline plus the selected route line as
+    `admission_message` — the STOP that text used to trigger here is deferred to STEP 2, which
+    binds it only on the fresh-target path (a continue path needs no goal verdict at all).
+    **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution below exactly as the
+    `ready` branch does, **skipping** the milestone-grain bullets immediately below.
   - On `ready`: print one resolution line — `goal        <goal_token> is ready to cut` — record
-    `slice_grain="goal"` and `slice_target_id="$goal_token"` for STEP 4 to read, and
-    **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution below, **skipping** the
-    milestone-grain bullets immediately below.
+    `slice_grain="goal"`, `slice_target_id="$goal_token"`, and `admission_verdict="ready"` for
+    STEP 4 to read, and **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution
+    below, **skipping** the milestone-grain bullets immediately below.
 - **If `goal_token` is empty**: no goal id was named; proceed exactly as today, unaffected. Record
   `slice_grain="milestone"` and resolve the milestone candidate:
 
@@ -186,10 +190,14 @@ candidate="$(milestone_maturity_candidate "$state_file")"
         populate this milestone before retrying.`
       - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
         milestone id before retrying.`
-      Still **STOP** — no partial proposal, no continuation to STEP 2.
+      Set `admission_verdict="refuse"` and record the headline, the per-member report lines, and
+      the selected route line as `admission_message` — the STOP that text used to trigger here
+      is deferred to STEP 2, which binds it only on the fresh-target path (a continue path needs
+      no milestone verdict at all). **IMMEDIATELY CONTINUE** into the rest of this step below
+      exactly as the `ready` branch does.
     - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut`, record
-      `slice_target_id="$candidate"`, and **IMMEDIATELY CONTINUE** into the rest of this step
-      below.
+      `slice_target_id="$candidate"` and `admission_verdict="ready"`, and **IMMEDIATELY
+      CONTINUE** into the rest of this step below.
 
 ```bash
 work_ref="$(git branch --show-current)"
@@ -239,6 +247,13 @@ a declaration file for this step:
    **first**, labelled `continue <series_id>: <n> of <m> merged` (counts from `.slices[].state`).
    Choosing it skips straight to STEP 6 (the continue step) using that series' own recorded
    target — it is not a new target choice.
+
+   **Immediately after this detection**: if `admission_verdict == "refuse"` and no in-flight
+   series was found for this work ref, print `$admission_message` exactly as STEP 1 would have
+   printed it, then **STOP** — no partial proposal, no candidate set, no question. This is the
+   STOP STEP 1 deferred: a fresh cut still refuses on an immature goal or milestone, it is only
+   reached one step later. When a series WAS found, skip this STOP entirely and continue
+   building the candidate set below — the continue path needs no admission verdict at all.
 2. **The remote's default branch**: `git symbolic-ref "refs/remotes/${remote}/HEAD" 2>/dev/null`
    (or `git remote show "$remote" | grep 'HEAD branch'` as a fallback), shown as
    `<remote>/<default branch>`.
@@ -288,7 +303,12 @@ If a free-text description was given and it names exactly one candidate unambigu
 the resolved target line directly and skip the question.
 
 **If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
-**Otherwise**: record the chosen target, **IMMEDIATELY CONTINUE** to STEP 2.5.
+**Otherwise**: a fresh target was chosen (or named via free entry) instead of continuing an
+in-flight series. If `admission_verdict == "refuse"`, print `$admission_message` exactly as
+STEP 1 would have printed it, then **STOP** — no partial proposal, no continuation to STEP 2.5.
+This is the same deferred STOP as the one above, binding here because a fresh cut was chosen
+even though an in-flight series was also on offer. Otherwise, record the chosen target,
+**IMMEDIATELY CONTINUE** to STEP 2.5.
 
 ---
 

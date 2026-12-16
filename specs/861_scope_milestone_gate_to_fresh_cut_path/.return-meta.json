@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md",
-      "summary": "Three-phase light-tier plan scoping /slice's STEP 1 maturity gate to the fresh-cut path: prose re-scope, static ordering assertions, redeploy and verify."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with all three carried figures re-derived live; no further research, revision, or division needed.",
-    "evidence": [
-      "commands/slice.md:160 and :189 STOP text confirmed live, both upstream of STEP 2 at :230",
-      "milestone_maturity_candidate() head -1 body confirmed verbatim",
-      "suite_selection_select measured once per phase over its declared Files to modify set"
-    ]
-  },
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1797408288_48cfcf_861",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 861 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1797408288_48cfcf",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -10006,7 +10006,7 @@
     {
       "project_number": 861,
       "project_name": "scope_milestone_gate_to_fresh_cut_path",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable",
       "topic": "agent-system-git-surface",
@@ -10031,7 +10031,7 @@
         }
       ],
       "created": "2026-12-15T23:13:11Z",
-      "last_updated": "2026-12-16T08:17:01Z",
+      "last_updated": "2026-12-16T08:31:46Z",
       "audit_verdict": {
         "proposal": {
           "id": "scope_milestone_gate_to_fresh_cut_path",
