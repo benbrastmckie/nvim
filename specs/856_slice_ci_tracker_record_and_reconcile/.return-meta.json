@@ -1,0 +1,50 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md",
+      "summary": "Research into building scripts/slice-ci-tracker.sh: identifies the exact fail-open collapse precedent (ss_forge_request_reconciled), confirmed gh pr checks/gh run view --log-failed flag and exit-code behavior, the existing siting/gitignore precedent for the tracker's runtime files, and the manifest.json wiring target."
+    }
+  ],
+  "next_steps": "Run /orchestrate 856 to create an implementation plan",
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/git/scripts/slice-ci-tracker.sh",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans multiple files with a real dependency order (new script, its static-assertion test, a new contract doc, and an additive two-array manifest.json edit whose DONE WHEN clause requires a redeploy plus a passing verify-deploy.sh afterward) plus a genuinely under-researched GitLab CI-detail leg flagged as a risk, which together warrant an explicit phased plan over a light one.",
+    "evidence": [
+      "new script + new test + new contract doc + manifest.json wiring + required redeploy/verify-deploy.sh gate afterward",
+      "GitLab CI-detail reading has no local precedent (only MR-state reading does) and needs its own design care at plan time",
+      "record (STEP 7 open) and reconcile (STEP 6 continue) are two distinct call sites whose /slice-integration scope boundary should be confirmed explicitly at plan time"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's ss_forge_request_reconciled (its abandon-command forge reconciliation) already collapses every forge-unavailable/unparseable/unexpected-state failure mode into a single fail-closed one-word outcome ('unreconciled'), rather than distinguishing absent-CLI from rate-limited from unauthenticated. This is the reusable shape for any future read-only forge-status check in this codebase that must fail open/closed without ever fabricating a conclusion it did not actually read.",
+      "category": "PATTERN",
+      "source_artifact": "specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["fail-open", "forge-cli", "gh", "glab", "degrade", "read-only"]
+    },
+    {
+      "content": "gh pr checks <number|url|branch> accepts a pull request URL directly (no owner/repo/number parsing needed), supports --json name,state,bucket,link,workflow, and its bucket field pre-collapses state into pass/fail/pending/skipping/cancel. Its exit code 8 specifically means 'checks pending', distinct from other non-zero exits. gh run view <run-id> --log-failed needs a numeric run id, not a PR reference; that run id can be extracted from a failing check's own --json link field (…/actions/runs/<run_id>/job/<job_id>) rather than looked up via a second gh run list query. Confirmed live against gh version 2.106.0.",
+      "category": "CONFIG",
+      "source_artifact": "specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["gh-cli", "pr-checks", "run-view", "ci-conclusion", "exit-codes"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_856",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 6
+  },
+  "dispatch_seq": 1
+}

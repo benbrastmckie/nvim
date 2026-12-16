@@ -315,11 +315,11 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nTwo misreadings by the orchestrator, both seen in one run that was driving rented machines.\n\nEVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.\n\n(1) THE USAGE-LIMIT ARM IS NOT REACHED WHEN A STALE HANDOFF EXISTS. In `orchestrate-cycle-postflight.sh` the arm for `--quota-exhausted true` sits inside `if [ ! -f \"$handoff_file\" ]`. A task dispatched many times always has an older handoff on disk. Observed: the handoff was of dispatch 31, the dead dispatch was 33, and the result was a failed verdict, a suspected stall and a recommended re-prompt, which would have dispatched again onto the same exhausted model. A death on a usage limit is a fact about the infrastructure whether or not a handoff exists: test it first, and treat a handoff of another dispatch as absent.\n\n(2) THE WATCHDOG'S OUTER BOUND IS TOO SHORT FOR A RENTED BUILD. The default is 3000 s. It fired `outer_bound_reached` during a healthy build of 2 h 21 min, and postflight took that for a stall. Let a dispatch that has an open run record in the offload ledger, owned by its session, extend the bound while the record shows progress. Core must not depend on the solver extension being loaded: read the record if it is there, and behave as today if not.\n\n(3) WHAT IS LEFT RUNNING. When a dispatch dies with an open offload run, the conclusion names the run, what it costs an hour, and the command that takes it over. Today nothing says a machine is still up.\n\nALSO CHECK whether the implementing agent's first `.return-meta.json` write carried its dispatch number. In this run the probe reported it missing, so freshness could not be decided. If the cause is in an agent file or the shared metadata contract, widen the scope to it and say so.\n\nDONE WHEN tests show a usage-limit death with a stale handoff classified as infrastructure, with no failure charged and no re-prompt; a dispatch with a progressing open run passes the old bound with no alert; one with no run record alerts as before; and an open run appears in the conclusion.",
       "project_number": 873,
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "created": "2026-12-16T08:50:43Z",
-      "last_updated": "2026-12-16T08:50:43Z",
-      "session_id": "sess_1797411043_offld4",
+      "last_updated": "2026-12-16T17:17:46Z",
+      "session_id": "sess_1797441422_1173df_873",
       "artifacts": [],
       "next_artifact_number": 1,
       "audit_verdict": {
@@ -685,7 +685,7 @@
     {
       "project_number": 860,
       "project_name": "offload_first_batch_spend_gate",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "topic": "agent-system",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/solver/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.solver.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMake the confirm-before-paying gate on a rented solve mechanical, so it fires whether or not a plan's prose remembers to ask for it.\n\n## The measurement this rests on\n\nTwo rented runs of the same control suite, on the same machine shape, four hours apart, in ~/Projects/Sapience/sapience-hackathon.\n\nThe FIRST ran under a pinned dependency carrying a defect that broke every satisfiable trace: the prover's tactic sequence ended with veil_smt inside a `try`, and a satisfiable query reports its model BY THROWING, so `try` swallowed exactly the error that carries the result. Every variant printed its satisfying trace and then failed with `unsolved goals`. Twelve of twelve variants failed. The run was stopped at batch 12 of 31, having spent $1.3293 across 3 billed hours plus $0.4431 for a warm image, with NOTHING staged. The defect was discoverable from the first batch's own build log; it was found roughly two hours in.\n\nThe SECOND ran under the repaired pin WITH a confirm gate the plan's own phase text named: read the first batch's verify step over ssh and confirm that at least one variant AND one refutation build with no error line before paying for the remaining batches. It fired at 25 minutes, confirmed the repair, and the suite then completed clean -- 112 modules, no error line, no OOM.\n\nSo the gate is not speculative: it is measured as working, once, in the one dispatch whose plan prose happened to carry it.\n\n## The defect\n\nThe gate lives in a plan's phase task list, as prose. It therefore fires only when a plan author thought to write it AND the dispatched agent read and honoured it. Nothing in the transport enforces it. The run that lacked it spent an hour of billed time and most of a rental discovering what its own first batch had already printed.\n\nCompare the gates in this system that always fire: git-commit-scoped.sh's file_scope check, solver-offload-preflight.sh's own campaign-ceiling admission, check-pins.sh's pin comparison. Each is mechanical, each refuses rather than advises, and none depends on a plan remembering it. A spend gate on a paid external resource belongs in that class, not in prose.\n\n## Scope\n\n1. Give solver-offload-run.sh a declared success predicate evaluated after the first batch (or first N, declared) and before further billed hours are provisioned. The predicate is DECLARED BY THE CALLER, never inferred by the transport: the transport cannot know what a given target's success looks like, and a transport that guesses is worse than one that does not check. A run that declares no predicate must behave exactly as it does today -- no new refusal, no silent new default.\n\n2. Decide and record what the refusal does with the machine already running. Destroying it loses a paid hour that is already bought; holding it idle spends more. State which, and why, with the billing model named.\n\n3. Decide where the predicate is declared. offload-policy.json, a run-invocation argument, and a per-target field are all plausible; weigh them on their own merits and record the choice with its reason. Note that offload-authorization.md already carries a standing-policy-plus-per-invocation-override shape for the cost ceiling, which is a precedent worth reading before inventing a second shape.\n\n4. State the limit honestly in cloud-offload.md. This gate catches a target that is uniformly broken in a way the first batch reveals. It does NOT catch a target that fails only late, nor one whose first batch is unrepresentative, and it must not be documented as though it bounds the cost of every failure mode.\n\n## What is explicitly NOT in scope\n\nDo not widen into batch partitioning, machine-shape selection, or concurrent batch execution. Those are the consuming repository's own calibration concern and are filed there.\n\nDONE WHEN: a run declaring a predicate stops before provisioning further billed hours when that predicate is unmet on the first batch, with the stop recorded in the ledger as a distinct outcome from both a completed run and a transport failure; a run declaring none is byte-identical in behaviour to today; the disposition of the already-running machine is implemented as recorded in scope item 2; and cloud-offload.md states both what the gate catches and what it does not.\n\n## Read the completed non-fatal-module work before planning\n\nA completed task in this repository's own backlog already changed solver-offload-run.sh so that a failed module is NON-FATAL to a run: the run stages what built and names what did not (its scope was the same solver-offload-run.sh, cloud-offload.md, README.md, index-entries.json and the dry-run test). Find it by project_name `offload_failed_module_non_fatal_stage_what_built` in specs/state.json or under specs/archive/.\n\nThat behaviour and this gate meet, and the meeting point must be decided rather than discovered. A first-batch refusal stops the run EARLY, by design, while that work's whole purpose is that an incomplete run still brings its built artifacts home. So state explicitly: does a predicate-refused run stage what batch 1 built before stopping, or does it stage nothing? Both are defensible -- staging preserves a paid hour's output, staging nothing avoids importing artifacts from a target just judged broken -- and the run observed in the measurement above staged NOTHING when stopped at batch 12, which is evidence about what happens today, not a ruling about what should.",
@@ -696,7 +696,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md"
       ],
       "created": "2026-12-15T07:45:35Z",
-      "last_updated": "2026-12-15T07:45:35Z",
+      "last_updated": "2026-12-16T17:17:57Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_first_batch_spend_gate",
@@ -725,7 +725,8 @@
           "semantic": true
         },
         "degradations_count": 54
-      }
+      },
+      "session_id": "sess_1797441422_1173df_860"
     },
     {
       "project_number": 859,
@@ -10614,7 +10615,7 @@
     {
       "project_number": 856,
       "project_name": "slice_ci_tracker_record_and_reconcile",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Record a CI tracker when a slice opens and reconcile its conclusion at the continue step",
       "topic": "agent-system-git-surface",
@@ -10630,10 +10631,16 @@
         "agent-system/extensions/git/context/contracts/slice-ci-tracker.md",
         "agent-system/extensions/git/manifest.json"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md",
+          "type": "report",
+          "summary": "Research into building scripts/slice-ci-tracker.sh: identifies the exact fail-open collapse precedent (ss_forge_request_reconciled), confirmed gh pr checks/gh run view --log-failed flag and exit-code behavior, the existing siting/gitignore precedent for the tracker's runtime files, and the manifest.json wiring target."
+        }
+      ],
       "created": "2026-12-15T06:31:48Z",
-      "last_updated": "2026-12-15T06:31:48Z",
-      "session_id": "sess_1797320000_m3t4a1",
+      "last_updated": "2026-12-16T17:48:22Z",
+      "session_id": "sess_1797441422_1173df",
       "audit_verdict": {
         "proposal": {
           "id": "slice_ci_tracker_record_and_reconcile",
@@ -10655,7 +10662,26 @@
         "861": {
           "kind": "serialization"
         }
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The change spans multiple files with a real dependency order (new script, its static-assertion test, a new contract doc, and an additive two-array manifest.json edit whose DONE WHEN clause requires a redeploy plus a passing verify-deploy.sh afterward) plus a genuinely under-researched GitLab CI-detail leg flagged as a risk, which together warrant an explicit phased plan over a light one.",
+        "evidence": [
+          "new script + new test + new contract doc + manifest.json wiring + required redeploy/verify-deploy.sh gate afterward",
+          "GitLab CI-detail reading has no local precedent (only MR-state reading does) and needs its own design care at plan time",
+          "record (STEP 7 open) and reconcile (STEP 6 continue) are two distinct call sites whose /slice-integration scope boundary should be confirmed explicitly at plan time"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-16T17:48:22Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 857,
