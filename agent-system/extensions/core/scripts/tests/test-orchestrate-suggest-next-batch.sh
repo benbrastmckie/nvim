@@ -207,6 +207,71 @@ set_roadmap_milestones() {
   mv "$tmp" "$scratch/specs/state.json"
 }
 
+# set_active_topics <scratch> <json_array> -- writes <json_array> verbatim as .active_topics,
+# the roster resolve_goal() checks FIRST (Phase 2's --goal). build_scratch()'s own
+# '{"active_projects": []}' carries no active_topics key at all, so Phase 2's goal-scoping
+# cases need this to declare the roster a topic goal resolves against.
+set_active_topics() {
+  local scratch="$1" json="$2"
+  local tmp
+  tmp="$(mktemp)"
+  jq --argjson t "$json" '.active_topics = $t' "$scratch/specs/state.json" > "$tmp"
+  mv "$tmp" "$scratch/specs/state.json"
+}
+
+# add_task_priority <scratch> <number> <status> <file_scope_json> <dependencies_json> <priority>
+# -- same as add_task(), but with an explicit `priority` field, for Phase 2's within-group
+# priority-reorder fixtures (every other case's tasks deliberately carry no `priority` field at
+# all -- task_priority_rank()'s own absent/unset disposition -- so this helper is scoped to the
+# priority-reorder cases alone rather than widening add_task()).
+add_task_priority() {
+  local scratch="$1" num="$2" status="$3" fs="$4" deps="$5" priority="$6"
+  local dir tmp
+  dir=$(printf '%03d' "$num")
+  mkdir -p "$scratch/specs/${dir}_t${num}"
+  tmp="$(mktemp)"
+  jq --argjson n "$num" --arg st "$status" --argjson fs "$fs" --argjson deps "$deps" --arg pr "$priority" \
+    '.active_projects += [{
+      project_number: $n, project_name: ("t" + ($n|tostring)), status: $st,
+      file_scope: $fs, dependencies: $deps, topic: null, priority: $pr
+    }]' "$scratch/specs/state.json" > "$tmp"
+  mv "$tmp" "$scratch/specs/state.json"
+}
+
+# add_task_topic_priority <scratch> <number> <status> <file_scope_json> <dependencies_json>
+# <topic> <priority> -- combines add_task_topic()'s explicit topic with add_task_priority()'s
+# explicit priority, for the topic-group priority-reorder fixture.
+add_task_topic_priority() {
+  local scratch="$1" num="$2" status="$3" fs="$4" deps="$5" topic="$6" priority="$7"
+  local dir tmp
+  dir=$(printf '%03d' "$num")
+  mkdir -p "$scratch/specs/${dir}_t${num}"
+  tmp="$(mktemp)"
+  jq --argjson n "$num" --arg st "$status" --argjson fs "$fs" --argjson deps "$deps" \
+    --arg topic "$topic" --arg pr "$priority" \
+    '.active_projects += [{
+      project_number: $n, project_name: ("t" + ($n|tostring)), status: $st,
+      file_scope: $fs, dependencies: $deps, topic: $topic, priority: $pr
+    }]' "$scratch/specs/state.json" > "$tmp"
+  mv "$tmp" "$scratch/specs/state.json"
+}
+
+# set_shared_record_paths <scratch> <path> -- declares <path> as an exempted shared-record
+# path in the scratch tree's own context/reference/shared-record-paths.json (absent by
+# default in build_scratch(), which is why every other case's exact-file_scope overlap defers
+# as an ordinary file_scope_collision -- see the WARNING this suite's own output already
+# prints). Used ONLY by the territory within-group priority-reorder fixture below, which needs
+# a genuinely non-colliding (wholesale-admit) territory group of size 3 to observe emission
+# order directly, rather than the forced-ascending-by-number rendering
+# propose_edge_for_pair() always uses for an actual collision (Decision 1 -- this is why a
+# colliding pair's own "X, then Y" text can never be used to observe priority order).
+set_shared_record_paths() {
+  local scratch="$1" path="$2"
+  jq -n --arg p "$path" '{"$schema": "shared-record-paths-v1", scope_roots: [""],
+    shared_record_paths: [{path: $p, label: "test fixture"}]}' \
+    > "$scratch/.claude/context/reference/shared-record-paths.json"
+}
+
 # run_suggest <scratch> [args...] -- invokes orchestrate-suggest-next-batch.sh from the
 # scratch's own .claude tree.
 run_suggest() {
@@ -1120,6 +1185,213 @@ SID="sess_test_$$_suggest"
     common_test_pass "(ii) every milestone closed: no candidate, partition is a no-op, falls through to the mechanical options exactly as pre-change"
   else
     common_test_fail "(ii) every milestone closed: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Phase 2: --goal scoping and within-group priority ordering.
+# =====================================================================================
+
+# Case (jj): a topic goal intersects the ready pool with every task whose own `topic` matches,
+# BEFORE either candidate source runs -- a ready task of a DIFFERENT topic never appears.
+{
+  scratch="$(build_scratch)"
+  set_active_topics "$scratch" '["alpha","beta"]'
+  add_task_topic "$scratch" 900 not_started '["agent-system/extensions/core/jj-alpha"]' '[]' 'alpha'
+  add_task_topic "$scratch" 901 not_started '["agent-system/extensions/core/jj-beta"]' '[]' 'beta'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal alpha)"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 900: admit' && ! echo "$out" | grep -q 'task 901'; then
+    common_test_pass "(jj.1) topic goal: the matched topic's own member renders, a different-topic ready member never appears"
+  else
+    common_test_fail "(jj.1) topic goal: rc=$rc -- $out"
+  fi
+  # Case-insensitive match against the roster.
+  out2="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal ALPHA)"
+  if echo "$out2" | grep -q 'task 900: admit' && ! echo "$out2" | grep -q 'task 901'; then
+    common_test_pass "(jj.2) topic goal: the roster match is case-insensitive"
+  else
+    common_test_fail "(jj.2) topic goal: case-insensitive match failed -- $out2"
+  fi
+}
+
+# Case (kk): a milestone goal filters the authored-batch walk to that milestone's own batches
+# AND scopes the mechanical fallback's ready pool to the union of that milestone's own
+# batches' task_ids -- a ready task belonging to NEITHER never appears under the goal, but
+# DOES appear unscoped.
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 910 not_started '["agent-system/extensions/core/kk-m1-a"]' '[]'
+  add_task "$scratch" 911 not_started '["agent-system/extensions/core/kk-m1-b"]' '[]'
+  add_task "$scratch" 912 not_started '["agent-system/extensions/core/kk-outside"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[910,911],"description":"Case kk M1 batch"}]'
+  out_unscoped="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc_unscoped=$?
+  out_scoped="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal M1)"
+  rc_scoped=$?
+  if echo "$out_unscoped" | grep -q 'task 912'; then
+    common_test_pass "(kk.1) unscoped baseline: the outside-milestone ready task DOES appear with no --goal"
+  else
+    common_test_fail "(kk.1) unscoped baseline: rc=$rc_unscoped task 912 missing -- $out_unscoped"
+  fi
+  if [ "$rc_scoped" -eq 0 ] && echo "$out_scoped" | grep -q 'task 910' && echo "$out_scoped" | grep -q 'task 911' \
+    && ! echo "$out_scoped" | grep -q 'task 912'; then
+    common_test_pass "(kk.2) milestone goal: the matched milestone's own members render, the outside-milestone ready member never appears (roadmap walk AND mechanical fallback both scoped)"
+  else
+    common_test_fail "(kk.2) milestone goal: rc=$rc_scoped -- $out_scoped"
+  fi
+}
+
+# Case (ll): an unmatched goal -- one explicit line naming both rosters checked, exit 0, zero
+# probes attempted (never a silent fall-through to the unscoped pool).
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 920 not_started '["agent-system/extensions/core/ll920"]' '[]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal not-a-real-goal-xyz)"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q "matched neither" \
+    && ! echo "$out" | grep -q '^/orchestrate' \
+    && ! echo "$out" | grep -q 'task 920'; then
+    common_test_pass "(ll) unmatched goal: one explicit line naming both rosters, exit 0, zero probes attempted"
+  else
+    common_test_fail "(ll) unmatched goal: rc=$rc -- $out"
+  fi
+}
+
+# Case (mm): --goal is accepted for --next-batch only; supplying it with --alternatives is a
+# usage error (exit 2).
+{
+  scratch="$(build_scratch)"
+  out="$(run_suggest "$scratch" --alternatives --session-id "$SID" --goal alpha 2>&1)"
+  rc=$?
+  if [ "$rc" -eq 2 ] && echo "$out" | grep -q -- '--goal is accepted for --next-batch only'; then
+    common_test_pass "(mm) --goal with --alternatives: usage error, exit 2"
+  else
+    common_test_fail "(mm) --goal with --alternatives: rc=$rc -- $out"
+  fi
+}
+
+# Case (nn): territory-group member reorder under priority. Three members share ONE
+# shared-record-exempted path (genuinely non-colliding, hence a clean wholesale-admit render
+# rather than the forced-ascending-by-number ordered-sequence text a real collision always
+# uses) with priorities low/critical/medium in task-number order 930/931/932 -- the rendered
+# joint-batch line must read 931 (critical), then 932 (medium), then 930 (low): the group
+# stays one contiguous, intact unit, just reordered within itself.
+{
+  scratch="$(build_scratch)"
+  set_shared_record_paths "$scratch" "specs/nn-fixture-shared.jsonl"
+  add_task_priority "$scratch" 930 not_started '["specs/nn-fixture-shared.jsonl"]' '[]' 'low'
+  add_task_priority "$scratch" 931 not_started '["specs/nn-fixture-shared.jsonl"]' '[]' 'critical'
+  add_task_priority "$scratch" 932 not_started '["specs/nn-fixture-shared.jsonl"]' '[]' 'medium'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 931,932,930$'; then
+    common_test_pass "(nn) territory-group reorder: critical(931), medium(932), low(930) -- the group renders as one contiguous reordered unit"
+  else
+    common_test_fail "(nn) territory-group reorder: rc=$rc -- $out"
+  fi
+}
+
+# Case (oo): topic-group member reorder. Three members share one `topic` (no file_scope
+# overlap at all, so this is a clean topic-cohesion wholesale admit, unaffected by the
+# collision-rendering caveat case (nn)'s own comment documents) with priorities
+# low/critical/medium in task-number order 940/941/942 -- expect 941, 942, 940.
+{
+  scratch="$(build_scratch)"
+  add_task_topic_priority "$scratch" 940 not_started '["agent-system/extensions/core/oo-940"]' '[]' 'oo-topic' 'low'
+  add_task_topic_priority "$scratch" 941 not_started '["agent-system/extensions/core/oo-941"]' '[]' 'oo-topic' 'critical'
+  add_task_topic_priority "$scratch" 942 not_started '["agent-system/extensions/core/oo-942"]' '[]' 'oo-topic' 'medium'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 941,942,940$'; then
+    common_test_pass "(oo) topic-group reorder: critical(941), medium(942), low(940)"
+  else
+    common_test_fail "(oo) topic-group reorder: rc=$rc -- $out"
+  fi
+}
+
+# Case (pp): width-list reorder. Three fully disjoint members (no shared file_scope, no
+# shared topic -- so neither territory nor topic grouping forms, and the width doctrine is
+# the only option rendered) with priorities low/critical/medium in task-number order
+# 950/951/952 -- expect 951, 952, 950.
+{
+  scratch="$(build_scratch)"
+  add_task_priority "$scratch" 950 not_started '["agent-system/extensions/core/pp-950"]' '[]' 'low'
+  add_task_priority "$scratch" 951 not_started '["agent-system/extensions/core/pp-951"]' '[]' 'critical'
+  add_task_priority "$scratch" 952 not_started '["agent-system/extensions/core/pp-952"]' '[]' 'medium'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 951,952,950$'; then
+    common_test_pass "(pp) width-list reorder: critical(951), medium(952), low(950)"
+  else
+    common_test_fail "(pp) width-list reorder: rc=$rc -- $out"
+  fi
+}
+
+# Case (qq): zero-disruption -- every candidate carries no `priority` field at all (unset,
+# the SAME shape every other case in this suite already uses), so every member's rank ties at
+# 3 and the rendered order is byte-identical to the pre-change tie-break (ascending task
+# number): 960, 961, 962, never reordered.
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 960 not_started '["agent-system/extensions/core/qq-960"]' '[]'
+  add_task "$scratch" 961 not_started '["agent-system/extensions/core/qq-961"]' '[]'
+  add_task "$scratch" 962 not_started '["agent-system/extensions/core/qq-962"]' '[]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 960,961,962$'; then
+    common_test_pass "(qq) zero-disruption: an all-unset-priority pool renders in byte-identical (ascending) order to the pre-change behavior"
+  else
+    common_test_fail "(qq) zero-disruption: rc=$rc -- $out"
+  fi
+}
+
+# Case (rr): extension of case (b.3)'s --write-edges shape -- the SAME exact-file_scope
+# colliding-pair fixture, but with `priority` fields declared on both members, proving (1)
+# priority fields coexist safely with the edge-proposing/--write-edges/re-probe mechanism and
+# (2) Decision 1's ascending-by-project_number rendering for an actual collision is NOT
+# disturbed by priority (the "X, then Y" text always names the lower-numbered task first,
+# regardless of which one carries the higher priority -- this is exactly why case (nn) above
+# needed the shared-record-exemption trick instead of a real collision to observe priority
+# reordering).
+{
+  scratch="$(build_scratch)"
+  add_task_priority "$scratch" 970 researched '["agent-system/extensions/core/rr-shared"]' '[]' 'low'
+  add_task_priority "$scratch" 971 researched '["agent-system/extensions/core/rr-shared"]' '[]' 'critical'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '970, then 971' \
+    && echo "$out" | grep -q 'edge written' \
+    && echo "$out" | grep -q 'task 970: admit' \
+    && echo "$out" | grep -q 'task 971: admit'; then
+    common_test_pass "(rr.1) --write-edges with priority fields present: the ordered sequence still names the LOWER task number first (970, then 971) despite 971 carrying the higher priority, the edge is written, and the re-probe flips both to admit"
+  else
+    common_test_fail "(rr.1) --write-edges with priority fields present: rc=$rc -- $out"
+  fi
+  dep_check=$(jq -c '.active_projects[] | select(.project_number==971) | .dependencies' "$scratch/specs/state.json")
+  if [ "$dep_check" = "[970]" ]; then
+    common_test_pass "(rr.2) --write-edges with priority fields present: the edge was actually written to scratch state.json (task 971 depends on [970])"
+  else
+    common_test_fail "(rr.2) --write-edges with priority fields present: expected task 971 dependencies [970], got $dep_check"
+  fi
+}
+
+# Case (ss): a default (non---write-edges) --next-batch run leaves scratch specs/state.json
+# byte-identical BOTH with and without --goal (checksum before and after each run).
+{
+  scratch="$(build_scratch)"
+  set_active_topics "$scratch" '["ss-topic"]'
+  add_task_topic "$scratch" 980 not_started '["agent-system/extensions/core/ss-980"]' '[]' 'ss-topic'
+  before_sha_unscoped="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  run_suggest "$scratch" --next-batch --session-id "$SID" > /dev/null
+  after_sha_unscoped="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  before_sha_goal="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  run_suggest "$scratch" --next-batch --session-id "$SID" --goal ss-topic > /dev/null
+  after_sha_goal="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  if [ "$before_sha_unscoped" = "$after_sha_unscoped" ] && [ "$before_sha_goal" = "$after_sha_goal" ]; then
+    common_test_pass "(ss) default form leaves scratch state.json byte-identical, both with and without --goal"
+  else
+    common_test_fail "(ss) default form byte-identity failed: unscoped $before_sha_unscoped->$after_sha_unscoped goal $before_sha_goal->$after_sha_goal"
   fi
 }
 

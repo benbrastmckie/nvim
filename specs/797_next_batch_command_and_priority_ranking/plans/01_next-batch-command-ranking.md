@@ -201,7 +201,7 @@ output contracts provably unchanged.
 
 ---
 
-### Phase 2: Goal Scoping and Priority-Ranked Member Ordering in the Suggester [NOT STARTED]
+### Phase 2: Goal Scoping and Priority-Ranked Member Ordering in the Suggester [COMPLETED]
 
 **Goal**: `orchestrate-suggest-next-batch.sh` accepts `--goal <value>`, scopes the candidate pool
 before any probing, and orders members within each doctrine's groups by
@@ -209,48 +209,60 @@ before any probing, and orders members within each doctrine's groups by
 the territory-mandatory ordering guarantee all unchanged.
 
 **Tasks**:
-- [ ] Add `--goal <value>` / `--goal=<value>` to the argument loop; reject it with exit 2 and a
-      loud stderr line when `MODE` is `alternatives` (see Decisions).
-- [ ] Resolve the goal once, before any probe: exact case-insensitive match against
+- [x] Add `--goal <value>` / `--goal=<value>` to the argument loop; reject it with exit 2 and a
+      loud stderr line when `MODE` is `alternatives` (see Decisions). *(completed)*
+- [x] Resolve the goal once, before any probe: exact case-insensitive match against
       `active_topics`, then exact case-insensitive match against `roadmap_milestones[].id`. No
-      substring, fuzzy, or free-text matching; no third matching mode.
-- [ ] A topic goal intersects the computed ready pool with `{t : active_projects[t].topic == goal}`
+      substring, fuzzy, or free-text matching; no third matching mode. *(completed:
+      resolve_goal())*
+- [x] A topic goal intersects the computed ready pool with `{t : active_projects[t].topic == goal}`
       before either candidate source runs, so BOTH the roadmap walk and the three mechanical
-      criteria see the scoped array.
-- [ ] A milestone goal filters `read_roadmap_batches()`'s output on the `milestone_id` TSV field
+      criteria see the scoped array. *(completed: GOAL_TASK_SET intersected into `ready` in
+      mode_next_batch(), plus `_goal_in_scope()` inside suggest_from_roadmap_batches()'s
+      per-task_id filter)*
+- [x] A milestone goal filters `read_roadmap_batches()`'s output on the `milestone_id` TSV field
       it already emits, AND scopes the mechanical fallback's ready pool to the union of that
       milestone's own batches' `task_ids` -- so a milestone goal stays effective when every one of
-      that milestone's authored batches defers, never reverting to the unscoped pool.
-- [ ] Extend `_render_omission_reasons()`'s existing reason vocabulary with a `goal:<value>` case
+      that milestone's authored batches defers, never reverting to the unscoped pool. *(completed)*
+- [x] Extend `_render_omission_reasons()`'s existing reason vocabulary with a `goal:<value>` case
       for an authored-batch member excluded by the goal rather than by readiness; do not fork a
-      second omission renderer.
-- [ ] Emit three textually distinct outcomes, never collapsed: (a) goal matched a roster but zero
+      second omission renderer. *(completed)*
+- [x] Emit three textually distinct outcomes, never collapsed: (a) goal matched a roster but zero
       ready members fall in scope; (b) goal matched and every scoped candidate deferred this
       round; (c) goal matched neither roster -- one explicit line naming both rosters checked,
-      exit 0, zero probes attempted, and no fall-through to the unscoped pool.
-- [ ] In `select_candidates_for_criterion()`, replace the three plain `sort -n` member orderings
+      exit 0, zero probes attempted, and no fall-through to the unscoped pool. *(completed)*
+- [x] In `select_candidates_for_criterion()`, replace the three plain `sort -n` member orderings
       (territory's `sorted_members`, topic's `sorted_tmembers`, and the `width` branch's ascending
       loop) with a stable ordering on `(task_priority_rank, task_number)`. Leave the ascending-root
       group visit order, the topic associative iteration order, the `size > 1` group filter, and
-      the per-branch `MAX_TASKS` truncation exactly as they are.
-- [ ] Add a header subsection stating that the goal filter sits on the SAME seam section (f)
+      the per-branch `MAX_TASKS` truncation exactly as they are. *(completed: `_priority_order_stdin()`;
+      also fixed a latent subshell-scoping gap in `mode_alternatives()` -- it built `ready` via
+      `build_ready_pool()` through a process substitution, which would have left
+      `READY_PRIORITY_RANK` empty in the outer shell for Mode B; now calls `build_ready_set()`
+      directly, matching `mode_next_batch()`'s own documented fix for the identical footgun)*
+- [x] Add a header subsection stating that the goal filter sits on the SAME seam section (f)
       already draws -- it changes which sets get probed, never what establishes admissibility --
       and extend the `--max-tasks` paragraph to record that priority ordering is within-group and
-      therefore cannot split a territory-mandatory group off the end.
-- [ ] Extend `usage()`'s `--next-batch` synopsis lines and flag list with `--goal` (the function
+      therefore cannot split a territory-mandatory group off the end. *(completed: header
+      section (g))*
+- [x] Extend `usage()`'s `--next-batch` synopsis lines and flag list with `--goal` (the function
       prints a line range of this file's own header, so the header edit and the synopsis edit must
-      stay consistent).
-- [ ] Extend `scripts/tests/test-orchestrate-suggest-next-batch.sh`: topic-goal match scopes the
+      stay consistent). *(completed; sed range updated 2,114 -> 2,139)*
+- [x] Extend `scripts/tests/test-orchestrate-suggest-next-batch.sh`: topic-goal match scopes the
       pool; milestone-goal match scopes the roadmap walk AND the mechanical fallback; unmatched
       goal prints the explicit two-roster line and probes nothing; `--goal` with `--alternatives`
       exits 2; territory-group member reorder under priority with the group still contiguous and
       intact; topic-group member reorder; width-list reorder; a zero-disruption case where every
       candidate is unset and the rendered order is byte-identical to the pre-change order; and an
       extension of the existing `--write-edges` case (b.3) shape asserting the edge is written to
-      the scratch `specs/state.json` and the re-probe flips both members to admit.
-- [ ] Add a read-only assertion that a default (non-`--write-edges`) `--next-batch` run with and
+      the scratch `specs/state.json` and the re-probe flips both members to admit. *(completed:
+      cases (jj)-(rr); the territory-reorder case (nn) needed a new `set_shared_record_paths()`
+      test helper to get a genuinely non-colliding, wholesale-admit territory group, since a real
+      collision's "X, then Y" text is always rendered ascending-by-number regardless of priority
+      per Decision 1 -- see that case's own comment)*
+- [x] Add a read-only assertion that a default (non-`--write-edges`) `--next-batch` run with and
       without `--goal` leaves the scratch `specs/state.json` byte-identical (checksum before and
-      after).
+      after). *(completed: case (ss))*
 
 **Timing**: 4 hours
 

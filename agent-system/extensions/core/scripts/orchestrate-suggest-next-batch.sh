@@ -77,8 +77,28 @@
 # roadmap walk is a primary source with an explicit stated fallback, never a silent, always-on
 # dual render. Absent is deliberately a zero-probe skip straight to the mechanical render.
 #
+# ── (g) Goal scoping (`--goal`, Mode A only) ────────────────────────────────────────────────────
+# `--goal <value>` sits on the SAME seam section (f) above already draws for the roadmap
+# candidate source: it changes WHICH sets get probed, never WHAT establishes admissibility (that
+# is still exclusively `orchestrate-batch-admit.sh`, per binding constraint (a)). The value is
+# resolved ONCE, before any probe, against exactly two rosters in order: `active_topics` (exact,
+# case-insensitive), then `roadmap_milestones[].id` (exact, case-insensitive) -- no substring,
+# fuzzy, or free-text matching, and no third matching mode. A topic match intersects the ready
+# pool with every task whose own `topic` field equals the matched value, before either candidate
+# source runs, so BOTH the authored-batch walk and the three mechanical criteria see the scoped
+# pool. A milestone match filters the authored-batch walk to that milestone's own batches only,
+# AND scopes the mechanical fallback's ready pool to the union of that milestone's own batches'
+# `task_ids` -- so a milestone goal stays effective even when every one of that milestone's own
+# batches defers, never reverting to the unscoped pool. An authored-batch member excluded by the
+# goal (ready, but out of scope) is named with its own `goal:<value>` reason, distinct from a
+# readiness exclusion. Exactly one of three outcomes renders, never collapsed into one generic
+# line: (a) the goal matched a roster but zero ready members fall in scope; (b) the goal matched
+# and every scoped candidate deferred this round; (c) the goal matched neither roster -- one
+# explicit line naming both rosters checked, exit 0, zero probes attempted. `--goal` is accepted
+# for `--next-batch` only; supplying it with `--alternatives` is a usage error (exit 2).
+#
 # Usage:
-#   orchestrate-suggest-next-batch.sh --next-batch --session-id <id> [--max-tasks <N>] [--write-edges]
+#   orchestrate-suggest-next-batch.sh --next-batch --session-id <id> [--max-tasks <N>] [--goal <value>] [--write-edges]
 #       Mode A: build the ready-candidate pool from specs/state.json, select a candidate set by
 #       the documented selection doctrine, and render the first set the real admission script
 #       admits (or an ordered sequence, for a colliding pair, per the edge-proposing step).
@@ -100,16 +120,20 @@
 #
 # --max-tasks <N>: truncation cap for the selected candidate set, default 8 (MAX_TASKS, per
 # `context/patterns/batch-orchestration-guardrails.md`'s batch-size cap). Territory-mandatory
-# members are always ordered first, so a trim never splits a mandatory group off the end.
+# members are always ordered first, so a trim never splits a mandatory group off the end; priority
+# ordering (see task-readiness-lib.sh's READY_PRIORITY_RANK) is strictly WITHIN a group, so it
+# cannot itself split a territory-mandatory group off the end either.
+#
+# --goal <value>: see (g) above. `--next-batch` only; a usage error (exit 2) with --alternatives.
 #
 # --write-edges: see (d) above. Default off.
 #
 # Exit codes:
 #   0 - a suggestion (or ordered sequence) was rendered, OR the ready/candidate pool was
 #       genuinely empty and an explicit "no suggestible batch" line was printed. A candidate pool
-#       reaching empty is NEVER a nonzero exit.
-#   2 - usage error (missing/duplicate mode, unrecognized flag, non-integer --max-tasks, or
-#       --session-id missing for a mode that requires it).
+#       reaching empty is NEVER a nonzero exit. An unmatched --goal also exits 0 (g).
+#   2 - usage error (missing/duplicate mode, unrecognized flag, non-integer --max-tasks,
+#       --session-id missing for a mode that requires it, or --goal supplied with --alternatives).
 #   3 - specs/state.json unavailable (missing or unparseable), or `orchestrate-batch-admit.sh`
 #       could not be located/invoked — a documented, non-usage failure. Fails loud; never
 #       silently suggests nothing.
@@ -117,7 +141,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,114p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,139p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 # --- Paths (sourced BEFORE argument parsing, including --help — same universal-refusal
@@ -137,6 +161,7 @@ fi
 MODE=""
 session_id_arg=""
 max_tasks_arg=""
+goal_arg=""
 # shellcheck disable=SC2034 # consumed by the edge-proposing step's --write-edges branch
 write_edges_flag=false
 
@@ -183,6 +208,14 @@ while [ $# -gt 0 ]; do
       write_edges_flag=true
       shift
       ;;
+    --goal)
+      goal_arg="${2:-}"
+      shift 2
+      ;;
+    --goal=*)
+      goal_arg="${1#--goal=}"
+      shift
+      ;;
     *)
       echo "ERROR: orchestrate-suggest-next-batch.sh: unrecognized argument: $1" >&2
       usage
@@ -199,6 +232,11 @@ fi
 
 if [ -z "$session_id_arg" ]; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: --session-id is required for --${MODE}." >&2
+  exit 2
+fi
+
+if [ -n "$goal_arg" ] && [ "$MODE" = "alternatives" ]; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: --goal is accepted for --next-batch only (got --goal with --alternatives)." >&2
   exit 2
 fi
 
@@ -309,6 +347,97 @@ if ! . "${SCRIPT_DIR}/lib/phase-heading-patterns.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/phase-heading-patterns.sh." >&2
   exit 3
 fi
+
+# ── Goal scoping (header section (g)) ───────────────────────────────────────────────────────────
+# GOAL_KIND: "" (no --goal given), "topic", or "milestone" -- set exactly once, by resolve_goal(),
+# before any probe. GOAL_VALUE: the matched roster entry's own casing (never the raw --goal
+# argument's casing). GOAL_TASK_SET: the scoped member set -- for a topic goal, every task whose
+# own `topic` field matches (case-insensitively) regardless of readiness; for a milestone goal,
+# the union of that milestone's own authored batches' task_ids, regardless of readiness. Readiness
+# itself is a SEPARATE filter (task_is_ready()); this set only answers "is this task in the
+# goal's scope at all".
+GOAL_KIND=""
+GOAL_VALUE=""
+declare -A GOAL_TASK_SET=()
+
+# ── _goal_in_scope(): true when no goal is active, OR the goal is a milestone (already
+#    pre-filtered at the batch level by suggest_from_roadmap_batches()'s own read_roadmap_batches()
+#    consumption loop, so every task_id reaching this test is already in scope by construction),
+#    OR the goal is a topic and this task_num is a GOAL_TASK_SET member. ──────────────────────────
+_goal_in_scope() {
+  local __tid="$1"
+  case "$GOAL_KIND" in
+    "") return 0 ;;
+    milestone) return 0 ;;
+    topic) [ -n "${GOAL_TASK_SET[$__tid]:-}" ] ;;
+  esac
+}
+
+# ── resolve_goal(): resolves $goal_arg EXACTLY ONCE, before any probe, against exactly two
+#    rosters in order -- active_topics, then roadmap_milestones[].id, both exact and
+#    case-insensitive, no substring/fuzzy matching. A no-op (returns 0 immediately) when
+#    $goal_arg is empty. On a match, populates GOAL_KIND/GOAL_VALUE/GOAL_TASK_SET. On no match
+#    against either roster, prints the mandatory single explicit line naming both rosters checked
+#    and exits 0 directly -- zero probes attempted, never a silent fall-through to the unscoped
+#    pool (outcome (c) of header section (g)). ─────────────────────────────────────────────────
+resolve_goal() {
+  [ -z "$goal_arg" ] && return 0
+  local goal_lc entry entry_lc matched=""
+  goal_lc="$(printf '%s' "$goal_arg" | tr '[:upper:]' '[:lower:]')"
+
+  while IFS= read -r entry; do
+    [ -z "$entry" ] && continue
+    entry_lc="$(printf '%s' "$entry" | tr '[:upper:]' '[:lower:]')"
+    if [ "$entry_lc" = "$goal_lc" ]; then
+      matched="$entry"
+      break
+    fi
+  done < <(jq -r '(.active_topics // [])[]' "$STATE_FILE" 2>/dev/null)
+
+  if [ -n "$matched" ]; then
+    GOAL_KIND="topic"
+    GOAL_VALUE="$matched"
+    local t t_topic
+    while IFS=$'\x1f' read -r t t_topic; do
+      [ -z "$t" ] && continue
+      [ -z "$t_topic" ] && continue
+      if [ "$(printf '%s' "$t_topic" | tr '[:upper:]' '[:lower:]')" = "$goal_lc" ]; then
+        GOAL_TASK_SET["$t"]=1
+      fi
+    done < <(jq -r '
+      .active_projects[]
+      | [(.project_number|tostring), (.topic // "")]
+      | join("\u001f")
+    ' "$STATE_FILE" 2>/dev/null)
+    return 0
+  fi
+
+  matched=""
+  while IFS= read -r entry; do
+    [ -z "$entry" ] && continue
+    entry_lc="$(printf '%s' "$entry" | tr '[:upper:]' '[:lower:]')"
+    if [ "$entry_lc" = "$goal_lc" ]; then
+      matched="$entry"
+      break
+    fi
+  done < <(jq -r '(.roadmap_milestones // [])[].id' "$STATE_FILE" 2>/dev/null)
+
+  if [ -n "$matched" ]; then
+    GOAL_KIND="milestone"
+    GOAL_VALUE="$matched"
+    local t
+    while IFS= read -r t; do
+      [ -n "$t" ] && GOAL_TASK_SET["$t"]=1
+    done < <(roadmap_entries_batches "$STATE_FILE" | jq -r --arg mid "$matched" '
+      select((.milestone // "") == $mid) | (.task_ids // [])[] | tostring
+    ')
+    return 0
+  fi
+
+  echo "No suggestible batch: --goal '${goal_arg}' matched neither a live active_topics entry"
+  echo "nor a roadmap_milestones[].id entry -- zero candidates, no probe attempted."
+  exit 0
+}
 
 # ── Stream-discipline helper (identical convention to orchestrate-cycle-plan.sh's own
 #    run_capture_stdout: keeps a collaborator's stdout payload and stderr diagnostics apart, and
@@ -539,6 +668,13 @@ _render_omission_reasons() {
       absent)
         echo "    - task ${tid}: absent from active_projects (stale roadmap member)"
         ;;
+      ready)
+        if [ "$GOAL_KIND" = "topic" ] && ! _goal_in_scope "$tid"; then
+          echo "    - task ${tid}: goal:${GOAL_VALUE} -- ready, but outside this run's goal scope"
+        else
+          echo "    - task ${tid}: ${reason}"
+        fi
+        ;;
       *)
         echo "    - task ${tid}: ${reason}"
         ;;
@@ -558,8 +694,18 @@ suggest_from_roadmap_batches() {
   local task_ids_csv description milestone_id ordinal flags_field tid effective_target
   local -a task_ids=() filtered=() omitted=()
 
+  local goal_milestone_lc=""
+  [ "$GOAL_KIND" = "milestone" ] && goal_milestone_lc="$(printf '%s' "$GOAL_VALUE" | tr '[:upper:]' '[:lower:]')"
+
   while IFS=$'\t' read -r task_ids_csv milestone_id ordinal flags_field description; do
     [ -z "$task_ids_csv" ] && continue
+    # A milestone goal filters read_roadmap_batches()'s output on this TSV field (header section
+    # (g)): a batch belonging to a DIFFERENT milestone is skipped before it is even counted --
+    # this is a WHICH-SETS-GET-PROBED narrowing, never a readiness exclusion, so it is never
+    # rendered as a "skipped (every member not ready)" line.
+    if [ -n "$goal_milestone_lc" ]; then
+      [ "$(printf '%s' "${milestone_id:-}" | tr '[:upper:]' '[:lower:]')" != "$goal_milestone_lc" ] && continue
+    fi
     batches_total=$((batches_total + 1))
 
     task_ids=()
@@ -568,7 +714,7 @@ suggest_from_roadmap_batches() {
     omitted=()
     for tid in "${task_ids[@]}"; do
       [ -z "$tid" ] && continue
-      if task_is_ready "$tid"; then
+      if task_is_ready "$tid" && _goal_in_scope "$tid"; then
         filtered+=("$tid")
       else
         omitted+=("$tid")
@@ -686,20 +832,46 @@ derive_phase_map() {
 #    territory: territory-mandatory groups (exact file_scope string-set intersection, grouped
 #    by transitive closure -- a SELECTION pre-filter only, never the directory-prefix overlap
 #    predicate that actually establishes admissibility; that always comes from
-#    probe_candidate_set() / orchestrate-batch-admit.sh), size > 1, roots visited ascending,
-#    members sorted ascending within each group.
+#    probe_candidate_set() / orchestrate-batch-admit.sh), size > 1, roots visited ascending
+#    (group visit order is untouched by priority -- see _priority_order_stdin() below), members
+#    ordered by (task_priority_rank, task_number) WITHIN each group.
 #    topic: topic-cohesion groups (by the `topic` field), size > 1, same ordering convention.
-#    width: the plain ready pool in ascending order, no grouping at all -- "graph width" taken
-#    at face value, since (per the ORIGINAL Pass 3 comment this preserves) two ready tasks can
-#    never be connected by a dependencies[] edge to each other within a ready-only pool (a
-#    predecessor would have to be "completed" -- terminal, hence excluded from readiness), so
-#    the width-vs-chain nuance of the doctrine's third criterion never actually applies here.
+#    width: the ready pool ordered by (task_priority_rank, task_number), no grouping at all --
+#    "graph width" taken at face value, since (per the ORIGINAL Pass 3 comment this preserves)
+#    two ready tasks can never be connected by a dependencies[] edge to each other within a
+#    ready-only pool (a predecessor would have to be "completed" -- terminal, hence excluded
+#    from readiness), so the width-vs-chain nuance of the doctrine's third criterion never
+#    actually applies here.
+#
+#    Priority ordering (Decision 3) is WITHIN-GROUP member emission order ONLY: which groups
+#    exist, each group's own members, which doctrine runs, doctrine order, and (for territory
+#    and topic) group VISIT order are every one of them untouched by a declared `priority`. This
+#    is what provably preserves the territory-mandatory guarantee below (a `--max-tasks` trim
+#    can still never split a mandatory group off the end, since the group is emitted as one
+#    contiguous run regardless of which member leads it).
 #
 #    Every branch truncates its OWN output to MAX_TASKS before returning. This is exactly what
 #    a standalone per-option caller wants; it is also safe for select_candidates()'s composed
 #    use, because the composed list only ever draws its own first MAX_TASKS entries overall, a
 #    span that can never run past the first MAX_TASKS entries of any one pass's own (already
 #    MAX_TASKS-truncated) output. ─────────────────────────────────────────────────────────────
+# ── _priority_order_stdin(): the sole within-group member-ordering primitive the three
+#    doctrines below share. Reads a newline-delimited list of task numbers from stdin and
+#    stable-sorts them by (task_priority_rank(), task_number) ascending -- a declared `critical`
+#    sorts before `high`, `high` before `medium`, `medium` before unset/unrecognized, and
+#    unset/unrecognized before a declared `low` (task-readiness-lib.sh's own rank order); ties
+#    within one rank keep ascending numeric order, the exact pre-existing tie-break. Requires
+#    build_ready_set() to have already populated READY_PRIORITY_RANK in the CALLING shell (not
+#    a subshell -- the same footgun mode_next_batch()'s own build_ready_set() comment documents
+#    for READY_SET; mode_alternatives() calls build_ready_set() directly for this reason too). ──
+_priority_order_stdin() {
+  local __pos_t
+  while IFS= read -r __pos_t; do
+    [ -z "$__pos_t" ] && continue
+    printf '%s %s\n' "$(task_priority_rank "$__pos_t")" "$__pos_t"
+  done | sort -n -k1,1 -k2,2 | awk '{print $2}'
+}
+
 select_candidates_for_criterion() {
   local criterion="$1"; shift
   local exclude_csv="$1"; shift
@@ -718,8 +890,17 @@ select_candidates_for_criterion() {
 
   if [ "$criterion" = "width" ]; then
     local t count=0
+    local -a width_unfiltered=()
     for t in "${ready[@]}"; do
       [ -n "${excluded[$t]:-}" ] && continue
+      width_unfiltered+=("$t")
+    done
+    [ "${#width_unfiltered[@]}" -eq 0 ] && return 0
+    local -a width_ordered=()
+    while IFS= read -r t; do
+      [ -n "$t" ] && width_ordered+=("$t")
+    done < <(printf '%s\n' "${width_unfiltered[@]}" | _priority_order_stdin)
+    for t in "${width_ordered[@]}"; do
       [ "$count" -ge "$MAX_TASKS" ] && break
       echo "$t"
       count=$((count + 1))
@@ -808,7 +989,7 @@ select_candidates_for_criterion() {
       read -ra members <<< "${group_members[$r]}"
       [ "${#members[@]}" -le 1 ] && continue
       local -a sorted_members=()
-      while IFS= read -r m; do sorted_members+=("$m"); done < <(printf '%s\n' "${members[@]}" | sort -n)
+      while IFS= read -r m; do sorted_members+=("$m"); done < <(printf '%s\n' "${members[@]}" | _priority_order_stdin)
       for t in "${sorted_members[@]}"; do
         [ -n "${excluded[$t]:-}" ] && continue
         ordered+=("$t")
@@ -838,7 +1019,7 @@ select_candidates_for_criterion() {
     read -ra tmembers <<< "${topic_members[$topic]}"
     [ "${#tmembers[@]}" -le 1 ] && continue
     local -a sorted_tmembers=()
-    while IFS= read -r m; do sorted_tmembers+=("$m"); done < <(printf '%s\n' "${tmembers[@]}" | sort -n)
+    while IFS= read -r m; do sorted_tmembers+=("$m"); done < <(printf '%s\n' "${tmembers[@]}" | _priority_order_stdin)
     for t in "${sorted_tmembers[@]}"; do
       ordered+=("$t")
     done
@@ -1307,14 +1488,22 @@ snb_present_verdict_or_exit() {
 mode_next_batch() {
   snb_present_verdict_or_exit
 
+  # Goal resolution (header section (g)) happens ONCE, before any probe, and before the ready
+  # pool itself is even built -- an unmatched --goal exits 0 directly from inside resolve_goal(),
+  # with zero probes attempted.
+  resolve_goal
+
   # build_ready_set() (not build_ready_pool() via a process substitution) is called directly
-  # here, in THIS shell, not a subshell: READY_SET is a script-global associative array, and a
-  # process substitution (`< <(...)`) runs its command in a forked subshell whose variable
-  # assignments never propagate back to the caller. suggest_from_roadmap_batches() below calls
-  # task_is_ready(), which reads READY_SET in THIS shell's scope, so it must be populated here
-  # rather than inside build_ready_pool()'s own internal call (which Mode B's two call sites
-  # below still make via process substitution, harmlessly, since Mode B never calls
-  # task_is_ready()).
+  # here, in THIS shell, not a subshell: READY_SET/READY_PRIORITY_RANK are script-global
+  # associative arrays, and a process substitution (`< <(...)`) runs its command in a forked
+  # subshell whose variable assignments never propagate back to the caller. Both
+  # suggest_from_roadmap_batches() (task_is_ready()) and select_candidates_for_criterion()'s
+  # within-group priority ordering (task_priority_rank(), via _priority_order_stdin()) read
+  # these arrays in THIS shell's scope, so both must be populated here, directly, rather than
+  # inside build_ready_pool()'s own internal call. mode_alternatives() below calls
+  # build_ready_set() directly for the identical reason -- now true for BOTH modes, since
+  # select_candidates_for_criterion() is shared and task_priority_rank() needs the same
+  # non-subshell population Mode A already required for task_is_ready().
   build_ready_set
   local -a ready=()
   if [ "${#READY_SET[@]}" -gt 0 ]; then
@@ -1324,9 +1513,31 @@ mode_next_batch() {
     done < <(printf '%s\n' "${!READY_SET[@]}" | sort -n)
   fi
 
+  # Goal scoping (header section (g)): intersect the ready pool with GOAL_TASK_SET BEFORE either
+  # candidate source runs, so BOTH the authored-batch walk (via ready_pool_size below) and the
+  # three mechanical criteria (via this same $ready array) see the scoped pool. A topic goal's
+  # GOAL_TASK_SET is every task whose own `topic` matches; a milestone goal's GOAL_TASK_SET is
+  # the union of that milestone's own authored batches' task_ids -- either way, this intersection
+  # is what keeps the mechanical fallback scoped even when every authored batch of a matched
+  # milestone defers (never reverting to the unscoped pool).
+  if [ -n "$GOAL_KIND" ]; then
+    local -a __goal_scoped_ready=()
+    local __t
+    for __t in "${ready[@]}"; do
+      [ -n "${GOAL_TASK_SET[$__t]:-}" ] && __goal_scoped_ready+=("$__t")
+    done
+    ready=("${__goal_scoped_ready[@]:-}")
+    [ "${#ready[@]}" -eq 1 ] && [ -z "${ready[0]}" ] && ready=()
+  fi
+
   if [ "${#ready[@]}" -eq 0 ]; then
-    echo "No suggestible batch: the ready-candidate pool is empty (no non-terminal,"
-    echo "non-hold/implementing/blocked/partial task with every dependency completed)."
+    if [ -n "$GOAL_KIND" ]; then
+      echo "No suggestible batch: --goal '${GOAL_VALUE}' (${GOAL_KIND}) matched, but zero ready"
+      echo "member falls inside its scope this round."
+    else
+      echo "No suggestible batch: the ready-candidate pool is empty (no non-terminal,"
+      echo "non-hold/implementing/blocked/partial task with every dependency completed)."
+    fi
     exit 0
   fi
 
@@ -1393,9 +1604,16 @@ mode_next_batch() {
   done
 
   if [ "$any_option_rendered" = false ]; then
-    echo "No suggestible batch: every candidate drawn from a ready pool of ${#ready[@]} task(s)"
-    echo "deferred this round, for every selection-doctrine criterion tried; re-run after the"
-    echo "deferring condition(s) clear."
+    if [ -n "$GOAL_KIND" ]; then
+      echo "No suggestible batch: --goal '${GOAL_VALUE}' (${GOAL_KIND}) matched, and every"
+      echo "candidate drawn from its scoped ready pool of ${#ready[@]} task(s) deferred this"
+      echo "round, for every selection-doctrine criterion tried; re-run after the deferring"
+      echo "condition(s) clear."
+    else
+      echo "No suggestible batch: every candidate drawn from a ready pool of ${#ready[@]} task(s)"
+      echo "deferred this round, for every selection-doctrine criterion tried; re-run after the"
+      echo "deferring condition(s) clear."
+    fi
   fi
   # Decision 5b: a brief, honest summary of the mechanical pass's own scale -- how many
   # admissible (ready) candidates existed in total, and how many options actually rendered --
@@ -1432,10 +1650,18 @@ mode_alternatives() {
     done < <(echo "$line" | jq -r '(.task_numbers // [])[] | tostring')
   done <<< "$queue_ndjson"
 
+  # build_ready_set() (not build_ready_pool() via a process substitution) is called directly
+  # here, in THIS shell -- see mode_next_batch()'s own comment on this exact footgun.
+  # select_candidates_for_criterion() (reached below via suggest_from_pool() -> select_candidates())
+  # reads READY_PRIORITY_RANK through task_priority_rank() in THIS shell's scope, so it must be
+  # populated here directly rather than inside build_ready_pool()'s own internal call.
+  build_ready_set
   local -a ready=()
-  while IFS= read -r tn; do
-    [ -n "$tn" ] && ready+=("$tn")
-  done < <(build_ready_pool)
+  if [ "${#READY_SET[@]}" -gt 0 ]; then
+    while IFS= read -r tn; do
+      [ -n "$tn" ] && ready+=("$tn")
+    done < <(printf '%s\n' "${!READY_SET[@]}" | sort -n)
+  fi
 
   local -a pool=()
   for tn in "${ready[@]}"; do
