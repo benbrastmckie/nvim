@@ -2450,6 +2450,85 @@ else
 fi
 
 # =====================================================================
+# Static assertions over commands/slice.md: the milestone/goal admission gate is scoped to the
+# fresh-cut path only. STEP 1's two refuse branches (goal grain, milestone grain) now RECORD a
+# shared admission_verdict instead of STOPping immediately; the STOP itself moves into STEP 2,
+# downstream of item 1's in-flight-series detection, binding only a fresh-target path (the
+# unconditional "continue" arm is never gated). Pins: the old STEP-1-local STOP text is gone
+# from both grains, the new gate-STOP site sits strictly above the "If continue" arm (so a
+# continue choice is never reached through it), the Otherwise branch's own deferred STOP text is
+# present, and the member-report/route-table content STEP 1 used to print is still there
+# (proving the STOP was relocated, not deleted along with its surrounding report).
+# =====================================================================
+
+step1_heading_line="$(grep -n '^### STEP 1: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+if_continue_line="$(grep -n '^\*\*If "continue \.\.\." was chosen\*\*:' "$CMD" | head -1 | cut -d: -f1 || true)"
+otherwise_line="$(grep -n '^\*\*Otherwise\*\*:' "$CMD" | head -1 | cut -d: -f1 || true)"
+
+# STEP 1's own body, bounded by its heading and the next heading (STEP 2), for the per-grain
+# assertions below.
+if [ -n "$step1_heading_line" ] && [ -n "$step2_heading_line" ]; then
+  step1_body="$(sed -n "${step1_heading_line},$((step2_heading_line - 1))p" "$CMD")"
+else
+  step1_body=""
+fi
+
+# 11. Neither grain's refuse branch inside STEP 1 still carries the old, STEP-1-local STOP text
+#     ("no continuation to STEP 2.") -- bounded to STEP 1's own body so this does not false-match
+#     STEP 2's own new deferred-STOP text (checked separately below, assertion 13), which starts
+#     with the same literal prefix one character further ("... STEP 2.5.").
+no_continuation_hits="$(printf '%s\n' "$step1_body" | grep -c 'no continuation to STEP 2\.' || true)"
+if [ "${no_continuation_hits:-0}" -eq 0 ]; then
+  common_test_pass "static check: STEP 1's refuse branches no longer carry the 'no continuation to STEP 2' STOP text (both grains)"
+else
+  common_test_fail "static check: STEP 1 still carries the old 'no continuation to STEP 2' STOP text" "hits=${no_continuation_hits}"
+fi
+
+# 12. Both grains set the SAME shared admission_verdict="refuse" mechanism on refusal -- one
+#     mechanism, not two independent ones (the goal/milestone symmetry this phase pins).
+refuse_verdict_hits="$(printf '%s\n' "$step1_body" | grep -c 'admission_verdict="refuse"' || true)"
+if [ "${refuse_verdict_hits:-0}" -eq 2 ]; then
+  common_test_pass "static check: STEP 1 sets admission_verdict=\"refuse\" exactly twice (once per grain, one shared mechanism)"
+else
+  common_test_fail "static check: STEP 1's admission_verdict=\"refuse\" count is not exactly 2" "hits=${refuse_verdict_hits}"
+fi
+
+# 13. The new gate-STOP site sits strictly ABOVE (a smaller line number than) the "If continue"
+#     arm -- so a continue choice is reached without ever passing through the deferred STOP.
+gate_stop_site_line="$(grep -n 'Immediately after this detection' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$gate_stop_site_line" ] && [ -n "$if_continue_line" ] \
+  && [ "$gate_stop_site_line" -lt "$if_continue_line" ]; then
+  common_test_pass "static check: the new gate-STOP site (post item-1 detection) sits strictly above the 'If continue' arm's line number"
+else
+  common_test_fail "static check: the new gate-STOP site is not strictly above the 'If continue' arm" "gate_stop_site=[${gate_stop_site_line}] if_continue=[${if_continue_line}]"
+fi
+
+# 14. The Otherwise branch (reached only on a fresh-target choice) carries its own deferred STOP,
+#     bounded to the region from STEP 2's "**Otherwise**:" line to the STEP 2.5 heading.
+if [ -n "$otherwise_line" ] && [ -n "$step2_5_heading_line" ] \
+  && [ "$otherwise_line" -lt "$step2_5_heading_line" ]; then
+  otherwise_body="$(sed -n "${otherwise_line},$((step2_5_heading_line - 1))p" "$CMD")"
+  if printf '%s' "$otherwise_body" | grep -q 'admission_verdict == "refuse"' \
+    && printf '%s' "$otherwise_body" | grep -qE -- '\*\*STOP\*\*'; then
+    common_test_pass "static check: the Otherwise branch carries the deferred admission STOP, bounded to the STEP 2 -> STEP 2.5 edge"
+  else
+    common_test_fail "static check: the Otherwise branch is missing the deferred admission STOP" "$otherwise_body"
+  fi
+else
+  common_test_fail "static check: could not bound the Otherwise branch against the STEP 2.5 heading" "otherwise=[${otherwise_line}] step2_5=[${step2_5_heading_line}]"
+fi
+
+# 15. STEP 1's milestone-grain member report and clause route lines are still present -- a cheap
+#     guard against deleting the report rather than relocating its STOP.
+if printf '%s\n' "$step1_body" | grep -q 'milestone_maturity_member_report' \
+  && printf '%s\n' "$step1_body" | grep -q 'member_partial_or_blocked' \
+  && printf '%s\n' "$step1_body" | grep -q 'route: decompose the obstructing member with /spawn before'; then
+  common_test_pass "static check: STEP 1 still prints the milestone member report and clause route lines (content relocated, never deleted)"
+else
+  common_test_fail "static check: STEP 1 is missing the milestone member report or a clause route line" "$step1_body"
+fi
+
+# =====================================================================
 # Decision D9: a pushed/open/merged slice's declared paths are locked once a durable series
 # document (specs/.orchestration/slices/<series_id>.json) already records them --
 # ss_check_locked_slice_paths, called from both check and build immediately after

@@ -105,21 +105,21 @@ strings at HEAD, never by these numbers.
 
 ---
 
-### Phase 2: Static ordering assertions in the series suite [NOT STARTED]
+### Phase 2: Static ordering assertions in the series suite [COMPLETED]
 
 **Goal**: the suite asserts both halves of the new boundary — an immature first milestone does
 not prevent reaching the continue step, and still does prevent a fresh cut.
 
 **Tasks**:
-- [ ] Add a static-assertion block modelled on the existing STEP 2.5 insertion-point block
+- [x] Add a static-assertion block modelled on the existing STEP 2.5 insertion-point block
       (`grep -n` line numbers + `sed -n` bounded-body extraction,
-      `common_test_pass`/`common_test_fail`). Reuse `CMD`; declare no new subject.
-- [ ] Assert, for BOTH grains: the "no continuation to STEP 2" STOP text no longer appears in
+      `common_test_pass`/`common_test_fail`). Reuse `CMD`; declare no new subject. *(completed)*
+- [x] Assert, for BOTH grains: the "no continuation to STEP 2" STOP text no longer appears in
       STEP 1's `refuse` branches; the `**If "continue ..." was chosen**` arm's line number is
       strictly BELOW the new gate-STOP line(s); and the new STOP text appears inside the bounded
-      region from STEP 2's `**Otherwise**:` line to the STEP 2.5 heading.
-- [ ] Assert `milestone_maturity_member_report` and the clause route lines are still present in
-      STEP 1 — a cheap guard against deleting the report rather than relocating its STOP.
+      region from STEP 2's `**Otherwise**:` line to the STEP 2.5 heading. *(completed: assertions 11, 12, 13, 14)*
+- [x] Assert `milestone_maturity_member_report` and the clause route lines are still present in
+      STEP 1 — a cheap guard against deleting the report rather than relocating its STOP. *(completed: assertion 15)*
 
 **Timing**: 1 hour
 
