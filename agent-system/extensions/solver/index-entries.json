@@ -240,7 +240,7 @@
     },
     {
       "path": "project/solver/domain/offload-authorization.md",
-      "line_count": 210,
+      "line_count": 237,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -254,7 +254,7 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload authorization ladder: the policy file (standing per-run ceiling, cumulative ceiling, default shape, default solving site), the --offload-ceiling and --solve-local per-invocation overrides, the 2026-12-10 default-solve-site ruling and its four surfaces (the policy field, the dispatch block, the explicit ask, and a plan's own per-phase annotation, with the plan annotation's precedence over the dispatch block's resolved site stated), under-ceiling vs. over-ceiling behavior (the over-ceiling arm always records the candidate, then either parks with a blocking user_decision or takes an announced local fallback on one of four admitted reasons), the cumulative ceiling the transport itself checks before each rental (what the campaign is, where a refusal lands, and how the two ceilings differ in what holds them), D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque, and where the cross-task cloud-offload advisory sits in this ladder (informational input to the agent's own decision, never raising the ceiling, mandating a rental, or substituting for the over-ceiling park-and-ask step)",
+      "summary": "The cloud offload authorization ladder: the policy file (standing per-run ceiling, cumulative ceiling, default shape, default solving site), the --offload-ceiling and --solve-local per-invocation overrides, the 2026-12-10 default-solve-site ruling and its five surfaces (the policy field, the dispatch block, the explicit ask, a plan's per-phase annotation, which cannot bring solving back here, and the guard hook that refuses a local solve), under-ceiling vs. over-ceiling behavior (the over-ceiling arm always records the candidate, then either parks with a blocking user_decision or leaves the solve owed), the cumulative ceiling the transport itself checks before each rental (what the campaign is, where a refusal lands, and how the two ceilings differ in what holds them), D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque, and where the cross-task cloud-offload advisory sits in this ladder (informational input to the agent's own decision, never raising the ceiling, mandating a rental, or substituting for the over-ceiling park-and-ask step)",
       "keywords": [
         "cloud-offload",
         "authorization",

@@ -21,6 +21,7 @@
       "project/solver"
     ],
     "scripts": [
+      "lib/local-solve-detect.py",
       "lib/solver-offload-census-lib.sh",
       "lib/solver-offload-cost-lib.sh",
       "lib/solver-offload-dispose-lib.sh",
@@ -29,6 +30,7 @@
       "lib/solver-offload-policy-lib.sh",
       "lib/solver-offload-provider-hetzner.sh",
       "lib/solver-offload-provider.sh",
+      "lib/solver-offload-remote-lib.sh",
       "lib/solver-offload-remote-probe.sh",
       "lib/solver-offload-runstate-lib.sh",
       "lib/solver-offload-toolchain-lib.sh",
@@ -42,6 +44,7 @@
       "tests/fixtures/offload/map-dependency-artifact.jsonl",
       "tests/fixtures/offload/map-root-only.jsonl",
       "tests/fixtures/offload/pricing-fixture.json",
+      "tests/test-guard-local-solve.sh",
       "tests/test-solver-offload-candidate-check.sh",
       "tests/test-solver-offload-census.sh",
       "tests/test-solver-offload-cost.sh",
@@ -57,7 +60,10 @@
       "tests/test-solver-offload-run-dryrun.sh",
       "tests/test-solver-offload-runstate.sh"
     ],
-    "hooks": []
+    "hooks": [
+      "guard-local-solve.sh",
+      "solve-local-grant.sh"
+    ]
   },
   "hooks": {
     "verification": "scripts/solver-offload-candidate-check.sh"
@@ -107,6 +113,11 @@
     "opencode_json": {
       "source": "opencode-agents.json",
       "target": "opencode.json"
+    },
+    "settings": {
+      "_comment": "Registers the local-solve guard and its grant into the committed .claude/settings.json. The guard MUST stay bare: an `|| echo '{}'` wrapper turns its refusal into a pass. The matchers \"Bash\" and \"*\" must stay byte-identical to core's own, since the merge joins by exact matcher string and only ever adds.",
+      "source": "settings-hooks.json",
+      "target": ".claude/settings.json"
     }
   }
 }

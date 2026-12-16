@@ -43,8 +43,8 @@ true, but it named no default, so nothing told an agent that it *should*, and no
 that a local solve had become the exception. The ruling names the default; it does not raise,
 lower, or otherwise touch `ceiling_usd`.
 
-Four surfaces carry it. The first three degrade to pre-ruling behaviour when the site is
-unresolved; the fourth is plan-side, self-declared, and enforced by no code at all:
+Five surfaces carry it. The first three degrade to pre-ruling behaviour when the site is
+unresolved, the fourth is plan-side, and the fifth is enforced by a hook:
 
 1. **The policy field.** `default_solve_site` in `offload-policy.json`, one of exactly two
    values, `cloud` or `local`. Its reader,
@@ -66,16 +66,51 @@ unresolved; the fourth is plan-side, self-declared, and enforced by no code at a
    and never touches `default_shape`. The rendered branch instructs the agent to say in its own
    artifact that the local solve was ASKED FOR rather than fallen back to — that instruction is
    what makes the asked-for case distinguishable from a silent fallback by a later reader.
-4. **The plan's per-phase annotation.** A plan phase that explicitly states its own solving site
-   overrides the dispatch block's resolved site for that one phase only — never by silence or
-   omission, which inherits the dispatch block's resolved site exactly as before this entry
-   existed. A `local` annotation under a `cloud` resolved default must name one of the four
-   admitted reasons from The Authorization Ladder below and record the fallback candidate,
-   exactly as an agent-side fallback must. A plan annotation can never raise spending: the
-   ceiling keeps exactly two sources (the policy file's `ceiling_usd` or an explicit
-   `--offload-ceiling`), and no plan field is a third source. No code enforces any of this — the
-   dispatch builder never reads plan content — so this surface is a declared convention, not a
-   mechanism, unlike the three above.
+4. **The plan's per-phase annotation.** A phase may state `cloud` where the resolved site is
+   `local`. It may not state `local` where the resolved site is `cloud`: such an annotation has no
+   effect, and the phase is solved on the rented machine like any other. A plan annotation can
+   never raise spending either: the ceiling keeps exactly two sources (the policy file's
+   `ceiling_usd` or an explicit `--offload-ceiling`), and no plan field is a third source.
+
+A fifth surface is the one that does not depend on being read:
+
+5. **The guard.** See the next section.
+
+## The Guard
+
+`hooks/guard-local-solve.sh` refuses a tool call that would start a solve on this machine while
+the policy resolves to `cloud`. It covers the Bash tool and the Lean language server, whose
+diagnostics elaborate a file and so solve what is in it.
+
+- **What it refuses.** A Lean file holding a solver command, run through `lean`, a wrapper, a loop
+  or a script; a Lake target the repository declares as solving; and a command the repository
+  declares. The built-in solver commands are Veil's `#model_check`, `#temporal_check`,
+  `#check_action`, `sat trace` and `unsat trace`. The declaration is `solve-targets.json` at the
+  repository's root; its fields are in the header of `scripts/lib/local-solve-detect.py`.
+- **What it lets through.** `lake build --no-build`, which asks Lake what it holds and solves
+  nothing, so a returned artifact is always checkable here; and the ordinary library build. A
+  `#check_invariants` inside a library module is part of that build and is not a default marker,
+  because refusing it would stop proof work on the module. A repository that wants it refused adds
+  it to `lean_markers`.
+- **A repository's own runner** is judged by the declared patterns alone. It should ask Lake first
+  and refuse what Lake does not hold, so that a replay runs and a solve does not.
+- **Who lifts it.** Only the operator, by typing `/orchestrate ... --solve-local`.
+  `hooks/solve-local-grant.sh` records that for the session, and the next `/orchestrate` without
+  the flag removes it. An agent that passes `--solve-local` to a script, or touches the grant, is
+  refused.
+- **What it does not see.** A script that builds its list of files at run time, and a program that
+  starts Lean by itself. A direct `z3` or `cvc5` call is let through, because the transport builds
+  Lake targets only and such a call has nowhere else to go.
+
+**Cost is judged for the work and not for one check.** "This check is too cheap to move" is never
+a reason to solve here. Fifty checks of five minutes are four hours of the operator's machine and
+one batch on a rented one, where several run side by side; small checks are grouped with
+`--batch-list`.
+
+**A check whose size is unknown is rented too.** Give it a batch of its own in a run that also
+carries work known to fit. A check too large for the machine is killed there, the run goes on to the
+next batch, and the wrong guess costs part of an hour already paid for. Measuring it here first is
+a local solve.
 
 ## The Authorization Ladder
 
@@ -95,36 +130,29 @@ estimate (`solver-offload-estimate.sh`) against the authorized ceiling (the stan
    missed opportunity is not lost, then take exactly one of two outcomes:
    - **Park with a blocking `user_decision`** (shape 2, `blocking: true`, per
      `context/standards/user-decision-contract.md`) naming the EXACT target and estimate in
-     `question`, where the phase judges the local run itself unaffordable or unsafe. This relays
+     `question`, where the rest of the phase depends on the solve. This relays
      through the existing `pending_ask_user[]` -> `AskUserQuestion` path with no new plumbing:
      the request parks and surfaces at the next turn boundary, where the user is at a keyboard
      and can be asked.
-   - **Fall back to a local solve**, on one of four admitted reasons — the target cannot travel
-     (its sources are untracked, so the bundle does not carry them); the estimate exceeds the
-     authorized ceiling and it has not been raised; cloud is unavailable (no token, provider
-     failure, dedicated-vCPU limit reached, preflight refusal); or the solve is cheap enough that
-     the offload round trip costs more than it saves — ANNOUNCING the fallback and its reason in
-     the agent's own artifact. A SILENT fallback — taking the local solve without naming a
-     reason and without recording the candidate — stays forbidden.
+   - **Leave the solve owed**, where the rest of the phase does not depend on it: record it as owed
+     in the agent's own artifact, beside the recorded candidate, and go on.
+
+   The same two outcomes answer every other obstacle: cloud unavailable (no token, provider
+   failure, dedicated-vCPU limit reached, preflight refusal), or a target that cannot travel and
+   cannot be committed so that it does. None of them is a reason to solve here. An agent does not
+   choose a local solve; the operator asks for one with `--solve-local`.
 
    Money is spent only against a standing authorization or a turn-boundary answer, never against
    an agent's own judgment in the middle of a dispatch — the one invariant this whole ladder
-   exists to hold. A local fallback spends nothing: it is the cheap side of the ladder, never a
-   second way to authorize cloud spend.
+   exists to hold.
 
 **Money is never spent on an agent's own say-so above the authorized ceiling.** That ceiling is
 either the policy file's `ceiling_usd` or an explicit `--offload-ceiling` the user typed for
 this run; there is no third source.
 
-A `cloud` default solving site therefore cannot deadlock a build whose estimate exceeds the
-ceiling: the over-ceiling arm now has three named escapes rather than none. The operator can
-pass `--solve-local` to ask for the local solve outright; the parked blocking `user_decision` can
-surface at the next turn boundary and the ceiling can be raised for that run; or the agent itself
-can take the announced local fallback on one of the four admitted reasons above. The first two
-escapes are never a silent agent-side fallback by construction — one is an explicit operator
-ask, the other a turn-boundary answer — and the third is an agent-side fallback by design, but
-never a SILENT one: the named reason and the recorded candidate are what keep it distinguishable
-from the fallback the ruling forbids.
+A `cloud` default solving site cannot deadlock a build whose estimate exceeds the ceiling. The
+parked `user_decision` surfaces at the next turn boundary, where the operator can raise the ceiling
+for that run or ask for the local solve with `--solve-local`. Both are the operator's own act.
 
 ### Where the Cross-Task Advisory Sits in This Ladder
 
@@ -159,9 +187,8 @@ rules (what an open sibling, a zero-cost run, and an unknown cost each contribut
   Nothing is persisted for it — no counter, no sticky state in `specs/state.json`; the run
   records are its only input.
 - **Where a refusal lands.** A refusal is the over-ceiling arm (case 2 above), reached by a
-  different comparison: record the candidate, then park with a blocking `user_decision` or take
-  the announced local fallback, whose admitted reason here is that the estimate exceeds the
-  authorized ceiling and it has not been raised. A refusal is never retried around — not under
+  different comparison: record the candidate, then park with a blocking `user_decision` or leave
+  the solve owed. A refusal is never retried around — not under
   a fresh run id, not under a different owner identity, not by editing the policy file in the
   middle of a dispatch.
 - **A refusal that names a record.** When the check refuses because one of the caller's records

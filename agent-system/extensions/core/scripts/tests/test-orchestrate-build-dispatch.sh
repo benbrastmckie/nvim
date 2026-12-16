@@ -2903,7 +2903,7 @@ fi
 
 # Case 5 (site=cloud, no flag): the block states where solving BELONGS, not that a machine
 # *can* run it; it names the both-places failure; and its over-ceiling arm explicitly refuses a
-# local solve as the remedy.
+# local solve as the remedy, as does its plan-phase sentence.
 install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" "cloud"
 run_sut implement --seq 31
 if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
@@ -2913,19 +2913,19 @@ if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   assert_contains "$content" "solves in BOTH places is a failure" "Case 5: a double solve is named as a failure"
   assert_contains "$content" "do NOT offload on your own say-so" "Case 5: the over-ceiling arm still refuses to offload unilaterally"
   assert_contains "$content" "solver-offload-ledger.sh record-candidate" "Case 5: recording the candidate stays mandatory"
-  assert_contains "$content" "fall back to a local solve on one of the four admitted reasons" "Case 5: an announced local fallback is now an admitted outcome of the over-ceiling arm"
-  assert_contains "$content" "announcing the fallback and its reason" "Case 5: the fallback must be announced, never silent"
-  assert_contains "$content" "A silent fallback stays forbidden" "Case 5: a silent fallback is still forbidden"
-  assert_contains "$content" "A plan phase may override this resolved site" "Case 5: the precedence sentence renders in the resolved-cloud arm"
+  assert_contains "$content" "you never choose a local solve" "Case 5: no arm of the ladder lets an agent solve here"
+  assert_contains "$content" "leave the solve owed and recorded" "Case 5: an obstacle leaves the solve owed rather than local"
+  assert_contains "$content" "A plan phase that sites its solving here has no effect" "Case 5: a plan's local annotation does not override a resolved cloud site"
+  assert_contains "$content" "judge the cost of the whole group, never of one check" "Case 5: cost is judged for the grouped work"
+  assert_not_contains "$content" "fall back to a local solve" "Case 5: the local fallback is not offered"
   assert_contains "$content" "blocking user_decision" "Case 5: the over-ceiling arm can still park and ask when the local run is judged unaffordable or unsafe"
   assert_not_contains "$content" "a rented machine can run it instead of this one" "Case 5: the permissive pre-change wording is gone once a site resolves"
 else
   common_test_fail "Group 31 Case 5: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
-# Case 5b (site=local, no flag): the resolved-local arm carries the same precedence sentence as
-# the resolved-cloud arm (Decision 2 of this task's plan: leaving it silent on one arm would
-# reproduce the same gap in mirror form). No case existed for this arm before.
+# Case 5b (site=local, no flag): a plan phase may override a resolved LOCAL site. The resolved
+# cloud arm says the opposite (Case 5), since a plan may not bring solving back here.
 install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" "local"
 run_sut implement --seq 31
 if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then

@@ -39,12 +39,14 @@ and stays `task_type: "lean4"`; a task whose own deliverable IS the solver inter
 
 ### Shape
 
-Unlike `git`/`sapience` (pure capability extensions: `routing_exempt: true`, `task_type: null`,
-no `routing_agents`), this is a **hybrid**: a real `task_type` and `routing_agents` block, since
-a solver-interaction deliverable needs to dispatch somewhere. Provides: two agents, two skills,
-a context tree, this `CLAUDE.md` section, and the Cloud Offload scripts; does not provide commands, hooks, or a settings fragment.
+A **hybrid**: a real `task_type` with `routing_agents`, two skills, a context tree, the Cloud
+Offload scripts, and two hooks with their settings fragment. It provides no commands.
 
 ### Cloud Offload
+
+**Solving runs on a rented machine, never here by an agent's choice**: `guard-local-solve.sh`
+refuses it. Group small checks with `--batch-list`; replays run here. Only the operator lifts it
+(`--solve-local`). See `domain/offload-authorization.md`, "The Guard", for `solve-targets.json` too.
 
 `solver-offload-{preflight,run,reap,snapshot,ledger,estimate}.sh` plus six
 `lib/solver-offload-*.sh` libraries provision a rented machine, build one Lake target, bring
