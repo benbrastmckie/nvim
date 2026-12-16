@@ -453,7 +453,7 @@ current 1089 as the post-edit value.
 
 ---
 
-### Phase 4: Redeploy and close [NOT STARTED]
+### Phase 4: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` mirror carries every source-store edit from Phases 1 through
 3, and this task's own verification obligation is discharged over the paths it actually touched.
@@ -464,20 +464,24 @@ earlier phase against every sibling making the same claim. Both the ordering edg
 territory argument are real.
 
 **Tasks**:
-- [ ] Re-read `git log` and `git status --short` before regenerating. Concurrent siblings are
+- [x] Re-read `git log` and `git status --short` before regenerating. Concurrent siblings are
       scheduled on this same working tree this cycle; a foreign commit, a foreign uncommitted
       modification, or a running build this task did not start is reported and the phase stops,
-      not dismissed as noise.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over every path this task touched across
+      not dismissed as noise. *(completed: no foreign commit or modification observed; the only
+      dirty paths outside this task's own scope are a sibling task's own issues.jsonl rows and
+      the repository's shared central-errors.jsonl/events.jsonl, none of which this task stages)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: RESULT=landed_verify_clean)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` over every path this task touched across
       Phases 1-3, now that source and deployed tree agree, and confirm the deployed-vs-source
       drift gate is clean — this is the first point in the plan at which that gate can be clean,
-      which is why no earlier phase names it as its own criterion.
-- [ ] Stage and commit only this task's own hunks under `agent-system/extensions/solver/` and
+      which is why no earlier phase names it as its own criterion. *(completed: 40 passed, 1
+      failed (1 expected, 0 NEW) across the 41-suite union of all nine touched paths -- same
+      pre-existing test-gate-cache-equivalence.sh baseline failure Phase 3 already carried)*
+- [x] Stage and commit only this task's own hunks under `agent-system/extensions/solver/` and
       `specs/860_offload_first_batch_spend_gate/`, by explicit file list, never a directory or
       glob pathspec. The deployed `.claude/` tree is gitignored in this repository, so the
-      regeneration itself produces nothing to stage.
+      regeneration itself produces nothing to stage. *(completed)*
 
 **Timing**: 0.5 hours
 
