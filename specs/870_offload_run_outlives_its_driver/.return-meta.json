@@ -1,52 +1,35 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md",
-      "summary": "Maps each of the six WORK items (stage-per-batch, attach, fetch-before-destroy, deadline, network loss, the record) onto exact line locations in solver-offload-run.sh/reap.sh and the lib/*.sh libraries, confirms --attach does not conflict with the existing disposal-owner invariant, and identifies the real gap behind destroy-retry (zero retry in provider_destroy/dispose_owned_by_label) and the run-record schema (no persisted host IP, no build-dispatched signal)."
-    }
-  ],
-  "next_steps": "Run /orchestrate 870 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797441422_1173df_870",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "solver-offload-run.sh already has a partial --run-id resume mechanism (phase_reached-driven START_INDEX plus HOST_IP re-resolution via provider_wait_ready on resume past provision), but it is unsafe to reuse directly for an --attach-style re-entry after a driver dies mid-build: phase_reached stays at the last fully-completed step, so resuming after a mid-build death restarts at 'sync' (destructive rm -rf on the remote clone) and redispatches a fresh build on top of a possibly still-running remote process. Any future attach/resume feature for this transport needs a dedicated short-circuit into the existing sentinel-poll loop, not the generic phase_reached resume.",
-      "category": "PATTERN",
-      "source_artifact": "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["solver-offload", "cloud-offload", "resume", "attach", "phase_reached", "driver-death"]
-    },
-    {
-      "content": "In the solver extension's cloud-offload transport, provider_destroy (Hetzner adapter) and its sole caller dispose_owned_by_label have no retry logic at all -- a single failed hcloud server delete call is reported via [ERROR]/reap-hint and never retried automatically, even for a transient DNS resolution failure against the provider's own API host. Any destroy-retry fix belongs in dispose_owned_by_label (provider-agnostic orchestration) rather than the Hetzner-specific adapter, consistent with the fourteen-function adapter-seam contract that restricts provider-naming knowledge to exactly one file.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["solver-offload", "dispose_owned_by_label", "provider_destroy", "retry", "hetzner"]
-    },
-    {
-      "content": "guard_check_staging_dir's ownership check (solver extension's cloud-offload guard) is structurally insensitive to how many `lake cache stage` calls populated the staging directory being checked -- it validates whatever hashes are currently present against the remote's own just-populated Lake cache bookkeeping, not against any notion of completeness. Moving from one end-of-run stage call to per-batch staging therefore needs no guard-logic change; only guard_write_verified_marker's sha256 stamp needs re-stamping after each stage call so it always matches the staging directory's current (growing) content.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["solver-offload", "guard_check_staging_dir", "lake-cache-stage", "incremental-staging"]
+      "type": "plan",
+      "path": "specs/870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md",
+      "summary": "Seven-phase plan making a rented offload run resumable by another process: per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, two run-record fields, the takeover procedure, and a redeploy plus real-machine confirmation."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Six work items span solver-offload-run.sh, solver-offload-reap.sh, two lib files (dispose-lib, runstate-lib), the test suite, and cloud-offload.md, with a clear dependency order (per-batch staging before fetch-before-destroy is useful; attach and deadline-handling share the same poll-loop machinery; destroy-retry and record-schema additions are independent of the batch/attach work) plus a redeploy-and-confirm-on-real-machine step that must come last.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, every named gate and suite was measured green at the starting commit, and no further research, revision, or division is needed.",
     "evidence": [
-      "six distinct WORK items across five source files plus one doc file",
-      "F1+F2 (fetch, stage-per-batch) explicitly share file territory and depend on each other per the recovered draft's own proposed grouping",
-      "F3+F4 (attach, deadline) share the build step's poll-loop code",
-      "destroy-retry and run-record schema changes are independent, smaller, mechanical additions",
-      "the task's own Done-When criterion ends with a redeploy and a real-machine confirmation step that must follow all code changes"
+      "All six solver suites and verify-deploy gates 3, 4, 5, 13 measured PASS at starting commit 7af9ec9b9",
+      "suite_selection_select run once per phase over each phase's whole declared path set; every Tier Justification matches its measured output",
+      "plan-file-scope-harvest.sh harvests all 16 declared paths with no drop or refusal",
+      "validate-artifact.sh reports 0 warnings"
     ]
   },
-  "dispatch_seq": 12
+  "research_inputs": [
+    "specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md"
+  ],
+  "phase_count": 7,
+  "estimated_hours": 22,
+  "dependency_waves": [[1, 2], [3], [4], [5], [6], [7]],
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 870 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_870",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 14
 }

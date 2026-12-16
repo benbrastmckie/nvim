@@ -129,7 +129,7 @@ next_project_number: 879
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-870 [PLANNING] — Let a rented run survive the death of the session driving it:...
+870 [PLANNED] — Let a rented run survive the death of the session driving it:...
   └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
     └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
@@ -314,7 +314,7 @@ DONE WHEN tests show a usage-limit death with a stale handoff classified as infr
 ### 872. Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planned)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870, Task 871
@@ -348,7 +348,7 @@ DONE WHEN a test with a synthetic memory hog shows the batch stopped at its limi
 ### 871. Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planned)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870
@@ -379,11 +379,12 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
 - **Research**: [870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md]
+- **Plan**: [870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

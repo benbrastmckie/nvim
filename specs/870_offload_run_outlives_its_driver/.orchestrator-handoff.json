@@ -1,0 +1,28 @@
+{
+  "task_number": 870,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 14,
+  "session_id": "sess_1797441422_1173df_870",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a seven-phase implementation plan making a rented offload run resumable by a process other than its driver: bounded destroy retry in dispose_owned_by_label, two new run-record fields (host_ip, build_dispatched_at), per-batch lake cache stage, a reaper --fetch mode behind an extracted shared remote seam, --attach plus a deadline that salvages instead of discarding, the takeover procedure in cloud-offload.md with its two registration descriptions reviewed, and a redeploy to both repositories followed by two real-machine confirmations. Measured every named gate and suite at starting commit 7af9ec9b9 (all green, so every criterion is phrased absolutely) and ran suite_selection_select once per phase to ground each Tier Justification. Corrected one research-report claim at plan time: a build-deadline expiry does NOT fall through to stage/return, it breaks out of the step loop, so WORK item (4) is a real control-flow fix rather than a near-no-op.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md",
+      "summary": "Seven-phase plan for making an offload run outlive its driver: per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, run-record fields, takeover docs, redeploy and real-machine confirmation."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, every named gate and suite was measured green at the starting commit, and no further research, revision, or division is needed.",
+    "evidence": [
+      "All six solver suites and verify-deploy gates 3, 4, 5, 13 measured PASS at starting commit 7af9ec9b9",
+      "suite_selection_select run once per phase over each phase's whole declared path set; every Tier Justification matches its measured output",
+      "plan-file-scope-harvest.sh harvests all 16 declared paths with no drop or refusal",
+      "validate-artifact.sh reports 0 warnings"
+    ]
+  }
+}
