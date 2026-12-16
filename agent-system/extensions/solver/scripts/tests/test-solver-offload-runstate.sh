@@ -499,6 +499,135 @@ else
 fi
 
 # =====================================================================
+# --fetch: fetch-before-destroy (Phase 3). The reaper sources the SAME three-function remote
+# seam (lib/solver-offload-remote-lib.sh) and the guard library the run script uses -- copied
+# into the stub scripts tree alongside the provider stub above -- plus the toolchain library
+# for the local `lake cache unstage` call. Every case below sets
+# SOLVER_OFFLOAD_REMOTE_DRY_RUN=1, which routes every remote operation to local stand-ins
+# exactly as solver-offload-run.sh's own dry-run tests do (a scratch, run-scoped stand-in
+# directory takes the place of the real /root/offload-staging, /root/offload-repo and
+# /root/offload-evidence paths, via SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT, pre-seeded here with
+# synthetic staged content) -- a SEPARATE axis from the reaper's own pre-existing `--dry-run`
+# flag (report-only, destroy nothing), which these cases do NOT pass, so the final disposal
+# call still runs for real against the stub provider.
+# =====================================================================
+cp "${LIB_DIR}/solver-offload-remote-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+
+FETCH_ROOT_PKG="LogosAgentSystems"
+FETCH_SCRATCH="${WORKDIR}/fetch-scratch"
+mkdir -p "$FETCH_SCRATCH"
+
+run_reaper_fetch() {
+  # run_reaper_fetch <run_id> -- invokes --fetch (real disposal, stubbed remote seam) against
+  # the stub tree, with the fetch scratch root pinned to FETCH_SCRATCH so the caller can
+  # pre-seed (or omit) synthetic staged content at a known, predictable path before the call.
+  env SOLVER_OFFLOAD_PROVIDER=stubprov XDG_STATE_HOME="$XDG_STATE_HOME" \
+      SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT="$FETCH_SCRATCH" SOLVER_OFFLOAD_REMOTE_DRY_RUN=1 \
+      bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" --fetch "$1" --package "$FETCH_ROOT_PKG" 2>&1
+}
+
+# _seed_fetch_staging <run_id> <hash> -- seeds a scratch "remote" staging directory holding one
+# hash, plus matching cache bookkeeping attributing that hash to FETCH_ROOT_PKG, so the remote
+# guard check (guard_check_staging_dir) passes for this run's own --fetch call.
+_seed_fetch_staging() {
+  local run_id="$1" hash="$2"
+  local root="${FETCH_SCRATCH}/solver-offload-fetch-${run_id}"
+  mkdir -p "${root}/remote-staging" "${root}/remote-lake-cache/outputs/${FETCH_ROOT_PKG}"
+  {
+    echo '"2026-03-17"'
+    echo "[\"${hash}\",\"fetch-artifact.ltar\"]"
+  } > "${root}/remote-staging/outputs.jsonl"
+  echo '{}' > "${root}/remote-lake-cache/outputs/${FETCH_ROOT_PKG}/${hash}.json"
+}
+
+# (A) --fetch success: resolves the host from the run record's own host_ip (rung 1, no live
+# call), the remote guard check passes against the seeded cache bookkeeping, the transfer and
+# local marker check pass, unstage runs, and only THEN is the resource destroyed and the
+# record closed.
+export XDG_STATE_HOME="${WORKDIR}/state-fetch-ok"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+FETCH_OK_REPO="${WORKDIR}/fetch-ok-repo"
+mkdir -p "$FETCH_OK_REPO"
+runstate_open "fetch-ok-run" "lbl-fetch-ok" "stubprov" "cpx11" "hel1" "$FETCH_OK_REPO" "Foo" >/dev/null
+runstate_record_resource "fetch-ok-run" "server" "lbl-fetch-ok" 0 >/dev/null
+runstate_record_resource "fetch-ok-run" "server" "52001" 1 >/dev/null
+runstate_record_host_ip "fetch-ok-run" "203.0.113.5" >/dev/null
+_seed_fetch_staging "fetch-ok-run" "fetchhash0000001"
+echo "52001 fetch-server server" > "$STUB_OWNED_FILE"
+echo "52001 fetch-server running cpx11 hel1" > "$STUB_ALL_FILE"
+rm -f "$STUB_DESTROY_FAIL"
+: > "$STUB_DESTROY_LOG"
+
+OUT_FETCH_OK="$(run_reaper_fetch "fetch-ok-run")"
+CODE_FETCH_OK=$?
+if [ "$CODE_FETCH_OK" -eq 0 ] && grep -qF "rung 1" <<<"$OUT_FETCH_OK" && grep -q "destroy 52001 server" "$STUB_DESTROY_LOG" \
+   && ! echo "$(runstate_list_open)" | grep -q "^fetch-ok-run$"; then
+  common_test_pass "--fetch success: host resolved via rung 1 (host_ip), guard/transfer/unstage all pass, then destroyed and closed"
+else
+  common_test_fail "--fetch success: host resolved via rung 1 (host_ip), guard/transfer/unstage all pass, then destroyed and closed" "code=$CODE_FETCH_OK destroy_log=$(cat "$STUB_DESTROY_LOG") out=$OUT_FETCH_OK"
+fi
+
+# (B) --fetch whose guard check fails (no matching cache bookkeeping seeded -- the staging
+# directory's own hash is attributed to no package at all) destroys nothing and leaves the
+# record open, exiting non-zero.
+export XDG_STATE_HOME="${WORKDIR}/state-fetch-guard-fail"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+FETCH_FAIL_REPO="${WORKDIR}/fetch-fail-repo"
+mkdir -p "$FETCH_FAIL_REPO"
+runstate_open "fetch-fail-run" "lbl-fetch-fail" "stubprov" "cpx11" "hel1" "$FETCH_FAIL_REPO" "Foo" >/dev/null
+runstate_record_resource "fetch-fail-run" "server" "lbl-fetch-fail" 0 >/dev/null
+runstate_record_resource "fetch-fail-run" "server" "52002" 1 >/dev/null
+runstate_record_host_ip "fetch-fail-run" "203.0.113.6" >/dev/null
+# Seed a staging directory whose outputs.jsonl exists but whose cache bookkeeping has NO
+# matching package directory at all -- guard_check_mappings refuses (no outputs/ bookkeeping
+# directory at all, or no root_pkg directory under it).
+mkdir -p "${FETCH_SCRATCH}/solver-offload-fetch-fetch-fail-run/remote-staging"
+{
+  echo '"2026-03-17"'
+  echo '["unattributed-hash-0001","fetch-artifact.ltar"]'
+} > "${FETCH_SCRATCH}/solver-offload-fetch-fetch-fail-run/remote-staging/outputs.jsonl"
+echo "52002 fetch-fail-server server" > "$STUB_OWNED_FILE"
+echo "52002 fetch-fail-server running cpx11 hel1" > "$STUB_ALL_FILE"
+rm -f "$STUB_DESTROY_FAIL"
+: > "$STUB_DESTROY_LOG"
+
+OUT_FETCH_FAIL="$(run_reaper_fetch "fetch-fail-run")"
+CODE_FETCH_FAIL=$?
+if [ "$CODE_FETCH_FAIL" -ne 0 ] && [ -z "$(cat "$STUB_DESTROY_LOG")" ] \
+   && echo "$(runstate_list_open)" | grep -q "^fetch-fail-run$" \
+   && grep -qF "destroying nothing" <<<"$OUT_FETCH_FAIL"; then
+  common_test_pass "--fetch whose guard check fails: destroys nothing, record stays open, exits non-zero, names the reap command to finish with"
+else
+  common_test_fail "--fetch whose guard check fails: destroys nothing, record stays open, exits non-zero" "code=$CODE_FETCH_FAIL destroy_log=$(cat "$STUB_DESTROY_LOG") out=$OUT_FETCH_FAIL"
+fi
+
+# (C) --fetch combined with --all is refused at parse time (exit 2), before any resource is
+# touched.
+OUT_FETCH_ALL="$(bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" --fetch "any-run" --package "$FETCH_ROOT_PKG" --all 2>&1)"
+CODE_FETCH_ALL=$?
+if [ "$CODE_FETCH_ALL" -eq 2 ] && grep -qF "cannot combine with --all" <<<"$OUT_FETCH_ALL"; then
+  common_test_pass "--fetch combined with --all is refused at parse time (exit 2)"
+else
+  common_test_fail "--fetch combined with --all is refused at parse time (exit 2)" "code=$CODE_FETCH_ALL out=$OUT_FETCH_ALL"
+fi
+
+# (D) --fetch without --package is refused at parse time (exit 2) -- the run record carries no
+# package name, so this is never silently inferred.
+OUT_FETCH_NOPKG="$(bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" --fetch "any-run" 2>&1)"
+CODE_FETCH_NOPKG=$?
+if [ "$CODE_FETCH_NOPKG" -eq 2 ] && grep -qF "requires --package" <<<"$OUT_FETCH_NOPKG"; then
+  common_test_pass "--fetch without --package is refused at parse time (exit 2)"
+else
+  common_test_fail "--fetch without --package is refused at parse time (exit 2)" "code=$CODE_FETCH_NOPKG out=$OUT_FETCH_NOPKG"
+fi
+
+# =====================================================================
 # Ownership: a reap with no run_id acts only on records stamped with the caller's own identity;
 # every other open record is reported and never touched; an explicit run_id and --all are the
 # two routes that reclaim a record this caller does not own.

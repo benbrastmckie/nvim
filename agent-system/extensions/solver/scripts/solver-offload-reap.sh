@@ -12,6 +12,26 @@
 #     <run_id>        reap only this one run, regardless of owner
 #     --dry-run       report only, destroy nothing (combines with any mode above)
 #
+#   solver-offload-reap.sh --fetch <run_id> --package <root_pkg> [--dry-run]
+#     FETCH BEFORE DESTROY: the reaper's ordinary reap above has no transfer logic, so reaping
+#     an orphan throws away whatever it already staged. `--fetch` brings home what is staged
+#     (plus the run's logs/evidence, best-effort), THEN destroys through the same
+#     dispose_owned_by_label authority -- never a second disposal path. `--package <root_pkg>`
+#     is required: the run record persists no package name (only `--package`'s caller-supplied
+#     value at run-invocation time decided it, and that value is never durable), so this mode
+#     asks for it explicitly rather than guessing from `.target`/`.targets`, which name the
+#     LAKE TARGET, not necessarily the owning package.
+#     Refuses loudly (exit 2) combined with `--all` -- a fetch targets one run's own staging
+#     directory, never every open record at once.
+#     On ANY fetch or guard failure (host unresolvable, remote guard refusal, transfer/local
+#     guard mismatch, unstage failure): destroys NOTHING, leaves the run record OPEN, reports
+#     the failure with the ordinary reap command to finish with, and exits non-zero.
+#     `--dry-run` combines with `--fetch` exactly as it does with the run script's own
+#     `--dry-run`: every remote operation (_remote_exec/_remote_copy_to/_remote_copy_from,
+#     sourced from the shared lib/solver-offload-remote-lib.sh seam) and the final disposal
+#     call run against local stand-ins / report-only, never touching a real network or a real
+#     resource -- this is what the dry-run test suite exercises.
+#
 # WHICH RUNS A CALLER MAY REAP. The run-state directory is shared by every session of this user
 # on the machine, so "every open record" includes records another live session is still building
 # under. Each record carries the identity of whoever opened it (run.json's `owner`, stamped by
@@ -49,6 +69,10 @@ source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
 source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-dispose-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -58,23 +82,55 @@ Usage: solver-offload-reap.sh [--dry-run] [--all] [<run_id>]
   --all       reap every open run record regardless of owner (reclaims an orphaned record)
   <run_id>    reap only this one run, regardless of owner (reclaims an orphaned record)
   --dry-run   report only, destroy nothing
+
+Usage: solver-offload-reap.sh --fetch <run_id> --package <root_pkg> [--dry-run]
+  --fetch <run_id>     bring home what is staged (plus logs/evidence) for this one run, then
+                        destroy; a failed fetch destroys nothing and leaves the record open
+  --package <root_pkg> required with --fetch: the owning Lake package the remote guard check
+                        validates staged hashes against (never inferred -- the run record
+                        carries no package name)
+  --dry-run             with --fetch: every remote operation and the final disposal run
+                        against local stand-ins / report-only, never touching a real network
+                        or resource
 EOF
 }
 
 DRY_RUN=0
 ALL=0
 RUN_ID=""
+FETCH_RUN_ID=""
+FETCH_PACKAGE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
     --all) ALL=1; shift ;;
+    --fetch) FETCH_RUN_ID="${2:-}"; [ -n "$FETCH_RUN_ID" ] || { echo "Error: --fetch requires a run_id argument" >&2; usage >&2; exit 2; }; shift 2 ;;
+    --package) FETCH_PACKAGE="${2:-}"; [ -n "$FETCH_PACKAGE" ] || { echo "Error: --package requires a value" >&2; usage >&2; exit 2; }; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     -*) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
     *) RUN_ID="$1"; shift ;;
   esac
 done
 
+if [ -n "$FETCH_RUN_ID" ] && [ "$ALL" -eq 1 ]; then
+  echo "Error: --fetch cannot combine with --all -- a fetch targets one run's own staging directory, never every open record at once" >&2
+  usage >&2
+  exit 2
+fi
+if [ -n "$FETCH_RUN_ID" ] && [ -z "$FETCH_PACKAGE" ]; then
+  echo "Error: --fetch requires --package <root_pkg>" >&2
+  usage >&2
+  exit 2
+fi
+if [ -z "$FETCH_RUN_ID" ] && [ -n "$FETCH_PACKAGE" ]; then
+  echo "Error: --package is only meaningful with --fetch" >&2
+  usage >&2
+  exit 2
+fi
+
 solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-remote-lib.sh"
 
 UNDESTROYED=0
 PROVIDER_ERROR=0
@@ -182,6 +238,230 @@ reap_one_run() {
     UNDESTROYED=$((UNDESTROYED + 1))
   fi
 }
+
+# =====================================================================
+# FETCH BEFORE DESTROY (--fetch): the reaper's only transfer-capable mode.
+# =====================================================================
+
+# _fetch_resolve_host <run_id> <label> -- three rungs, slowest last, each one a progressively
+# more expensive way to answer "what address do I reach this run's machine at", echoing the
+# resolved IP and which rung answered (to stderr) on success, or nothing (exit 1) if all three
+# fail.
+#   rung 1: the run record's own host_ip (Phase 2) -- no live call at all.
+#   rung 2: a known server id from the record's resources[], resolved live via
+#           provider_wait_ready -- one live call, no label query.
+#   rung 3: the label-scoped listing itself (provider_list_owned), reading the address off
+#           whatever server is found there via provider_wait_ready -- the slowest rung, reached
+#           only when the record carries neither a host_ip nor a known server id.
+_fetch_resolve_host() {
+  local run_id="$1" label="$2"
+  local ip sid
+
+  ip="$(runstate_get_field "$run_id" host_ip)"
+  if [ -n "$ip" ] && [ "$ip" != "null" ]; then
+    echo "[INFO] fetch: host resolved from the run record's own host_ip (rung 1, no live call)" >&2
+    echo "$ip"
+    return 0
+  fi
+
+  sid="$(runstate_get_resources "$run_id" 2>/dev/null | awk '$1 == "server" && $3 == "1" { print $2; exit }')"
+  if [ -n "$sid" ]; then
+    ip="$(provider_wait_ready "$sid" 60)"
+    if [ -n "$ip" ]; then
+      echo "[INFO] fetch: host resolved via provider_wait_ready against the record's own known server id (rung 2)" >&2
+      echo "$ip"
+      return 0
+    fi
+  fi
+
+  local owned line id rtype found_id=""
+  owned="$(provider_list_owned "$label" 2>/dev/null || true)"
+  if [ -n "$owned" ]; then
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      id="$(echo "$line" | awk '{print $1}')"
+      rtype="$(echo "$line" | awk '{print $NF}')"
+      if [ "$rtype" = "server" ] && [ -n "$id" ]; then
+        found_id="$id"
+        break
+      fi
+    done <<< "$owned"
+  fi
+  if [ -n "$found_id" ]; then
+    ip="$(provider_wait_ready "$found_id" 60)"
+    if [ -n "$ip" ]; then
+      echo "[INFO] fetch: host resolved via the label-scoped listing's own server id (rung 3, slowest rung)" >&2
+      echo "$ip"
+      return 0
+    fi
+  fi
+
+  return 1
+}
+
+# do_fetch <run_id> <root_pkg> -- reproduces solver-offload-run.sh's own stage/return/unstage
+# ordering invariant explicitly (the reaper has no step loop to inherit it from): remote guard
+# check, transfer, local marker check, `lake cache unstage` under the existing flock, and only
+# THEN dispose_owned_by_label. On any failure before that last step: destroys nothing, leaves
+# the record open, reports the ordinary reap command to finish with, and returns non-zero.
+do_fetch() {
+  local run_id="$1" root_pkg="$2"
+  # report_only captures the OUTER --dry-run flag's own, pre-existing meaning ("report only,
+  # destroy nothing" -- what reap_one_run already uses it for) BEFORE the shadow below. The
+  # local `DRY_RUN` that follows is a SEPARATE axis: it stubs the remote seam
+  # (_remote_exec/_remote_copy_to/_remote_copy_from, read directly from `$DRY_RUN` by
+  # lib/solver-offload-remote-lib.sh) for hermetic testing, via SOLVER_OFFLOAD_REMOTE_DRY_RUN,
+  # and shadows the outer `DRY_RUN` for the remainder of this function (and everything it
+  # calls) without changing what `--dry-run` itself means for the final disposal call below.
+  local report_only="$DRY_RUN"
+  local DRY_RUN="${SOLVER_OFFLOAD_REMOTE_DRY_RUN:-0}"
+  local label repo host
+  label="$(runstate_get_label "$run_id")"
+  if [ -z "$label" ]; then
+    echo "[FAIL] fetch: no label recorded for run '${run_id}' -- cannot resolve owned resources. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+  repo="$(runstate_get_field "$run_id" target_repo)"
+  if [ -z "$repo" ] || [ ! -d "$repo" ]; then
+    echo "[FAIL] fetch: run '${run_id}' names no usable target_repo ('${repo}') -- destroying nothing. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+
+  host="$(_fetch_resolve_host "$run_id" "$label")"
+  if [ -z "$host" ]; then
+    echo "[FAIL] fetch: could not resolve a reachable host for run '${run_id}' through any of the three rungs -- destroying nothing. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+  echo "[INFO] fetch: resolved host ${host} for run '${run_id}'"
+
+  # Under --dry-run, "the remote" is this local machine (same convention
+  # solver-offload-run.sh's own _remote_* seam uses) -- a scratch, run-scoped stand-in directory
+  # takes the place of the real, fixed /root/offload-staging and /root/offload-repo paths, so a
+  # test can pre-seed it with synthetic staged content before calling --fetch, exactly as the
+  # run script's own dry-run build step seeds its synthetic staging directory.
+  local remote_staging remote_repo remote_evidence
+  if [ "$DRY_RUN" -eq 1 ]; then
+    local fetch_scratch_root="${SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT:-$(mktemp -d)}/solver-offload-fetch-${run_id}"
+    remote_staging="${fetch_scratch_root}/remote-staging"
+    remote_repo="${fetch_scratch_root}/remote-repo"
+    remote_evidence="${fetch_scratch_root}/remote-evidence"
+    mkdir -p "$remote_staging" "$remote_repo" "$remote_evidence"
+  else
+    remote_staging="/root/offload-staging"
+    remote_repo="/root/offload-repo"
+    remote_evidence="/root/offload-evidence"
+  fi
+  local guard_lib_remote cache_dir
+  if [ "$DRY_RUN" -eq 1 ]; then
+    # Matching solver-offload-run.sh's own dry-run convention: REMOTE_CACHE_DIR is a literal
+    # scratch path under dry-run, never a live `lake env printenv` query (there is no real Lake
+    # project at the scratch remote_repo stand-in to query).
+    guard_lib_remote="${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+    cache_dir="$(dirname "$remote_repo")/remote-lake-cache"
+    mkdir -p "$cache_dir"
+  else
+    _remote_copy_to "$host" "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh" "/root/solver-offload-guard-lib.sh"
+    guard_lib_remote="/root/solver-offload-guard-lib.sh"
+    cache_dir="$(_remote_exec "$host" "export PATH=\$HOME/.elan/bin:\$PATH && cd ${remote_repo} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
+  fi
+
+  # STAGE (remote guard check): reproduces the run script's own "stage" step ordering -- the
+  # ownership derivation must run on the remote's own just-populated cache bookkeeping.
+  if ! _remote_exec "$host" "source '${guard_lib_remote}' && guard_check_staging_dir '${remote_staging}' '${root_pkg}' '${cache_dir}' && guard_write_verified_marker '${remote_staging}'"; then
+    echo "[FAIL] fetch: the remote guard refused the staging directory for run '${run_id}' -- destroying nothing. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+
+  # RETURN (transfer, then the local marker check -- content identity, never re-derived
+  # ownership; see lib/solver-offload-guard-lib.sh's own header for why that check cannot work
+  # here for genuinely new content).
+  local local_staging
+  local_staging="$(mktemp -d)/staging"
+  _remote_copy_from "$host" "$remote_staging" "$local_staging"
+  if ! guard_check_verified_marker "$local_staging"; then
+    echo "[FAIL] fetch: the local guard refused the transferred copy for run '${run_id}' -- destroying nothing. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+
+  # Logs and evidence ride home alongside the staging directory, best-effort and never fatal --
+  # matching the build step's own evidence-capture posture (lib/solver-offload-remote-probe.sh's
+  # own directory, /root/offload-evidence, already carries the build log, cache env, module
+  # traces and dynlib digests whenever the build step itself ran before the driver died; the
+  # whole directory rides home in ONE copy, exactly as the build step's own evidence fetch does,
+  # rather than this mode re-deriving a second, independent file-by-file list).
+  local evidence_local
+  evidence_local="$(mktemp -d)/fetch-evidence-${run_id}"
+  if _remote_copy_from "$host" "$remote_evidence" "$evidence_local" >/dev/null 2>&1; then
+    runstate_preserve_evidence "$run_id" "fetch" "$evidence_local" || true
+  else
+    echo "[WARN] fetch: could not fetch the remote evidence directory home for run '${run_id}' (non-fatal)" >&2
+  fi
+
+  # UNSTAGE: `lake cache unstage` under the SAME exclusive lock file the run script's own
+  # "unstage" step writes it under -- never a second, independent locking scheme.
+  local cache_local lock_file unstage_rc
+  if [ "$DRY_RUN" -eq 1 ]; then
+    cache_local="$(mktemp -d)/fake-unstage-lock-dir"
+    mkdir -p "$cache_local"
+    lock_file="${cache_local}/.solver-offload-unstage.lock"
+    (
+      flock -w 300 9 || { echo "[FAIL] fetch: could not acquire lock within 300s" >&2; exit 1; }
+      echo "[DRY-RUN] would run: lake cache unstage ${local_staging}"
+    ) 9>"$lock_file"
+    unstage_rc=$?
+  else
+    cache_local="$(toolchain_cache_dir "$repo")"
+    lock_file="${cache_local}/.solver-offload-unstage.lock"
+    mkdir -p "$(dirname "$lock_file")" 2>/dev/null || true
+    (
+      flock -w 300 9 || { echo "[FAIL] fetch: could not acquire lock within 300s" >&2; exit 1; }
+      toolchain_lake_cached "$repo" cache unstage "$local_staging"
+    ) 9>"$lock_file"
+    unstage_rc=$?
+  fi
+  if [ "$unstage_rc" -ne 0 ]; then
+    echo "[FAIL] fetch: lake cache unstage failed for run '${run_id}' -- destroying nothing. Finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" >&2
+    return 1
+  fi
+
+  echo "[INFO] fetch: staged content for run '${run_id}' unstaged into the local Lake cache -- destroying now"
+
+  # ONLY NOW destroy -- through the SAME sole disposal authority every other teardown path uses,
+  # never a second disposal path.
+  local dispose_out dispose_rc
+  dispose_out="$(dispose_owned_by_label "$run_id" "$label" "" "" "${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" "$report_only" 2>&1)"
+  dispose_rc=$?
+  echo "$dispose_out" | sed 's/^/  /'
+  if [ "$report_only" -eq 1 ]; then
+    return 0
+  fi
+  if [ "$dispose_rc" -ne 0 ]; then
+    echo "[WARN] fetch: run '${run_id}' had a fetch/unstage success but a destroy failure -- record left open" >&2
+    return 1
+  fi
+
+  local still_owned
+  still_owned="$(provider_list_owned "$label")"
+  if [ -z "$still_owned" ]; then
+    runstate_close "$run_id"
+    echo "  [CLOSED] run record closed"
+    if grep -q '^\[DESTROYED\]' <<<"$dispose_out"; then
+      record_close_cost "$run_id" 1
+    else
+      record_close_cost "$run_id" 0
+    fi
+    return 0
+  fi
+  echo "  [WARN] run '${run_id}' still has resources after destroy attempt -- record left open" >&2
+  return 1
+}
+
+if [ -n "$FETCH_RUN_ID" ]; then
+  if do_fetch "$FETCH_RUN_ID" "$FETCH_PACKAGE"; then
+    exit 0
+  fi
+  exit 1
+fi
 
 # NOT_OWNED collects "<run_id>|<owner or unstamped>|<opened_at>" for every open record a reap
 # with no run_id skipped. It feeds the report section below and nothing else.

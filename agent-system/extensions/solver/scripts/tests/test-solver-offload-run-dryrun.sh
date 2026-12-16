@@ -119,6 +119,7 @@ EOF
 STUB_SCRIPTS_DIR="${WORKDIR}/stub-run-scripts"
 cp "$RUN_SCRIPT" "${STUB_SCRIPTS_DIR}/solver-offload-run.sh"
 cp "${LIB_DIR}/solver-offload-provider.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-remote-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-runstate-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-dispose-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
@@ -1572,6 +1573,23 @@ if [ "$CODE38" -eq 0 ] && jq -e '.host_ip == "127.0.0.1"' "$HOSTIP38_FILE" >/dev
   common_test_pass "(38) a completed dry run's own record carries a non-null host_ip (the dry-run stand-in address)"
 else
   common_test_fail "(38) a completed dry run's own record carries a non-null host_ip" "code=$CODE38 record=$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP38_FILE" 2>&1)"
+fi
+
+# =====================================================================
+# (39) REMOTE-SEAM EXTRACTION (Phase 4): solver-offload-run.sh's own behaviour is unchanged by
+# moving _remote_exec/_remote_copy_to/_remote_copy_from into the shared
+# lib/solver-offload-remote-lib.sh -- it sources the library rather than redefining the three
+# functions locally, so exactly one definition of the seam exists for both this script and
+# solver-offload-reap.sh's own --fetch mode to share.
+# =====================================================================
+if grep -q "source.*lib/solver-offload-remote-lib\.sh" "$RUN_SCRIPT" \
+   && [ "$(grep -c '^_remote_exec()' "$RUN_SCRIPT")" = "0" ] \
+   && [ "$(grep -c '^_remote_copy_to()' "$RUN_SCRIPT")" = "0" ] \
+   && [ "$(grep -c '^_remote_copy_from()' "$RUN_SCRIPT")" = "0" ] \
+   && [ "$(grep -c '^_remote_exec()' "${LIB_DIR}/solver-offload-remote-lib.sh")" = "1" ]; then
+  common_test_pass "(39) solver-offload-run.sh sources the shared remote-seam library rather than redefining _remote_exec/_remote_copy_to/_remote_copy_from locally"
+else
+  common_test_fail "(39) solver-offload-run.sh sources the shared remote-seam library rather than redefining it locally" "$(grep -n '_remote_exec\|_remote_copy_to\|_remote_copy_from\|solver-offload-remote-lib' "$RUN_SCRIPT")"
 fi
 
 # =====================================================================

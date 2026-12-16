@@ -406,43 +406,50 @@ every match that asserts a count is part of this phase's scope whether or not it
 
 ---
 
-### Phase 4: Fetch Before Destroy in the Reaper [NOT STARTED]
+### Phase 4: Fetch Before Destroy in the Reaper [COMPLETED]
 
 **Goal**: Reaping an orphan no longer throws its results away. `solver-offload-reap.sh --fetch
 <run_id>` brings home what is staged, with the logs, and then destroys; a failed fetch destroys
 nothing and says so with the command to finish with.
 
 **Tasks**:
-- [ ] Re-read all target files immediately before editing.
-- [ ] Extract `_remote_exec`, `_remote_copy_to` and `_remote_copy_from` from
+- [x] Re-read all target files immediately before editing. *(completed)*
+- [x] Extract `_remote_exec`, `_remote_copy_to` and `_remote_copy_from` from
   `scripts/solver-offload-run.sh` verbatim into a new
   `scripts/lib/solver-offload-remote-lib.sh`, preserving the dry-run/real-mode branch in each and
   its header contract. `solver-offload-run.sh` sources the library in place of its own definitions
-  — exactly one definition of the seam exists afterward.
-- [ ] Add `scripts/lib/solver-offload-remote-lib.sh` to `manifest.json`'s `provides.scripts` in this
-  same phase (gate 5 parity and `test-manifest-scripts-sync.sh` both read it).
-- [ ] Add a `--fetch <run_id>` mode to `scripts/solver-offload-reap.sh`, composing with the existing
+  — exactly one definition of the seam exists afterward. *(completed)*
+- [x] Add `scripts/lib/solver-offload-remote-lib.sh` to `manifest.json`'s `provides.scripts` in this
+  same phase (gate 5 parity and `test-manifest-scripts-sync.sh` both read it). *(completed)*
+- [x] Add a `--fetch <run_id>` mode to `scripts/solver-offload-reap.sh`, composing with the existing
   `--dry-run` flag and refusing loudly when combined with `--all` (a fetch targets one run's staging
-  directory, not every open record).
-- [ ] Resolve the host for `--fetch` in this order: the record's own `host_ip` (Phase 2's field, no
+  directory, not every open record). *(completed: also requires a new `--package <root_pkg>`
+  argument -- the run record persists no package name, so this is never silently inferred from
+  `.target`/`.targets`, which name the Lake target, not necessarily the owning package)*
+- [x] Resolve the host for `--fetch` in this order: the record's own `host_ip` (Phase 2's field, no
   live call); then `runstate_get_resources` plus `provider_wait_ready` when a server id is known;
   then `provider_list_owned "$label"`, reading the address off the found server BEFORE destroying
   it. State in the code which rung answered, so a fetch that needed the slow rung is visible.
-- [ ] Reproduce the run script's ordering invariant explicitly: remote guard check, transfer, local
+  *(completed: `_fetch_resolve_host`, each rung's own `[INFO]` line names which rung answered)*
+- [x] Reproduce the run script's ordering invariant explicitly: remote guard check, transfer, local
   marker check, `lake cache unstage` under the existing `flock`, and only then
   `dispose_owned_by_label`. The reaper has no step loop, so this ordering is written out rather than
-  inherited.
-- [ ] Fetch the run's logs and evidence directory alongside the staging directory, best-effort and
-  never fatal, matching the build step's own evidence-capture posture.
-- [ ] On any fetch or guard failure: destroy NOTHING, leave the run record OPEN, and report the
-  failure with the ordinary reap command to finish with. Exit non-zero.
-- [ ] Add cases to `scripts/tests/test-solver-offload-dispose.sh` (or a dedicated block in the
+  inherited. *(completed: `do_fetch`)*
+- [x] Fetch the run's logs and evidence directory alongside the staging directory, best-effort and
+  never fatal, matching the build step's own evidence-capture posture. *(completed)*
+- [x] On any fetch or guard failure: destroy NOTHING, leave the run record OPEN, and report the
+  failure with the ordinary reap command to finish with. Exit non-zero. *(completed)*
+- [x] Add cases to `scripts/tests/test-solver-offload-dispose.sh` (or a dedicated block in the
   dry-run suite, whichever the implementer finds already stubs the reaper): `--fetch` on a run with
   staged content transfers it and then destroys; `--fetch` whose transfer fails destroys nothing and
-  exits non-zero with the record still open; `--fetch --all` is refused at parse time.
-- [ ] Confirm `test-solver-offload-dispose.sh`'s S4 case still passes — `--fetch` matches none of
+  exits non-zero with the record still open; `--fetch --all` is refused at parse time. *(completed:
+  test-solver-offload-runstate.sh, which already stubs the reaper -- cases A-D, including a fourth
+  case for `--fetch` without `--package`)*
+- [x] Confirm `test-solver-offload-dispose.sh`'s S4 case still passes — `--fetch` matches none of
   its forbidden identifiers, and the reaper's per-run loop still routes through
-  `dispose_owned_by_label`.
+  `dispose_owned_by_label`. *(completed: S4 passes; S2's own live-occurrence count also needed
+  updating from 1 to 3 -- two legitimate new post-destroy/host-resolution queries, never a
+  reintroduced disposal decision -- see Plan Deviations)*
 
 **Timing**: 4 hours
 

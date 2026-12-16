@@ -399,18 +399,25 @@ for file in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT"; do
   fi
 done
 
-# solver-offload-reap.sh keeps exactly ONE direct, LIVE (non-comment) provider_list_owned call:
-# the post-destroy re-query before closing a record (unconditional, never gated on an
-# identifier-emptiness test, and distinct from the disposal DECISION itself, which
-# dispose_owned_by_label owns entirely). Catches: a second live occurrence creeping back in,
-# e.g. a reintroduced upfront "is anything owned" pre-check that would re-decide disposal
-# outside the shared function. Comment-only mentions (this file's own header prose names the
-# function) are excluded -- this counts CALLS, not mentions.
+# solver-offload-reap.sh keeps exactly THREE direct, LIVE (non-comment) provider_list_owned
+# calls, none of them a disposal DECISION (which dispose_owned_by_label owns entirely, both
+# here and in every other call site):
+#   1. reap_one_run's post-destroy re-query before closing a record (unconditional, never
+#      gated on an identifier-emptiness test).
+#   2. do_fetch's own post-destroy re-query, the identical pattern as (1) for its own fetch-
+#      then-destroy path (Phase 3's fetch-before-destroy mode).
+#   3. _fetch_resolve_host's rung-3 fallback: a host-resolution query (reading the address off
+#      a found server), reached only when the run record carries neither a host_ip nor a known
+#      server id -- read-only, and never itself the destroy decision.
+# Catches: a FOURTH live occurrence creeping back in, e.g. a reintroduced upfront "is anything
+# owned" pre-check that would re-decide disposal outside the shared function. Comment-only
+# mentions (this file's own header prose names the function) are excluded -- this counts CALLS,
+# not mentions.
 REAP_OWNED_COUNT="$(grep -n 'provider_list_owned' "$REAP_SCRIPT" | grep -vE '^[0-9]+:[[:space:]]*#' | wc -l | tr -d ' ')"
-if [ "$REAP_OWNED_COUNT" = "1" ]; then
-  common_test_pass "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly once (the post-destroy re-query, not the disposal decision)"
+if [ "$REAP_OWNED_COUNT" = "3" ]; then
+  common_test_pass "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly 3 times (two post-destroy re-queries, one fetch host-resolution fallback), never a disposal decision"
 else
-  common_test_fail "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly once" "found ${REAP_OWNED_COUNT} live occurrence(s)"
+  common_test_fail "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly 3 times" "found ${REAP_OWNED_COUNT} live occurrence(s)"
 fi
 
 # (S3) no identifier-emptiness test gates a label query INSIDE do_destroy or cleanup_on_exit --
