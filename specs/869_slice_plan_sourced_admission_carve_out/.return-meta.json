@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797441422_1173df_869",
+  "dispatch_seq": 9,
+  "findings_count": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
+      "summary": "Confirms the admission-STOP/plan-lookup defect against the live source store, recommends the conditional-bind shape (never the STEP-4-reorder shape) with its blast-radius evidence, recommends refusing the carve-out on the goal-grain path, and derives a concrete four-way gate outcome plus a test-suite template from existing precedent."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "A single command file plus its test suite, but with several ordered edit sites (the gated lookup in STEP 2, the STEP 4 cross-reference update, the residual statement, new static+behavioral tests) and a terminal, order-sensitive redeploy+verify-deploy.sh step that must follow both doc and test edits.",
+    "evidence": [
+      "two files touched (commands/slice.md, test-slice-series.sh) with a shared-registration-style dependency (STEP 4's plan-lookup paragraph must point back at STEP 2's new description)",
+      "a terminal redeploy+verify-deploy.sh step that must come last, per the task's own DONE WHEN",
+      "every premise claim in the task description checked out against live source-store state; no further research round needed",
+      "one design question (step-order shape) fully resolved this round via repo-wide grep evidence, leaving no open unknown a planner would need research for"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In this agent-system's /slice command (commands/slice.md), a printed remedy string embedded in batch-admission-lib.sh (the literal text '/slice --plan (STEP 4a)') and a matching test fixture in test-orchestrate-build-dispatch.sh both cite a slice.md step label by literal string. Any task considering renumbering or reordering commands/slice.md's STEP N labels must grep for this literal string (and for 'STEP N' citations in slice-gate-forecast.sh and context/standards/repo-level-declarations.md) first -- the blast radius of a step renumbering extends outside the command file itself into live runtime output text, not just documentation.",
+      "category": "PATTERN",
+      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice.md", "step renumbering", "batch-admission-lib.sh", "blast radius", "STEP 4a"]
+    },
+    {
+      "content": "The /slice command's series/plan document schema ({series_id, target, work_ref, bar, not_landing, slices}) carries no 'grain' concept (no milestone_id, no goal_id) -- a plan document is purely a (work_ref, target) -> slices mapping with no way to express which drafting source (milestone vs goal) it was authored to satisfy. Any future design question about whether a plan should be allowed to stand in for a specific milestone- or goal-grain request should treat this schema gap as a structural fact, not an oversight: closing it would require a new schema field, which is a larger change than treating the grain disposition as a caller-side policy decision instead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["slice plan schema", "grain", "milestone", "goal", "slice-series.sh"]
+    }
+  ]
+}

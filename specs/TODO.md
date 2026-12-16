@@ -89,7 +89,7 @@ next_project_number: 879
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-860 [PLANNED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
+860 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
@@ -111,7 +111,7 @@ next_project_number: 879
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
-869 [NOT STARTED] — Cut a validated slice plan without the milestone verdict it...
+869 [RESEARCHED] — Cut a validated slice plan without the milestone verdict it...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -260,7 +260,7 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (implementing)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -382,7 +382,7 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (implementing)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -414,10 +414,11 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 ---
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856, Task 861
+- **Research**: [869_slice_plan_sourced_admission_carve_out/reports/01_plan-sourced-admission-carve-out.md]
 
 **Description**: Let a validated hand-authored slice plan be cut without a milestone-maturity verdict it does not depend on.
 
@@ -816,7 +817,7 @@ DONE WHEN
 ---
 
 ### 860. Offload first batch spend gate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
