@@ -1,5 +1,5 @@
 ---
-next_project_number: 883
+next_project_number: 884
 ---
 
 # TODO
@@ -16,7 +16,7 @@ next_project_number: 883
 | 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,870,874,875,876,877,878,879,881 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,845,851,859,863,871,880 | 530,533,552,559,566,593,670,718,749,833,840,858,862,870,879 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,864,867,872,882 | 561,594,719,728,754,815,863,871,880 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,865 | 454,595,720,755,857,864 | neovim, agent-system, agent-system-git-surface |
+| 4 | 596,641,721,769,865,883 | 454,595,720,755,857,864,872 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -136,6 +136,7 @@ next_project_number: 883
 870 [IMPLEMENTING] — Let a rented run survive the death of the session driving it:...
   └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
     └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
+      └─ 883 [NOT STARTED] — Make the offload replay gate follow the batch list
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
@@ -143,6 +144,27 @@ next_project_number: 883
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 883. Make the offload replay gate follow the batch list
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #872 (not_started)
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: Task 872
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Make the replay gate of an offload run ask about what the run was asked to build.
+
+WHAT HAPPENS. `solver-offload-run.sh`'s `verify` step asks `lake build --no-build` about the whole target. With `--batch-list` the run builds the modules named there and no others. Where the target is a glob (`ControlsGenerated` in /home/benjamin/Projects/Sapience/sapience-hackathon) and the list names part of it, the gate exits 3 on the modules the list left out, and the run closes as failed with everything it was asked for built, returned and replaying. Recorded for run `t28-ph13b-1797294383` in that repository's `docs/costs.md`, "The suite under the fork commit b871261": 112 modules home, refused on the six left out.
+
+WHY IT MATTERS NOW. The owner's direction of 2026-12-16 puts every solve on the rented machine and groups small checks in one batch list, so a partial list is the ordinary case. A gate that refuses the ordinary case teaches its reader to ignore a refusal, which is the one thing a replay gate cannot afford.
+
+WORK. (1) With a batch list, ask about exactly the modules of the list that the remote reported as built; without one, behaviour is unchanged. (2) A module of the list that does not replay fails the run and is named. A module the remote recorded as failed is reported as failed there and not as a replay fault. (3) Modules of the target outside the list are counted in one line and never fail the run. (4) Keep the negative control honest: `tests/test-solver-offload-replay-gate.sh` must show a listed module with a moved key refused, beside a partial list that passes. (5) Document it in `cloud-offload.md` where batch mode is described.
+
+DONE WHEN a partial batch list whose modules all replay closes the run as succeeded, a listed module that does not replay fails it by name, and the suite shows both.
+
+---
 
 ### 882. Warn when too many milestones are started and unfinished, and prefer finishing one
 - **Status**: [BLOCKED]
@@ -1530,6 +1552,8 @@ DONE WHEN the hatch inventory is recorded with each gate's protection named; the
 
 **Description**: Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site "cloud", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {"solver": ["enabled"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat "solver_cloud" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry.
 
+ADDED 2026-12-16. `hooks/guard-local-solve.sh` now refuses a local Lean solve under a cloud policy, and lets a direct `z3` or `cvc5` call through, because this transport has nowhere to send one. When this task gives such a call a route, add it to `scripts/lib/local-solve-detect.py` with its refusing and passing cases in `scripts/tests/test-guard-local-solve.sh`, and update "The Guard" in `offload-authorization.md`. The order stands: the route first and the refusal after it.
+
 ---
 
 ### 843. Nvim keymap plays recap without claude code
@@ -1955,6 +1979,8 @@ ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected 
 - **Dependencies**: Task 810
 
 **Description**: Add declaration-side enforcement for a plan phase's solving site, so an over-ceiling local fallback is recorded rather than silently taken. The authorization ladder already names a plan's per-phase annotation as its fourth override surface and states that omission never wins, but nothing reads plan content to enforce it: the dispatch builder never reads a plan's body. Landing targets: a per-phase `**Solving Site**` field in the plan format (`agent-system/extensions/core/context/standards/plan-format.md`), modeled on the existing `**Verification Tier**` per-phase field with its advisory-WARN-then-`--strict` promotion as the rollout model; and a local-fallback recording subcommand on `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`, which today carries only record-cost, record-load, record-candidate and view, with no local-fallback recording path. New plumbing plus new tests, which is why it is sited on its own rather than folded into the ladder amendment that surfaced it.
+
+REVISED 2026-12-16 (where this differs from the text above, this governs). By the owner's direction every solve runs on the rented machine. The local-fallback arm of the authorization ladder is gone: an agent never sites a solve locally, a plan phase that says `local` has no effect under a cloud policy, and `hooks/guard-local-solve.sh` refuses the solve. So there is no local fallback to record, and the ledger subcommand named above is not built. What remains is to catch the bad plan when it is written and not when its phase runs. EVIDENCE: plan 03 of the first kernel extension in /home/benjamin/Projects/Sapience/sapience-hackathon wrote "nothing is rented until it has been measured here" into its own Solving Site section and sited three phases locally on "too cheap to move"; the dispatch text said cloud, and the plan won. WORK: (1) the `**Solving Site**` field in the plan format, one of `rented machine` or `nothing solves here`, with the batch list that a solving phase shares with others; (2) the plan validator refuses a phase that sites a solve locally where the repository's policy resolves to cloud, and a plan whose prose sets a measure-locally-first rule; (3) planner-agent and reviser-agent receive the policy's resolved site, which today only an implement dispatch is told; establish that first, and cite where it is decided. DONE WHEN a plan carrying the text quoted above is refused, and one that groups its solves in a rented batch passes.
 
 ---
 

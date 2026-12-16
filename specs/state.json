@@ -1,7 +1,103 @@
 {
   "version": "1.1.0",
-  "next_project_number": 883,
+  "next_project_number": 884,
   "active_projects": [
+    {
+      "project_number": 883,
+      "project_name": "offload_replay_gate_follows_the_batch_list",
+      "title": "Make the offload replay gate follow the batch list",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nMake the replay gate of an offload run ask about what the run was asked to build.\n\nWHAT HAPPENS. `solver-offload-run.sh`'s `verify` step asks `lake build --no-build` about the whole target. With `--batch-list` the run builds the modules named there and no others. Where the target is a glob (`ControlsGenerated` in /home/benjamin/Projects/Sapience/sapience-hackathon) and the list names part of it, the gate exits 3 on the modules the list left out, and the run closes as failed with everything it was asked for built, returned and replaying. Recorded for run `t28-ph13b-1797294383` in that repository's `docs/costs.md`, \"The suite under the fork commit b871261\": 112 modules home, refused on the six left out.\n\nWHY IT MATTERS NOW. The owner's direction of 2026-12-16 puts every solve on the rented machine and groups small checks in one batch list, so a partial list is the ordinary case. A gate that refuses the ordinary case teaches its reader to ignore a refusal, which is the one thing a replay gate cannot afford.\n\nWORK. (1) With a batch list, ask about exactly the modules of the list that the remote reported as built; without one, behaviour is unchanged. (2) A module of the list that does not replay fails the run and is named. A module the remote recorded as failed is reported as failed there and not as a replay fault. (3) Modules of the target outside the list are counted in one line and never fail the run. (4) Keep the negative control honest: `tests/test-solver-offload-replay-gate.sh` must show a listed module with a moved key refused, beside a partial list that passes. (5) Document it in `cloud-offload.md` where batch mode is described.\n\nDONE WHEN a partial batch list whose modules all replay closes the run as succeeded, a listed module that does not replay fails it by name, and the suite shows both.",
+      "topic": "cloud-offload",
+      "dependencies": [
+        872
+      ],
+      "file_scope": [
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+      ],
+      "created": "2026-12-16T23:17:42Z",
+      "last_updated": "2026-12-16T23:17:42Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "offload_replay_gate_follows_the_batch_list",
+          "project_number": null,
+          "title": "Make the offload replay gate follow the batch list"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 20,
+          "overlaps-open": 2,
+          "scope-blind": 49,
+          "subset-of-open": 3
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 874,
+            "project_name": "offload_warm_image_retention_and_content",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1394329160903599
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 872,
+            "project_name": "offload_batch_memory_and_time_limits",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.13449764120113392
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 871,
+            "project_name": "offload_no_unattended_billing",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.10798318600907825
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 870,
+            "project_name": "offload_run_outlives_its_driver",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.11471736973707278
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 808,
+            "project_name": "offload_remote_solve_slowdown_unaccounted",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07326586376707864
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_number": 882,
       "project_name": "next_batch_warns_on_too_many_unfinished_milestones",
@@ -1651,10 +1747,10 @@
       "project_name": "non_lake_offload_target_and_solver_cloud_gate",
       "status": "not_started",
       "task_type": "meta",
-      "description": "Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site \"cloud\", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {\"solver\": [\"enabled\"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat \"solver_cloud\" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry.",
+      "description": "Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site \"cloud\", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {\"solver\": [\"enabled\"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat \"solver_cloud\" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry.\n\nADDED 2026-12-16. `hooks/guard-local-solve.sh` now refuses a local Lean solve under a cloud policy, and lets a direct `z3` or `cvc5` call through, because this transport has nowhere to send one. When this task gives such a call a route, add it to `scripts/lib/local-solve-detect.py` with its refusing and passing cases in `scripts/tests/test-guard-local-solve.sh`, and update \"The Guard\" in `offload-authorization.md`. The order stands: the route first and the refusal after it.",
       "topic": "cloud-offload",
       "created": "2026-12-15T02:48:25Z",
-      "last_updated": "2026-12-15T02:48:25Z",
+      "last_updated": "2026-12-16T23:18:06Z",
       "audit_verdict": {
         "proposal": {
           "id": "non_lake_offload_target_and_solver_cloud_gate",
@@ -2567,10 +2663,10 @@
       "project_name": "plan_phase_solving_site_declaration_enforcement",
       "status": "not_started",
       "task_type": "meta",
-      "description": "Add declaration-side enforcement for a plan phase's solving site, so an over-ceiling local fallback is recorded rather than silently taken. The authorization ladder already names a plan's per-phase annotation as its fourth override surface and states that omission never wins, but nothing reads plan content to enforce it: the dispatch builder never reads a plan's body. Landing targets: a per-phase `**Solving Site**` field in the plan format (`agent-system/extensions/core/context/standards/plan-format.md`), modeled on the existing `**Verification Tier**` per-phase field with its advisory-WARN-then-`--strict` promotion as the rollout model; and a local-fallback recording subcommand on `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`, which today carries only record-cost, record-load, record-candidate and view, with no local-fallback recording path. New plumbing plus new tests, which is why it is sited on its own rather than folded into the ladder amendment that surfaced it.",
+      "description": "Add declaration-side enforcement for a plan phase's solving site, so an over-ceiling local fallback is recorded rather than silently taken. The authorization ladder already names a plan's per-phase annotation as its fourth override surface and states that omission never wins, but nothing reads plan content to enforce it: the dispatch builder never reads a plan's body. Landing targets: a per-phase `**Solving Site**` field in the plan format (`agent-system/extensions/core/context/standards/plan-format.md`), modeled on the existing `**Verification Tier**` per-phase field with its advisory-WARN-then-`--strict` promotion as the rollout model; and a local-fallback recording subcommand on `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`, which today carries only record-cost, record-load, record-candidate and view, with no local-fallback recording path. New plumbing plus new tests, which is why it is sited on its own rather than folded into the ladder amendment that surfaced it.\n\nREVISED 2026-12-16 (where this differs from the text above, this governs). By the owner's direction every solve runs on the rented machine. The local-fallback arm of the authorization ladder is gone: an agent never sites a solve locally, a plan phase that says `local` has no effect under a cloud policy, and `hooks/guard-local-solve.sh` refuses the solve. So there is no local fallback to record, and the ledger subcommand named above is not built. What remains is to catch the bad plan when it is written and not when its phase runs. EVIDENCE: plan 03 of the first kernel extension in /home/benjamin/Projects/Sapience/sapience-hackathon wrote \"nothing is rented until it has been measured here\" into its own Solving Site section and sited three phases locally on \"too cheap to move\"; the dispatch text said cloud, and the plan won. WORK: (1) the `**Solving Site**` field in the plan format, one of `rented machine` or `nothing solves here`, with the batch list that a solving phase shares with others; (2) the plan validator refuses a phase that sites a solve locally where the repository's policy resolves to cloud, and a plan whose prose sets a measure-locally-first rule; (3) planner-agent and reviser-agent receive the policy's resolved site, which today only an implement dispatch is told; establish that first, and cite where it is decided. DONE WHEN a plan carrying the text quoted above is refused, and one that groups its solves in a rented batch passes.",
       "topic": "solver-extension",
       "created": "2026-12-11T21:19:23Z",
-      "last_updated": "2026-12-11T21:19:23Z",
+      "last_updated": "2026-12-16T23:17:56Z",
       "audit_verdict": {
         "proposal": {
           "id": "plan_phase_solving_site_declaration_enforcement",
