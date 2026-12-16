@@ -390,6 +390,7 @@
       "tests/test-claude-stop-notify.sh",
       "tests/test-commit-attribution-lib.sh",
       "tests/test-commit-source-store-path.sh",
+      "tests/test-common-git-guard.sh",
       "tests/test-common-lib.sh",
       "tests/test-conclusion-promotion-candidates.sh",
       "tests/test-consumer-freshness.sh",

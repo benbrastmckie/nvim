@@ -290,23 +290,27 @@ implementation time rather than trusting these figures — the corpus turns over
 
 ---
 
-### Phase 3: Register the new suite in core's manifest [NOT STARTED]
+### Phase 3: Register the new suite in core's manifest [COMPLETED]
 
 **Goal**: `agent-system/extensions/core/manifest.json`'s `provides.scripts` array lists
 `tests/test-common-git-guard.sh`, re-derived from disk rather than hand-edited.
 
 **Tasks**:
-- [ ] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --check` and confirm
-      it reports the new suite as undeclared.
-- [ ] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`. Invoke the
+- [x] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --check` and confirm
+      it reports the new suite as undeclared. *(completed: FAIL: core: script file on disk NOT
+      in provides.scripts: scripts/tests/test-common-git-guard.sh)*
+- [x] Run `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`. Invoke the
       **source-store** copy at this path, not the `.claude/scripts/` mirror: the script sources
       `common.sh` from its own enclosing tree and rewrites only
       `agent-system/extensions/<ext>/manifest.json`, never the deployed manifest. (No true-read
       hazard arises from Phase 2's edit: this is not a `test-*.sh` script, so the guard is never
-      installed in its shell.)
-- [ ] Confirm the diff touches only `provides.scripts`, adding `tests/test-common-git-guard.sh` in
+      installed in its shell.) *(completed: wrote 1 missing entry)*
+- [x] Confirm the diff touches only `provides.scripts`, adding `tests/test-common-git-guard.sh` in
       the array's existing sorted position, with no unrelated reordering or reformatting.
-- [ ] Re-run `--check` and confirm it reports clean in both directions.
+      *(completed: `git diff` shows exactly one added line, in sorted position between
+      test-commit-source-store-path.sh and test-common-lib.sh)*
+- [x] Re-run `--check` and confirm it reports clean in both directions. *(completed: CHECK PASSED:
+      provides.scripts matches scripts/ tree exactly for every extension)*
 
 **Timing**: 15 minutes
 
