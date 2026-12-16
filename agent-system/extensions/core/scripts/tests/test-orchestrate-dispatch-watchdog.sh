@@ -67,7 +67,8 @@ chmod +x "$TMPROOT/.claude/scripts/orchestrate-dispatch-watchdog.sh" "$TMPROOT/.
 # Minimal specs/state.json plus a per-fixture-task directory, so dispatch_resolved's
 # task_lookup_entry/task_lookup_dir calls resolve a real (if empty) task directory instead of
 # falling back to handoff_absent for every task regardless of fixture intent. Fixture task
-# numbers mirror the TASK:DISPATCH_SEQ pairs used below (601-607).
+# numbers mirror the TASK:DISPATCH_SEQ pairs used below (601-608 -- 608 added for the
+# OUTER-BOUND RE-ARM cases further down this file).
 cat > "$TMPROOT/specs/state.json" <<'STATE_EOF'
 {"active_projects": [
   {"project_number": 601, "project_name": "fixture601", "status": "IMPLEMENTING", "task_type": "meta"},
@@ -76,10 +77,11 @@ cat > "$TMPROOT/specs/state.json" <<'STATE_EOF'
   {"project_number": 604, "project_name": "fixture604", "status": "IMPLEMENTING", "task_type": "meta"},
   {"project_number": 605, "project_name": "fixture605", "status": "IMPLEMENTING", "task_type": "meta"},
   {"project_number": 606, "project_name": "fixture606", "status": "IMPLEMENTING", "task_type": "meta"},
-  {"project_number": 607, "project_name": "fixture607", "status": "IMPLEMENTING", "task_type": "meta"}
+  {"project_number": 607, "project_name": "fixture607", "status": "IMPLEMENTING", "task_type": "meta"},
+  {"project_number": 608, "project_name": "fixture608", "status": "IMPLEMENTING", "task_type": "meta"}
 ]}
 STATE_EOF
-for n in 601 602 603 604 605 606 607; do
+for n in 601 602 603 604 605 606 607 608; do
   mkdir -p "$TMPROOT/specs/${n}_fixture${n}"
 done
 
@@ -472,6 +474,198 @@ else
   bash "$WATCHDOG" reap --session fixturesess2 --repo-root "$TMPROOT"
 fi
 rm -f "$PIDFILE2" "$INNERPIDFILE2"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Cases 12-17: OUTER-BOUND RE-ARM -- a progressing offload run extends the outer bound; every
+# other condition falls through to today's behavior unchanged.
+#
+# lib/offload-run-probe-lib.sh and the REAL solver-offload-runstate-lib.sh are copied into the
+# sandbox ONLY for these cases (same-directory candidate: co-located under
+# $TMPROOT/.claude/scripts/lib/, exactly like the real deployed tree). Earlier cases (1-11) never
+# have this library present at all, which is itself the "probe library absent entirely" parity
+# case (Case 17 below adds an explicit, pinned assertion of it rather than relying on that being
+# merely incidental).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+REPO_ROOT_FOR_SOLVER="$(common_test_repo_root "$SCRIPT_DIR")"
+REAL_RUNSTATE_LIB="$(common_test_resolve_subject "solver-offload-runstate-lib.sh" "deploy-tree-first" \
+  "$REPO_ROOT_FOR_SOLVER/.claude/scripts/lib/solver-offload-runstate-lib.sh" \
+  "$SCRIPT_DIR/../../../solver/scripts/lib/solver-offload-runstate-lib.sh")" || {
+  echo "ERROR: cannot resolve solver-offload-runstate-lib.sh for the re-arm fixtures -- skipping Cases 12-17" >&2
+  REAL_RUNSTATE_LIB=""
+}
+
+if [ -n "$REAL_RUNSTATE_LIB" ]; then
+  install_offload_probe() {
+    mkdir -p "$TMPROOT/.claude/scripts/lib"
+    cp "$SRC_DIR/lib/offload-run-probe-lib.sh" "$TMPROOT/.claude/scripts/lib/offload-run-probe-lib.sh"
+    cp "$REAL_RUNSTATE_LIB" "$TMPROOT/.claude/scripts/lib/solver-offload-runstate-lib.sh"
+  }
+  remove_offload_probe() {
+    rm -f "$TMPROOT/.claude/scripts/lib/offload-run-probe-lib.sh" \
+          "$TMPROOT/.claude/scripts/lib/solver-offload-runstate-lib.sh"
+  }
+  # open_fixture_run <run_id> <owner> [last_updated_override] -- opens a run record under this
+  # case's own $OFFLOAD_STATE_HOME, owned by <owner>. A caller relying on THE SAME
+  # OFFLOAD_STATE_HOME/owner being exported before calling run_watchdog is what makes the
+  # watchdog's own re-exec'd probe see this record as its own.
+  open_fixture_run() {
+    local run_id="$1" owner="$2" backdate="${3:-}"
+    (
+      export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+      export SOLVER_OFFLOAD_OWNER="$owner"
+      unset CLAUDE_CODE_SESSION_ID
+      # shellcheck disable=SC1090
+      source "$REAL_RUNSTATE_LIB"
+      runstate_open "$run_id" "lbl-$run_id" "hetzner" "cpx11" "hel1" "/tmp/x" "Target" >/dev/null
+      if [ -n "$backdate" ]; then
+        local rf
+        rf="$(_runstate_file "$run_id")"
+        jq --arg t "$backdate" '.last_updated = $t' "$rf" > "${rf}.tmp" && mv "${rf}.tmp" "$rf"
+      fi
+    )
+  }
+  close_fixture_run() {
+    local run_id="$1" owner="$2"
+    (
+      export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+      export SOLVER_OFFLOAD_OWNER="$owner"
+      unset CLAUDE_CODE_SESSION_ID
+      # shellcheck disable=SC1090
+      source "$REAL_RUNSTATE_LIB"
+      runstate_close "$run_id" "destroyed" >/dev/null 2>&1 || true
+    )
+  }
+
+  # --- Case 12: a progressing owned run -> the outer bound is passed with ZERO alert rows -----
+  # The task starts UNRESOLVED (so the first window's rc=124 has something to act on, proving
+  # the re-arm mechanism actually engages) and a backgrounded delayed writer resolves it ~3s in
+  # -- by the time the SECOND window's rc=124 fires, the first-pass unresolved scan above finds
+  # nothing left to alert and the watchdog exits 0 cleanly, having re-armed at least once and
+  # written zero alert rows throughout.
+  rm -f "$ALERT_FILE"
+  install_offload_probe
+  OFFLOAD_STATE_HOME="$TMPROOT/state-case12"
+  mkdir -p "$OFFLOAD_STATE_HOME"
+  open_fixture_run "run-case12" "owner-sess-test"
+  clear_handoff 608; clear_return_meta 608
+  ( sleep 3; write_return_meta 608 implemented 1 ) &
+  delayed_resolver_pid=$!
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-test"
+  start_epoch="$(date -u +%s)"
+  out="$(run_watchdog live 1 2 --max-extensions 3 608:1 2>&1)"
+  rc=$?
+  end_epoch="$(date -u +%s)"
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  wait "$delayed_resolver_pid" 2>/dev/null || true
+  rearm_count_12="$(echo "$out" | grep -c "RE-ARMING" || true)"
+  if [ "$rc" -eq 0 ] && [ "$rearm_count_12" -ge 1 ] && [ $(( end_epoch - start_epoch )) -ge 2 ] \
+     && { [ ! -f "$ALERT_FILE" ] || [ "$(wc -l < "$ALERT_FILE" 2>/dev/null || echo 0)" -eq 0 ]; }; then
+    common_test_pass "Case 12: a progressing owned run re-arms at least once, then exits 0 with zero alert rows once the task resolves"
+  else
+    common_test_fail "Case 12: expected rc=0, >=1 RE-ARMING notice, >=2s elapsed, zero alert rows; got rc=$rc rearm_count=$rearm_count_12 elapsed=$(( end_epoch - start_epoch ))" "$out"
+  fi
+  close_fixture_run "run-case12" "owner-sess-test"
+  remove_offload_probe
+  clear_return_meta 608
+
+  # --- Case 13: no run record at all (probe present, nothing owned) -> today's behavior, pinned
+  rm -f "$ALERT_FILE"
+  install_offload_probe
+  OFFLOAD_STATE_HOME="$TMPROOT/state-case13"
+  mkdir -p "$OFFLOAD_STATE_HOME"
+  clear_handoff 608; clear_return_meta 608
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-test"
+  out="$(run_watchdog live 1 2 608:1 2>&1)"
+  rc=$?
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 608 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+    common_test_pass "Case 13: probe present but no owned run record -- one outer_bound_reached row, exit 3 (today's behavior)"
+  else
+    common_test_fail "Case 13: expected exit 3 with one outer_bound_reached row, got rc=$rc" "$out"
+  fi
+  remove_offload_probe
+
+  # --- Case 14: a STALE owned run (last_updated far outside the window) -> alerts as today ----
+  rm -f "$ALERT_FILE"
+  install_offload_probe
+  OFFLOAD_STATE_HOME="$TMPROOT/state-case14"
+  mkdir -p "$OFFLOAD_STATE_HOME"
+  OLD_TS="$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-1H +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"
+  open_fixture_run "run-case14" "owner-sess-test" "$OLD_TS"
+  clear_handoff 608; clear_return_meta 608
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-test"
+  out="$(run_watchdog live 1 2 608:1 2>&1)"
+  rc=$?
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 608 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ] \
+     && ! echo "$out" | grep -q "RE-ARMING"; then
+    common_test_pass "Case 14: a stale owned run (outside the staleness window) alerts exactly as today, no RE-ARMING notice"
+  else
+    common_test_fail "Case 14: expected exit 3, one outer_bound_reached row, no RE-ARMING notice; got rc=$rc" "$out"
+  fi
+  close_fixture_run "run-case14" "owner-sess-test"
+  remove_offload_probe
+
+  # --- Case 15: a FOREIGN-owned progressing run -> alerts as today -----------------------------
+  rm -f "$ALERT_FILE"
+  install_offload_probe
+  OFFLOAD_STATE_HOME="$TMPROOT/state-case15"
+  mkdir -p "$OFFLOAD_STATE_HOME"
+  open_fixture_run "run-case15" "owner-someone-else"
+  clear_handoff 608; clear_return_meta 608
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-test"
+  out="$(run_watchdog live 1 2 608:1 2>&1)"
+  rc=$?
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 608 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ] \
+     && ! echo "$out" | grep -q "RE-ARMING"; then
+    common_test_pass "Case 15: a foreign-owned progressing run alerts exactly as today, no RE-ARMING notice"
+  else
+    common_test_fail "Case 15: expected exit 3, one outer_bound_reached row, no RE-ARMING notice; got rc=$rc" "$out"
+  fi
+  close_fixture_run "run-case15" "owner-someone-else"
+  remove_offload_probe
+
+  # --- Case 16: the --max-extensions ceiling is reached -> falls through to one alert row ------
+  rm -f "$ALERT_FILE"
+  install_offload_probe
+  OFFLOAD_STATE_HOME="$TMPROOT/state-case16"
+  mkdir -p "$OFFLOAD_STATE_HOME"
+  open_fixture_run "run-case16" "owner-sess-test"
+  clear_handoff 608; clear_return_meta 608
+  export XDG_STATE_HOME="$OFFLOAD_STATE_HOME"
+  export SOLVER_OFFLOAD_OWNER="owner-sess-test"
+  out="$(run_watchdog live 1 2 --max-extensions 1 608:1 2>&1)"
+  rc=$?
+  unset XDG_STATE_HOME SOLVER_OFFLOAD_OWNER
+  rearm_count="$(echo "$out" | grep -c "RE-ARMING" || true)"
+  if [ "$rc" -eq 3 ] && [ "$rearm_count" -eq 1 ] && echo "$out" | grep -q "ceiling" \
+     && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 608 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+    common_test_pass "Case 16: --max-extensions 1 allows exactly one RE-ARMING, then falls through to one alert row naming the ceiling"
+  else
+    common_test_fail "Case 16: expected exactly 1 RE-ARMING notice, a ceiling notice, exit 3, and one alert row; got rc=$rc rearm_count=$rearm_count" "$out"
+  fi
+  close_fixture_run "run-case16" "owner-sess-test"
+  remove_offload_probe
+else
+  common_test_info "Cases 12-16 skipped: could not resolve a real solver-offload-runstate-lib.sh fixture"
+fi
+
+# --- Case 17: the probe library is absent entirely -> byte-identical to today (explicit pin) ---
+rm -f "$ALERT_FILE"
+clear_handoff 608; clear_return_meta 608
+out="$(run_watchdog live 1 2 608:1 2>&1)"
+rc=$?
+if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 608 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ] \
+   && ! echo "$out" | grep -q "RE-ARMING"; then
+  common_test_pass "Case 17: probe library absent entirely -- byte-identical outer_bound_reached alerting, no RE-ARMING notice"
+else
+  common_test_fail "Case 17: expected exit 3, one outer_bound_reached row, no RE-ARMING notice; got rc=$rc" "$out"
+fi
 
 echo ""
 echo "$PASSED passed, $FAILED failed"

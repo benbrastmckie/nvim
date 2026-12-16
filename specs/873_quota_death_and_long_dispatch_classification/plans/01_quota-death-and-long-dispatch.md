@@ -387,30 +387,43 @@ than reaching into `run.json`.
 
 ---
 
-### Phase 4: Let a Progressing Offload Run Extend the Watchdog's Bound [NOT STARTED]
+### Phase 4: Let a Progressing Offload Run Extend the Watchdog's Bound [COMPLETED]
 
 **Goal**: a dispatch whose own session owns a progressing offload run passes the 3000 s bound with
 no `outer_bound_reached` row; one with no run record alerts exactly as it does today.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh` immediately
       before editing and confirm the `rc=124` handler is still at `:483-507` and the internal sweep
-      loop still at `:443-465`.
-- [ ] Source `lib/offload-run-probe-lib.sh` through the same `[ -f "$path" ]` candidate-array idiom
+      loop still at `:443-465`. *(completed: confirmed unchanged)*
+- [x] Source `lib/offload-run-probe-lib.sh` through the same `[ -f "$path" ]` candidate-array idiom
       the script already uses for its own repo-root resolution, covering both the deployed and
-      source-store layouts.
-- [ ] Inside the `rc=124` handler, before any `write_alert` call: if the probe is available and
+      source-store layouts. *(completed with a correction: this script has no literal
+      multi-candidate array for its own repo-root resolution -- that resolves via a single
+      `common_repo_root "$SCRIPT_DIR" 2` call. A single `[ -f ]` guard on
+      `${SCRIPT_DIR}/lib/offload-run-probe-lib.sh` is the correct, simplest form here regardless:
+      unlike the solver extension's own libraries (a sibling extension, needing the probe lib's
+      own internal multi-candidate array to find), this watchdog script and
+      offload-run-probe-lib.sh are BOTH core's own files, always co-located under the same
+      `lib/` directory whether the tree is deployed or the source store -- mirrors the existing,
+      unconditional `source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"` precedent two lines above it.)*
+- [x] Inside the `rc=124` handler, before any `write_alert` call: if the probe is available and
       reports at least one owned, `progressing=true` run, emit a loud notice naming the run id and
       re-arm — relaunch the same bounded `timeout` window over the internal sweep loop instead of
       writing `outer_bound_reached` — and loop. Leave the internal sweep loop itself completely
       untouched, so its stranded-detection exit path keeps its existing behavior and fixtures.
-- [ ] Bound the re-arm with a hard ceiling (a new `--max-extensions N` flag with a conservative
+      *(completed, restructured into two passes: a read-only scan for genuinely-unresolved,
+      not-already-alerted tasks first, then the probe/re-arm decision, then alerting only those
+      same tasks -- this avoids re-arming when nothing would be alerted anyway, confirmed correct
+      by Case 12's own fixture)*
+- [x] Bound the re-arm with a hard ceiling (a new `--max-extensions N` flag with a conservative
       default) and a loud notice naming the ceiling when it is reached, so a forever-touched record
       cannot hold the watchdog open indefinitely. On ceiling, fall through to today's
-      `outer_bound_reached` path unchanged.
-- [ ] Make every other condition fall through to today's behavior with no notice at all: probe
+      `outer_bound_reached` path unchanged. *(completed: default 3)*
+- [x] Make every other condition fall through to today's behavior with no notice at all: probe
       unavailable, no owned run, every owned run closed, or every owned run's `last_updated` stale.
+      *(completed; covered by Cases 13, 14, 15, 17)*
 - [ ] Measure, and record in the commit body, whether a non-empty owner identity is actually
       derivable in the watchdog's own environment (`SOLVER_OFFLOAD_OWNER` or
       `CLAUDE_CODE_SESSION_ID`). An empty identity owns nothing, which makes the extension inert

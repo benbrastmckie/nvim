@@ -66,6 +66,12 @@
 #   --outer-bound SEC    Optional. Hard wall-clock bound for the whole watchdog run. Default
 #                        3000 (50 minutes -- comfortably inside a typical cycle's own dispatch
 #                        wall-clock, well above the probe's own quiescence thresholds).
+#   --max-extensions N   Optional. Default 3. A hard ceiling on how many times reaching
+#                        --outer-bound may be RE-ARMED (relaunching the same bounded window)
+#                        rather than alerted, when this session owns at least one open,
+#                        PROGRESSING offload run (see "OUTER-BOUND RE-ARM" below). 0 disables
+#                        re-arming entirely, falling through to today's unconditional alert on
+#                        the first --outer-bound expiry.
 #   --repo-root DIR      Optional. Overrides repo-root resolution (mirrors every other
 #                        scripts/*.sh caller's convention).
 #   TASK:DISPATCH_SEQ[:PHASE]  One or more bare task numbers, each paired with the dispatch_seq
@@ -110,6 +116,22 @@
 # `.orchestrator-handoff.json` is retained only as a SECONDARY, informational signal inside
 # `dispatch_resolved` (never the resolved/not-resolved decision itself) -- see that function.
 #
+# OUTER-BOUND RE-ARM (a rented build is not a stall): --outer-bound's default (3000s/50min) is
+# comfortably inside a typical cycle's dispatch wall-clock, but a dispatch driving a rented
+# offload build can legitimately run for hours -- a healthy 2h21min build was observed tripping
+# `outer_bound_reached`, which postflight then read as a suspected stall. Before writing any
+# `outer_bound_reached` row, this script asks lib/offload-run-probe-lib.sh (OPTIONAL -- see
+# below) whether THIS session owns at least one open, PROGRESSING run. If so, and the
+# `--max-extensions` ceiling has not been reached, this script re-arms: it relaunches the exact
+# same bounded `timeout "$OUTER_BOUND"` window over the UNCHANGED internal sweep loop (never
+# touching that loop's own stranded-detection path or its existing fixtures) and loops, rather
+# than writing an alert. A run that stops progressing, closes, or is foreign-owned gets no
+# extension -- the ordinary `outer_bound_reached` alerting fires exactly as it does today. CORE
+# MUST NOT DEPEND ON THE SOLVER EXTENSION BEING LOADED: the probe library is sourced only if
+# present (`[ -f ]`-guarded, co-located under this script's own `lib/`, so the same path works
+# whether this tree is deployed or the source store); its absence degrades this script to
+# BYTE-IDENTICAL pre-re-arm behavior, never a failure.
+#
 # Exit codes:
 #   0 - outer bound reached with every task resolved or already alerted (no row written), or all
 #       tasks reached a terminal non-stranded state before the bound.
@@ -128,6 +150,18 @@ source "${SCRIPT_DIR}/lib/common.sh"
 . "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 2
 # shellcheck source=lib/task-lookup-lib.sh
 source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
+# OPTIONAL: lib/offload-run-probe-lib.sh is always co-located with THIS script (both are core's
+# own files, under the same `lib/` directory whether this tree is deployed or the source store --
+# unlike the solver extension's own libraries, which live in a sibling extension and need the
+# probe lib's own internal candidate array to find), so a single `[ -f ]` guard is the correct,
+# simplest form here -- never a multi-candidate array for THIS particular source. Its absence
+# (an older deploy that predates this file) leaves every re-arm check below silently inert; see
+# the "OUTER-BOUND RE-ARM" header paragraph.
+OFFLOAD_PROBE_LIB="${SCRIPT_DIR}/lib/offload-run-probe-lib.sh"
+if [ -f "$OFFLOAD_PROBE_LIB" ]; then
+  # shellcheck source=lib/offload-run-probe-lib.sh
+  source "$OFFLOAD_PROBE_LIB"
+fi
 
 usage() {
   cat <<'EOF'
@@ -243,6 +277,7 @@ SESSION_ID=""
 ALERT_FILE=""
 POLL_INTERVAL=60
 OUTER_BOUND=3000
+MAX_EXTENSIONS=3
 REPO_ROOT_ARG=""
 declare -a TASK_PAIRS=()
 
@@ -266,6 +301,10 @@ while [ $# -gt 0 ]; do
       ;;
     --outer-bound)
       OUTER_BOUND="${2:-}"
+      shift 2
+      ;;
+    --max-extensions)
+      MAX_EXTENSIONS="${2:-}"
       shift 2
       ;;
     --repo-root)
@@ -305,6 +344,10 @@ if ! [[ "$POLL_INTERVAL" =~ ^[0-9]+$ ]] || [ "$POLL_INTERVAL" -le 0 ]; then
 fi
 if ! [[ "$OUTER_BOUND" =~ ^[0-9]+$ ]] || [ "$OUTER_BOUND" -le 0 ]; then
   echo "error: --outer-bound must be a positive integer, got: $OUTER_BOUND" >&2
+  exit 2
+fi
+if ! [[ "$MAX_EXTENSIONS" =~ ^[0-9]+$ ]]; then
+  echo "error: --max-extensions must be a non-negative integer, got: $MAX_EXTENSIONS" >&2
   exit 2
 fi
 
@@ -465,24 +508,43 @@ if [ "${_WATCHDOG_INTERNAL_SWEEP_LOOP:-0}" = "1" ]; then
 fi
 
 export _WATCHDOG_INTERNAL_SWEEP_LOOP=1
-# Inner-pid recording (setsid-independent fallback -- see header's "PROCESS-GROUP / INNER-PID
-# GUARANTEE" paragraph): backgrounded rather than foreground-`timeout`'d so `$!` captures this
-# re-exec's own pid, recorded to a sibling file next to the caller's pidfile convention before
-# `wait`ing on it. A caller killing this recorded pid reaps the `timeout` child directly, with
-# no dependency on `setsid` having re-parented correctly.
-INNER_PID_FILE="$PROJECT_ROOT/specs/.orchestration/.watchdog-inner-pid-${SESSION_ID}"
-mkdir -p "$(dirname "$INNER_PID_FILE")" 2>/dev/null || true
-timeout "$OUTER_BOUND" bash "${BASH_SOURCE[0]}" --session "$SESSION_ID" --alert-file "$ALERT_FILE" \
-  --poll-interval "$POLL_INTERVAL" --outer-bound "$OUTER_BOUND" --repo-root "$PROJECT_ROOT" \
-  "${TASK_PAIRS[@]}" &
-inner_pid=$!
-echo "$inner_pid" > "$INNER_PID_FILE"
-wait "$inner_pid"
-rc=$?
-rm -f "$INNER_PID_FILE"
+# extensions_used: how many times this invocation has already re-armed the outer bound (see
+# "OUTER-BOUND RE-ARM" in the header). Scoped to THIS process only -- a fresh watchdog launch
+# (a new cycle) starts back at 0, never persisted across launches.
+extensions_used=0
+while true; do
+  # Inner-pid recording (setsid-independent fallback -- see header's "PROCESS-GROUP / INNER-PID
+  # GUARANTEE" paragraph): backgrounded rather than foreground-`timeout`'d so `$!` captures this
+  # re-exec's own pid, recorded to a sibling file next to the caller's pidfile convention before
+  # `wait`ing on it. A caller killing this recorded pid reaps the `timeout` child directly, with
+  # no dependency on `setsid` having re-parented correctly.
+  INNER_PID_FILE="$PROJECT_ROOT/specs/.orchestration/.watchdog-inner-pid-${SESSION_ID}"
+  mkdir -p "$(dirname "$INNER_PID_FILE")" 2>/dev/null || true
+  timeout "$OUTER_BOUND" bash "${BASH_SOURCE[0]}" --session "$SESSION_ID" --alert-file "$ALERT_FILE" \
+    --poll-interval "$POLL_INTERVAL" --outer-bound "$OUTER_BOUND" --repo-root "$PROJECT_ROOT" \
+    "${TASK_PAIRS[@]}" &
+  inner_pid=$!
+  echo "$inner_pid" > "$INNER_PID_FILE"
+  wait "$inner_pid"
+  rc=$?
+  rm -f "$INNER_PID_FILE"
 
-if [ "$rc" -eq 124 ]; then
-  wrote_any=0
+  if [ "$rc" -ne 124 ]; then
+    exit "$rc"
+  fi
+
+  # rc == 124: this window's outer bound elapsed with the internal sweep loop's own
+  # stranded-detection path never firing (that path's own `exit 1` would have produced a
+  # DIFFERENT $rc here, never 124 -- this block and that path are mutually exclusive by
+  # construction, so re-arming below never second-guesses a stranded verdict that already
+  # fired).
+  #
+  # FIRST PASS (read-only, no write_alert yet): determine whether any task genuinely needs
+  # attention (unresolved and not already alerted). Deliberately done BEFORE consulting the
+  # offload probe -- re-arming when every task is already resolved or already alerted would be
+  # pure waste (an extra bounded window for nothing to report), and would also make a
+  # progressing-but-irrelevant run extend a watchdog that has nothing left to watch for.
+  declare -a _unresolved_tnum=() _unresolved_dseq=() _unresolved_reason=()
   for tnum in "${TASKS[@]}"; do
     dseq="${DISPATCH_SEQ_OF[$tnum]}"
     if alert_already_present "$tnum" "$dseq"; then
@@ -493,16 +555,47 @@ if [ "$rc" -eq 124 ]; then
     if [ "$resolved_rc" -eq 0 ]; then
       continue
     fi
+    _unresolved_tnum+=("$tnum")
+    _unresolved_dseq+=("$dseq")
+    _unresolved_reason+=("$reason")
+  done
+
+  if [ "${#_unresolved_tnum[@]}" -eq 0 ]; then
+    echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached with every task resolved or already alerted; exiting clean." >&2
+    exit 0
+  fi
+
+  # SECOND PASS: at least one task genuinely needs attention -- ask the (optional) offload probe
+  # whether THIS session owns a run that is still PROGRESSING before treating this as a stall.
+  # `offload_probe_available`/`offload_probe_open_runs_owned` are no-ops (silent, return 0,
+  # empty output) when the probe library never resolved -- `command -v` guards the case where
+  # the library file itself is entirely absent (an older deploy), so this whole block degrades
+  # to BYTE-IDENTICAL pre-re-arm behavior either way, never a failure.
+  rearm_run_id=""
+  if command -v offload_probe_available >/dev/null 2>&1 && offload_probe_available; then
+    rearm_run_id="$(offload_probe_open_runs_owned 2>/dev/null | jq -r 'select(.progressing == true) | .run_id' 2>/dev/null | head -n1)"
+  fi
+
+  if [ -n "$rearm_run_id" ]; then
+    if [ "$extensions_used" -lt "$MAX_EXTENSIONS" ]; then
+      extensions_used=$((extensions_used + 1))
+      echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached, but offload run '${rearm_run_id}' owned by this session is still progressing -- RE-ARMING outer bound (extension ${extensions_used}/${MAX_EXTENSIONS})." >&2
+      continue
+    fi
+    echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached and offload run '${rearm_run_id}' owned by this session is STILL progressing, but the --max-extensions ceiling (${MAX_EXTENSIONS}) has already been reached -- falling through to outer_bound_reached alerting unchanged." >&2
+  fi
+  # Every other condition (probe unavailable, no owned run, every owned run closed, every owned
+  # run's last_updated stale, or a foreign-owned run) falls through here with NO notice at all --
+  # offload_probe_open_runs_owned already returned empty for exactly those cases.
+
+  for _i in "${!_unresolved_tnum[@]}"; do
+    tnum="${_unresolved_tnum[$_i]}"
+    dseq="${_unresolved_dseq[$_i]}"
+    reason="${_unresolved_reason[$_i]}"
     evidence_json="$(jq -nc --arg r "$reason" --arg b "$OUTER_BOUND" \
       '[$r, "outer_bound_reached", ("outer_bound_sec=" + $b)]')"
     write_alert "$tnum" "$dseq" "outer_bound_reached" "" "$evidence_json"
     echo "WATCHDOG ALERT: task $tnum (dispatch_seq=$dseq) outer bound (${OUTER_BOUND}s) reached with dispatch still unresolved (${reason}) -- see $ALERT_FILE" >&2
-    wrote_any=1
   done
-  if [ "$wrote_any" -eq 1 ]; then
-    exit 3
-  fi
-  echo "orchestrate-dispatch-watchdog.sh: outer bound (${OUTER_BOUND}s) reached with every task resolved or already alerted; exiting clean." >&2
-  exit 0
-fi
-exit "$rc"
+  exit 3
+done
