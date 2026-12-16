@@ -79,6 +79,16 @@ transfer to the vault, since the write-time guard does not reach a harvester's o
 and provenance fields are task-management metadata by construction, which is the property
 category 1 rests on and a retired README lacks.
 
+**One additional exact path, not a new category.** `is_exempt_path` in
+`scripts/lib/task-reference-patterns.sh` also recognizes `sf2/fixtures/state-snapshot.json`
+(one specific consumer repo's one specific test fixture: a byte-for-byte copy of that repo's own
+`specs/state.json`, committed as a stable round-trip test input) on the same
+structured-data-not-deliverable-prose reasoning as category 7, but it is documented in the
+code's own comment rather than as an eighth row here, since -- unlike the two zones above -- it
+is not a layout-independent convention every consumer repo shares. This does not reopen the
+declined-category decision above: that decision concerns the documented taxonomy's category
+count, not an additional concrete path recognized on an existing category's own rationale.
+
 ## Enforcement
 
 Three layers. `specs/**` is the ONLY exempt tree — every other git-tracked file in the
