@@ -6,7 +6,7 @@ Foundational system payload providing the base agent infrastructure for Claude C
 
 | Category | Count | Description |
 |----------|-------|-------------|
-| Commands | 16 | Full task lifecycle from creation through archival |
+| Commands | 17 | Full task lifecycle from creation through archival |
 | Agents | 8 | Research, implementation, planning, review, meta, revision, spawn |
 | Skills | 16 | Orchestration, team mode, utilities, and domain routing |
 | Rules | 6 | Auto-applied rules for state, git, artifacts, workflows, errors |
@@ -39,6 +39,7 @@ All 20 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE 
 | `/fix` | `/fix [free-text filter]` | Fix a run's still-open items directly, filing a task for anything that needs research first (see `/fix-it` for source comment tags instead) |
 | `/refresh` | `/refresh` | Clean orphaned processes and old files |
 | `/spawn` | `/spawn N` | Spawn new tasks to unblock a blocked task |
+| `/next` | `/next [goal]` | Suggest the next admissible batch from a cold start, optionally scoped to a goal, ending in at most one approval gate that lands a proposed dependency edge |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the milestone, batch and context entries specs/ROADMAP.md renders from |
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo improvement proposals, ad hoc telemetry inquiry, and prompt-history theme surfacing |
 | `/slice` | `/slice [description]` | Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only) |
@@ -85,15 +86,16 @@ core/
 │   ├── scout-agent.md
 │   └── README.md
 │
-├── commands/                  # 18 slash command definitions
+├── commands/                  # 19 slash command definitions
 │   ├── task.md, orchestrate.md, revise.md, review.md
-│   ├── todo.md, meta.md, roadmap.md, telemetry.md
+│   ├── todo.md, meta.md, roadmap.md, telemetry.md, next.md
 │   ├── fix-it.md, fix.md, refresh.md, zulip.md, recap.md
 │   ├── spawn.md, slice.md, please.md, project-overview.md, tag.md
 │   └── (each defines preflight, delegation, postflight)
 │
-├── skills/                    # 15 skill wrappers
+├── skills/                    # 16 skill wrappers
 │   ├── skill-orchestrate/     # Autonomous lifecycle state machine (/orchestrate command)
+│   ├── skill-next/            # Next-batch suggestion + one-gate edge write (/next command)
 │   ├── skill-meta/            # System building
 │   ├── skill-status-sync/     # Atomic status updates
 │   ├── skill-tag/             # Version tagging (user-only)

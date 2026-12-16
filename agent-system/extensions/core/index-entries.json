@@ -2960,7 +2960,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit scope",
-      "line_count": 2539,
+      "line_count": 2571,
       "keywords": [
         "patterns",
         "orchestrate",

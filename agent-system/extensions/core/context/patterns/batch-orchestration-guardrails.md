@@ -178,6 +178,38 @@ read from this same band.
   composing a batch, but the mechanical selector is AUTHORITATIVE at suggestion time, because
   only it re-derives the live admissible pool an authored batch cannot see at authoring time.
 
+### Within-group priority ordering and goal scoping
+
+Two strictly additive refinements layer on top of the three selection criteria above, neither
+touching which candidates get selected or how they get grouped:
+
+- **Priority ordering is WITHIN a selection-doctrine group only, never across groups.**
+  `orchestrate-suggest-next-batch.sh`'s `select_candidates_for_criterion()` orders each of the
+  three criteria's own members by `(task_priority_rank, task_number)` ascending --
+  `critical(0) > high(1) > medium(2) > unset/unrecognized(3) > low(4)`, read from
+  `scripts/lib/task-readiness-lib.sh`'s `READY_PRIORITY_RANK` -- strictly WITHIN each territory
+  group, each topic group, or the flat width list. Group partition, group visit order, which
+  doctrine runs, and doctrine order are every one of them untouched. This is what provably
+  preserves the batch-size cap's own territory-mandatory guarantee above: a `--max-tasks` trim
+  can never split a mandatory group off the end, because reordering NEVER happens across a group
+  boundary, only inside one.
+- **`--goal <value>` scopes WHICH candidate sets get probed, never WHAT establishes
+  admissibility.** The value resolves once, before any probe, against exactly two rosters in
+  order: `active_topics` (exact, case-insensitive), then `roadmap_milestones[].id` (exact,
+  case-insensitive) -- no substring or fuzzy matching, no third matching mode. A topic match
+  intersects the ready pool with every task sharing that `topic`, before either the authored-batch
+  walk or the three mechanical criteria run, so both see the scoped pool. A milestone match
+  filters the authored-batch walk to that milestone's own batches AND scopes the mechanical
+  fallback to the union of that milestone's own batches' `task_ids` -- so the goal stays effective
+  even when every one of that milestone's authored batches defers, never reverting to the
+  unscoped pool. An unmatched goal renders one explicit line naming both rosters checked and
+  probes nothing, rather than a silent fall-through. `--goal` is accepted for `--next-batch`
+  (Mode A) only.
+- **The `/next` command is the cold-start entry point** for this suggestion mechanism -- see
+  `commands/next.md` and `skills/skill-next/SKILL.md`. It is read-only by default and ends in at
+  most one `AskUserQuestion` gate that lands a proposed dependency edge through the script's own
+  pre-existing `--write-edges` path, never a second implementation of that write.
+
 ### Territory is a human judgment, not a machine derivation (scope note)
 
 This document's admission layers (below) derive collisions mechanically from `file_scope`; the

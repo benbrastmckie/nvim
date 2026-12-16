@@ -113,6 +113,7 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/zulip` | `/zulip <zulip-url> [output-path]` | Fetch a Zulip thread via API and write formatted JSON to a file |
 | `/refresh` | `/refresh [--dry-run] [--force]` | Clean orphaned processes and old files |
 | `/orchestrate` | `/orchestrate N[,N-N] [--lit] [--research] [--plan] [--implement]` | Drive task(s) autonomously through full lifecycle (no confirmation gates). See `.claude/docs/architecture/orchestrate-state-machine.md` for forcing-flag and cycle-budget semantics. |
+| `/next` | `/next [goal]` | Suggest the next admissible batch from a cold start, optionally scoped to one `active_topics` or `roadmap_milestones[].id` entry, ending in at most one approval gate that lands a proposed dependency edge via the existing `--write-edges` path |
 | `/spawn` | `/spawn N [blocker description]` | Spawn new tasks to unblock a blocked task |
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo agent-system improvement proposals, read-only ad hoc telemetry inquiry, and speculative prompt-history theme surfacing |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals`/`roadmap_context` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
@@ -170,6 +171,7 @@ keeps only the Skill -> Agent pairing, which the harness does not provide.
 | skill-spawn | spawn-agent |
 | skill-roadmap | roadmap-agent |
 | skill-orchestrate | (direct execution) |
+| skill-next | (direct execution) |
 | skill-git-workflow | (direct execution) |
 | skill-fix-it | (direct execution) |
 | skill-fix | (direct execution) |

@@ -363,49 +363,65 @@ re-run that one call at implementation time if either path changes.
 
 ---
 
-### Phase 4: Registration, Documentation, and the One Stale-Claim Correction [NOT STARTED]
+### Phase 4: Registration, Documentation, and the One Stale-Claim Correction [COMPLETED]
 
 **Goal**: The new command and skill are registered in every surface the conventions require, the
 selection-doctrine documentation records the goal filter and the within-group priority ordering,
 and the schema row the feature falsifies is corrected.
 
 **Tasks**:
-- [ ] Add `next.md` to `manifest.json`'s `provides.commands` and `skill-next` to
+- [x] Add `next.md` to `manifest.json`'s `provides.commands` and `skill-next` to
       `provides.skills` (Rule A fails on an undeclared skill directory; `check_manifest_entries`
       fails on a declared entry with no source file, which is why this phase follows Phase 3).
-- [ ] Add a `/next` row to `merge-sources/claudemd.md`'s Command Reference table and a
-      `skill-next | (direct execution)` row to its Skill-to-Agent Mapping table.
-- [ ] Add the matching `/next` row to `README.md`'s command table and a `skill-next/` line to its
-      `skills/` directory tree listing.
-- [ ] Correct `context/reference/state-management-schema.md`'s `priority` row (currently line
+      *(completed)*
+- [x] Add a `/next` row to `merge-sources/claudemd.md`'s Command Reference table and a
+      `skill-next | (direct execution)` row to its Skill-to-Agent Mapping table. *(completed)*
+- [x] Add the matching `/next` row to `README.md`'s command table and a `skill-next/` line to its
+      `skills/` directory tree listing. *(completed: also updated the two directly-affected count
+      labels -- Overview "Commands" 16->17, and the commands-tree/skills-tree inline counts
+      18->19 / 15->16 -- left every other pre-existing, already-inconsistent count in this file
+      untouched as out of scope)*
+- [x] Correct `context/reference/state-management-schema.md`'s `priority` row (currently line
       153): replace ONLY the trailing clause "No script consumes this field for ordering today"
       with a clause naming `orchestrate-suggest-next-batch.sh`'s mechanical-selection-doctrine
       within-group member ordering as the sole, narrow consumer, and explicitly preserving the
       row's existing "never read for roadmap batch ordering / two independent axes" ruling. Do not
       rewrite the rest of the row. **Confirmed present at authoring time**; if the clause is
       absent when this phase runs, correct whichever sentence in that row now carries the same
-      claim and record the substitution rather than skipping the task.
-- [ ] Extend `context/patterns/batch-orchestration-guardrails.md`'s selection-doctrine material
+      claim and record the substitution rather than skipping the task. *(completed; clause was
+      present as confirmed)*
+- [x] Extend `context/patterns/batch-orchestration-guardrails.md`'s selection-doctrine material
       with the within-group priority ordering (naming the rank order and the explicit statement
       that group partition and visit order are untouched) and the goal-scoping filter (naming the
-      two rosters and the three distinct outcomes).
-- [ ] **Registration-description review for `batch-orchestration-guardrails.md`** (its content is
+      two rosters and the three distinct outcomes). *(completed: new "Within-group priority
+      ordering and goal scoping" subsection, placed after "Batch-size floor (target width)")*
+- [x] **Registration-description review for `batch-orchestration-guardrails.md`** (its content is
       rewritten, so both of its registration descriptions are review targets, not assumptions):
       read `index-entries.json`'s `summary` for `patterns/batch-orchestration-guardrails.md`
       against the new content and reach a stated conclusion -- update it, or record in the commit
       message why it still describes the file; and check whether `README.md` carries a row for
-      this file, updating it or recording that it carries none.
-- [ ] **Registration-description review for `state-management-schema.md`**: same two checks
+      this file, updating it or recording that it carries none. *(completed -- CONCLUSION:
+      index-entries.json summary "Non-negotiables and hazards for batch orchestration wave
+      dispatch, admission, and commit scope" still describes the file; the new subsection is a
+      selection-mechanics refinement squarely inside the file's existing "batch orchestration...
+      admission" scope, and the file's pre-existing "Selection Criteria" section was already not
+      literally a "hazard" either -- no update made. README.md carries no row for this file at
+      all (it is not enumerated at that granularity) -- nothing to update.)*
+- [x] **Registration-description review for `state-management-schema.md`**: same two checks
       against the same two surfaces, with a stated conclusion for each. This edit is a one-clause
       correction rather than a content rewrite, so "no registration change required" is the likely
       conclusion -- but it is recorded as a conclusion reached after reading both descriptions,
-      not assumed.
-- [ ] Regenerate the coupled `line_count` field for both edited context files:
+      not assumed. *(completed -- CONCLUSION: index-entries.json summary "Schema for state.json
+      and TODO.md" remains accurate after the one-clause correction -- no update made. README.md
+      carries no row for this file either -- nothing to update.)*
+- [x] Regenerate the coupled `line_count` field for both edited context files:
       `bash .claude/scripts/generate-context-line-counts.sh --write`. This is same-phase, not
       deferred: it writes to the SOURCE store and needs only the already-deployed `scripts/` tree,
-      so it does not wait for Phase 5's redeploy.
-- [ ] Re-measure `merge-sources/claudemd.md`'s byte size after the two new rows and confirm it is
-      still under the 19,950 B ceiling (Rule V).
+      so it does not wait for Phase 5's redeploy. *(completed: 1 changed --
+      batch-orchestration-guardrails.md's line_count, since its content grew;
+      state-management-schema.md's line_count was unaffected, an in-place one-clause edit)*
+- [x] Re-measure `merge-sources/claudemd.md`'s byte size after the two new rows and confirm it is
+      still under the 19,950 B ceiling (Rule V). *(completed: 17,497 B, well under 19,950 B)*
 
 **Timing**: 1.5 hours
 
