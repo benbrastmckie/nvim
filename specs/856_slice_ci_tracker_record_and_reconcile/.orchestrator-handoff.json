@@ -1,0 +1,26 @@
+{
+  "task_number": 856,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase plan for scripts/slice-ci-tracker.sh as a standalone sibling of slice-series.sh and slice-greenness.sh: Phase 1 lands the contract doc, the script, and their manifest/index-entries/README registration as one atomic batch; Phase 2 the static-assertion test suite plus its own manifest entry; Phase 3 both commands/slice.md call sites and the narrowed forge-exclusivity sentence; Phase 4 the redeploy. Plan-time measurement established that gates 3, 4, 22, 26, 29 and the four named suites are all green at starting commit ed9a8dd53, so absolute criteria are used except for the three deployed-vs-source drift gates (3, 5, 13), which are deferred by name to the redeploy phase. Three corrections to the dispatch premise and the research report are recorded in the plan: a stale 'five subcommands' figure, slice.md's already-inaccurate forge-exclusivity claim, and the missing index-entries.json/README registration obligations.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md",
+      "summary": "Four-phase plan for the repo-agnostic slice CI tracker: contract doc + script + registration, static-assertion test suite, both /slice call sites, then redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report plus plan-time live re-verification; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh passes in both default and --strict mode with 0 warnings",
+      "Gates 3, 4, 22, 26, 29 measured PASS at starting commit ed9a8dd53; four named suites measured 4 passed/0 failed at the same commit",
+      "suite_selection_select measured once per non-final phase over its whole declared path set; Phase 3's four-suite claim matches the selector output exactly"
+    ]
+  },
+  "dispatch_seq": 4
+}

@@ -56,7 +56,7 @@ next_project_number: 879
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-873 [RESEARCHED] — Classify a dispatch that died on a usage limit, or is waiting...
+873 [PLANNING] — Classify a dispatch that died on a usage limit, or is waiting...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -90,7 +90,7 @@ next_project_number: 879
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-860 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
+860 [PLANNING] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
@@ -106,7 +106,7 @@ next_project_number: 879
 
 ### Agent System Git Surface
 
-856 [RESEARCHED] — Record a CI tracker when a slice opens and reconcile its...
+856 [PLANNED] — Record a CI tracker when a slice opens and reconcile its...
   └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
   └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
@@ -262,7 +262,7 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (planning)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -289,7 +289,7 @@ DONE WHEN tests with a stub provider show a superseded image deleted, a matching
 
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -382,7 +382,7 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #860 (planning)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -415,7 +415,7 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856, Task 861
@@ -572,7 +572,7 @@ DONE WHEN
 
 ### 866. Let a pushed or open slice be re-cut in place, so repairing one declaration does not cost a closed request
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -818,7 +818,7 @@ DONE WHEN
 ---
 
 ### 860. Offload first batch spend gate
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -927,7 +927,7 @@ SEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_
 
 ### 857. Add the pr-repair task type and propose one from a red CI tracker
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856
@@ -975,11 +975,12 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861
 - **Research**: [856_slice_ci_tracker_record_and_reconcile/reports/01_slice-ci-tracker-record-reconcile.md]
+- **Plan**: [856_slice_ci_tracker_record_and_reconcile/plans/01_slice-ci-tracker-record-reconcile.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
