@@ -1,7 +1,7 @@
 # Implementation Plan: Task #869
 
 - **Task**: 869 - slice_plan_sourced_admission_carve_out
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None open (the declared dependency `scope_milestone_gate_to_fresh_cut_path`
   and the serialization precondition are both `completed`)
@@ -212,7 +212,7 @@ Phases within the same wave can execute in parallel; each wave here holds one ph
 
 ---
 
-### Phase 1: The Conditional Bind and Its Four Outcomes in `commands/slice.md` [NOT STARTED]
+### Phase 1: The Conditional Bind and Its Four Outcomes in `commands/slice.md` [COMPLETED]
 
 **Goal**: STEP 2's `**Otherwise**:` bind becomes conditional on a guarded plan lookup with four
 enumerated outcomes; STEP 4's lookup paragraph points back at it; the goal-grain refusal and the
@@ -220,17 +220,26 @@ residual are both stated in the file's own text.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/git/commands/slice.md` immediately before editing (a
-      sibling task is dispatched on this same working tree this cycle).
-- [ ] In the `**Otherwise**:` branch, replace the unconditional bind with a guarded one. The guard
+- [x] Re-read `agent-system/extensions/git/commands/slice.md` immediately before editing (a
+      sibling task is dispatched on this same working tree this cycle). *(completed)*
+- [x] In the `**Otherwise**:` branch, replace the unconditional bind with a guarded one. The guard
       is the conjunction `admission_verdict == "refuse"` **AND** `slice_grain == "milestone"`,
       evaluated *before* any plan-directory read, so the ordinary `ready` path reads nothing new.
       When `admission_verdict == "refuse"` and `slice_grain == "goal"`, the existing
       unconditional STOP fires unchanged, with one added sentence stating D-B's reason.
-- [ ] Inside the guard, perform the plan lookup using the *same* matching rule STEP 4 already
+      *(deviation: altered — also edited the early "Immediately after this detection" STOP at
+      STEP 2 item 1 (candidate-set construction), beyond this task's named 3 regions. That early
+      STOP is unconditional and fires before any target is resolved, so for the primary
+      defect scenario (no existing in-flight series — the description's own evidence chain cites
+      exactly this paragraph) it would short-circuit before the Otherwise branch's carve-out
+      logic could ever run, since the plan-match rule needs a resolved target not yet known
+      there. Deferred that early STOP fully to the Otherwise branch instead of stopping
+      immediately; see progress/phase-1-progress.json's deviations array and
+      issues.jsonl for the full reasoning.)*
+- [x] Inside the guard, perform the plan lookup using the *same* matching rule STEP 4 already
       states — `work_ref.name` resolving to the current work ref by a live `git rev-parse`
       comparison, and `target.remote`/`target.branch` equal to the target just resolved in this
-      step — and enumerate exactly four outcomes:
+      step — and enumerate exactly four outcomes: *(completed)*
       - **Zero matches**: print `$admission_message` and **STOP**, exactly as today.
       - **Exactly one match, `check` passes**: the carve-out. Print `$admission_message` (the
         refusal that no longer stops the operator), **then** one line naming the plan path being
@@ -243,21 +252,22 @@ residual are both stated in the file's own text.
         invocation.
       - **More than one match**: refuse by name, printing every matching path, then **STOP** —
         the same rule STEP 4 already states, never a fallback to picking one.
-- [ ] Reword STEP 4's own plan-lookup paragraph to point back at this earlier description ("the
+- [x] Reword STEP 4's own plan-lookup paragraph to point back at this earlier description ("the
       same lookup already performed above when `admission_verdict` was `refuse`; otherwise perform
       it now") instead of maintaining a second independent copy of the matching rule. STEP 4's
       three outcome bullets, its `not_landing` declaration paragraph, and its staleness bullets
-      stay textually as they are.
-- [ ] State the residual (SCOPE item 7) immediately after the carve-out's own text: a plan-sourced
+      stay textually as they are. *(completed)*
+- [x] State the residual (SCOPE item 7) immediately after the carve-out's own text: a plan-sourced
       cut can now proceed while the resolved milestone's members are still non-terminal, so the
       milestone layer and what has actually landed on the branch can disagree until the members
       catch up — the intended consequence of the operator's ruling, not a defect. Add a one-line
       pointer to it from the "Hand-authored and declared plans" section, which is where a reader
       meets the plan-admissibility rule; state the residual once, in one place, and point at it
-      from the other.
-- [ ] Confirm by re-reading that no `### STEP N:` heading was renumbered, reordered, added, or
+      from the other. *(completed)*
+- [x] Confirm by re-reading that no `### STEP N:` heading was renumbered, reordered, added, or
       removed, and that the integration-branch half, the remote resolution, the fetch attempt, and
-      the printed resolution block are untouched and still in their original order.
+      the printed resolution block are untouched and still in their original order. *(completed:
+      same 10 headings, same order, same text; diff confined to the 4 intended regions)*
 
 **Timing**: 1.5 hours
 

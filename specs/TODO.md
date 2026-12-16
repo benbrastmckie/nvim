@@ -110,7 +110,7 @@ next_project_number: 879
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
-869 [PLANNED] — Cut a validated slice plan without the milestone verdict it...
+869 [IMPLEMENTING] — Cut a validated slice plan without the milestone verdict it...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -129,7 +129,7 @@ next_project_number: 879
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-870 [RESEARCHED] — Let a rented run survive the death of the session driving it:...
+870 [PLANNING] — Let a rented run survive the death of the session driving it:...
   └─ 871 [NOT STARTED] — Never bill for an idle or ownerless rented machine: a...
     └─ 872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
@@ -314,7 +314,7 @@ DONE WHEN tests show a usage-limit death with a stale handoff classified as infr
 ### 872. Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planning)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870, Task 871
@@ -348,7 +348,7 @@ DONE WHEN a test with a synthetic memory hog shows the batch stopped at its limi
 ### 871. Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #870 (planning)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870
@@ -379,7 +379,7 @@ DONE WHEN tests with a stub provider show each state taking its ruled action; a 
 
 ### 870. Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
 - **Effort**: 1 week
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 860
@@ -412,7 +412,7 @@ DONE WHEN the dry-run suite kills the driver at each stage and a second process 
 ---
 
 ### 869. Cut a validated slice plan without the milestone verdict it does not depend on
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 856, Task 861

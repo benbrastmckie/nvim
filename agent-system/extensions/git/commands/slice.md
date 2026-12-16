@@ -248,12 +248,14 @@ a declaration file for this step:
    Choosing it skips straight to STEP 6 (the continue step) using that series' own recorded
    target — it is not a new target choice.
 
-   **Immediately after this detection**: if `admission_verdict == "refuse"` and no in-flight
-   series was found for this work ref, print `$admission_message` exactly as STEP 1 would have
-   printed it, then **STOP** — no partial proposal, no candidate set, no question. This is the
-   STOP STEP 1 deferred: a fresh cut still refuses on an immature goal or milestone, it is only
-   reached one step later. When a series WAS found, skip this STOP entirely and continue
-   building the candidate set below — the continue path needs no admission verdict at all.
+   **Immediately after this detection**: when a series WAS found, skip any admission check here
+   entirely and continue building the candidate set below — the continue path needs no admission
+   verdict at all. When **no** in-flight series exists for this work ref, `admission_verdict`'s
+   `refuse`/`ready` state is likewise **not** acted on here: continue building the candidate set
+   and reach the question exactly as a `ready` verdict would. The STOP STEP 1 deferred to this
+   step now binds, if at all, only in the **Otherwise** branch below — a plan-sourced carve-out
+   needs a resolved target, which is not yet known at this point in the candidate set, so the
+   bind cannot be evaluated until a fresh target is chosen there.
 2. **The remote's default branch**: `git symbolic-ref "refs/remotes/${remote}/HEAD" 2>/dev/null`
    (or `git remote show "$remote" | grep 'HEAD branch'` as a fallback), shown as
    `<remote>/<default branch>`.
@@ -304,11 +306,47 @@ the resolved target line directly and skip the question.
 
 **If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
 **Otherwise**: a fresh target was chosen (or named via free entry) instead of continuing an
-in-flight series. If `admission_verdict == "refuse"`, print `$admission_message` exactly as
-STEP 1 would have printed it, then **STOP** — no partial proposal, no continuation to STEP 2.5.
-This is the same deferred STOP as the one above, binding here because a fresh cut was chosen
-even though an in-flight series was also on offer. Otherwise, record the chosen target,
-**IMMEDIATELY CONTINUE** to STEP 2.5.
+in-flight series, and the target is now known. If `admission_verdict == "ready"`, record the
+chosen target and **IMMEDIATELY CONTINUE** to STEP 2.5 — nothing below this line runs on the
+ordinary path.
+
+If `admission_verdict == "refuse"` **and** `slice_grain == "goal"`: this is the deferred STOP,
+unconditional. Print `$admission_message` exactly as STEP 1 would have printed it, then
+**STOP** — no partial proposal, no continuation to STEP 2.5. A plan-sourced carve-out is never
+attempted for a goal-grain cut (Decision D-B): the plan document schema (`series_id`, `target`,
+`work_ref`, `bar`, `not_landing`, `slices`) carries no grain field, so no plan can confirm it was
+authored *for* this goal rather than merely matching its (work ref, target) pair by coincidence —
+a typed goal token is an explicit, grain-specific operator request, and silently cutting a
+grain-blind plan instead would substitute the operator's intent rather than honor it.
+
+If `admission_verdict == "refuse"` **and** `slice_grain == "milestone"`: this is the deferred
+STOP, now conditional on a plan lookup — the guard is evaluated here, before any plan-directory
+read, so the `ready` path above never reads `plan_dir` at all. List `<plan_dir>/*.json` and
+select every document whose `work_ref.name` resolves to the current work ref by a live
+`git rev-parse` comparison (the same rule STEP 4 states for its own lookup below) **and** whose
+`target.remote`/`target.branch` equal the target just chosen above. Four outcomes:
+- **Zero matches**: print `$admission_message` and **STOP**, exactly as today — the
+  milestone-derived refusal is unchanged.
+- **Exactly one match, `check` passes** (the same validation STEP 4's own "Validate the
+  candidate document" step runs): the carve-out. Print `$admission_message` — the refusal that
+  no longer stops the operator — **then** one line naming the plan being cut instead
+  (`carve-out: cutting <matched-path> instead of the refused milestone cut`), then **IMMEDIATELY
+  CONTINUE** to STEP 2.5, exactly as the `ready` path does. Never suppress the refusal text
+  merely because it is no longer binding.
+- **Exactly one match, `check` fails** (Decision D-C): print `$admission_message`, then `check`'s
+  own refusal verbatim, then the existing `Stale plan: re-run /slice --plan to update it before
+  continuing.` line, then one clarifying line — re-running `--plan` refreshes only the plan's own
+  validity; the carve-out additionally requires `check` to pass before this refusal stops
+  binding, and the plan can be repaired and validated directly by hand, by the command named in
+  "Hand-authored and declared plans" below — then **STOP**, with or without `--plan` on this
+  invocation. A stale matching plan is never a route around admission.
+- **More than one match**: refuse by name, printing every matching path, then **STOP** — the
+  same rule STEP 4 states for its own lookup, never a fallback to picking one.
+
+**The residual**: a plan-sourced cut can now proceed while the resolved milestone's members are
+still non-terminal, so the milestone layer and what has actually landed on the branch can
+disagree until the members catch up. This is the intended consequence of the operator's ruling
+above, not a defect.
 
 ---
 
@@ -442,7 +480,10 @@ predicted gate:
 
 ### STEP 4: Prompt 2 — the proposal
 
-**EXECUTE NOW, before drafting anything**: the plan lookup (Decision D4). List `<plan_dir>/*.json`
+**EXECUTE NOW, before drafting anything**: the plan lookup (Decision D4). When
+`admission_verdict == "refuse"` and `slice_grain == "milestone"` carried a carve-out through
+STEP 2's **Otherwise** branch above, the same lookup was already performed there — reuse that
+match, do not re-run it. Otherwise, perform it now: list `<plan_dir>/*.json`
 (the directory `plan_dir` resolved in STEP 1); for each document found, select it when **both**:
 - its `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison
   (mirroring STEP 2's own in-flight-series detection, so a renamed branch still matches), **and**
@@ -1352,7 +1393,10 @@ path directly (under the directory STEP 1 resolves and prints), validating it wi
 above before ever running `/slice --plan` or `/slice` against it. A hand-authored plan whose
 slices are not one-per-milestone is admissible whenever `check` passes — the milestone-derivation
 drafter in STEP 4 stays the default source of a plan, never the only admissible one, and no
-diff-shaped or directory-structure-shaped heuristic is reintroduced by this.
+diff-shaped or directory-structure-shaped heuristic is reintroduced by this. Such a plan can also
+carve past an otherwise-refusing milestone admission verdict on a fresh cut (STEP 2's
+**Otherwise** branch) — see the residual stated there for what that means for the milestone
+layer's own view of what has landed on the branch.
 
 ---
 

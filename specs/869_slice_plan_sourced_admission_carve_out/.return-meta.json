@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/869_slice_plan_sourced_admission_carve_out/plans/01_plan-sourced-admission-carve-out.md",
-      "summary": "Three-phase plan carving the milestone-maturity admission verdict out of the plan-sourced fresh-cut path in commands/slice.md, with boundary assertions and a redeploy close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both deferred design questions are decided with reasons and baselines are measured, so no further research, revision, or division is needed.",
-    "evidence": [
-      "Shape and goal-grain dispositions decided as D-A and D-B, adopting the research round's recommendations with their stated reasons",
-      "The research round's one open question (a --plan invocation's effect on a stale matching plan) is decided as D-C",
-      "Fast-tier gate baseline measured green at b6df74f41 (43 checks, 0 failures); gate 8 measured RED on a pre-existing out-of-scope suite failure and every criterion phrased baseline-relative against it",
-      "Deployed-tree read hazard in test-slice-series.sh's deploy-tree-first CMD resolution identified and addressed with the CORE_TEST_SUBJECT_MODE=source-store true-read mechanism"
-    ]
-  },
-  "next_steps": "Run /orchestrate 869 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 13,
   "metadata": {
-    "session_id": "sess_1797441422_1173df_869",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3.5,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "A test suite that resolves its subject deploy-tree-first (common_test_resolve_subject with mode deploy-tree-first, preferring $REPO_ROOT/.claude/... over the source-store copy) will silently assert against the STALE deployed file for any phase that edits the source store before a redeploy. A plan whose later phase adds static assertions over text an earlier phase wrote to the source store must declare CORE_TEST_SUBJECT_MODE=source-store on those runs, or schedule them at/after the redeploy phase. The resolver emits a stderr WARNING when the source copy is newer, but never changes which path it returns or its exit code -- so the run exits clean while verifying nothing.",
-      "category": "PATTERN",
-      "source_artifact": "specs/869_slice_plan_sourced_admission_carve_out/plans/01_plan-sourced-admission-carve-out.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "stale-subject", "source-store", "static-assertion", "plan-phasing"]
-    }
-  ],
-  "dispatch_seq": 11
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
