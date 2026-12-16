@@ -367,48 +367,48 @@ not yet deployed.
 
 ---
 
-### Phase 2: The Test Suite and Its Registration [NOT STARTED]
+### Phase 2: The Test Suite and Its Registration [COMPLETED]
 
 **Goal**: `scripts/tests/test-slice-ci-tracker.sh` exists, asserts the read-only and
 no-blocking-wait properties statically, covers each disposition behaviourally, and is declared in
 `provides.scripts`.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/git/scripts/tests/test-slice-ci-tracker.sh` with the
+- [x] Write `agent-system/extensions/git/scripts/tests/test-slice-ci-tracker.sh` with the
       required structural model for a new suite: inline `SCRIPT_DIR` bootstrap,
       `source "${SCRIPT_DIR}/../lib/common.sh"`,
       `REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"`, and subject resolution via
       `common_test_resolve_subject` / `common_test_declare_subject` in `deploy-tree-first` mode
       with the deployed and `$EXT_ROOT/git/...` candidates, exactly as
-      `test-slice-greenness.sh` already does — never a fixed-depth walk (gate 29).
-- [ ] Static assertion 1, written and passing before any other case: reuse
+      `test-slice-greenness.sh` already does — never a fixed-depth walk (gate 29). *(completed)*
+- [x] Static assertion 1, written and passing before any other case: reuse
       `test-slice-series.sh`'s forbidden-invocation grep VERBATIM over the subject's non-comment
       lines with `grep -v "NEVER CALLS"`, asserting zero hits for
       `git push|checkout|switch|rebase`, `git merge`, `git-replay`,
       `gh pr create|close|edit|merge|review|comment`, `gh api`, and
-      `glab mr create|close|edit|update|merge|approve`.
-- [ ] Static assertion 2, new: assert zero hits for a blocking-wait pattern set over the same
+      `glab mr create|close|edit|update|merge|approve`. *(completed)*
+- [x] Static assertion 2, new: assert zero hits for a blocking-wait pattern set over the same
       non-comment lines — `gh event listen`, `gh run watch`, `gh pr checks` carrying `--watch`,
       `--fail-fast`, or `-i`/`--interval`, `glab ci status`, `--live`, and any `sleep` inside a
       `while`/`until` loop. Tune the pattern to the script's actual vocabulary once written;
-      the four flag names are confirmed live against `gh version 2.106.0` and `glab 1.99.0`.
-- [ ] Static assertion 3: assert the script sources nothing beyond `lib/common.sh` and
-      `deploy-root-guard.sh`, mirroring `test-slice-series.sh`'s own `other_source_hits` check.
-- [ ] Static assertion 4: assert the script names no hardcoded project-specific command, remote,
-      or branch name, mirroring `test-slice-series.sh`'s repo-agnosticism check.
-- [ ] Behavioural cases: no subcommand and an unknown subcommand each refuse with exit 2 and a
+      the four flag names are confirmed live against `gh version 2.106.0` and `glab 1.99.0`. *(completed)*
+- [x] Static assertion 3: assert the script sources nothing beyond `lib/common.sh` and
+      `deploy-root-guard.sh`, mirroring `test-slice-series.sh`'s own `other_source_hits` check. *(completed)*
+- [x] Static assertion 4: assert the script names no hardcoded project-specific command, remote,
+      or branch name, mirroring `test-slice-series.sh`'s repo-agnosticism check. *(completed)*
+- [x] Behavioural cases: no subcommand and an unknown subcommand each refuse with exit 2 and a
       `REFUSED: slice-ci-tracker.sh: usage_error:` line; `record` on a missing document path
       refuses 11; `record` on a non-JSON document refuses 10; `record` with `-` refuses 13;
       `record` with an undeclared slice id refuses 12; `record` with a sha not matching the
       document's recorded `commit` refuses 14; a successful `record` writes the tracker at the
-      expected path with the expected four keys.
-- [ ] Behavioural cases for `check`, each with a stubbed forge CLI on `PATH` so no real network
+      expected path with the expected four keys. *(completed)*
+- [x] Behavioural cases for `check`, each with a stubbed forge CLI on `PATH` so no real network
       call is ever made: `stale` (tracker sha diverged from the document's `commit`, asserted to
       make NO forge call at all); `green`; `red` naming the failing check; `running` driven by a
       stubbed exit code 8; and the `unread` degrade line for each of absent CLI, non-zero exit,
-      empty output, and unparseable output. Assert `check` exits 0 in every one of these cases.
-- [ ] Append `"tests/test-slice-ci-tracker.sh"` to `manifest.json`'s `provides.scripts`.
-- [ ] Add `scripts/tests/test-slice-ci-tracker.sh` to `README.md`'s Membership list.
+      empty output, and unparseable output. Assert `check` exits 0 in every one of these cases. *(completed)*
+- [x] Append `"tests/test-slice-ci-tracker.sh"` to `manifest.json`'s `provides.scripts`. *(completed)*
+- [x] Add `scripts/tests/test-slice-ci-tracker.sh` to `README.md`'s Membership list. *(completed)*
 
 **Timing**: 2 hours
 

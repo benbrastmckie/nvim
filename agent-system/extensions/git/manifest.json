@@ -27,6 +27,7 @@
       "tests/test-slice-series.sh",
       "tests/test-slice-greenness.sh",
       "tests/test-slice-gate-forecast.sh",
+      "tests/test-slice-ci-tracker.sh",
       "tests/test-please-grant.sh"
     ],
     "hooks": [

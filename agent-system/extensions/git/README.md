@@ -12,7 +12,8 @@ and is unconditionally registered, independent of whether this extension is load
 - `scripts/slice-series.sh`, `scripts/slice-greenness.sh`, `scripts/slice-gate-forecast.sh`,
   `scripts/slice-ci-tracker.sh`
 - `scripts/tests/test-slice-series.sh`, `scripts/tests/test-slice-greenness.sh`,
-  `scripts/tests/test-slice-gate-forecast.sh`, `scripts/tests/test-please-grant.sh`
+  `scripts/tests/test-slice-gate-forecast.sh`, `scripts/tests/test-slice-ci-tracker.sh`,
+  `scripts/tests/test-please-grant.sh`
 - `hooks/please-grant.sh` (the sole mint path for every grant type `/please` and `/tag` issue)
 - `skills/skill-tag/SKILL.md`
 - `context/contracts/slice-greenness-check.md`, `context/contracts/slice-ci-tracker.md`
