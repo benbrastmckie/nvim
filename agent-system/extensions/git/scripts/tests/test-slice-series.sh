@@ -2529,6 +2529,126 @@ else
 fi
 
 # =====================================================================
+# Static assertions over commands/slice.md: the plan-sourced admission carve-out. The Otherwise
+# branch's `admission_verdict == "refuse"` bind, assertion 14 above already pinned, is now
+# itself conditional: a goal-grain refusal stays unconditional (D-B), but a milestone-grain
+# refusal first runs a guarded plan lookup with four outcomes, carving past the refusal exactly
+# when one matching, check-passing plan document exists. Pins: lookup-before-STOP ordering,
+# the non-silence obligation (SCOPE item 6), the goal-grain regression guard (D-B), the
+# check-passing/check-failing conjunction (never a plan's mere existence), STEP 4's pointer back
+# rather than a second copy of the match rule, the unchanged milestone-derived refusal (SCOPE
+# item 3, extending assertion 15's single-route-line check to all four), and a schema-level
+# behavioral proof that `check` itself independently accepts and refuses a plan document, with
+# no new slice-series.sh code.
+# =====================================================================
+
+milestone_guard_line="$(grep -n -F 'now conditional on a plan lookup' "$CMD" | head -1 | cut -d: -f1 || true)"
+lookup_line="$(grep -n -F 'List `<plan_dir>/*.json` and' "$CMD" | head -1 | cut -d: -f1 || true)"
+zero_match_stop_line="$(grep -n -F '**Zero matches**: print `$admission_message` and **STOP**' "$CMD" | head -1 | cut -d: -f1 || true)"
+
+# 16. The guarded plan-lookup (milestone grain) sits inside the Otherwise-to-STEP-2.5 region,
+#     strictly above the zero-match outcome's own STOP -- the STOP is no longer unconditionally
+#     reachable; it is reached only once the lookup has run.
+if [ -n "$otherwise_line" ] && [ -n "$milestone_guard_line" ] && [ -n "$lookup_line" ] \
+  && [ -n "$zero_match_stop_line" ] && [ -n "$step2_5_heading_line" ] \
+  && [ "$otherwise_line" -lt "$milestone_guard_line" ] \
+  && [ "$milestone_guard_line" -lt "$lookup_line" ] \
+  && [ "$lookup_line" -lt "$zero_match_stop_line" ] \
+  && [ "$zero_match_stop_line" -lt "$step2_5_heading_line" ]; then
+  common_test_pass "static check: the milestone-grain carve-out's plan lookup sits inside the Otherwise-to-STEP-2.5 region, strictly above its own zero-match STOP"
+else
+  common_test_fail "static check: the carve-out's plan lookup is not correctly ordered inside the Otherwise region" "otherwise=[${otherwise_line}] guard=[${milestone_guard_line}] lookup=[${lookup_line}] stop=[${zero_match_stop_line}] step2_5=[${step2_5_heading_line}]"
+fi
+
+# The milestone-grain guard's own body, bounded by its own opening line and STEP 2.5's heading,
+# for the per-property assertions below.
+if [ -n "$milestone_guard_line" ] && [ -n "$step2_5_heading_line" ] \
+  && [ "$milestone_guard_line" -lt "$step2_5_heading_line" ]; then
+  milestone_guard_body="$(sed -n "${milestone_guard_line},$((step2_5_heading_line - 1))p" "$CMD")"
+else
+  milestone_guard_body=""
+fi
+
+# 17. Carve-out presence (SCOPE item 6's non-silence obligation): both the printed
+#     admission_message and a line naming the plan path being cut instead are named.
+if printf '%s' "$milestone_guard_body" | grep -qF '$admission_message' \
+  && printf '%s' "$milestone_guard_body" | grep -qF 'carve-out: cutting'; then
+  common_test_pass "static check: the carve-out names both the refusal admission_message and the plan path being cut instead"
+else
+  common_test_fail "static check: the carve-out is missing admission_message or the 'cutting <path>' line" "$milestone_guard_body"
+fi
+
+# 18. Goal-grain guard (D-B's regression guard): the new gate's guard text names
+#     slice_grain == "milestone" explicitly, the goal branch is guarded by slice_grain == "goal",
+#     and D-B's own stated reason is present.
+if grep -qF 'slice_grain == "milestone"' "$CMD" \
+  && grep -qF 'slice_grain == "goal"' "$CMD" \
+  && grep -qF 'A plan-sourced carve-out is never' "$CMD"; then
+  common_test_pass "static check: the new gate's guard text names slice_grain == \"milestone\" explicitly (D-B regression guard)"
+else
+  common_test_fail "static check: the new gate's guard text is missing the slice_grain conjunction or D-B's stated reason" ""
+fi
+
+# 19. Conditionality: the matched-plan outcome is split on check passing vs. failing -- the
+#     carve-out cannot be read as turning on a plan's mere existence.
+if printf '%s' "$milestone_guard_body" | grep -qF 'Exactly one match, `check` passes' \
+  && printf '%s' "$milestone_guard_body" | grep -qF 'Exactly one match, `check` fails'; then
+  common_test_pass "static check: the carve-out's single-match outcome is conditioned on check passing, with a separate check-fails outcome"
+else
+  common_test_fail "static check: the carve-out's single-match outcome does not condition on check passing/failing separately" "$milestone_guard_body"
+fi
+
+# 20. STEP 4's own plan-lookup paragraph points back to the Otherwise branch's guard instead of
+#     restating the match rule a second time (the single-source-of-truth mitigation).
+step4_lookup_heading_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step4b_lookup_heading_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4_lookup_heading_line" ] && [ -n "$step4b_lookup_heading_line" ]; then
+  step4_lookup_body="$(sed -n "${step4_lookup_heading_line},$((step4b_lookup_heading_line - 1))p" "$CMD")"
+  if printf '%s' "$step4_lookup_body" | grep -qF 'the same lookup was already performed there' \
+    && printf '%s' "$step4_lookup_body" | grep -qF "STEP 2's **Otherwise** branch above"; then
+    common_test_pass "static check: STEP 4's plan-lookup paragraph points back to STEP 2's Otherwise branch rather than restating the match rule"
+  else
+    common_test_fail "static check: STEP 4's plan-lookup paragraph does not point back to the Otherwise branch" "$step4_lookup_body"
+  fi
+else
+  common_test_fail "static check: could not bound STEP 4's own body against STEP 4b's heading" "step4=[${step4_lookup_heading_line}] step4b=[${step4b_lookup_heading_line}]"
+fi
+
+# 21. Regression (SCOPE item 3): all four milestone-grain clause route lines are still present
+#     and textually unchanged (assertion 15 above checked only one of the four), and the
+#     no-matching-plan path still carries a STOP -- the milestone-derived refusal is unchanged.
+if printf '%s\n' "$step1_body" | grep -qF 'route: decompose the obstructing member with /spawn before' \
+  && printf '%s\n' "$step1_body" | grep -qF "route: continue that member's own lifecycle (research, plan, or" \
+  && printf '%s\n' "$step1_body" | grep -qF 'route: use /roadmap to dispatch or' \
+  && printf '%s\n' "$step1_body" | grep -qF 'route: this names a data error in the state layer; resolve the' \
+  && [ -n "$zero_match_stop_line" ]; then
+  common_test_pass "static check: all four milestone-grain clause route lines are unchanged, and the no-matching-plan path still STOPs"
+else
+  common_test_fail "static check: a milestone-grain clause route line is missing or changed, or the no-matching-plan STOP is gone" "zero_match_stop=[${zero_match_stop_line}]"
+fi
+
+# 22. Schema-level behavioral assertion (SCOPE item 2's second required fact): slice-series.sh
+#     check itself independently accepts a well-formed plan document and refuses a broken one,
+#     using the existing base_doc/install_durable_doc fixture style -- no new slice-series.sh
+#     code is introduced or needed by the carve-out.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "schema-level: a well-formed plan document (base_doc) is check-accepted -- the carve-out's 'check passes' fact is independently testable"
+else
+  common_test_fail "schema-level: base_doc unexpectedly refused by check" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1])')" # drop sliceB; its paths become unassigned -- a broken plan
+run_ss_stdin "$repo" "$doc" check
+assert_refusal "schema-level: a broken plan document refuses check (path_unassigned, exit 23) -- the carve-out's 'check fails' fact is independently testable, with no new slice-series.sh refusal code" 23 path_unassigned
+rm -rf "$repo"
+
+# =====================================================================
 # Decision D9: a pushed/open/merged slice's declared paths are locked once a durable series
 # document (specs/.orchestration/slices/<series_id>.json) already records them --
 # ss_check_locked_slice_paths, called from both check and build immediately after

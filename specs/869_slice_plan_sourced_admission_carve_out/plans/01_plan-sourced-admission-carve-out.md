@@ -313,7 +313,7 @@ landed) and by diffing `grep -n '^### STEP' commands/slice.md` before and after.
 
 ---
 
-### Phase 2: The Boundary's Static and Schema-Level Assertions [NOT STARTED]
+### Phase 2: The Boundary's Static and Schema-Level Assertions [COMPLETED]
 
 **Goal**: `test-slice-series.sh` asserts both halves of the new boundary — a matching,
 `check`-passing plan reaches the proposal despite a refusing verdict, and a work ref with no
@@ -322,42 +322,52 @@ suite's style allows.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/git/scripts/tests/test-slice-series.sh` immediately before
-      editing.
-- [ ] Extend the existing suite (do **not** add a sibling file). Every new `test-*.sh` suite needs
+- [x] Re-read `agent-system/extensions/git/scripts/tests/test-slice-series.sh` immediately before
+      editing. *(completed)*
+- [x] Extend the existing suite (do **not** add a sibling file). Every new `test-*.sh` suite needs
       its own row in `agent-system/extensions/core/scripts/tests/suite-classification.data` or
       `lint-unit-integration-boundary.sh` fails the whole corpus check, and a sibling would also
       need a `lint-source-store-suite-roster.sh` entry; extending the suite that already declares
       `commands/slice.md` as a subject incurs neither and keeps the new assertions beside
-      assertions 11-15, which they continue.
-- [ ] Add, following the assertions 11-15 idiom exactly (`grep -n '^### STEP N: '` heading
+      assertions 11-15, which they continue. *(completed: added as a new, clearly-labeled
+      "Static assertions over commands/slice.md: the plan-sourced admission carve-out" section,
+      numbered 16-22, placed immediately after assertion 15 and before the Decision D9 section)*
+- [x] Add, following the assertions 11-15 idiom exactly (`grep -n '^### STEP N: '` heading
       anchors, `sed -n`-bounded step bodies, `grep -q`/`grep -c` phrase assertions, and `-lt`
-      line-number ordering):
-      - [ ] An **ordering** assertion: the guarded plan-lookup text sits inside the
+      line-number ordering): *(completed)*
+      - [x] An **ordering** assertion: the guarded plan-lookup text sits inside the
             `**Otherwise**:`-to-`### STEP 2.5` region and strictly above the point at which that
             branch's STOP text is reached, so the STOP is no longer unconditionally reachable.
-      - [ ] A **carve-out presence** assertion, bounded to that same region: the text names both
+            *(completed: assertion 16)*
+      - [x] A **carve-out presence** assertion, bounded to that same region: the text names both
             halves of SCOPE item 6's non-silence obligation — the printed `$admission_message`
-            and a line naming the plan path being cut instead.
-      - [ ] A **goal-grain guard** assertion: the new gate's guard text names
+            and a line naming the plan path being cut instead. *(completed: assertion 17)*
+      - [x] A **goal-grain guard** assertion: the new gate's guard text names
             `slice_grain == "milestone"` explicitly (the regression guard for D-B).
-      - [ ] A **conditionality** assertion: the matched-plan conjunction requires `check` to pass,
+            *(completed: assertion 18)*
+      - [x] A **conditionality** assertion: the matched-plan conjunction requires `check` to pass,
             so the carve-out cannot be read as turning on a plan's mere existence.
-      - [ ] A **STEP 4 pointer** assertion: STEP 4's plan-lookup paragraph refers back to the
+            *(completed: assertion 19)*
+      - [x] A **STEP 4 pointer** assertion: STEP 4's plan-lookup paragraph refers back to the
             earlier description rather than restating the match rule a second time.
-      - [ ] A **regression** assertion demonstrating SCOPE item 3: STEP 1's milestone-grain
+            *(completed: assertion 20)*
+      - [x] A **regression** assertion demonstrating SCOPE item 3: STEP 1's milestone-grain
             headline, `milestone_maturity_member_report` call, and all four clause route lines are
             still present and textually unchanged, and the `**Otherwise**:` branch still carries a
             `**STOP**` on the no-matching-plan path. Reuse the fixture style assertion 15 already
-            uses.
-      - [ ] A **schema-level behavioral** assertion over `slice-series.sh check` itself, using the
+            uses. *(completed: assertion 21)*
+      - [x] A **schema-level behavioral** assertion over `slice-series.sh check` itself, using the
             existing `base_doc`/`install_durable_doc` fixture helpers: one representative plan
             document that `check` accepts (the carve-out's second required fact) and one that it
             refuses (the staleness case), proving both facts the carve-out depends on are
             independently testable with no new `slice-series.sh` code. No new refusal code, exit
-            code, or matcher behavior is introduced or asserted.
-- [ ] Confirm the new assertions are counted into the suite's own `PASSED`/`FAILED` tallies the
-      same way the surrounding ones are.
+            code, or matcher behavior is introduced or asserted. *(completed: assertion 22, using
+            `base_doc` unmodified for the accepting case and `base_doc | jq 'del(.slices[1])'` —
+            the suite's own existing path_unassigned fixture — for the refusing case)*
+- [x] Confirm the new assertions are counted into the suite's own `PASSED`/`FAILED` tallies the
+      same way the surrounding ones are. *(completed: the suite reports 164 passed, 0 failed
+      under `CORE_TEST_SUBJECT_MODE=source-store`, the 7 new assertions 16-22 counted in the same
+      `PASSED`/`FAILED` tally as every surrounding assertion)*
 
 **Timing**: 1.25 hours
 
