@@ -412,7 +412,7 @@ passing assertion changes verdict.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: the deployed tree matches the source store again, the new assertions pass under the
 suite's own default deploy-tree-first resolution, and the task's verification obligation is
@@ -420,19 +420,27 @@ discharged or explicitly deferred.
 
 **Tasks**:
 
-- [ ] Redeploy with `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Re-run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only
+- [x] Redeploy with `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean,
+      verify-deploy reported PASS -- 43 check(s), 0 failure(s), matching the starting-commit
+      baseline; deployed `.claude/commands/slice.md` now matches the source store byte-for-byte)*
+- [x] Re-run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only
       test-slice-series.sh` **without** `CORE_TEST_SUBJECT_MODE`, so the suite resolves
       `commands/slice.md` deploy-tree-first as it does in ordinary use, and confirm the new static
-      assertions pass against the redeployed copy.
-- [ ] Run the scoped touched-path check over this task's whole touched path set and record its
-      verdict.
-- [ ] Confirm the three SCOPE item 5 invariants still refuse, by reading them in the redeployed
+      assertions pass against the redeployed copy. *(completed: 1 passed, 0 failed)*
+- [x] Run the scoped touched-path check over this task's whole touched path set and record its
+      verdict. *(completed: `verify-touched.sh agent-system/extensions/git/commands/slice.md
+      agent-system/extensions/git/scripts/tests/test-slice-series.sh` selected 7 suites; 6 passed,
+      1 failed -- exactly the measured baseline (`test-batch-admission-lib.sh` (21e), 140 passed /
+      1 failed), no additional failure)*
+- [x] Confirm the three SCOPE item 5 invariants still refuse, by reading them in the redeployed
       `commands/slice.md` rather than asserting them: the non-ancestor target rule, the absent-remote
       STOP, and the locked-paths rule (which lives in `slice-series.sh`'s own `check`/`build`
-      predicate and is untouched by this task).
-- [ ] Record, in the task summary, that the complete gate set is deferred to the orchestration
-      close rather than run independently here.
+      predicate and is untouched by this task). *(completed: all three confirmed present verbatim
+      in the redeployed tree -- `target_not_ancestor` (slice.md:608, slice-series.sh:188/367),
+      "No remote is configured" (slice.md:217), and `locked_slice_paths` (slice.md:1343/1360,
+      slice-series.sh:126/206/214/594))*
+- [x] Record, in the task summary, that the complete gate set is deferred to the orchestration
+      close rather than run independently here. *(completed, recorded in the summary)*
 
 **Timing**: 0.75 hours
 
