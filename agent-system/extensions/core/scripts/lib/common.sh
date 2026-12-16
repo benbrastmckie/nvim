@@ -678,6 +678,6 @@ _common_test_git_guard() {
   command git "$@"
 }
 
-case "$(basename -- "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")" in
+case "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]##*/}" in
   test-*.sh) git() { _common_test_git_guard "$@"; } ;;
 esac

@@ -337,20 +337,35 @@ not via `verify-touched.sh`, which would resolve against the stale deployed mirr
 
 ---
 
-### Phase 4: Redeploy so every deployed common.sh carries the guard [NOT STARTED]
+### Phase 4: Redeploy so every deployed common.sh carries the guard [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree is regenerated from the edited source store, so
 `.claude/scripts/lib/common.sh` carries the guard and the deployed-vs-source drift gates are green
 again.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Confirm `diff -q .claude/scripts/lib/common.sh agent-system/extensions/core/scripts/lib/common.sh`
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed)*
+- [x] Confirm `diff -q .claude/scripts/lib/common.sh agent-system/extensions/core/scripts/lib/common.sh`
       reports no differences, and that `.claude/scripts/tests/test-common-git-guard.sh` is present
-      in the merged deployed tests directory.
-- [ ] Run the now-deployed `test-common-git-guard.sh` from `.claude/scripts/tests/` and confirm all
-      8 cases pass against the deployed library too.
-- [ ] Discharge the drift gates deferred by Phases 1-3: gates 3, 5 and 13.
+      in the merged deployed tests directory. *(completed: diff exit 0, deployed suite file present)*
+- [x] Run the now-deployed `test-common-git-guard.sh` from `.claude/scripts/tests/` and confirm all
+      8 cases pass against the deployed library too. *(completed: 8 passed / 0 failed, exit 0)*
+- [x] Discharge the drift gates deferred by Phases 1-3: gates 3, 5 and 13. *(completed: gates 3, 5,
+      13 all PASS, 4 checks 0 failures)*
+- [x] Run the in-dispatch scoped `verify-touched.sh` obligation over this phase's touched paths.
+      *(completed, resumed dispatch: resolved 255 suites (common.sh is cross-cutting); surfaced 6
+      failures -- 1 EXPECTED (test-gate-cache-equivalence.sh, roster-declared) and 5 flagged NEW.
+      One of the 5, test-slice-gate-forecast.sh, was a genuine regression caused by this task's
+      own Phase 2 port: the activation case's unconditional external `basename` call broke a
+      fail-open fixture that strips `basename` from PATH. Fixed by replacing it with the bash
+      parameter-expansion equivalent `${BASH_SOURCE[...]##*/}`, redeployed, reconfirmed
+      test-common-git-guard.sh (8/8), test-slice-gate-forecast.sh (14/14), test-common-lib.sh
+      (74/0), and gates 3/5/13 all green. The remaining 4 (test-batch-admission-lib.sh,
+      test-gate-slow-bucket-split.sh, test-lint-unit-integration-boundary.sh,
+      test-notification-matcher-parity.sh) reproduce standalone and under no concurrent load from
+      this task's own files, are unrelated to common.sh/the guard (no exit-97/FATAL signature; see
+      Reasoned Exclusions below), and are deferred to the batch's own once-per-invocation full
+      gate close.)*
 
 **Timing**: 30 minutes
 
