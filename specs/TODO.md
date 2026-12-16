@@ -13,10 +13,10 @@ next_project_number: 869
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,858,860,861,862,868 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,856,859,863,864 | 530,533,552,559,566,593,670,718,747,833,840,858,861,862 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,857,866,867 | 561,594,719,728,754,815,856 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,865 | 454,595,720,755,857,864 | neovim, agent-system, agent-system-git-surface |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860,862,868 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859,863,864,866 | 530,533,552,559,566,593,670,718,747,833,840,856,858,862 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,865,867 | 561,594,719,728,754,815,857,864 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -103,15 +103,13 @@ next_project_number: 869
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-861 [IMPLEMENTING] — Scope the milestone and goal maturity gate to the fresh-cut...
-  └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
-    └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
-      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-    └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
+  └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
+    └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
+  └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
     └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
-862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
-  └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
@@ -423,12 +421,13 @@ DONE WHEN
 ---
 
 ### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md]
 - **Plan**: [861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md]
+- **Summary**: [861_scope_milestone_gate_to_fresh_cut_path/summaries/01_scope-milestone-gate-fresh-cut-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -628,8 +627,7 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861

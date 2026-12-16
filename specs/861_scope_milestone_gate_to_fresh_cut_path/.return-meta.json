@@ -1,10 +1,100 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/summaries/01_scope-milestone-gate-fresh-cut-summary.md",
+      "summary": "Scoped /slice's STEP 1 goal/milestone maturity gate to the fresh-cut path only: both refuse branches now record a shared admission_verdict instead of STOPping immediately, and the STOP itself moved into STEP 2, downstream of the in-flight-series detection, so a continue path is never blocked by an immature milestone or goal."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Re-scoped commands/slice.md's STEP 1 admission gate (both goal and milestone grains) to defer its STOP into STEP 2, binding only the fresh-cut path; added 5 static ordering assertions to test-slice-series.sh (4 observed failing against the pre-change file); redeployed cleanly (verify-deploy.sh: 43 checks, 0 failures)."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Record-then-defer pattern for scoping an admission gate to one path without touching a sibling path: when a gate's unconditional STOP blocks a downstream path that doesn't need the gated resource at all (e.g. a 'continue an existing series' step that needs no fresh milestone/goal candidate), replace the immediate STOP with recording a verdict variable and message, let execution fall through to print everything it printed before, then move the actual STOP to the specific later point where it should bind (after the sibling path's own detection has run, and in the branch that chooses the gated path). This narrows the gate's reach without duplicating any detection logic or touching the already-safe sibling path.",
+      "category": "PATTERN",
+      "source_artifact": "specs/861_scope_milestone_gate_to_fresh_cut_path/summaries/01_scope-milestone-gate-fresh-cut-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "admission-gate",
+        "step-ordering",
+        "defer-stop",
+        "gate-scoping",
+        "slice.md"
+      ]
+    },
+    {
+      "content": "When writing a static text-absence assertion over a markdown command file (e.g. 'this STOP text should no longer appear'), bound the search to the specific section/body being asserted about, not the whole file -- a short literal like 'no continuation to STEP 2.' can be an exact prefix-substring of a different, still-valid string elsewhere in the file (e.g. 'no continuation to STEP 2.5.'), producing a false positive match if grepped unbounded.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/861_scope_milestone_gate_to_fresh_cut_path/summaries/01_scope-milestone-gate-fresh-cut-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "test-assertion",
+        "grep-scoping",
+        "substring-collision",
+        "bounded-body-extraction"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "/slice STEP 1 admission gate scoping",
+      "value": "Chose to scope the goal/milestone maturity gate's STOP to STEP 2's Otherwise branch (fires only on a fresh-target choice) rather than relocating STEP 2's in-flight-series detection earlier in STEP 1. This avoided duplicating the detection scan and left STEP 1's existing check order (integration-branch, goal grain, milestone grain, remote resolution) completely unchanged.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "test-batch-admission-lib.sh case (21e) git-subprocess-count assertion",
+      "value": "Confirmed non-deterministic across three separate runs in one dispatch (count_1 observed as 1678, 1692, 1713, 1953 in different invocations, never the asserted exact value of 1), reproducing an already-tracked pre-existing defect (task 797's issues.jsonl). Not caused by or related to any admission-gate change; the counter almost certainly leaks a count across the whole test run rather than being scoped to the single call under test.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh:769-778"
+    },
+    {
+      "subject": "deploy-headless.sh redeploy step",
+      "value": "Running deploy-headless.sh produces a full internal verify-deploy.sh pass as a side effect (43 checks in this run), not merely a file sync -- so a plan phase that defers the complete gate set to an orchestration-level close still gets one full-gate signal for free from the redeploy step itself, before that deferred close ever runs.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "test-slice-series.sh's CMD subject resolution",
+      "value": "CMD resolves commands/slice.md deploy-tree-first (test-slice-series.sh:49-51), so any new static assertion written against a source-store edit before the next redeploy will silently test the stale deployed copy unless the test run temporarily overwrites .claude/commands/slice.md with the source-store copy and restores it afterward. This is a standing hazard for any phase that both edits a source-store command file and extends its own test suite in the same pre-redeploy phase.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh:49-51"
+    },
+    {
+      "subject": "Shared admission_verdict variable across goal/milestone grains",
+      "value": "Using one shared admission_verdict variable (set identically by both the goal-grain and milestone-grain refuse branches) rather than two independent flags structurally prevents the two grains' gate behavior from drifting apart over future edits -- a single downstream check in STEP 2 governs both, so a future edit to one grain's refuse branch cannot accidentally leave the other grain's STOP in the wrong place.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797408288_48cfcf",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

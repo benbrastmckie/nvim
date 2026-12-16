@@ -1,7 +1,7 @@
 # Implementation Plan: Task #861
 
 - **Task**: 861 - Scope milestone gate to fresh-cut path
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md
