@@ -1,7 +1,7 @@
 # Implementation Plan: Task #869
 
 - **Task**: 869 - slice_plan_sourced_admission_carve_out
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None open (the declared dependency `scope_milestone_gate_to_fresh_cut_path`
   and the serialization precondition are both `completed`)
