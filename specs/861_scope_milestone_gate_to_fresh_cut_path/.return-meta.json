@@ -1,40 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md",
-      "summary": "Confirms the STEP 1 milestone/goal gate's unconditional STOP (before STEP 2's in-flight-series detection) is the sole live defect, with no change needed to milestone-maturity-lib.sh or slice-series.sh; recommends scoping the STOP to STEP 2's Otherwise branch (deferring, not relocating, the verdict computation) over moving in-flight-series detection earlier, and documents a static-assertion test plan mirroring the existing STEP 2.5 insertion-point precedent in test-slice-series.sh."
-    }
-  ],
-  "next_steps": "Run /orchestrate 861 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797408288_48cfcf_861",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "findings_count": 7,
-  "memory_candidates": [
-    {
-      "content": "In this repo's git extension, commands/slice.md's STEP 1 admission gate (milestone/goal maturity) is pure prose + inline bash fences with no script entry point; scripts/slice-series.sh's apparent milestone_maturity/goal_maturity hits are unrelated 'un-headed twin' helper duplications for STEP 4 proposal construction, not the admission gate. Fixing an admission-gate ordering defect in /slice means editing commands/slice.md only.",
-      "category": "PATTERN",
-      "source_artifact": "specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice.md", "milestone-maturity-lib", "admission gate", "slice-series.sh", "STEP 1"]
-    },
-    {
-      "content": "test-slice-series.sh / test-slice-greenness.sh establish a reusable precedent for testing commands/slice.md (markdown prose with no drivable control flow): static assertions via grep -n heading/line-number arithmetic plus sed -n bounded-body extraction, asserting ordering/presence properties rather than behaviorally driving the prose. See test-slice-series.sh lines 2218-2351 (STEP 2.5 insertion-point block) as the template for any future step-ordering change to this file.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["static assertion", "test-slice-series.sh", "markdown prose testing", "slice.md", "ordering property"]
+      "type": "plan",
+      "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md",
+      "summary": "Three-phase light-tier plan scoping /slice's STEP 1 maturity gate to the fresh-cut path: prose re-scope, static ordering assertions, redeploy and verify."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained prose edit to one command file plus one test file, with the exact two candidate implementation shapes already enumerated and a clear recommendation; no further research needed, but the plan must still make and record the explicit shape choice the task description requires.",
-    "evidence": ["single command file is the sole live defect site", "no change needed to shared library or any script", "existing test precedent (STEP 2.5 static-assertion block) is directly reusable", "two named implementation options already compared with a recommendation"]
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with all three carried figures re-derived live; no further research, revision, or division needed.",
+    "evidence": [
+      "commands/slice.md:160 and :189 STOP text confirmed live, both upstream of STEP 2 at :230",
+      "milestone_maturity_candidate() head -1 body confirmed verbatim",
+      "suite_selection_select measured once per phase over its declared Files to modify set"
+    ]
   },
-  "dispatch_seq": 1
+  "metadata": {
+    "session_id": "sess_1797408288_48cfcf_861",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 3,
+    "dependency_waves": 3
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 861 to execute the plan",
+  "dispatch_seq": 2
 }

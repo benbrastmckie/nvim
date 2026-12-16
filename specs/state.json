@@ -9999,13 +9999,15 @@
     {
       "project_number": 861,
       "project_name": "scope_milestone_gate_to_fresh_cut_path",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable",
       "topic": "agent-system-git-surface",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE DEFECT, MEASURED LIVE\n/slice's STEP 1 milestone-maturity gate refuses before STEP 2's in-flight-series detection is ever reached, so a series that is ALREADY CUT cannot be pushed, opened, marked merged, or retargeted whenever the first non-closed roadmap_milestone happens to be immature. The continue step needs no milestone candidate at all -- it operates on already-built refs using the series document's own recorded target -- so gating it on milestone maturity is a step-ordering defect, not a safety property.\n\nEVIDENCE CHAIN (read directly, not inferred)\n  - commands/slice.md, STEP 1's milestone refuse branch: \"Still STOP -- no partial proposal, no continuation to STEP 2.\" The STOP is unconditional on this branch.\n  - commands/slice.md, STEP 2 item 1: the in-flight-series detection that offers \"continue <series_id>\" and routes to STEP 6 lives INSIDE STEP 2, strictly downstream of that STOP.\n  - scripts/lib/milestone-maturity-lib.sh, milestone_maturity_candidate(): the body is\n      jq -r '(.roadmap_milestones // [])[] | select((.progress.status // \"\") != \"closed\") | (.id | tostring)' \"$state_file\" | head -1\n    The `head -1` means the gate is whichever milestone is FIRST IN ARRAY ORDER among the non-closed ones -- never the milestone the operator intends to cut, and with no fall-through to a later mature milestone.\n\nOBSERVED IN A CONSUMER REPOSITORY\nIn /home/benjamin/Projects/Sapience/sf1-engine on branch integration/work: milestone O6 is first in roadmap_milestones with progress.status active, and its member task is partial, so milestone_maturity_evaluate returns refuse with clause member_partial_or_blocked. That refusal blocked every /slice path, including the continue step for series integration-work-to-main-k4 -- whose single slice k4 was already built, already pushed to origin at its recorded commit, carried an empty request_url, and had an empty close-battery findings set. Nothing about that slice needed a milestone verdict; the operator could not reach the step that would open it.\n\nA second consequence of the same head -1: closing the obstructing milestone does not reliably clear the gate, it only moves it to whichever milestone is next in array order, which then has to pass its own maturity check.\n\nSCOPE\n  1. SEPARATE THE TWO PATHS. The milestone-maturity gate governs drafting a NEW division (the fresh-cut path that reaches STEP 2.5 -> STEP 3 -> STEP 4 -> STEP 5). It must not govern continuing an EXISTING series (the path that reaches STEP 6). Implement by either moving the in-flight-series detection ahead of the milestone gate, or scoping the gate to STEP 2's \"Otherwise\" branch only. Pick one and state the choice in the plan; do not implement both.\n\n  2. PRESERVE EVERY OTHER ADMISSION HALF. The integration-branch half of STEP 1 (declared integration_branch vs current branch, including its undeclared fail-open advisory), the remote resolution, the fetch attempt, and the printed resolution block all keep running on BOTH paths, unchanged and in the same order. Only the milestone/goal maturity verdict changes which path it binds.\n\n  3. THE GOAL BRANCH TOO. STEP 1's goal-grain branch (goal_maturity_evaluate, reached when a free-text token resolves to a primary_goals id) is the same class of gate as the milestone branch and must be scoped the same way -- a goal refusal must not block the continue step either.\n\n  4. NO NEW BYPASS. Continuing an existing series must still refuse on everything that genuinely protects it: a target that is no longer an ancestor of the work ref, a missing or unresolvable remote, and the locked-paths rule for a pushed/open/merged slice. The change narrows exactly one gate's reach; it adds no new escape from any other.\n\n  5. NO SILENT PATH SELECTION. When the milestone gate would have refused but a continue path is available, the operator must see BOTH facts: the refusal that no longer stops them, and the series they are continuing. Never suppress the refusal text just because it is no longer blocking.\n\n  6. TESTS. Extend scripts/tests/test-slice-series.sh, or add a sibling test, asserting that an immature first milestone does NOT prevent reaching the continue step, and that it DOES still prevent a fresh cut. Assert the ordering property statically where the existing suite's style allows it, not only behaviourally.\n\nDONE WHEN\n  - An immature first non-closed milestone no longer prevents pushing, opening, marking merged, or retargeting a slice in an already-cut series.\n  - The same immature milestone still refuses a fresh cut, with its existing message, per-member report, and route line all unchanged.\n  - A goal-grain refusal is scoped identically to a milestone-grain refusal.\n  - The integration-branch admission half, remote resolution, and the printed resolution block behave identically on both paths.\n  - A non-ancestor target, an absent remote, and the pushed/open/merged locked-paths rule all still refuse on the continue path.\n  - The test suite asserts both halves of the new boundary.\n  - verify-deploy.sh passes after the redeploy.",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
@@ -10014,10 +10016,15 @@
           "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md",
           "type": "report",
           "summary": "Confirms the STEP 1 milestone/goal gate's unconditional STOP (before STEP 2's in-flight-series detection) is the sole live defect, with no change needed to milestone-maturity-lib.sh or slice-series.sh; recommends scoping the STOP to STEP 2's Otherwise branch (deferring, not relocating, the verdict computation) over moving in-flight-series detection earlier, and documents a static-assertion test plan mirroring the existing STEP 2.5 insertion-point precedent in test-slice-series.sh."
+        },
+        {
+          "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan scoping /slice's STEP 1 maturity gate to the fresh-cut path."
         }
       ],
       "created": "2026-12-15T23:13:11Z",
-      "last_updated": "2026-12-16T08:11:25Z",
+      "last_updated": "2026-12-16T08:17:01Z",
       "audit_verdict": {
         "proposal": {
           "id": "scope_milestone_gate_to_fresh_cut_path",
@@ -10059,13 +10066,12 @@
       },
       "session_id": "sess_1797408288_48cfcf",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained prose edit to one command file plus one test file, with the exact two candidate implementation shapes already enumerated and a clear recommendation; no further research needed, but the plan must still make and record the explicit shape choice the task description requires.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with all three carried figures re-derived live; no further research, revision, or division needed.",
         "evidence": [
-          "single command file is the sole live defect site",
-          "no change needed to shared library or any script",
-          "existing test precedent (STEP 2.5 static-assertion block) is directly reusable",
-          "two named implementation options already compared with a recommendation"
+          "commands/slice.md:160 and :189 STOP text confirmed live, both upstream of STEP 2 at :230",
+          "milestone_maturity_candidate() head -1 body confirmed verbatim",
+          "suite_selection_select measured once per phase over its declared Files to modify set"
         ]
       },
       "route_verdict_history": [
@@ -10075,9 +10081,21 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-16T08:11:25Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-16T08:17:01Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 862,

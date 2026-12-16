@@ -1,0 +1,27 @@
+{
+  "task_number": 861,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797408288_48cfcf_861",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase light-tier plan adopting SCOPE item 1's second option: STEP 1's goal- and milestone-grain maturity branches record a shared admission_verdict and print everything they print today instead of STOPping, and the STOP moves into STEP 2 downstream of its own in-flight-series detection, binding only fresh-target paths. All three carried figures from the dispatch description were re-derived live and confirmed unchanged. Authoring also caught that test-slice-series.sh resolves commands/slice.md deploy-tree-first, so Phase 2 declares an explicit true-read mechanism rather than asserting against a stale deployed copy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md",
+      "summary": "Three-phase light-tier plan scoping /slice's STEP 1 maturity gate to the fresh-cut path."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with all three carried figures re-derived live; no further research, revision, or division needed.",
+    "evidence": [
+      "commands/slice.md:160 and :189 STOP text confirmed live, both upstream of STEP 2 at :230",
+      "milestone_maturity_candidate() head -1 body confirmed verbatim",
+      "suite_selection_select measured once per phase over its declared Files to modify set"
+    ]
+  }
+}

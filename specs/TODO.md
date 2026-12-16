@@ -104,7 +104,7 @@ next_project_number: 869
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-861 [RESEARCHED] — Scope the milestone and goal maturity gate to the fresh-cut...
+861 [PLANNED] — Scope the milestone and goal maturity gate to the fresh-cut...
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
@@ -424,11 +424,12 @@ DONE WHEN
 ---
 
 ### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [861_scope_milestone_gate_to_fresh_cut_path/reports/01_scope-milestone-gate-fresh-cut.md]
+- **Plan**: [861_scope_milestone_gate_to_fresh_cut_path/plans/01_scope-milestone-gate-fresh-cut.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -629,7 +630,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855, Task 861
