@@ -1,5 +1,5 @@
 ---
-next_project_number: 862
+next_project_number: 869
 ---
 
 # TODO
@@ -13,10 +13,10 @@ next_project_number: 862
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,797,808,813,822,830,833,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,837,845,856,859 | 530,533,552,559,566,593,670,718,747,797,833,840,858,861 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,857 | 561,594,719,728,754,815,856 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,797,808,813,822,830,833,840,842,844,849,851,858,860,861,862,868 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,837,845,856,859,863,864 | 530,533,552,559,566,593,670,718,747,797,833,840,858,861,862 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,857,866,867 | 561,594,719,728,754,815,856 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,865 | 454,595,720,755,857,864 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -62,6 +62,7 @@ next_project_number: 862
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+863 [NOT STARTED] — Carry an achieved milestone and its qualifying slices to the...
 
 ### Agent System
 
@@ -91,6 +92,7 @@ next_project_number: 862
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
+868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -105,8 +107,15 @@ next_project_number: 862
 861 [NOT STARTED] — Scope the milestone and goal maturity gate to the fresh-cut...
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
+      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
+    └─ 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+  └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
+    └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
+  └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
+  └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
 
 ### Solver Extension
 
@@ -127,6 +136,292 @@ next_project_number: 862
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 852
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): every clash counts as friction to be reduced -- a negative signal, and one to be explained causally. The ledger already records the clashes; nothing turns them into causes, and nothing closes the loop from a cause to a fix.
+
+THE GROUND, MEASURED 2026-12-16 over specs/central-errors.jsonl (7,964 entries, 686 of them naming a slice, request, push, lock, worktree, contention or scope collision)
+  scope excursion                      2,163 entries, the single largest class
+  repository configuration               219
+  infrastructure/transport unavailable   107
+  design-record defect or ambiguity       92
+  gate collision                          49
+Across the whole ledger, 6,633 of 7,964 entries carry a null `resolution`, 424 are explicitly `open`, 470 `fixed_inline` and 437 `worked_around`. The delivery-shaped subset splits by month: entries naming a slice or request run 113 in November and 93 in December; lock-shaped entries 90 and 83; concurrency-shaped 222 and 166. The volume is not falling, and almost nothing records what caused it or what was done about it.
+
+THE DEFECT
+`class` is a free-text field, so one cause appears under many names -- `scope excursion`, `scope-deviation`, `scope-gap`, `scope-widening`, `scope_divergence` and `cross-task ownership/territory` are six spellings on this ledger of what is substantially one story. Aggregation by class therefore measures vocabulary, not causes. And because `resolution` is usually null, an entry's own record cannot say whether the cause was ever addressed. The ledger is an excellent detector and a non-existent feedback loop.
+
+WHAT TO BUILD, on top of issue class normalisation rather than beside it
+
+  1. A DELIVERY CAUSE TAXONOMY, closed and named, over the normalised classes: declaration-vs-difference drift (a declaration authored at creation that no longer matches the difference it is cut over), authority mismatch (a local verdict standing in for the forge's), immutability deadlock (a repair that costs a closed request), gate ordering (a refusal reached before the detection that would have made it irrelevant), territory contention (two runs claiming one path), and transport. Each cause is defined by what would have to be true for it to be false -- a falsifiable statement, not a label.
+
+  2. AGGREGATION PER CAUSE, NOT PER CLASS, reading the normalised class as its input. Per cause: the count, the window, the repositories it occurred in, and the entries that evidence it.
+
+  3. EACH CAUSE IS DISPOSED. A cause is either answered by a task -- named, with its number, so the loop is closed and visible -- or it carries a stated ground for why it is accepted as it stands. A cause with neither is itself reported as the gap. This is the closing half the ledger has never had.
+
+  4. THE REPORT IS READ-ONLY AND FILES NOTHING BY ITSELF. It renders; a human or an existing creation surface files. The /telemetry command's own read-only inquiry posture is the precedent to extend, not to redesign.
+
+  5. HONESTY ABOUT WHAT A COUNT MEANS. An entry is self-reported by the agent that hit the friction, and a null resolution means unknown, never resolved. Every rendered figure says which it is. A cause whose evidence is entirely null-resolution entries is reported as undisposed with that stated, never as fixed.
+
+LEFT OUT: changing issue-record.sh's write-time schema beyond what the normalisation record already settles; any retroactive relabelling of the 7,964 existing entries beyond what normalisation computes at read time; and any gate, refusal or exit status driven by a cause count. Friction is a signal to explain, not a thing to block on.
+
+DONE WHEN
+  - The six causes are defined falsifiably and every normalised delivery-shaped class maps to exactly one of them or to a named residue.
+  - The report renders, per cause, its count, window, repositories and evidencing entries, over the live ledger.
+  - Each cause shows either the task that answers it or the ground on which it stands, and a cause with neither is reported as the gap.
+  - Every figure states whether it rests on a recorded resolution or on silence.
+  - The report writes nothing and files nothing.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 867. Give a grant an approver identity and a quorum class, with unanimity reserved for changing the ladder itself
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 840, Task 754
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): orchestration is gated only on user approvals; it takes ONE user to approve, interactively; users are relied on to wait for consensus by convention rather than by mechanism. Unanimous sign-off is reserved for ONE class and one only: a change to the approval ladder itself -- who may approve what. Force pushes, pushes to a default branch, merges and milestone closures each remain at one-user approval and are NOT promoted to unanimity.
+
+THE INSIGHT THIS RECORD BUILDS ON
+The push grant already IS the approval object. It is single-use, it expires, at most one is live, and it is bound to its class, remote, ref and head. Its mint path is tamper-resistant in exactly the way an approval needs: please-grant.sh is a UserPromptSubmit hook, and Phase 1 of its own construction verified empirically that a dispatched subagent never triggers it at all, and that a relayed inter-agent message arrives wrapped in tags that its anchored startswith match can never satisfy. So "a user approved this" is already mechanically true of every grant, and no agent can forge one.
+
+What the object lacks is WHO. With several people running orchestrator sessions against one task store -- the frame agreed on 2026-12-04, one task store in the hosted Sapience with identity equal to the Sapience account -- a grant that records no approver cannot answer the only two questions a multi-user ladder needs to ask: who approved this act, and is the set of approvers sufficient for its class.
+
+WHAT TO BUILD
+
+  1. AN APPROVER IDENTITY ON EVERY GRANT. Minted grants carry the identity of the account that typed the prompt. Research decides the source of that identity and states it with the reason: the Sapience account per the joint task-store design, a declared value in repository configuration, or the git committer identity. It must NOT be the session id, which identifies a process and not a person. An identity that cannot be resolved degrades to a named unknown-approver value that the ladder treats as insufficient for any class requiring a named approver -- never to silence.
+
+  2. A QUORUM CLASS ON EVERY ACT. Two values only, and the default is the permissive one:
+       any-one   -- one named approver suffices. The default for every act class that exists today.
+       unanimous -- every registered member must have a live, matching approval. Reserved for ladder self-amendment, below.
+     No third rung. A class the ladder does not name is any-one, so adding a new act class never silently escalates it.
+
+  3. THE LADDER IS DATA, AND AMENDING IT IS THE UNANIMOUS CLASS. The mapping from act class to quorum class is a declared table, not logic scattered through the hooks. A change to that table is itself an act, of class ladder-amendment, whose quorum is unanimous -- so no single member can widen their own authority. This is the self-amendment rule and it is the whole reason the second rung exists.
+
+  4. THE REGISTERED MEMBERS ARE DECLARED. Unanimity is meaningless without a roster. The roster is declared per repository, and a roster that is absent, empty or unreadable makes every unanimous-class act REFUSE -- fail closed, never fall back to any-one. A one-member roster makes unanimity equal any-one, which is correct and must be stated rather than special-cased.
+
+  5. CONSENSUS STAYS A CONVENTION, STATED WHERE IT IS RELIED ON. The mechanism does not wait for other members and must not pretend to. rules/pr-prohibition.md and the grant contract both gain one plain sentence: one approver is sufficient for the mechanism, and waiting for the team is the approver's own judgment. A reader must not be able to mistake "it let me" for "they agreed".
+
+  6. WHAT STAYS EXACTLY AS IT IS. The anchored startswith prefix match, the never-exit-non-zero posture, the single-use consumption, the expiry, the at-most-one-live rule, and the categorical exclusions. This record adds two fields and one table; it loosens nothing. In particular it does not make any currently-refused act grantable.
+
+DONE WHEN
+  - A minted grant records its approver identity, and an unresolvable identity is recorded as a named unknown rather than omitted.
+  - The act-class-to-quorum table is declared data, and every act class absent from it resolves to any-one.
+  - A ladder-amendment act is refused without a live matching approval from every member of the declared roster, and refused outright when the roster is absent or empty.
+  - A one-member roster satisfies unanimity, and the contract says so in words.
+  - The one-approver-suffices-consensus-is-convention sentence lands in both the prohibition rule and the grant contract.
+  - Every existing grant class behaves identically, asserted by the existing suite, and no previously-refused act becomes grantable.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 866. Let a pushed or open slice be re-cut in place, so repairing one declaration does not cost a closed request
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 856
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE DEFECT, MEASURED LIVE
+A slice's declared `paths` freeze when it reaches `pushed`. Editing them refuses with exit 29 locked_slice_paths and `abandon` refuses with exit 33 while a request is open. So the only route from a slice that shipped with an incomplete declaration back to a correct one runs through a human closing the pull request on the forge, which no agent may do, followed by abandon, re-cut and rebuild.
+
+That route was actually taken in /home/benjamin/Projects/Sapience/sf1-engine. Slice k4 was built, pushed and opened as request #88; its declaration omitted a deleted file; two ratchets regressed on the request while being green on the work ref; the request was closed by hand on 2026-12-15 having merged nothing, and the whole series was re-cut. One missing path cost a closed request, a re-cut series, and a task that could not complete until a human performed a forge action.
+
+The freeze is sound as a property -- a reviewer must not have the ground move under them silently -- but it is enforced as an absolute, and the absolute is what makes a one-path repair cost a request.
+
+WHAT TO BUILD
+A SUPERSEDING CUT: a repair path that keeps the request and replaces its head, disclosed rather than silent.
+
+  1. A NEW SUBCOMMAND, not a loosening of the existing refusal. slice-series.sh's header reserves its subcommand set and its test suite asserts the unknown-subcommand refusal; exit 29 and exit 33 keep their current meanings for every existing caller and are not weakened. The new path is a distinct, explicitly-invoked operation.
+  2. WHAT IT MAY CHANGE. Exactly the declaration defects a candidacy verdict can name: an undeclared deletion or rename pair inside the slice's own territory, and a path the difference assigns to this slice and the declaration omits. It may NOT move a path between slices, may not change a slice's dependencies, and may not retarget it -- those are a fresh cut, not a repair.
+  3. WHAT IT RECORDS. The superseded commit, the new commit, the paths added, the reason, the timestamp, and the request it belongs to. A reviewer reading the request must be able to see that its head was replaced and why; research decides whether that is a comment the operator posts or a line in the series document the operator quotes, and states the choice. No agent writes to the forge either way.
+  4. THE PUSH REMAINS THE USER'S. The new head reaches the remote only through a user-typed grant, under --force-with-lease, never a bare force and never from an agent. The grant class for replacing a pushed slice's head is named explicitly rather than borrowed from the ordinary push class, so that what is being authorised is legible at the moment of authorisation.
+  5. THE CI TRACKER IS THE AUTHORITY AFTERWARD. A superseding cut invalidates the tracker's recorded head sha by construction; the tracker must report the old verdict as stale rather than as a verdict about the new commit, which is the staleness discipline that record already establishes and the declared dependency here.
+  6. GREENNESS BEFORE, NOT AFTER. A superseding cut is refused unless the gate forecast is taken on the new tree first. The bar that was never run on k4's first cut is the bar here.
+
+DONE WHEN
+  - A pushed slice missing one declared deletion is repaired in place, its request still open, its head replaced under a user-typed grant with --force-with-lease.
+  - The repair is refused when it would move a path between slices, change dependencies, or retarget.
+  - exit 29 and exit 33 behave exactly as they do today for every existing caller, asserted by the existing suite.
+  - The CI tracker reports the pre-repair verdict as stale, never as a verdict about the new head.
+  - The supersession is recorded with both commits, the paths added and the reason, and no agent writes to the forge.
+  - scripts/tests/test-slice-series.sh asserts the no-forge-write and no-bare-force properties statically.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 865. Propose one prep task per named candidacy defect class, with its evidence, filed and never dispatched
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #864 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 864, Task 857
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+WHY NOW
+A candidacy verdict that reports a blocking defect names real work, and that work needs somewhere to go or the verdict is just a printed complaint. The measured history says this is the dominant friction class, not an edge case. In /home/benjamin/Projects/Sapience/sf1-engine: 962 of 1,018 difference paths were attributable to no milestone, ten paths were claimed by two to four milestones, eighteen declared globs matched nothing, and a deletion nobody declared shipped a red request. Each of those is a defect class with a known repair shape, and each repair was discovered by a human re-running a command rather than handed to them as work.
+
+WHAT TO BUILD
+A creation arm on the candidacy approval picker, offered ONLY when the verdict reports at least one blocking defect, filing ONE task per defect CLASS -- never one per path.
+
+  1. ONE TASK PER CLASS, NOT PER PATH. A per-path verdict over hundreds of paths is not the unit of work; this was settled by the completed record `Disposition the difference paths that no review-ready milestone claims`, which classified kinds first and handled individually only the residue no kind covered. Follow that: path_unassigned over 900 paths is one task carrying the classification, not 900 tasks.
+
+  2. THE EVIDENCE TRAVELS WITH THE TASK. A reader must be able to act without re-running the candidacy script. Each filed task carries: the milestone id, the defect class, the target and work-ref commits the verdict was measured at, the paths or globs that produced it (enumerated where few, classified with counts where many), and the repair shape the class implies.
+
+  3. THE REPAIR SHAPES ARE STATED, not invented per filing. path_unassigned -> classify the paths by kind and disposition the kinds. path_in_two_slices -> narrow the colliding declarations, never widen them, since mechanically appending a subtree glob to a shared umbrella directory manufactures exactly this collision class at larger scale. glob_empty -> narrow to what the task actually touched. unclaimed_deletion_or_rename -> declare the deletion or the rename pair, and verify the declaration does not itself spike an unrelated gate, which it did once when declaring one deleted file raised a type check from 53 errors to 548 across 301 files. no_declared_territory -> the milestone carries no landable content of its own, which is a finding to record on the board rather than a repair. forecast_red -> the gate the forecast names, read at the slice's own tree.
+
+  4. FOLLOW THE EXISTING ARM STRUCTURALLY. commands/slice.md's STEP 4b already implements a create-prep-task arm; reuse its shape and do not invent a second: scripts/audit-task-proposals.sh runs FIRST with --id set to the slug the write will use, its output is passed to scripts/state-write.sh --allocate-into as --audit-verdict, the topic is resolved per context/patterns/topic-assignment-pattern.md with the Mode A picker as the fallback, and scripts/manage-topics.sh set is called AFTER the write.
+
+  5. NEVER DISPATCH. The arm creates tasks and stops. It runs no lifecycle phase, and it does not re-run candidacy afterward.
+
+  6. ONE QUESTION ONLY. The arm is one entry on the approval picker's existing question, never a separate AskUserQuestion call.
+
+  7. CONSOLIDATION IS TESTED, NOT ASSUMED. Before filing, apply the task-count test in docs/reference/standards/multi-task-creation-standard.md's Component 0: two defect classes whose repairs edit the same declarations are ONE task, because filed separately each would declare overlapping file_scope and the in-batch overlap check would serialize them anyway.
+
+DONE WHEN
+  - A verdict with three distinct blocking defect classes offers one arm that files three tasks, each carrying its class, its evidence and its repair shape, readable without re-running anything.
+  - A verdict with one class spanning 900 paths files ONE task carrying the classification, not 900.
+  - Two classes whose repairs share an edit target are consolidated into one task under the named divide test.
+  - A qualifying verdict with no blocking defect does not offer the arm.
+  - Nothing is dispatched, and declining writes nothing.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 864. One approval picker that turns a candidacy verdict into slicing, deferral, or prep tasks
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 862, Task 861
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): task orchestration is to be fully automated, gated only on user approvals, where it takes only ONE user to approve, through an interactive approval. Users are relied on to wait for consensus by convention; unanimity is reserved for changing the approval ladder itself and is not required here.
+
+WHY NOW
+With a candidacy verdict computed and notified, the remaining gap is the hop from "this milestone qualifies" to "these slices exist". Today that hop is a sentence the operator retypes from a cold start, which is also the moment every unmeasured defect surfaces at once. The hop should cost exactly one interactive acceptance and nothing else.
+
+WHAT TO BUILD
+ONE approval picker, rendered where a candidacy verdict is in hand, offering a closed set of routes and writing nothing until one is chosen. Writing nothing must always remain an available choice.
+
+  - APPROVE: the verdict is recorded as approved, by whom and when, and the picker prints the exact /slice line that continues from it. The agent does not run /slice: rules/pr-prohibition.md reserves it to the user, and the please-grant.sh mint path only recognises a user-typed prompt, which is the mechanism that makes "one user approves" meaningful rather than nominal. The approval is therefore a RECORD plus a printed route, and the record is what a later invocation reads so the operator is not asked twice.
+  - DEFER: the verdict is marked deferred with a timestamp, on the orthogonal operator-intent axis slice-series.sh's own `defer` subcommand already established for a slice. A deferred verdict stops surfacing on the notification surfaces until the work ref moves.
+  - FILE PREP TASKS: routes to the prep-task arm that is the record ordered after this one.
+  - DECLINE: nothing is written at all, and state.json is byte-identical.
+
+  THE PICKER IS ONE QUESTION. It is rendered as one AskUserQuestion with these routes as entries, never as a sequence of questions and never as a second question appended to an existing one. Where a candidacy verdict is surfaced inside a step that already asks a question, the routes join that existing question rather than adding a new call -- the shape commands/slice.md's own continue step already uses.
+
+  THE IMMATURE-NEIGHBOUR DEFECT MUST BE CLOSED FIRST. Until the milestone and goal maturity gate is scoped to the fresh-cut path, an approval route that hands off to /slice can be refused at STEP 1 by a wholly unrelated milestone that happens to be first in roadmap_milestones array order -- which is exactly how an already-built, already-pushed slice became unreachable in /home/benjamin/Projects/Sapience/sf1-engine. That is the declared dependency, not an aside.
+
+CONSTRAINTS
+  - ONE approver suffices and the record names them. No quorum is computed here; the identity and quorum fields the approval record carries are the separate approval-ladder record's subject, and this record writes whatever that one defines without defining it itself. Where the ladder record has not yet landed, the approval records the operator's own session identity and says so.
+  - No forge write, no push, no ref write, no dispatch. The picker files and prints.
+  - Additive: a repository with no candidacy verdict renders no picker and behaves exactly as it does today.
+
+DONE WHEN
+  - A qualifying milestone's verdict renders one question with the four routes, and declining leaves specs/state.json byte-identical.
+  - Approving records the approval with its approver and timestamp and prints a /slice line that, typed by the user, reaches the intended milestone's cut without being refused by an unrelated immature milestone.
+  - A deferred verdict stops surfacing until the work ref moves, then surfaces again.
+  - No route runs /slice, pushes, or writes to the forge.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 863. Carry an achieved milestone and its qualifying slices to the conclusion line, the next session's briefing, and the shared project
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 862
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OPERATOR'S DIRECTION (2026-12-16): as work accumulates, the orchestrators notify users when milestones have been achieved and when pull requests are thereby ready to slice into natural chunks. Three surfaces were chosen and a fourth declined: the conclusion line of the run that achieved it, the next session's start briefing, and the shared Sapience project. Spoken notification was declined.
+
+WHY NOW
+A candidacy verdict that only exists in a runtime file nobody reads is the same pull problem in a new place. The conclusion stage already ends by printing a `/slice` line, but that line dies with the terminal it was printed in: a run that finishes overnight leaves no standing statement, and a second member of the team has no way to learn that a milestone landed at all.
+
+WHAT TO BUILD, three surfaces reading ONE verdict
+
+  1. THE CONCLUSION LINE. orchestrate-conclusion-roadmap.sh renders, for each milestone the handoff step reports PREPARED, one block naming the milestone, its qualifying slice count, and each blocking defect class with its count. A milestone that is complete but not slice-able says so and names why; a milestone that qualifies prints the route the operator takes next. This replaces nothing in the existing handoff output -- it reads the verdict the candidacy record produces and adds the reading.
+
+  2. THE NEXT SESSION'S BRIEFING. A standing, durable statement, so a milestone achieved in a run that has already ended still surfaces. Carry it where the session's own start context is assembled, degrading to silence rather than to an error when no verdict exists, and marking a verdict whose recorded work-ref commit is no longer the tip as stale rather than reporting it as current. A verdict already acted on (its slices opened or merged) must stop surfacing; research decides whether that is read from the series document's own slice states or from a disposition field on the verdict, and states the choice.
+
+  3. THE SHARED SAPIENCE PROJECT. One tagged note per achieved milestone, written through the sapience extension's own scripts/sapience-remember.sh at the postflight that completes the milestone's last member, so other members learn the milestone landed and what it makes available. This is a bounded, mechanically anchored write of exactly the shape domain/per-repo-scoping.md's Tagged-Write Call Site already rules: the note is emitted as data and the existing postflight pass performs the call. Do NOT add a proactive mid-run sapience_remember call; domain/review-gate-boundary.md's Write-Tool Disposition section forbids it and the postflight anchor is the remedy it names.
+
+  4. THE ROOM IS AN EXTERNAL PREREQUISITE, NOT A TARGET HERE. Posting into the oliver-ben room is reached by the sf1-room terminal client's contribute subcommand, which lives in /home/benjamin/Projects/Sapience/sf1-engine and is an open record there, not in this source store. Name it as an external prerequisite in the honest, non-gating form the record `A task can name a prerequisite in another repository, surfaced but never gating` designs; do not read, write or gate on that repository here.
+
+CONSTRAINTS
+  - Additive only. No existing conclusion-stage commit, exit status or STDOUT CONTRACT changes; the handoff script's own `PREPARED:` lines are parsed, not altered.
+  - Never claim a verdict that was not measured. A missing, unreadable or stale verdict degrades to one named line.
+  - No push, request, forge write or /slice invocation: rules/pr-prohibition.md reserves each to the user.
+
+DONE WHEN
+  - A run that completes a milestone's last member prints the milestone, its qualifying slice count and each blocking defect with its count.
+  - A session started after that run surfaces the same fact, and stops surfacing it once the milestone's slices have been opened.
+  - A stale verdict is labelled stale on every surface that renders it.
+  - One tagged Sapience note per achieved milestone is written by the existing postflight pass, with no mid-run write added.
+  - The room surface is declared as an external prerequisite and nothing in this store reads or writes that repository.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+WHY NOW
+Slicing is a pull operation today. milestone-review-handoff.sh already derives b_done/b, moves review.state none -> prepared once, and prints one `/slice` line -- but only inside the conclusion stage of the run that happened to complete the last member, and nothing carries that fact any further. A milestone can be complete for days with no standing statement of whether its work is actually slice-able. The operator discovers it by running /slice from a cold start, which is also the moment every unmeasured defect surfaces at once.
+
+The deeper defect is that nothing computes slice-ABILITY at all. review.state = prepared is a review bookkeeping state derived from member task status; it says nothing about whether the milestone's territory partitions the difference it would be cut over. Measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: a probe draft of the nine review-ready milestones assigned 56 of 1,018 difference paths against origin/main, ten paths were claimed by two to four milestones, and eighteen declared globs matched nothing. Every one of those milestones was `prepared`. Prepared and slice-able are different predicates and the system has only the first.
+
+WHAT TO BUILD
+A new script, scripts/milestone-slice-candidacy.sh, that answers one question for one milestone: if this milestone were cut today, what would happen? It emits a structured verdict, never a prompt, and writes no refs.
+
+  1. CANDIDACY IS MEASURED AGAINST THE LIVE DIFFERENCE, not against declarations. Derive the milestone's territory through milestone_maturity_member_file_scope (as the completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on` settled it), then reconcile that territory against the live `git diff --find-renames --name-status <target>...<work_ref>`, following the derivation the completed record `Capture deletions and rename pairs when a milestone's member file_scope is derived and validated` put in place. A deletion or rename inside the territory that the declaration does not follow is a named defect of the verdict, not a silent omission.
+
+  2. THE VERDICT NAMES THE MILESTONE IT IS ABOUT. milestone_maturity_candidate()'s `head -1` over non-closed roadmap_milestones is the wrong selector here and must not be reused: this script takes a milestone id as an argument and evaluates exactly that one. Its own refusal to guess is part of the contract.
+
+  3. THE DEFECT CLASSES ARE CLOSED AND NAMED, each carrying its evidence (the paths, the globs, the counts) so a reader can act without re-running anything: path_unassigned, path_in_two_slices, glob_empty, unclaimed_deletion_or_rename, member_not_terminal, no_declared_territory, forecast_red. The first four are measured by running `slice-series.sh check` read-only against a THROWAWAY candidate document built for the purpose -- the script's own header already documents that call shape and this script must use it rather than reimplementing the matcher. forecast_red comes from scripts/slice-gate-forecast.sh, which is cheap and takes no worktree capture.
+
+  4. NO LOCAL GREENNESS CAPTURE. The completed record demoting /slice's local greenness check settled that CI is the authority and that a default path never pays a worktree capture. This script inherits that posture: it never calls slice-greenness.sh and never claims a verdict about greenness it did not read from the forge. Silence is reported as not-measured, never as green.
+
+  5. DURABLE, AND DATED. The verdict is recorded under the gitignored specs/.orchestration/ runtime tree beside the slice runtime files, carrying the milestone id, the target and work-ref commits it was measured at, and the timestamp. A verdict whose recorded work-ref commit is no longer the tip is STALE and must be reported as stale rather than as a verdict about the current tip -- the same staleness discipline the CI-tracker record applies to a head sha.
+
+  6. THE CALL SITE. orchestrate-conclusion-roadmap.sh already parses milestone-review-handoff.sh's `PREPARED:` stdout lines and fires its own scoped commit. Evaluate candidacy for exactly the milestones that line names, at that same point, so a milestone that just became complete is measured in the run that completed it. The handoff script's own none -> prepared transition and its STDOUT CONTRACT are unchanged.
+
+LEFT OUT, deliberately: the notification surfaces, the approval picker and the prep-task arm, which are the three records ordered after this one; any push, request or forge write, which rules/pr-prohibition.md reserves to the user; and any change to slice-series.sh's own matcher or refusal codes.
+
+DONE WHEN
+  - A milestone id resolves to a verdict naming every defect class that applies, each with the paths or globs that produced it, measured against the live difference at a named pair of commits.
+  - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.
+  - A verdict measured at a commit that is no longer the tip reports stale.
+  - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.
+  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or touches the forge.
+  - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.
+  - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.
+  - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.
+
+---
 
 ### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
 - **Status**: [NOT STARTED]
@@ -1624,6 +1919,19 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Plan**: [797_next_batch_command_and_priority_ranking/plans/01_next-batch-command-ranking.md]
 
 **Description**: Give the batch suggester a door and a ranking, so that choosing the next batch is a command rather than a sentence the operator retypes. GROUND (measured 2026-12-09 in this source store): agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh is 75,623 B and already implements the hard parts -- Mode A walks the authored roadmap batches of every non-closed milestone through lib/roadmap-entries-lib.sh, readiness-filters each locally via build_ready_set()/task_is_ready(), probes the first non-empty filtered batch through the SAME unmodified suggest_from_candidates() -> probe_candidate_set() -> orchestrate-batch-admit.sh chain every other candidate source uses, and falls back to three labelled mechanical selection doctrines (shared territory, topic cohesion, graph width) when no authored batch admits. Its --write-edges flag already performs the dependency write, re-probes the same candidate set, and shows both members flip to admit; in its default form it only PRINTS the exact update-task-status.sh --depends-on-add=[...] command and never mutates specs/state.json unasked. TWO GAPS, both measured. FIRST, NO ENTRY POINT: grepping every caller in this source store finds the conclusion stage's Step 7, /orchestrate's Mode B refusal path, orchestrate-recap.sh, roadmap-agent.md, the lint and the tests -- and nothing else. core/commands/ holds fifteen commands and none exposes the suggester, so a suggestion reaches the operator only as a trailer on a run whose batch was already chosen, never from a cold start, which is the only moment the suggestion is wanted. SECOND, NO SCOPING AND NO RANKING: the script accepts --next-batch/--alternatives/--help, --session-id, --max-tasks and --write-edges, and no topic, goal, milestone or filter argument of any kind, so the candidate pool cannot be aimed at a stated goal; and `priority` is a real field on every task record (10 high, 11 medium, 40 unset among this store's open tasks) that neither this script nor scripts/lib/task-readiness-lib.sh reads -- zero occurrences in either file -- so a declared high priority has no effect on what is proposed. WORK: (1) A COMMAND, named by research from the fifteen existing command names rather than asserted here, wrapping Mode A and defaulting to the roadmap-aware path, read-only, ending in ONE approval gate that offers to land the proposed --depends-on-add edges via the existing --write-edges path rather than a second implementation of it. (2) AN OPTIONAL GOAL ARGUMENT that scopes the candidate pool before any probing. This must change only WHICH sets get probed and never WHAT establishes admissibility -- the script's own header already draws exactly that line for the roadmap candidate source, so follow that established seam and state in the header that the new filter sits on it. Research must decide what the argument matches against: `topic` alone, or topic plus a milestone id, and what an unmatched goal does (an explicit zero-candidate line, never a silent fall-through to the unscoped pool). (3) PRIORITY RANKING inside the existing readiness predicate, ordering candidates within a doctrine, never across one. It MUST NOT disturb the territory-mandatory ordering the script already guarantees -- territory members are ordered first so a --max-tasks trim never splits a mandatory group off the end -- and research must state how an unset priority sorts against medium, since 40 of this store's open tasks carry none. If research finds the field unsalvageable, the alternative it must cost is removing it outright rather than leaving it half-read. CONSTRAINTS: strictly additive to the suggester's contract -- both modes must still leave specs/state.json unchanged in their default non---write-edges form, every rendered suggestion must keep stating that the set was admissible WHEN SUGGESTED and is to be re-verified at dispatch, and no form may silently drop a colliding pair from a suggestion. Register the new command in manifest.json and index-entries.json as the conventions require and document it in merge-sources/claudemd.md's command table. Extend scripts/tests/test-orchestrate-suggest-next-batch.sh and scripts/tests/test-task-readiness-lib.sh rather than adding a new harness. ORDERING: the topic taxonomy this feature's scoping reads is itself unsettled -- `agent-system` (19 open tasks) and `core-agent-system` (10) are two names for one plausible territory, which fragments the largest cohesion group in the store, and the task ruling on that boundary is the declared dependency of this record. LEFT OUT: cross-repository blockers, which are settled separately; any change to orchestrate-batch-admit.sh's admission logic; and any new selection doctrine beyond the three that exist. DONE WHEN: the command runs from a cold start in a repository with no orchestration in flight and renders a batch; a goal argument narrows the pool and an unmatched goal says so explicitly; a declared high priority demonstrably changes the proposed order within one doctrine while leaving territory-mandatory ordering intact; the approval gate lands real edges through the existing --write-edges path and the re-probe shows the members flip to admit; and the default form is shown leaving specs/state.json byte-identical
+
+EXTENSION (operator direction, 2026-12-16): the ranking this entry adds is to be an OBLIGATION function, not a sort key, and its terms are declared and explained.
+
+THE DIRECTION, in the operator's words: orchestration is to be oriented around what each agent ought to do given its abilities, its position, and the state of the project's task store -- given the conversations the team has had, as gathered into Sapience, and the resulting organisation of priorities in the roadmap -- constrained by task dependencies and file-scope clashes, with every clash counting as friction to reduce.
+
+WHAT THIS ADDS TO THE PRIORITY RANKING ALREADY SCOPED ABOVE
+  (a) THE TERMS ARE DECLARED, not implicit in a comparison function. The ranking reads: readiness (which is admissibility and stays exactly the predicate it is today -- this never changes WHAT establishes admissibility), roadmap position (array order, which is already the declared priority signal the suggester's `next` subcommand consumes), declared priority, and EXPECTED CLASH COST. Each term is named in the rendered output beside the candidate it moved.
+  (b) EXPECTED CLASH COST IS READ, NOT GUESSED. It comes from the normalised friction ledger -- the companion record aggregating delivery friction per cause -- as a count of recorded clashes over the candidate's own declared territory. Where the ledger has no entry for a territory the cost is reported as unmeasured and contributes nothing; it is never imputed, and a candidate is never penalised for the absence of evidence.
+  (c) EVERY RANK IS EXPLAINED CAUSALLY. A candidate that moved says which term moved it and by how much. A ranking a reader cannot account for is a defect of this feature, not a nuance of it.
+  (d) THE ORDERING CONSTRAINTS ABOVE ARE NOT RELAXED. Ranking still happens WITHIN a doctrine and never across one; the territory-mandatory ordering the script already guarantees is untouched, so a --max-tasks trim can never split a mandatory group off the end.
+  (e) DEPENDENCIES ARE NEVER OVERRIDDEN. An obligation never reorders against a dependency edge. Where the best-ranked candidate is blocked, the unmet predecessor is named as what ought to run first, with its reason -- which is the same shape the promote command's own proposal takes.
+
+NOTE ON TIMING, corrected at the moment of writing: this entry was read as `planned` when this extension was drafted and was found at `implementing` when it was appended, so a dispatch is or was in flight against the plan as it stood. This extension is therefore NOT a mid-run change of contract and must not be read as one: the live dispatch owes only what its own plan states. Dispose of this block in one of two ways once that dispatch settles -- `/revise` this entry so a later phase carries these terms, or file the obligation-function half as its own entry edged onto this one. Do not retro-fit it into a running implementation.
 
 ---
 
