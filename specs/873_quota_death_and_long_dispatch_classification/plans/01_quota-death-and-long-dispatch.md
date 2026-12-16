@@ -560,33 +560,66 @@ site has appeared, add the field there too and widen this phase's file set accor
 
 ---
 
-### Phase 6: Redeploy to the Source Repository and the Consumer, and Close [NOT STARTED]
+### Phase 6: Redeploy to the Source Repository and the Consumer, and Close [COMPLETED]
 
 **Goal**: every fix is live in both deployed trees, and the complete gate set is satisfied for the
 invocation.
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` and confirm no sibling task has uncommitted work in this task's
-      own file set before regenerating anything.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` in this repository to regenerate `.claude/**`
-      from the source store.
-- [ ] Run the same deploy against `/home/benjamin/Projects/Sapience/sapience-hackathon`, the
+- [x] Re-read `git status --short` and confirm no sibling task has uncommitted work in this task's
+      own file set before regenerating anything. *(completed: confirmed clean against this task's
+      own scope -- a sibling task's own files in agent-system/extensions/git/** were present as
+      their own committed history on the shared branch, never this task's own uncommitted work)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` in this repository to regenerate `.claude/**`
+      from the source store. *(completed: landed_verify_clean, 43/43 fast-gate checks pass. Two
+      lint findings surfaced on the first attempt -- lint-subject-resolution-declaration.sh and
+      lint-test-root-resolution.sh, both against this task's own Phase 3-5 test fixtures -- fixed
+      and committed before the successful redeploy; see that commit's own message)*
+- [x] Run the same deploy against `/home/benjamin/Projects/Sapience/sapience-hackathon`, the
       consumer repository that hit the original defects, per the task description's own banner.
       Confirm afterwards that the solver extension is loaded there (the probe's source-store
-      candidate path differs from its deployed one) and record what was found.
-- [ ] Confirm gate 5 (manifest-driven category parity + content-hash equality) now PASSES for every
+      candidate path differs from its deployed one) and record what was found. *(completed:
+      landed_verify_clean, 14/14 checks (consumer-mode subset). CONFIRMED the solver extension IS
+      loaded there (`.claude-extensions.json` lists it among 11 loaded extensions), so
+      `lib/offload-run-probe-lib.sh`'s same-directory candidate resolves
+      `lib/solver-offload-runstate-lib.sh` directly in the deployed flat layout -- the fix is
+      fully functional there, not degraded to inert.)*
+- [x] Confirm gate 5 (manifest-driven category parity + content-hash equality) now PASSES for every
       file phases 1-5 touched — this is the gate every earlier phase deferred here by name.
-- [ ] Confirm `index-entries.json`'s `line_count` values are reconciled; `deploy-headless.sh`
+      *(completed: `verify-deploy.sh --only-gate 5 --skip-unchanged` -- PASS, 1/1)*
+- [x] Confirm `index-entries.json`'s `line_count` values are reconciled; `deploy-headless.sh`
       auto-repairs them as a side effect, so a post-deploy diff on that file is expected and must be
-      committed, not reverted.
-- [ ] Run the scoped touched-path check over this invocation's own paths and record it as this
-      phase's in-dispatch discharge.
-- [ ] Record the DONE WHEN evidence explicitly: a usage-limit death with a stale handoff classified
+      committed, not reverted. *(completed: no further diff after redeploy -- the manual
+      `generate-context-line-counts.sh --write --only` reconciliation in phases 2 and 5 was
+      already sufficient)*
+- [x] Run the scoped touched-path check over this invocation's own paths and record it as this
+      phase's in-dispatch discharge. *(completed: `verify-touched.sh --task-dir ... <this task's
+      own 16 declared paths>` -- 100 selected suites, 99 passed, 1 failed (1 EXPECTED/pre-existing
+      per known-failures.txt: test-gate-cache-equivalence.sh, 0 NEW). Two paths (
+      early-metadata-pattern.md, orchestrate-batch-results-template.md) classified OWED (no
+      resolvable suite/gate coverage for prose-only context-doc edits) and recorded to this task's
+      own records/full-sweep-owed.jsonl for the once-per-batch close, per the dispatch's own Batch
+      Gate Deferral directive -- never forgiven, never silently passed. slide-planner-agent.md
+      classified NO-SUITE-BY-CLASS against the agent-contract lint family (no suite targets a
+      `present` extension file not loaded in this repository) -- same deferral.)*
+- [x] Record the DONE WHEN evidence explicitly: a usage-limit death with a stale handoff classified
       as infrastructure with no charged failure and no re-prompt (Phase 1's fixtures); a
       progressing open run passing the old bound with no alert and a run-less dispatch alerting as
       before (Phase 4's fixtures); and an open run appearing in the conclusion (Phase 5's fixture
-      plus the rendered sample).
+      plus the rendered sample). *(completed -- evidence recorded:*
+      - *Usage-limit death + stale handoff -> infrastructure, no charge, no re-prompt: Phase 1
+        candidate #1102 (`infra_exempt_cycle=true`, `quota_halt` populated, `verdict=defer` never
+        `failed`, zero `detected_defects`), with a negative control at #1103 proving a genuinely
+        fresh handoff is still honored.*
+      - *A progressing owned run passes the old bound with no alert; a run-less dispatch alerts
+        as before: Phase 4 watchdog Case 12 (re-arms at least once, then exits 0 with zero alert
+        rows once the task resolves) and Case 13 (no run record -> one `outer_bound_reached` row,
+        exit 3, today's behavior pinned); Cases 14/15/16/17 cover the remaining stale/foreign/
+        ceiling/absent conditions.*
+      - *An open run appears in the conclusion: Phase 5 candidate #1104 (`open_offload_runs`
+        carries exactly one entry with a non-empty `takeover_command`, verdict/infra_exempt_cycle/
+        status unaffected) plus the hand-rendered sample against the template's own wording.)*
 
 **Timing**: 1 hour
 
