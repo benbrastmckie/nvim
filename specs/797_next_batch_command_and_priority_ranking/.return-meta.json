@@ -1,6 +1,108 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 47,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/797_next_batch_command_and_priority_ranking/summaries/01_next-batch-command-ranking-summary.md",
+      "summary": "Added READY_PRIORITY_RANK/task_priority_rank() to the readiness library, --goal scoping plus within-group priority ordering to orchestrate-suggest-next-batch.sh, and a new cold-start /next command backed by skill-next. All five phases completed, deployed, and verified clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the /next command and skill-next, --goal scoping (active_topics then roadmap_milestones[].id) and within-group priority ordering in orchestrate-suggest-next-batch.sh, and the READY_PRIORITY_RANK accessor in task-readiness-lib.sh. All five plan phases are complete, registered, documented, redeployed, and verified: verify-deploy.sh passes 43/43, both extended test suites pass in deployed mode, and every DONE-WHEN cold-start demonstration ran successfully against the real deployed command."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/README.md",
+    "agent-system/extensions/core/commands/next.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
+    "agent-system/extensions/core/skills/skill-next/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Bash classifies tab as IFS-whitespace regardless of IFS's current value: a jq @tsv row then read into variables via IFS=$'\\t' silently COLLAPSES two adjacent tabs (an empty field followed by a non-empty one), shifting every later field left by one. This bit adding a 4th TSV field after an empty-capable 3rd field in task-readiness-lib.sh. Fix: use \\x01 (never IFS-whitespace) for both the jq join and the bash read IFS instead of a literal tab/@tsv whenever a field between two others may legitimately be empty.",
+      "category": "PATTERN",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/summaries/01_next-batch-command-ranking-summary.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["bash", "IFS", "jq", "tsv", "delimiter-collapse"]
+    },
+    {
+      "content": "orchestrate-batch-admit.sh's final NDJSON emit iterates $cands[] -- the caller's own original positional-argument order -- never its internal $fold_order (a progress-aware visit order computed only for an internal fold predicate). This means a caller that reorders its candidate list before probing (e.g. for priority ranking) sees that reordering reflected directly in the admission script's own verdict order, for any candidate set that admits wholesale (no collision). A COLLIDING pair is the one exception: propose_edge_for_pair() always renders (lower, higher) by task NUMBER, never by input order, so a collision's own rendered text can never be used to observe an upstream reordering.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/summaries/01_next-batch-command-ranking-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["orchestrate-batch-admit", "ndjson", "candidate-order", "priority-ranking", "test-design"]
+    },
+    {
+      "content": "To test order-sensitive selection logic (e.g. priority ranking) against the REAL orchestrate-batch-admit.sh without wanting an actual file_scope collision in the test, declare a throwaway path in context/reference/shared-record-paths.json's shared_record_paths array and give every fixture task that exact path as its sole file_scope entry. Selection's own territory grouping (plain file_scope string-set intersection) still groups them as one territory-mandatory group, but admission's shared_record_filter exempts an overlap CONFINED to a declared shared-record path from the collision check, so the group admits wholesale and its rendered order is directly observable.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/summaries/01_next-batch-command-ranking-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["shared-record-paths", "test-fixture", "file_scope", "territory-doctrine", "admission-exemption"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash IFS and tab-delimited field splitting",
+      "value": "Bash treats tab as an \"IFS whitespace\" character regardless of what IFS is actually set to (as long as IFS contains it), which means IFS=$'\\t' read -r a b c silently COLLAPSES two adjacent tabs instead of preserving an empty field between them. This is distinct from, and easy to confuse with, IFS splitting on a non-whitespace character like comma, which never collapses. A jq @tsv row with an empty-capable field is therefore unsafe to IFS=$'\\t' read; \\x01 (ASCII unit separator) is a safe substitute.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh"
+    },
+    {
+      "subject": "orchestrate-batch-admit.sh NDJSON verdict ordering",
+      "value": "orchestrate-batch-admit.sh's final verdict emission iterates the caller's original positional argument order ($cands[]), never its own internal progress-aware fold order ($fold_order) -- a deliberate design choice documented in the script's own comments, stated to make that internal reordering invisible to every consumer that reads verdicts positionally. This makes the script's own output order a reliable signal for testing an upstream caller's candidate-ordering logic, for any non-colliding candidate set.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json gate 20 overage convention",
+      "value": "This repository's established convention for an eager-load-total-over-baseline finding (verify-deploy.sh gate 20) is: always trim the new content first (recovering real, non-duplicative bytes), then concede a reviewed, dated baseline move only for the genuine floor cost that remains, rounding up to the next 100 B. A new command/skill pair's own discoverability rows in merge-sources/claudemd.md typically cost 100-150 B each even after aggressive trimming -- this repeats across multiple historical entries (/recap, /fix, /next), so it is a reliably recurring, not one-off, cost.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "git-commit-phase.sh and a busy multi-task /orchestrate batch",
+      "value": "git-commit-phase.sh unconditionally stages specs/TODO.md and specs/state.json on every phase commit, by design (they are assumed to carry only this task's own status-transition changes). Under a busy multi-task /orchestrate batch where those two files are ALREADY dirty with a different task's own uncommitted work before a dispatch even starts, the FIRST phase commit of that dispatch will sweep the foreign content in alongside the task's own legitimate changes -- a real, observed gap in this wrapper's isolation under concurrency, not merely a theoretical risk.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/.claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "shared-record-paths.json admission exemption",
+      "value": "An in_batch file_scope overlap confined entirely to a path declared in context/reference/shared-record-paths.json is exempted from orchestrate-batch-admit.sh's collision check (shared_record_filter runs before the overlap predicate), but orchestrate-suggest-next-batch.sh's own SELECTION-time territory grouping (a naive file_scope string-set intersection) has no such exemption and still groups those tasks as one territory-mandatory group. This is a measured, deliberate asymmetry between selection and admission, not a bug.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+    },
+    {
+      "subject": "orchestrate-suggest-next-batch.sh Mode B's subshell-scoping footgun",
+      "value": "mode_alternatives() (Mode B of orchestrate-suggest-next-batch.sh) built its ready pool via build_ready_pool() through a process substitution ('< <(build_ready_pool)'), which runs build_ready_set() inside a forked subshell -- harmless for years because Mode B never read READY_SET or any sibling associative array in the outer shell. Adding a second consumer of a script-global associative array populated inside build_ready_set() (READY_PRIORITY_RANK, for priority ordering) silently reintroduces the EXACT footgun mode_next_batch()'s own comment already documents for READY_SET, because that new consumer (task_priority_rank(), called from select_candidates_for_criterion()) runs in Mode B's outer shell too.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    }
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
@@ -9,9 +111,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
-  ]
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
