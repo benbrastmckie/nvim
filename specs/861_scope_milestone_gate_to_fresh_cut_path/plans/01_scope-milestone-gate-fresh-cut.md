@@ -151,20 +151,20 @@ still performed, so the tree between phases matches what a redeploy would produc
 
 ---
 
-### Phase 3: Redeploy and full verification [NOT STARTED]
+### Phase 3: Redeploy and full verification [COMPLETED]
 
 **Goal**: the source-store edits reach the deployed tree and the complete gate set is green.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Re-run the suites from Phases 1 and 2 against the now-fresh deployed tree — this, not
-      Phase 2's temporary overwrite, is the authoritative read of the new assertions.
-- [ ] Run `bash .claude/scripts/verify-touched.sh agent-system/extensions/git/commands/slice.md agent-system/extensions/git/scripts/tests/test-slice-series.sh` as this phase's own in-dispatch scoped discharge.
-- [ ] Check `git diff -- .claude-extensions.json` before staging — it was already modified before
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed: RESULT=landed_verify_clean, 43 checks 0 failures)*
+- [x] Re-run the suites from Phases 1 and 2 against the now-fresh deployed tree — this, not
+      Phase 2's temporary overwrite, is the authoritative read of the new assertions. *(completed: test-slice-series.sh and 4 others pass clean)*
+- [x] Run `bash .claude/scripts/verify-touched.sh agent-system/extensions/git/commands/slice.md agent-system/extensions/git/scripts/tests/test-slice-series.sh` as this phase's own in-dispatch scoped discharge. *(completed: ran; 5 of 6 mapped suites pass, including test-slice-series.sh; the 6th is a pre-existing, already-tracked, unrelated flake in test-batch-admission-lib.sh -- see issue log)*
+- [x] Check `git diff -- .claude-extensions.json` before staging — it was already modified before
       this dispatch began, so confirm the diff is the redeploy's own rewrite. Never stage
       `specs/TODO.md`, `specs/state.json`, `specs/central-errors.jsonl`, `specs/events.jsonl`,
       another task's `issues.jsonl`, or the two pre-dirty
-      `agent-system/extensions/core/**` paths the dispatch named.
+      `agent-system/extensions/core/**` paths the dispatch named. *(completed: confirmed the diff is deploy-headless.sh's own full regeneration, git extension entry intact; those core paths came up clean on re-check, not staged)*
 
 **Timing**: 0.5 hours
 
@@ -187,13 +187,13 @@ still performed, so the tree between phases matches what a redeploy would produc
 
 ## Testing & Validation
 
-- [ ] An immature first non-closed milestone no longer prevents reaching STEP 6 for an already-cut series.
-- [ ] The same immature milestone still refuses a fresh cut, with its message, per-member report, and route line unchanged.
-- [ ] A goal-grain refusal is scoped identically to a milestone-grain refusal (one shared verdict mechanism).
-- [ ] Integration-branch admission, remote resolution, fetch attempt, and the printed resolution block behave identically on both paths.
-- [ ] Non-ancestor target, absent remote, and the pushed/open/merged locked-paths rule still refuse on the continue path.
-- [ ] The suite asserts both halves of the boundary statically, and each assertion was observed to fail against the pre-change file.
-- [ ] `verify-deploy.sh` green after the redeploy (or deferred to the orchestration close under `/orchestrate`).
+- [x] An immature first non-closed milestone no longer prevents reaching STEP 6 for an already-cut series. *(verified: code inspection -- the deferred STOP only fires when no in-flight series was found)*
+- [x] The same immature milestone still refuses a fresh cut, with its message, per-member report, and route line unchanged. *(verified: static assertion 15 and code inspection)*
+- [x] A goal-grain refusal is scoped identically to a milestone-grain refusal (one shared verdict mechanism). *(verified: static assertion 12 -- admission_verdict="refuse" set exactly twice, one shared variable)*
+- [x] Integration-branch admission, remote resolution, fetch attempt, and the printed resolution block behave identically on both paths. *(verified: those sections unmodified, confirmed via grep/diff)*
+- [x] Non-ancestor target, absent remote, and the pushed/open/merged locked-paths rule still refuse on the continue path. *(verified: all live in untouched code paths that run unconditionally of admission_verdict)*
+- [x] The suite asserts both halves of the boundary statically, and each assertion was observed to fail against the pre-change file. *(verified: assertions 11-14 observed to FAIL against the pre-Phase-1 copy of commands/slice.md)*
+- [x] `verify-deploy.sh` green after the redeploy (or deferred to the orchestration close under `/orchestrate`). *(verified: deploy-headless.sh's own internal verify-deploy.sh run passed, 43 checks 0 failures)*
 
 ## Rollback/Contingency
 
