@@ -1,40 +1,91 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 10,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/860_offload_first_batch_spend_gate/plans/01_first-batch-spend-gate.md",
-      "summary": "Four-phase plan making the first-batch spend gate mechanical: durable refusal outcome (runstate field plus PREDICATE-REFUSED ledger flag), the caller-declared predicate gate splitting the batch dispatch in two inside solver-offload-run.sh, the cloud-offload.md documentation with its honest limit and both registration-description reviews, and a whole-tree redeploy."
+      "type": "summary",
+      "path": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
+      "summary": "Implemented a caller-declared first-batch spend gate for solver-offload-run.sh across four phases: the durable refusal outcome, the split-dispatch gate itself, documentation with its honest limit, and a whole-tree redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already settled all four of the task's scope items; no further research, revision, or division needed.",
-    "evidence": [
-      "Research report settled the declaration surface, evaluation point, machine disposition and staging disposition; this plan implements them without re-deciding",
-      "All four premise-revalidation trigger lines checked against live state and stated in the plan",
-      "Suite selector run once per phase over its whole declared path set; all three justifications match its actual output (validate-artifact.sh reports 0 warnings)",
-      "Baselines measured at starting commit ed9a8dd53: phases 1+2's 11-suite union 11 passed/0 failed; phase 3's 29-suite set 28 passed/1 expected/0 NEW; generate-context-line-counts.sh --check 620/620 exact"
-    ]
+  "completion_data": {
+    "completion_summary": "Added --first-batch-predicate/--predicate-after-batch to solver-offload-run.sh, splitting the batch dispatch in two so a caller-declared success check runs before the remaining batches are billed; refusal destroys the machine immediately, stages nothing, and records a durable PREDICATE-REFUSED outcome. Documented the gate's honest limit in cloud-offload.md and redeployed."
   },
-  "next_steps": "Run /orchestrate 860 to execute the plan",
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md"
+  ],
   "memory_candidates": [
     {
-      "content": "Choosing the declaration surface for a new caller-supplied control on an external paid resource: the discriminating question is whether a sensible repo-wide STANDING DEFAULT exists for the value. When one does (a cost ceiling), the standing-policy-file-plus-per-invocation-override shape fits. When none can exist by the control's own premise (a per-target success predicate, which the transport structurally cannot infer), that shape is wrong and a run-scoped per-invocation CLI argument following an existing run-scoped argument's precedent is right. A per-target config field is worse than both: it makes the transport maintain a target-to-value mapping, adding config machinery where a run-scoped argument already covers the same lifetime. The corollary that makes either shape safe: absent declaration must leave behaviour byte-identical, so the control adds a refusal path without adding a default.",
+      "content": "When adding a bounded remote check (a predicate, a probe, any new _remote_exec-routed call) to an existing dry-run-capable transport, a bare synchronous call is safe under dry-run without a new synthetic-content branch: dry-run's _remote_exec already resolves to a direct local `bash -c` call rather than ssh, so it 'exercises the seam for free' and a test can pass a literal `true`/`false` as the command. The bounded-poll/deadline sentinel dance is needed ONLY in real mode, where a bare synchronous call could hang the whole script on a dropped connection or a hanging remote command.",
       "category": "PATTERN",
-      "source_artifact": "specs/860_offload_first_batch_spend_gate/plans/01_first-batch-spend-gate.md",
+      "source_artifact": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dry-run", "remote-exec-seam", "bounded-poll", "predicate-evaluation", "sentinel-dispatch"]
+    },
+    {
+      "content": "A keep-going per-item loop that joins each item's own fallback with `||` and terminates with `;` (e.g. `cmd || echo marker ; `) makes the WHOLE compound statement's own exit status structurally uninformative about any individual item's success -- the compound always exits 0 regardless of which items failed, because the `||` branch itself always succeeds. This is why a caller-declared success predicate, rather than an exit-code check, was the only way to gate on 'did the first batch actually work' for a transport built this way: the signal the gate needs does not exist in the exit code at all.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["declaration-surface", "standing-default", "per-invocation-override", "caller-declared-predicate", "absent-means-unchanged", "external-resource-gate"]
+      "suggested_keywords": ["keep-going-loop", "exit-code-opacity", "caller-declared-predicate", "bash-compound-exit-status"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload-run.sh first-batch spend gate declaration surface",
+      "predicate": "decision is",
+      "value": "A caller-declared success predicate for a rented-machine transport should be a run-invocation CLI argument following an existing run-scoped argument's precedent (here, --batch-list), not a standing-policy-file field (the ceiling_usd shape) and not a per-target config field -- the discriminator is whether a sensible repository-wide standing default exists for the value; a success predicate has none by its own premise (the transport structurally cannot infer target-specific success), so the standing-policy shape is wrong for it.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "deploy-headless.sh internal verification",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh runs its own internal verify-deploy.sh sweep (43 checks observed) as a normal part of every whole-tree redeploy, entirely independent of a dispatched task's own verify-touched.sh obligation over its declared touched paths. A task's redeploy phase should not treat this internal sweep as satisfying, or as duplicating, its own scoped verification criterion.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver"
+    },
+    {
+      "subject": "generate-context-line-counts.sh narrowed write form",
+      "predicate": "finding is",
+      "value": "generate-context-line-counts.sh --write --only <path> regenerates only the named entry's line_count in index-entries.json and reports the full corpus's exact/mismatch/null/missing-source/changed tallies in the same run, so a single-file narrowed write is sufficient to both fix a known stale entry and confirm no other entry regressed, without a separate --check pass.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/index-entries.json"
+    },
+    {
+      "subject": "solver-offload-run.sh batch build keep-going construct",
+      "predicate": "finding is",
+      "value": "Each --batch-list batch's own lake build is joined as `cmd || echo marker ; `, which means the enclosing BUILD_CMD's own captured exit status (read via the sentinel file in both dry-run and real mode) never reflects any individual batch's pass/fail -- only the tail of the whole chain (merge/pin-gate/lake-cache-stage) can fail the sentinel. A first-batch spend gate therefore could not be built as an exit-code check at all; it required a caller-supplied predicate command evaluated as a genuinely separate remote dispatch.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "first-batch spend gate measured motivation",
+      "predicate": "finding is",
+      "value": "The task's motivating incident (two rented runs of the same control suite four hours apart) found that a satisfiable-query result reported BY THROWING was swallowed by a `try` at the end of a tactic sequence, so every variant printed its satisfying model and then failed with `unsolved goals` -- the built artifact existed and looked complete but was wrong. This is why the gate's staging disposition on refusal is 'stage nothing', deliberately unlike the keep-going batch-failure case (where a failed module's output is simply absent): an unmet predicate signals present-but-wrong output, which is a correctness hazard the absent-module case does not carry.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/860_offload_first_batch_spend_gate/plans/01_first-batch-spend-gate.md"
     }
   ],
   "metadata": {
-    "session_id": "sess_1797441422_1173df_860",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 5.5,
-    "dependency_waves": 4
-  },
-  "dispatch_seq": 6
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

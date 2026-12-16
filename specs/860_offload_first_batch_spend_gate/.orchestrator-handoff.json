@@ -1,27 +1,17 @@
 {
   "task_number": 860,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase implementation plan for the mechanical first-batch spend gate, implementing the research report's recommendations without re-deciding them. Phase 1 lands the durable refusal outcome (an additive runstate recorder plus a PREDICATE-REFUSED ledger view flag) so a refusal is recordable before the transport can produce one; Phase 2 adds the two caller-declared flags with their parse-time refusal contract and splits the batch branch's single remote dispatch in two so the predicate can be evaluated between batch N and the remainder, with refusal destroying the machine through the existing EXIT trap and staging nothing; Phase 3 documents the gate, states both failure modes it does not catch, and reviews both of cloud-offload.md's registration descriptions plus the coupled line_count; Phase 4 redeploys under a declared __WHOLE_TREE__ claim. All four premise-revalidation trigger lines were checked against live state and the results stated in the plan, including one attribution correction (the campaign-ceiling check lives in solver-offload-run.sh, not solver-offload-preflight.sh).",
+  "summary": "Implemented the four-phase plan making the first-batch spend gate mechanical: an additive predicate-refusal outcome on the run record and ledger view, the caller-declared --first-batch-predicate/--predicate-after-batch gate splitting solver-offload-run.sh's batch dispatch in two (refusal destroys the machine immediately and stages nothing), cloud-offload.md documentation with its honest limit and two reviewed registration descriptions, and a whole-tree redeploy. All four phases verified green (one pre-existing, already-tracked expected failure carried at baseline throughout) and committed one commit per phase.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/860_offload_first_batch_spend_gate/plans/01_first-batch-spend-gate.md",
-      "summary": "Four-phase plan: durable refusal outcome, the caller-declared predicate gate with its split batch dispatch, documentation with the honest limit and registration-description reviews, and a whole-tree redeploy."
+      "type": "summary",
+      "path": "specs/860_offload_first_batch_spend_gate/summaries/01_first-batch-spend-gate-summary.md",
+      "summary": "Implementation summary covering all four phases: the durable refusal outcome, the gate in the transport, documentation and registration reviews, and the redeploy."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already settled all four of the task's scope items; no further research, revision, or division needed.",
-    "evidence": [
-      "Research report settled the declaration surface, evaluation point, machine disposition and staging disposition; this plan implements them without re-deciding",
-      "All four premise-revalidation trigger lines checked against live state and stated in the plan",
-      "Suite selector run once per phase over its whole declared path set; all three justifications match its actual output (validate-artifact.sh reports 0 warnings)",
-      "Baselines measured at starting commit ed9a8dd53: phases 1+2's 11-suite union 11 passed/0 failed; phase 3's 29-suite set 28 passed/1 expected/0 NEW; generate-context-line-counts.sh --check 620/620 exact"
-    ]
-  },
-  "dispatch_seq": 6
+  ]
 }
