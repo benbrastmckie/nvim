@@ -1125,7 +1125,18 @@ else
     # captured (pending_defect_class empty) — i.e. ordinary handoff-absent dispatches never reach
     # this branch at all, since they never populate pending_defect_* in WORK (a) above.
     if [ -n "$pending_defect_class" ]; then
-      if is_live; then
+      if [ "$handoff_expected" = "true" ] \
+         && { [ "$quota_exhausted" = "true" ] || [ "$context_exhausted" = "true" ]; }; then
+        # Suppressed, not recorded: a stale/mismatched handoff captured above is about to be
+        # absorbed by the quota/context-exhaustion infrastructure arm immediately below (now
+        # reachable for a present-but-stale handoff via that block's own widened `-f` gate). That
+        # arm's own MUST NOT list is explicit — no system-defect-record.sh call, no
+        # skill_orchestrate_append_detected_defect call — so this capture must not pre-empt it by
+        # recording first. Mirrors the "superseded by a clean outcome" suppression above
+        # (recovered=true branch) for the recovered=false branch this code sits in.
+        echo "${notice_prefix} NOTE: a stale/mismatched handoff (${pending_defect_class} at ${pending_defect_site}) is being superseded by the quota/context-exhaustion infrastructure classification below — the leftover handoff is expected inter-cycle state, not a writer fault. No defect recorded." >&2
+        pending_defect_class=""
+      elif is_live; then
         record_result=$(bash "${SCRIPT_DIR}/system-defect-record.sh" \
           --defect-class "$pending_defect_class" \
           --detecting-site "$pending_defect_site" \
@@ -1143,7 +1154,13 @@ else
       fi
     fi
 
-    if [ ! -f "$handoff_file" ]; then
+    # A handoff belonging to another dispatch is treated as absent here: `handoff_stale` is
+    # already the single source of truth for "is this handoff usable" (set at the mtime gate
+    # above, :745-759, and at the dispatch_seq-mismatch gate above, :761-807), so this widening
+    # reuses that signal rather than adding a second, independently-driftable staleness check. A
+    # death on a model usage limit (or on context exhaustion) is a fact about the infrastructure
+    # whether or not an older dispatch's handoff happens to be sitting on disk.
+    if [ ! -f "$handoff_file" ] || [ "$handoff_stale" = "true" ]; then
       if [ "$handoff_expected" = "true" ] && [ "$quota_exhausted" = "true" ]; then
         # ─── QUOTA_EXHAUSTED: a SEPARATE case arm from the `case "$decline_reason"` switch below
         # -- modeled on META_SUPERSEDED_NOOP's shape, reached structurally AHEAD of (and instead
@@ -1265,7 +1282,16 @@ else
         # already be false here regardless; excluding it only suppresses a redundant "charged as a
         # genuine work cycle" echo this arm's own notice above already said, never changes which
         # branch is taken.
-      elif [ "$handoff_expected" = "true" ]; then
+      elif [ "$handoff_expected" = "true" ] && [ ! -f "$handoff_file" ]; then
+        # Restricted to genuine absence (`! -f`), not merely reachable via this block's own
+        # widened outer gate (`! -f || handoff_stale`): this arm's own case-arm messages say
+        # "produced no handoff" and its detecting_site literally ends `-absent-expected-writer`
+        # -- both false when the handoff is PRESENT-but-stale. A present-but-stale handoff that is
+        # neither quota- nor context-exempt already had its defect captured and recorded at the
+        # mtime/dispatch_seq-mismatch gates above (pending_defect_class, recorded a few dozen
+        # lines above this whole block); falling through to here too would double-record it under
+        # the wrong site/message. See the final `else` below for that present-but-stale,
+        # non-exempt case's own (deliberate no-op) fallthrough.
         case "$decline_reason" in
           META_SUPERSEDED_NOOP)
             # ─── META_SUPERSEDED_NOOP: a SEPARATE case arm from STATUS_IN_PROGRESS|
@@ -1447,8 +1473,16 @@ else
             fi
             ;;
         esac
-      else
+      elif [ ! -f "$handoff_file" ]; then
         echo "${notice_prefix} handoff not expected for this dispatch (--handoff-expected false); no defect recorded." >&2
+      else
+        # Present-but-stale, reached only via this block's own widened outer gate, but NOT
+        # quota-exempt, NOT context-exempt, and not genuinely absent either (so neither elif
+        # above fired). Deliberate no-op: the mtime/dispatch_seq-mismatch gates above already
+        # captured and recorded this (or suppressed it, if a sibling cause applies) before this
+        # block was ever reached -- nothing further to do here, preserving this block's
+        # pre-widening behavior for the ordinary (non-exempt) declined-recovery case.
+        :
       fi
     fi
 

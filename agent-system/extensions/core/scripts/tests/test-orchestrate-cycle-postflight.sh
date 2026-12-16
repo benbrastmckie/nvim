@@ -6585,6 +6585,131 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (QUOTA_EXHAUSTED, stale handoff), candidate #1102: the exact observed scenario -- a
+# PRESENT handoff left on disk by an OLDER dispatch (dispatch_seq=3) of the same task, this
+# dispatch mints dispatch_seq=5, and --quota-exhausted true fires. Before the widened gate at
+# the quota/context-exhaustion arm, `[ ! -f "$handoff_file" ]` alone was false here (the file
+# exists), so the whole QUOTA_EXHAUSTED arm was unreachable and this fell through to the
+# genuinely-failed path with a stall/strand re-prompt recommended -- re-dispatching onto the
+# same exhausted model. The fix: a handoff belonging to another dispatch is treated as absent.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (QUOTA_EXHAUSTED, stale handoff): a present OLDER-dispatch handoff does not block the usage-limit arm"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1102_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1102, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1102 -- quota-exhausted dispatch behind a stale handoff", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1102_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 5, "detected_defects": [], "infra_failures": 0,
+ "pending_dispatch": {"seq": 5, "phase": "plan", "forced": false, "prior_status": "researched",
+                       "prior_last_updated": "2026-12-01T00:00:00Z", "prior_session_id": "sess_prior"}}
+EOF
+# A FRESH-mtime handoff (so the mtime gate alone would not mark it stale) left by dispatch #3 of
+# this same task -- the dispatch_seq-mismatch gate is the one that must catch it. This dispatch
+# mints dispatch_seq=5; window_start predates the handoff's own write, so its mtime is in-window.
+window_start=$(( $(now_ts) - 5 ))
+cat > "$WORKDIR/specs/1102_candidate/.orchestrator-handoff.json" <<'EOF'
+{"status": "partial", "dispatch_seq": 3, "phases_completed": 1, "phases_total": 6}
+EOF
+cat > "$WORKDIR/specs/1102_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 5}
+EOF
+run_sut specs/1102_candidate --session sess_1102 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/1102_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 5 --dispatch-start-ts "$window_start" --quota-exhausted true \
+  --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model "opus" --quota-alternatives "sonnet,haiku" 1102
+
+if echo "$LAST_STDERR" | grep -q "DISPATCH_SEQ MISMATCH (older)"; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): dispatch_seq-mismatch gate fired as expected (older direction)"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected a DISPATCH_SEQ MISMATCH (older) notice, got: $LAST_STDERR"
+fi
+if [ "$(jqf '.infra_exempt_cycle')" = "true" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): infra_exempt_cycle=true despite the present stale handoff"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected infra_exempt_cycle=true, got: $LAST_STDOUT"
+fi
+if jq -e '.quota_halt != null and .quota_halt.model == "opus"' <<<"$LAST_STDOUT" >/dev/null 2>&1; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): quota_halt populated"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected a populated quota_halt object, got: $LAST_STDOUT"
+fi
+# verdict=defer (never "failed") entails no stall/strand re-prompt: that routing (WORK (o)) only
+# ever fires on verdict="failed", structurally unreachable once infra_exempt_cycle routes this to
+# "defer" in the verdict-resolution ladder -- so this single assertion subsumes "no re-prompt
+# queued" without needing a separate multi-task mt_state_file fixture to observe it directly.
+if [ "$(jqf '.verdict')" = "defer" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): verdict=defer, not failed -- no stall/strand re-prompt is reachable"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected verdict=defer, got: $LAST_STDOUT"
+fi
+qsh_defect_count=$(jq '.detected_defects | length' "$WORKDIR/specs/1102_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$qsh_defect_count" = "0" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): zero detected_defects rows -- no RECOVERY_DECLINED and no HANDOFF_STALE_OR_ABSENT"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected 0 detected_defects, got $qsh_defect_count: $(jq -c '.detected_defects' "$WORKDIR/specs/1102_candidate/.orchestrator-loop-guard")"
+fi
+if echo "$LAST_STDERR" | grep -q "superseded by the quota/context-exhaustion infrastructure classification"; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): the pending HANDOFF_STALE_OR_ABSENT capture was explicitly suppressed, not silently dropped"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected the new suppression NOTE on stderr, got: $LAST_STDERR"
+fi
+if [ "$(jqf '.persisted_status')" = "researched" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, stale handoff): pre-dispatch status (researched) still restored"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, stale handoff): expected persisted_status=researched, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (QUOTA_EXHAUSTED, fresh handoff negative), candidate #1103: a FRESH handoff at the
+# EXPECTED dispatch_seq, with --quota-exhausted true also set, must still take the
+# handoff-present (trusted) path -- the widening at the quota/context-exhaustion arm must not
+# swallow a legitimate handoff read. The quota arm itself (nested under the now-widened
+# `[ ! -f ] || [ handoff_stale = true ]` gate) must simply not fire at all.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (QUOTA_EXHAUSTED, fresh handoff negative): a fresh handoff at the expected dispatch_seq is still trusted"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1103_candidate/summaries"
+echo x > "$WORKDIR/specs/1103_candidate/summaries/01_x-summary.md"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1103, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #1103 -- fresh handoff with quota-exhausted also set", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1103_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 7, "detected_defects": [], "infra_failures": 0}
+EOF
+# window_start predates the handoff's own write (now), so its mtime is in-window -- fresh, not
+# stale. (Unlike the future_window idiom used elsewhere in this file to deliberately manufacture
+# a stale-by-mtime handoff, this fixture needs the OPPOSITE: a genuinely fresh handoff.)
+window_start=$(( $(now_ts) - 5 ))
+cat > "$WORKDIR/specs/1103_candidate/.orchestrator-handoff.json" <<EOF
+{"status":"implemented","dispatch_seq":7,"phases_completed":3,"phases_total":3,"artifacts":[{"type":"summary","path":"specs/1103_candidate/summaries/01_x-summary.md","summary":"y"}]}
+EOF
+run_sut specs/1103_candidate --session sess_1103 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/1103_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 7 --dispatch-start-ts "$window_start" --quota-exhausted true \
+  --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model "opus" --quota-alternatives "sonnet,haiku" 1103
+
+if [ "$(jqf '.status')" = "implemented" ] && [ "$(jqf '.phases_completed')" = "3" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, fresh handoff negative): the fresh, correctly-sequenced handoff is honored (implemented, 3/3), not swallowed by the widened quota gate"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, fresh handoff negative): expected status=implemented phases_completed=3 from the trusted handoff, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if [ "$(jqf '.infra_exempt_cycle')" = "false" ] || [ "$(jqf '.infra_exempt_cycle')" = "null" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED, fresh handoff negative): infra_exempt_cycle not set -- the quota arm never fired"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED, fresh handoff negative): expected infra_exempt_cycle unset/false, got: $LAST_STDOUT"
+fi
+if echo "$LAST_STDERR" | grep -q "usage-limit/quota wall"; then
+  common_test_fail "fixture (QUOTA_EXHAUSTED, fresh handoff negative): did not expect the quota classification notice, got: $LAST_STDERR"
+else
+  common_test_pass "fixture (QUOTA_EXHAUSTED, fresh handoff negative): no quota classification notice -- the handoff-present path was taken instead"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Characterization: the Move-3 bookkeeping fold-in and routing block, folded into this script
 # from skill-orchestrate/SKILL.md's former Move 3 inline bash (watchdog-alert/idle-notice
 # fold-in, pending_ask_user accumulation, the infra-failure charge against max_infra_failures,
