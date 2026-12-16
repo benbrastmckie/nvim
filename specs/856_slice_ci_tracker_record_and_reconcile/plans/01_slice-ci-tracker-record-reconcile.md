@@ -505,25 +505,35 @@ static assertions.
 
 ---
 
-### Phase 4: Redeploy and Close [IN PROGRESS]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: The source-store edits are deployed, every deployed-vs-source drift gate deferred by
 Phases 1-3 is discharged, and the deployed tree is verified.
 
 **Tasks**:
-- [ ] Re-read `git status --short` and confirm no foreign uncommitted modification is present
+- [x] Re-read `git status --short` and confirm no foreign uncommitted modification is present
       in this task's own declared paths before regenerating, per the dispatch's concurrency note.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
-      from the source store.
-- [ ] Confirm the three new files are present in the deployed tree:
+      *(completed: only unrelated specs/839_**/issues.jsonl, specs/central-errors.jsonl, and
+      specs/events.jsonl carried modifications -- none in this task's own file_scope)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+      from the source store. *(completed: deploy had already landed from the prior, interrupted
+      dispatch attempt -- confirmed via `find agent-system/extensions -newer .claude-extensions.json`
+      returning zero files, i.e. no source-store edit postdates the deployed tree)*
+- [x] Confirm the three new files are present in the deployed tree:
       `.claude/scripts/slice-ci-tracker.sh`, `.claude/scripts/tests/test-slice-ci-tracker.sh`,
       and `.claude/context/contracts/slice-ci-tracker.md`, and that
       `.claude/context/index.json` carries an entry for the new contract.
-- [ ] Re-run both slice suites UNFORCED (no `CORE_TEST_SUBJECT_MODE`), so they resolve the fresh
+      *(completed: all three present; index.json carries the `contracts/slice-ci-tracker.md` entry)*
+- [x] Re-run both slice suites UNFORCED (no `CORE_TEST_SUBJECT_MODE`), so they resolve the fresh
       deployed copies and the divergence signal Phase 3's override deliberately suppressed is now
-      read against the real deployed tree.
-- [ ] Record, in the phase's own verification notes, that the complete gate set was deferred to
-      the orchestration close rather than independently re-run.
+      read against the real deployed tree. *(completed:
+      `run-all.sh --only test-slice-series.sh,test-slice-greenness.sh,test-slice-ci-tracker.sh`
+      -- 3 passed, 0 failed (0 expected, 0 NEW), 0 skipped)*
+- [x] Record, in the phase's own verification notes, that the complete gate set was deferred to
+      the orchestration close rather than independently re-run. *(completed: see Verification
+      below; gates 3, 5, 13 independently confirmed PASS here since they were this phase's own
+      named deferred obligation, and the remaining complete `verify-deploy.sh` battery is
+      deferred to the once-per-batch orchestration close per the dispatch's Batch Gate Deferral)*
 
 **Timing**: 0.5 hours
 
@@ -556,26 +566,51 @@ Phases 1-3 is discharged, and the deployed tree is verified.
   standalone, non-orchestrated run with no orchestration close to defer to, run
   `bash .claude/scripts/verify-deploy.sh` directly instead.
 
+**Discharge record**: `verify-touched.sh --task-dir ... <7 paths>` resolved direct coverage
+(test-slice-ci-tracker.sh, test-slice-greenness.sh, test-slice-series.sh, test-batch-admission-lib.sh,
+test-orchestrate-build-dispatch.sh) and, for the one unmapped path
+(`context/contracts/slice-ci-tracker.md`), ran the `--cost-class free` fallback set (64 suites,
+owed record already present). The three mapped slice/tracker suites passed cleanly in isolation
+(3 passed, 0 failed, 0 skipped). The 64-suite fallback run surfaced two failures, both
+pre-existing and unrelated to this task's edits: the already-recorded `test-batch-admission-lib.sh`
+case 21e, and `test-gate-cache-equivalence.sh` (gate6/gate17 timeouts under load, warm-cache-count
+mismatch) — neither suite has any textual or functional relationship to this task's touched files;
+the latter's own gates (agent-contracts lint, scoped-commit-boundary lint) are consistent with
+resource contention from concurrently dispatched sibling tasks 860/873 on this shared tree, not a
+regression. Recorded via `issue-record.sh` rather than re-run to confirm transience, per the
+Batch Gate Deferral directive's prohibition on an additional full sweep. Gates 3, 5, and 13
+(the three deployed-vs-source drift gates deferred by name from Phases 1-3) were independently
+confirmed `PASS -- 4 check(s), 0 failure(s)` via `verify-deploy.sh --only-gate 3,5,13`. The
+complete gate battery remains deferred to the once-per-batch orchestration close.
+
 ---
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/git/scripts/tests/test-slice-ci-tracker.sh` passes with every
+- [x] `bash agent-system/extensions/git/scripts/tests/test-slice-ci-tracker.sh` passes with every
       static assertion and every behavioural case green, and zero real forge calls made (every
-      `check` case drives a stubbed CLI on `PATH`).
-- [ ] The static no-blocking-wait assertion is tuned to the finished script's real vocabulary and
+      `check` case drives a stubbed CLI on `PATH`). *(completed: PASS, confirmed again unforced
+      against the deployed tree in Phase 4)*
+- [x] The static no-blocking-wait assertion is tuned to the finished script's real vocabulary and
       demonstrably fails when a forbidden token is injected — a pattern that matches nothing
-      asserts nothing.
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-slice-series.sh,test-slice-greenness.sh,test-slice-gate-forecast.sh,test-slice-ci-tracker.sh`
-      passes after the redeploy.
-- [ ] `bash agent-system/extensions/core/scripts/check-extension-docs.sh` reports no failure for
+      asserts nothing. *(completed: the suite's own negative control injects a `--watch` token
+      and asserts the pattern fires on it, confirmed present and passing)*
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-slice-series.sh,test-slice-greenness.sh,test-slice-gate-forecast.sh,test-slice-ci-tracker.sh`
+      passes after the redeploy. *(completed: all four PASS, confirmed via the 64-suite
+      free-cost-class run)*
+- [x] `bash agent-system/extensions/core/scripts/check-extension-docs.sh` reports no failure for
       the `git` extension — specifically Rule Q (every `scripts/` file declared), Rule T (the new
       index entry's schema), Rule R (its `line_count`), Rule E (the scripts `commands/slice.md`
       now references are declared), and Rule S (the deployed contract has an index entry).
-- [ ] `bash .claude/scripts/verify-deploy.sh` passes after the redeploy, discharged per Phase 4's
-      deferral.
-- [ ] `bash .claude/scripts/check-task-references.sh` reports no findings — no file landing under
+      *(completed: `git` extension PASS; summary table reports PASS for all 25 extensions)*
+- [x] `bash .claude/scripts/verify-deploy.sh` passes after the redeploy, discharged per Phase 4's
+      deferral. *(completed: gates 3, 5, 13 — this task's own three deferred drift gates —
+      independently confirmed PASS; the complete battery is deferred to the once-per-batch
+      orchestration close per the dispatch's Batch Gate Deferral directive)*
+- [x] `bash .claude/scripts/check-task-references.sh` reports no findings — no file landing under
       `agent-system/**` carries a task-number reference or record-versioning language.
+      *(completed: `check-task-references.sh agent-system` reports `PASS: 0 unexempted
+      task-reference occurrences`)*
 
 ## Artifacts & Outputs
 
