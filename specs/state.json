@@ -1740,7 +1740,8 @@
       "session_id": "sess_1797302949_187292",
       "artifacts": [],
       "next_artifact_number": 1,
-      "audit_override": "Backlog audit NOT run through audit-task-proposals.sh: this record was created directly from an interactive session in a consumer repository, not through skill-meta, and the proposal arose from a measured refusal in that repository rather than from a backlog sweep. A manual overlap search WAS performed against the full open and closed backlog on the terms please, grant, approval, override, operator-only, ALLOW_DIRECT, lead-call, task-landing-verify and status-override. Findings, all reviewed with the owner at an AskUserQuestion gate before creation: OPEN overlaps are please_open_git_command_grammar (4 shared paths; resolved as a dependencies[] edge and a recorded scope boundary, the owner choosing to keep that record git-scoped and add this sibling over widening it), please_grant_merge_and_remote_write_operations and please_grant_cross_repository_scope (both already sequenced behind the same git record, 2 shared paths each, no further edge needed). CLOSED and read rather than reopened: task_status_model_redesign_and_derived_blocked, whose third question answered the planless never-dispatched slice with --allow-planless-direct and left the planned, dispatched case open, and landing_verify_gitignored_specs_exemption, which rebuilt V4 satisfied-by-exemption. Both are cited in the description as prior art to build on. Run audit-task-proposals.sh at research time if a machine-emitted verdict document is wanted for the record."
+      "audit_override": "Backlog audit NOT run through audit-task-proposals.sh: this record was created directly from an interactive session in a consumer repository, not through skill-meta, and the proposal arose from a measured refusal in that repository rather than from a backlog sweep. A manual overlap search WAS performed against the full open and closed backlog on the terms please, grant, approval, override, operator-only, ALLOW_DIRECT, lead-call, task-landing-verify and status-override. Findings, all reviewed with the owner at an AskUserQuestion gate before creation: OPEN overlaps are please_open_git_command_grammar (4 shared paths; resolved as a dependencies[] edge and a recorded scope boundary, the owner choosing to keep that record git-scoped and add this sibling over widening it), please_grant_merge_and_remote_write_operations and please_grant_cross_repository_scope (both already sequenced behind the same git record, 2 shared paths each, no further edge needed). CLOSED and read rather than reopened: task_status_model_redesign_and_derived_blocked, whose third question answered the planless never-dispatched slice with --allow-planless-direct and left the planned, dispatched case open, and landing_verify_gitignored_specs_exemption, which rebuilt V4 satisfied-by-exemption. Both are cited in the description as prior art to build on. Run audit-task-proposals.sh at research time if a machine-emitted verdict document is wanted for the record.",
+      "roadmap_annotation": "shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it"
     },
     {
       "project_number": 844,
@@ -10835,7 +10836,8 @@
         "840": {
           "kind": "serialization"
         }
-      }
+      },
+      "roadmap_annotation": "same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it"
     },
     {
       "project_number": 852,
@@ -12049,7 +12051,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "roadmap_annotation": "follows both 840 and 754 by edge, so it cannot join the chain that contains them; it opens once that batch lands"
     },
     {
       "project_number": 868,
@@ -12376,6 +12379,54 @@
   },
   "roadmap_milestones": [
     {
+      "id": "M22",
+      "title": "What /slice still owes its operator after the first real series",
+      "aim": "Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge grant and the size criterion it depends on settled.",
+      "gate": "A finished milestone says whether it can be sliced and is offered for one approval; it stacks on a series in review without closing a request; a slice can be cut at a completion commit; every new task is offered a milestone; merging is grantable and named in the prohibition; the eager-load total is under its baseline; size is subordinate to coherence.",
+      "progress": {
+        "status": "active",
+        "note": "Leads the roster on operator direction: announce-approve-stack runs next, then the grant-and-merge chain, then the red-request repair."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            749,
+            879,
+            862,
+            881,
+            863,
+            880,
+            882,
+            864
+          ],
+          "description": "Announce, approve and stack a finished milestone, and keep new work inside one",
+          "rationale": "Added 2026-12-16 on operator direction. The append path is the hard blocker: a second milestone cannot be stacked while the first is in review. 862 computes the verdict and records the completion commit that 863 announces, the commit cut consumes and 864 approves. 749 leads because the commit cut amends the same decision record. The milestone-assignment and unfinished-milestone records are here because a cut at one milestone carries parts of any other in progress. Prioritised to run next on operator direction 2026-12-16; M22 moved to the head of the roster for that reason, so the batch a reader meets first is the one that runs. Membership and order unchanged -- 861 is completed, so the batch is dependency-closed over 864, and 749, 879, 862 and 881 are all ready today. No unordered file_scope overlap remains inside it: every shared path (slice.md and slice-series.sh across 879/880/864, milestone-slice-candidacy.sh and orchestrate-conclusion-roadmap.sh across 862/863/864, milestone-maturity-lib.sh across 862/882, and the slice decision record across 749/880) is already ordered by a transitive edge."
+        },
+        {
+          "task_ids": [
+            840,
+            754,
+            755,
+            769
+          ],
+          "description": "The grant grammar the merge extends, then the merge, then the prohibition text and its budget",
+          "rationale": "840 folded in this pass: it was the sole out-of-batch predecessor that made this batch unrunnable, it sits in no other milestone, and it shares please-grant.sh, please.md and git-push-granted.sh with 754, which follows it by edge -- shared territory is a reason to batch, not to separate. Width 4 and serialized end to end (840 -> 754 -> 755 -> 769), with 840 the one ready member. 845, 851 and 867 are deliberately left out: all three share 840 territory but are unordered against 754, so co-batching them would be an in-batch collision; they follow once this chain lands. 769 also clears the one standing verify-deploy red named in the battery milestone gate; it is sited here rather than there because its only open predecessor is 755."
+        },
+        {
+          "task_ids": [
+            857,
+            865,
+            866
+          ],
+          "description": "Give a red request and a blocked milestone a repair that keeps the request open",
+          "rationale": "865 consumes the approval picker 864 builds and the arm shape 857 adds; 866 edits the same two git files, so it runs with them in sequence rather than beside them."
+        }
+      ]
+    },
+    {
       "id": "M31",
       "title": "A write that escapes its scratch, and a dispatch death reported as the wrong one",
       "aim": "Keep a run's account of its own effects true at two measured points: a relative-path write that reaches the repository root after a mid-script cd into a scratch directory, and a postflight that cannot tell a context-exhausted dispatch from one abandoned on a background wait.",
@@ -12665,53 +12716,6 @@
           ],
           "description": "The port design alone: the one live member, ready today, sharing territory with nothing else",
           "rationale": "Deliberately a batch of one: the adaptive-orchestration member was abandoned, so this is the milestone's only live work and its gate clause was retired with it. Nothing else in the backlog declares the typescript-extension territory. The coherence-criterion record in the slice milestone follows this member by edge and is kept there, with its own subject."
-        }
-      ]
-    },
-    {
-      "id": "M22",
-      "title": "What /slice still owes its operator after the first real series",
-      "aim": "Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge grant and the size criterion it depends on settled.",
-      "gate": "A finished milestone says whether it can be sliced and is offered for one approval; it stacks on a series in review without closing a request; a slice can be cut at a completion commit; every new task is offered a milestone; merging is grantable and named in the prohibition; the eager-load total is under its baseline; size is subordinate to coherence.",
-      "progress": {
-        "status": "active",
-        "note": "The stacking and announcement batch leads; the merge grant and its prohibition text follow."
-      },
-      "review": {
-        "state": "none"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            749,
-            879,
-            862,
-            881,
-            863,
-            880,
-            882,
-            864
-          ],
-          "description": "Announce, approve and stack a finished milestone, and keep new work inside one",
-          "rationale": "Added 2026-12-16 on operator direction. The append path is the hard blocker: a second milestone cannot be stacked while the first is in review. 862 computes the verdict and records the completion commit that 863 announces, the commit cut consumes and 864 approves. 749 leads because the commit cut amends the same decision record. The milestone-assignment and unfinished-milestone records are here because a cut at one milestone carries parts of any other in progress."
-        },
-        {
-          "task_ids": [
-            754,
-            755,
-            769
-          ],
-          "description": "The merge the pushed series needs, and the budget the prohibition text it edits must fit",
-          "rationale": "769 added this pass on territory, not theme: it already carries a dependency_rationale of kind shared_file_territory_ordering against 755, and both declare rules/pr-prohibition.md -- 755 writes the merging clause into that file and 769 must trim the same file back under the eager-load baseline it breached. Dispatching them in separate batches would measure the budget against a file about to grow again. 769 also clears the one standing verify-deploy red named in the battery milestone's gate; it is sited here rather than there because its only open predecessor is 755, and siting it there would put a predecessor milestone below its own consumer."
-        },
-        {
-          "task_ids": [
-            857,
-            865,
-            866
-          ],
-          "description": "Give a red request and a blocked milestone a repair that keeps the request open",
-          "rationale": "865 consumes the approval picker 864 builds and the arm shape 857 adds; 866 edits the same two git files, so it runs with them in sequence rather than beside them."
         }
       ]
     },
