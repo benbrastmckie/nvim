@@ -1,7 +1,7 @@
 # Implementation Plan: Task #871
 
 - **Task**: 871 - Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 15 hours
 - **Dependencies**: 870 (landed; `host_ip`/`build_dispatched_at` run-record fields, `reap --fetch`, the shared remote seam, bounded destroy retry)
 - **Research Inputs**: specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md
@@ -191,7 +191,7 @@ or file list asserted in a phase below is a hypothesis to confirm at HEAD, never
 
 ---
 
-### Phase 1: The record and policy fields both mechanisms read [NOT STARTED]
+### Phase 1: The record and policy fields both mechanisms read [COMPLETED]
 
 **Goal**: Everything the driver and the sweep will read exists on the durable record and in the
 policy file, the candidate-record enumeration defect is closed, and the one stale refusal message
@@ -199,41 +199,41 @@ contradicting the current authorization ladder is corrected.
 
 **Tasks**:
 
-- [ ] Add a `candidate` exclusion to `runstate_list_open()`
+- [x] Add a `candidate` exclusion to `runstate_list_open()`
       (`scripts/lib/solver-offload-runstate-lib.sh:434`): skip any record whose `.candidate` is
       `true`, matching `cmd_check_campaign`'s own existing skip
       (`scripts/solver-offload-ledger.sh:417`) rather than inventing a second predicate. Update
-      that function's own header comment to state the two conditions it now filters on.
-- [ ] Add `root_package: null` to `runstate_open`'s initial record, and a
+      that function's own header comment to state the two conditions it now filters on. *(completed)*
+- [x] Add `root_package: null` to `runstate_open`'s initial record, and a
       `runstate_record_root_package <run_id> <pkg>` setter modelled byte-for-byte on
       `runstate_record_host_ip`'s posture (overwrite rather than append; non-fatal on a missing
       record; atomic write). Document in its header WHY it exists: `reap --fetch` requires
-      `--package`, and an unattended sweep has no one to ask.
-- [ ] Add `ceiling_usd_in_force: null` to `runstate_open`'s initial record, and a
+      `--package`, and an unattended sweep has no one to ask. *(completed)*
+- [x] Add `ceiling_usd_in_force: null` to `runstate_open`'s initial record, and a
       `runstate_record_ceiling_in_force <run_id> <usd>` setter with the same posture. Document
       that a null value means no ceiling was recorded and a reader must fall back to the policy
-      file and say so.
-- [ ] Add `solver_offload_sweep_destroy_enabled()` to `scripts/lib/solver-offload-policy-lib.sh`:
+      file and say so. *(completed)*
+- [x] Add `solver_offload_sweep_destroy_enabled()` to `scripts/lib/solver-offload-policy-lib.sh`:
       echoes `true` only when the policy reads and its `sweep_destroy_enabled` is JSON `true`;
       echoes `false` for an absent field, a non-true value, and an unreadable policy. Fail-closed
-      in both directions — an unreadable policy never enables destroying.
-- [ ] Add `"sweep_destroy_enabled": false` to
+      in both directions — an unreadable policy never enables destroying. *(completed)*
+- [x] Add `"sweep_destroy_enabled": false` to
       `context/project/solver/domain/offload-policy.json` and one sentence to its `_header`
-      stating what the field governs and that the owner is the only one who flips it.
-- [ ] Correct `scripts/solver-offload-ledger.sh:370`: replace
+      stating what the field governs and that the owner is the only one who flips it. *(completed)*
+- [x] Correct `scripts/solver-offload-ledger.sh:370`: replace
       "...then return a blocking user_decision or announce a local fallback" with the ladder's
       actual two outcomes (park with a blocking `user_decision`, or leave the solve owed). Do not
-      reintroduce a local-fallback arm anywhere.
-- [ ] Extend `scripts/tests/test-solver-offload-runstate.sh`: a `candidate: true` record written
+      reintroduce a local-fallback arm anywhere. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-runstate.sh`: a `candidate: true` record written
       into the run-state root is NOT listed by `runstate_list_open` and produces no warning; an
       ordinary open record still is; both new setters round-trip a value and are non-fatal on a
       missing record; `runstate_open` initializes `root_package` and `ceiling_usd_in_force` to
-      null.
-- [ ] Extend `scripts/tests/test-solver-offload-policy.sh`: the new reader returns `false` for an
+      null. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-policy.sh`: the new reader returns `false` for an
       absent field, `false` for `false`, `true` for `true`, and `false` for an absent or malformed
-      policy file.
-- [ ] Extend `scripts/tests/test-solver-offload-ledger.sh`: the `_campaign_refuse` message names
-      both ladder outcomes and contains no "local fallback" phrasing.
+      policy file. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-ledger.sh`: the `_campaign_refuse` message names
+      both ladder outcomes and contains no "local fallback" phrasing. *(completed)*
 
 **Timing**: 2 hours
 

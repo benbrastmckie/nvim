@@ -1069,13 +1069,13 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nBound what a rental can cost when nobody is watching it.\n\nEVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.\n\nWHAT HAPPENED. The machine billed for five and a half hours after its build had ended, and the run passed the $5.00 ceiling without anything noticing. The ceiling is checked only before a rental and never during one. The open ledger row was found by chance.\n\nWORK\n\n(1) A STANDING SWEEP on the operator's machine, as a systemd user timer (`agent-system/extensions/core/scripts/install-systemd-timer.sh` is the precedent), which reads every open run record and asks the provider and the machine what state it is in. Rule the action for each state. Proposed: build ended and no live driver means fetch, then destroy; over its ceiling means stop, fetch what is staged, then destroy; still building and under the ceiling means report and leave alone. The reaper's header is right that no age tells a dead run from a live one, so decide from the remote sentinel and the record and not from age.\n\n(2) THE CEILING DURING A RUN. The driver and the sweep both compute the cost so far and act before the next billed hour starts, with the per-run ceiling of offload-policy.json and its per-invocation override.\n\n(3) A LIMIT THAT DOES NOT NEED THIS MACHINE. The sweep cannot act if the laptop is off or offline. Establish from the provider's own documentation whether a server that is shut down is still billed. If it is, a shutdown timer on the remote saves nothing, and the choices are a narrowly scoped token on the machine or accepting the gap. Weigh them, recommend one, and put a token on a rented machine to the owner as a question.\n\n(4) TELL THE OWNER. A desktop notification when a machine is destroyed by the sweep, when one is left up, and when a fetch fails.\n\n(5) Candidate records are never open runs: the sweep and `reap --all` skip them without a warning.\n\nDONE WHEN tests with a stub provider show each state taking its ruled action; a run over its ceiling is stopped before the next billed hour; a working build under its ceiling is never touched; and the timer's install, status and removal are documented. The destroying action is switched on only after the owner has confirmed it.",
       "project_number": 871,
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "dependencies": [
         870
       ],
       "created": "2026-12-16T08:50:43Z",
-      "last_updated": "2026-12-17T01:45:56Z",
+      "last_updated": "2026-12-17T01:46:36Z",
       "session_id": "sess_1797441422_1173df",
       "artifacts": [
         {
@@ -1166,8 +1166,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 16
+        "overrides": 2,
+        "consumed_seq": 17
       }
     },
     {

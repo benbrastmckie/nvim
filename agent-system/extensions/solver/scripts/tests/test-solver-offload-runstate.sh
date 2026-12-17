@@ -979,6 +979,81 @@ else
 fi
 
 # =====================================================================
+# root_package / ceiling_usd_in_force: default null, per-setter write, overwrite not append
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-root-pkg-ceiling"
+mkdir -p "$XDG_STATE_HOME"
+runstate_open "pkg-run" "lbl-pkg" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+PKG_FILE="$(_runstate_file pkg-run)"
+if jq -e '.root_package == null and .ceiling_usd_in_force == null' "$PKG_FILE" >/dev/null 2>&1; then
+  common_test_pass "root_package/ceiling_usd_in_force: a freshly opened record carries both fields as null"
+else
+  common_test_fail "root_package/ceiling_usd_in_force: a freshly opened record carries both fields as null" "$(jq -c '{root_package, ceiling_usd_in_force}' "$PKG_FILE")"
+fi
+
+runstate_record_root_package "pkg-run" "LogosAgentSystems" >/dev/null
+if jq -e '.root_package == "LogosAgentSystems" and .ceiling_usd_in_force == null' "$PKG_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_root_package: writes root_package, leaves ceiling_usd_in_force untouched"
+else
+  common_test_fail "runstate_record_root_package: writes root_package, leaves ceiling_usd_in_force untouched" "$(jq -c '{root_package, ceiling_usd_in_force}' "$PKG_FILE")"
+fi
+
+runstate_record_root_package "pkg-run" "OtherPkg" >/dev/null
+PKG_VAL="$(jq -r '.root_package' "$PKG_FILE")"
+if [ "$PKG_VAL" = "OtherPkg" ]; then
+  common_test_pass "runstate_record_root_package: a second call OVERWRITES rather than appending"
+else
+  common_test_fail "runstate_record_root_package: a second call OVERWRITES rather than appending" "root_package=$PKG_VAL"
+fi
+
+runstate_record_ceiling_in_force "pkg-run" "3.50" >/dev/null
+if jq -e '.root_package == "OtherPkg" and (.ceiling_usd_in_force == 3.5)' "$PKG_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_ceiling_in_force: writes ceiling_usd_in_force as a number, leaves root_package untouched"
+else
+  common_test_fail "runstate_record_ceiling_in_force: writes ceiling_usd_in_force as a number, leaves root_package untouched" "$(jq -c '{root_package, ceiling_usd_in_force}' "$PKG_FILE")"
+fi
+
+runstate_record_ceiling_in_force "pkg-run" "7" >/dev/null
+CEILING_VAL="$(jq -r '.ceiling_usd_in_force' "$PKG_FILE")"
+if [ "$CEILING_VAL" = "7" ]; then
+  common_test_pass "runstate_record_ceiling_in_force: a second call OVERWRITES rather than appending"
+else
+  common_test_fail "runstate_record_ceiling_in_force: a second call OVERWRITES rather than appending" "ceiling_usd_in_force=$CEILING_VAL"
+fi
+
+if ! runstate_record_root_package "no-such-run" "Pkg" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_root_package: against a missing record, returns non-zero without killing the shell"
+else
+  common_test_fail "runstate_record_root_package: against a missing record, returns non-zero without killing the shell" "unexpectedly returned 0"
+fi
+if ! runstate_record_ceiling_in_force "no-such-run" "1.00" >/dev/null 2>&1; then
+  common_test_pass "runstate_record_ceiling_in_force: against a missing record, returns non-zero without killing the shell"
+else
+  common_test_fail "runstate_record_ceiling_in_force: against a missing record, returns non-zero without killing the shell" "unexpectedly returned 0"
+fi
+
+# =====================================================================
+# runstate_list_open: a candidate: true record is never enumerated as open, and produces no
+# warning; an ordinary open record still is
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-candidate-exclusion"
+mkdir -p "$XDG_STATE_HOME"
+runstate_open "ordinary-open-run" "lbl-ord" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+CAND_DIR="$(_runstate_root)/candidate-fake-1"
+mkdir -p "$CAND_DIR"
+cat > "${CAND_DIR}/run.json" <<'EOF'
+{"run_id": "candidate-fake-1", "target": "Foo", "candidate": true,
+ "closed_at": null, "opened_at": null}
+EOF
+LIST_OUT="$(runstate_list_open 2>"${WORKDIR}/list-open-stderr.txt")"
+LIST_STDERR="$(cat "${WORKDIR}/list-open-stderr.txt")"
+if echo "$LIST_OUT" | grep -qx "ordinary-open-run" && ! echo "$LIST_OUT" | grep -qx "candidate-fake-1" && [ -z "$LIST_STDERR" ]; then
+  common_test_pass "runstate_list_open: a candidate:true record is excluded with no warning; an ordinary open record is still listed"
+else
+  common_test_fail "runstate_list_open: a candidate:true record is excluded with no warning; an ordinary open record is still listed" "stdout=[$LIST_OUT] stderr=[$LIST_STDERR]"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # solver-offload-policy-lib.sh - Absent-safe reader for the solver extension's cloud offload
 # standing authorization (offload-policy.json: ceiling_usd, campaign_ceiling_usd, default_shape,
-# provider, default_solve_site).
+# provider, default_solve_site, sweep_destroy_enabled).
 #
 # ABSENCE IS THE NORMAL PATH, NOT AN ERROR: every function below returns 1 with NO stdout when
 # the policy file is absent, malformed, or carries no numeric ceiling_usd. A caller (the Stage
@@ -142,5 +142,30 @@ solver_offload_campaign_ceiling_usd() {
     return 1
   fi
   echo "$value" | jq -r '.'
+  return 0
+}
+
+# solver_offload_sweep_destroy_enabled -- echoes "true" only when the policy file reads and its
+# sweep_destroy_enabled field is JSON true; echoes "false" for an absent field, a non-true value,
+# an unparseable file, or a missing file. FAIL-CLOSED IN BOTH DIRECTIONS: unlike every other
+# reader in this file, this one never returns 1 with no output -- it always echoes exactly
+# "true" or "false", because its caller (the standing sweep) needs an unconditional answer to
+# "may I destroy", and an unreadable policy must never be mistaken for either "destroying is
+# enabled" (dangerous) or "I don't know, so skip the check" (equally dangerous, since skipping
+# the check is indistinguishable from enabling it at the one place that matters). The owner's
+# own policy-file edit is the only way this ever echoes "true" -- no CLI flag, override
+# environment variable, or per-invocation argument reaches this field.
+solver_offload_sweep_destroy_enabled() {
+  local file value
+  file="$(solver_offload_policy_path)"
+  if [ ! -f "$file" ]; then
+    echo "false"
+    return 0
+  fi
+  value="$(jq -r 'if (.sweep_destroy_enabled // false) == true then "true" else "false" end' "$file" 2>/dev/null)" || {
+    echo "false"
+    return 0
+  }
+  [ "$value" = "true" ] && echo "true" || echo "false"
   return 0
 }

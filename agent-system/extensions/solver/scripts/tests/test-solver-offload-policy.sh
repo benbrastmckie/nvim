@@ -336,6 +336,91 @@ fi
 unset SOLVER_OFFLOAD_POLICY_FILE
 
 # =====================================================================
+# solver_offload_sweep_destroy_enabled: always echoes "true" or "false", never returns non-zero
+# or empty -- fail-closed in both directions.
+# =====================================================================
+
+# Absent field: a valid policy with no sweep_destroy_enabled key at all.
+SWEEP_ABSENT_FILE="${WORKDIR}/sweep-absent-policy.json"
+cat > "$SWEEP_ABSENT_FILE" <<'EOF'
+{"ceiling_usd": 5.0, "default_shape": {"provider": "stubprov", "server_type": "testx", "location": "testloc1"}}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SWEEP_ABSENT_FILE"
+SWEEP_ABSENT="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_ABSENT=$?
+if [ "$RC_SWEEP_ABSENT" -eq 0 ] && [ "$SWEEP_ABSENT" = "false" ]; then
+  common_test_pass "sweep_destroy_enabled absent field: echoes false"
+else
+  common_test_fail "sweep_destroy_enabled absent field: echoes false" "rc=$RC_SWEEP_ABSENT out=$SWEEP_ABSENT"
+fi
+
+# Explicit false.
+SWEEP_FALSE_FILE="${WORKDIR}/sweep-false-policy.json"
+cat > "$SWEEP_FALSE_FILE" <<'EOF'
+{"ceiling_usd": 5.0, "sweep_destroy_enabled": false}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SWEEP_FALSE_FILE"
+SWEEP_FALSE="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_FALSE=$?
+if [ "$RC_SWEEP_FALSE" -eq 0 ] && [ "$SWEEP_FALSE" = "false" ]; then
+  common_test_pass "sweep_destroy_enabled explicit false: echoes false"
+else
+  common_test_fail "sweep_destroy_enabled explicit false: echoes false" "rc=$RC_SWEEP_FALSE out=$SWEEP_FALSE"
+fi
+
+# Explicit true.
+SWEEP_TRUE_FILE="${WORKDIR}/sweep-true-policy.json"
+cat > "$SWEEP_TRUE_FILE" <<'EOF'
+{"ceiling_usd": 5.0, "sweep_destroy_enabled": true}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SWEEP_TRUE_FILE"
+SWEEP_TRUE="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_TRUE=$?
+if [ "$RC_SWEEP_TRUE" -eq 0 ] && [ "$SWEEP_TRUE" = "true" ]; then
+  common_test_pass "sweep_destroy_enabled explicit true: echoes true"
+else
+  common_test_fail "sweep_destroy_enabled explicit true: echoes true" "rc=$RC_SWEEP_TRUE out=$SWEEP_TRUE"
+fi
+
+# Non-boolean value (a truthy-looking string): still false, never mistaken for enabled.
+SWEEP_STR_FILE="${WORKDIR}/sweep-str-policy.json"
+cat > "$SWEEP_STR_FILE" <<'EOF'
+{"ceiling_usd": 5.0, "sweep_destroy_enabled": "true"}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SWEEP_STR_FILE"
+SWEEP_STR="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_STR=$?
+if [ "$RC_SWEEP_STR" -eq 0 ] && [ "$SWEEP_STR" = "false" ]; then
+  common_test_pass "sweep_destroy_enabled non-boolean string value: echoes false"
+else
+  common_test_fail "sweep_destroy_enabled non-boolean string value: echoes false" "rc=$RC_SWEEP_STR out=$SWEEP_STR"
+fi
+
+# Malformed JSON: unreadable, so false, never mistaken for either answer.
+SWEEP_MALFORMED_FILE="${WORKDIR}/sweep-malformed-policy.json"
+echo '{not valid json' > "$SWEEP_MALFORMED_FILE"
+export SOLVER_OFFLOAD_POLICY_FILE="$SWEEP_MALFORMED_FILE"
+SWEEP_MALFORMED="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_MALFORMED=$?
+if [ "$RC_SWEEP_MALFORMED" -eq 0 ] && [ "$SWEEP_MALFORMED" = "false" ]; then
+  common_test_pass "sweep_destroy_enabled malformed policy: echoes false"
+else
+  common_test_fail "sweep_destroy_enabled malformed policy: echoes false" "rc=$RC_SWEEP_MALFORMED out=$SWEEP_MALFORMED"
+fi
+
+# Absent file entirely: false.
+export SOLVER_OFFLOAD_POLICY_FILE="${WORKDIR}/does-not-exist-policy.json"
+SWEEP_NOFILE="$(solver_offload_sweep_destroy_enabled)"
+RC_SWEEP_NOFILE=$?
+if [ "$RC_SWEEP_NOFILE" -eq 0 ] && [ "$SWEEP_NOFILE" = "false" ]; then
+  common_test_pass "sweep_destroy_enabled with no policy file at all: echoes false"
+else
+  common_test_fail "sweep_destroy_enabled with no policy file at all: echoes false" "rc=$RC_SWEEP_NOFILE out=$SWEEP_NOFILE"
+fi
+
+unset SOLVER_OFFLOAD_POLICY_FILE
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

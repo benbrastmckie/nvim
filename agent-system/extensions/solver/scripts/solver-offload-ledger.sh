@@ -367,7 +367,7 @@ _ledger_report_overlaps() {
 # not an error to retry around.
 _campaign_refuse() {
   echo "[REFUSED] campaign ceiling: $*" >&2
-  echo "          Do not rent on your own say-so. Take the over-ceiling arm of the authorization ladder (offload-authorization.md): record the candidate with 'solver-offload-ledger.sh record-candidate', then return a blocking user_decision or announce a local fallback." >&2
+  echo "          Do not rent on your own say-so. Take the over-ceiling arm of the authorization ladder (offload-authorization.md): record the candidate with 'solver-offload-ledger.sh record-candidate', then return a blocking user_decision or leave the solve owed. There is no local-fallback arm." >&2
 }
 
 cmd_check_campaign() {

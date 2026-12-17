@@ -352,6 +352,15 @@ else
   common_test_fail "check-campaign: a total over the ceiling is refused, stating spent, next, and ceiling, and routing to the over-ceiling arm" "rc=$RC_CAMP_OVER out=$CAMP_OVER"
 fi
 
+# The refusal message itself names both of the ladder's actual outcomes (a blocking
+# user_decision, or leaving the solve owed) and contains no "local fallback" phrasing --
+# the ladder has no local-fallback arm (offload-authorization.md's "## The Guard").
+if grep -q "blocking user_decision or leave the solve owed" <<<"$CAMP_OVER" && ! grep -q "local fallback" <<<"$CAMP_OVER"; then
+  common_test_pass "check-campaign refusal message names both ladder outcomes and contains no local-fallback phrasing"
+else
+  common_test_fail "check-campaign refusal message names both ladder outcomes and contains no local-fallback phrasing" "$CAMP_OVER"
+fi
+
 # An OPEN sibling of the same owner is charged its elapsed billed hours (opened 90 minutes ago
 # -> 2 billed hours -> 3.0), never refused on: 3.25 + 3.0 + 1.5 = 7.75.
 camp_record "camp-a4" "owner-a" ".opened_at = \"$(date -u -d '90 minutes ago' +%Y-%m-%dT%H:%M:%SZ)\""

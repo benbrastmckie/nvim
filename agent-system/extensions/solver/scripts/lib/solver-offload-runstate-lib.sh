@@ -102,6 +102,16 @@ runstate_set_owner() {
 # a null build_dispatched_at means no build was ever dispatched (not worth an SSH check at all);
 # a non-null build_dispatched_at with no closed_at means a build was dispatched and its outcome
 # is not yet known (worth an SSH check).
+#
+# root_package and ceiling_usd_in_force also start null. root_package exists because
+# `reap --fetch` requires `--package <root_pkg>` and the run record otherwise persists no package
+# name at all -- an unattended sweep has no one to ask, so the value must be stamped onto the
+# record itself (see runstate_record_root_package below). ceiling_usd_in_force exists so a reader
+# (the driver's own in-run check, and the sweep) can tell WHICH ceiling value was actually in
+# force for this run -- the policy file's own value can change between when the run opened and
+# when it is later reconciled, and a `--offload-ceiling` override leaves no other trace. A null
+# value means no ceiling was ever recorded and a reader must fall back to the policy file's own
+# value and say so (see runstate_record_ceiling_in_force below).
 runstate_open() {
   local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6"
   shift 6
@@ -130,7 +140,8 @@ runstate_open() {
       owner: (if $owner == "" then null else $owner end),
       opened_at: $now, last_updated: $now, phase_reached: "opened",
       closed_at: null, resources: [], steps: [{phase: "opened", at: $now}],
-      host_ip: null, build_dispatched_at: null}' \
+      host_ip: null, build_dispatched_at: null,
+      root_package: null, ceiling_usd_in_force: null}' \
     "${targets[@]}")"
 
   _runstate_write_atomic "$run_id" "$content"
@@ -216,6 +227,52 @@ runstate_mark_build_dispatched() {
   content="$(jq --arg now "$now" \
     '.build_dispatched_at = $now | .last_updated = $now' "$file")" \
     || { echo "ERROR: runstate_mark_build_dispatched: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_record_root_package <run_id> <pkg> -- sets the run record's root_package field to
+# <pkg>. Exists because `reap --fetch` requires `--package <root_pkg>` and the run record
+# otherwise persists no package name at all; an unattended sweep has no one to ask, so the
+# value is stamped here, at preflight, while a human (or the driver's own `--package` argument)
+# is still in the loop. A second call OVERWRITES rather than appending -- there is one current
+# root package, not a history of them. Idempotent and non-fatal on a missing record, matching
+# runstate_record_host_ip's own posture.
+runstate_record_root_package() {
+  local run_id="$1" pkg="$2"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_root_package: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg pkg "$pkg" --arg now "$now" \
+    '.root_package = $pkg | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_record_root_package: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_record_ceiling_in_force <run_id> <usd> -- sets the run record's ceiling_usd_in_force
+# field to <usd>, the per-run ceiling that was actually resolved and acted on for this run (the
+# `--offload-ceiling` override when given, otherwise the policy file's own ceiling_usd at the
+# time preflight ran). A null value (never written by this setter, only by runstate_open's own
+# initialization) means no ceiling was ever recorded, and a reader (the driver's in-run check,
+# the sweep) must fall back to the policy file's current value and say so. A second call
+# OVERWRITES rather than appending -- there is one current in-force ceiling, not a history of
+# them. Idempotent and non-fatal on a missing record, matching runstate_record_host_ip's own
+# posture.
+runstate_record_ceiling_in_force() {
+  local run_id="$1" usd="$2"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_ceiling_in_force: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg usd "$usd" --arg now "$now" \
+    '.ceiling_usd_in_force = ($usd | tonumber) | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_record_ceiling_in_force: jq transform failed" >&2; return 1; }
   _runstate_write_atomic "$run_id" "$content"
 }
 
@@ -373,9 +430,12 @@ runstate_record_load() {
 }
 
 # runstate_list_open -- prints one run_id per line for every run whose run.json has
-# closed_at == null. A run directory whose run.json is missing or unreadable is reported to
-# stderr and skipped (fail-closed in the sense of never silently treating unreadable as closed,
-# but non-fatal to the listing as a whole).
+# closed_at == null AND candidate != true. A run directory whose run.json is missing or
+# unreadable is reported to stderr and skipped (fail-closed in the sense of never silently
+# treating unreadable as closed, but non-fatal to the listing as a whole). The candidate
+# exclusion matches cmd_check_campaign's own existing skip (solver-offload-ledger.sh) rather than
+# inventing a second predicate: a record-candidate row (`candidate: true`) never opened a real
+# run and is not an open run to reconcile, reap, or warn about.
 # runstate_preserve_evidence <run_id> <label> <path>... -- copies each existing <path> into the
 # run's own durable directory, under evidence/<label>/, and records the destination on run.json's
 # append-only `evidence[]` array. Best effort by contract: a missing path is skipped, and NO
@@ -432,7 +492,7 @@ runstate_evidence_path() {
 }
 
 runstate_list_open() {
-  local root dir run_id file closed
+  local root dir run_id file closed candidate
   root="$(_runstate_root)"
   [ -d "$root" ] || return 0
   for dir in "$root"/*/; do
@@ -444,9 +504,10 @@ runstate_list_open() {
       continue
     fi
     closed="$(jq -r '.closed_at // "null"' "$file" 2>/dev/null)"
-    if [ "$closed" = "null" ]; then
-      echo "$run_id"
-    fi
+    [ "$closed" = "null" ] || continue
+    candidate="$(jq -r '.candidate // false' "$file" 2>/dev/null)"
+    [ "$candidate" = "true" ] && continue
+    echo "$run_id"
   done
 }
 
