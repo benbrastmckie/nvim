@@ -1192,7 +1192,6 @@ else
     # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
     BUILD_DEADLINE_SECONDS=1
     BUILD_REMOTE_FAILED=0
-    BUILD_DEADLINE_EXPIRED=0
     eval "$DEADLINE_BLOCK"
     echo "BUILD_REMOTE_FAILED=${BUILD_REMOTE_FAILED}"
   } 2>&1 )"
@@ -1227,6 +1226,7 @@ else
   # its own end -- never reaching the `break` in the else arm.
   SALVAGE_OUT="$( {
     BUILD_REMOTE_FAILED=1
+    # shellcheck disable=SC2034  # read by the `eval "$REMOTE_FAILED_BLOCK"` below, which shellcheck does not trace into
     BUILD_DEADLINE_EXPIRED=1
     RUN_FAILED=0
     eval "$REMOTE_FAILED_BLOCK"
@@ -1249,6 +1249,7 @@ else
   # SALVAGE MESSAGE's absence, never the presence of a loop-exit side effect.
   BREAK_OUT="$( {
     BUILD_REMOTE_FAILED=1
+    # shellcheck disable=SC2034  # read by the `eval "$REMOTE_FAILED_BLOCK"` below, which shellcheck does not trace into
     BUILD_DEADLINE_EXPIRED=0
     RUN_FAILED=0
     eval "$REMOTE_FAILED_BLOCK"
@@ -1633,7 +1634,7 @@ HOSTIP38_FILE="$(_runstate_file host-ip-persistence-run)"
 if [ "$CODE38" -eq 0 ] && jq -e '.host_ip == "127.0.0.1"' "$HOSTIP38_FILE" >/dev/null 2>&1; then
   common_test_pass "(38) a completed dry run's own record carries a non-null host_ip (the dry-run stand-in address)"
 else
-  common_test_fail "(38) a completed dry run's own record carries a non-null host_ip" "code=$CODE38 record=$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP38_FILE" 2>&1)"
+  common_test_fail "(38) a completed dry run's own record carries a non-null host_ip" "code=$CODE38 record=$(jq -c '{host_ip, build_dispatched_at}' "$HOSTIP38_FILE" 2>&1) out=$OUT38"
 fi
 
 # =====================================================================

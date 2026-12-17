@@ -417,14 +417,13 @@ if [ "$RUN_OWNED_COUNT" = "1" ] && ! echo "$RUN_DO_DESTROY_BODY" | grep -q 'prov
 else
   common_test_fail "(S2) solver-offload-run.sh calls provider_list_owned directly exactly once, outside do_destroy" "found ${RUN_OWNED_COUNT} occurrence(s); do_destroy body: $RUN_DO_DESTROY_BODY"
 fi
-for file in "$SNAPSHOT_SCRIPT"; do
-  count="$(grep -c 'provider_list_owned' "$file" || true)"
-  if [ "$count" = "0" ]; then
-    common_test_pass "(S2) ${file##*/} never calls provider_list_owned directly -- the dispose library owns the query"
-  else
-    common_test_fail "(S2) ${file##*/} never calls provider_list_owned directly" "found ${count} occurrence(s) in $file"
-  fi
-done
+file="$SNAPSHOT_SCRIPT"
+count="$(grep -c 'provider_list_owned' "$file" || true)"
+if [ "$count" = "0" ]; then
+  common_test_pass "(S2) ${file##*/} never calls provider_list_owned directly -- the dispose library owns the query"
+else
+  common_test_fail "(S2) ${file##*/} never calls provider_list_owned directly" "found ${count} occurrence(s) in $file"
+fi
 
 # solver-offload-reap.sh keeps exactly THREE direct, LIVE (non-comment) provider_list_owned
 # calls, none of them a disposal DECISION (which dispose_owned_by_label owns entirely, both
