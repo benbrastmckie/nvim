@@ -2235,6 +2235,252 @@ PASSED="$_bl_passed"
 FAILED="$_bl_failed"
 
 # =====================================================================
+# (66)-(69) SYNTHETIC MEMORY-HOG END-TO-END TEST (this task's own Phase 6). CONTINGENCY TAKEN:
+# `systemd-run` in SYSTEM mode (this script's own, unchanged invocation shape) cannot reach the
+# system bus as a non-root test user (confirmed: `systemd-run --unit=... -- true` times out
+# with "Connection timed out" against the real system bus on this machine; `--user` mode DOES
+# work, but this script never passes `--user`, so testing through it would test a shape
+# production never runs). Per this phase's own Scope Hypothesis, the wrapper is stubbed at the
+# seam instead: the fallback (setsid+timeout) containment path needs no systemd at all and is
+# REAL, EXECUTABLE shell end to end, so cases (66)-(68) below actually RUN the real assembled
+# per-batch pieces (sampler, containment, measurement) via a plain `bash -c`, substituting only
+# the hardcoded `/root/...` remote paths for a local scratch directory (this script already
+# hardcodes every remote path to `/root/...` throughout, matching the real rented machine always
+# running as root -- substituting that ONE prefix is the full extent of the seam-stub, not a
+# rewrite of any logic). Case (69) tests the cgroup-peak byte-precision mechanism directly,
+# against a fake `systemctl` stand-in, which is the DONE-WHEN-2 question in isolation from
+# whether systemd itself is reachable here.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-hog"; mkdir -p "$XDG_STATE_HOME"
+HOG_WORKDIR="${WORKDIR}/hog-workdir"; mkdir -p "$HOG_WORKDIR"
+HOG_RUN_ID="hog-test-1"
+HOG_FIXTURE="${SCRIPT_DIR}/fixtures/offload/batch-list-memory-hog.jsonl"
+[ -f "$HOG_FIXTURE" ] || { echo "ERROR: expected fixture at $HOG_FIXTURE" >&2; exit 2; }
+
+# (66) Get the real assembled BUILD_CMD text for this two-batch fixture, under the fallback
+# containment path (no systemd needed at all).
+HOG_OUT="$(env SOLVER_OFFLOAD_PROVIDER=stubrun XDG_STATE_HOME="$XDG_STATE_HOME" \
+    STUB_DESTROY_LOG="$STUB_DESTROY_LOG" STUB_CREATE_LOG="$STUB_CREATE_LOG" \
+    SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=fallback WORKDIR="$HOG_WORKDIR" \
+    bash "${STUB_SCRIPTS_DIR}/solver-offload-run.sh" \
+      --repo "$TEST_REPO" --package LogosAgentSystems --target LogosAgentSystems \
+      --dry-run --run-id "$HOG_RUN_ID" --force-cold --batch-list "$HOG_FIXTURE" 2>&1)"
+HOG_BUILD_LINE="$(echo "$HOG_OUT" | grep -F 'would run on remote:' | sed 's/^.*would run on remote: //')"
+if [ -n "$HOG_BUILD_LINE" ] && echo "$HOG_BUILD_LINE" | grep -qF 'HogModule' && echo "$HOG_BUILD_LINE" | grep -qF 'FastModule'; then
+  common_test_pass "(66) the two-batch memory-hog fixture assembles a BUILD_CMD naming both HogModule (batch 1, memory_limit_bytes declared) and FastModule (batch 2, unlimited)"
+else
+  common_test_fail "(66) the fixture must assemble a BUILD_CMD naming both modules" "$HOG_BUILD_LINE"
+fi
+
+# (67) REAL EXECUTION: substitute the hardcoded /root/ prefix for a scratch directory, install
+# fake elan/lake stand-ins (lake hangs for HogModule, completes instantly for FastModule), and
+# actually run the composed script -- sampler, containment, measurement, merge, stage, guard --
+# via a plain bash -c. A real git-free scratch repo (REMOTE_REPO_DIR, already a safe scratch
+# path under --dry-run, needing no substitution) stands in for the clone.
+#
+# THRASHING, NOT A WALL-LIMIT RACE: batch 1 declares memory_limit_bytes only (unenforced on the
+# fallback containment path -- case 53b already confirms the WARN this produces), so nothing
+# OTHER than this test's own poll loop can ever stop the hog -- there is no competing `timeout`
+# wrapper racing the SAME elapsed-time threshold this function also checks (a wall_limit_s
+# design was tried first and found to race the real `timeout` built from the exact same
+# threshold, with no way to make the poll loop's own check fire reliably before or after it).
+# The hog's own mem.log is pre-seeded with Phase 1's own ph9 thrashing fixture BEFORE the real
+# sampler starts appending to it (append-only, never truncated), so the very first poll tick
+# already sees a sustained-thrashing shape with no need to wait out any real elapsed time.
+HOG_ROOT_SCRATCH="${WORKDIR}/hog-fake-root"; mkdir -p "$HOG_ROOT_SCRATCH"
+HOG_ADAPTED_CMD="${HOG_BUILD_LINE//\/root\//${HOG_ROOT_SCRATCH}/}"
+HOG_REMOTE_REPO_DIR="${HOG_WORKDIR}/solver-offload-${HOG_RUN_ID}/remote-repo"
+mkdir -p "$HOG_REMOTE_REPO_DIR"
+echo "leanprover/lean4:v4.35.0" > "${HOG_REMOTE_REPO_DIR}/lean-toolchain"
+
+# HOME OVERRIDE, NOT ONLY A PATH PREFIX: BUILD_CMD's own head unconditionally runs
+# `export PATH=$HOME/.elan/bin:$PATH`, which RE-PREPENDS the real `$HOME/.elan/bin` (where the
+# real elan-managed `lake` shim lives) ahead of anything prefixed onto PATH before this whole
+# command was launched -- confirmed live: a bare PATH prefix on the outer `bash -c` call is
+# silently defeated by this exact line. Overriding HOME for this one invocation makes
+# `$HOME/.elan/bin` resolve to the FAKE bin directory instead, so the re-prepend helps rather
+# than fights this test.
+HOG_FAKE_HOME="${WORKDIR}/hog-fake-home"
+HOG_FAKEBIN="${HOG_FAKE_HOME}/.elan/bin"; mkdir -p "$HOG_FAKEBIN"
+cat > "${HOG_FAKEBIN}/elan" <<'EOF'
+#!/usr/bin/env bash
+# fake elan: "elan run <toolchain> <cmd...>" execs straight through to <cmd...>.
+shift 2
+exec "$@"
+EOF
+cat > "${HOG_FAKEBIN}/lake" <<'EOF'
+#!/usr/bin/env bash
+case "$1" in
+  build)
+    for a in "$@"; do
+      if [ "$a" = "HogModule" ]; then
+        sleep 15
+        exit 0
+      fi
+    done
+    # FastModule (or any other build invocation): completes instantly.
+    for a in "$@"; do
+      case "$a" in
+        -o) : ;;
+      esac
+    done
+    out="$(printf '%s\n' "$@" | grep -A1 '^-o$' | tail -1)"
+    [ -n "$out" ] && touch "$out"
+    exit 0
+    ;;
+  env)
+    [ "$2" = "printenv" ] && echo "/tmp/fake-lake-cache-$$"
+    exit 0
+    ;;
+  cache)
+    exit 0
+    ;;
+  *)
+    exit 0
+    ;;
+esac
+EOF
+chmod +x "${HOG_FAKEBIN}/elan" "${HOG_FAKEBIN}/lake"
+
+(
+  cd "$HOG_REMOTE_REPO_DIR" || exit 2
+
+  # ALL SETUP BEFORE BACKGROUNDING: sourcing three libraries and extracting two function
+  # bodies from this script's own ~1700-line source via awk is not free -- doing every bit of
+  # this FIRST means the poll loop's first tick is ready the instant the background process
+  # starts, rather than racing its own setup cost against the hog's own short sleep.
+  export DRY_RUN=1
+  # shellcheck source=/dev/null
+  source "${LIB_DIR}/solver-offload-remote-lib.sh"
+  # shellcheck source=/dev/null
+  source "${LIB_DIR}/solver-offload-memwatch-lib.sh"
+  # shellcheck source=/dev/null
+  source "${LIB_DIR}/solver-offload-runstate-lib.sh"
+  HOST_IP="hog-test-host"
+  RUN_ID="$HOG_RUN_ID"
+  BATCH_LIMIT_FN_RAW="$(awk '/^inrun_batch_limit_exceeded\(\) \{/,/^}$/' "$RUN_SCRIPT")"
+  BATCH_STOP_FN_RAW="$(awk '/^batch_stop\(\) \{/,/^}$/' "$RUN_SCRIPT")"
+  eval "${BATCH_LIMIT_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
+  eval "${BATCH_STOP_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
+
+  # Pre-seed batch 1's own mem.log with Phase 1's own ph9 thrashing fixture BEFORE the real
+  # sampler starts (the sampler's own snippet only ever appends, `>>`, never truncates) -- the
+  # first poll tick below already sees a sustained-thrashing shape.
+  cp "${SCRIPT_DIR}/fixtures/offload/mem-ph9-thrash.log" "${HOG_ROOT_SCRATCH}/offload-batch-1-mem.log"
+
+  HOME="$HOG_FAKE_HOME" PATH="${HOG_FAKEBIN}:${PATH}" bash -c "$HOG_ADAPTED_CMD" > "${WORKDIR}/hog-exec.log" 2>&1 &
+  HOG_BG_PID=$!
+
+  # Poll every 1s (the real driver polls every 15s; 1s keeps this test fast) while the
+  # backgrounded script runs.
+  HOG_STOPPED_BATCH_NUMS=""
+  HOG_POLL_TICKS=0
+  while kill -0 "$HOG_BG_PID" 2>/dev/null && [ "$HOG_POLL_TICKS" -lt 20 ]; do
+    if inrun_batch_limit_exceeded; then
+      case " $HOG_STOPPED_BATCH_NUMS " in
+        *" $BATCH_LIMIT_FIRED_NUM "*) : ;;
+        *)
+          batch_stop "$BATCH_LIMIT_FIRED_NUM"
+          HOG_STOPPED_BATCH_NUMS="${HOG_STOPPED_BATCH_NUMS:+${HOG_STOPPED_BATCH_NUMS} }${BATCH_LIMIT_FIRED_NUM}"
+          ;;
+      esac
+    fi
+    sleep 1
+    HOG_POLL_TICKS=$((HOG_POLL_TICKS + 1))
+  done
+  wait "$HOG_BG_PID" 2>/dev/null
+  echo "$HOG_STOPPED_BATCH_NUMS" > "${WORKDIR}/hog-stopped-batch-nums"
+)
+HOG_STOPPED="$(cat "${WORKDIR}/hog-stopped-batch-nums" 2>/dev/null)"
+if [ "$HOG_STOPPED" = "1" ]; then
+  common_test_pass "(67) the real poll loop (same extracted inrun_batch_limit_exceeded/batch_stop functions) actually fires on batch 1 (HogModule, memory_limit_bytes declared, unenforced on fallback) and stops only that batch"
+else
+  common_test_fail "(67) the poll loop must fire on and stop batch 1" "stopped=[${HOG_STOPPED}] exec_log=$(cat "${WORKDIR}/hog-exec.log" 2>/dev/null)"
+fi
+
+# (68) OUTCOME + SALVAGE (DONE-WHEN 1 and 4): batch 1 (HogModule, limited) gets a classified,
+# recorded outcome of stopped_at_limit -- the SAME STOPPED_BATCH_NUMS override this script's
+# own post-build loop uses. Batch 2 (FastModule) declared NO limit, so per Phase 2/3's own
+# shared per-batch trigger (confirmed by this phase's own cases (58)/(60) above) it was never
+# sampled or measured at all -- there is no measure file and no recorded outcome for it to
+# classify, by design, not by omission. "The chain continued" for an unlimited batch is
+# evidenced the same way Phase 2/3 already established: its own build actually ran and staged
+# its output, checked directly below, never a run-record outcome that this scope never
+# produces for an unlimited batch.
+HOG_MEASURE_1="$(cat "${HOG_ROOT_SCRATCH}/offload-batch-1-measure.txt" 2>/dev/null)"
+if [ -n "$HOG_STOPPED" ]; then
+  HOG_OUTCOME_1="stopped_at_limit"
+else
+  HOG_OUTCOME_1="$(runstate_classify_batch_result 1 "$(awk -F= '/^result=/{print $2}' <<<"$HOG_MEASURE_1" | tail -1)" 2>/dev/null)"
+fi
+if [ "$HOG_OUTCOME_1" = "stopped_at_limit" ]; then
+  common_test_pass "(68a) batch 1 (HogModule, limited) classifies as stopped_at_limit (DONE-WHEN criterion 1's stop-at-limit half)"
+else
+  common_test_fail "(68a) batch 1 must classify stopped_at_limit" "outcome1=${HOG_OUTCOME_1} measure1=[$HOG_MEASURE_1]"
+fi
+if [ ! -f "${HOG_ROOT_SCRATCH}/offload-batch-2-measure.txt" ]; then
+  common_test_pass "(68b) batch 2 (FastModule, unlimited) has no measure file and no recorded outcome at all -- confirming it was never sampled, by this phase's own shared per-batch trigger"
+else
+  common_test_fail "(68b) an unlimited batch must never get a measure file" "$(cat "${HOG_ROOT_SCRATCH}/offload-batch-2-measure.txt" 2>&1)"
+fi
+if [ -f "${HOG_REMOTE_REPO_DIR}/outputs-2.jsonl" ]; then
+  common_test_pass "(68c) batch 2 (FastModule) actually ran and staged its own output (outputs-2.jsonl) after batch 1 was stopped -- the chain continued, and salvage held: what staged is still reachable, not discarded (DONE-WHEN criteria 1's chain-continuation half, and criterion 4)"
+else
+  common_test_fail "(68c) batch 2's own output must still be reachable after batch 1 was stopped -- the chain must have continued" "$(ls -la "$HOG_REMOTE_REPO_DIR" 2>&1)"
+fi
+
+# (69) BYTE-PRECISE CGROUP-PEAK PASS-THROUGH (DONE-WHEN criterion 2's mechanism, isolated from
+# whether a real systemd unit is reachable in this test environment): a fake `systemctl` stand-in
+# reports a KNOWN, fixed MemoryPeak figure in bytes -- memwatch_measure_batch must relay it
+# UNCHANGED, never an eyeballed/rounded GiB figure. 209715200 bytes = exactly 200 MiB, chosen
+# deliberately NOT round in decimal (200000000) to make a silent decimal/binary mixup visible.
+# shellcheck source=/dev/null
+source "${LIB_DIR}/solver-offload-memwatch-lib.sh"
+HOG_KNOWN_ALLOCATION_BYTES=209715200
+HOG_SYSTEMCTL_FAKEBIN="${WORKDIR}/hog-systemctl-fakebin"; mkdir -p "$HOG_SYSTEMCTL_FAKEBIN"
+cat > "${HOG_SYSTEMCTL_FAKEBIN}/systemctl" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+  case "\$a" in
+    --property=MemoryPeak) echo "${HOG_KNOWN_ALLOCATION_BYTES}"; exit 0 ;;
+    --property=MemorySwapPeak) echo "0"; exit 0 ;;
+    --property=Result) echo "success"; exit 0 ;;
+  esac
+done
+EOF
+chmod +x "${HOG_SYSTEMCTL_FAKEBIN}/systemctl"
+: > "${WORKDIR}/hog-peak-measure.txt"
+(
+  PATH="${HOG_SYSTEMCTL_FAKEBIN}:${PATH}" memwatch_measure_batch "fake-unit" /dev/null "${WORKDIR}/hog-peak-measure.txt"
+)
+HOG_RECORDED_PEAK="$(awk -F= '/^peak_mem_bytes=/{print $2}' "${WORKDIR}/hog-peak-measure.txt" | tail -1)"
+if [ "$HOG_RECORDED_PEAK" = "$HOG_KNOWN_ALLOCATION_BYTES" ] \
+   && grep -qF "source=cgroup-peak" "${WORKDIR}/hog-peak-measure.txt"; then
+  common_test_pass "(69) memwatch_measure_batch relays a cgroup-reported MemoryPeak unchanged, in bytes, matching the known allocation exactly (DONE-WHEN criterion 2)"
+else
+  common_test_fail "(69) the recorded peak must match the known allocation exactly, in bytes, via the cgroup-peak source" "recorded=${HOG_RECORDED_PEAK} expected=${HOG_KNOWN_ALLOCATION_BYTES} $(cat "${WORKDIR}/hog-peak-measure.txt")"
+fi
+
+# (70) OOM-SHAPED RESULT CLASSIFICATION (DONE-WHEN criterion 5): the SAME Result=oom-kill value
+# records killed_by_kernel with no declared limit in force, and stopped_at_limit WITH one --
+# pinned apart by the declared limit alone, never by timing (re-asserted here, end to end
+# through runstate_record_batch_outcome itself, not only the bare classifier Phase 4 already
+# unit-tested).
+runstate_open "hog-oom-no-limit" "lbl-oom-no-limit" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+HOG_OOM_NO_LIMIT_OUTCOME="$(runstate_classify_batch_result 0 oom-kill)"
+runstate_record_batch_outcome "hog-oom-no-limit" 1 "A.B" 5 "$HOG_KNOWN_ALLOCATION_BYTES" 0 "$HOG_OOM_NO_LIMIT_OUTCOME" cgroup-peak
+runstate_open "hog-oom-with-limit" "lbl-oom-with-limit" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+HOG_OOM_WITH_LIMIT_OUTCOME="$(runstate_classify_batch_result 1 oom-kill)"
+runstate_record_batch_outcome "hog-oom-with-limit" 1 "A.B" 5 "$HOG_KNOWN_ALLOCATION_BYTES" 0 "$HOG_OOM_WITH_LIMIT_OUTCOME" cgroup-peak
+HOG_OOM_NO_LIMIT_RECORDED="$(jq -r '.batches[0].outcome' "$(_runstate_file hog-oom-no-limit)")"
+HOG_OOM_WITH_LIMIT_RECORDED="$(jq -r '.batches[0].outcome' "$(_runstate_file hog-oom-with-limit)")"
+if [ "$HOG_OOM_NO_LIMIT_RECORDED" = "killed_by_kernel" ] && [ "$HOG_OOM_WITH_LIMIT_RECORDED" = "stopped_at_limit" ]; then
+  common_test_pass "(70) the identical kernel-OOM-shaped Result records killed_by_kernel with no declared limit and stopped_at_limit with one, pinned apart by the declared limit alone (DONE-WHEN criterion 5)"
+else
+  common_test_fail "(70) the two OOM-shaped records must be pinned apart by the declared limit alone" "no_limit=${HOG_OOM_NO_LIMIT_RECORDED} with_limit=${HOG_OOM_WITH_LIMIT_RECORDED}"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

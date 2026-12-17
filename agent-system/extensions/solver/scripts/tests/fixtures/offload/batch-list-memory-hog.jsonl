@@ -1,0 +1,2 @@
+{"batch":1,"modules":["HogModule"],"memory_limit_bytes":1073741824}
+{"batch":2,"modules":["FastModule"]}

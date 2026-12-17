@@ -45,6 +45,7 @@
       "solver-offload-run.sh",
       "solver-offload-snapshot.sh",
       "solver-offload-sweep.sh",
+      "tests/fixtures/offload/batch-list-memory-hog.jsonl",
       "tests/fixtures/offload/map-dependency-artifact.jsonl",
       "tests/fixtures/offload/map-root-only.jsonl",
       "tests/fixtures/offload/mem-ph8-clean.log",
