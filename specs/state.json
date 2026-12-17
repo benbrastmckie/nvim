@@ -9378,7 +9378,7 @@
       "project_number": 747,
       "project_name": "port_pipeline_and_translation_extension_design",
       "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "extensions",
@@ -9389,10 +9389,16 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T03:21:41Z",
-      "last_updated": "2026-12-17T23:39:22Z",
-      "session_id": "sess_1797550719_eb4850_747",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-17T23:54:48Z",
+      "session_id": "sess_1797550719_eb4850",
+      "artifacts": [
+        {
+          "path": "specs/747_port_pipeline_and_translation_extension_design/reports/01_port-pipeline-translation-extension.md",
+          "type": "report",
+          "summary": "Grounded study of the sf1-engine Bash-to-TypeScript kernel port: the nine-stage port pipeline and its five failure modes, the reconciled 193-case equivalence list and the closed shell/native seam, the translation add-on's asset inventory, its composition with the typescript extension, and extension-fixable vs core-only rulings on five agent-system failures."
+        }
+      ],
+      "next_artifact_number": 2,
       "audit_verdict": {
         "proposal": {
           "id": "port_pipeline_and_translation_extension_design",
@@ -9445,7 +9451,26 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The design has many interlocking parts (manifest shape, three skills, two agents, a contract, a lint, six context files, three merge targets) plus an emitted task batch with dependency edges, and the record forbids leaving any design decision to the implementer.",
+        "evidence": [
+          "record's own PLAN-phase section demands a per-file inventory with real source-store paths and no decisions left open",
+          "implement phase must emit a dependency-wired task batch with a backlog-reconciliation audit",
+          "shared merge-target files (.claude/CLAUDE.md, index.json, opencode.json) force an explicit edge sequence across the emitted batch",
+          "research settled the task_type and hook-composition question but left the per-file inventory and batch decomposition open by design"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-17T23:54:48Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_name": "slice_coherence_governs_amendment",
