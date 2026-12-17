@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md",
-      "summary": "Seven-phase plan over six waves adding per-batch wall-time/memory limits, systemd-unit containment with a setsid/timeout fallback, a per-batch memory/swap sampler and cgroup peak read, a thrashing verdict validated against both historical memory logs, the in-run check at all five driver poll sites, a per-batch run record with a JSON-Lines ledger view, and the cloud-offload.md stopped-batch semantics plus a two-repository redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against research re-verified at HEAD; every mechanism has a named primary path, a shipped fallback, and a local dry-run verification, so no further research, revision, or division is needed.",
-    "evidence": [
-      "All four inrun_ceiling_exceeded call sites and the uncovered --attach poll loop confirmed by grep at e3ff083dd; the five-site set is closed by the four while-deadline loops plus one dry-run synthetic branch",
-      "Both historical memory logs confirmed durable and identically shaped (epoch/MemAvailable_KB/SwapFree_KB, 10s cadence), so the thrashing verdict's DONE-WHEN validation runs offline from copied fixtures",
-      "Narrowed load-bearing suite baseline measured green at the starting commit: 5 passed, 0 failed, 0 skipped",
-      "verify-deploy.sh --skip-slow returns DEFERRED at the starting commit (batch-gate-pending marker), so both full-tier phases defer the complete set to the orchestration close rather than claiming it",
-      "plan-file-scope-harvest.sh harvests all 17 declared paths including the __WHOLE_TREE__ sentinel with no refusals; validate-artifact.sh passes with 0 warnings"
-    ]
-  },
-  "next_steps": "Run /orchestrate 872 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797441422_1173df_872",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 16,
-    "dependency_waves": 6
+    "session_id": "sess_1797441422_1173df",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "A plan-time baseline measurement of the complete gate set is structurally unavailable while an /orchestrate batch is live: verify-deploy.sh with no gate filter exits DEFERRED (neither green nor red) whenever a specs/.orchestration/batch-gate-pending-*.json marker exists, because the complete set is already owed to that session's own once-per-invocation batch-gate stage. The workable substitute for a phased plan that needs a measured baseline is to run the narrowed load-bearing suite set directly via run-all.sh --only over the selector's output, record THAT as the baseline, and phrase every full-tier phase's obligation as a deferral to the orchestration close rather than an absolute in-phase claim.",
-      "category": "PATTERN",
-      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["plan-baseline", "verify-deploy", "batch-gate-pending", "deferral", "verification-tier", "run-all-only"]
-    }
-  ],
-  "dispatch_seq": 20
+  "dispatch_seq": 21
 }

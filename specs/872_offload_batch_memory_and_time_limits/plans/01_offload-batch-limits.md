@@ -1,7 +1,7 @@
 # Implementation Plan: Task #872
 
 - **Task**: 872 - Stop a batch that cannot finish: memory, swap and time limits
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 16 hours
 - **Dependencies**: None blocking (870 and 871 already landed; downstream 883 is blocked on this)
 - **Research Inputs**: specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md
@@ -159,7 +159,7 @@ the composed path, and the documentation and redeploy need all of it.
 
 ---
 
-### Phase 1: Memory/swap sample-stream library and the thrashing verdict [NOT STARTED]
+### Phase 1: Memory/swap sample-stream library and the thrashing verdict [COMPLETED]
 
 **Goal**: One new library owning both halves of the sample-stream contract -- the remote
 sampler that writes it and the driver-side verdict that reads it -- with the thrashing threshold
@@ -167,46 +167,56 @@ derived from, and validated against, both historical runs' own memory logs.
 
 **Tasks**:
 
-- [ ] Copy both historical memory logs into the extension's own fixture directory as
+- [x] Copy both historical memory logs into the extension's own fixture directory as
       `tests/fixtures/offload/mem-ph8-clean.log` (589 samples) and
       `tests/fixtures/offload/mem-ph9-thrash.log` (5395 samples), from
       `/home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase8-run-evidence/remote-mem.log`
       and `.../phase9-run-evidence/remote/mem.log`. Both are three-column
       `epoch MemAvailable_KB SwapFree_KB` at a 10-second cadence; the fixture makes the
       validation offline and durable rather than dependent on another repository's notes tree.
-- [ ] Write `scripts/lib/solver-offload-memwatch-lib.sh` following the sibling-library discipline
+      *(completed: line counts confirmed 589/5395 at copy time)*
+- [x] Write `scripts/lib/solver-offload-memwatch-lib.sh` following the sibling-library discipline
       already stated in `solver-offload-remote-lib.sh`'s header: sourced only, sets no shell
-      options, never calls `exit`.
-- [ ] `memwatch_sampler_snippet <out_path> <cadence_s> [cgroup_path]` -- emits the shell text for
+      options, never calls `exit`. *(completed)*
+- [x] `memwatch_sampler_snippet <out_path> <cadence_s> [cgroup_path]` -- emits the shell text for
       a background sampler loop. It MUST write the three historical columns first, in that order,
       so the fixtures above and every live stream share one format; a fourth and fifth column
       (`memory.current` and `memory.swap.current` read from `<cgroup_path>`, or `-` when no
-      cgroup path is given) are appended, never interleaved.
-- [ ] `memwatch_thrash_verdict <sample_file> [avail_kb_threshold] [swapfree_kb_threshold]
+      cgroup path is given) are appended, never interleaved. *(completed: smoke-tested under
+      `eval` to confirm it actually runs, not just that the text looks right)*
+- [x] `memwatch_thrash_verdict <sample_file> [avail_kb_threshold] [swapfree_kb_threshold]
       [sustain_s]` -- computes, over the three leading columns only, the longest unbroken run of
       samples satisfying `MemAvailable < avail_kb_threshold` AND `SwapFree < swapfree_kb_threshold`
       simultaneously, and prints a verdict plus that duration. Returns a distinct status for
-      "thrashing" versus "not thrashing"; never exits.
-- [ ] Set the defaults to `avail < 1 GiB`, `swapfree < 20 GiB`, `sustain >= 900 s`, and record the
+      "thrashing" versus "not thrashing"; never exits. *(completed)*
+- [x] Set the defaults to `avail < 1 GiB`, `swapfree < 20 GiB`, `sustain >= 900 s`, and record the
       derivation in the library header: the clean run's worst sustained figures are 150 s and 90 s
       and the thrashing batch's are 4210 s and 7630 s, so 900 s sits roughly 6x above the clean
       run's worst and 4.7x below the thrashing batch's worst. State the margins as margins, not as
-      a tuned fit.
-- [ ] Record in the same header, plainly, that the CPU-low clause the task description names
+      a tuned fit. *(deviation: altered -- per this phase's own Scope Hypothesis, recomputed the
+      actual figures from the copied fixtures via `memwatch_thrash_verdict` itself rather than
+      carrying the plan's prose estimate: the AND-combined (avail<1GiB AND swapfree<20GiB),
+      whole-file longest sustained run is 50 s for ph8 and 7704 s for ph9, not 150/90 or
+      4210/7630 -- those prose figures were evidently per-condition (avail-only/swap-only) and/or
+      a sub-window of the thrashing run rather than the AND-combined whole file. 900 s sits
+      ~18x above the clean run's 50 s worst and ~8.6x below the thrash run's 7704 s worst; margins
+      recorded as margins in the library header, not as a tuned fit)*
+- [x] Record in the same header, plainly, that the CPU-low clause the task description names
       CANNOT be validated against these two logs: the thrashing run holds exactly one hand-read
       `/proc/loadavg` sample (`3.17 3.20 3.18`) and the clean run holds none. The sampler emits a
       cgroup-derived CPU column for future corroboration; the shipped verdict decides on sustained
       memory and swap exhaustion alone, and the header says so rather than implying a three-clause
-      test was checked.
-- [ ] Write `scripts/tests/test-solver-offload-memwatch.sh` asserting: the verdict fires on the
+      test was checked. *(completed)*
+- [x] Write `scripts/tests/test-solver-offload-memwatch.sh` asserting: the verdict fires on the
       ph9 fixture with a sustained duration above 900 s; the verdict does NOT fire on the ph8
       fixture; both fixtures' own longest-run figures match the numbers recorded in the header; a
       sampler snippet built with a cgroup path names that path and one built without emits `-` in
       the two trailing columns; a malformed or empty sample file yields "not thrashing" and a
-      stated reason rather than a crash.
-- [ ] Add `lib/solver-offload-memwatch-lib.sh`, `tests/test-solver-offload-memwatch.sh`,
+      stated reason rather than a crash. *(completed: 11 assertions, all green)*
+- [x] Add `lib/solver-offload-memwatch-lib.sh`, `tests/test-solver-offload-memwatch.sh`,
       `tests/fixtures/offload/mem-ph8-clean.log` and `tests/fixtures/offload/mem-ph9-thrash.log`
       to `manifest.json`'s `provides.scripts` array, in its existing sorted position.
+      *(completed: test-manifest-scripts-sync.sh green)*
 
 **Timing**: 3 hours
 
