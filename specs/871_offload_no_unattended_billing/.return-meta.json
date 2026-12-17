@@ -1,0 +1,55 @@
+{
+  "status": "researched",
+  "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md",
+      "summary": "Research on the standing orphan sweep and in-run cost ceiling: confirms no code checks ceiling_usd today, finds a verified candidate-record enumeration defect, grounds the shutdown/token question in Hetzner's own billing docs, and points at reusable primitives from task 870."
+    }
+  ],
+  "next_steps": "Run /orchestrate 871 to create an implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans 8 file_scope entries including a brand-new sweep script plus its stub-provider test, a new driver-side ceiling call site, a systemd timer with install/status/removal, and a notification mechanism -- enough independent pieces with a natural dependency order (candidate-record fix and run-record ceiling field before the sweep logic that reads them; the sweep's destroying action gated behind an explicit owner confirmation per the task's own DONE WHEN) to warrant explicit phases and verification waves rather than one atomic edit or a short unphased plan.",
+    "evidence": ["new sweep script + manifest.json registration + tests/", "driver-side mid-run ceiling check is new plumbing into solver-offload-run.sh, not a bug fix", "candidate-record enumeration fix is independent and should land first", "destroying action explicitly gated behind owner confirmation per the task's own DONE WHEN", "shares file territory with concurrently open tasks 860 and 872"]
+  },
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_871",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "In the solver extension's offload-authorization.md, only campaign_ceiling_usd (cumulative) is checked by code (solver-offload-ledger.sh check-campaign, pre-rental). The per-run ceiling_usd is NEVER read by solver-offload-run.sh or any other script -- the comparison against it is purely an agent's own judgment call from dispatch text. A --offload-ceiling flag exists only as far as orchestrate-build-dispatch.sh's text rendering; it is not plumbed into the run script's own CLI.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["solver-offload", "ceiling_usd", "offload-authorization", "campaign_ceiling_usd", "cost-enforcement"]
+    },
+    {
+      "content": "solver-offload-runstate-lib.sh's runstate_list_open() filters only on closed_at==null with no candidate check, and solver-offload-ledger.sh's record-candidate writes candidate records into the SAME run-state root (candidate: true, opened_at: null, closed_at: null, no label field). This makes a candidate record currently enumerate as an 'open' run to reap.sh, which then logs a confusing [WARN] (no label recorded) and inflates UNDESTROYED -- a real, verified defect, not hypothetical.",
+      "category": "PATTERN",
+      "source_artifact": "specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["solver-offload", "runstate_list_open", "candidate-record", "reap.sh", "defect"]
+    },
+    {
+      "content": "Hetzner Cloud bills a server for as long as the server object exists, including while powered off; only deletion stops the charge (confirmed via docs.hetzner.com/cloud/billing/faq/ and the general billing docs). Hetzner API tokens are project-scoped only (Read or Read+Write to the whole project), with no per-server restriction -- so a 'narrowly scoped token' placed on a rented machine as a remote-shutdown backstop can still delete any sibling resource in the same project.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["hetzner", "billing", "api-token", "cloud-offload", "shutdown-timer"]
+    }
+  ],
+  "user_decision": {
+    "question": "When the operator's laptop is off or offline, the standing sweep cannot act on a rented machine that is over its cost ceiling or orphaned. Hetzner bills a server for as long as it exists (confirmed from Hetzner's own docs) -- powering it off saves nothing, so the only way to bound cost without the laptop is a credential placed on the rented machine itself that can delete it (or the whole project's resources, since Hetzner tokens are project-scoped, not per-server). Should this task build that remote self-destroy mechanism, or accept the gap (no backstop while the laptop is off)?",
+    "options": [
+      "Place a project-scoped Hetzner API token on each rented machine with a remote deadman/self-destroy mechanism, accepting that the token could also delete a concurrent sibling rental in the same project",
+      "Accept the gap: no cost backstop while the laptop is off or offline; rely entirely on the standing sweep running when the laptop is on, plus the in-run ceiling check while a run is active"
+    ],
+    "recommended": "Accept the gap: no cost backstop while the laptop is off or offline; rely entirely on the standing sweep running when the laptop is on, plus the in-run ceiling check while a run is active",
+    "blocking": true
+  }
+}
