@@ -26,7 +26,7 @@ next_project_number: 888
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
-747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
+747 [RESEARCHING] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -78,7 +78,7 @@ next_project_number: 888
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-559 [NOT STARTED] — Stop one low-specificity shared path from producing...
+559 [RESEARCHED] — Stop one low-specificity shared path from producing...
   └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
   └─ 881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
@@ -95,8 +95,8 @@ next_project_number: 888
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-878 [NOT STARTED] — Extend validate-state.sh's glob-shaped file\_scope check so...
-884 [NOT STARTED] — Redesign the generated roadmap: goals and their milestones at...
+878 [RESEARCHING] — Extend validate-state.sh's glob-shaped file\_scope check so...
+884 [RESEARCHING] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -109,7 +109,7 @@ next_project_number: 888
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
+879 [RESEARCHING] — Append a finished milestone to a slice series whose requests...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
@@ -260,7 +260,7 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -358,7 +358,7 @@ DONE WHEN
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -396,7 +396,7 @@ DONE WHEN
 
 ### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (researching)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 879, Task 862, Task 749
@@ -438,7 +438,7 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -474,7 +474,7 @@ DONE WHEN
 ---
 
 ### 878. Validate state glob scope check terminal tasks
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -1075,7 +1075,7 @@ DONE WHEN, additionally:
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (researching)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 884
@@ -2268,7 +2268,7 @@ A held record (`two_root_classification_of_remaining_consumers`) also declares `
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -2908,7 +2908,7 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (researching)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747
@@ -2920,7 +2920,7 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 747. Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -5077,10 +5077,11 @@ surface, and that rationale does not survive into this repository.
 ---
 
 ### 559. Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 492
+- **Research**: [559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md]
 
 **Description**: META TASK. TWO changes to the task-creation pipeline, ONE record, because both are consumed by
 the same Component 4b/Component 7 confirmation surface and both edit the same two source files:
