@@ -1,0 +1,97 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md",
+      "summary": "Append-path research for /slice: proves in a live sandbox that slice-series.sh already supports appending one slice to a series with a locked open slice (check passes, build --only stacks on the locked commit, locked fields byte-identical), refutes the dispatch's continue-step trigger premise, and names the three gaps the command file must close (locked-state reset passes D9, full overlap builds an empty commit, no undeclared-ready-milestone predicate exists)."
+    }
+  ],
+  "next_steps": "Run /orchestrate 879 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797550719_eb4850_879",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ],
+    "findings_count": 11
+  },
+  "task_number": 879,
+  "dispatch_seq": 4,
+  "phase": "research",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Two command-file arms plus six suite cases and static checks, with a redeploy that must land before the suite can test them (subjects resolve deploy-tree-first), and two design calls left for planning.",
+    "evidence": [
+      "edit surface is commands/slice.md (STEP 5 D8 branch + a new STEP 6 bullet) and scripts/tests/test-slice-series.sh",
+      "test suite resolves its subjects deploy-tree-first, so deploy-headless.sh must run before the suite exercises new code",
+      "verify-deploy.sh is a named DONE WHEN gate and must come last",
+      "two dispositions left to planning: the full-overlap stop placement, and whether to extend exit 29 to cover a locked slice's state/request_url",
+      "slice-series.sh needs no change for the happy path, so the plan's phases are command-file + tests + deploy, not script plumbing"
+    ]
+  },
+  "claim_invalidations": [
+    {
+      "declaration_names": [
+        "commands/slice.md STEP 6 (the continue step)",
+        "scripts/slice-series.sh ss_cmd_next"
+      ],
+      "kind": "refuted",
+      "claim": "The dispatch premise that the continue step reaches the append wall via `next` answering `declared=no` for the new milestone. Machine-checked in a live sandbox: STEP 6 never invokes `slice-series.sh next` at all (the sole call site is STEP 5 item 2), and ss_cmd_next cannot report declared=no for a successor milestone while the earlier slice is still `open` -- the milestone walk returns `NEXT <earlier> declared=yes state=open`, and closing the earlier milestone in the milestone layer makes the series-order fallback report the same open slice. The append trigger must therefore be a new undeclared-ready-milestone computation, not an edit to an existing declared=no branch.",
+      "evidence_path": "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md"
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's Decision D9 lock (ss_check_locked_slice_paths, exit 29) compares ONLY a locked slice's `paths` and `old_path_claims`. It does not compare `state`, `commit`, `ref`, `base_commit`, `base_slice`, or `request_url`. A candidate that keeps a pushed/open slice's paths byte-identical but resets its state to \"proposed\" and drops its request_url passes `check` with exit 0 (verified in a live sandbox). Writing such a document to the durable series path silently erases the open request's tracking: `abandon` then stops refusing with exit 33, STEP 6's eligible-to-open set recomputes, and the CI tracker's record goes stale. Any caller amending a series document must therefore build its candidate by adding to the durable document's own bytes, never by redrafting from milestones and relying on D9 to catch a divergence.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "slice-series",
+        "D9",
+        "locked_slice_paths",
+        "series-document",
+        "request_url",
+        "exit-29"
+      ]
+    },
+    {
+      "content": "The milestone maturity predicate family (repo-level-declarations.md) deliberately never requires `progress.status == \"closed\"` for predicate 1 (\"ready to cut\"), and nothing marks a milestone closed when its slice is pushed, opened, or merged. Consequence: milestone_maturity_candidate keeps returning an already-cut, in-review milestone as the cut candidate, and milestone_maturity_evaluate keeps returning `ready` for it. A consumer that needs \"ready AND not yet cut\" must subtract the in-flight series document's own declared slice ids itself -- the library offers no such predicate, and adding a fourth one would require its own row in that standard's comparison table plus a forbidden-substitution entry.",
+      "category": "PATTERN",
+      "source_artifact": "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "milestone-maturity",
+        "ready-to-cut",
+        "roadmap_milestones",
+        "predicate-family",
+        "slice-candidate"
+      ]
+    },
+    {
+      "content": "A slice declaring an empty `paths` array is not caught by slice-series.sh's glob_empty refusal (25): an empty array contributes no glob entry to the zero-hit scan, so `check` passes reporting `files=0 lines=0`, and `build --only <id>` writes a commit whose tree is byte-identical to its parent's -- an empty commit with a real ref, ready to open a pull request against. Verified by comparing `git rev-parse <commit>^{tree}` with `git rev-parse <commit>^^{tree}` in a live sandbox. Any path that derives a slice's paths by subtraction must handle the subtract-to-empty case explicitly.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "slice-series",
+        "glob_empty",
+        "empty-commit",
+        "build-only",
+        "exit-25"
+      ]
+    }
+  ],
+  "modified_files": [
+    "specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/scripts/slice-series.sh"
+  ]
+}
