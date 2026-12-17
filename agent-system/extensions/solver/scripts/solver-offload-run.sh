@@ -285,14 +285,25 @@ if [ -n "$BATCH_LIST_FILE" ]; then
     # line (the "build" step) -- catching it here refuses before any resource is ever created,
     # mirroring the exact shape `scripts/check-controls.sh --emit-batches` itself enforces on
     # write.
+    #
+    # wall_limit_s / memory_limit_bytes (Phase 2): both OPTIONAL per-batch keys. Absent (null)
+    # is valid and changes nothing -- today's unchanged behavior. When present, each must be a
+    # positive integer; memory_limit_bytes additionally must be at least 1 GiB
+    # (1073741824 bytes), matching the capability-probe-gated containment this limit actually
+    # drives (a sub-1GiB cgroup memory cap is not a meaningful containment boundary for a Lean
+    # build). Anything else -- a string, a float, zero, negative, or a too-small memory figure
+    # -- is the same hard refusal (exit 2) as a malformed 'batch'/'modules' field, before any
+    # resource is ever created.
     if ! jq -e '
           type == "object"
           and (.batch | type == "number")
           and (.modules | type == "array")
           and (.modules | length > 0)
           and (.modules | all(type == "string" and length > 0 and test("^[A-Za-z0-9.]+$")))
+          and ((.wall_limit_s == null) or ((.wall_limit_s | type) == "number" and (.wall_limit_s == (.wall_limit_s | floor)) and .wall_limit_s > 0))
+          and ((.memory_limit_bytes == null) or ((.memory_limit_bytes | type) == "number" and (.memory_limit_bytes == (.memory_limit_bytes | floor)) and .memory_limit_bytes >= 1073741824))
         ' >/dev/null 2>&1 <<<"$_batch_list_line"; then
-      _batch_list_error="line ${_batch_list_line_num} is not a valid batch object (needs an integer 'batch' field and a non-empty string array 'modules', each an alphanumeric-and-dot module name): ${_batch_list_line}"
+      _batch_list_error="line ${_batch_list_line_num} is not a valid batch object (needs an integer 'batch' field, a non-empty string array 'modules' each an alphanumeric-and-dot module name, an optional positive-integer 'wall_limit_s', and an optional 'memory_limit_bytes' that is a positive integer of at least 1073741824 (1 GiB)): ${_batch_list_line}"
       break
     fi
   done < "$BATCH_LIST_FILE"
@@ -459,6 +470,32 @@ inrun_ceiling_exceeded() {
     return 0
   fi
   return 1
+}
+
+# batch_stop <batch_num> <containment_mode> -- stops ONLY this one batch's own remote
+# processes, through its own containment boundary: `systemctl stop` on its own unit (primary
+# path), or `kill -- -<PGID>` against its own captured process-group id read from
+# /root/offload-batch-<N>.pgid (fallback path). NEVER matches by command line -- the sweep's own
+# whole-run `pkill -TERM -f 'lake build'` (solver-offload-sweep.sh:269) is correct for a
+# whole-run ceiling stop precisely because it is not scoped, and reusing that idiom per-batch is
+# the exact hazard that already took down an entire chain once (the dispatched parent's own
+# BUILD_CMD argv contains the substring 'lake build' once per batch, so a command-line match
+# hits the parent dispatch shell too). A batch with no declared limit was never wrapped in its
+# own unit/process-group at all (Phase 2's byte-identical-when-unlimited guarantee), so calling
+# this on an unlimited batch is a silent no-op on the primary path (no such unit exists; systemd
+# reports "unit not loaded" to /dev/null) and finds no pgid file on the fallback path -- neither
+# case is an error, both are logged as a no-op by the caller if it cares.
+batch_stop() {
+  local batch_num="$1" mode="$2" unit_name pgid
+  unit_name="solver-offload-batch-${batch_num}-${RUN_ID}"
+  if [ "$mode" = "systemd" ]; then
+    _remote_exec "$HOST_IP" "systemctl stop ${unit_name} >/dev/null 2>&1; systemctl reset-failed ${unit_name} >/dev/null 2>&1 || true"
+  else
+    pgid="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${batch_num}.pgid 2>/dev/null" 2>/dev/null)"
+    if [ -n "$pgid" ]; then
+      _remote_exec "$HOST_IP" "kill -- -${pgid} >/dev/null 2>&1 || true"
+    fi
+  fi
 }
 
 # =====================================================================
@@ -806,6 +843,42 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         fi
       fi
       # -- end swap provisioning --
+      # BATCH CONTAINMENT CAPABILITY PROBE (Phase 2): read-only, and only when --batch-list is
+      # active -- nothing to contain on a non-batched run. A per-batch stop needs its OWN
+      # process boundary (never the whole-chain `pkill -f 'lake build'` idiom
+      # solver-offload-sweep.sh:269 already uses for a whole-run ceiling stop), so this decides,
+      # once per run, whether the primary systemd-unit path is usable on THIS provisioned image:
+      # a plain `cgroup.controllers` read, a `systemctl --version` call, and one short-lived,
+      # `--collect`-ed (self-cleaning) `systemd-run` of `/bin/true` under a trivial MemoryMax. It
+      # runs on a machine this run already needed, so it adds no rental cost of its own.
+      #
+      # The verdict is written to a plain REMOTE marker file (/root/offload-containment-mode),
+      # not the run record: a "build" step reached by a LATER, resumed driver process (which
+      # never ran THIS process's "provision" case body) recovers it with one cheap remote read,
+      # keyed to the same host the probe ran against, rather than new runstate plumbing. Defaults
+      # to "fallback" (the conservative, always-correct-if-slower path) on any probe failure, any
+      # read failure, or when batching is inactive.
+      #
+      # SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE overrides the probe entirely when set (to "systemd"
+      # or "fallback") -- the dry-run suite's only way to exercise the primary systemd-unit
+      # assembly path deterministically, since a real `systemd-run` unit and a real write to
+      # /root are neither available nor desirable on a developer's own test-running machine.
+      # Unset in every real invocation; this is a test-only seam, matching this script's own
+      # SOLVER_OFFLOAD_DRY_RUN/SOLVER_OFFLOAD_LEAN_NUM_THREADS env-var-override convention.
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        if [ -n "${SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE:-}" ]; then
+          CONTAINMENT_MODE="$SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE"
+        else
+          PROBE_CMD="cat /sys/fs/cgroup/cgroup.controllers >/dev/null 2>&1 && systemctl --version >/dev/null 2>&1 && systemd-run --unit=solver-offload-probe-$$ --service-type=exec --wait -p MemoryMax=64M --collect -- /bin/true >/dev/null 2>&1"
+          if _remote_exec "$HOST_IP" "$PROBE_CMD"; then
+            CONTAINMENT_MODE="systemd"
+          else
+            CONTAINMENT_MODE="fallback"
+          fi
+        fi
+        _remote_exec "$HOST_IP" "echo ${CONTAINMENT_MODE} > /root/offload-containment-mode" >/dev/null 2>&1 || true
+        echo "[INFO] provision: batch containment capability probe verdict: ${CONTAINMENT_MODE} (systemd-run per-batch unit containment if 'systemd'; setsid+timeout fallback if 'fallback' -- on fallback, memory_limit_bytes is NOT kernel-enforced, only wall_limit_s is)"
+      fi
       runstate_mark "$RUN_ID" "provision"
       ;;
 
@@ -933,6 +1006,20 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       BATCH_BUILD_SEGMENT_1=""
       BATCH_BUILD_SEGMENT_2=""
       BATCH_COUNT=0
+      # CONTAINMENT MODE RECOVERY (this task's own Phase 2): read back the provision-step
+      # capability probe's verdict from its plain remote marker file, regardless of whether
+      # THIS process's own "provision" case body ran it (a resumed driver reaching "build"
+      # directly never did) -- one cheap remote read, defaulting to the conservative "fallback"
+      # on any read failure or when batching is inactive.
+      CONTAINMENT_MODE="fallback"
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        if [ -n "${SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE:-}" ]; then
+          CONTAINMENT_MODE="$SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE"
+        else
+          CONTAINMENT_MODE="$(_remote_exec "$HOST_IP" "cat /root/offload-containment-mode 2>/dev/null" 2>/dev/null)"
+        fi
+        [ "$CONTAINMENT_MODE" = "systemd" ] || CONTAINMENT_MODE="fallback"
+      fi
       # STAGE AFTER EACH BATCH (Phase 3): the guard library and the remote cache directory are
       # resolved HERE, before the per-batch pieces are assembled below, so each batch's own
       # `lake cache stage` call can re-stamp the verified marker against the staging directory's
@@ -994,7 +1081,58 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           # what built may be present but wrong, so importing it into the local Lake cache before
           # the predicate passes is the exact correctness hazard that gate exists to prevent)
           # would otherwise be silently defeated by staging pre-predicate batches as they land.
-          _BATCH_SEGMENT_PIECE_BARE="elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
+          # PER-BATCH CONTAINMENT (Phase 2): triggered PER BATCH by that batch's OWN declared
+          # wall_limit_s/memory_limit_bytes, never by batch-list-wide presence -- a batch
+          # declaring neither key gets the EXACT unwrapped bare-build text below, byte-for-byte,
+          # which is what keeps a batch list with no limit keys anywhere byte-identical to
+          # e3ff083dd's assembled command (Phase 2's own Rollback/Contingency guarantee and its
+          # own dry-run test assertion).
+          #
+          # BASE64 PAYLOAD, NOT A SECOND QUOTE LEVEL: the wrapped build command (`cd DIR &&
+          # elan run ...`) is never embedded as literal text inside a nested `bash -c '...'`
+          # argument -- BUILD_CMD as a whole is later wrapped in a single-quoted `bash -c '...'`
+          # at dispatch time, and the existing `$(tr -d '[:space:]' ...)` idiom already depends
+          # on a careful, hand-verified single-quote balance across the WHOLE assembled script; a
+          # second, independently-quoted layer holding its OWN single quotes (`source
+          # '${REMOTE_GUARD_LIB}'` already appears per batch too) nested inside that is not
+          # something to hand-verify by inspection, and a remote file write during LOCAL
+          # assembly (before BUILD_CMD is ever dispatched) would be a real, eager side effect
+          # even under --dry-run's own local stand-in. Instead, the inner command is base64-
+          # encoded once, locally, into a plain `[A-Za-z0-9+/=]`-only payload -- safe to embed
+          # inside ANY quoting context with zero escaping -- and decoded and run remotely via a
+          # fixed, quote-free `echo <payload> | base64 -d | bash` shape. The ONLY single quotes
+          # this adds are one balanced pair wrapping that fixed shape's own `bash -c '...'`,
+          # exactly the same already-relied-upon category as the existing `tr -d '[:space:]'`
+          # pair.
+          _batch_wall_limit_s="$(jq -r '.wall_limit_s // empty' <<<"$_batch_line")"
+          _batch_memory_limit_bytes="$(jq -r '.memory_limit_bytes // empty' <<<"$_batch_line")"
+          _BATCH_INNER_BUILD="elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined}"
+          if [ -n "$_batch_wall_limit_s" ] || [ -n "$_batch_memory_limit_bytes" ]; then
+            _BATCH_UNIT_NAME="solver-offload-batch-${BATCH_COUNT}-${RUN_ID}"
+            _BATCH_CMD_B64="$(printf 'cd %s && %s' "$REMOTE_REPO_DIR" "$_BATCH_INNER_BUILD" | base64 | tr -d '\n')"
+            _BATCH_DECODE_RUN="bash -c 'echo ${_BATCH_CMD_B64} | base64 -d | bash'"
+            if [ "$CONTAINMENT_MODE" = "systemd" ]; then
+              _BATCH_MEM_PROP=""
+              [ -n "$_batch_memory_limit_bytes" ] && _BATCH_MEM_PROP=" -p MemoryMax=${_batch_memory_limit_bytes}"
+              _BATCH_WALL_PROP=""
+              [ -n "$_batch_wall_limit_s" ] && _BATCH_WALL_PROP=" -p RuntimeMaxSec=${_batch_wall_limit_s}"
+              _BATCH_LNT_SETENV=""
+              [ -n "$LEAN_NUM_THREADS_ARG" ] && _BATCH_LNT_SETENV=" --setenv=LEAN_NUM_THREADS=${LEAN_NUM_THREADS_ARG}"
+              # memory_limit_bytes IS kernel-enforced on this path (-p MemoryMax= below) -- no
+              # unenforced-limit warning needed, unlike the fallback branch.
+              _BATCH_INNER_BUILD="systemd-run --unit=${_BATCH_UNIT_NAME} --service-type=exec --wait --working-directory=${REMOTE_REPO_DIR} --setenv=PATH=\$HOME/.elan/bin:\$PATH --setenv=LAKE_ARTIFACT_CACHE=true --setenv=LAKE_RESTORE_ARTIFACTS=true${_BATCH_LNT_SETENV}${_BATCH_MEM_PROP}${_BATCH_WALL_PROP} -- ${_BATCH_DECODE_RUN}"
+            else
+              if [ -n "$_batch_memory_limit_bytes" ]; then
+                echo "[WARN] build: batch ${BATCH_COUNT} declares memory_limit_bytes=${_batch_memory_limit_bytes} but this run's containment capability probe selected the fallback path -- memory is NOT kernel-enforced here, only wall_limit_s (via timeout) is" >&2
+              fi
+              if [ -n "$_batch_wall_limit_s" ]; then
+                _BATCH_INNER_BUILD="setsid timeout --signal=TERM --kill-after=30 ${_batch_wall_limit_s} ${_BATCH_DECODE_RUN} & echo \$! > /root/offload-batch-${BATCH_COUNT}.pgid ; wait \$(cat /root/offload-batch-${BATCH_COUNT}.pgid)"
+              else
+                _BATCH_INNER_BUILD="setsid ${_BATCH_DECODE_RUN} & echo \$! > /root/offload-batch-${BATCH_COUNT}.pgid ; wait \$(cat /root/offload-batch-${BATCH_COUNT}.pgid)"
+              fi
+            fi
+          fi
+          _BATCH_SEGMENT_PIECE_BARE="${_BATCH_INNER_BUILD} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
           _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
           BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}${_BATCH_SEGMENT_PIECE_STAGED}"
           # PREDICATE SPLIT POINT: with --first-batch-predicate declared, every batch up to and

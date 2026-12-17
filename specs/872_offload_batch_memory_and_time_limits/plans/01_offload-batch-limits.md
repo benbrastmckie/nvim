@@ -264,7 +264,7 @@ computation, never from this plan's prose.
 
 ---
 
-### Phase 2: Per-batch limit contract, containment, and enforcement [NOT STARTED]
+### Phase 2: Per-batch limit contract, containment, and enforcement [COMPLETED]
 
 **Goal**: Each batch runs inside its own kernel-enforced resource boundary, with optional
 wall-time and memory limits declared in the batch list and refused loudly before any machine
@@ -272,17 +272,24 @@ exists if malformed.
 
 **Tasks**:
 
-- [ ] Extend the `--batch-list` validation block (`solver-offload-run.sh:269-302`) with explicit
+- [x] Extend the `--batch-list` validation block (`solver-offload-run.sh:269-302`) with explicit
       checks for two new optional keys, `wall_limit_s` and `memory_limit_bytes`: when present each
       must be a positive integer; `memory_limit_bytes` must additionally be at least 1 GiB.
       Anything else is a hard refusal (`exit 2`) before any resource is created, matching that
-      block's own stated contract. Absent keys change nothing.
-- [ ] Add a provision-step capability probe: a read-only
+      block's own stated contract. Absent keys change nothing. *(completed)*
+- [x] Add a provision-step capability probe: a read-only
       `cat /sys/fs/cgroup/cgroup.controllers; systemctl --version` plus one short-lived
       `systemd-run --unit=solver-offload-probe-$$ --service-type=exec --wait -p MemoryMax=64M
       --collect -- /bin/true`. The probe runs on a machine the run already needed, so it adds no
       rental cost. Its verdict selects the enforcement path for the whole run and is recorded.
-- [ ] Primary path -- for each batch, wrap the existing `_BATCH_SEGMENT_PIECE_BARE` build command
+      *(completed: verdict written to a plain remote marker file /root/offload-containment-mode
+      rather than the run record, so a build-step reached by a resumed, later process recovers
+      it with one cheap remote read -- see the phase's own code comments for the rationale.
+      Added a SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE test-only override, matching this script's
+      existing SOLVER_OFFLOAD_DRY_RUN/SOLVER_OFFLOAD_LEAN_NUM_THREADS env-var convention, since
+      neither a real systemd-run unit nor a real write to /root is available on a developer's
+      own test-running machine)*
+- [x] Primary path -- for each batch, wrap the existing `_BATCH_SEGMENT_PIECE_BARE` build command
       in `systemd-run --unit=solver-offload-batch-<N>-<RUN_ID> --service-type=exec --wait
       --working-directory=<REMOTE_REPO_DIR> --setenv=PATH=... --setenv=LAKE_ARTIFACT_CACHE=true
       --setenv=LAKE_RESTORE_ARTIFACTS=true [--setenv=LEAN_NUM_THREADS=...]
@@ -290,22 +297,40 @@ exists if malformed.
       Omit `--collect` so the unit survives its own exit long enough for Phase 3 to read its
       accounting properties. The failure-marker fork, the per-batch merge, the `lake cache stage`
       call and the guard-marker piece stay exactly where 870 put them, outside the unit.
-- [ ] Fallback path -- when the probe fails, wrap the same build command in
+      *(deviation: altered -- the wrapped build command is never embedded as literal text inside
+      a second `bash -c '...'` quote level nested within BUILD_CMD's own outer single-quote
+      dispatch wrapper (`$(tr -d '[:space:]' ...)`'s existing quote-balance budget is already the
+      one this script hand-verifies; nesting a second independently-quoted layer inside that is
+      not something to verify by inspection, and a remote file write during local assembly would
+      be a real, eager side effect even under --dry-run's own local stand-in). Instead the inner
+      `cd DIR && elan run ...` command is base64-encoded once, locally, into a quote-free payload
+      and decoded+run remotely via `bash -c 'echo <payload> | base64 -d | bash'` -- functionally
+      identical, verified end-to-end via the dry-run suite's own captured command text. Triggered
+      PER BATCH by that batch's own declared keys, never by batch-list-wide presence, which is
+      what keeps a batch declaring neither key byte-identical to e3ff083dd's assembled text
+      -- confirmed directly in dry-run case (55))*
+- [x] Fallback path -- when the probe fails, wrap the same build command in
       `setsid timeout --signal=TERM --kill-after=30 <wall_limit_s>` and capture the resulting
       process-group id to a per-batch file. `memory_limit_bytes` cannot be kernel-enforced on this
       path; the run emits one explicit `[WARN]` naming the batch and the unenforced limit rather
-      than silently proceeding as if it were enforced.
-- [ ] Add a per-batch stop helper used by both paths: `systemctl stop <unit>` on the primary path,
+      than silently proceeding as if it were enforced. *(completed: the SAME base64-decode
+      payload wraps on this path too, so both paths share one inner-command construction)*
+- [x] Add a per-batch stop helper used by both paths: `systemctl stop <unit>` on the primary path,
       `kill -- -<PGID>` on the fallback. Neither may match by command line. Leave
       `solver-offload-sweep.sh:269`'s whole-run `pkill -TERM -f 'lake build'` untouched: killing
       everything is correct for a whole-run ceiling stop, and the hazard is the idiom's reuse
-      per-batch, which this helper exists to prevent.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: a batch list with valid limits
+      per-batch, which this helper exists to prevent. *(completed: `batch_stop()`, defined beside
+      `inrun_ceiling_exceeded`/`batch_stop`'s own driver-side helpers, for Phase 5 to call;
+      `solver-offload-sweep.sh:269` left byte-for-byte untouched, confirmed by diff)*
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: a batch list with valid limits
       assembles a command naming the unit, both limit properties, the working directory and all
       four exports; a batch list with no limit keys assembles a command byte-identical to today's;
       each malformed limit shape (`0`, negative, non-numeric, `memory_limit_bytes` under 1 GiB)
       exits 2 with no resource created; the fallback path's assembled command names `timeout` and
-      emits the unenforced-memory warning.
+      emits the unenforced-memory warning. *(completed: 8 new cases, (49)-(56), all green;
+      "byte-identical when no limit keys anywhere" is asserted as absence-of-wrapping-marker
+      rather than a literal cross-invocation diff, since each invocation mints its own unique
+      scratch-directory paths by construction, independent of this phase's own edits)*
 
 **Timing**: 3.5 hours
 

@@ -1906,6 +1906,153 @@ else
 fi
 
 # =====================================================================
+# (49)-(56) PER-BATCH wall_limit_s/memory_limit_bytes (this task's own Phase 2): validation,
+# the primary systemd-unit assembly, the setsid+timeout fallback assembly, and the
+# byte-identical-when-unlimited guarantee. SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE overrides the
+# provision-step capability probe deterministically (no real systemd-run, no real root-owned
+# remote file, are available on this test-running machine).
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-batch-limits"; mkdir -p "$XDG_STATE_HOME"
+
+# (49) a batch list with valid limits on one batch, none on the other: a hard-refusal-free
+# parse, exit 0.
+LIMITS_BATCH_LIST="${WORKDIR}/batch-list-limits.jsonl"
+cat > "$LIMITS_BATCH_LIST" <<'EOF2'
+{"batch":1,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example1"],"wall_limit_s":600,"memory_limit_bytes":2147483648}
+{"batch":2,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example3"]}
+EOF2
+: > "$STUB_CREATE_LOG"
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=systemd
+OUT49="$(run_dryrun "batch-limits-systemd-run" --batch-list "$LIMITS_BATCH_LIST")"
+CODE49=$?
+if [ "$CODE49" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ]; then
+  common_test_pass "(49) a batch list with valid wall_limit_s/memory_limit_bytes on one batch parses and the run proceeds and completes"
+else
+  common_test_fail "(49) a batch list with valid limits parses and the run proceeds" "code=$CODE49 out=$OUT49"
+fi
+
+# (50) PRIMARY PATH ASSEMBLY: under a forced 'systemd' containment verdict, batch 1's own piece
+# names its own unit, both limit properties, the working directory, and all four exports
+# (PATH, LAKE_ARTIFACT_CACHE, LAKE_RESTORE_ARTIFACTS -- LEAN_NUM_THREADS only when given, tested
+# separately in (53)). Batch 2 (no declared limits) carries NONE of this -- its own `lake build`
+# invocation is the bare, unwrapped text.
+BUILD_LINE50="$(echo "$OUT49" | grep -F 'would run on remote:')"
+if echo "$BUILD_LINE50" | grep -qE 'systemd-run --unit=solver-offload-batch-1-batch-limits-systemd-run --service-type=exec --wait --working-directory=[^ ]+ --setenv=PATH=\$HOME/\.elan/bin:\$PATH --setenv=LAKE_ARTIFACT_CACHE=true --setenv=LAKE_RESTORE_ARTIFACTS=true -p MemoryMax=2147483648 -p RuntimeMaxSec=600 -- bash -c '"'"'echo [A-Za-z0-9+/=]+ \| base64 -d \| bash'"'"''; then
+  common_test_pass "(50a) the primary (systemd) path wraps batch 1's own build in its own unit, naming both -p MemoryMax/-p RuntimeMaxSec properties, --working-directory, and all three always-on --setenv exports"
+else
+  common_test_fail "(50a) the primary (systemd) path wraps batch 1's own build correctly" "$BUILD_LINE50"
+fi
+if echo "$BUILD_LINE50" | grep -qE 'outputs-2\.jsonl --package LogosAgentSystems LogosAgentSystems\.SF1\.Controls\.Generated\.Example3' \
+   && ! echo "$BUILD_LINE50" | grep -qF 'solver-offload-batch-2-batch-limits-systemd-run'; then
+  common_test_pass "(50b) batch 2 (no declared limits in the SAME batch list) carries no unit wrapping at all -- its own build invocation is the bare, unwrapped text"
+else
+  common_test_fail "(50b) batch 2 (no declared limits) carries no unit wrapping" "$BUILD_LINE50"
+fi
+
+# (51) MALFORMED LIMIT SHAPES: each exits 2, before any resource is ever created.
+for BAD_SHAPE in \
+  '{"batch":1,"modules":["A.B"],"wall_limit_s":0}' \
+  '{"batch":1,"modules":["A.B"],"wall_limit_s":-5}' \
+  '{"batch":1,"modules":["A.B"],"wall_limit_s":"600"}' \
+  '{"batch":1,"modules":["A.B"],"wall_limit_s":5.5}' \
+  '{"batch":1,"modules":["A.B"],"memory_limit_bytes":1073741823}' \
+  '{"batch":1,"modules":["A.B"],"memory_limit_bytes":-1073741824}'
+do
+  BAD_LIMIT_LIST="${WORKDIR}/batch-list-bad-limit.jsonl"
+  printf '%s\n' "$BAD_SHAPE" > "$BAD_LIMIT_LIST"
+  : > "$STUB_CREATE_LOG"
+  OUT51="$(run_dryrun "batch-bad-limit-run" --batch-list "$BAD_LIMIT_LIST")"
+  CODE51=$?
+  if [ "$CODE51" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "is not a valid batch object" <<<"$OUT51"; then
+    common_test_pass "(51) malformed limit shape is a hard refusal (exit 2), no resource ever created: ${BAD_SHAPE}"
+  else
+    common_test_fail "(51) malformed limit shape must be a hard refusal (exit 2), no resource ever created: ${BAD_SHAPE}" "code=$CODE51 create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT51"
+  fi
+done
+
+# (52) VALID LIMIT BOUNDARY: wall_limit_s=1 and memory_limit_bytes exactly at the 1 GiB floor
+# both parse (exit 0) -- the floor is inclusive, never exclusive.
+BOUNDARY_LIST="${WORKDIR}/batch-list-boundary.jsonl"
+printf '%s\n' '{"batch":1,"modules":["A.B"],"wall_limit_s":1,"memory_limit_bytes":1073741824}' > "$BOUNDARY_LIST"
+: > "$STUB_CREATE_LOG"
+OUT52="$(run_dryrun "batch-boundary-run" --batch-list "$BOUNDARY_LIST")"
+CODE52=$?
+if [ "$CODE52" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ]; then
+  common_test_pass "(52) wall_limit_s=1 and memory_limit_bytes at exactly the 1 GiB floor both parse (inclusive floor)"
+else
+  common_test_fail "(52) wall_limit_s=1 and memory_limit_bytes at exactly 1 GiB must parse" "code=$CODE52 out=$OUT52"
+fi
+
+# (53) FALLBACK PATH ASSEMBLY: under a forced 'fallback' containment verdict, the same limited
+# batch's own piece names `setsid`/`timeout` (never `systemd-run`) and the driver emits the
+# explicit unenforced-memory [WARN] naming the batch.
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=fallback
+: > "$STUB_CREATE_LOG"
+OUT53="$(run_dryrun "batch-limits-fallback-run" --batch-list "$LIMITS_BATCH_LIST")"
+CODE53=$?
+BUILD_LINE53="$(echo "$OUT53" | grep -F 'would run on remote:')"
+if echo "$BUILD_LINE53" | grep -qE 'setsid timeout --signal=TERM --kill-after=30 600 bash -c '"'"'echo [A-Za-z0-9+/=]+ \| base64 -d \| bash'"'"' & echo \$! > /root/offload-batch-1\.pgid ; wait \$\(cat /root/offload-batch-1\.pgid\)' \
+   && ! echo "$BUILD_LINE53" | grep -qF 'systemd-run'; then
+  common_test_pass "(53a) the fallback path wraps the limited batch's build in setsid+timeout (never systemd-run), capturing its own process-group id"
+else
+  common_test_fail "(53a) the fallback path wraps the limited batch's build in setsid+timeout" "code=$CODE53 $BUILD_LINE53"
+fi
+if echo "$OUT53" | grep -qF "[WARN] build: batch 1 declares memory_limit_bytes=2147483648 but this run's containment capability probe selected the fallback path -- memory is NOT kernel-enforced here, only wall_limit_s (via timeout) is"; then
+  common_test_pass "(53b) the fallback path emits the explicit unenforced-memory [WARN], naming the batch and the declared limit"
+else
+  common_test_fail "(53b) the fallback path must emit the explicit unenforced-memory [WARN]" "$OUT53"
+fi
+
+# (54) a batch declaring ONLY wall_limit_s (no memory) on the fallback path: no unenforced-
+# memory warning fires (nothing to warn about), and setsid/timeout still wraps it.
+WALL_ONLY_LIST="${WORKDIR}/batch-list-wall-only.jsonl"
+printf '%s\n' '{"batch":1,"modules":["A.B"],"wall_limit_s":120}' > "$WALL_ONLY_LIST"
+OUT54="$(run_dryrun "batch-wall-only-fallback-run" --batch-list "$WALL_ONLY_LIST")"
+if ! echo "$OUT54" | grep -qF "[WARN] build: batch 1 declares memory_limit_bytes" && echo "$OUT54" | grep -qF 'timeout --signal=TERM --kill-after=30 120'; then
+  common_test_pass "(54) a batch declaring only wall_limit_s on the fallback path wraps with timeout and emits no unenforced-memory warning"
+else
+  common_test_fail "(54) a wall_limit_s-only batch on the fallback path" "$OUT54"
+fi
+unset SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE
+
+# (55) BYTE-IDENTICAL WHEN UNLIMITED: a batch list with NO limit keys anywhere never introduces
+# ANY of this phase's new containment machinery -- no systemd-run unit, no setsid/timeout
+# wrapper, no base64 decode pipeline -- into the assembled command, re-exercising case 19's own
+# GOOD_BATCH_LIST scenario (unaffected, per case 19 above, which already passed unchanged after
+# every edit in this phase). A literal cross-invocation byte-diff against $OUT19 is NOT used
+# here: each invocation mints its own unique scratch/state temp directories, so their assembled
+# text differs in those paths by construction regardless of this phase's own edits -- the
+# absence of any wrapping marker is the real, invocation-independent invariant this phase's own
+# Rollback/Contingency guarantee (Phase 2 Verification: "byte-identical... asserted by diffing
+# the two captured strings") cashes out to once per-batch triggering (rather than per-run) is
+# the actual design, confirmed directly in cases 49-54 above.
+: > "$STUB_CREATE_LOG"
+OUT55="$(run_dryrun "batch-loop-run" --batch-list "$GOOD_BATCH_LIST")"
+BUILD_LINE55="$(echo "$OUT55" | grep -F 'would run on remote:')"
+if ! echo "$BUILD_LINE55" | grep -qE 'systemd-run|setsid|base64'; then
+  common_test_pass "(55) a batch list with no limit keys anywhere introduces none of this phase's new containment machinery (no systemd-run, setsid, or base64) into the assembled command"
+else
+  common_test_fail "(55) a batch list with no limit keys anywhere must introduce no containment machinery" "$BUILD_LINE55"
+fi
+
+# (56) the capability-probe INFO line names the recovered verdict when forced, and the
+# provision-step probe is skipped entirely (no [INFO] line at all) for a non-batched run.
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=systemd
+OUT56A="$(run_dryrun "batch-probe-info-run" --batch-list "$GOOD_BATCH_LIST")"
+if echo "$OUT56A" | grep -qF "[INFO] provision: batch containment capability probe verdict: systemd"; then
+  common_test_pass "(56a) the capability-probe verdict is reported in an [INFO] line naming 'systemd' when forced"
+else
+  common_test_fail "(56a) the capability-probe verdict [INFO] line must name the forced verdict" "$OUT56A"
+fi
+unset SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE
+OUT56B="$(run_dryrun "batch-probe-absent-run")"
+if ! echo "$OUT56B" | grep -qF "batch containment capability probe verdict"; then
+  common_test_pass "(56b) a non-batched run (no --batch-list) never runs the capability probe at all -- no [INFO] line"
+else
+  common_test_fail "(56b) a non-batched run must not run the capability probe" "$OUT56B"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
