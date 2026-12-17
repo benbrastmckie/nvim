@@ -1,0 +1,28 @@
+{
+  "task_number": 872,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a seven-phase, six-wave plan for per-batch memory and time limits on the offload transport, re-verifying every research finding against the source store at e3ff083dd first. The plan gives each batch its own transient systemd unit (with a shipped setsid/timeout fallback behind a read-only capability probe), adds a memory/swap sampler plus a cgroup-anchored peak read, derives a 900s sustained-exhaustion thrashing verdict validated offline against both historical memory logs copied in as fixtures, wires the new check into all five driver poll sites including the --attach loop that has none today, and records per-batch wall time, peaks and a four-value outcome on the run record with a JSON-Lines ledger view. Three premise corrections are recorded in the plan: manifest.json is a mandatory companion surface for every new script, the kernel log holds five OOM kills rather than two, and all five share one session-scope task_memcg, which is why per-batch kill attribution needs the unit first.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md",
+      "summary": "Seven-phase plan: per-batch limits and containment, measurement, run record, five-site in-run check, synthetic memory-hog test, and cloud-offload.md plus a two-repository redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against research re-verified at HEAD; every mechanism has a named primary path, a shipped fallback, and a local dry-run verification, so no further research, revision, or division is needed.",
+    "evidence": [
+      "All four inrun_ceiling_exceeded call sites and the uncovered --attach poll loop confirmed by grep at e3ff083dd",
+      "Both historical memory logs confirmed durable and identically shaped, so the thrashing verdict validates offline from copied fixtures",
+      "Narrowed load-bearing suite baseline measured green at the starting commit: 5 passed, 0 failed",
+      "verify-deploy.sh --skip-slow returns DEFERRED at the starting commit, so both full-tier phases defer the complete set to the orchestration close",
+      "plan-file-scope-harvest.sh harvests all 17 declared paths including __WHOLE_TREE__ with no refusals; validate-artifact.sh passes with 0 warnings"
+    ]
+  },
+  "dispatch_seq": 20
+}

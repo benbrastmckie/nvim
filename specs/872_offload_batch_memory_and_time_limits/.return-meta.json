@@ -1,49 +1,41 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1797441422_1173df_872",
-  "dispatch_seq": 19,
-  "findings_count": 11,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md",
-      "summary": "Grounds the per-batch memory/wall-time limit, thrashing test, process-group/cgroup isolation, and per-batch outcome-recording work in the live codebase (five poll sites, the pkill-f whole-chain-kill hazard, the batch-list schema, the run record) and in the measured phase8/phase9 offload-run evidence, including a sustained-duration discriminator for the thrashing test and a unit-conversion correction on the draft's peak-memory figure."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "solver-offload-sweep.sh's existing `pkill -TERM -f 'lake build'` (used to stop a whole run that is over its ceiling) matches the parent driver shell too, because the dispatched BUILD_CMD text it runs contains the literal substring 'lake build' once per batch -- pkill -f matches full command lines, not just the target process. Any per-batch stop mechanism must use a dedicated process group or cgroup per batch rather than a name-pattern kill, or it will take down the whole chain exactly as already observed.",
-      "category": "PATTERN",
-      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["pkill -f", "process group", "cgroup", "solver-offload-sweep", "batch isolation"]
-    },
-    {
-      "content": "The solver offload transport's inrun_ceiling_exceeded() check is called from exactly 4 sites in solver-offload-run.sh (3 real poll loops + 1 dry-run synthetic branch), but the --attach resume poll loop (lines ~635-650) calls it zero times -- an attached run is unbounded by the in-run ceiling. Any future in-run check added to the 4 known sites should also be checked against the --attach loop, which is easy to miss since it isn't part of the documented 'three poll loops' pattern.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["inrun_ceiling_exceeded", "--attach", "poll loop", "solver-offload-run.sh", "coverage gap"]
-    },
-    {
-      "content": "cloud-offload.md's own 'Remote Memory Profile' section explicitly states the transport does not sample memory/swap while a remote build runs, only once afterward. Any mem.log/dmesg-style continuous trace seen in past offload-run evidence was captured by a hand-run, ad hoc SSH polling loop set up during a live incident, never by solver-offload-run.sh itself -- do not assume a continuous remote resource trace exists unless a task explicitly added one.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["cloud-offload.md", "remote memory profile", "no sampling", "mem.log", "ad hoc evidence"]
+      "type": "plan",
+      "path": "specs/872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md",
+      "summary": "Seven-phase plan over six waves adding per-batch wall-time/memory limits, systemd-unit containment with a setsid/timeout fallback, a per-batch memory/swap sampler and cgroup peak read, a thrashing verdict validated against both historical memory logs, the in-run check at all five driver poll sites, a per-batch run record with a JSON-Lines ledger view, and the cloud-offload.md stopped-batch semantics plus a two-repository redeploy."
     }
   ],
   "next": {
-    "verdict": "full_plan",
-    "rationale": "A new multi-site transport mechanism (per-batch limits, a tuned thrashing test, process-group/cgroup isolation, and a new durable per-batch run-record field) spanning five poll sites, the batch-list schema, and the run record needs a phased plan, not a light pass.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against research re-verified at HEAD; every mechanism has a named primary path, a shipped fallback, and a local dry-run verification, so no further research, revision, or division is needed.",
     "evidence": [
-      "five distinct driver call sites need the same new check added consistently",
-      "no existing mechanism measures remote memory/swap/CPU continuously; one must be designed and built",
-      "a new additive run-record field and batch-list schema extension both need validation design",
-      "isolation (cgroup/process-group) is a prerequisite for both the stop mechanism and the outcome-recording field, so ordering across phases matters"
+      "All four inrun_ceiling_exceeded call sites and the uncovered --attach poll loop confirmed by grep at e3ff083dd; the five-site set is closed by the four while-deadline loops plus one dry-run synthetic branch",
+      "Both historical memory logs confirmed durable and identically shaped (epoch/MemAvailable_KB/SwapFree_KB, 10s cadence), so the thrashing verdict's DONE-WHEN validation runs offline from copied fixtures",
+      "Narrowed load-bearing suite baseline measured green at the starting commit: 5 passed, 0 failed, 0 skipped",
+      "verify-deploy.sh --skip-slow returns DEFERRED at the starting commit (batch-gate-pending marker), so both full-tier phases defer the complete set to the orchestration close rather than claiming it",
+      "plan-file-scope-harvest.sh harvests all 17 declared paths including the __WHOLE_TREE__ sentinel with no refusals; validate-artifact.sh passes with 0 warnings"
     ]
   },
-  "next_steps": "Run /orchestrate 872 to create implementation plan"
+  "next_steps": "Run /orchestrate 872 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797441422_1173df_872",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 16,
+    "dependency_waves": 6
+  },
+  "memory_candidates": [
+    {
+      "content": "A plan-time baseline measurement of the complete gate set is structurally unavailable while an /orchestrate batch is live: verify-deploy.sh with no gate filter exits DEFERRED (neither green nor red) whenever a specs/.orchestration/batch-gate-pending-*.json marker exists, because the complete set is already owed to that session's own once-per-invocation batch-gate stage. The workable substitute for a phased plan that needs a measured baseline is to run the narrowed load-bearing suite set directly via run-all.sh --only over the selector's output, record THAT as the baseline, and phrase every full-tier phase's obligation as a deferral to the orchestration close rather than an absolute in-phase claim.",
+      "category": "PATTERN",
+      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["plan-baseline", "verify-deploy", "batch-gate-pending", "deferral", "verification-tier", "run-all-only"]
+    }
+  ],
+  "dispatch_seq": 20
 }
