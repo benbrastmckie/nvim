@@ -266,7 +266,26 @@ while IFS= read -r run_id; do
   if sweep_ceiling_exceeded "$run_id"; then
     echo "[REPORT] run '${run_id}': over its ceiling -- stopping the remote build"
     if [ "$DESTROY_ENABLED" = "true" ]; then
-      _remote_exec "$host_ip" "pkill -TERM -f 'lake build' || true" >/dev/null 2>&1
+      # TARGETED STOP (Decision D1): the dispatch's own process group, through the handle
+      # offload_dispatch_pgid_path names, NEVER a command-line match -- the whole-run dispatch
+      # wrapper's own BUILD_CMD argv contains the substring 'lake build' once per batch, so a
+      # pattern match hits the wrapper itself, not only the build it means to stop (see this
+      # extension's own cloud-offload.md for the full incident this replaced).
+      if ! offload_dispatch_stop "$host_ip" "$run_id"; then
+        # NO-HANDLE CASE (Decision D3): every run dispatched before this landed carries no
+        # /root/offload-dispatch-<run_id>.pgid file. Never a silent skip and never a fallback to
+        # the pattern kill -- report by name, leave the top-level wrapper running, and proceed to
+        # fetch-then-destroy regardless. Billing is unaffected (every branch here ends in a
+        # destroy attempt); what is given up is only the few seconds of quiescence the stop was
+        # meant to buy the fetch.
+        echo "[REPORT] run '${run_id}': no dispatch handle recorded (dispatched before this host's driver started writing one) -- the top-level dispatch wrapper is left running; proceeding to fetch-then-destroy regardless"
+      fi
+      # Each active batch's own containment boundary (unit, else pgid file) -- deterministic
+      # from run_id alone, so discoverable for a pre-handle run too, independent of whether the
+      # dispatch-level stop above found anything.
+      for batch_n in $(offload_active_batch_nums "$host_ip"); do
+        offload_batch_stop "$host_ip" "$run_id" "$batch_n"
+      done
       sleep 2
       if bash "$REAP_SCRIPT" --fetch "$run_id" --package "$root_package"; then
         offload_notify "critical" "Offload sweep: machine destroyed" "run ${run_id}: over its ceiling -- stopped, fetched and destroyed"

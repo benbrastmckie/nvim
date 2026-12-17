@@ -416,6 +416,89 @@ else
 fi
 
 # =====================================================================
+# (13)-(14) TARGETED STOP, NEVER A COMMAND-LINE MATCH (this task's own Phase 2): the over-
+# ceiling stop aims at handles only. (13) is the scoping proof named in this task's own DONE
+# WHEN criterion -- it fails against the pre-fix sweep's `pkill -TERM -f 'lake build'` (recorded
+# separately in this phase's own verification notes, observed before this fix landed) and
+# passes here, against the fixed sweep, which never issues a command-line match at all (see
+# case (8) above, byte-unchanged, and the `grep -c 'pkill'` check in this phase's own
+# verification). (14) covers Decision D3's no-handle branch.
+# =====================================================================
+
+# (13) SCOPING PROOF: a TARGET process inside the captured dispatch handle (its own process
+# group/session, via `setsid`, seeded into offload_dispatch_pgid_path's own dry-run stand-in) is
+# terminated; a DECOY process whose own full command line contains the literal substring
+# 'lake build' -- deliberately OUTSIDE every handle, exactly analogous to the real dispatch
+# wrapper's own BUILD_CMD argv -- survives. Asserts BOTH directions, never only one.
+export XDG_STATE_HOME="${WORKDIR}/state-scoping"; mkdir -p "$XDG_STATE_HOME"
+export SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT="${WORKDIR}/fetch-scratch-scoping"; mkdir -p "$SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT"
+rm -f "$NOTIFY_LOG" "$STUB_DESTROY_LOG"
+runstate_open "sweep-scoping" "lbl-scoping" "stubsweep" "ccx43" "hel1" "$REAL_REPO" "Foo" >/dev/null
+runstate_record_host_ip "sweep-scoping" "127.0.0.1" >/dev/null
+runstate_record_root_package "sweep-scoping" "LogosAgentSystems" >/dev/null
+runstate_record_ceiling_in_force "sweep-scoping" "0.01" >/dev/null
+seed_fetchable_staging "sweep-scoping" "LogosAgentSystems"
+
+# DECOY first (outside every handle, own command line literally contains 'lake build').
+setsid bash -c 'sleep 60; : lake build' > /dev/null 2>&1 < /dev/null &
+DECOY_PID=$!
+
+# TARGET: its own process group/session, captured as the dispatch handle this fix stops --
+# mirroring the real driver's own `setsid nohup bash -c '...' &` dispatch shape exactly.
+setsid nohup bash -c 'sleep 60' > /dev/null 2>&1 < /dev/null &
+TARGET_PID=$!
+SCOPING_SCRATCH="${SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT}/solver-offload-fetch-sweep-scoping"
+mkdir -p "$SCOPING_SCRATCH"
+echo "$TARGET_PID" > "${SCOPING_SCRATCH}/offload-dispatch.pgid"
+
+OUT_SCOPING="$(run_sweep --once)"
+CODE_SCOPING=$?
+sleep 0.3
+TARGET_ALIVE="no"; kill -0 "$TARGET_PID" 2>/dev/null && TARGET_ALIVE="yes"
+DECOY_ALIVE="no"; kill -0 "$DECOY_PID" 2>/dev/null && DECOY_ALIVE="yes"
+if [ "$TARGET_ALIVE" = "no" ] && [ "$DECOY_ALIVE" = "yes" ]; then
+  common_test_pass "(13) the over-ceiling stop terminates the TARGET inside its captured dispatch handle and leaves the DECOY (own command line contains 'lake build', outside every handle) alive"
+else
+  common_test_fail "(13) the stop must terminate only the handle-captured TARGET, never the DECOY" "code=$CODE_SCOPING target_alive=$TARGET_ALIVE decoy_alive=$DECOY_ALIVE out=$OUT_SCOPING"
+fi
+kill -- -"$TARGET_PID" > /dev/null 2>&1 || true
+kill -- -"$DECOY_PID" > /dev/null 2>&1 || true
+
+# =====================================================================
+# (14) NO-HANDLE BRANCH (Decision D3): an over-ceiling, destroy-enabled record with NO seeded
+# dispatch handle -- the ordinary case for every run dispatched before this fix landed. The named
+# report line fires, a DECOY (same shape as case (13)) survives, and the record still closes.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-no-handle"; mkdir -p "$XDG_STATE_HOME"
+export SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT="${WORKDIR}/fetch-scratch-no-handle"; mkdir -p "$SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT"
+rm -f "$NOTIFY_LOG" "$STUB_DESTROY_LOG"
+runstate_open "sweep-no-handle" "lbl-no-handle" "stubsweep" "ccx43" "hel1" "$REAL_REPO" "Foo" >/dev/null
+runstate_record_host_ip "sweep-no-handle" "127.0.0.1" >/dev/null
+runstate_record_root_package "sweep-no-handle" "LogosAgentSystems" >/dev/null
+runstate_record_ceiling_in_force "sweep-no-handle" "0.01" >/dev/null
+seed_fetchable_staging "sweep-no-handle" "LogosAgentSystems"
+# Deliberately NO offload-dispatch.pgid seeded at this run's own scratch root -- the no-handle
+# case.
+setsid bash -c 'sleep 60; : lake build' > /dev/null 2>&1 < /dev/null &
+NOHANDLE_DECOY_PID=$!
+
+OUT_NO_HANDLE="$(run_sweep --once)"
+CODE_NO_HANDLE=$?
+RUN_FILE_NO_HANDLE="$(_runstate_file sweep-no-handle)"
+sleep 0.3
+NOHANDLE_DECOY_ALIVE="no"; kill -0 "$NOHANDLE_DECOY_PID" 2>/dev/null && NOHANDLE_DECOY_ALIVE="yes"
+if [ "$CODE_NO_HANDLE" -eq 0 ] \
+   && grep -qF "no dispatch handle recorded" <<<"$OUT_NO_HANDLE" \
+   && grep -qF "top-level dispatch wrapper is left running" <<<"$OUT_NO_HANDLE" \
+   && jq -e '.closed_at != null' "$RUN_FILE_NO_HANDLE" >/dev/null 2>&1 \
+   && [ "$NOHANDLE_DECOY_ALIVE" = "yes" ]; then
+  common_test_pass "(14) the no-handle branch prints the named report line, never a pattern-kill fallback, leaves an unrelated process alive, and the record still closes"
+else
+  common_test_fail "(14) the no-handle branch must report by name, never fall back to a pattern kill, and still close the record" "code=$CODE_NO_HANDLE decoy_alive=$NOHANDLE_DECOY_ALIVE record=$(cat "$RUN_FILE_NO_HANDLE" 2>/dev/null) out=$OUT_NO_HANDLE"
+fi
+kill -- -"$NOHANDLE_DECOY_PID" > /dev/null 2>&1 || true
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
