@@ -1139,10 +1139,10 @@
       ],
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nMake each stage of a rented run resumable by another process. Today one foreground process provisions, polls, fetches and destroys, and everything after the build lives only inside it.\n\nEVIDENCE. Offload run `t28-ph9-1797356625`, 2026-12-15 to 2026-12-16, $7.0896 over 16 billed hours for one usable module of four. Its logs are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/remote/, and the observations and a first draft of the fixes are in /home/benjamin/Projects/Sapience/sapience-hackathon/specs/028_row_settlement_verdict_charge_freshness_questions/notes/phase9-run-evidence/recovered/. Read both first. The draft is a proposal and not a ruling.\n\nWHAT HAPPENED. The driving agent hit its model usage limit 45 minutes in. Nothing in the transport could take the run over, so two hand-written watcher scripts did the work of the missing commands. The first gave up at its own deadline without fetching or destroying. The next session was then lost to connection errors. The machine finished its build at 03:15 UTC and stood idle until 08:45, when the one good result was fetched by hand with the transport's own guard functions and the machine was destroyed.\n\nWORK\n\n(1) STAGE PER BATCH. `lake cache stage` runs once, after the last batch, so an interrupted run has nothing staged. Stage after each batch. `guard_check_staging_dir` reads package ownership from the remote cache: show that it accepts a partly filled staging directory.\n\n(2) ATTACH. `--attach <run_id>` finds the host from the run record or the label query, skips provision and build, waits for the remote sentinel, and enters the existing stage, return, unstage and verify steps. It is a second entrance to the existing stage machine and not a copy of it.\n\n(3) FETCH BEFORE DESTROY. The reaper has no transfer logic, so reaping an orphan throws its results away. `solver-offload-reap.sh --fetch <run_id>` brings home what is staged, with the logs, and then destroys. A failed fetch leaves the machine up and says so.\n\n(4) THE DEADLINE. When `--build-deadline-seconds` expires, the run is failed and the machine destroyed with everything it built. Bring home what is staged first.\n\n(5) NETWORK LOSS. One failed `ssh` or one failed name lookup is not a dead machine. Polls tolerate a stated number of failures in a row, and a destroy that fails is retried. The measured run's destroy failed on `lookup api.hetzner.cloud: no such host` and was never tried again.\n\n(6) THE RECORD. The run record keeps the host address and whether the build has ended, so a later process and the sweep can tell an idle machine from a working one.\n\nDONE WHEN the dry-run suite kills the driver at each stage and a second process completes the run by `--attach` and, separately, by `--fetch`; a fetch that fails destroys nothing; a deadline expiry brings home the batches that finished; a seeded single network failure changes no outcome; and cloud-offload.md states the takeover procedure. Confirm once on a real machine with a small target, driver killed on purpose, within the standing ceiling.",
       "project_number": 870,
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "created": "2026-12-16T08:50:43Z",
-      "last_updated": "2026-12-16T22:40:38Z",
+      "last_updated": "2026-12-17T00:44:43Z",
       "session_id": "sess_1797441422_1173df",
       "artifacts": [
         {
@@ -1154,6 +1154,11 @@
           "path": "specs/870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md",
           "type": "plan",
           "summary": "Seven-phase plan for making an offload run outlive its driver: per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, run-record fields, takeover docs, redeploy and real-machine confirmation."
+        },
+        {
+          "path": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all seven phases, decisions, deviations, and the Phase 7 real-machine-confirmation exclusion."
         }
       ],
       "next_artifact_number": 2,
@@ -1233,7 +1238,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 14
-      }
+      },
+      "completion_summary": "Implemented all six WORK items making a rented offload run resumable by a process other than its driver (per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, two run-record fields), documented the takeover procedure, and redeployed to both repositories with gates 3/5/13 discharged clean. The real-machine confirmation of both takeover entrances could not be completed: four real rental attempts against the consuming repository's ControlsExpect target were each blocked by a pre-existing, out-of-scope stale-warm-snapshot/missing-cvc5-binary gap before any stage call, though each destroyed correctly with no leaked resource and total real spend ($1.7724) stayed well within the standing ceiling. Closed via a full Reasoned Exclusions record rather than claimed complete."
     },
     {
       "project_number": 860,

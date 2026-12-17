@@ -1,28 +1,23 @@
 {
   "task_number": 870,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 14,
-  "session_id": "sess_1797441422_1173df_870",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 15,
+  "session_id": "sess_1797441422_1173df",
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Wrote a seven-phase implementation plan making a rented offload run resumable by a process other than its driver: bounded destroy retry in dispose_owned_by_label, two new run-record fields (host_ip, build_dispatched_at), per-batch lake cache stage, a reaper --fetch mode behind an extracted shared remote seam, --attach plus a deadline that salvages instead of discarding, the takeover procedure in cloud-offload.md with its two registration descriptions reviewed, and a redeploy to both repositories followed by two real-machine confirmations. Measured every named gate and suite at starting commit 7af9ec9b9 (all green, so every criterion is phrased absolutely) and ran suite_selection_select once per phase to ground each Tier Justification. Corrected one research-report claim at plan time: a build-deadline expiry does NOT fall through to stage/return, it breaks out of the step loop, so WORK item (4) is a real control-flow fix rather than a near-no-op.",
+  "summary": "Implemented all six WORK items making a rented solver-offload run resumable by a process other than its driver: per-batch staging, --attach (a second process taking over an abandoned run's stage machine), solver-offload-reap.sh --fetch (bringing home staged content before destroying an orphan), a deadline expiry that salvages instead of discarding, a bounded destroy retry, and two new run-record fields (host_ip, build_dispatched_at). All seven plan phases closed; redeployed to this repository and the consuming repository with gates 3, 5 and 13 discharged clean. Phase 7's real-machine confirmation of both takeover entrances is closed [COMPLETED WITH EXCLUSIONS]: four genuine real rental attempts against the consuming repository ($1.7724 total spend, well within ceiling) were each blocked by a pre-existing, out-of-scope environmental gap (a stale warm snapshot causing Lake to re-materialize every dependency from scratch, leaving the cvc5 native binary scripts/check-pins.sh requires missing, refusing the build before any stage call) -- but each attempt destroyed its machine correctly with no leaked resource, independently evidencing this task's own disposal/retry correctness under real failure.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+      "summary": "Full implementation summary covering all seven phases, decisions, deviations, and the Phase 7 real-machine-confirmation exclusion."
+    },
+    {
       "type": "plan",
       "path": "specs/870_offload_run_outlives_its_driver/plans/01_offload-run-resumability.md",
-      "summary": "Seven-phase plan for making an offload run outlive its driver: per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, run-record fields, takeover docs, redeploy and real-machine confirmation."
+      "summary": "Seven-phase implementation plan, all phases checked off; Phase 7 carries a full Reasoned Exclusions record."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, every named gate and suite was measured green at the starting commit, and no further research, revision, or division is needed.",
-    "evidence": [
-      "All six solver suites and verify-deploy gates 3, 4, 5, 13 measured PASS at starting commit 7af9ec9b9",
-      "suite_selection_select run once per phase over each phase's whole declared path set; every Tier Justification matches its measured output",
-      "plan-file-scope-harvest.sh harvests all 16 declared paths with no drop or refusal",
-      "validate-artifact.sh reports 0 warnings"
-    ]
-  }
+  ]
 }

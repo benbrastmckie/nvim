@@ -1,7 +1,7 @@
 # Implementation Plan: Task #870
 
 - **Task**: 870 - Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 22 hours
 - **Dependencies**: Task 860 (landed; its commits are in this plan's starting-commit history)
 - **Research Inputs**: specs/870_offload_run_outlives_its_driver/reports/01_offload-run-resumability.md

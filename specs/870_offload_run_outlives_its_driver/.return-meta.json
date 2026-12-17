@@ -1,10 +1,134 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+      "summary": "All seven plan phases closed (per-batch staging, --attach, --fetch before destroy, deadline salvage, bounded destroy retry, run-record fields, takeover docs, redeploy). Phase 7 closed [COMPLETED WITH EXCLUSIONS]: the real-machine confirmation of --attach/--fetch could not be completed due to a pre-existing, out-of-scope environmental gap in the consuming repository's warm snapshot (stale dependency cache -> missing cvc5 binary -> scripts/check-pins.sh refusal before any stage call), despite four genuine real rental attempts ($1.7724 spent) that each destroyed correctly with no leaked resource."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all six WORK items making a rented offload run resumable by a process other than its driver (per-batch staging, --attach, reaper --fetch, deadline salvage, bounded destroy retry, two run-record fields), documented the takeover procedure, and redeployed to both repositories with gates 3/5/13 discharged clean. The real-machine confirmation of both takeover entrances could not be completed: four real rental attempts against the consuming repository's ControlsExpect target were each blocked by a pre-existing, out-of-scope stale-warm-snapshot/missing-cvc5-binary gap before any stage call, though each destroyed correctly with no leaked resource and total real spend ($1.7724) stayed well within the standing ceiling. Closed via a full Reasoned Exclusions record rather than claimed complete."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-guard.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a plan task needs a text extraction from a live bash script for an isolated eval-based unit test (the 'extraction-by-anchor' technique used throughout test-solver-offload-run-dryrun.sh), use a DYNAMIC depth-balance counter (increment on a line matching '; then$', decrement on a line that is bare 'fi', stop at depth 0) rather than a FIXED line-count counter keyed off a text match. A fixed count silently breaks if/fi balance the moment an earlier edit changes the extracted region's own length (confirmed: inserting one new line inside an existing if-block shifted a fixed c=3 counter's cutoff by exactly one line, truncating the extraction mid-block with a cryptic 'unexpected token fi' eval syntax error). The dynamic counter is immune to this because it tracks actual nesting depth, not a hardcoded line budget.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "shellcheck",
+        "extraction-by-anchor",
+        "awk",
+        "eval-based-unit-test"
+      ]
+    },
+    {
+      "content": "When a feature needs to stage/commit content incrementally as it becomes available, but an EARLIER, independent gate (e.g. a caller-declared success predicate) can still retroactively invalidate everything staged before it passes, split the per-unit work into two variants (BARE: does the unit's own work only; STAGED: BARE plus the stage/commit side-effect) and route each unit to the correct variant based on whether it falls before or after the gate's own decision point. Staging unconditionally and only gating the FINAL result is not equivalent: it lets a to-be-refused unit's content leak into the staged/committed state before the refusal is known.",
+      "category": "PATTERN",
+      "source_artifact": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "staging",
+        "gate",
+        "predicate",
+        "incremental-commit",
+        "keep-going"
+      ]
+    },
+    {
+      "content": "To inject a test-only, fails-once-then-delegates wrapper around a shell function whose real definition lives in a FILE the test copies into a stub tree (not sourced by the test's own shell), use a text transform on the COPIED file: sed-rename the real function (e.g. '_remote_exec' -> '_remote_exec_original') in the copy, then append a new wrapper under the original name that checks a counter file and either fails once or delegates to the renamed original. A 'declare -f' capture in the test's OWN shell does not work here since the test never sourced that function itself -- it only exists inside the file being copied.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/870_offload_run_outlives_its_driver/summaries/01_offload-run-resumability-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bash",
+        "test-stub",
+        "function-override",
+        "sed",
+        "fault-injection"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake's lake cache stage command",
+      "predicate": "measured behavior is",
+      "value": "lake cache stage <manifest> <staging_dir> always deposits its own copy of the manifest at the FIXED filename <staging_dir>/outputs.jsonl, regardless of what the input <manifest> argument was named. Per-batch incremental staging must therefore always invoke lake cache stage against a single, growing outputs.jsonl built by folding each batch's own outputs-<N>.jsonl into it first -- staging per batch against a distinctly-named manifest file would have each call overwrite the previous one's content rather than accumulate.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh (guard_check_staging_dir's own header)"
+    },
+    {
+      "subject": "A split-dispatch batched offload run whose driver dies before evaluating its own first-batch predicate",
+      "predicate": "constraint is",
+      "value": "the predicate evaluation and the second remote dispatch are driven sequentially by the LOCAL process's own control flow, never by anything already running on the remote machine. If the local driver dies before reaching that point, nobody will ever issue the predicate check or the second dispatch -- a later --attach process can only wait on sentinels a now-dead driver already dispatched; it cannot re-drive dispatches that were never issued. This is a structural limitation of the takeover design, not a bug to fix within it.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh (--attach usage() text)"
+    },
+    {
+      "subject": "The consuming repository's (sapience-hackathon) warm offload snapshot 469253918",
+      "predicate": "measured finding is",
+      "value": "stale relative to the repository's current dependency manifest: booting from it causes Lake to re-materialize every single dependency from scratch (aesop, batteries, lentil, Lasso, VerifiedHAMT, Loom, smt, Qq, cvc5, auto) rather than reusing the snapshot's own cache, and the freshly re-cloned cvc5 package never gets its native binary compiled unless the target being built actually invokes cvc5. scripts/check-pins.sh then refuses the whole remote build on the missing cvc5 binary, before any stage call, for ANY target -- confirmed across four separate real rental attempts.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "~/.local/state/solver-offload/runs/t870-attach-confirm*/evidence/remote-build-probe/remote-evidence/pins.log"
+    },
+    {
+      "subject": "solver-offload-run.sh's --package CLI argument",
+      "predicate": "correction is",
+      "value": "--package must be the Lake PACKAGE name (e.g. 'LogosAgentSystems' in the sapience-hackathon repository), never a lean_lib's own name (e.g. 'ControlsExpect') -- passing a lean_lib name as --package produces 'error: unknown package' from Lake. --target is the correct place for the lean_lib name. This is easy to get wrong when a test suite's own fixtures happen to use the same string for both (as the dry-run test suite's TEST_REPO fixture does), which masks the distinction until a real, differently-structured repository is used.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh usage()"
+    },
+    {
+      "subject": "This machine's SSH key registered with Hetzner Cloud under the name hamsa",
+      "predicate": "measured finding is",
+      "value": "matches this machine's own ~/.ssh/id_ed25519 (confirmed via MD5 fingerprint comparison: 8c:31:19:f4:46:b5:70:9f:25:b9:21:93:79:f2:09:37). The SSH key name 'hamsa' is not provider jargon -- it is this machine's own hostname, used as the key's label on the provider side.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "~/.ssh/id_ed25519.pub; hcloud ssh-key list"
+    },
+    {
+      "subject": "A bounded destroy-retry's interaction with the dispose-library's own existing message vocabulary",
+      "predicate": "decision is",
+      "value": "when adding a NEW retry behavior to a shared disposal-authority function, preserve every EXISTING outcome message byte-for-byte and add only a new, distinct message for the new intermediate state (here, a [RETRY] line) -- never alter the wording of [DESTROYED]/[ERROR]/[LEAK DETECTED] to accommodate the new logic. Callers across the codebase depend on these exact strings for their own test assertions and downstream parsing, and a 'close enough' rewording breaks them silently.",
+      "ko_type": "decision",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
   }
 }
