@@ -421,25 +421,36 @@ correct after the narrowed write.
 
 ---
 
-### Phase 4: Redeploy and close the deferred drift gates [NOT STARTED]
+### Phase 4: Redeploy and close the deferred drift gates [COMPLETED]
 
 **Goal**: Regenerate the deployed tree in this repository and in the consumer repository from the
 edited source store, and close the drift gates every earlier phase deferred.
 
 **Tasks**:
-- [ ] Re-read `.claude-extensions.json` immediately beforehand (a concurrent sibling shares this
+- [x] Re-read `.claude-extensions.json` immediately beforehand (a concurrent sibling shares this
       tree), then run `bash .claude/scripts/deploy-headless.sh /home/benjamin/.config/nvim`.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh /home/benjamin/Projects/Sapience/sapience-hackathon`,
+      *(completed: RESULT=landed_verify_clean, 43 check(s), 0 failure(s))*
+- [x] Run `bash .claude/scripts/deploy-headless.sh /home/benjamin/Projects/Sapience/sapience-hackathon`,
       the named consumer of this extension. Confirmed at plan time to exist with `solver` among its
-      loaded extensions.
-- [ ] Confirm each deploy reports a landed result. `deploy-headless.sh` runs its own internal
+      loaded extensions. *(completed: RESULT=landed_verify_clean, 14 check(s) applicable there, 0
+      failure(s))*
+- [x] Confirm each deploy reports a landed result. `deploy-headless.sh` runs its own internal
       `verify-deploy` pass as part of landing; that internal pass is the deploy script's own
       contract, not a second independent full sweep this dispatch chose to run.
-- [ ] Run the scoped touched-path check over this task's own paths only (never the no-argument form,
+      *(completed: both invocations reported `RESULT=landed_verify_clean`)*
+- [x] Run the scoped touched-path check over this task's own paths only (never the no-argument form,
       which under a shared tree derives a sibling's edits too):
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/solver/scripts/lib/solver-offload-remote-lib.sh agent-system/extensions/solver/scripts/solver-offload-run.sh agent-system/extensions/solver/scripts/solver-offload-sweep.sh agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh agent-system/extensions/solver/scripts/tests/test-solver-offload-sweep.sh agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md agent-system/extensions/solver/index-entries.json agent-system/extensions/solver/README.md`.
-- [ ] State explicitly, in the phase's own notes, that the complete gate set is deferred to the
-      orchestration close rather than independently invoked here.
+      *(completed: 39 suites selected, 39 passed, 1 failed -- `test-gate-cache-equivalence.sh`,
+      EXPECTED per `known-failures.txt`, 0 NEW. `verify-touched.sh`'s own `run-all.sh` invocation
+      omits `--fail-on-new`, so its exit code is 1 despite the underlying "0 NEW" result -- the
+      identical baseline-relative outcome Phase 3's own verification already established for this
+      same pre-existing suite, not a regression from this phase's redeploy.)*
+- [x] State explicitly, in the phase's own notes, that the complete gate set is deferred to the
+      orchestration close rather than independently invoked here. *(completed: see this phase's
+      progress file notes; the complete `verify-deploy.sh` gate set is deferred to the
+      once-per-invocation batch gate stage per this dispatch's Batch Gate Deferral directive and is
+      not independently run here)*
 
 **Timing**: 0.5 hours
 
@@ -467,19 +478,22 @@ edited source store, and close the drift gates every earlier phase deferred.
 
 ## Testing & Validation
 
-- [ ] The new sweep scoping case fails against the pre-change sweep and passes after -- both
-      observations recorded. This is the task's own DONE WHEN criterion.
-- [ ] The new no-handle case passes, asserting the named report line, the surviving decoy, and a
-      closed record.
-- [ ] Sweep suite case (12), the sweep-vs-concurrent-driver-fetch concurrency case, is byte-unchanged
-      and still passing.
-- [ ] Sweep suite case (8) passes unmodified.
-- [ ] The driver dry-run suite's byte-identical-when-unlimited assertion is extended and still
-      passing.
-- [ ] `grep -c 'pkill' agent-system/extensions/solver/scripts/solver-offload-sweep.sh` returns 0.
-- [ ] No file landing under `agent-system/**` carries a task-number reference or record-versioning
-      language.
-- [ ] Both redeploy targets land clean.
+- [x] The new sweep scoping case fails against the pre-change sweep and passes after -- both
+      observations recorded. This is the task's own DONE WHEN criterion. *(completed in Phase 2)*
+- [x] The new no-handle case passes, asserting the named report line, the surviving decoy, and a
+      closed record. *(completed in Phase 2)*
+- [x] Sweep suite case (12), the sweep-vs-concurrent-driver-fetch concurrency case, is byte-unchanged
+      and still passing. *(completed in Phase 2)*
+- [x] Sweep suite case (8) passes unmodified. *(completed in Phase 2)*
+- [x] The driver dry-run suite's byte-identical-when-unlimited assertion is extended and still
+      passing. *(completed in Phase 1)*
+- [x] `grep -c 'pkill' agent-system/extensions/solver/scripts/solver-offload-sweep.sh` returns 0.
+      *(completed in Phase 2)*
+- [x] No file landing under `agent-system/**` carries a task-number reference or record-versioning
+      language. *(completed; confirmed across Phases 1-3 by diff read-through and the deployed-tree
+      lint gates passing clean at Phase 4's redeploy)*
+- [x] Both redeploy targets land clean. *(completed in Phase 4: both `deploy-headless.sh` invocations
+      reported `RESULT=landed_verify_clean`)*
 
 ## Artifacts & Outputs
 
