@@ -1,0 +1,51 @@
+{
+  "status": "researched",
+  "dispatch_seq": 2,
+  "findings_count": 8,
+  "next_steps": "Run /orchestrate 886 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797493164_f6c158_886",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
+      "summary": "Confirms the sweep's pkill-by-command-line defect is real and inert today; finds the no-handle case is structural/common (not historical), documents existing building blocks (batch_stop naming, runstate schema gaps, inrun_batch_limit_exceeded's remote-discovery precedent), flags a direct contradiction with cloud-offload.md's current rationale defending the unscoped kill, and recommends extending the run record and containment convention plus a scoped test."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "solver-offload-run.sh's per-batch containment (systemd unit solver-offload-batch-<N>-<RUN_ID>, or fallback pgid file /root/offload-batch-<N>.pgid) only exists for a batch declaring wall_limit_s or memory_limit_bytes under --batch-list; an unbatched run or an unlimited batch has no captured handle at all (byte-identical-when-unlimited guarantee). --batch-list itself is an opt-in CLI flag most callers omit. So 'no handle available' is the common/default case today, not a historical edge case -- any design reading the run record for a stop handle must treat the no-handle path as the ordinary one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["solver-offload", "batch_stop", "containment", "batch-list", "run-record"]
+    },
+    {
+      "content": "inrun_batch_limit_exceeded() in solver-offload-run.sh is a reusable precedent for 'self-sufficient, no local memory' remote state discovery: it finds the currently-active batch purely by scanning /root/offload-batch-*-measure.txt for start_epoch-without-end_epoch on the remote host, callable identically from a live poll loop or a --attach'd resume process with no in-process bookkeeping. It only surfaces limited batches (those with a measure file), so it is a partial building block, not a complete answer, for any future external-process discovery need (e.g. a sweep/reaper) in this extension.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["solver-offload", "remote-discovery", "self-sufficient", "measure-file", "sweep"]
+    },
+    {
+      "content": "The solver extension's run record (run.json via scripts/lib/solver-offload-runstate-lib.sh) reserves `resources[]` strictly for provider-level disposal-authority resources (type/value/id_known entries the reaper destroys via provider_destroy) -- it is the wrong field for a stop-only process handle (a unit name or pgid), which is a distinct concept from a thing the reaper destroys through the provider. A new field following the existing single-current-value setter idiom (like root_package / ceiling_usd_in_force) is the right shape for such a handle.",
+      "category": "PATTERN",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["solver-offload", "runstate", "resources", "run-record-schema"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The fix spans run-record schema (new setter/getter), a shared-lib extraction of batch_stop, the sweep's own stop call, a new scoped test, and a doc rewrite -- with a real dependency order (schema field before sweep reads it, extraction before reuse) and an explicit named decision (scope item 2) a plan must carry, not just a file-level edit.",
+    "evidence": [
+      "touches run-record schema, a shared lib extraction, the sweep script, a test file, and a doc file",
+      "dependency order: schema/extraction must land before the sweep can read/reuse them",
+      "an explicit, stated fallback decision is required by the task itself, not inferable from one file"
+    ]
+  }
+}

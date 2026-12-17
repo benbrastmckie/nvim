@@ -190,6 +190,7 @@ DONE WHEN a rented build starts and reaches its first module on the rebuilt imag
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
+- **Research**: [886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json .extensions.solver.source_dir. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

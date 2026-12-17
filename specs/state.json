@@ -87,7 +87,33 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797493164_f6c158_886"
+      "session_id": "sess_1797493164_f6c158_886",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The fix spans run-record schema (new setter/getter), a shared-lib extraction of batch_stop, the sweep's own stop call, a new scoped test, and a doc rewrite -- with a real dependency order (schema field before sweep reads it, extraction before reuse) and an explicit named decision (scope item 2) a plan must carry, not just a file-level edit.",
+        "evidence": [
+          "touches run-record schema, a shared lib extraction, the sweep script, a test file, and a doc file",
+          "dependency order: schema/extraction must land before the sweep can read/reuse them",
+          "an explicit, stated fallback decision is required by the task itself, not inferable from one file"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-17T07:51:55Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
+          "type": "report",
+          "summary": "Confirms the sweep's pkill-by-command-line defect is real and inert today; finds the no-handle case is structural/common (not historical), documents existing building blocks (batch_stop naming, runstate schema gaps, inrun_batch_limit_exceeded's remote-discovery precedent), flags a direct contradiction with cloud-offload.md's current rationale defending the unscoped kill, and recommends extending the run record and containment convention plus a scoped test."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 885,
