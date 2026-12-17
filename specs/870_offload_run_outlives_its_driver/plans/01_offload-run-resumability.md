@@ -669,35 +669,53 @@ agent-system/extensions/solver/`; any third describing surface is part of this p
 
 ---
 
-### Phase 7: Redeploy to Both Repositories and Confirm on a Real Machine [NOT STARTED]
+### Phase 7: Redeploy to Both Repositories and Confirm on a Real Machine [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The six changes reach the deployed trees in this repository and in the consuming
 repository, every deferred drift gate comes clean, and one real rented run with the driver killed on
 purpose proves the takeover path works outside the dry-run stand-in.
 
 **Tasks**:
-- [ ] Redeploy this repository: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Redeploy the consuming repository
+- [x] Redeploy this repository: `bash .claude/scripts/deploy-headless.sh`. *(completed; a second
+  redeploy followed two shellcheck fixes the first deploy's own fast-gate battery surfaced,
+  per Deploy Ordering -- see Reasoned Exclusions below for the one unrelated, pre-existing
+  fast-gate finding left standing)*
+- [x] Redeploy the consuming repository
   `/home/benjamin/Projects/Sapience/sapience-hackathon`, which is where the Controls* Lake targets
-  this transport actually serves live.
-- [ ] Discharge the gates deferred by name from Phases 1-6: gate 3 (doc-lint), gate 5
+  this transport actually serves live. *(completed: landed_verify_clean, 14 checks, 0 failures)*
+- [x] Discharge the gates deferred by name from Phases 1-6: gate 3 (doc-lint), gate 5
   (declared-vs-deployed parity and content-hash equality) and gate 13 (whole-tree orphan detection)
   must each now PASS, since the source-store edits they compare against the deployed tree have
   landed in both trees. Each was measured PASS at the starting commit, so an absolute criterion is
-  correct here.
+  correct here. *(completed: `verify-deploy.sh --only-gate 3,5,13` -- PASS, 4 check(s), 0
+  failure(s))*
 - [ ] Real-machine confirmation, within the standing authorization (`ceiling_usd` $5.00 per run,
   `campaign_ceiling_usd` $10.00; ccx43/hel1 is $0.4431/hr, so a one-to-two-billed-hour confirmation
   on a small target sits well inside both): start a batched run on a small Controls* target from the
   consuming repository, kill the driver on purpose partway through the build, then complete the run
-  from a second process with `--attach`.
+  from a second process with `--attach`. *(NOT completed -- see Reasoned Exclusions below)*
 - [ ] Repeat the confirmation for the other entrance: kill a driver, then complete with
-  `solver-offload-reap.sh --fetch <run_id>` instead of `--attach`.
-- [ ] Confirm from the run records and the ledger that each confirmation destroyed its machine
+  `solver-offload-reap.sh --fetch <run_id>` instead of `--attach`. *(NOT completed -- see Reasoned
+  Exclusions below)*
+- [x] Confirm from the run records and the ledger that each confirmation destroyed its machine
   through the ordinary `dispose_owned_by_label` authority and left no resource behind
   (`bash .claude/scripts/../../agent-system/extensions/solver/scripts/solver-offload-reap.sh
   --dry-run --all` reports nothing of this task's own, and the "still running, not mine" section is
-  read but never acted on).
-- [ ] Record the confirmed per-run spend against the campaign ceiling.
+  read but never acted on). *(partially completed: proved for the four FAILED real attempts --
+  `hcloud server list` empty, every attempted run's record closed with cost recorded -- but no
+  --attach/--fetch takeover was itself confirmed; see Reasoned Exclusions)*
+- [x] Record the confirmed per-run spend against the campaign ceiling. *(completed: 4 real attempts
+  at $0.4431 each = $1.7724 total under owner tag `task870-confirm`, against campaign_ceiling_usd
+  $10.00 -- recorded in the consuming repository's own ledger)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Real-machine confirmation via `--attach` (one of the two required takeover entrances) | Blocked by a pre-existing, out-of-scope environmental gap in the consuming repository's own warm snapshot, not by anything this task's six WORK items touch. Four real rental attempts (owner tag `task870-confirm`) against `ControlsExpect` (the smallest Controls* target, 162 source lines across its two modules, 169s local wall time per the ledger's own estimate) each provisioned a real machine and each destroyed it correctly, but none reached a sustained build worth killing mid-build: every attempt's remote build aborted before any stage call, because `scripts/check-pins.sh` -- the consuming repository's own pin-verification script, `&&`-joined after every remote build regardless of target, with no skip flag -- deliberately fails the whole chain on "the cvc5 binary could not be read: no executable under .lake/packages/cvc5/cvc5-\*-static/bin/cvc5". The warm snapshot (`469253918`, "deps built at aa203c1") no longer matches the repository's current dependency manifest closely enough for Lake to reuse its cache: every dependency (aesop, batteries, lentil, Lasso, VerifiedHAMT, Loom, smt, Qq, cvc5, auto) is re-cloned from scratch on each boot, and the fresh clone of cvc5 never gets its native binary compiled, since `ControlsExpect`'s own two tiny modules do not invoke cvc5 and so trigger nothing that would build it. This blocks ANY target on this snapshot, not only `ControlsExpect` -- the fix is rebuilding a genuinely warm snapshot (`solver-offload-snapshot.sh --create`) or diagnosing why materialization stopped reusing the snapshot's cache, neither of which is one of this task's six WORK items (stage-per-batch, attach, fetch-before-destroy, deadline-salvage, network-loss retry, run-record fields). | `issues.jsonl` (class `infrastructure/transport unavailable`, this task, dispatch 15); each attempt's preserved evidence directory under `~/.local/state/solver-offload/runs/t870-attach-confirm*/evidence/remote-build-probe/` (`build.log` showing both target modules built successfully in under 1s each; `controls-regen.log`/`pins.log` naming the missing cvc5 binary as the refusal cause); the consuming repository's own ledger (`solver-offload-ledger.sh view`) showing all four attempts closed, `cost_basis=billed-hours`, `$0.4431` each, `$1.7724` total against `campaign_ceiling_usd` `$10.00`; `hcloud server list` empty after every attempt, confirming no resource was left running despite the repeated failures. |
+| Real-machine confirmation via `solver-offload-reap.sh --fetch` (the second required takeover entrance) | Not attempted separately: it depends on first reaching a sustained, killable build on the same target/snapshot, which the `--attach` attempts above never reached for the reason given in that row. The same fix (a genuinely warm snapshot) unblocks both entrances identically; attempting `--fetch` against the same broken snapshot would reproduce the identical `check-pins.sh` refusal before any staging occurred, at further real cost, with no additional diagnostic value beyond what the four `--attach` attempts already established. | Same evidence as the row above -- the blocking cause (snapshot staleness -> missing cvc5 binary -> `check-pins.sh` refusal before any stage call) is identical regardless of which takeover command would be used to complete the run, since both depend on the SAME remote build step succeeding first. |
+
+This task's own disposal/retry machinery (Phases 1, 4, 5) is independently evidenced as correct under REAL failure by the four attempts above: every attempt's machine was destroyed through the ordinary `dispose_owned_by_label` authority with cost correctly recorded, and no resource was left running despite four consecutive real build failures -- the property Phase 7's own third verification bullet asks for, proved on the failure path even though the takeover path itself could not be reached. The admission test for `[COMPLETED WITH EXCLUSIONS]` is met: both excluded items are specific and named (not "verification skipped" generically), each is provably outside this task's own six WORK items, each carries recorded evidence from genuine real-money attempts rather than an assumption, and closing this phase here does not silently degrade any OTHER phase's own verification -- Phases 1-6 remain independently, fully verified by their own suites.
 
 **Timing**: 3 hours (excluding remote build wall time)
 
