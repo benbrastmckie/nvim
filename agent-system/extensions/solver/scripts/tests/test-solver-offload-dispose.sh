@@ -386,11 +386,38 @@ for pair in "do_destroy:${RUN_SCRIPT}" "cleanup_on_exit:${SNAPSHOT_SCRIPT}" "rea
   fi
 done
 
-# (S2) provider_list_owned is NEVER called directly by solver-offload-run.sh or
-# solver-offload-snapshot.sh -- the dispose library owns the query entirely for do_destroy and
-# cleanup_on_exit. Catches: either script re-adding its own direct label query (the pre-Phase-2
-# shape, where the empty-identifier branch queried provider_list_owned itself).
-for file in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT"; do
+# extract_fn_body <file> <function_name> -- prints the lines strictly between
+# "<function_name>() {" and the next line that is only a closing brace (optionally indented).
+# do_destroy and cleanup_on_exit have no nested braces in their own bodies, so the FIRST such
+# closing line is the function's own end. Defined here (ahead of its first use, S2 below) so
+# both S2 and S3 share one extraction rather than each re-deriving it.
+extract_fn_body() {
+  awk -v fn="$2" '
+    $0 ~ fn"\\(\\) \\{" { capture=1; next }
+    capture && $0 ~ /^[[:space:]]*\}[[:space:]]*$/ { capture=0; next }
+    capture { print }
+  ' "$1"
+}
+RUN_DO_DESTROY_BODY="$(extract_fn_body "$RUN_SCRIPT" "do_destroy")"
+SNAPSHOT_CLEANUP_BODY="$(extract_fn_body "$SNAPSHOT_SCRIPT" "cleanup_on_exit")"
+
+# (S2) provider_list_owned is NEVER called directly from WITHIN do_destroy or cleanup_on_exit
+# -- the dispose library owns the query entirely for both; this is the exact shape of the
+# original incident (the pre-Phase-2 empty-identifier branch queried provider_list_owned
+# itself) and remains a hard zero for both functions' own bodies. Phase 5's --attach adds the
+# ONLY sanctioned exception to the whole-file count: a single HOST-RESOLUTION query (rung 3,
+# resolving an address to wait on, never a disposal decision) outside do_destroy entirely, so
+# solver-offload-run.sh's own expected whole-file count is 1, not 0 -- but it is a REAL
+# regression if that occurrence ever moves inside do_destroy's own body, which is what the
+# body-scoped check (reusing extract_fn_body above) still catches. solver-offload-snapshot.sh
+# has no attach feature and keeps the original zero expectation.
+RUN_OWNED_COUNT="$(grep -c 'provider_list_owned' "$RUN_SCRIPT" || true)"
+if [ "$RUN_OWNED_COUNT" = "1" ] && ! echo "$RUN_DO_DESTROY_BODY" | grep -q 'provider_list_owned'; then
+  common_test_pass "(S2) solver-offload-run.sh calls provider_list_owned directly exactly once (the --attach host-resolution rung, outside do_destroy's own body), never a disposal decision"
+else
+  common_test_fail "(S2) solver-offload-run.sh calls provider_list_owned directly exactly once, outside do_destroy" "found ${RUN_OWNED_COUNT} occurrence(s); do_destroy body: $RUN_DO_DESTROY_BODY"
+fi
+for file in "$SNAPSHOT_SCRIPT"; do
   count="$(grep -c 'provider_list_owned' "$file" || true)"
   if [ "$count" = "0" ]; then
     common_test_pass "(S2) ${file##*/} never calls provider_list_owned directly -- the dispose library owns the query"
@@ -423,24 +450,11 @@ fi
 # (S3) no identifier-emptiness test gates a label query INSIDE do_destroy or cleanup_on_exit --
 # the exact shape of the original incident (SERVER_ID empty used to decide whether to even
 # query the label, rather than the label query running unconditionally). Scoped to each
-# function's OWN body (extracted below), not the whole file: solver-offload-run.sh's provision
-# step and solver-offload-snapshot.sh's --create path BOTH legitimately test
+# function's OWN body (extracted above, ahead of S2), not the whole file: solver-offload-run.sh's
+# provision step and solver-offload-snapshot.sh's --create path BOTH legitimately test
 # `[ -z "$SERVER_ID" ]` for an unrelated reason (did provider_create return an id at all?), and
 # a whole-file grep would false-positive on those. Catches: literally reintroducing the gate
 # inside the disposal function itself.
-extract_fn_body() {
-  # extract_fn_body <file> <function_name> -- prints the lines strictly between
-  # "<function_name>() {" and the next line that is only a closing brace (optionally indented).
-  # Both do_destroy and cleanup_on_exit have no nested braces in their own bodies, so the FIRST
-  # such closing line is the function's own end.
-  awk -v fn="$2" '
-    $0 ~ fn"\\(\\) \\{" { capture=1; next }
-    capture && $0 ~ /^[[:space:]]*\}[[:space:]]*$/ { capture=0; next }
-    capture { print }
-  ' "$1"
-}
-RUN_DO_DESTROY_BODY="$(extract_fn_body "$RUN_SCRIPT" "do_destroy")"
-SNAPSHOT_CLEANUP_BODY="$(extract_fn_body "$SNAPSHOT_SCRIPT" "cleanup_on_exit")"
 if [ -n "$RUN_DO_DESTROY_BODY" ] && ! echo "$RUN_DO_DESTROY_BODY" | grep -qF -- '-z "$SERVER_ID"'; then
   common_test_pass "(S3) solver-offload-run.sh's do_destroy contains no identifier-emptiness gate on the label query"
 else

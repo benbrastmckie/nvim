@@ -63,6 +63,28 @@ runstate_owner_identity() {
   echo "${SOLVER_OFFLOAD_OWNER:-${CLAUDE_CODE_SESSION_ID:-}}"
 }
 
+# runstate_set_owner <run_id> [<owner>] -- OVERWRITES the record's owner stamp (the field
+# runstate_open sets once, at creation). <owner> defaults to the CALLER's own identity
+# (runstate_owner_identity) when omitted; an empty resolved identity writes JSON null, matching
+# runstate_open's own "no identity, no stamp" convention. For `--attach <run_id>` (Phase 5): a
+# second process taking over an abandoned run becomes its real disposal owner, so a concurrent
+# reap compares against the ATTACHING process's identity, not the original, now-dead one.
+# Idempotent and non-fatal on a missing record, matching runstate_record_host_ip's own posture.
+runstate_set_owner() {
+  local run_id="$1" owner="${2:-$(runstate_owner_identity)}"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_set_owner: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg owner "$owner" --arg now "$now" \
+    '.owner = (if $owner == "" then null else $owner end) | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_set_owner: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
 # runstate_open <run_id> <label> <provider> <server_type> <location> <target_repo> <target>... --
 # creates the run directory and the initial run.json. Called BEFORE any provider create call.
 # phase_reached starts at "opened"; resources starts as an empty array; owner is the caller's

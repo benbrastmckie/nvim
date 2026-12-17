@@ -502,46 +502,56 @@ before and after the move: the count must be unchanged minus exactly the three d
 
 ---
 
-### Phase 5: `--attach`, and a Deadline That Salvages [NOT STARTED]
+### Phase 5: `--attach`, and a Deadline That Salvages [COMPLETED]
 
 **Goal**: A second process can finish a run its driver abandoned, and a deadline expiry brings home
 the batches that finished instead of destroying them.
 
 **Tasks**:
-- [ ] Re-read `scripts/solver-offload-run.sh` immediately before editing.
-- [ ] Add `--attach <run_id>` to the argument parser, refusing loudly when combined with a flag that
+- [x] Re-read `scripts/solver-offload-run.sh` immediately before editing. *(completed)*
+- [x] Add `--attach <run_id>` to the argument parser, refusing loudly when combined with a flag that
   only a fresh run can honour (`--force-cold`, `--batch-list`, `--first-batch-predicate` and the
   like) — an attach consumes an existing run's shape from its record, never a new one from the CLI.
-- [ ] Implement `--attach` as a short-circuit BEFORE the main step loop, per Decisions: resolve
+  *(completed: also `--predicate-after-batch`)*
+- [x] Implement `--attach` as a short-circuit BEFORE the main step loop, per Decisions: resolve
   `HOST_IP` (record `host_ip` first, then `provider_wait_ready` off the recorded server id, then
   `provider_list_owned` by label), wait on the remote sentinel using the existing bounded poll idiom,
   then set `START_INDEX` to `step_index stage` and fall into the unchanged
-  `stage -> return -> unstage -> verify -> destroy` sequence. Do not touch `STEPS` itself.
-- [ ] Resolve WHICH sentinel to wait on from the remote files actually present rather than
+  `stage -> return -> unstage -> verify -> destroy` sequence. Do not touch `STEPS` itself. *(completed)*
+- [x] Resolve WHICH sentinel to wait on from the remote files actually present rather than
   hardcoding `offload-build.done`: a split-dispatch run (`--first-batch-predicate`) writes
   `offload-build.done`, `offload-predicate.done` and `offload-build-2.done`, and the attach must
-  wait on the last one the run will produce.
-- [ ] Make the attaching process the disposal owner for real: its own `EXIT` trap routes through
+  wait on the last one the run will produce. *(completed: resolved from offload-predicate.log's own
+  presence; known limitation documented in usage() text and Plan Deviations for the driver-died-
+  before-dispatching-the-predicate edge case, which --attach does not re-drive)*
+- [x] Make the attaching process the disposal owner for real: its own `EXIT` trap routes through
   `do_destroy` and thus `dispose_owned_by_label`, exactly as a fresh run's does, and it stamps its
   own owner identity on the record so a concurrent reap does not treat the run as unowned.
-- [ ] Change the deadline-expiry control flow: `BUILD_REMOTE_FAILED=1` from a poll-deadline expiry
+  *(completed: new runstate_set_owner setter)*
+- [x] Change the deadline-expiry control flow: `BUILD_REMOTE_FAILED=1` from a poll-deadline expiry
   must no longer `break` out of the step loop before `stage`/`return` run. Follow the existing
   `BUILD_PARTIAL_FAILED` precedent — set `RUN_FAILED=1` and fall through to `runstate_mark` and on
   into `stage -> return -> unstage -> verify`, so whatever per-batch staging already banked comes
   home before the `EXIT` trap destroys the machine. A genuinely non-zero remote exit keeps its
-  existing `break`; only the deadline-expiry arm changes.
-- [ ] Extend the dry-run suite's extracted deadline block case (20) so it also asserts the new
+  existing `break`; only the deadline-expiry arm changes. *(completed: new BUILD_DEADLINE_EXPIRED
+  flag distinguishes the two causes)*
+- [x] Extend the dry-run suite's extracted deadline block case (20) so it also asserts the new
   fall-through (the expiry no longer short-circuits the remaining steps), keeping its
   extraction-by-anchor technique so a future edit to the live block is a visible extraction failure
-  rather than a stale copy.
-- [ ] Add dry-run cases: `--attach` on a run whose sentinel is already written skips provision and
+  rather than a stale copy. *(completed: split into (20a) the original poll-loop extraction plus
+  (20b)/(20c), a separate, dynamically depth-balanced extraction of the new branch itself -- see
+  Plan Deviations for why a single combined extraction was rejected)*
+- [x] Add dry-run cases: `--attach` on a run whose sentinel is already written skips provision and
   build and runs stage onward; `--attach` combined with a fresh-run-only flag is refused at parse
   time; `--attach` on a split-dispatch run waits on the second sentinel; a seeded single
   `_remote_exec` failure inside the attach wait changes no outcome (the poll treats it as "not done
-  yet", the structural property Phase 5 verifies rather than fixes).
-- [ ] Confirm `test-solver-offload-dispose.sh`'s S4 case still passes — `--attach` introduces no
+  yet", the structural property Phase 5 verifies rather than fixes). *(completed: cases 40-43)*
+- [x] Confirm `test-solver-offload-dispose.sh`'s S4 case still passes — `--attach` introduces no
   `keep-warm`/`no-destroy`/`skip-destroy` identifier, and the attach path's `EXIT` trap still routes
-  through `dispose_owned_by_label`.
+  through `dispose_owned_by_label`. *(completed: S4 passes; S2 also needed updating -- --attach's
+  rung-3 host resolution is a real, legitimate provider_list_owned call in solver-offload-run.sh,
+  outside do_destroy's own body, so the whole-file expectation there moved from 0 to 1, re-verified
+  body-scoped so a future regression into do_destroy itself still fails)*
 
 **Timing**: 4 hours
 

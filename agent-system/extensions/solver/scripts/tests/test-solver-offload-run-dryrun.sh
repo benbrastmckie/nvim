@@ -1163,7 +1163,7 @@ else
 fi
 
 # =====================================================================
-# (20) DEADLINE EXPIRY RECORDED AS FAILURE (Phase 1). The real poll loop only runs in REAL
+# (20a) DEADLINE EXPIRY RECORDED AS FAILURE (Phase 1). The real poll loop only runs in REAL
 # mode (DRY_RUN's own branch never executes it at all, seeding synthetic content instead), so
 # this cannot be exercised through run_dryrun. Same extracted-logic technique as the pin-gate
 # clause tests above: the literal block is extracted from the live script by anchor (so a
@@ -1175,11 +1175,11 @@ fi
 DEADLINE_BLOCK="$(awk '
   /deadline=\$\(\( \$\(date \+%s\) \+ BUILD_DEADLINE_SECONDS \)\)/{p=1}
   p{print}
-  /poll deadline of/{c=3}
+  p && /poll deadline of/{c=4}
   p && c>0 {c--; if(c==0){exit}}
 ' "$RUN_SCRIPT" | sed 's/sleep 15/sleep 0.05/')"
 if [ -z "$DEADLINE_BLOCK" ]; then
-  common_test_fail "(20) deadline-expiry block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
+  common_test_fail "(20a) deadline-expiry block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
 else
   DEADLINE_TEST_OUT="$( {
     _remote_exec() { return 1; }  # never signals completion -- the remote build is "still running"
@@ -1192,14 +1192,75 @@ else
     # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
     BUILD_DEADLINE_SECONDS=1
     BUILD_REMOTE_FAILED=0
+    BUILD_DEADLINE_EXPIRED=0
     eval "$DEADLINE_BLOCK"
     echo "BUILD_REMOTE_FAILED=${BUILD_REMOTE_FAILED}"
   } 2>&1 )"
   if echo "$DEADLINE_TEST_OUT" | grep -qF "[FAIL] build: poll deadline of 1s expired -- the remote build was still running" \
      && echo "$DEADLINE_TEST_OUT" | grep -qF "BUILD_REMOTE_FAILED=1"; then
-    common_test_pass "(20) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1 (was: recorded as passed)"
+    common_test_pass "(20a) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1 (was: recorded as passed)"
   else
-    common_test_fail "(20) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1" "$DEADLINE_TEST_OUT"
+    common_test_fail "(20a) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1" "$DEADLINE_TEST_OUT"
+  fi
+fi
+
+# =====================================================================
+# (20b)-(20c) DEADLINE EXPIRY SALVAGES, A GENUINE REMOTE FAILURE STILL BREAKS (Phase 5,
+# Decisions). A SEPARATE, self-contained extraction from the FIRST (own `if
+# $BUILD_REMOTE_FAILED ... fi` block, depth-balanced by counting "; then"/"fi" lines rather
+# than a fixed line count -- so a future edit that changes this block's own length is a visible
+# extraction failure, never a silently-stale copy) -- unlike (20a), which only proves the FLAG
+# gets set, this proves what the code DOES once it is set, isolated from the poll-loop
+# simulation above so neither extraction depends on the other's own length.
+# =====================================================================
+REMOTE_FAILED_BLOCK="$(awk '
+  /if \[ "\$BUILD_REMOTE_FAILED" -eq 1 \]; then/{p=1; depth=0}
+  p{print}
+  p && /; then[[:space:]]*$/ {depth++}
+  p && /^[[:space:]]*fi[[:space:]]*$/ {depth--; if(depth==0){exit}}
+' "$RUN_SCRIPT")"
+if [ -z "$REMOTE_FAILED_BLOCK" ]; then
+  common_test_fail "(20b)-(20c) BUILD_REMOTE_FAILED block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
+else
+  # (20b) a deadline expiry (BUILD_DEADLINE_EXPIRED=1 alongside BUILD_REMOTE_FAILED=1) salvages:
+  # RUN_FAILED is set, the salvage message prints, and the block falls all the way through to
+  # its own end -- never reaching the `break` in the else arm.
+  SALVAGE_OUT="$( {
+    BUILD_REMOTE_FAILED=1
+    BUILD_DEADLINE_EXPIRED=1
+    RUN_FAILED=0
+    eval "$REMOTE_FAILED_BLOCK"
+    echo "RUN_FAILED=${RUN_FAILED}"
+    echo "REACHED_END=yes"
+  } 2>&1 )"
+  if echo "$SALVAGE_OUT" | grep -qF "[FAIL] build: poll deadline expired -- salvaging whatever already staged before the machine is destroyed" \
+     && echo "$SALVAGE_OUT" | grep -qF "RUN_FAILED=1" \
+     && echo "$SALVAGE_OUT" | grep -qF "REACHED_END=yes" \
+     && ! echo "$SALVAGE_OUT" | grep -q "only meaningful in"; then
+    common_test_pass "(20b) a deadline expiry (BUILD_DEADLINE_EXPIRED=1) salvages: RUN_FAILED is set but the block falls through to its own end rather than breaking"
+  else
+    common_test_fail "(20b) a deadline expiry salvages rather than breaking" "$SALVAGE_OUT"
+  fi
+
+  # (20c) a GENUINE non-zero remote exit (BUILD_REMOTE_FAILED=1, BUILD_DEADLINE_EXPIRED=0, this
+  # flag never set by that arm) keeps the existing, unconditional break -- only the
+  # deadline-expiry arm salvages, per Decisions. A bare `break` outside a loop is a harmless
+  # bash no-op (prints its own diagnostic, changes nothing else), so the discriminator is the
+  # SALVAGE MESSAGE's absence, never the presence of a loop-exit side effect.
+  BREAK_OUT="$( {
+    BUILD_REMOTE_FAILED=1
+    BUILD_DEADLINE_EXPIRED=0
+    RUN_FAILED=0
+    eval "$REMOTE_FAILED_BLOCK"
+    echo "RUN_FAILED=${RUN_FAILED}"
+    echo "REACHED_END=yes"
+  } 2>&1 )"
+  if echo "$BREAK_OUT" | grep -qF "RUN_FAILED=1" \
+     && echo "$BREAK_OUT" | grep -qF "REACHED_END=yes" \
+     && ! echo "$BREAK_OUT" | grep -q "salvaging whatever already staged"; then
+    common_test_pass "(20c) a genuine non-zero remote exit (BUILD_DEADLINE_EXPIRED=0) keeps the existing break -- never the salvage message"
+  else
+    common_test_fail "(20c) a genuine non-zero remote exit keeps the existing break, never salvaging" "$BREAK_OUT"
   fi
 fi
 
@@ -1590,6 +1651,148 @@ if grep -q "source.*lib/solver-offload-remote-lib\.sh" "$RUN_SCRIPT" \
   common_test_pass "(39) solver-offload-run.sh sources the shared remote-seam library rather than redefining _remote_exec/_remote_copy_to/_remote_copy_from locally"
 else
   common_test_fail "(39) solver-offload-run.sh sources the shared remote-seam library rather than redefining it locally" "$(grep -n '_remote_exec\|_remote_copy_to\|_remote_copy_from\|solver-offload-remote-lib' "$RUN_SCRIPT")"
+fi
+
+# =====================================================================
+# (40)-(43) --attach (Phase 5): a second process finishing a run its driver abandoned.
+# run_dryrun_attach ALSO passes WORKDIR through (every other helper above deliberately does
+# not), so SCRATCH_ROOT -- and therefore the scratch stand-in sentinel paths under --dry-run --
+# is the predictable "${WORKDIR}/solver-offload-<run_id>" each case seeds before attaching.
+# =====================================================================
+run_dryrun_attach() {
+  local run_id="$1"; shift
+  env SOLVER_OFFLOAD_PROVIDER=stubrun \
+      XDG_STATE_HOME="$XDG_STATE_HOME" \
+      WORKDIR="$WORKDIR" \
+      STUB_DESTROY_LOG="${STUB_DESTROY_LOG:-${WORKDIR}/destroy.log}" \
+      STUB_CREATE_LOG="${STUB_CREATE_LOG:-${WORKDIR}/create.log}" \
+      STUB_OWNED_FILE="${STUB_OWNED_FILE:-${WORKDIR}/owned.txt}" \
+      bash "${STUB_SCRIPTS_DIR}/solver-offload-run.sh" \
+        --repo "$TEST_REPO" --package LogosAgentSystems --target LogosAgentSystems \
+        --dry-run --attach "$run_id" "$@" 2>&1
+}
+
+# _seed_attach_staging <scratch_dir> -- an --attach invocation skips the "build" step entirely
+# (that is the whole point), so nobody ever runs ITS dry-run branch's own synthetic
+# staging/cache-bookkeeping seeding. Reproduces the identical fixture here under the SAME
+# scratch-relative paths ("remote-staging"/"remote-lake-cache") solver-offload-run.sh's own
+# dry-run build step seeds, so the "stage" step's guard check -- which --attach still runs,
+# unchanged -- has real content to validate.
+_seed_attach_staging() {
+  local scratch_dir="$1"
+  local remote_staging="${scratch_dir}/remote-staging"
+  local remote_cache="${scratch_dir}/remote-lake-cache"
+  mkdir -p "$remote_staging" "${remote_cache}/outputs/LogosAgentSystems"
+  echo '{}' > "${remote_cache}/outputs/LogosAgentSystems/attachfakehash01.json"
+  {
+    echo '"2026-03-17"'
+    echo '["attachfakehash01","attach-fake-artifact.ltar"]'
+  } > "${remote_staging}/outputs.jsonl"
+}
+
+# (40) --attach on a run whose sentinel is already written skips provision and build entirely
+# and runs stage onward -- the attaching process resolves HOST_IP from the record's own
+# host_ip (rung 1, no live call) and finds the single-dispatch sentinel already complete.
+export XDG_STATE_HOME="${WORKDIR}/state-attach-basic"; mkdir -p "$XDG_STATE_HOME"
+ATTACH_RUN_1="attach-basic-run"
+runstate_open "$ATTACH_RUN_1" "$ATTACH_RUN_1" "stubrun" "ccx43" "hel1" "$TEST_REPO" "LogosAgentSystems" >/dev/null
+runstate_record_resource "$ATTACH_RUN_1" "server" "stub-server-id-001" 1 >/dev/null
+runstate_record_host_ip "$ATTACH_RUN_1" "127.0.0.1" >/dev/null
+ATTACH_SCRATCH_1="${WORKDIR}/solver-offload-${ATTACH_RUN_1}"
+mkdir -p "$ATTACH_SCRATCH_1"
+_seed_attach_staging "$ATTACH_SCRATCH_1"
+echo "0" > "${ATTACH_SCRATCH_1}/offload-build.done"
+
+OUT_ATTACH_1="$(run_dryrun_attach "$ATTACH_RUN_1")"
+CODE_ATTACH_1=$?
+ORDER_ATTACH_1="$(echo "$OUT_ATTACH_1" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE_ATTACH_1" -eq 0 ] && [ "$ORDER_ATTACH_1" = "stage return unstage verify destroy" ] \
+   && grep -qF "host_ip (rung 1" <<<"$OUT_ATTACH_1"; then
+  common_test_pass "(40) --attach on a run whose sentinel is already written skips provision and build, running stage onward, host resolved via rung 1"
+else
+  common_test_fail "(40) --attach on a run whose sentinel is already written skips provision and build" "code=$CODE_ATTACH_1 order=[$ORDER_ATTACH_1] out=$OUT_ATTACH_1"
+fi
+
+# (41) --attach combined with a fresh-run-only flag is refused at parse time (exit 2), before
+# any step runs -- --force-cold stands in for the class (--batch-list,
+# --first-batch-predicate behave identically, same refusal block).
+OUT_ATTACH_2="$(run_dryrun_attach "$ATTACH_RUN_1" --force-cold)"
+CODE_ATTACH_2=$?
+if [ "$CODE_ATTACH_2" -eq 2 ] && grep -qF "cannot combine with --force-cold" <<<"$OUT_ATTACH_2"; then
+  common_test_pass "(41) --attach combined with a fresh-run-only flag (--force-cold) is refused at parse time (exit 2)"
+else
+  common_test_fail "(41) --attach combined with a fresh-run-only flag is refused at parse time" "code=$CODE_ATTACH_2 out=$OUT_ATTACH_2"
+fi
+
+# (42) --attach on a split-dispatch run (a prior --first-batch-predicate invocation) waits on
+# the SECOND sentinel, never the first -- resolved from the remote files actually present
+# (offload-predicate.log's own existence), not hardcoded.
+export XDG_STATE_HOME="${WORKDIR}/state-attach-split"; mkdir -p "$XDG_STATE_HOME"
+ATTACH_RUN_2="attach-split-run"
+runstate_open "$ATTACH_RUN_2" "$ATTACH_RUN_2" "stubrun" "ccx43" "hel1" "$TEST_REPO" "LogosAgentSystems" >/dev/null
+runstate_record_resource "$ATTACH_RUN_2" "server" "stub-server-id-002" 1 >/dev/null
+runstate_record_host_ip "$ATTACH_RUN_2" "127.0.0.1" >/dev/null
+ATTACH_SCRATCH_2="${WORKDIR}/solver-offload-${ATTACH_RUN_2}"
+mkdir -p "$ATTACH_SCRATCH_2"
+_seed_attach_staging "$ATTACH_SCRATCH_2"
+echo "0" > "${ATTACH_SCRATCH_2}/offload-build.done"
+: > "${ATTACH_SCRATCH_2}/offload-predicate.log"
+echo "0" > "${ATTACH_SCRATCH_2}/offload-predicate.done"
+echo "0" > "${ATTACH_SCRATCH_2}/offload-build-2.done"
+
+OUT_ATTACH_3="$(run_dryrun_attach "$ATTACH_RUN_2")"
+CODE_ATTACH_3=$?
+ORDER_ATTACH_3="$(echo "$OUT_ATTACH_3" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE_ATTACH_3" -eq 0 ] && [ "$ORDER_ATTACH_3" = "stage return unstage verify destroy" ] \
+   && grep -qF "waiting on ${ATTACH_SCRATCH_2}/offload-build-2.done" <<<"$OUT_ATTACH_3"; then
+  common_test_pass "(42) --attach on a split-dispatch run waits on the second sentinel (offload-build-2.done), resolved from offload-predicate.log's own presence"
+else
+  common_test_fail "(42) --attach on a split-dispatch run waits on the second sentinel" "code=$CODE_ATTACH_3 order=[$ORDER_ATTACH_3] out=$OUT_ATTACH_3"
+fi
+
+# (43) a seeded single _remote_exec failure inside the attach wait changes no outcome -- the
+# SAME bounded-poll idiom every other poll loop in this script already uses treats any failure
+# identically to "not done yet" (a structural property this case VERIFIES, not a fix). A
+# counter-driven wrapper around the shared remote-lib's own _remote_exec, swapped into the stub
+# tree for this one invocation only, fails the FIRST call and behaves normally afterward.
+export XDG_STATE_HOME="${WORKDIR}/state-attach-netfail"; mkdir -p "$XDG_STATE_HOME"
+ATTACH_RUN_3="attach-netfail-run"
+runstate_open "$ATTACH_RUN_3" "$ATTACH_RUN_3" "stubrun" "ccx43" "hel1" "$TEST_REPO" "LogosAgentSystems" >/dev/null
+runstate_record_resource "$ATTACH_RUN_3" "server" "stub-server-id-003" 1 >/dev/null
+runstate_record_host_ip "$ATTACH_RUN_3" "127.0.0.1" >/dev/null
+ATTACH_SCRATCH_3="${WORKDIR}/solver-offload-${ATTACH_RUN_3}"
+mkdir -p "$ATTACH_SCRATCH_3"
+_seed_attach_staging "$ATTACH_SCRATCH_3"
+echo "0" > "${ATTACH_SCRATCH_3}/offload-build.done"
+
+ORIGINAL_REMOTE_LIB_BACKUP="${WORKDIR}/solver-offload-remote-lib.sh.orig"
+cp "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-lib.sh" "$ORIGINAL_REMOTE_LIB_BACKUP"
+NETFAIL_COUNTER="${WORKDIR}/netfail-counter"
+echo "1" > "$NETFAIL_COUNTER"
+# Rename the real definition out of the way (text transform, not a runtime capture -- this
+# test's own shell never sourced remote-lib.sh itself), then append a wrapper under the real
+# name that fails exactly once before delegating to the renamed original for every call after.
+sed -i 's/^_remote_exec()/_remote_exec_original_43()/' "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-lib.sh"
+cat >> "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-lib.sh" <<EOF
+# TEST-ONLY OVERRIDE (case 43): fails the first call after this override is sourced, then
+# delegates to the renamed original definition above for every call thereafter.
+_remote_exec() {
+  if [ -f "${NETFAIL_COUNTER}" ] && [ "\$(cat "${NETFAIL_COUNTER}")" = "1" ]; then
+    echo "0" > "${NETFAIL_COUNTER}"
+    return 1
+  fi
+  _remote_exec_original_43 "\$@"
+}
+EOF
+
+OUT_ATTACH_4="$(run_dryrun_attach "$ATTACH_RUN_3")"
+CODE_ATTACH_4=$?
+cp "$ORIGINAL_REMOTE_LIB_BACKUP" "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-lib.sh"
+ORDER_ATTACH_4="$(echo "$OUT_ATTACH_4" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE_ATTACH_4" -eq 0 ] && [ "$ORDER_ATTACH_4" = "stage return unstage verify destroy" ]; then
+  common_test_pass "(43) a seeded single _remote_exec failure inside the attach wait changes no outcome -- the bounded poll treats it as 'not done yet'"
+else
+  common_test_fail "(43) a seeded single _remote_exec failure inside the attach wait changes no outcome" "code=$CODE_ATTACH_4 order=[$ORDER_ATTACH_4] out=$OUT_ATTACH_4"
 fi
 
 # =====================================================================

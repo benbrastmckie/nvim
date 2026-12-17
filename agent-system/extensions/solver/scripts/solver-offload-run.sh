@@ -66,9 +66,25 @@ Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET [--tar
                               [--build-deadline-seconds N] [--batch-list FILE]
                               [--lean-num-threads N]
                               [--first-batch-predicate CMD] [--predicate-after-batch N]
+                              [--attach RUN_ID]
 
 --target is repeatable: pass it once per target to build several Lake targets on one rented
 machine (one provision, one teardown, one hourly minimum for the whole list).
+
+--attach RUN_ID takes over an EXISTING run whose own driving process died before finishing it --
+a second entrance into the same stage machine, never a fresh run. Resolves the run's reachable
+host (its own recorded host_ip, else a known server id, else the label-scoped listing), waits
+on whichever remote sentinel this run's own build will last produce, becomes the run's real
+disposal owner, then falls into stage -> return -> unstage -> verify -> destroy unchanged.
+Refuses loudly (exit 2) combined with --force-cold, --batch-list, --first-batch-predicate or
+--predicate-after-batch -- an attach consumes the existing run's own shape, never a fresh one
+from the CLI. --repo/--package/--target are still required: the attaching process still needs
+them for the local-side steps it falls into. KNOWN LIMITATION: for a --first-batch-predicate
+run, --attach assumes the dying driver already dispatched everything it will ever dispatch
+(the realistic abandonment window, since each dispatch is a detached setsid nohup surviving
+the driver's own death) and resolves the correct final sentinel from offload-predicate.log's
+own presence on the remote. It does not re-drive a predicate evaluation or a second dispatch
+that the driver died before ever issuing.
 
 --force-cold skips the snapshot-preference check entirely and always boots a cold base image --
 needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
@@ -129,6 +145,7 @@ BATCH_LIST_FILE=""
 LEAN_NUM_THREADS_ARG="${SOLVER_OFFLOAD_LEAN_NUM_THREADS:-}"
 FIRST_BATCH_PREDICATE=""
 PREDICATE_AFTER_BATCH=""
+ATTACH_MODE=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -146,10 +163,39 @@ while [ $# -gt 0 ]; do
     --lean-num-threads) LEAN_NUM_THREADS_ARG="$2"; shift 2 ;;
     --first-batch-predicate) FIRST_BATCH_PREDICATE="$2"; shift 2 ;;
     --predicate-after-batch) PREDICATE_AFTER_BATCH="$2"; shift 2 ;;
+    --attach) ATTACH_MODE=1; RUN_ID="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# --attach REFUSAL CONTRACT: an attach consumes an existing run's shape from its own record,
+# never a new one from the CLI -- so any flag that only a FRESH run can honour is a hard
+# refusal (exit 2, before any resource is touched), never a silently ignored argument.
+# --repo/--package/--target are NOT in this list: the attaching process still needs them for
+# the local-side steps (unstage/verify) it falls into, exactly as a fresh run does.
+if [ "$ATTACH_MODE" -eq 1 ]; then
+  if [ "$FORCE_COLD" -eq 1 ]; then
+    echo "Error: --attach cannot combine with --force-cold -- an attach never provisions a fresh machine" >&2
+    usage >&2
+    exit 2
+  fi
+  if [ -n "$BATCH_LIST_FILE" ]; then
+    echo "Error: --attach cannot combine with --batch-list -- the batch shape is the existing run's own, never re-declared on attach" >&2
+    usage >&2
+    exit 2
+  fi
+  if [ -n "$FIRST_BATCH_PREDICATE" ]; then
+    echo "Error: --attach cannot combine with --first-batch-predicate -- the predicate gate only applies to batches this process is not the one dispatching" >&2
+    usage >&2
+    exit 2
+  fi
+  if [ -n "$PREDICATE_AFTER_BATCH" ]; then
+    echo "Error: --attach cannot combine with --predicate-after-batch" >&2
+    usage >&2
+    exit 2
+  fi
+fi
 
 if [ -z "$REPO" ] || [ -z "$ROOT_PKG" ] || [ "${#TARGETS[@]}" -eq 0 ]; then
   echo "Error: --repo, --package, and at least one --target are all required" >&2
@@ -347,7 +393,16 @@ campaign_ceiling_check() {
 # =====================================================================
 RESUME_FROM="opened"
 EXISTING_RUN_FILE="$(_runstate_file "$RUN_ID")"
-if [ -f "$EXISTING_RUN_FILE" ]; then
+if [ "$ATTACH_MODE" -eq 1 ]; then
+  # --attach consumes an EXISTING run's shape from its own record -- never opens a new one, and
+  # never falls into the ordinary phase_reached-driven resume logic below (Decisions: a driver
+  # killed mid-build leaves phase_reached at "provision", and an ordinary resume would unsafely
+  # re-run "sync", which rm -rf's the remote clone, over a possibly still-running build).
+  if [ ! -f "$EXISTING_RUN_FILE" ]; then
+    echo "Error: --attach ${RUN_ID}: no run record found for this run id" >&2
+    exit 2
+  fi
+elif [ -f "$EXISTING_RUN_FILE" ]; then
   existing_phase="$(runstate_get_field "$RUN_ID" "phase_reached" 2>/dev/null || true)"
   [ -n "$existing_phase" ] && RESUME_FROM="$existing_phase"
 else
@@ -360,8 +415,9 @@ HOST_IP=""
 # into "build" with HOST_IP still empty, producing "ssh: Could not resolve hostname : Name or
 # service not known" on the very first remote call). provider_wait_ready is reused here rather
 # than adding a new contract function -- it both re-confirms the server is still reachable AND
-# returns its IP, which is exactly what a resumed run needs.
-if [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ] && [ "$RESUME_FROM" != "provision" ]; then
+# returns its IP, which is exactly what a resumed run needs. --attach resolves HOST_IP itself,
+# through its own three-rung sequence below, and skips this ordinary-resume recovery entirely.
+if [ "$ATTACH_MODE" -eq 0 ] && [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ] && [ "$RESUME_FROM" != "provision" ]; then
   _rf="$(_runstate_file "$RUN_ID")"
   SERVER_ID="$(jq -r '.resources[] | select(.type=="server" and (.id_known // false)==true) | .value' "$_rf" 2>/dev/null | head -1)"
   if [ -n "$SERVER_ID" ]; then
@@ -410,10 +466,113 @@ step_index() {
   done
   echo "-1"
 }
-START_INDEX=$(( $(step_index "$RESUME_FROM") + 1 ))
-[ "$START_INDEX" -lt 0 ] && START_INDEX=0
 
 RUN_FAILED=0
+
+if [ "$ATTACH_MODE" -eq 1 ]; then
+  # --attach: a short-circuit BEFORE the main step loop (Decisions), not a tenth step and not a
+  # phase_reached resume. Resolves HOST_IP, waits on the remote sentinel, stamps itself as the
+  # new disposal owner, then sets RESUME_FROM to "build" so START_INDEX below lands on "stage"
+  # -- STEPS itself, its EXIT-trap disposal and its runstate_mark bookkeeping are all unchanged.
+  #
+  # HOST_IP: record host_ip first (Phase 2, no live call), then provider_wait_ready off a known
+  # server id from resources[], then the label-scoped listing itself -- the SAME three rungs
+  # solver-offload-reap.sh's --fetch mode uses, applied here because run.json carries no
+  # distinct "attach" identity of its own to special-case.
+  ATTACH_RECORD_HOST_IP="$(runstate_get_field "$RUN_ID" host_ip)"
+  if [ -n "$ATTACH_RECORD_HOST_IP" ] && [ "$ATTACH_RECORD_HOST_IP" != "null" ]; then
+    HOST_IP="$ATTACH_RECORD_HOST_IP"
+    echo "[INFO] attach: host resolved from the run record's own host_ip (rung 1, no live call)"
+  fi
+  ATTACH_SID="$(runstate_get_resources "$RUN_ID" 2>/dev/null | awk '$1 == "server" && $3 == "1" { print $2; exit }')"
+  if [ -z "$HOST_IP" ] && [ -n "$ATTACH_SID" ]; then
+    echo "[INFO] attach: host resolved via provider_wait_ready against the record's own known server id (rung 2)"
+    if [ "$DRY_RUN" -eq 1 ]; then
+      HOST_IP="127.0.0.1"
+    else
+      HOST_IP="$(provider_wait_ready "$ATTACH_SID" 60)"
+    fi
+  fi
+  if [ -z "$HOST_IP" ]; then
+    ATTACH_OWNED="$(provider_list_owned "$RUN_LABEL" 2>/dev/null || true)"
+    ATTACH_FOUND_ID=""
+    if [ -n "$ATTACH_OWNED" ]; then
+      while IFS= read -r _attach_line; do
+        [ -n "$_attach_line" ] || continue
+        _attach_id="$(echo "$_attach_line" | awk '{print $1}')"
+        _attach_rtype="$(echo "$_attach_line" | awk '{print $NF}')"
+        if [ "$_attach_rtype" = "server" ] && [ -n "$_attach_id" ]; then
+          ATTACH_FOUND_ID="$_attach_id"
+          break
+        fi
+      done <<< "$ATTACH_OWNED"
+    fi
+    if [ -n "$ATTACH_FOUND_ID" ]; then
+      echo "[INFO] attach: host resolved via the label-scoped listing's own server id (rung 3, slowest rung)"
+      if [ "$DRY_RUN" -eq 1 ]; then
+        HOST_IP="127.0.0.1"
+      else
+        HOST_IP="$(provider_wait_ready "$ATTACH_FOUND_ID" 60)"
+      fi
+    fi
+  fi
+  if [ -z "$HOST_IP" ]; then
+    echo "Error: --attach ${RUN_ID}: could not resolve a reachable host through any of the three rungs -- the run record carries no host_ip, no known server id, and the label query found nothing" >&2
+    exit 1
+  fi
+  runstate_record_host_ip "$RUN_ID" "$HOST_IP"
+
+  # WHICH SENTINEL TO WAIT ON, resolved from the remote files actually present, never
+  # hardcoded: a split-dispatch run (--first-batch-predicate) leaves a distinct
+  # offload-predicate.log once its predicate check is dispatched -- its presence means the
+  # FINAL sentinel is the second build's, never the first dispatch's own. Under --dry-run these
+  # are scratch-relative stand-ins (mirroring every other _remote_* path's own dry-run split);
+  # in real mode they are the fixed /root paths the build step itself writes.
+  if [ "$DRY_RUN" -eq 1 ]; then
+    ATTACH_PREDICATE_LOG="${SCRATCH_ROOT}/offload-predicate.log"
+    ATTACH_SENTINEL="${SCRATCH_ROOT}/offload-build.done"
+    ATTACH_SENTINEL_2="${SCRATCH_ROOT}/offload-build-2.done"
+  else
+    ATTACH_PREDICATE_LOG="/root/offload-predicate.log"
+    ATTACH_SENTINEL="/root/offload-build.done"
+    ATTACH_SENTINEL_2="/root/offload-build-2.done"
+  fi
+  if _remote_exec "$HOST_IP" "test -f ${ATTACH_PREDICATE_LOG}"; then
+    ATTACH_SENTINEL="$ATTACH_SENTINEL_2"
+  fi
+
+  echo "[INFO] attach: waiting on ${ATTACH_SENTINEL}"
+  ATTACH_DEADLINE=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
+  ATTACH_POLL_COMPLETED=0
+  while [ "$(date +%s)" -lt "$ATTACH_DEADLINE" ]; do
+    if _remote_exec "$HOST_IP" "test -f ${ATTACH_SENTINEL} && cat ${ATTACH_SENTINEL}" 2>/dev/null | grep -q '^0$'; then
+      ATTACH_POLL_COMPLETED=1
+      break
+    fi
+    if _remote_exec "$HOST_IP" "test -f ${ATTACH_SENTINEL} && cat ${ATTACH_SENTINEL}" 2>/dev/null | grep -qE '^[1-9]'; then
+      echo "[FAIL] attach: remote build exited non-zero -- see the remote build log" >&2
+      RUN_FAILED=1
+      ATTACH_POLL_COMPLETED=1
+      break
+    fi
+    sleep 15
+  done
+  if [ "$ATTACH_POLL_COMPLETED" -ne 1 ]; then
+    echo "[FAIL] attach: poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
+    RUN_FAILED=1
+  fi
+
+  # The attaching process becomes the disposal owner for real: its own EXIT trap (unchanged,
+  # below) routes through do_destroy and thus dispose_owned_by_label exactly as a fresh run's
+  # does, and stamping its own identity here means a concurrent reap compares against THIS
+  # process, not the original, now-dead one.
+  runstate_set_owner "$RUN_ID"
+  runstate_mark "$RUN_ID" "build"
+  RESUME_FROM="build"
+fi
+
+START_INDEX=$(( $(step_index "$RESUME_FROM") + 1 ))
+[ "$START_INDEX" -lt 0 ] && START_INDEX=0
 
 for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
   step="${STEPS[$idx]}"
@@ -798,6 +957,13 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       BUILD_PARTIAL_FAILED=0
       PREDICATE_REFUSED=0
       FAILED_MODULES_TEXT=""
+      # BUILD_DEADLINE_EXPIRED is a NARROWER flag than BUILD_REMOTE_FAILED: both poll-deadline
+      # arms below set it (alongside BUILD_REMOTE_FAILED), but a genuinely non-zero remote exit
+      # never does. This is what lets the final check distinguish "the remote told us it failed"
+      # (keeps the existing break -- nothing to salvage) from "the poll deadline expired while
+      # the build was still running" (falls through instead -- whatever is already staged from
+      # completed batches should come home before the machine is destroyed, per Decisions).
+      BUILD_DEADLINE_EXPIRED=0
       if [ "$DRY_RUN" -eq 1 ]; then
         echo "[DRY-RUN] would run on remote: ${BUILD_CMD}"
         if [ -n "$FIRST_BATCH_PREDICATE" ]; then
@@ -885,6 +1051,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         if [ "$BUILD_POLL_COMPLETED" -ne 1 ]; then
           echo "[FAIL] build: poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
           BUILD_REMOTE_FAILED=1
+          BUILD_DEADLINE_EXPIRED=1
         fi
 
         # PREDICATE EVALUATION -- only reached when the first dispatch above actually completed
@@ -944,6 +1111,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           if [ "$BUILD_POLL_COMPLETED" -ne 1 ]; then
             echo "[FAIL] build: second-dispatch poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
             BUILD_REMOTE_FAILED=1
+            BUILD_DEADLINE_EXPIRED=1
           fi
         fi
       fi
@@ -1002,7 +1170,20 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       fi
 
       if [ "$BUILD_REMOTE_FAILED" -eq 1 ]; then
-        RUN_FAILED=1; break
+        if [ "$BUILD_DEADLINE_EXPIRED" -eq 1 ]; then
+          # DEADLINE SALVAGE (Phase 5, Decisions): no `break` here -- a poll-deadline expiry
+          # never means the build is wrong, only that it is still running. Following the
+          # BUILD_PARTIAL_FAILED precedent immediately below: the run still ends failed, but
+          # falls through to runstate_mark and on into stage/return/unstage/verify so whatever
+          # per-batch staging already banked (Phase 3) comes home before the EXIT trap destroys
+          # the machine with everything it built. A genuinely non-zero remote exit (this flag
+          # unset) keeps the unconditional break in the else arm below -- only the deadline-
+          # expiry arm salvages.
+          RUN_FAILED=1
+          echo "[FAIL] build: poll deadline expired -- salvaging whatever already staged before the machine is destroyed" >&2
+        else
+          RUN_FAILED=1; break
+        fi
       fi
       if [ "$BUILD_PARTIAL_FAILED" -eq 1 ]; then
         # No `break` here, unlike the BUILD_REMOTE_FAILED branch above: the run still ends
