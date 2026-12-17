@@ -57,6 +57,11 @@ source "${SCRIPT_DIR}/lib/solver-offload-fingerprint-lib.sh"
 source "${SCRIPT_DIR}/lib/solver-offload-policy-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"
+# cost_billed_hours and cost_lookup_shape, for inrun_ceiling_exceeded()'s own arithmetic below --
+# this script otherwise never needed the cost library itself (cost RECORDING at run-close runs
+# through solver-offload-ledger.sh as a separate process, which sources its own copy).
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-cost-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -66,6 +71,7 @@ Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET [--tar
                               [--build-deadline-seconds N] [--batch-list FILE]
                               [--lean-num-threads N]
                               [--first-batch-predicate CMD] [--predicate-after-batch N]
+                              [--offload-ceiling N]
                               [--attach RUN_ID]
 
 --target is repeatable: pass it once per target to build several Lake targets on one rented
@@ -128,6 +134,15 @@ build -- and is a hard refusal (exit 2, before any resource is created) otherwis
 --predicate-after-batch N (default 1) names which batch --first-batch-predicate is evaluated
 after. A non-positive-integer value, or a value given without --first-batch-predicate, is a hard
 refusal (exit 2) before any resource is created.
+
+--offload-ceiling N (USD) REPLACES the standing solver_offload_ceiling_usd() value for this run
+only -- never merges with it, the posture solver-offload-policy-lib.sh's own header already
+states. Spelled exactly as the /orchestrate-level flag of the same name
+(agent-system/extensions/core/commands/orchestrate.md), so one name means one thing. Resolved
+once, at the preflight step, and stamped onto the run record (ceiling_usd_in_force) so a later
+reader -- this run's own in-run check, and the standing sweep -- knows which value was actually
+in force. The in-run check acts on it from inside every poll loop that waits on a remote
+sentinel, aborting the build before the NEXT billed hour would cross it.
 EOF
 }
 
@@ -145,6 +160,7 @@ BATCH_LIST_FILE=""
 LEAN_NUM_THREADS_ARG="${SOLVER_OFFLOAD_LEAN_NUM_THREADS:-}"
 FIRST_BATCH_PREDICATE=""
 PREDICATE_AFTER_BATCH=""
+OFFLOAD_CEILING_ARG=""
 ATTACH_MODE=0
 
 while [ $# -gt 0 ]; do
@@ -163,6 +179,7 @@ while [ $# -gt 0 ]; do
     --lean-num-threads) LEAN_NUM_THREADS_ARG="$2"; shift 2 ;;
     --first-batch-predicate) FIRST_BATCH_PREDICATE="$2"; shift 2 ;;
     --predicate-after-batch) PREDICATE_AFTER_BATCH="$2"; shift 2 ;;
+    --offload-ceiling) OFFLOAD_CEILING_ARG="$2"; shift 2 ;;
     --attach) ATTACH_MODE=1; RUN_ID="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -214,6 +231,24 @@ case "$BUILD_DEADLINE_SECONDS" in
     exit 2
     ;;
 esac
+# --offload-ceiling REFUSAL CONTRACT: absent (the default, empty string) is today's unchanged
+# behavior -- no override, the standing policy ceiling governs unchanged. Present means a
+# positive number (integer or decimal) or a hard refusal (exit 2) before any resource is
+# created, mirroring --build-deadline-seconds's own case idiom above.
+if [ -n "$OFFLOAD_CEILING_ARG" ]; then
+  case "$OFFLOAD_CEILING_ARG" in
+    ''|*[!0-9.]*|.*|*.|*.*.*)
+      echo "Error: --offload-ceiling must be a positive number, not '${OFFLOAD_CEILING_ARG}'" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  if ! awk -v v="$OFFLOAD_CEILING_ARG" 'BEGIN { exit !(v > 0) }'; then
+    echo "Error: --offload-ceiling must be a positive number, not '${OFFLOAD_CEILING_ARG}'" >&2
+    usage >&2
+    exit 2
+  fi
+fi
 # --lean-num-threads REFUSAL CONTRACT: absent (the default, empty string) is today's unchanged
 # behavior -- no export, validated nowhere. Present means a positive integer or a hard refusal
 # (exit 2) before any resource is created, mirroring --build-deadline-seconds's own case idiom
@@ -388,6 +423,44 @@ campaign_ceiling_check() {
   return 1
 }
 
+# inrun_ceiling_exceeded -- answers "would the NEXT whole billed hour put this run over its
+# in-force ceiling" (CEILING_IN_FORCE/CEILING_SOURCE, resolved once at preflight below). Elapsed
+# wall time is measured from build_dispatched_at (falling back to opened_at when null, matching
+# runstate_mark_build_dispatched's own documented fallback), converted to billed hours via
+# cost_billed_hours, plus one more whole hour (the projection), times the shape's hourly_usd
+# from cost_lookup_shape. Called from the body of every poll loop that waits on a remote
+# sentinel -- never three copies of this arithmetic. On a price-table miss, reports loudly on
+# stderr and returns 1 (not exceeded), matching campaign_ceiling_check's own documented stance
+# that a ceiling which cannot be checked has not been met -- never abort a build on a missing
+# price row, and never pass silently. Returns 0 (exceeded, printing the [FAIL] line itself) or 1
+# (not exceeded, silent).
+inrun_ceiling_exceeded() {
+  local reference elapsed_epoch now_epoch elapsed_s billed_hours next_hours shape hourly_usd projected
+  if [ -z "${CEILING_IN_FORCE:-}" ]; then
+    return 1
+  fi
+  reference="$(runstate_get_field "$RUN_ID" "build_dispatched_at" 2>/dev/null || true)"
+  [ -n "$reference" ] || reference="$(runstate_get_field "$RUN_ID" "opened_at" 2>/dev/null || true)"
+  [ -n "$reference" ] || return 1
+  elapsed_epoch="$(date -u -d "$reference" +%s 2>/dev/null)" || return 1
+  now_epoch="$(date -u +%s)"
+  elapsed_s=$(( now_epoch - elapsed_epoch ))
+  [ "$elapsed_s" -lt 0 ] && elapsed_s=0
+  billed_hours="$(cost_billed_hours "$elapsed_s")"
+  next_hours=$(( billed_hours + 1 ))
+  if ! shape="$(cost_lookup_shape "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION")"; then
+    echo "[WARN] inrun_ceiling_exceeded: no price-table entry for ${SOLVER_OFFLOAD_RESOLVED_PROVIDER}/${SERVER_TYPE}/${LOCATION} -- the in-run ceiling cannot be checked; treating as not exceeded (never abort on a missing price row)" >&2
+    return 1
+  fi
+  hourly_usd="$(echo "$shape" | jq -r '.hourly_usd')"
+  projected="$(awk -v h="$next_hours" -v r="$hourly_usd" 'BEGIN { printf "%.6f", h * r }')"
+  if awk -v p="$projected" -v c="$CEILING_IN_FORCE" 'BEGIN { exit !(p > c) }'; then
+    echo "[FAIL] build: the in-run ceiling of \$${CEILING_IN_FORCE} (from the ${CEILING_SOURCE}) would be exceeded by the next billed hour -- ${billed_hours} billed hour(s) elapsed, projected next-hour total \$${projected}" >&2
+    return 0
+  fi
+  return 1
+}
+
 # =====================================================================
 # Step dispatch: resume at the first incomplete step.
 # =====================================================================
@@ -409,6 +482,24 @@ else
   runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "${TARGETS[@]}" || exit 2
 fi
 HOST_IP=""
+# Recover the in-force ceiling from the run record for a resumed (non-fresh, non-attach)
+# invocation whose own preflight step already ran in an EARLIER process and therefore will not
+# run again in THIS one -- CEILING_IN_FORCE/CEILING_SOURCE are otherwise only ever set inside
+# the preflight case body below, so a resumed process that skips straight past preflight into
+# provision/sync/build would reach inrun_ceiling_exceeded() with both unset without this.
+# Mirrors the HOST_IP recovery immediately below: read-only, non-fatal, and overwritten by the
+# ordinary resolution path whenever preflight DOES run in this process (a fresh run, or a resume
+# that starts at or before preflight).
+CEILING_IN_FORCE=""
+CEILING_SOURCE=""
+if [ "$ATTACH_MODE" -eq 0 ] && [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ]; then
+  _recovered_ceiling="$(runstate_get_field "$RUN_ID" "ceiling_usd_in_force" 2>/dev/null || true)"
+  if [ -n "$_recovered_ceiling" ] && [ "$_recovered_ceiling" != "null" ]; then
+    CEILING_IN_FORCE="$_recovered_ceiling"
+    CEILING_SOURCE="run record (stamped at this run's own earlier preflight)"
+  fi
+  unset _recovered_ceiling
+fi
 # If resuming past "provision", recover both the already-known server id AND its current IP --
 # HOST_IP is normally set only inside the "provision" step's own body, which a resumed
 # invocation SKIPS entirely (confirmed live: an earlier version of this script resumed straight
@@ -592,6 +683,25 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       if ! campaign_ceiling_check "preflight"; then
         RUN_FAILED=1; break
       fi
+      # Resolve the in-force ceiling ONCE, here: the --offload-ceiling flag when given
+      # (REPLACES the standing value, never merges with it), otherwise the standing policy
+      # ceiling. Stamp both the resolved ceiling and the root package onto the run record now,
+      # so a later reader (this run's own in-run check below, and the standing sweep) knows
+      # exactly which value was in force and which package `reap --fetch` needs -- an
+      # unattended sweep has no one to ask.
+      if [ -n "$OFFLOAD_CEILING_ARG" ]; then
+        CEILING_IN_FORCE="$OFFLOAD_CEILING_ARG"
+        CEILING_SOURCE="--offload-ceiling flag"
+      elif CEILING_IN_FORCE="$(solver_offload_ceiling_usd)"; then
+        CEILING_SOURCE="policy file"
+      else
+        CEILING_IN_FORCE=""
+        CEILING_SOURCE="none (no readable ceiling_usd in the offload policy)"
+      fi
+      if [ -n "$CEILING_IN_FORCE" ]; then
+        runstate_record_ceiling_in_force "$RUN_ID" "$CEILING_IN_FORCE" >/dev/null
+      fi
+      runstate_record_root_package "$RUN_ID" "$ROOT_PKG" >/dev/null
       runstate_mark "$RUN_ID" "preflight"
       ;;
 
@@ -964,9 +1074,23 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # the build was still running" (falls through instead -- whatever is already staged from
       # completed batches should come home before the machine is destroyed, per Decisions).
       BUILD_DEADLINE_EXPIRED=0
+      # CEILING_EXCEEDED: set by inrun_ceiling_exceeded() firing in any of the three poll loops
+      # below. ALWAYS salvages (falls through to stage/return/unstage, never the unconditional
+      # break BUILD_REMOTE_FAILED alone takes) -- the in-run ceiling exists to stop the clock,
+      # not to throw away whatever the run already paid for.
+      CEILING_EXCEEDED=0
       if [ "$DRY_RUN" -eq 1 ]; then
         echo "[DRY-RUN] would run on remote: ${BUILD_CMD}"
-        if [ -n "$FIRST_BATCH_PREDICATE" ]; then
+        # Dry-run has no real remote delay to poll, so the in-run ceiling is checked here once,
+        # synchronously, rather than inside a wait loop -- same helper, same CEILING_EXCEEDED
+        # flag, same salvage handling below as the three real poll loops use. Deliberately NOT
+        # gated behind `break`: like the real branch's salvage path, the synthetic staging
+        # content below is still created so stage/return/unstage still have something to carry
+        # home before the EXIT trap destroys.
+        if inrun_ceiling_exceeded; then
+          CEILING_EXCEEDED=1
+        fi
+        if [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
           # Dry-run's _remote_exec is already a local bash -c stand-in (see this script's own
           # header), so a bare synchronous call here still "exercises it for free" without
           # needing the bounded-poll dance real mode uses below -- there is no real remote delay
@@ -1042,6 +1166,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             BUILD_POLL_COMPLETED=1
             break
           fi
+          if inrun_ceiling_exceeded; then
+            CEILING_EXCEEDED=1
+            BUILD_POLL_COMPLETED=1
+            break
+          fi
           sleep 15
         done
         # Neither break fired above: the remote build was still running when the poll deadline
@@ -1061,7 +1190,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # or never returns is bounded by the SAME deadline rather than hanging this script's own
         # ssh call forever; a non-zero exit and a deadline expiry are treated identically as a
         # refusal.
-        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
+        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
           _remote_exec "$HOST_IP" "setsid nohup bash -c '${FIRST_BATCH_PREDICATE}; echo \$? > ${PREDICATE_SENTINEL}' > ${PREDICATE_LOG} 2>&1 < /dev/null &"
           deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
           PREDICATE_POLL_COMPLETED=0
@@ -1075,9 +1204,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
               PREDICATE_POLL_COMPLETED=1
               break
             fi
+            if inrun_ceiling_exceeded; then
+              CEILING_EXCEEDED=1
+              PREDICATE_POLL_COMPLETED=1
+              break
+            fi
             sleep 15
           done
-          if [ "$PREDICATE_POLL_COMPLETED" -ne 1 ]; then
+          if [ "$PREDICATE_POLL_COMPLETED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ]; then
             PREDICATE_REFUSED=1
           fi
           if [ "$PREDICATE_REFUSED" -eq 1 ]; then
@@ -1091,7 +1225,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # is empty on every other path: no predicate declared, or the single-invocation/no-split
         # batch path, so this block is a byte-identical no-op there). Polled on its own sentinel,
         # exactly like the first dispatch.
-        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ -n "$BUILD_CMD_2" ]; then
+        if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$BUILD_CMD_2" ]; then
           _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD_2}; echo \$? > ${REMOTE_SENTINEL_2}' > ${REMOTE_LOG_2} 2>&1 < /dev/null &"
           deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
           BUILD_POLL_COMPLETED=0
@@ -1103,6 +1237,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL_2} && cat ${REMOTE_SENTINEL_2}" 2>/dev/null | grep -qE '^[1-9]'; then
               echo "[FAIL] build: remote build (second dispatch, after the first-batch predicate) exited non-zero -- see ${REMOTE_LOG_2} on the remote" >&2
               BUILD_REMOTE_FAILED=1
+              BUILD_POLL_COMPLETED=1
+              break
+            fi
+            if inrun_ceiling_exceeded; then
+              CEILING_EXCEEDED=1
               BUILD_POLL_COMPLETED=1
               break
             fi
@@ -1169,6 +1308,16 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         fi
       fi
 
+      if [ "$CEILING_EXCEEDED" -eq 1 ]; then
+        # CEILING SALVAGE: the in-run ceiling fired in one of the three poll loops above
+        # (inrun_ceiling_exceeded already printed its own [FAIL] line naming the ceiling, the
+        # elapsed billed hours, and the projected next-hour cost). ALWAYS salvages, like the
+        # deadline-expiry arm below and never like a genuinely non-zero remote exit's
+        # unconditional break -- the ceiling exists to stop the clock before the next billed
+        # hour, not to throw away whatever this run already paid for.
+        RUN_FAILED=1
+        echo "[FAIL] build: in-run ceiling exceeded -- salvaging whatever already staged before the machine is destroyed" >&2
+      fi
       if [ "$BUILD_REMOTE_FAILED" -eq 1 ]; then
         if [ "$BUILD_DEADLINE_EXPIRED" -eq 1 ]; then
           # DEADLINE SALVAGE (Phase 5, Decisions): no `break` here -- a poll-deadline expiry

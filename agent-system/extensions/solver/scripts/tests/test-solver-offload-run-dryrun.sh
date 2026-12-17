@@ -1265,6 +1265,115 @@ else
   fi
 fi
 
+# =====================================================================
+# (44)-(47) IN-RUN CEILING: --offload-ceiling parsing, both new stamps, the over-ceiling
+# abort-and-salvage, and the under-ceiling untouched case.
+# =====================================================================
+
+# (44) --offload-ceiling parsing: a non-numeric or out-of-range value is refused with exit 2,
+# before any resource is created (the create log stays empty).
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-parse"; mkdir -p "$XDG_STATE_HOME"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+rm -f "${WORKDIR}/create.log"
+OUT_CEIL_BAD="$(run_dryrun "ceiling-bad" --offload-ceiling "not-a-number")"
+CODE_CEIL_BAD=$?
+if [ "$CODE_CEIL_BAD" -eq 2 ] && grep -qF -- "--offload-ceiling must be a positive number" <<<"$OUT_CEIL_BAD" \
+   && [ ! -s "${WORKDIR}/create.log" ]; then
+  common_test_pass "(44) --offload-ceiling with a non-numeric value is refused with exit 2 before any resource is created"
+else
+  common_test_fail "(44) --offload-ceiling with a non-numeric value is refused with exit 2" "code=$CODE_CEIL_BAD create_log=$(cat "${WORKDIR}/create.log" 2>/dev/null) out=$OUT_CEIL_BAD"
+fi
+
+rm -f "${WORKDIR}/create.log"
+OUT_CEIL_ZERO="$(run_dryrun "ceiling-zero" --offload-ceiling "0")"
+CODE_CEIL_ZERO=$?
+if [ "$CODE_CEIL_ZERO" -eq 2 ] && grep -qF -- "--offload-ceiling must be a positive number" <<<"$OUT_CEIL_ZERO" \
+   && [ ! -s "${WORKDIR}/create.log" ]; then
+  common_test_pass "(44b) --offload-ceiling 0 is refused with exit 2 (not a positive number) before any resource is created"
+else
+  common_test_fail "(44b) --offload-ceiling 0 is refused with exit 2" "code=$CODE_CEIL_ZERO create_log=$(cat "${WORKDIR}/create.log" 2>/dev/null) out=$OUT_CEIL_ZERO"
+fi
+
+# A generous value (100.00, well above this suite's fixture-projected $3.00 next-hour cost) --
+# a smaller valid decimal like 2.50 would itself trip the over-ceiling abort case (46) below
+# exercises, which would make this parsing-only case ambiguous about which behavior it proved.
+rm -f "${WORKDIR}/create.log"
+OUT_CEIL_GOOD="$(run_dryrun "ceiling-good-parse" --offload-ceiling "100.00")"
+CODE_CEIL_GOOD=$?
+if [ "$CODE_CEIL_GOOD" -eq 0 ]; then
+  common_test_pass "(44c) --offload-ceiling 100.00 (a valid decimal) is accepted and the run proceeds"
+else
+  common_test_fail "(44c) --offload-ceiling 100.00 is accepted" "code=$CODE_CEIL_GOOD out=$OUT_CEIL_GOOD"
+fi
+
+# (45) both new stamps land on the run record at preflight: root_package is always stamped
+# (--package's value), ceiling_usd_in_force is stamped from the flag when given.
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-stamps"; mkdir -p "$XDG_STATE_HOME"
+run_dryrun "ceiling-stamp-run" --offload-ceiling "4.25" >/dev/null
+STAMP_FILE="$(_runstate_file ceiling-stamp-run)"
+if jq -e '.root_package == "LogosAgentSystems" and .ceiling_usd_in_force == 4.25' "$STAMP_FILE" >/dev/null 2>&1; then
+  common_test_pass "(45) preflight stamps root_package (from --package) and ceiling_usd_in_force (from --offload-ceiling) onto the run record"
+else
+  common_test_fail "(45) preflight stamps root_package and ceiling_usd_in_force" "$(jq -c '{root_package, ceiling_usd_in_force}' "$STAMP_FILE" 2>/dev/null)"
+fi
+
+# (45b) with no --offload-ceiling given and no readable policy file (this suite's own fixture
+# tree carries none), ceiling_usd_in_force is stamped null -- a reader must fall back to the
+# policy file and say so, never a fabricated value.
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-stamps-absent"; mkdir -p "$XDG_STATE_HOME"
+run_dryrun "ceiling-stamp-absent-run" >/dev/null
+STAMP_ABSENT_FILE="$(_runstate_file ceiling-stamp-absent-run)"
+if jq -e '.root_package == "LogosAgentSystems" and .ceiling_usd_in_force == null' "$STAMP_ABSENT_FILE" >/dev/null 2>&1; then
+  common_test_pass "(45b) with no --offload-ceiling and no readable policy, ceiling_usd_in_force is stamped null, never fabricated"
+else
+  common_test_fail "(45b) with no --offload-ceiling and no readable policy, ceiling_usd_in_force is null" "$(jq -c '{root_package, ceiling_usd_in_force}' "$STAMP_ABSENT_FILE" 2>/dev/null)"
+fi
+
+# (46) OVER-CEILING ABORT AND SALVAGE: --offload-ceiling 0.01 against this suite's own pricing
+# fixture (1.5 USD/hour) projects a next-hour cost of $3.00, far over the ceiling -- the build
+# step aborts before any real billed hour passes, names the ceiling/elapsed/projected figures,
+# and the run still reaches every later step (stage/return/unstage/verify/destroy) with the
+# staging sequence attempted first, exiting 1 (the salvage path, never a bare destroy-only exit).
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-over"; mkdir -p "$XDG_STATE_HOME"
+OUT_CEIL_OVER="$(run_dryrun "ceiling-over-run" --offload-ceiling "0.01")"
+CODE_CEIL_OVER=$?
+ORDER_CEIL_OVER="$(echo "$OUT_CEIL_OVER" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE_CEIL_OVER" -eq 1 ] \
+   && grep -qF "[FAIL] build: the in-run ceiling of \$0.01 (from the --offload-ceiling flag) would be exceeded by the next billed hour" <<<"$OUT_CEIL_OVER" \
+   && grep -qF "[FAIL] build: in-run ceiling exceeded -- salvaging whatever already staged before the machine is destroyed" <<<"$OUT_CEIL_OVER" \
+   && [ "$ORDER_CEIL_OVER" = "preflight provision sync build stage return unstage verify destroy" ]; then
+  common_test_pass "(46) --offload-ceiling 0.01 aborts the build before the next billed hour, names the ceiling/elapsed/projected figures, and still reaches destroy with staging attempted first"
+else
+  common_test_fail "(46) over-ceiling aborts and salvages through to destroy" "code=$CODE_CEIL_OVER order=[$ORDER_CEIL_OVER] out=$OUT_CEIL_OVER"
+fi
+
+# (47) UNDER-CEILING UNTOUCHED: the policy default (here, no readable policy at all, so the
+# check is skipped entirely -- a ceiling that cannot be checked has not been met) never aborts
+# a working build; the run completes to exit 0 through all 9 steps exactly as before this
+# feature existed.
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-under"; mkdir -p "$XDG_STATE_HOME"
+OUT_CEIL_UNDER="$(run_dryrun "ceiling-under-run")"
+CODE_CEIL_UNDER=$?
+ORDER_CEIL_UNDER="$(echo "$OUT_CEIL_UNDER" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE_CEIL_UNDER" -eq 0 ] && [ "$ORDER_CEIL_UNDER" = "preflight provision sync build stage return unstage verify destroy" ] \
+   && ! grep -q "in-run ceiling" <<<"$OUT_CEIL_UNDER"; then
+  common_test_pass "(47) with no in-force ceiling to check, a working build runs to completion untouched (exit 0, all 9 steps, no ceiling message)"
+else
+  common_test_fail "(47) a working build under/with-no ceiling runs to completion untouched" "code=$CODE_CEIL_UNDER order=[$ORDER_CEIL_UNDER] out=$OUT_CEIL_UNDER"
+fi
+
+# (48) an explicit, generous --offload-ceiling (well above the projected next-hour cost) also
+# never aborts a working build -- proving the check is sensitive to the actual value, not just
+# to the flag's presence.
+export XDG_STATE_HOME="${WORKDIR}/state-ceiling-generous"; mkdir -p "$XDG_STATE_HOME"
+OUT_CEIL_GENEROUS="$(run_dryrun "ceiling-generous-run" --offload-ceiling "100.00")"
+CODE_CEIL_GENEROUS=$?
+if [ "$CODE_CEIL_GENEROUS" -eq 0 ] && ! grep -q "ceiling exceeded" <<<"$OUT_CEIL_GENEROUS"; then
+  common_test_pass "(48) a generous --offload-ceiling (100.00, above the projected next-hour cost) never aborts a working build"
+else
+  common_test_fail "(48) a generous --offload-ceiling never aborts a working build" "code=$CODE_CEIL_GENEROUS out=$OUT_CEIL_GENEROUS"
+fi
+
 # (19f) INJECTION SAFETY: a module name outside the alphanumeric-and-dot shape is refused at
 # CLI-parse time, before any resource is ever created and long before it could be embedded in
 # a remote command line.

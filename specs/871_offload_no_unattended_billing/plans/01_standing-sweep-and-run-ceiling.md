@@ -333,7 +333,7 @@ untouched.
 
 ---
 
-### Phase 3: The ceiling during a run, driver side [NOT STARTED]
+### Phase 3: The ceiling during a run, driver side [COMPLETED]
 
 **Goal**: `solver-offload-run.sh` receives a ceiling, records which value was in force, records
 the root package, and acts on the ceiling from inside its own build poll loops before the next
@@ -341,37 +341,37 @@ billed hour starts.
 
 **Tasks**:
 
-- [ ] Add `--offload-ceiling N` to the argument parser and the `usage()` block, spelled exactly as
+- [x] Add `--offload-ceiling N` to the argument parser and the `usage()` block, spelled exactly as
       the `/orchestrate`-level flag is (`agent-system/extensions/core/commands/orchestrate.md`,
       `parse-command-args.sh`), so one name means one thing. The override REPLACES the standing
       `solver_offload_ceiling_usd()` value, never merges with it — the posture
-      `solver-offload-policy-lib.sh`'s own header already states.
-- [ ] Resolve the in-force ceiling once, at the `preflight` step: the flag when given, otherwise
+      `solver-offload-policy-lib.sh`'s own header already states. *(completed)*
+- [x] Resolve the in-force ceiling once, at the `preflight` step: the flag when given, otherwise
       `solver_offload_ceiling_usd()`. Stamp it with `runstate_record_ceiling_in_force`, and stamp
-      `--package`'s value with `runstate_record_root_package`, both in the same step.
-- [ ] Add ONE helper — `inrun_ceiling_exceeded()` — that answers "would the NEXT whole billed hour
+      `--package`'s value with `runstate_record_root_package`, both in the same step. *(completed)*
+- [x] Add ONE helper — `inrun_ceiling_exceeded()` — that answers "would the NEXT whole billed hour
       put this run over its in-force ceiling": elapsed from `build_dispatched_at` (falling back to
       `opened_at` when null), `cost_billed_hours(elapsed) + 1` whole hours, times the shape's
       `hourly_usd` from `cost_lookup_shape "$PROVIDER" "$SERVER_TYPE" "$LOCATION"`. On a
       price-table miss, report loudly and return "not exceeded", matching
       `campaign_ceiling_check`'s own documented stance that a ceiling which cannot be checked has
-      not been met — never abort a build on a missing price row, and never pass silently.
-- [ ] Call that one helper from the body of ALL THREE existing poll loops — the first build
+      not been met — never abort a build on a missing price row, and never pass silently. *(completed)*
+- [x] Call that one helper from the body of ALL THREE existing poll loops — the first build
       dispatch, the first-batch predicate, and the second dispatch — never three copies of the
       arithmetic. Each loop's `sleep 15` tick is the natural check cadence; a 15-second tick
-      against an hourly boundary leaves ample margin to act before it.
-- [ ] On a positive verdict: print an explicit `[FAIL] build: the in-run ceiling ...` line naming
+      against an hourly boundary leaves ample margin to act before it. *(completed)*
+- [x] On a positive verdict: print an explicit `[FAIL] build: the in-run ceiling ...` line naming
       the ceiling, the elapsed billed hours, the projected next-hour cost, and whether the value
       came from the flag or the policy file; then break the poll loop in the over-ceiling sense so
       the ordinary `stage` -> `return` -> `unstage` steps run against whatever the per-batch
       staging has accumulated, and the existing EXIT-trap teardown destroys. Reuse that ordering
       invariant; do not add a second destroy path and do not skip straight to destroy, which would
-      throw away what the run already paid for.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: `--offload-ceiling` is parsed and
+      throw away what the run already paid for. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: `--offload-ceiling` is parsed and
       an out-of-range or non-numeric value is refused with exit 2; both new stamps land on the run
       record at preflight; a synthetic over-ceiling clock aborts the build before the projected
       next billed hour and still reaches the destroy step with the staging sequence attempted
-      first; a working build under its ceiling runs to completion untouched.
+      first; a working build under its ceiling runs to completion untouched. *(completed)*
 
 **Timing**: 3 hours
 
