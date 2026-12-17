@@ -148,6 +148,49 @@ else
 fi
 
 # =====================================================================
+# memwatch_measure_batch (this task's own Phase 3): sampler-min fallback (no unit given, or a
+# unit whose cgroup properties cannot be read) vs. cgroup-peak (a unit whose MemoryPeak/
+# MemorySwapPeak read back non-empty) -- never exits, always returns 0.
+# =====================================================================
+cat > "${WORKDIR}/synthetic-mem.log" <<'EOF'
+1700000000 2000000 10000000 - -
+1700000010 1000000 5000000 - -
+1700000020 1500000 8000000 - -
+EOF
+
+memwatch_measure_batch "" "${WORKDIR}/synthetic-mem.log" "${WORKDIR}/measure-no-unit.txt"
+MEASURE_RC=$?
+if [ "$MEASURE_RC" -eq 0 ] \
+   && grep -qF "source=sampler-min" "${WORKDIR}/measure-no-unit.txt" \
+   && grep -qE "^peak_mem_bytes=[0-9]+$" "${WORKDIR}/measure-no-unit.txt" \
+   && grep -qE "^peak_swap_bytes=[0-9]+$" "${WORKDIR}/measure-no-unit.txt"; then
+  common_test_pass "memwatch_measure_batch with no unit writes a sampler-min measurement with numeric peak_mem_bytes/peak_swap_bytes, rc=0"
+else
+  common_test_fail "memwatch_measure_batch with no unit should write a well-formed sampler-min measurement" "rc=${MEASURE_RC} $(cat "${WORKDIR}/measure-no-unit.txt" 2>/dev/null)"
+fi
+
+# A unit name that was never loaded reads back empty MemoryPeak/MemorySwapPeak (or "[not set]")
+# on any real systemd -- memwatch_measure_batch must fall back to sampler-min rather than
+# writing an empty/garbage peak.
+memwatch_measure_batch "solver-offload-test-nonexistent-unit-$$" "${WORKDIR}/synthetic-mem.log" "${WORKDIR}/measure-bad-unit.txt"
+MEASURE_RC2=$?
+if [ "$MEASURE_RC2" -eq 0 ] && grep -qF "source=sampler-min" "${WORKDIR}/measure-bad-unit.txt"; then
+  common_test_pass "memwatch_measure_batch falls back to sampler-min when the named unit's cgroup properties cannot be read"
+else
+  common_test_fail "memwatch_measure_batch should fall back to sampler-min for an unreadable unit" "rc=${MEASURE_RC2} $(cat "${WORKDIR}/measure-bad-unit.txt" 2>/dev/null)"
+fi
+
+# memwatch_measure_batch never exits even against a missing sample file (sampler-min derivation
+# degrades to 0 peaks rather than crashing).
+memwatch_measure_batch "" "${WORKDIR}/does-not-exist-either.log" "${WORKDIR}/measure-missing.txt"
+MEASURE_RC3=$?
+if [ "$MEASURE_RC3" -eq 0 ] && [ -f "${WORKDIR}/measure-missing.txt" ] && grep -qF "source=sampler-min" "${WORKDIR}/measure-missing.txt"; then
+  common_test_pass "memwatch_measure_batch against a missing sample file still writes a well-formed (zeroed) sampler-min measurement, never a crash"
+else
+  common_test_fail "memwatch_measure_batch against a missing sample file must not crash" "rc=${MEASURE_RC3}"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

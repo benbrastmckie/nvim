@@ -126,6 +126,11 @@ cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-fingerprint-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/"
+# memwatch_sampler_snippet is called LOCALLY by the run script itself (to generate per-batch
+# sampler text) and memwatch_measure_batch is sourced INTO the assembled remote text (this
+# task's own Phase 3) -- both need this library present in the stub tree the run script's own
+# $SCRIPT_DIR resolves against, exactly like every other sibling library above.
+cp "${LIB_DIR}/solver-offload-memwatch-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 # The run script records a cost for every run it closes, through the ledger and its cost
 # library; both resolve from the run script's own directory, so they are copied beside it.
 cp "${SCRIPT_DIR}/../solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/"
@@ -2051,6 +2056,74 @@ if ! echo "$OUT56B" | grep -qF "batch containment capability probe verdict"; the
 else
   common_test_fail "(56b) a non-batched run must not run the capability probe" "$OUT56B"
 fi
+
+# =====================================================================
+# (57)-(60) PER-BATCH MEASUREMENT (this task's own Phase 3): sampler start before, measurement
+# read after, triggered on the SAME per-batch condition as Phase 2's own containment -- an
+# unlimited batch gets neither.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-batch-measure"; mkdir -p "$XDG_STATE_HOME"
+
+# (57) PRIMARY PATH: batch 1 (limited) starts its own sampler (naming its own mem.log path)
+# before the containment-wrapped build, stops it (kill against the captured sampler pid) after,
+# then sources the memwatch library and calls memwatch_measure_batch naming this batch's own
+# unit, in that order -- a bare grep -c would not catch ordering errors, so this checks it via
+# the position of each marker's FIRST match.
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=systemd
+: > "$STUB_CREATE_LOG"
+OUT57="$(run_dryrun "batch-measure-systemd-run" --batch-list "$LIMITS_BATCH_LIST")"
+BUILD_LINE57="$(echo "$OUT57" | grep -F 'would run on remote:')"
+POS_SAMPLER=$(echo "$BUILD_LINE57" | grep -boF 'offload-batch-1-mem.log' | head -1 | cut -d: -f1)
+POS_SYSTEMD=$(echo "$BUILD_LINE57" | grep -boF 'systemd-run --unit=solver-offload-batch-1' | head -1 | cut -d: -f1)
+POS_MEASURE=$(echo "$BUILD_LINE57" | grep -boF 'memwatch_measure_batch "solver-offload-batch-1' | head -1 | cut -d: -f1)
+if [ -n "$POS_SAMPLER" ] && [ -n "$POS_SYSTEMD" ] && [ -n "$POS_MEASURE" ] \
+   && [ "$POS_SAMPLER" -lt "$POS_SYSTEMD" ] && [ "$POS_SYSTEMD" -lt "$POS_MEASURE" ]; then
+  common_test_pass "(57) batch 1's own sampler starts before its containment-wrapped build, which runs before its own memwatch_measure_batch call naming its own unit, in that order"
+else
+  common_test_fail "(57) sampler-start / build / measure-read must appear in that order, naming batch 1's own unit" "sampler_pos=$POS_SAMPLER systemd_pos=$POS_SYSTEMD measure_pos=$POS_MEASURE line=$BUILD_LINE57"
+fi
+POS_RESET=$(echo "$BUILD_LINE57" | grep -boF 'systemctl reset-failed solver-offload-batch-1' | head -1 | cut -d: -f1)
+if [ -n "$POS_RESET" ] && [ -n "$POS_MEASURE" ] && [ "$POS_MEASURE" -lt "$POS_RESET" ]; then
+  common_test_pass "(57b) batch 1's own systemctl reset-failed runs AFTER its own measurement read, never before -- the accounting properties are read while still available"
+else
+  common_test_fail "(57b) systemctl reset-failed must run after the measurement read, naming batch 1's own unit" "reset_pos=$POS_RESET measure_pos=$POS_MEASURE line=$BUILD_LINE57"
+fi
+
+# (58) batch 2 (unlimited, same batch list) carries NONE of this phase's new measurement
+# machinery at all -- no sampler, no measure call, matching Phase 2's own per-batch trigger.
+if ! echo "$BUILD_LINE57" | grep -qF 'offload-batch-2-mem.log' && ! echo "$BUILD_LINE57" | grep -qF 'memwatch_measure_batch "solver-offload-batch-2'; then
+  common_test_pass "(58) batch 2 (unlimited, same batch list) carries no sampler and no measurement read at all"
+else
+  common_test_fail "(58) an unlimited batch must carry no sampler or measurement read" "$BUILD_LINE57"
+fi
+
+# (59) FALLBACK PATH: the sampler is started with NO cgroup path (passed as the fixed '- -'
+# trailing-columns shape, never a cgroup path, since no unit exists to attribute one to), and
+# memwatch_measure_batch is called with an EMPTY first argument (no unit).
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=fallback
+OUT59="$(run_dryrun "batch-measure-fallback-run" --batch-list "$LIMITS_BATCH_LIST")"
+BUILD_LINE59="$(echo "$OUT59" | grep -F 'would run on remote:')"
+if echo "$BUILD_LINE59" | grep -qF 'offload-batch-1-mem.log' \
+   && echo "$BUILD_LINE59" | grep -qF 'memwatch_measure_batch "" /root/offload-batch-1-mem.log' \
+   && ! echo "$BUILD_LINE59" | grep -qF 'systemd-run'; then
+  common_test_pass "(59) the fallback path starts the sampler and calls memwatch_measure_batch with an empty unit argument (no cgroup to attribute to)"
+else
+  common_test_fail "(59) the fallback path's sampler/measure wiring must pass an empty unit argument" "$BUILD_LINE59"
+fi
+unset SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE
+
+# (60) EVIDENCE COLLECTION: each limited batch's own mem log and measure file are copied into
+# the evidence directory, best effort, after the build dispatch -- an unlimited batch's own
+# (nonexistent) files are never attempted.
+export SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE=systemd
+OUT60="$(run_dryrun "batch-measure-evidence-run" --batch-list "$LIMITS_BATCH_LIST")"
+if echo "$OUT60" | grep -qF 'offload-batch-1-mem.log' && echo "$OUT60" | grep -qF 'offload-batch-1-measure.txt' \
+   && ! echo "$OUT60" | grep -qF 'offload-batch-2-mem.log'; then
+  common_test_pass "(60) the evidence-collection step copies the limited batch's own mem/measure files home and never attempts the unlimited batch's (nonexistent) ones"
+else
+  common_test_fail "(60) evidence collection must copy only the limited batch's own mem/measure files" "$OUT60"
+fi
+unset SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE
 
 # =====================================================================
 # Summary

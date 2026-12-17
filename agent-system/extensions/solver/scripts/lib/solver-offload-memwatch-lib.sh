@@ -134,3 +134,62 @@ memwatch_thrash_verdict() {
   echo "NOT-THRASHING longest_run_s=${best} threshold_s=${sustain_s} avail_threshold_kb=${avail_threshold} swap_threshold_kb=${swap_threshold}"
   return 1
 }
+
+# memwatch_measure_batch <unit_or_empty> <sample_file> <out_file> -- writes a normalized
+# key=value measurement file for one batch, called on the REMOTE (this is why this library is
+# copied to and sourced on the remote, alongside the existing guard-library copy -- `systemctl`
+# and /proc/meminfo are both remote-only inputs). Two measurement sources, attributed explicitly
+# so a reader never mistakes one for the other:
+#
+#   cgroup-peak (<unit_or_empty> given AND both its MemoryPeak and MemorySwapPeak properties
+#   read back non-empty, not the literal "[not set]", and not "infinity"): a kernel-maintained
+#   high-water mark for the unit's own cgroup AS A WHOLE, already in bytes -- the most accurate
+#   figure available, but attributable only to the batch's cgroup, never to a single process or
+#   module inside it.
+#
+#   sampler-min (<unit_or_empty> empty -- the fallback containment path never created a unit --
+#   or the cgroup properties could not be read): derived from <sample_file>'s own minimum
+#   MemAvailable_KB/SwapFree_KB (columns 2-3) against this machine's current MemTotal/SwapTotal,
+#   converted to bytes. This is a SAMPLED maximum at whatever cadence <sample_file> was written
+#   at (10s in this extension's own callers) and can miss a shorter spike; it is also
+#   machine-wide, not cgroup-scoped, so pressure from OUTSIDE this batch is attributed to it on
+#   this path -- a strictly worse attribution than cgroup-peak's, which is why cgroup-peak is
+#   always preferred when it is actually readable.
+#
+# Writes exactly four lines to <out_file>: source=, peak_mem_bytes=, peak_swap_bytes=, result=
+# (the unit's own systemd Result when read; empty otherwise). Never exits, always returns 0 --
+# a best-effort measurement, matching this library's own sibling-discipline header.
+memwatch_measure_batch() {
+  local unit="$1" sample_file="$2" out_file="$3"
+  local peak_mem="" peak_swap="" result="" source="sampler-min"
+  if [ -n "$unit" ]; then
+    peak_mem="$(systemctl show "$unit" --property=MemoryPeak --value 2>/dev/null)"
+    peak_swap="$(systemctl show "$unit" --property=MemorySwapPeak --value 2>/dev/null)"
+    result="$(systemctl show "$unit" --property=Result --value 2>/dev/null)"
+    case "$peak_mem" in ''|'[not set]'|infinity) peak_mem="" ;; esac
+    case "$peak_swap" in ''|'[not set]'|infinity) peak_swap="" ;; esac
+  fi
+  if [ -n "$peak_mem" ] && [ -n "$peak_swap" ]; then
+    source="cgroup-peak"
+  else
+    local mem_total_kb swap_total_kb min_avail_kb min_swap_kb
+    mem_total_kb="$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)"
+    swap_total_kb="$(awk '/^SwapTotal:/{print $2}' /proc/meminfo 2>/dev/null)"
+    min_avail_kb="$(awk '{if (NF>=2 && ($2+0==$2)) { if (!seen || $2<m) { m=$2; seen=1 } } } END { print (seen ? m : 0) }' "$sample_file" 2>/dev/null)"
+    min_swap_kb="$(awk '{if (NF>=3 && ($3+0==$3)) { if (!seen || $3<m) { m=$3; seen=1 } } } END { print (seen ? m : 0) }' "$sample_file" 2>/dev/null)"
+    mem_total_kb="${mem_total_kb:-0}"; swap_total_kb="${swap_total_kb:-0}"
+    min_avail_kb="${min_avail_kb:-0}"; min_swap_kb="${min_swap_kb:-0}"
+    peak_mem=$(( (mem_total_kb - min_avail_kb) * 1024 ))
+    peak_swap=$(( (swap_total_kb - min_swap_kb) * 1024 ))
+    [ "$peak_mem" -lt 0 ] && peak_mem=0
+    [ "$peak_swap" -lt 0 ] && peak_swap=0
+    source="sampler-min"
+  fi
+  {
+    echo "source=${source}"
+    echo "peak_mem_bytes=${peak_mem}"
+    echo "peak_swap_bytes=${peak_swap}"
+    echo "result=${result}"
+  } > "$out_file" 2>/dev/null
+  return 0
+}

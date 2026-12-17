@@ -62,6 +62,13 @@ source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"
 # through solver-offload-ledger.sh as a separate process, which sources its own copy).
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-cost-lib.sh"
+# memwatch_sampler_snippet, called LOCALLY (this driver, not the remote) to GENERATE the
+# per-batch sampler's shell text -- the snippet itself is self-contained and needs no library
+# function to exist remotely. memwatch_measure_batch, by contrast, IS called on the remote (it
+# needs systemctl and /proc/meminfo there), which is why REMOTE_MEMWATCH_LIB below copies this
+# same file to the remote too, mirroring REMOTE_GUARD_LIB's own established pattern exactly.
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-memwatch-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -1033,12 +1040,22 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       if [ -n "$BATCH_LIST_FILE" ]; then
         if [ "$DRY_RUN" -eq 1 ]; then
           REMOTE_GUARD_LIB="${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+          REMOTE_MEMWATCH_LIB="${SCRIPT_DIR}/lib/solver-offload-memwatch-lib.sh"
         else
           _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh" "/root/solver-offload-guard-lib.sh"
           REMOTE_GUARD_LIB="/root/solver-offload-guard-lib.sh"
+          _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-memwatch-lib.sh" "/root/solver-offload-memwatch-lib.sh"
+          REMOTE_MEMWATCH_LIB="/root/solver-offload-memwatch-lib.sh"
           REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
         fi
       fi
+      # LIMITED_BATCH_NUMS (this task's own Phase 3): space-joined list of batch numbers that
+      # declared wall_limit_s and/or memory_limit_bytes -- the SAME per-batch trigger Phase 2
+      # already uses for containment, reused here so sampling/measurement is added only where
+      # containment itself was added. Populated inside the loop below; consumed by the
+      # evidence-collection block after the build dispatch, to know which batches' own
+      # mem/measure files to fetch home.
+      LIMITED_BATCH_NUMS=""
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
           [ -n "$_batch_line" ] || continue
@@ -1131,6 +1148,42 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
                 _BATCH_INNER_BUILD="setsid ${_BATCH_DECODE_RUN} & echo \$! > /root/offload-batch-${BATCH_COUNT}.pgid ; wait \$(cat /root/offload-batch-${BATCH_COUNT}.pgid)"
               fi
             fi
+            # PER-BATCH MEASUREMENT (this task's own Phase 3): a sampler starts BEFORE the
+            # containment-wrapped build above and stops AFTER it, writing
+            # /root/offload-batch-<N>-mem.log at a 10s cadence -- the SAME cadence as both
+            # historical fixture logs, so a live stream and a fixture are interchangeable
+            # memwatch_thrash_verdict input (Phase 1/Phase 5). The sampler is given this
+            # batch's own cgroup path ONLY on the primary (systemd) containment path, where one
+            # actually exists; the fallback path passes none, so memwatch_sampler_snippet's own
+            # trailing two columns read "-" there, exactly as its own contract documents. Both
+            # memwatch_measure_batch's OWN preferred source (cgroup-peak, read from the unit
+            # straight after the build via systemctl show) and its sampler-min fallback are
+            # consumed verbatim from Phase 1's library -- this phase never re-derives the
+            # attribution-limits language itself (see that library's own memwatch_measure_batch
+            # header for the full statement of what each source can and cannot attribute).
+            # Neither the sampler's kill nor the measurement read is `&&`-chained into the build
+            # it follows -- a build that failed, was stopped, or was killed by the kernel must
+            # still have its sampler stopped and its measurement read, matching this script's
+            # own KEEP-GOING (`;`-joined) discipline everywhere else.
+            _BATCH_MEM_LOG="/root/offload-batch-${BATCH_COUNT}-mem.log"
+            _BATCH_MEASURE_FILE="/root/offload-batch-${BATCH_COUNT}-measure.txt"
+            _BATCH_UNIT_ARG=""
+            _BATCH_CGROUP_PATH=""
+            if [ "$CONTAINMENT_MODE" = "systemd" ]; then
+              _BATCH_UNIT_ARG="${_BATCH_UNIT_NAME}"
+              _BATCH_CGROUP_PATH="/sys/fs/cgroup/system.slice/${_BATCH_UNIT_NAME}.service"
+            fi
+            _BATCH_SAMPLER_START="$(memwatch_sampler_snippet "$_BATCH_MEM_LOG" 10 "$_BATCH_CGROUP_PATH")"
+            # RESET-FAILED AFTER THE MEASUREMENT READ, NEVER BEFORE: systemctl show's own
+            # accounting properties for a unit are still readable immediately after it exits,
+            # but `systemctl reset-failed` clears that cached state -- reading first and
+            # resetting after (primary path only; the fallback path created no unit to reset)
+            # is what keeps a long multi-batch run from accumulating failed-unit entries
+            # without losing the very data this phase exists to capture.
+            _BATCH_RESET_FAILED=""
+            [ "$CONTAINMENT_MODE" = "systemd" ] && _BATCH_RESET_FAILED=" ; systemctl reset-failed ${_BATCH_UNIT_NAME} >/dev/null 2>&1"
+            _BATCH_INNER_BUILD="${_BATCH_SAMPLER_START} ; echo \"start_epoch=\$(date +%s)\" > ${_BATCH_MEASURE_FILE} ; ${_BATCH_INNER_BUILD} ; kill \$(cat ${_BATCH_MEM_LOG}.pid 2>/dev/null) >/dev/null 2>&1 ; sleep 1 ; source ${REMOTE_MEMWATCH_LIB} ; memwatch_measure_batch \"${_BATCH_UNIT_ARG}\" ${_BATCH_MEM_LOG} ${_BATCH_MEASURE_FILE}.tmp ; cat ${_BATCH_MEASURE_FILE}.tmp >> ${_BATCH_MEASURE_FILE} 2>/dev/null ; echo \"end_epoch=\$(date +%s)\" >> ${_BATCH_MEASURE_FILE}${_BATCH_RESET_FAILED}"
+            LIMITED_BATCH_NUMS="${LIMITED_BATCH_NUMS:+${LIMITED_BATCH_NUMS} }${BATCH_COUNT}"
           fi
           _BATCH_SEGMENT_PIECE_BARE="${_BATCH_INNER_BUILD} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
           _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
@@ -1425,6 +1478,15 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # they ride home in the same fetch below rather than being lost when this machine is
         # destroyed.
         _remote_exec "$HOST_IP" "cp /root/offload-controls-regen.log '${REMOTE_EVIDENCE_DIR}/controls-regen.log' 2>/dev/null; cp /root/offload-pins.log '${REMOTE_EVIDENCE_DIR}/pins.log' 2>/dev/null; cp ${REMOTE_FAILED_MODULES_FILE} '${REMOTE_EVIDENCE_DIR}/failed-modules.log' 2>/dev/null; true" >/dev/null 2>&1 || true
+        # PER-BATCH MEASUREMENT EVIDENCE (this task's own Phase 3): copy each LIMITED batch's
+        # own sample stream and measurement file home beside the probe's own evidence, best
+        # effort, same as the controls-regen/pins/failed-modules copy just above. A batch that
+        # declared neither limit key was never sampled at all (Phase 2/Phase 3's shared
+        # per-batch trigger), so LIMITED_BATCH_NUMS names exactly the batches with files to
+        # fetch -- empty on a batch list with no limit keys anywhere, making this loop a no-op.
+        for _lb in $LIMITED_BATCH_NUMS; do
+          _remote_exec "$HOST_IP" "cp /root/offload-batch-${_lb}-mem.log '${REMOTE_EVIDENCE_DIR}/batch-${_lb}-mem.log' 2>/dev/null; cp /root/offload-batch-${_lb}-measure.txt '${REMOTE_EVIDENCE_DIR}/batch-${_lb}-measure.txt' 2>/dev/null; true" >/dev/null 2>&1 || true
+        done
         LOCAL_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence"
         if _remote_copy_from "$HOST_IP" "$REMOTE_EVIDENCE_DIR" "$LOCAL_EVIDENCE_DIR" >/dev/null 2>&1; then
           runstate_preserve_evidence "$RUN_ID" "remote-build-probe" "$LOCAL_EVIDENCE_DIR" || true

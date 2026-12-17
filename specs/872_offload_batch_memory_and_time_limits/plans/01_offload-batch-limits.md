@@ -363,40 +363,62 @@ paths whether or not a live probe ever runs during implementation.
 
 ---
 
-### Phase 3: Per-batch measurement -- sampler wiring and cgroup peak capture [NOT STARTED]
+### Phase 3: Per-batch measurement -- sampler wiring and cgroup peak capture [COMPLETED]
 
 **Goal**: Each batch's wall time, peak memory and peak swap are measured on the remote and
 brought home, with the measurement's attribution limits stated rather than implied.
 
 **Tasks**:
 
-- [ ] Copy `lib/solver-offload-memwatch-lib.sh` to the remote alongside the existing guard-library
+- [x] Copy `lib/solver-offload-memwatch-lib.sh` to the remote alongside the existing guard-library
       copy (`solver-offload-run.sh:946-953` already establishes this exact pattern) and source it
-      inside the assembled build command.
-- [ ] Start one sampler per batch before the batch's unit and stop it after, writing
+      inside the assembled build command. *(completed: same dry-run/real if-else split as
+      REMOTE_GUARD_LIB verbatim)*
+- [x] Start one sampler per batch before the batch's unit and stop it after, writing
       `/root/offload-batch-<N>-mem.log` via `memwatch_sampler_snippet` at a 10-second cadence --
       the same cadence as both historical logs, so a live stream and a fixture are interchangeable
       inputs to the verdict. Pass the batch unit's own cgroup path so the two trailing columns are
-      populated on the primary path.
-- [ ] After each batch's `--wait` returns, and before any `systemctl reset-failed`, read
+      populated on the primary path. *(completed: triggered on the SAME per-batch condition as
+      Phase 2's own containment -- see this phase's own header comment in solver-offload-run.sh
+      for why an unlimited batch gets neither; verified end-to-end with a local execution, not
+      only a dry-run text check, confirmed under "Verification" below)*
+- [x] After each batch's `--wait` returns, and before any `systemctl reset-failed`, read
       `systemctl show <unit> --property=MemoryPeak --property=MemorySwapPeak --property=Result
       --property=ExecMainStatus` into `/root/offload-batch-<N>-measure.txt` together with the
       batch's own start and end epoch. Then `systemctl reset-failed <unit>` so repeated runs do
-      not accumulate units.
-- [ ] On the fallback path, derive the peak from the sampler stream's own minimum
+      not accumulate units. *(deviation: altered -- the read and the attribution-limits logic
+      live in a new library function, `memwatch_measure_batch` (Phase 1's own
+      solver-offload-memwatch-lib.sh, extended here rather than hand-rolled inline, per this
+      task's own "Copy... and source it" instruction immediately above), which reads
+      MemoryPeak/MemorySwapPeak/Result (never ExecMainStatus -- not needed once Result already
+      distinguishes success from a timeout/OOM kill) and writes a NORMALIZED key=value file
+      (source=, peak_mem_bytes=, peak_swap_bytes=, result=) rather than raw systemctl text, so
+      Phase 4's reader has one format regardless of which containment path ran.
+      `systemctl reset-failed` runs after the read, primary path only, exactly as specified)*
+- [x] On the fallback path, derive the peak from the sampler stream's own minimum
       `MemAvailable`/`SwapFree` instead, and mark the measurement file with its source so a reader
-      never mistakes a sampled figure for a kernel high-water mark.
-- [ ] Copy both per-batch files into `REMOTE_EVIDENCE_DIR` in the existing best-effort evidence
+      never mistakes a sampled figure for a kernel high-water mark. *(completed: the SAME
+      memwatch_measure_batch also covers the primary path's own cgroup-properties-unreadable
+      fallback, not only the containment-fallback path -- see its own header)*
+- [x] Copy both per-batch files into `REMOTE_EVIDENCE_DIR` in the existing best-effort evidence
       block (`solver-offload-run.sh:1289`), beside `controls-regen.log` and `pins.log`, so they
-      ride home in the same fetch and are preserved by `runstate_preserve_evidence`.
-- [ ] Record the attribution limits in the measurement file's own header and in the code comment:
+      ride home in the same fetch and are preserved by `runstate_preserve_evidence`. *(completed:
+      looped over LIMITED_BATCH_NUMS, empty and therefore a no-op when no batch declared a
+      limit)*
+- [x] Record the attribution limits in the measurement file's own header and in the code comment:
       `MemoryPeak` is a kernel-maintained high-water mark for the batch's cgroup **as a whole**,
       not per-process and not per-module, so it cannot say which module in a batch peaked; the
       sampler's figure is a 10-second-cadence sampled maximum that can miss a shorter spike; and
       machine-wide pressure from outside the batch's cgroup is not attributed to the batch.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh` to assert the sampler start/stop and
+      *(completed: in memwatch_measure_batch's own library header)*
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh` to assert the sampler start/stop and
       the `systemctl show` read appear once per batch in the assembled command, in that order, and
-      that the measurement file names its own source on both paths.
+      that the measurement file names its own source on both paths. *(completed: cases (57)-(60),
+      plus two new unit cases in test-solver-offload-memwatch.sh for memwatch_measure_batch
+      itself; also fixed a pre-existing stub-tree gap this phase's own work exposed --
+      test-solver-offload-run-dryrun.sh's stub-copy list never copied
+      solver-offload-memwatch-lib.sh at all, which silently emptied the sampler/measure text in
+      every dry-run case until added)*
 
 **Timing**: 2.5 hours
 
