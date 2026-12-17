@@ -134,7 +134,20 @@ which snapshot is reused or the calling script's exit status, and stays silent w
 ## The Run Script
 
 Nine resumable steps, each recorded via `runstate_mark`: `preflight -> provision -> sync ->
-build -> stage -> return -> unstage -> verify -> destroy`. The `verify` step is the replay gate
+build -> stage -> return -> unstage -> verify -> destroy`.
+
+**Watching the driver itself, not the remote build.** This local process is the thing actually
+driving a run for its full (often multi-hour) lifetime, so a caller that backgrounds it (e.g.
+`setsid nohup bash solver-offload-run.sh ... & echo $!`) and then bounded-`kill -0`-polls that
+captured value is watching the WRONG process: `setsid`'s parent exits immediately right after
+handing off to the real driver whenever it is not already a process-group leader at the point it
+is invoked this way, so `$!` there can be a PID that is already gone while the driver is still
+mid-run. The driver writes its own real PID to `runstate_driver_pid_path <run_id>`
+(`$XDG_STATE_HOME/solver-offload/runs/<run_id>/driver.pid`) as soon as its run directory exists
+-- read that file's content and `kill -0` it instead of trusting a backgrounding launch line's
+own `$!`.
+
+The `verify` step is the replay gate
 (see "The replay gate" under Cross-Machine Freshness below). Re-invoking with the same `--run-id`
 resumes at
 the first incomplete step. `--dry-run` changes ONLY the remote-operation seam
@@ -543,16 +556,49 @@ command it would have run instead. Every destroy routes through `solver-offload-
 invoked as a separate process -- the sweep never calls a provider's own destroy entry point and
 never holds a second copy of `dispose_owned_by_label`'s own dispatch logic.
 
-**Standing caution: a command-line match is a whole-run idiom, never a per-batch one.** The
-sweep's own "over its ceiling" stop matches the remote build process by command line
-(`pkill -f 'lake build'`), which is correct there precisely because it is unscoped: the whole
-run is meant to stop, whatever is currently running. The dispatched parent's own command text
-contains that same substring once per batch (`lake build -o outputs-<N>.jsonl ...`), so the
-identical idiom applied PER BATCH would also match the parent dispatch shell, taking the whole
-chain down to stop one batch -- the exact mechanism behind a run that lost everything to one
-runaway module. The per-batch limits described under **Remote Memory Profile** above stop a
-single batch through its own systemd unit or its own process group instead, never by command
-line, and this idiom is never reused that way.
+**The sweep's over-ceiling stop aims at handles, never at a command line.** What it stops: the
+top-level dispatch's own process group, through a deterministically-named handle it reads over
+the ssh seam it already opens for its sentinel check, plus each currently active batch, through
+that batch's own containment boundary (a systemd unit, or a captured process-group id) -- the
+same `offload_batch_stop`/`offload_active_batch_nums` primitives the driver's own poll loop
+uses, discovered per call from the remote's own state rather than carried in memory. What it
+leaves running: nothing it holds a handle for. A dispatch wrapper's own command text contains
+the substring `lake build` once per batch (`lake build -o outputs-<N>.jsonl ...`), which is
+exactly why a command-line match is never used here -- that substring is also a substring of the
+wrapper's own argv, so a pattern aimed at the build would also hit the dispatch shell driving
+the whole chain, taking every batch down to stop one.
+
+**The no-handle case: stop what is discoverable, report the rest, never fall back to a
+command-line match.** A run dispatched before a host's driver started writing
+`/root/offload-dispatch-<RUN_ID>.pgid` carries no dispatch-level handle -- the ordinary case for
+every pre-existing run, not a transitional remnant. The sweep still stops every per-batch handle
+it CAN discover (those names are deterministic from `RUN_ID` alone, so they are reachable for a
+pre-handle run too), prints a named report line stating that the run carries no dispatch handle
+and that the top-level wrapper is left running, and proceeds to the fetch-then-destroy sequence
+regardless. The blast radius of this branch: the dispatch wrapper keeps running for the few
+seconds between the stop step and the destroy -- billing is unaffected, since every branch of
+the over-ceiling arm ends in a destroy attempt, so what is given up is only the quiescence the
+stop was meant to buy the fetch. The blast radius of the rejected alternative -- falling back to
+a command-line match when no handle is recorded -- is unbounded in what it hits: `pkill -f 'lake
+build'` matches every process on the rented host whose full command line contains that
+substring, including the run's own dispatch wrapper, any concurrent second dispatch on the same
+host, and any unrelated process a human or another tool started there, and it cannot be narrowed
+because every substring of the build command is also a substring of the wrapper's own argv.
+
+### Stop Handle Naming Convention
+
+Three handle names are deterministic from `RUN_ID` (plus, for a batch, its own number) alone --
+never carried in the run record, because every consumer already holds `RUN_ID` and already opens
+the same ssh seam these names are read over:
+
+| Handle | Name | Consumers |
+|---|---|---|
+| Top-level dispatch process group | `/root/offload-dispatch-<RUN_ID>.pgid` | the driver (writes it, from inside the dispatched session, at each of its three dispatch sites); the sweep (reads it to stop the dispatch) |
+| Per-batch systemd unit (primary containment path) | `solver-offload-batch-<N>-<RUN_ID>` | the driver and the sweep, both through `offload_batch_stop` |
+| Per-batch process-group id (fallback containment path) | `/root/offload-batch-<N>.pgid` | the driver and the sweep, both through `offload_batch_stop` |
+
+A future caller needing to stop or inspect a dispatch or a batch constructs the handle name from
+this table rather than deriving its own scheme.
 
 **The timer.** The sweep is not a daemon: one invocation is one pass. `scripts/
 install-solver-offload-sweep-timer.sh` installs a user-level systemd timer

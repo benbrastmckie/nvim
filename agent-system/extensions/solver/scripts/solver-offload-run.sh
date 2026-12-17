@@ -40,6 +40,39 @@
 
 set -uo pipefail
 
+# IMMUTABLE-COPY RE-EXEC GUARD: bash reads this script incrementally, by byte offset, as it
+# executes -- a concurrent deploy-headless.sh regenerating .claude/scripts/** over this very
+# file while this process is still mid-script (a realistic window: this driver runs for the
+# full lifetime of a rented, billing machine, commonly hours) byte-shifts everything the
+# interpreter has not yet consumed, corrupting execution at an arbitrary later line with no
+# relation to the edit itself (a confirmed live incident: the driver died at its destroy stage
+# reading a byte-shifted fragment of the replacement file). A redeploy landing a few lines
+# earlier in the read stream than the one that actually happened could abandon a billing machine
+# with no destroy ever reached.
+#
+# Guard: on first invocation, copy the WHOLE directory this script lives in (itself, its lib/
+# dependencies, and every sibling script reachable via ${SCRIPT_DIR} such as
+# solver-offload-ledger.sh -- SCRIPT_DIR is computed fresh below from BASH_SOURCE[0], so it
+# resolves inside whichever tree this process actually started in, deployed or a test's own
+# stub tree alike) to a private, run-scoped, immutable temp directory exactly once, then
+# re-exec this same script from that private copy. From that point on, every later `source`,
+# every later `${SCRIPT_DIR}/*.sh` invocation, and the interpreter's own ongoing incremental
+# read of this file all target an inode a concurrent deploy can never touch.
+# SOLVER_OFFLOAD_IMMUTABLE_COPY=1 marks a process already running from its own private copy, so
+# this fires exactly once per invocation, never recursively.
+if [ -z "${SOLVER_OFFLOAD_IMMUTABLE_COPY:-}" ]; then
+  _solver_offload_self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  _solver_offload_immutable_root="$(mktemp -d "${TMPDIR:-/tmp}/solver-offload-run-immutable.XXXXXX" 2>/dev/null)"
+  if [ -z "$_solver_offload_immutable_root" ] || ! cp -a "${_solver_offload_self_dir}/." "${_solver_offload_immutable_root}/" 2>/dev/null; then
+    echo "ERROR: solver-offload-run.sh: could not create a private immutable copy of ${_solver_offload_self_dir} -- refusing to run exposed to a concurrent deploy replacing this script mid-execution" >&2
+    [ -n "$_solver_offload_immutable_root" ] && rm -rf "$_solver_offload_immutable_root" 2>/dev/null
+    exit 2
+  fi
+  export SOLVER_OFFLOAD_IMMUTABLE_COPY=1
+  export SOLVER_OFFLOAD_IMMUTABLE_COPY_ROOT="$_solver_offload_immutable_root"
+  exec bash "${_solver_offload_immutable_root}/$(basename "${BASH_SOURCE[0]}")" "$@"
+fi
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
@@ -421,7 +454,19 @@ do_destroy() {
   return 1
 }
 
-trap 'do_destroy' EXIT
+# cleanup_immutable_copy -- removes this process's own private immutable-copy directory (see
+# the IMMUTABLE-COPY RE-EXEC GUARD at the top of this file), if one was made. Safe to run while
+# this very process is still executing out of that directory: the already-open file descriptor
+# for this script stays valid on a POSIX filesystem after its directory entry is removed, so
+# `rm -rf` here does not disturb the interpreter's own ongoing read of it. Best effort, never
+# fatal, and a no-op for a process that never made a copy (e.g. a test that pre-sets
+# SOLVER_OFFLOAD_IMMUTABLE_COPY=1 to skip the copy/re-exec for speed).
+cleanup_immutable_copy() {
+  [ -n "${SOLVER_OFFLOAD_IMMUTABLE_COPY_ROOT:-}" ] && rm -rf "${SOLVER_OFFLOAD_IMMUTABLE_COPY_ROOT}" 2>/dev/null
+  return 0
+}
+
+trap 'do_destroy; cleanup_immutable_copy' EXIT
 
 # campaign_ceiling_check <context> -- the cumulative ceiling, checked before this script rents
 # anything. With no readable campaign_ceiling_usd in the offload policy there is nothing to
@@ -572,6 +617,13 @@ elif [ -f "$EXISTING_RUN_FILE" ]; then
 else
   runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "${TARGETS[@]}" || exit 2
 fi
+# DRIVER PID RECORD (cites t28/iss_1797479541374_zeBqMp): write THIS process's own real PID
+# (never a backgrounded launcher's $!, which can be setsid's own transient parent -- see
+# runstate_driver_pid_path's own header for the full failure mode) to the run's durable
+# driver.pid file, now that the run directory is guaranteed to exist on every one of the three
+# branches above (attach, resume, or fresh open). Best effort, non-fatal: a write failure here
+# must never abort a run that is otherwise fine.
+runstate_record_driver_pid "$RUN_ID" "$$" || true
 HOST_IP=""
 # Recover the in-force ceiling from the run record for a resumed (non-fresh) invocation whose
 # own preflight step already ran in an EARLIER process and therefore will not run again in THIS
@@ -1328,7 +1380,20 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           # remaining batches' segment, the merge segment, the pin gate and the single `lake
           # cache stage` -- the truncation, the controls-regeneration clause and the
           # merge/pin/stage tail each appear in exactly one of the two, never both.
-          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && : > outputs.jsonl && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT_1}"
+          #
+          # TRAILING-SEPARATOR STRIP (cites t28/iss_1797489666801_NJCaIK): every accumulated
+          # piece of BATCH_BUILD_SEGMENT_1 (_BATCH_SEGMENT_PIECE_BARE) ends in its own " ; "
+          # separator, correct when another batch's piece follows it inside the same segment but
+          # redundant at the segment's very end here, where the dispatch template below (the
+          # literal "; echo \$? > ${REMOTE_SENTINEL}" every BUILD_CMD is wrapped in at dispatch
+          # time) already supplies the separator before its own sentinel-write. Left unstripped,
+          # the two combine into a literal double semicolon ("... ; ; echo ..."), which bash
+          # refuses outright with a syntax error -- the whole remote command never ran, exactly
+          # the Phase 19 incident this strips. The non-split BUILD_CMD/BUILD_CMD_2 assemblies
+          # below are unaffected: BATCH_BUILD_SEGMENT's own identical trailing " ; " is followed
+          # by MERGE_OUTPUTS_SEGMENT's leading ": > outputs.jsonl ..." text, never a second bare
+          # semicolon, so nothing there needs stripping.
+          BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && : > outputs.jsonl && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT_1% ; }"
           BUILD_CMD_2="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && ${BATCH_BUILD_SEGMENT_2}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
         else
           BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && : > outputs.jsonl && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"

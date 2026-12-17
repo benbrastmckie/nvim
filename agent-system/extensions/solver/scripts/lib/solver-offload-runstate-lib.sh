@@ -31,6 +31,45 @@ _runstate_dir() {
   echo "$(_runstate_root)/$1"
 }
 
+# runstate_driver_pid_path <run_id> -- echoes the path to this run's own LOCAL driver-pid file:
+# the real PID of the solver-offload-run.sh process actually driving this run (this process's
+# own $$, written by runstate_record_driver_pid below). This exists because a caller that
+# launches the driver detached (e.g. `setsid nohup bash solver-offload-run.sh ... & echo $!`)
+# captures the backgrounded job's PID, which is NOT reliably the driver's own PID: `setsid`
+# forks and its parent exits immediately right after handing off to the real (grandchild)
+# driver process whenever setsid is not already a process-group leader when invoked this way --
+# a confirmed live incident where a bounded `kill -0` waiter on that captured value read "writer
+# gone" while the driver was still mid-run (still at its "sync" step on a two-hour rented
+# machine). A caller that needs to know whether the DRIVER ITSELF is still alive should read
+# this file instead of trusting `$!` from its own launch line. Public (no leading underscore,
+# unlike the private `_runstate_*` path helpers above) since callers outside this library
+# (solver-offload-run.sh itself, and any external launcher/waiter) need it directly.
+runstate_driver_pid_path() {
+  echo "$(_runstate_dir "$1")/driver.pid"
+}
+
+# runstate_record_driver_pid <run_id> [<pid>] -- writes <pid> (default: this process's own $$)
+# to runstate_driver_pid_path's path, atomically (same-directory temp file + mv, matching
+# _runstate_write_atomic's own convention). Callers invoke this only after the run directory is
+# already guaranteed to exist (a fresh runstate_open call, an existing resumed run, or an
+# --attach'd one) -- it does not create the directory itself. Best effort: a failure is reported
+# but non-fatal, matching this library's other non-critical recorder functions (e.g.
+# runstate_record_host_ip).
+runstate_record_driver_pid() {
+  local run_id="$1" pid="${2:-$$}"
+  local dir path tmp
+  dir="$(_runstate_dir "$run_id")"
+  path="$(runstate_driver_pid_path "$run_id")"
+  if [ ! -d "$dir" ]; then
+    echo "ERROR: runstate_record_driver_pid: run directory does not exist for run '${run_id}': ${dir}" >&2
+    return 1
+  fi
+  tmp="$(mktemp "${dir}/.driver.pid.tmp.XXXXXX")" || return 1
+  printf '%s\n' "$pid" > "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; }
+  mv -f "$tmp" "$path" 2>/dev/null || { rm -f "$tmp"; return 1; }
+  return 0
+}
+
 # _runstate_file <run_id> -- echoes the run.json path for one run.
 _runstate_file() {
   echo "$(_runstate_dir "$1")/run.json"
