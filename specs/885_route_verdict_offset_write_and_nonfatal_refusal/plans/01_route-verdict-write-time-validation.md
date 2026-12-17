@@ -1,7 +1,7 @@
 # Implementation Plan: Route Verdict Write-Time Validation and Nonfatal Refusal
 
 - **Task**: 885 - Route verdict offset write and nonfatal refusal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md

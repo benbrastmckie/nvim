@@ -141,7 +141,7 @@
     {
       "project_number": 885,
       "project_name": "route_verdict_offset_write_and_nonfatal_refusal",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/core/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json. Redeploy with deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nAn off-set route verdict reached the state-write layer, was correctly refused there, and the refusal silently cost a status transition.\n\n## The measurement\n\nA research dispatch wrote next.verdict=\"full_plan\" into its own .return-meta.json. That value is not a member of the five-member research-round set route-verdict.md defines (needs_more_research, implement_direct, light_plan, phased_plan, divide). skill-base.sh read the field and forwarded it verbatim via --route-verdict; update-task-status.sh applied its wrong-set rule and refused. The refusal was correct.\n\nWhat it cost: the report and .return-meta.json had already committed cleanly, but the researching -> researched transition never landed. The task sat in a status that read as mid-flight while its work was finished, and a later cycle would have re-dispatched research over completed work. The transition had to be repaired by hand.\n\nA second, separate observation from the same evidence: the file later read \"phased_plan\", so the dispatched agent rewrote .return-meta.json AFTER postflight had already read and committed it. Whether a post-read rewrite is legitimate at all is its own question, and the answer bears on whether validation at write time is sufficient.\n\n## Scope\n\n1. Validate a route verdict against its own round set at WRITE time, where the agent writes it, not only at the state-write layer that currently catches it. State which surface owns that check -- the return-metadata contract, a validator the agent runs, or skill-base.sh before it forwards -- and why that surface and not another.\n\n2. Decide what a refused route verdict does to the status transition travelling with it. Today a refusal takes the transition down with it. A verdict is advisory routing metadata; a status transition records that work finished. Weigh whether these belong in one call at all, and if they stay coupled, state what the caller is expected to do with a refusal.\n\n3. Do not weaken the wrong-set rule. It did its job. Any change that makes an off-set value acceptable is out of scope.\n\nDONE WHEN an off-set route verdict is refused at write time with the writing surface named; a refused verdict no longer silently costs a status transition that would otherwise have landed; and a test covers both, failing against the current behaviour before the fix.",
       "topic": "orchestrator",
@@ -155,7 +155,7 @@
         "agent-system/extensions/core/scripts/update-task-status.sh"
       ],
       "created": "2026-12-17T07:21:02Z",
-      "last_updated": "2026-12-17T08:04:00Z",
+      "last_updated": "2026-12-17T08:37:49Z",
       "audit_verdict": {
         "proposal": {
           "id": "route_verdict_offset_write_and_nonfatal_refusal",
@@ -251,6 +251,11 @@
           "path": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/plans/01_route-verdict-write-time-validation.md",
           "type": "plan",
           "summary": "Light-tier two-phase plan: red-first regression case plus validate-before-forward pre-check, then durable surface record, line-count reconciliation, and redeploy."
+        },
+        {
+          "path": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/summaries/01_route-verdict-write-time-validation-summary.md",
+          "type": "summary",
+          "summary": "Write-time route-verdict validation added to skill-base.sh's skill_postflight_update, keeping a refused verdict from costing the status transition it travels with; red-first test coverage, durable contract documentation, and a clean redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -258,7 +263,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 3
-      }
+      },
+      "completion_summary": "Added a write-time validate-before-forward pre-check (_skill_route_verdict_precheck) to skill-base.sh's skill_postflight_update, the sole forwarding chokepoint between a dispatched agent's route verdict and update-task-status.sh's fatal wrong-set gate; a refused verdict now degrades non-fatally (named warning plus a durable RETURN_META_SCHEMA_VIOLATION record) instead of taking the status transition down with it. Added red-first regression coverage (Group 4e in test-skill-base-lifecycle.sh), documented the owning surface and the single-read invariant in two context files, reconciled their line_count entries, and redeployed clean."
     },
     {
       "project_number": 883,
