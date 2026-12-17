@@ -13,11 +13,11 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,883,884,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,862,866,874,879,881 | 530,533,552,559,566,593,670,718,747,833,840,857,858,884,887 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,879,883,884,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,862,866,874,881 | 530,533,552,559,566,593,670,718,747,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
-| 5 | 642,722,865 | 641,721,864 | neovim, agent-system, agent-system-git-surface |
+| 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -108,10 +108,11 @@ next_project_number: 888
 ### Agent System Git Surface
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
-  └─ 879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
-    └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
-      └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
-        └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
+  └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
+879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
+  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
+    └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
+      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
@@ -437,11 +438,10 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #857 (not_started)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 857
+- **Dependencies**: None
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
