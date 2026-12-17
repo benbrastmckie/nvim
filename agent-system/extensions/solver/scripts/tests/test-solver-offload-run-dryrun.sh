@@ -2535,8 +2535,11 @@ else
   HANDLE_SCRATCH_71="${WORKDIR}/handle-71"; mkdir -p "$HANDLE_SCRATCH_71"
   DISPATCH_PGID_PATH="${HANDLE_SCRATCH_71}/dispatch.pgid"
   REMOTE_SENTINEL="${HANDLE_SCRATCH_71}/build.done"
+  # shellcheck disable=SC2034  # read by the eval "$DISPATCH_LINE_BUILD" below, which shellcheck does not trace into
   REMOTE_LOG="${HANDLE_SCRATCH_71}/build.log"
+  # shellcheck disable=SC2034  # read by the eval "$DISPATCH_LINE_BUILD" below, which shellcheck does not trace into
   BUILD_CMD="(exit 7)"
+  # shellcheck disable=SC2034  # read by the eval "$DISPATCH_LINE_BUILD" below, which shellcheck does not trace into
   HOST_IP="127.0.0.1"
   DRY_RUN=1
   eval "$DISPATCH_LINE_BUILD"
