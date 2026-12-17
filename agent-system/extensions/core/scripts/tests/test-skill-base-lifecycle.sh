@@ -924,6 +924,113 @@ else
 fi
 
 # =====================================================================
+# Group 4e: skill_postflight_update's write-time route-verdict validation (this authoring
+# task's own fix, _skill_route_verdict_precheck) -- an off-set verdict value (not a member of
+# its own round's closed set, route-verdict-vocabulary.sh) must be refused HERE, non-fatally,
+# before it ever reaches update-task-status.sh's own fatal wrong-set gate, so a refusal never
+# costs the researching -> researched status transition traveling in the same postflight call.
+# Reuses IMPLEMENT_ARM_SKILL_BASE / build_route_verdict_fixture already established by Groups
+# 4c/4d above (source-store-first: this fix lives in skill-base.sh in the source store, not yet
+# redeployed).
+#
+# Red-first evidence (not re-asserted here, to keep this suite green-at-rest): before
+# _skill_route_verdict_precheck existed, this exact off-set fixture's skill_postflight_update
+# call exited non-zero and left state.json's status at its pre-call value ("researching") --
+# captured manually ahead of the fix landing; see this task's own phase verification notes.
+# =====================================================================
+common_test_info "=== skill_postflight_update (write-time route-verdict validation) ==="
+
+# --- off-set case: next.verdict="full_plan" is not a member of ROUTE_VERDICT_RESEARCH_VALUES
+# (the incident's own reproduction). The fixture's status starts at "researching" (overridden
+# from build_fixture_repo's default "researched") so this case genuinely exercises the
+# researching -> researched transition, matching the real incident. The status transition must
+# land anyway, and no route_verdict/route_verdict_history entry for the bad value may exist. ---
+OFFSET_ROOT="$WORKDIR/route-verdict-offset-fixture"
+build_route_verdict_fixture "$OFFSET_ROOT"
+_offset_state_tmp="$(mktemp)"
+jq '.active_projects[0].status = "researching"' "$OFFSET_ROOT/specs/state.json" > "$_offset_state_tmp" \
+  && mv "$_offset_state_tmp" "$OFFSET_ROOT/specs/state.json"
+cat > "$OFFSET_ROOT/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"researched","dispatch_seq":11,"artifacts":[],"next":{"verdict":"full_plan","rationale":"needs a full plan","evidence":["x"]}}
+EOF
+
+(
+  cd "$OFFSET_ROOT" || exit 2
+  # shellcheck disable=SC1090
+  . "$IMPLEMENT_ARM_SKILL_BASE"
+  skill_postflight_update 1 "research" "sess_test_route_verdict_offset" "researched" "" "specs/001_fixture_task"
+) 2>"$WORKDIR/route-verdict-offset-stderr.log"
+OFFSET_EXIT=$?
+OFFSET_STATUS="$(jq -r '.active_projects[0].status' "$OFFSET_ROOT/specs/state.json" 2>/dev/null)"
+OFFSET_ROUTE_VERDICT="$(jq -c '.active_projects[0].route_verdict' "$OFFSET_ROOT/specs/state.json" 2>/dev/null)"
+OFFSET_HISTORY="$(jq -c '.active_projects[0].route_verdict_history // []' "$OFFSET_ROOT/specs/state.json" 2>/dev/null)"
+OFFSET_STDERR="$(cat "$WORKDIR/route-verdict-offset-stderr.log")"
+
+if [[ "$OFFSET_EXIT" -eq 0 ]]; then
+  common_test_pass "skill_postflight_update (research, off-set verdict 'full_plan'): exits 0 -- a refused verdict is never a hard error"
+else
+  common_test_fail "skill_postflight_update (research, off-set verdict 'full_plan') exited $OFFSET_EXIT (see $WORKDIR/route-verdict-offset-stderr.log)"
+fi
+if [[ "$OFFSET_STATUS" == "researched" ]]; then
+  common_test_pass "skill_postflight_update (research, off-set verdict): the researching -> researched status transition lands despite the refused verdict"
+else
+  common_test_fail "skill_postflight_update (research, off-set verdict): expected status 'researched', got '$OFFSET_STATUS' -- a refused verdict must never cost the status transition (see $WORKDIR/route-verdict-offset-stderr.log)"
+fi
+if [[ "$OFFSET_ROUTE_VERDICT" == "null" ]]; then
+  common_test_pass "skill_postflight_update (research, off-set verdict): no route_verdict entry written for the bad value"
+else
+  common_test_fail "skill_postflight_update (research, off-set verdict): expected route_verdict null, got '$OFFSET_ROUTE_VERDICT'"
+fi
+if [[ "$(echo "$OFFSET_HISTORY" | jq 'length')" == "0" ]]; then
+  common_test_pass "skill_postflight_update (research, off-set verdict): no route_verdict_history entry written for the bad value"
+else
+  common_test_fail "skill_postflight_update (research, off-set verdict): expected an empty route_verdict_history, got '$OFFSET_HISTORY'"
+fi
+if echo "$OFFSET_STDERR" | grep -q "WARNING: \[skill-base\]" \
+  && echo "$OFFSET_STDERR" | grep -qi "wrong-set" \
+  && echo "$OFFSET_STDERR" | grep -q "skill-base.sh"; then
+  common_test_pass "skill_postflight_update (research, off-set verdict): WARNING names the wrong-set rule and the writing surface (skill-base.sh)"
+else
+  common_test_fail "skill_postflight_update (research, off-set verdict): expected a WARNING naming the wrong-set rule and skill-base.sh as the writing surface, got: $OFFSET_STDERR"
+fi
+
+# --- on-set companion case: next.verdict="light_plan" IS a member of ROUTE_VERDICT_RESEARCH_VALUES
+# -- exercised on the research arm (NOT a target_status="plan" arm: light_plan is a
+# research-round-only value, so pairing it with the plan-round set would itself be off-set and
+# defeat this case's purpose as a non-regression proof that a VALID verdict still forwards). ---
+ONSET_ROOT="$WORKDIR/route-verdict-onset-fixture"
+build_route_verdict_fixture "$ONSET_ROOT"
+cat > "$ONSET_ROOT/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"researched","dispatch_seq":12,"artifacts":[],"next":{"verdict":"light_plan","rationale":"small, well-scoped change","evidence":["x"]}}
+EOF
+
+(
+  cd "$ONSET_ROOT" || exit 2
+  # shellcheck disable=SC1090
+  . "$IMPLEMENT_ARM_SKILL_BASE"
+  skill_postflight_update 1 "research" "sess_test_route_verdict_onset" "researched" "" "specs/001_fixture_task"
+) 2>"$WORKDIR/route-verdict-onset-stderr.log"
+ONSET_EXIT=$?
+ONSET_STATUS="$(jq -r '.active_projects[0].status' "$ONSET_ROOT/specs/state.json" 2>/dev/null)"
+ONSET_ROUTE_VERDICT="$(jq -c '.active_projects[0].route_verdict' "$ONSET_ROOT/specs/state.json" 2>/dev/null)"
+
+if [[ "$ONSET_EXIT" -eq 0 ]]; then
+  common_test_pass "skill_postflight_update (research, on-set verdict 'light_plan'): exits 0"
+else
+  common_test_fail "skill_postflight_update (research, on-set verdict 'light_plan') exited $ONSET_EXIT (see $WORKDIR/route-verdict-onset-stderr.log)"
+fi
+if [[ "$ONSET_STATUS" == "researched" ]]; then
+  common_test_pass "skill_postflight_update (research, on-set verdict): status transition lands"
+else
+  common_test_fail "skill_postflight_update (research, on-set verdict): expected status 'researched', got '$ONSET_STATUS'"
+fi
+if [[ "$ONSET_ROUTE_VERDICT" == '{"verdict":"light_plan","rationale":"small, well-scoped change","evidence":["x"]}' ]]; then
+  common_test_pass "skill_postflight_update (research, on-set verdict): a valid verdict is still forwarded and recorded"
+else
+  common_test_fail "skill_postflight_update (research, on-set verdict): expected the light_plan object, got '$ONSET_ROUTE_VERDICT'"
+fi
+
+# =====================================================================
 # Group 4b: per-dispatch deploy-freshness surface inside skill_preflight_update (see
 # skill-base.sh's own deploy-freshness-lib.sh sourcing block and skill_deploy_freshness_stale_names
 # helper). Three cases: WARN-and-parity (stale extension present, everything else on the same

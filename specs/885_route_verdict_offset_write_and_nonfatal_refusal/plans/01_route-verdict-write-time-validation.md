@@ -1,7 +1,7 @@
 # Implementation Plan: Route Verdict Write-Time Validation and Nonfatal Refusal
 
 - **Task**: 885 - Route verdict offset write and nonfatal refusal
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md
@@ -77,7 +77,7 @@ machinery for the post-postflight-read rewrite observation.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Red-First Case and Validate-Before-Forward Pre-Check [NOT STARTED]
+### Phase 1: Red-First Case and Validate-Before-Forward Pre-Check [COMPLETED]
 
 **Goal**: An off-set verdict is refused at `skill-base.sh`, non-fatally, and the status
 transition lands — proven by a case that is red before the fix and green after it.
@@ -87,40 +87,42 @@ The test and the fix sit in one phase deliberately: a red test committed on its 
 observation is a recorded step inside the phase, not a commit boundary.
 
 **Tasks**:
-- [ ] Add a group to `test-skill-base-lifecycle.sh` modeled on Group 4c (`:655-700`): resolve
+- [x] Add a group to `test-skill-base-lifecycle.sh` modeled on Group 4c (`:655-700`): resolve
       `skill-base.sh` with `common_test_resolve_subject ... "source-store"` and build a fixture
       repo carrying the source-store `update-task-status.sh` and `route-verdict-vocabulary.sh`
-      overlays that builder already installs.
-- [ ] Stage a fixture `.return-meta.json` carrying the incident's own off-set value
+      overlays that builder already installs. *(completed: new Group 4e, reusing IMPLEMENT_ARM_SKILL_BASE/build_route_verdict_fixture)*
+- [x] Stage a fixture `.return-meta.json` carrying the incident's own off-set value
       (`next.verdict: "full_plan"`, non-empty `rationale`, `evidence` array) against a
       `researched` postflight arm that should transition cleanly. Assert (a) `specs/state.json`
       advanced to `researched`, and (b) no `route_verdict`/`route_verdict_history` entry exists
-      for the off-set value.
-- [ ] Add the on-set companion case (`next.verdict: "light_plan"` on the `plan` arm) as a
+      for the off-set value. *(completed)*
+- [x] Add the on-set companion case (`next.verdict: "light_plan"` on the `plan` arm) as a
       non-regression guard that a valid verdict still forwards and is still recorded.
-- [ ] Run the suite and RECORD the red output: the off-set case must fail assertion (a) today,
+      *(deviation: altered — exercised on the research arm, not a plan-round target_status: `light_plan` is a member of `ROUTE_VERDICT_RESEARCH_VALUES` only, not `ROUTE_VERDICT_PLAN_VALUES`, so pairing it with the plan-round set would itself be off-set)*
+- [x] Run the suite and RECORD the red output: the off-set case must fail assertion (a) today,
       because the whole `update-task-status.sh` call aborts. Capture that output before editing
       `skill-base.sh` — it is this task's "fails against current behaviour" evidence.
-- [ ] Re-read `skill-base.sh`'s two `_rv_args` construction sites (`:1167-1188`, `:1223-1248`)
-      immediately before editing; a sibling may have moved them.
-- [ ] Source `scripts/lib/route-verdict-vocabulary.sh` using the deploy-tree-first /
+      *(completed: 3 failures captured — exit code, status transition, WARNING text — against a temporarily-restored pre-fix skill-base.sh, then the fix was restored and reconfirmed green)*
+- [x] Re-read `skill-base.sh`'s two `_rv_args` construction sites (`:1167-1188`, `:1223-1248`)
+      immediately before editing; a sibling may have moved them. *(completed: unmoved)*
+- [x] Source `scripts/lib/route-verdict-vocabulary.sh` using the deploy-tree-first /
       source-store-fallback resolution `skill-base.sh` already uses for `status-vocabulary.sh`
       (`:460-468`, `:1092-1100`), guarded by
-      `declare -F is_route_verdict_value_for_phase >/dev/null 2>&1` before calling.
-- [ ] Derive the phase argument exactly as `update-task-status.sh:577-584` does
+      `declare -F is_route_verdict_value_for_phase >/dev/null 2>&1` before calling. *(completed)*
+- [x] Derive the phase argument exactly as `update-task-status.sh:577-584` does
       (`operation == "research"` -> `research`; `operation == "plan"` and the literal
       `needs_research` arm -> `plan`), so the two surfaces can never disagree about which set
-      applies.
-- [ ] Pre-check membership plus shape at both sites: non-empty `rationale`, `evidence` is an
-      array, and `hold_until` requires `route_verdict_hold_condition_shape_ok`.
-- [ ] On failure: print `WARNING: [skill-base] ...` naming the wrong-set rule AND the writing
+      applies. *(completed)*
+- [x] Pre-check membership plus shape at both sites: non-empty `rationale`, `evidence` is an
+      array, and `hold_until` requires `route_verdict_hold_condition_shape_ok`. *(completed)*
+- [x] On failure: print `WARNING: [skill-base] ...` naming the wrong-set rule AND the writing
       surface (`skill-base.sh`'s own route-verdict forward site), matching the existing warning
       convention at `:1184`/`:1240`; record a `RETURN_META_SCHEMA_VIOLATION` defect via
       `system-defect-record.sh` modeled on `orchestrate-cycle-postflight.sh:676-683` (same class,
       same `--dispatched-agent`/`--attributed-path` precedence), wrapped non-blocking; leave
       `_rv_args` empty with no placeholder; fall through to the existing
       `update-task-status.sh postflight ...` call unchanged.
-- [ ] Re-run the suite and confirm both cases GREEN, then commit.
+- [x] Re-run the suite and confirm both cases GREEN, then commit. *(completed: 90 passed/1 failed in the standalone suite run — the 1 failure is the suite's own contamination guard, a known transient false-positive from concurrently-running sibling /orchestrate dispatches writing to other tasks' files in the shared specs/ tree, not this task's fixtures; the 23-suite scoped run below is clean)*
 
 **Timing**: 1.5 hours
 

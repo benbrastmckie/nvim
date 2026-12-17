@@ -1,39 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/plans/01_route-verdict-write-time-validation.md",
-      "summary": "Light-tier two-phase plan: a red-first regression case plus a validate-before-forward pre-check in skill_postflight_update, then the durable surface record, line-count reconciliation, and redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the owning surface, the degrade behaviour, and the red-first test anchor are all decided, with no further research, revision, or division needed.",
-    "evidence": [
-      "Research report's four Decisions adopted unchanged; no open design question remains",
-      "Both measured Tier Justification selector calls ran and are recorded verbatim in the plan",
-      "The pre-redeploy true-read mechanism already exists as Group 4c's source-store resolution precedent"
-    ]
-  },
-  "next_steps": "Run /orchestrate 885 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 2,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "A regression test for a source-store script edit that has not yet been redeployed must resolve its subject source-store-first, not deploy-tree-first, or it silently exercises the stale deployed mirror and reports a misleading result (vacuous pass or a wrong-reason failure). test-skill-base-lifecycle.sh carries both resolutions: the suite-level SKILL_BASE handle is deploy-tree-first, while Group 4c's IMPLEMENT_ARM_SKILL_BASE uses common_test_resolve_subject ... \"source-store\" with a fixture builder that overlays the needed libraries. A new case added to such a suite inherits the deploy-first handle by default, so the source-store resolution must be chosen deliberately per group.",
-      "category": "PATTERN",
-      "source_artifact": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/plans/01_route-verdict-write-time-validation.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store", "deploy-tree-first", "test-fixture", "resolve-subject", "pre-redeploy", "regression-test"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797493164_f6c158_885",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797493164_f6c158",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 3
+  "dispatch_seq": 5
 }

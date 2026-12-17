@@ -991,6 +991,95 @@ skill_validate_task_artifacts() {
   return 0
 }
 
+# ─── _skill_route_verdict_precheck <phase> <verdict_json> [<task_number>] [<session_id>] ──────
+# Validate-before-forward pre-check for a `next` route-verdict object read off .return-meta.json
+# by skill_postflight_update's two forwarding sites (the researched|planned|implemented arm and
+# the needs_research arm), run BEFORE either site builds its own `_rv_args`. This is the
+# write-time validation surface named in context/contracts/route-verdict.md: it is the sole
+# mechanical chokepoint between a dispatched agent's write and update-task-status.sh's own fatal
+# wrong-set gate (see that script's --route-verdict validation block), so refusing here keeps a
+# bad value from ever reaching the fatal gate, which is what lets the status-transition write in
+# the same postflight call land unconditionally.
+#
+# <phase> is "research" or "plan" -- derived by each call site exactly the way
+# update-task-status.sh itself derives ROUTE_VERDICT_PHASE (its `case "$target_status"` block):
+# operation == "research" -> "research"; operation == "plan", or the literal needs_research arm
+# -> "plan". Mirrored here, never re-decided, so the two surfaces can never disagree about which
+# set applies.
+#
+# Returns 0 when <verdict_json> is well-formed and a member of <phase>'s own closed set (safe to
+# forward). Returns 1 (refused) on any of: missing/empty verdict, wrong-set verdict, missing/
+# empty rationale, non-array evidence, or a hold_until verdict with a missing/malformed
+# condition -- in every refusal case, the caller MUST leave its own `_rv_args` empty and proceed
+# to the unconditional status-transition call, never abort.
+#
+# On refusal: emits a named, non-blocking WARNING on stderr identifying the wrong-set rule (when
+# that is the reason) and the writing surface (this file, skill-base.sh's own route-verdict
+# forward site -- NOT update-task-status.sh, which never runs on this path because the bad value
+# never reaches it), and records a RETURN_META_SCHEMA_VIOLATION defect via
+# system-defect-record.sh -- the same class orchestrate-cycle-postflight.sh's own
+# .return-meta.json schema probe already uses for a shape violation -- itself wrapped
+# non-blocking, matching this file's own existing `WARNING: [skill-base] ...` /
+# non-blocking-recorder convention (see the dispatch_seq-missing WARNING a few lines below each
+# call site).
+#
+# Fails OPEN (returns 0, i.e. "forward unchecked") when route-verdict-vocabulary.sh is not
+# resolvable at either candidate path -- mirrors skill_preflight_update's own monotonic-max
+# clamp fallback for the sibling status-vocabulary.sh library (a missing/stale shared library
+# must never itself become a reason to block a postflight write). update-task-status.sh's own
+# fatal gate remains the unchanged backstop for this degenerate case.
+_skill_route_verdict_precheck() {
+  local _phase="$1" _verdict_json="$2" _rvp_task_number="${3:-}" _rvp_session_id="${4:-}"
+  local _rvp_verdict _rvp_rationale _rvp_evidence_type _rvp_ok=true _rvp_reason=""
+
+  # Same deploy-tree-first / source-store-fallback resolution skill-base.sh already uses for
+  # status-vocabulary.sh (see skill_preflight_update's and skill_postflight_update's own clamp
+  # blocks) -- never a third resolution order.
+  if [[ -f "${SKILL_REPO_ROOT}/.claude/scripts/lib/route-verdict-vocabulary.sh" ]]; then
+    source "${SKILL_REPO_ROOT}/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  elif [[ -f "$(dirname "${BASH_SOURCE[0]}")/lib/route-verdict-vocabulary.sh" ]]; then
+    source "$(dirname "${BASH_SOURCE[0]}")/lib/route-verdict-vocabulary.sh"
+  fi
+  if ! declare -F is_route_verdict_value_for_phase >/dev/null 2>&1; then
+    return 0
+  fi
+
+  _rvp_verdict="$(echo "$_verdict_json" | jq -r '.verdict // ""' 2>/dev/null)"
+  _rvp_rationale="$(echo "$_verdict_json" | jq -r '.rationale // ""' 2>/dev/null)"
+  _rvp_evidence_type="$(echo "$_verdict_json" | jq -r '(.evidence // null) | type' 2>/dev/null)"
+
+  if [[ -z "$_rvp_verdict" ]]; then
+    _rvp_ok=false; _rvp_reason="verdict is missing or empty"
+  elif ! is_route_verdict_value_for_phase "$_phase" "$_rvp_verdict"; then
+    _rvp_ok=false
+    _rvp_reason="verdict '$_rvp_verdict' is not a member of the ${_phase}-round verdict set (wrong-set rule; see context/contracts/route-verdict.md)"
+  elif [[ -z "$_rvp_rationale" ]]; then
+    _rvp_ok=false; _rvp_reason="rationale is missing or empty"
+  elif [[ "$_rvp_evidence_type" != "array" ]]; then
+    _rvp_ok=false; _rvp_reason="evidence must be a JSON array (present, may be empty), got: $_rvp_evidence_type"
+  elif [[ "$_rvp_verdict" == "hold_until" ]]; then
+    local _rvp_condition_json
+    _rvp_condition_json="$(echo "$_verdict_json" | jq -c '.condition // null' 2>/dev/null)"
+    if [[ "$_rvp_condition_json" == "null" ]] || ! route_verdict_hold_condition_shape_ok "$_rvp_condition_json"; then
+      _rvp_ok=false; _rvp_reason="verdict is 'hold_until' but condition is missing or malformed"
+    fi
+  fi
+
+  if [[ "$_rvp_ok" == "true" ]]; then
+    return 0
+  fi
+
+  echo "WARNING: [skill-base] .return-meta.json 'next' route-verdict refused at write time -- ${_rvp_reason} -- skipping route-verdict write-back for this postflight (non-blocking); the status-transition write proceeds unconditionally. Writing surface: skill-base.sh's skill_postflight_update (agent-system/extensions/core/scripts/skill-base.sh)." >&2
+  bash .claude/scripts/system-defect-record.sh \
+    --defect-class RETURN_META_SCHEMA_VIOLATION \
+    --detecting-site "skill-base.sh:skill_postflight_update-route-verdict-precheck" \
+    --message "route-verdict refused at write time: ${_rvp_reason}" \
+    --attributed-path ".claude/scripts/skill-base.sh" \
+    ${_rvp_task_number:+--task "$_rvp_task_number"} ${_rvp_session_id:+--session "$_rvp_session_id"} \
+    >/dev/null 2>&1 || echo "Note: system-defect recording failed (non-fatal)" >&2
+  return 1
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 7: Update status to completed variant
 # Usage: skill_postflight_update "$task_number" "$operation" "$session_id" "$status" \
@@ -1179,7 +1268,9 @@ skill_postflight_update() {
           if [[ -n "$_next_verdict" && "$_next_verdict" != "null" ]]; then
             _next_dispatch_seq=$(jq -r '.dispatch_seq // ""' "${_task_dir}/.return-meta.json" 2>/dev/null)
             if [[ -n "$_next_dispatch_seq" ]]; then
-              _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+              if _skill_route_verdict_precheck "$operation" "$_next_verdict" "$task_number" "$session_id"; then
+                _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+              fi
             else
               echo "WARNING: [skill-base] .return-meta.json carries 'next' but no 'dispatch_seq' -- --route-verdict requires --dispatch-seq on the same call, skipping route-verdict write-back for this postflight (non-blocking)." >&2
             fi
@@ -1235,7 +1326,9 @@ skill_postflight_update() {
           if [[ -n "$_next_verdict" && "$_next_verdict" != "null" ]]; then
             _next_dispatch_seq=$(jq -r '.dispatch_seq // ""' "${_task_dir}/.return-meta.json" 2>/dev/null)
             if [[ -n "$_next_dispatch_seq" ]]; then
-              _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+              if _skill_route_verdict_precheck "plan" "$_next_verdict" "$task_number" "$session_id"; then
+                _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+              fi
             else
               echo "WARNING: [skill-base] .return-meta.json carries 'next' but no 'dispatch_seq' -- --route-verdict requires --dispatch-seq on the same call, skipping route-verdict write-back for this postflight (non-blocking)." >&2
             fi
