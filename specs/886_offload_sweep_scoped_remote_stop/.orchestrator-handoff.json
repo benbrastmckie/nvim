@@ -1,26 +1,22 @@
 {
   "task_number": 886,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase, fully sequential plan replacing solver-offload-sweep.sh's pkill -f 'lake build' with handle-based stops: a dispatch process-group id captured from inside the setsid session at all three dispatch sites, plus each active batch's own unit or process group via an extracted, shared offload_batch_stop. Decided the no-handle case explicitly -- stop every discoverable handle, report the un-handled dispatch by name, never fall back to the pattern kill -- with the blast radius of both branches named, and rejected a new run-record field with grounds. Every research claim was re-derived against live source and suite baselines were measured against starting commit 56e95f01c; Phase 3's set is not fully green there, so its criterion is phrased baseline-relative.",
+  "summary": "Replaced solver-offload-sweep.sh's over-ceiling pkill -TERM -f 'lake build' with handle-based stops: a captured dispatch process-group id plus each active batch's own containment boundary, both discovered deterministically from RUN_ID over the ssh seam the sweep already opens. The no-handle case (every run dispatched before this lands) is decided explicitly -- stop every discoverable handle, report the un-handled dispatch by name, never fall back to the pattern kill -- and cloud-offload.md, its README row, and its index-entries.json summary were all rewritten to match. Both this repository and its named consumer (/home/benjamin/Projects/Sapience/sapience-hackathon) were redeployed from the edited source store; all three previously-deferred drift gates (3, 5, 13) now pass absolutely.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+      "summary": "Full implementation summary covering all four phases: shared stop primitives and dispatch handle capture, the sweep's targeted stop with its red-then-green scoping test, the cloud-offload.md rewrite with both registration descriptions, and the two-repository redeploy."
+    },
+    {
       "type": "plan",
       "path": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
-      "summary": "Four-phase plan: shared stop primitives plus dispatch handle capture, the sweep's targeted stop with its red-then-green scoping test, the cloud-offload.md rewrite with both registration descriptions, and the two-repository redeploy."
+      "summary": "Four-phase plan, all phases COMPLETED."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research whose codebase findings were all re-verified against live source at plan time; the one open design choice (the no-handle fallback) is decided and recorded, and baselines are measured.",
-    "evidence": [
-      "every research claim re-derived at plan time against live source; results tabulated in the plan's Premise Re-Validation section",
-      "suite baselines measured against starting commit 56e95f01c for all three non-final phases; Phase 3's non-green set phrased baseline-relative",
-      "validate-artifact.sh reports the plan valid with 0 warnings; plan-file-scope-harvest.sh harvests all 10 declared paths including __WHOLE_TREE__"
-    ]
-  },
-  "dispatch_seq": 4
+  "dispatch_seq": 7
 }

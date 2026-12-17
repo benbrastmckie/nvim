@@ -1,9 +1,107 @@
 {
-  "status": "in_progress",
-  "metadata": {
-    "session_id": "sess_1797493164_f6c158",
-    "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+      "summary": "Full implementation summary: handle-based sweep stops replacing the command-line pkill match, the no-handle decision, and the two-repository redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Replaced solver-offload-sweep.sh's over-ceiling pkill -f 'lake build' with handle-based stops (a captured dispatch process-group id plus each active batch's own containment boundary, both discovered deterministically from RUN_ID), decided and documented the no-handle fallback, and redeployed the solver extension to this repository and its named consumer with all previously-deferred drift gates now passing absolutely."
   },
-  "dispatch_seq": 7
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-sweep.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-sweep.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/index-entries.json",
+    ".claude-extensions.json",
+    "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a sweep process needs to stop a remote, previously-dispatched process it did not itself fork, prefer a deterministically-named handle (derivable from a shared run id alone, e.g. /root/offload-dispatch-<RUN_ID>.pgid) over persisting the handle in a run record. The record approach adds a schema field, a setter, a second write path that can fail and disagree with the host, and a staleness surface -- for no capability the deterministic name doesn't already give once the caller already holds the run id and a connection to the host.",
+      "category": "PATTERN",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["remote-stop", "handle-based", "deterministic-naming", "process-group", "run-record"]
+    },
+    {
+      "content": "A pkill -f <substring> aimed at a remote dispatched build is unsafe whenever the dispatch wrapper's own argv (e.g. a bash -c string embedding the build command) contains that same substring -- the kill then matches the wrapper driving the whole batch chain, not just the intended target. This generalizes beyond offload: any pkill -f pattern-match stop is unsafe if the substring being matched could appear in an ancestor or sibling process's own command line, including (as directly observed) a sandboxed shell tool's own wrapper process whose cmdline embeds the full submitted script text.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["pkill", "command-line-match", "process-stop-safety", "blast-radius"]
+    },
+    {
+      "content": "verify-touched.sh's internal run-all.sh invocation omits --fail-on-new, so a pre-existing EXPECTED failure (per known-failures.txt) still flips verify-touched.sh's own exit code to 1 and its verdict string to 'reported a failure', even though run-all.sh's own summary line correctly shows '0 NEW'. Read verify-touched.sh's exit code alongside the underlying run-all.sh summary's EXPECTED/NEW classification before treating a non-zero exit as a regression.",
+      "category": "CONFIG",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "fail-on-new", "known-failures", "baseline-relative"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload-sweep.sh over-ceiling stop",
+      "value": "The sweep's over-ceiling stop now targets two deterministically-named handles discovered from RUN_ID alone (a dispatch process-group pgid file and each active batch's systemd unit or pgid file) instead of pkill -TERM -f 'lake build', which also matched the dispatched wrapper's own argv once per batch.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-sweep.sh"
+    },
+    {
+      "subject": "Rejected: persisting the stop handle in the run record",
+      "value": "A run-record field carrying the handle (runstate_record_*/getter pair) was rejected in favor of the deterministic name scheme, because the sweep already holds RUN_ID and already opens a connection to the host -- a carried field would add a schema field, setter, second write path, and staleness surface for no new capability.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md"
+    },
+    {
+      "subject": "No-handle fallback for a pre-upgrade offload run",
+      "value": "A run dispatched before this change carries no dispatch handle. The sweep stops every handle it CAN discover (per-batch units/pgid files, deterministic from RUN_ID alone), prints a named no-handle report line, and proceeds to fetch-then-destroy unchanged -- it never falls back to the pattern-kill, whose blast radius (every process on the host sharing the matched substring) cannot be narrowed.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+    },
+    {
+      "subject": "Bash tool's own command wrapper defeats a naive pkill -f reproduction",
+      "value": "Attempting to live-reproduce a pkill -f 'lake build' RED/GREEN scoping test inline via this sandbox's Bash tool failed: the tool wraps every submitted command in a shell whose own cmdline embeds the full script text, so the inline pkill self-matched that wrapper (observed exit 144) rather than cleanly killing only a decoy. RED evidence had to be recorded analytically (confirming the pre-edit pkill line via git show plus an already-confirmed BUILD_CMD substring finding) instead of via live reproduction.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/886_offload_sweep_scoped_remote_stop/progress/phase-2-progress.json"
+    },
+    {
+      "subject": "verify-touched.sh exit code versus run-all.sh's EXPECTED/NEW classification",
+      "value": "verify-touched.sh's internal run-all.sh invocation never passes --fail-on-new, so a suite classified EXPECTED in known-failures.txt (e.g. test-gate-cache-equivalence.sh, a known load-sensitive failure) still flips verify-touched.sh's overall exit code to 1 and its verdict string to a failure report, even when run-all.sh's own summary line correctly reports '0 NEW'. The two outputs must be read together, not just the exit code.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "/home/benjamin/.config/nvim/.claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh pre-existing failure mode",
+      "value": "test-gate-cache-equivalence.sh is a known, load-sensitive failure documented in known-failures.txt: in a consumer repository it refuses structurally (exit 2, fixture paths not present), and in the source-store repository it is timeout-prone under load (gate10's 180s timeout exceeded even with no other verify-deploy/run-all/git-worktree process observed running concurrently). It is unrelated to this task's own changes.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797536456_6a60f9",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }
