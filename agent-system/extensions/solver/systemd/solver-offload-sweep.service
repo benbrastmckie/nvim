@@ -1,0 +1,26 @@
+[Unit]
+Description=Solver cloud offload standing sweep (one pass)
+Documentation=https://github.com/anthropics/claude-code
+
+[Service]
+Type=oneshot
+# The destroying action is governed by the policy field (sweep_destroy_enabled in the solver
+# extension's offload-policy.json) and NOT by this unit -- no flag is baked in here, because
+# the policy field is the owner's only switch and baking a flag into the unit would create a
+# second one. __SWEEP_SCRIPT_PATH__ is a placeholder the installer substitutes with the
+# resolved, absolute path to solver-offload-sweep.sh at install time.
+ExecStart=__SWEEP_SCRIPT_PATH__ --once
+
+# Run with normal user permissions
+User=%u
+
+# Environment
+Environment=HOME=%h
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=solver-offload-sweep
+
+[Install]
+WantedBy=default.target

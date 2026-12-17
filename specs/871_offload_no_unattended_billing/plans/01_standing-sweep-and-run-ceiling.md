@@ -505,44 +505,44 @@ this phase's file list. `README.md` is declared below as a contingency target re
 
 ---
 
-### Phase 5: The timer — install, status, removal [NOT STARTED]
+### Phase 5: The timer — install, status, removal [COMPLETED]
 
 **Goal**: The sweep runs unattended on the operator's own machine as a user-level systemd timer,
 with install, status and removal as one documented CLI.
 
 **Tasks**:
 
-- [ ] Create `systemd/solver-offload-sweep.timer`: `OnCalendar=*:0/15` with
+- [x] Create `systemd/solver-offload-sweep.timer`: `OnCalendar=*:0/15` with
       `RandomizedDelaySec=120` and `Persistent=true`, `WantedBy=timers.target`. Fifteen minutes,
       not hourly: billing rounds up to the whole hour, so a quarter-hour cadence gives four
       chances to act inside each billed hour, and a pass with no open run costs one directory
       scan. `Persistent=true` is load-bearing for the accepted gap — a pass missed while the
       laptop was off fires on the next boot or resume, which is the only thing bounding how long
-      an orphan left at suspend keeps billing.
-- [ ] Create `systemd/solver-offload-sweep.service`: `Type=oneshot`, `StandardOutput=journal`,
+      an orphan left at suspend keeps billing. *(completed)*
+- [x] Create `systemd/solver-offload-sweep.service`: `Type=oneshot`, `StandardOutput=journal`,
       `StandardError=journal`, `SyslogIdentifier=solver-offload-sweep`, and a comment stating that
-      the destroying action is governed by the policy field and not by this unit.
-- [ ] Create `scripts/install-solver-offload-sweep-timer.sh` with `--uninstall`, `--status` and
+      the destroying action is governed by the policy field and not by this unit. *(completed)*
+- [x] Create `scripts/install-solver-offload-sweep-timer.sh` with `--uninstall`, `--status` and
       `--help`, modelled on `agent-system/extensions/core/scripts/install-systemd-timer.sh`:
       user-level only (`systemctl --user`, never `sudo` — this environment denies it), generating
       the `.service` with the resolved sweep-script path, copying the `.timer` from the
       extension's own `systemd/` directory, `systemctl --user daemon-reload` after writing, and an
-      idempotent `--uninstall`.
-- [ ] Add a `provides.systemd` array to `manifest.json` naming both unit files. This is a
+      idempotent `--uninstall`. *(completed)*
+- [x] Add a `provides.systemd` array to `manifest.json` naming both unit files. This is a
       manifest-driven loader category, not a new mechanism:
       `lua/neotex/plugins/ai/shared/extensions/loader.lua`'s `systemd` entry maps
       `source_subdir`/`target_subdir` both to `systemd` and `manifest.lua` lists `systemd` among
       the recognized `provides` keys — verified at HEAD, with core's own
-      `systemd/claude-refresh.{service,timer}` as the working precedent.
-- [ ] Register the installer and its suite in `provides.scripts` via
+      `systemd/claude-refresh.{service,timer}` as the working precedent. *(completed)*
+- [x] Register the installer and its suite in `provides.scripts` via
       `sync-manifest-scripts.sh --write --only <the two paths>`, then `--check`. Note that
       `sync-manifest-scripts.sh` derives `provides.scripts` only; the `provides.systemd` array is
-      hand-authored and must be added by hand.
-- [ ] Create `scripts/tests/test-solver-offload-sweep-timer.sh`: `--help` and `--status` exit
+      hand-authored and must be added by hand. *(completed)*
+- [x] Create `scripts/tests/test-solver-offload-sweep-timer.sh`: `--help` and `--status` exit
       cleanly with no active user systemd session; the generated `.service` names the sweep script
       and does NOT bake in `--report-only` (the policy field is the switch, and baking a flag into
       the unit would create a second one); both unit files parse as INI and carry the expected
-      keys; `--uninstall` is idempotent. No case ever calls `systemctl --user enable` or `start`.
+      keys; `--uninstall` is idempotent. No case ever calls `systemctl --user enable` or `start`. *(completed)*
 
 **Timing**: 2 hours
 

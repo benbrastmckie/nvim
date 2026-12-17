@@ -1,0 +1,20 @@
+[Unit]
+Description=Solver cloud offload standing sweep
+
+[Timer]
+# Every 15 minutes, not hourly: billing rounds up to the whole hour, so a quarter-hour cadence
+# gives four chances to act inside each billed hour, and a pass with no open run costs one
+# directory scan.
+OnCalendar=*:0/15
+
+# Randomize start time within 2 minutes to avoid thundering herd.
+RandomizedDelaySec=120
+
+# Load-bearing for the accepted gap: there is no cost backstop while the laptop is off or
+# offline (see cloud-offload.md's standing-sweep section for the full accepted-residual
+# record). Persistent=true fires a missed pass on the next boot or resume, which is the only
+# thing bounding how long an orphan left at suspend keeps billing.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

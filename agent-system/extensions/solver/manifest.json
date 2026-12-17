@@ -21,6 +21,7 @@
       "project/solver"
     ],
     "scripts": [
+      "install-solver-offload-sweep-timer.sh",
       "lib/local-solve-detect.py",
       "lib/solver-offload-census-lib.sh",
       "lib/solver-offload-cost-lib.sh",
@@ -62,11 +63,16 @@
       "tests/test-solver-offload-replay-gate.sh",
       "tests/test-solver-offload-run-dryrun.sh",
       "tests/test-solver-offload-runstate.sh",
+      "tests/test-solver-offload-sweep-timer.sh",
       "tests/test-solver-offload-sweep.sh"
     ],
     "hooks": [
       "guard-local-solve.sh",
       "solve-local-grant.sh"
+    ],
+    "systemd": [
+      "solver-offload-sweep.service",
+      "solver-offload-sweep.timer"
     ]
   },
   "hooks": {
