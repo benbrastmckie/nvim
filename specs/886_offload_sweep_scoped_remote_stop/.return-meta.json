@@ -5,5 +5,5 @@
     "agent_type": "general-implementation-agent",
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 6
+  "dispatch_seq": 7
 }

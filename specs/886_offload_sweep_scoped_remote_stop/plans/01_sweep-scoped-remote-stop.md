@@ -338,7 +338,7 @@ must rise, never fall.
 
 ---
 
-### Phase 3: Rewrite the documented stop rationale and its registration descriptions [IN PROGRESS]
+### Phase 3: Rewrite the documented stop rationale and its registration descriptions [COMPLETED]
 
 **Goal**: `cloud-offload.md` states what the sweep stops and what it leaves running, replacing the
 passage that defends the pattern match, and both of that note's registration descriptions are
