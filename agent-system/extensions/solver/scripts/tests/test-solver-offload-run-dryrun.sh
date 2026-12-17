@@ -126,6 +126,7 @@ cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-fingerprint-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-census-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 # memwatch_sampler_snippet is called LOCALLY by the run script itself (to generate per-batch
 # sampler text) and memwatch_measure_batch is sourced INTO the assembled remote text (this
 # task's own Phase 3) -- both need this library present in the stub tree the run script's own
