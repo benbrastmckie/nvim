@@ -271,34 +271,34 @@ signature — confirm by reading its callers before choosing a setter over a sig
 
 ---
 
-### Phase 2: The notification helper [NOT STARTED]
+### Phase 2: The notification helper [COMPLETED]
 
 **Goal**: One fire-and-forget desktop-notification seam the sweep can call, which degrades to a
 log line when `notify-send` is unavailable and can never fail its caller.
 
 **Tasks**:
 
-- [ ] Create `scripts/lib/solver-offload-notify-lib.sh` with a single public function
+- [x] Create `scripts/lib/solver-offload-notify-lib.sh` with a single public function
       `offload_notify <urgency> <title> <body>`: probes `command -v notify-send` (the
       `have_notify_send` pattern from `agent-system/extensions/core/scripts/claude-refresh.sh`),
       and when absent writes one explanatory line to stderr and returns 0. When present, calls
       `notify-send -a solver-offload -u <urgency> -t <timeout_ms> "<title>" "<body>"` and returns
       0 regardless of its exit status. Deliberately the plain fire-and-forget form, not
       `claude-refresh.sh`'s detached `systemd-run ... --wait -A` variant: all three required
-      notifications are announcements, not action prompts.
-- [ ] Follow the sibling-library discipline the other `scripts/lib/*.sh` files declare in their
+      notifications are announcements, not action prompts. *(completed)*
+- [x] Follow the sibling-library discipline the other `scripts/lib/*.sh` files declare in their
       own headers: sourced only, never executed; sets no shell options; never calls `exit`;
-      internal names prefixed and unset before return.
-- [ ] Create `scripts/tests/test-solver-offload-notify.sh`: a PATH-stubbed `notify-send` captures
+      internal names prefixed and unset before return. *(completed)*
+- [x] Create `scripts/tests/test-solver-offload-notify.sh`: a PATH-stubbed `notify-send` captures
       the exact argv (app name, urgency, timeout, title, body); an empty PATH exercises the
       degrade path and asserts return 0 plus a non-empty stderr line; a stub that exits non-zero
-      still yields return 0.
-- [ ] Register both new files in `manifest.json`'s `provides.scripts` by running
+      still yields return 0. *(completed)*
+- [x] Register both new files in `manifest.json`'s `provides.scripts` by running
       `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write --only agent-system/extensions/solver/scripts/lib/solver-offload-notify-lib.sh,agent-system/extensions/solver/scripts/tests/test-solver-offload-notify.sh`,
-      then `--check` to confirm the array matches the tree exactly.
-- [ ] Run `bash .claude/scripts/check-extension-docs.sh --quiet` and, only if a rule fires on the
+      then `--check` to confirm the array matches the tree exactly. *(completed)*
+- [x] Run `bash .claude/scripts/check-extension-docs.sh --quiet` and, only if a rule fires on the
       new files, add the row it asks for to `agent-system/extensions/solver/README.md`. Record
-      the conclusion either way.
+      the conclusion either way. *(completed)*
 
 **Timing**: 1 hour
 
