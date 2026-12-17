@@ -52,16 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-17T07:00:51Z -- session sess_1797441422_1173df
+Recorded 2026-12-17T20:07:14Z -- session sess_1797536456_6a60f9
 
 ```
-856 completed       Record a CI tracker when a slice opens and reconcile its conclusion at the co...
-860 completed       offload_first_batch_spend_gate
-869 completed       Cut a validated slice plan without the milestone verdict it does not depend on
-870 completed       Let a rented run survive the death of the session driving it: stage per batch...
-871 completed       Never bill for an idle or ownerless rented machine: a standing sweep that fet...
-872 completed       Stop a batch that cannot finish: memory, swap and time limits per batch, with...
-873 completed       Classify a dispatch that died on a usage limit, or is waiting on a long rente...
+886 completed       offload_sweep_scoped_remote_stop
 ```
 
 ### Dispatch order
@@ -73,7 +67,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 875, 876, 877, 878, 879, 881, 883, 884, 885, 886, 887
+1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 875, 876, 877, 878, 879, 881, 883, 884, 887
 2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 862, 874
 3. 454, 595, 720, 729, 755, 817, 845, 851, 863, 867, 880
 4. 596, 641, 721, 769, 864, 882
@@ -521,7 +515,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 878 ready           validate_state_glob_scope_check_terminal_tasks
 883 ready           Make the offload replay gate follow the batch list
 884 ready           Redesign the generated roadmap: goals and their milestones at the top, runnab...
-885 ready           route_verdict_offset_write_and_nonfatal_refusal
-886 ready           offload_sweep_scoped_remote_stop
 887 ready           offload_warm_image_stale_blocks_every_build
 ```
