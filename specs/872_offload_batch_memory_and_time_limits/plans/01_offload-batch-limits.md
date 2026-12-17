@@ -453,41 +453,57 @@ a zero peak.
 
 ---
 
-### Phase 4: Per-batch run record and its consuming-repository-readable form [NOT STARTED]
+### Phase 4: Per-batch run record and its consuming-repository-readable form [COMPLETED]
 
 **Goal**: Every batch's wall time, peak memory, peak swap and outcome land on the run record as
 structured data the consuming repository can read into its cost table.
 
 **Tasks**:
 
-- [ ] Add `runstate_record_batch_outcome <run_id> <batch> <modules> <wall_s> <peak_mem_bytes>
+- [x] Add `runstate_record_batch_outcome <run_id> <batch> <modules> <wall_s> <peak_mem_bytes>
       <peak_swap_bytes> <outcome> <measurement_source>` to
       `lib/solver-offload-runstate-lib.sh`, following the existing `jq`-merge-plus-
       `_runstate_write_atomic` pattern that `runstate_record_root_package` and
       `runstate_record_ceiling_in_force` already use. It appends to a new `batches[]` array rather
       than overwriting: a batch re-run on a resume appends a second entry, visible as the retry it
-      was, matching `runstate_mark`'s own `steps[]` reasoning.
-- [ ] Fix the `outcome` vocabulary to exactly four values and define each so the two kill classes
+      was, matching `runstate_mark`'s own `steps[]` reasoning. *(completed: also refuses an
+      outcome outside the four-value vocabulary rather than recording it silently)*
+- [x] Fix the `outcome` vocabulary to exactly four values and define each so the two kill classes
       cannot be conflated: `built` (the unit's `Result=success`); `failed` (`Result=exit-code`, a
       build error); `stopped_at_limit` (`Result=timeout`, or an OOM kill **with a declared limit in
       force on that batch**); `killed_by_kernel` (an OOM kill with **no** declared limit in force).
       The distinction rests on the declared limit and the batch's own unit, never on timing -- all
       five kills in the historical evidence share one session-scope `task_memcg`, which is exactly
-      why timing-based attribution must not be used.
-- [ ] Record `measurement_source` alongside the peaks (`cgroup-peak` or `sampler-min`) so a
+      why timing-based attribution must not be used. *(completed: a new
+      `runstate_classify_batch_result <declared_limit_in_force> <systemd_result>` classifier
+      implements this exact table and is wired into the driver's own post-build loop, added
+      below the originally-planned task list since the plan's own task bullets name the setter
+      and the vocabulary but not the call site that actually classifies and invokes it -- see
+      "Deviations" in this phase's own summary for the full account)*
+- [x] Record `measurement_source` alongside the peaks (`cgroup-peak` or `sampler-min`) so a
       consumer can tell a kernel high-water mark from a sampled maximum without reading this
-      plan.
-- [ ] Add a `batches <run_id>` subcommand to `solver-offload-ledger.sh` emitting one JSON object
+      plan. *(completed)*
+- [x] Add a `batches <run_id>` subcommand to `solver-offload-ledger.sh` emitting one JSON object
       per batch in batch order -- `{batch, modules, wall_s, peak_mem_bytes, peak_swap_bytes,
       outcome, measurement_source}` -- deliberately JSON Lines rather than the padded columns
       `cmd_view` prints, because the consuming repository reads this into a cost table rather than
-      a terminal. Leave `cmd_view`'s one-row-per-run rendering untouched.
-- [ ] Extend `scripts/tests/test-solver-offload-runstate.sh`: the setter appends rather than
+      a terminal. Leave `cmd_view`'s one-row-per-run rendering untouched. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-runstate.sh`: the setter appends rather than
       replaces; a second call for the same batch yields two entries; a missing `run.json` returns
-      non-zero without writing; each of the four outcome values round-trips.
-- [ ] Extend `scripts/tests/test-solver-offload-ledger.sh`: `batches` emits valid JSON Lines in
+      non-zero without writing; each of the four outcome values round-trips. *(completed: also
+      covers runstate_classify_batch_result's own five branches and an invalid-outcome refusal)*
+- [x] Extend `scripts/tests/test-solver-offload-ledger.sh`: `batches` emits valid JSON Lines in
       batch order; a run with no `batches[]` emits nothing and exits zero; `view` output is
-      unchanged.
+      unchanged. *(completed)*
+- [x] *(added, not in the plan's own task list)* Wire the driver's own post-build loop
+      (`solver-offload-run.sh`, the "build" case, right after the evidence-collection block) to
+      read each LIMITED batch's own measurement file back from the remote, classify its outcome
+      via `runstate_classify_batch_result`, and call `runstate_record_batch_outcome` -- without
+      this call site the setter and the ledger subcommand exist but nothing on the real driver
+      path ever calls them, and Phase 6's own DONE-WHEN criteria (a batch's recorded outcome)
+      would have nothing to assert against. `declared_limit_in_force` is always "1" for a batch
+      this loop reaches, since LIMITED_BATCH_NUMS (Phase 2/3's own per-batch trigger) names
+      exactly the batches that ever got a unit to classify at all.
 
 **Timing**: 2.5 hours
 

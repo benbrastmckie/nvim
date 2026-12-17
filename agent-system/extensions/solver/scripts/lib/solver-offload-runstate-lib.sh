@@ -306,6 +306,90 @@ runstate_mark() {
   _runstate_write_atomic "$run_id" "$content"
 }
 
+# runstate_classify_batch_result <declared_limit_in_force:0|1> <systemd_result_or_empty> --
+# echoes exactly one of the four outcome values below. The distinction rests ONLY on whether a
+# limit was declared IN FORCE on that batch and on the unit's own systemd Result, NEVER on
+# timing -- all five kernel OOM kills in this task's own motivating evidence shared one
+# session-scope task_memcg, which is exactly why timing-based attribution must not be used; the
+# per-batch unit (Phase 2) is what makes this classification possible at all.
+#   built            Result=success
+#   failed           Result=exit-code, signal, core-dump, watchdog, start-limit-hit, resources,
+#                     or anything else not named below (never crashes on an unrecognized value)
+#   stopped_at_limit Result=timeout (RuntimeMaxSec fired), OR Result=oom-kill WITH a declared
+#                     limit in force on that batch (MemoryMax fired)
+#   killed_by_kernel Result=oom-kill with NO declared limit in force -- structurally unreachable
+#                     through this extension's own driver today (a batch with no declared limit
+#                     is never wrapped in a unit at all, per Phase 2's byte-identical-when-
+#                     unlimited guarantee, so there is no unit whose Result could read oom-kill
+#                     for it), kept as a distinct, directly testable branch for a caller that
+#                     does have a result to classify this way (Phase 6's own DONE-WHEN
+#                     criterion tests this branch directly, not through a live kernel OOM).
+# Never exits; always echoes a value and returns 0.
+runstate_classify_batch_result() {
+  local declared_limit="$1" result="${2:-}"
+  case "$result" in
+    success) echo "built" ;;
+    timeout) echo "stopped_at_limit" ;;
+    oom-kill)
+      if [ "$declared_limit" = "1" ]; then echo "stopped_at_limit"; else echo "killed_by_kernel"; fi
+      ;;
+    *) echo "failed" ;;
+  esac
+  return 0
+}
+
+# runstate_record_batch_outcome <run_id> <batch> <modules> <wall_s> <peak_mem_bytes>
+# <peak_swap_bytes> <outcome> <measurement_source> -- appends one entry to the run record's
+# `batches[]` array (never overwrites: a batch re-run on a resume appends a second entry,
+# visible as the retry it was, matching runstate_mark's own steps[] reasoning). <modules> is a
+# space-separated string (this extension's own module-list join convention elsewhere in the
+# driver), split into a JSON array here. <outcome> MUST be one of the four values
+# runstate_classify_batch_result produces (built|failed|stopped_at_limit|killed_by_kernel) --
+# anything else is refused rather than silently recorded wrong. <measurement_source> is
+# cgroup-peak or sampler-min (memwatch_measure_batch's own vocabulary), carried through
+# verbatim so a reader can tell a kernel high-water mark from a sampled maximum without
+# re-reading this task's own plan. Idempotent and non-fatal on a missing record, matching
+# runstate_record_root_package's own posture.
+runstate_record_batch_outcome() {
+  local run_id="$1" batch="$2" modules="$3" wall_s="$4" peak_mem_bytes="$5" peak_swap_bytes="$6" outcome="$7" measurement_source="$8"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_batch_outcome: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  case "$outcome" in
+    built|failed|stopped_at_limit|killed_by_kernel) ;;
+    *)
+      echo "ERROR: runstate_record_batch_outcome: outcome must be one of built|failed|stopped_at_limit|killed_by_kernel, got '${outcome}'" >&2
+      return 1
+      ;;
+  esac
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq \
+    --argjson batch "$batch" \
+    --arg modules "$modules" \
+    --argjson wall_s "$wall_s" \
+    --argjson peak_mem_bytes "$peak_mem_bytes" \
+    --argjson peak_swap_bytes "$peak_swap_bytes" \
+    --arg outcome "$outcome" \
+    --arg measurement_source "$measurement_source" \
+    --arg now "$now" \
+    '.batches = ((.batches // []) + [{
+       batch: $batch,
+       modules: ($modules | split(" ") | map(select(length > 0))),
+       wall_s: $wall_s,
+       peak_mem_bytes: $peak_mem_bytes,
+       peak_swap_bytes: $peak_swap_bytes,
+       outcome: $outcome,
+       measurement_source: $measurement_source,
+       recorded_at: $now
+     }])
+     | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_record_batch_outcome: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
 # runstate_close <run_id> [<cost_unknown_reason>] -- marks a run closed (its resources are
 # destroyed / never created). Idempotent: closing an already-closed run is a no-op success.
 #

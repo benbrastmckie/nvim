@@ -1092,6 +1092,102 @@ else
 fi
 
 # =====================================================================
+# runstate_classify_batch_result (this task's own Phase 4): the outcome vocabulary rests ONLY
+# on the declared-limit-in-force flag and the unit's own systemd Result, never on timing.
+# =====================================================================
+if [ "$(runstate_classify_batch_result 1 success)" = "built" ]; then
+  common_test_pass "runstate_classify_batch_result: Result=success classifies as built"
+else
+  common_test_fail "runstate_classify_batch_result: Result=success must classify as built" "$(runstate_classify_batch_result 1 success)"
+fi
+if [ "$(runstate_classify_batch_result 1 exit-code)" = "failed" ]; then
+  common_test_pass "runstate_classify_batch_result: Result=exit-code classifies as failed"
+else
+  common_test_fail "runstate_classify_batch_result: Result=exit-code must classify as failed" "$(runstate_classify_batch_result 1 exit-code)"
+fi
+if [ "$(runstate_classify_batch_result 1 timeout)" = "stopped_at_limit" ]; then
+  common_test_pass "runstate_classify_batch_result: Result=timeout classifies as stopped_at_limit"
+else
+  common_test_fail "runstate_classify_batch_result: Result=timeout must classify as stopped_at_limit" "$(runstate_classify_batch_result 1 timeout)"
+fi
+if [ "$(runstate_classify_batch_result 1 oom-kill)" = "stopped_at_limit" ]; then
+  common_test_pass "runstate_classify_batch_result: Result=oom-kill WITH a declared limit in force classifies as stopped_at_limit"
+else
+  common_test_fail "runstate_classify_batch_result: Result=oom-kill with a declared limit must classify as stopped_at_limit" "$(runstate_classify_batch_result 1 oom-kill)"
+fi
+if [ "$(runstate_classify_batch_result 0 oom-kill)" = "killed_by_kernel" ]; then
+  common_test_pass "runstate_classify_batch_result: Result=oom-kill with NO declared limit in force classifies as killed_by_kernel -- the SAME kernel-OOM-shaped result, pinned apart by the declared limit alone, never by timing"
+else
+  common_test_fail "runstate_classify_batch_result: Result=oom-kill with no declared limit must classify as killed_by_kernel" "$(runstate_classify_batch_result 0 oom-kill)"
+fi
+if [ "$(runstate_classify_batch_result 1 "")" = "failed" ]; then
+  common_test_pass "runstate_classify_batch_result: an empty/unrecognized result classifies as failed rather than crashing"
+else
+  common_test_fail "runstate_classify_batch_result: an empty result must classify as failed, not crash" "$(runstate_classify_batch_result 1 "")"
+fi
+
+# =====================================================================
+# runstate_record_batch_outcome (this task's own Phase 4): appends to batches[] (never
+# overwrites); a second call for the same batch yields two entries; a missing run.json returns
+# non-zero without writing; each of the four outcome values round-trips.
+# =====================================================================
+runstate_open "batch-outcome-run" "lbl-batch" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+
+runstate_record_batch_outcome "batch-outcome-run" 1 "A.B C.D" 42 1073741824 0 built cgroup-peak
+BATCH_FILE_1="$(_runstate_file batch-outcome-run)"
+if [ "$(jq -r '.batches | length' "$BATCH_FILE_1")" = "1" ] \
+   && [ "$(jq -r '.batches[0].outcome' "$BATCH_FILE_1")" = "built" ] \
+   && [ "$(jq -r '.batches[0].modules | join(",")' "$BATCH_FILE_1")" = "A.B,C.D" ] \
+   && [ "$(jq -r '.batches[0].measurement_source' "$BATCH_FILE_1")" = "cgroup-peak" ]; then
+  common_test_pass "runstate_record_batch_outcome: a first call appends one well-formed batches[] entry (outcome, split modules array, measurement_source all correct)"
+else
+  common_test_fail "runstate_record_batch_outcome: a first call must append one well-formed batches[] entry" "$(cat "$BATCH_FILE_1")"
+fi
+
+# A second call for the SAME batch number appends a SECOND entry rather than overwriting --
+# visible as the retry it was, matching runstate_mark's own steps[] reasoning.
+runstate_record_batch_outcome "batch-outcome-run" 1 "A.B C.D" 50 2147483648 0 stopped_at_limit sampler-min
+if [ "$(jq -r '.batches | length' "$BATCH_FILE_1")" = "2" ] \
+   && [ "$(jq -r '.batches[1].outcome' "$BATCH_FILE_1")" = "stopped_at_limit" ]; then
+  common_test_pass "runstate_record_batch_outcome: a second call for the same batch appends a SECOND entry, never overwriting the first"
+else
+  common_test_fail "runstate_record_batch_outcome: a second call for the same batch must append, not overwrite" "$(cat "$BATCH_FILE_1")"
+fi
+
+# A missing run.json returns non-zero without writing anything.
+runstate_record_batch_outcome "no-such-batch-outcome-run" 1 "A.B" 1 1 1 built cgroup-peak >/dev/null 2>&1
+RC_MISSING=$?
+if [ "$RC_MISSING" -ne 0 ] && [ ! -f "$(_runstate_file no-such-batch-outcome-run)" ]; then
+  common_test_pass "runstate_record_batch_outcome: a missing run.json returns non-zero without writing anything"
+else
+  common_test_fail "runstate_record_batch_outcome: a missing run.json must return non-zero without writing" "rc=${RC_MISSING}"
+fi
+
+# Each of the four outcome values round-trips.
+runstate_open "batch-outcome-vocab-run" "lbl-vocab" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+BATCH_FILE_VOCAB="$(_runstate_file batch-outcome-vocab-run)"
+_vocab_ok=1
+for _outcome in built failed stopped_at_limit killed_by_kernel; do
+  runstate_record_batch_outcome "batch-outcome-vocab-run" 1 "A.B" 1 1 1 "$_outcome" cgroup-peak
+done
+VOCAB_SEEN="$(jq -r '[.batches[].outcome] | join(",")' "$BATCH_FILE_VOCAB")"
+if [ "$VOCAB_SEEN" = "built,failed,stopped_at_limit,killed_by_kernel" ]; then
+  common_test_pass "runstate_record_batch_outcome: each of the four outcome values round-trips through the record unchanged, in call order"
+else
+  common_test_fail "runstate_record_batch_outcome: all four outcome values must round-trip" "$VOCAB_SEEN"
+fi
+
+# An invalid outcome value is refused rather than silently recorded.
+runstate_open "batch-outcome-invalid-run" "lbl-invalid" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_batch_outcome "batch-outcome-invalid-run" 1 "A.B" 1 1 1 "bogus-outcome" cgroup-peak >/dev/null 2>&1
+RC_INVALID=$?
+if [ "$RC_INVALID" -ne 0 ] && [ "$(jq -r '.batches // [] | length' "$(_runstate_file batch-outcome-invalid-run)")" = "0" ]; then
+  common_test_pass "runstate_record_batch_outcome: an outcome outside the four-value vocabulary is refused (non-zero), nothing written"
+else
+  common_test_fail "runstate_record_batch_outcome: an invalid outcome must be refused" "rc=${RC_INVALID}"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

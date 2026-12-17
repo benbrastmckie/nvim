@@ -492,6 +492,51 @@ fi
 rm -rf "$(_runstate_dir ov-d1)" "$(_runstate_dir ov-d2)"
 
 # =====================================================================
+# `batches <run_id>` subcommand (this task's own Phase 4): one JSON object per batch, in batch
+# order, as JSON Lines -- never the padded columns `view` prints. A run with no batches[] at
+# all emits nothing and exits zero; `view` output is unchanged by any of this.
+# =====================================================================
+runstate_open "batches-sub-run" "lbl-batches-sub" "stubprov" "testx" "testloc1" "/tmp/x" "TargetBatches" >/dev/null
+runstate_record_batch_outcome "batches-sub-run" 1 "A.B C.D" 42 1073741824 0 built cgroup-peak
+runstate_record_batch_outcome "batches-sub-run" 2 "E.F" 10 536870912 0 stopped_at_limit sampler-min
+
+BATCHES_OUT="$(run_ledger batches batches-sub-run)"
+BATCHES_RC=$?
+BATCHES_LINE_COUNT="$(echo "$BATCHES_OUT" | grep -c .)"
+if [ "$BATCHES_RC" -eq 0 ] && [ "$BATCHES_LINE_COUNT" = "2" ] \
+   && echo "$BATCHES_OUT" | sed -n 1p | jq -e '.batch == 1 and .outcome == "built" and .measurement_source == "cgroup-peak"' >/dev/null 2>&1 \
+   && echo "$BATCHES_OUT" | sed -n 2p | jq -e '.batch == 2 and .outcome == "stopped_at_limit" and .measurement_source == "sampler-min"' >/dev/null 2>&1; then
+  common_test_pass "batches: emits one JSON object per batch, in batch order"
+else
+  common_test_fail "batches: must emit one JSON object per batch, in batch order" "rc=${BATCHES_RC} out=${BATCHES_OUT}"
+fi
+
+if echo "$BATCHES_OUT" | while IFS= read -r _line; do jq -e . >/dev/null 2>&1 <<<"$_line" || exit 1; done; then
+  common_test_pass "batches: every emitted line parses as valid JSON under jq -e"
+else
+  common_test_fail "batches: every emitted line must parse as valid JSON" "$BATCHES_OUT"
+fi
+
+# A run with no batches[] at all emits nothing and exits zero -- absence of output is the
+# correct, unremarkable answer, not a refusal.
+runstate_open "batches-sub-empty-run" "lbl-batches-empty" "stubprov" "testx" "testloc1" "/tmp/x" "TargetEmpty" >/dev/null
+BATCHES_EMPTY_OUT="$(run_ledger batches batches-sub-empty-run)"
+BATCHES_EMPTY_RC=$?
+if [ "$BATCHES_EMPTY_RC" -eq 0 ] && [ -z "$BATCHES_EMPTY_OUT" ]; then
+  common_test_pass "batches: a run with no batches[] at all emits nothing and exits zero"
+else
+  common_test_fail "batches: a run with no batches[] must emit nothing and exit zero" "rc=${BATCHES_EMPTY_RC} out=${BATCHES_EMPTY_OUT}"
+fi
+
+# `view`'s own one-row-per-run rendering is unchanged by any of this.
+BATCHES_VIEW_OUT="$(run_ledger view)"
+if echo "$BATCHES_VIEW_OUT" | grep -q "batches-sub-run" && ! echo "$BATCHES_VIEW_OUT" | grep -q '"batch"'; then
+  common_test_pass "batches: view's own one-row-per-run rendering is unchanged -- it lists the run but never renders per-batch JSON"
+else
+  common_test_fail "batches: view's own rendering must stay unchanged" "$BATCHES_VIEW_OUT"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

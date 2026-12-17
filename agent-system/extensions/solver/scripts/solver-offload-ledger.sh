@@ -91,6 +91,7 @@ Usage: solver-offload-ledger.sh record-cost <run_id> [--resource-destroyed]
        solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
        solver-offload-ledger.sh view [--target NAME]
        solver-offload-ledger.sh check-campaign <run_id> <ceiling_usd>
+       solver-offload-ledger.sh batches <run_id>
 EOF
 }
 
@@ -370,6 +371,26 @@ _campaign_refuse() {
   echo "          Do not rent on your own say-so. Take the over-ceiling arm of the authorization ladder (offload-authorization.md): record the candidate with 'solver-offload-ledger.sh record-candidate', then return a blocking user_decision or leave the solve owed. There is no local-fallback arm." >&2
 }
 
+# cmd_batches <run_id> -- emits one JSON object per entry in the run record's own `batches[]`
+# array, in batch order, as JSON LINES (one object per line) -- deliberately NOT the padded
+# columns cmd_view prints, because the consuming repository reads this into its own cost table
+# rather than a terminal. A run with no batches[] at all (never batched, or a batch list with
+# no limit keys anywhere -- Phase 2/Phase 3's shared per-batch trigger means an unlimited batch
+# is never recorded here either) emits nothing and exits 0: absence of output is the correct,
+# unremarkable answer, not a refusal. Leaves cmd_view's own one-row-per-run rendering untouched.
+cmd_batches() {
+  local run_id="$1"
+  local file
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "Error: batches: no run record found for run '${run_id}'" >&2
+    return 1
+  fi
+  jq -c '(.batches // [])[] | {batch, modules, wall_s, peak_mem_bytes, peak_swap_bytes, outcome, measurement_source}' "$file" \
+    || { echo "Error: batches: jq read failed for run '${run_id}'" >&2; return 1; }
+  return 0
+}
+
 cmd_check_campaign() {
   local run_id="$1" ceiling="$2"
   local file owner provider server_type location
@@ -494,6 +515,10 @@ case "$cmd" in
     ;;
   view)
     cmd_view "$@" || exit 1
+    ;;
+  batches)
+    [ $# -eq 1 ] || { echo "Error: batches requires exactly <run_id>" >&2; usage >&2; exit 2; }
+    cmd_batches "$1" || exit 1
     ;;
   --help|-h)
     usage

@@ -1054,8 +1054,16 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # already uses for containment, reused here so sampling/measurement is added only where
       # containment itself was added. Populated inside the loop below; consumed by the
       # evidence-collection block after the build dispatch, to know which batches' own
-      # mem/measure files to fetch home.
+      # mem/measure files to fetch home, and again by Phase 4's own post-build classification
+      # loop below to know which batches have a run-record outcome to classify and record at
+      # all -- an unlimited batch has neither a measurement nor a recorded outcome, which is
+      # this same per-batch trigger's consequence carried one phase further.
+      # LIMITED_BATCH_MODULES (Phase 4): batch number -> its own space-joined module list,
+      # keyed the same way, so the post-build classification loop can call
+      # runstate_record_batch_outcome with the right modules without re-reading the batch list
+      # file a second time.
       LIMITED_BATCH_NUMS=""
+      declare -A LIMITED_BATCH_MODULES=()
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
           [ -n "$_batch_line" ] || continue
@@ -1184,6 +1192,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             [ "$CONTAINMENT_MODE" = "systemd" ] && _BATCH_RESET_FAILED=" ; systemctl reset-failed ${_BATCH_UNIT_NAME} >/dev/null 2>&1"
             _BATCH_INNER_BUILD="${_BATCH_SAMPLER_START} ; echo \"start_epoch=\$(date +%s)\" > ${_BATCH_MEASURE_FILE} ; ${_BATCH_INNER_BUILD} ; kill \$(cat ${_BATCH_MEM_LOG}.pid 2>/dev/null) >/dev/null 2>&1 ; sleep 1 ; source ${REMOTE_MEMWATCH_LIB} ; memwatch_measure_batch \"${_BATCH_UNIT_ARG}\" ${_BATCH_MEM_LOG} ${_BATCH_MEASURE_FILE}.tmp ; cat ${_BATCH_MEASURE_FILE}.tmp >> ${_BATCH_MEASURE_FILE} 2>/dev/null ; echo \"end_epoch=\$(date +%s)\" >> ${_BATCH_MEASURE_FILE}${_BATCH_RESET_FAILED}"
             LIMITED_BATCH_NUMS="${LIMITED_BATCH_NUMS:+${LIMITED_BATCH_NUMS} }${BATCH_COUNT}"
+            LIMITED_BATCH_MODULES[$BATCH_COUNT]="$_batch_modules_joined"
           fi
           _BATCH_SEGMENT_PIECE_BARE="${_BATCH_INNER_BUILD} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
           _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
@@ -1494,6 +1503,37 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo "[WARN] build: could not fetch the remote evidence directory home -- the remote build log, cache env, module traces and native dynlib digests, Lake hashes and link traces were not preserved for this run (non-fatal)" >&2
         fi
       fi
+      # PER-BATCH RUN-RECORD OUTCOME (this task's own Phase 4): for each LIMITED batch, read its
+      # own measurement file straight from the remote (not from the evidence fetch above, which
+      # is itself best-effort and may have failed) and classify+record its outcome on the run
+      # record's own batches[] array via runstate_record_batch_outcome. declared_limit_in_force
+      # is always "1" here -- LIMITED_BATCH_NUMS names exactly the batches Phase 2 gave a
+      # declared limit, which is the only thing runstate_classify_batch_result's own
+      # stopped_at_limit/killed_by_kernel distinction depends on. An unlimited batch is never
+      # classified or recorded at all: it was never sampled (Phase 2/3's shared trigger), so
+      # there is no peak to report and no measurement to read. Best effort throughout -- a
+      # batch whose measurement file could not be read (an early RUN_FAILED break before this
+      # batch's own piece ever ran) is skipped with a [WARN], never a crash.
+      for _lb in $LIMITED_BATCH_NUMS; do
+        _lb_measure="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${_lb}-measure.txt 2>/dev/null" 2>/dev/null)"
+        if [ -z "$_lb_measure" ]; then
+          echo "[WARN] build: no measurement file readable for batch ${_lb} -- its outcome is not recorded on the run record (non-fatal)" >&2
+          continue
+        fi
+        _lb_start="$(awk -F= '/^start_epoch=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_end="$(awk -F= '/^end_epoch=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_source="$(awk -F= '/^source=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_peak_mem="$(awk -F= '/^peak_mem_bytes=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_peak_swap="$(awk -F= '/^peak_swap_bytes=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_result="$(awk -F= '/^result=/{print $2}' <<<"$_lb_measure" | tail -1)"
+        _lb_wall_s=0
+        if [ -n "$_lb_start" ] && [ -n "$_lb_end" ] && [ "$_lb_start" -eq "$_lb_start" ] 2>/dev/null && [ "$_lb_end" -eq "$_lb_end" ] 2>/dev/null; then
+          _lb_wall_s=$(( _lb_end - _lb_start ))
+          [ "$_lb_wall_s" -lt 0 ] && _lb_wall_s=0
+        fi
+        _lb_outcome="$(runstate_classify_batch_result 1 "$_lb_result")"
+        runstate_record_batch_outcome "$RUN_ID" "$_lb" "${LIMITED_BATCH_MODULES[$_lb]}" "$_lb_wall_s" "${_lb_peak_mem:-0}" "${_lb_peak_swap:-0}" "$_lb_outcome" "${_lb_source:-sampler-min}" || true
+      done
 
       # BUILD_PARTIAL_FAILED -- distinct from BUILD_REMOTE_FAILED above: this is "one or more
       # --batch-list batches failed, but the keep-going chain reached `lake cache stage`
