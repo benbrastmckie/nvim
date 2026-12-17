@@ -13,9 +13,9 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,885,886,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,874 | 530,533,552,559,566,593,670,718,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,885,886 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,887 | 530,533,552,559,566,593,670,718,833,840,858,884,886 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,863,867,874,880 | 561,594,719,728,749,754,815,862,879,887 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
 
@@ -56,7 +56,7 @@ next_project_number: 888
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-885 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+885 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -136,9 +136,9 @@ next_project_number: 888
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 883 [NOT STARTED] — Make the offload replay gate follow the batch list
-886 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
-887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
-  └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
+886 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+  └─ 887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
+    └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
 
@@ -147,10 +147,11 @@ next_project_number: 888
 ## Tasks
 
 ### 887. Offload warm image stale blocks every build
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (researched)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: None
+- **Dependencies**: Task 886
 
 **Description**: SOURCE STORE IS THE EDIT TARGET for any script or doc change: paths below are under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
@@ -185,7 +186,7 @@ DONE WHEN a rented build starts and reaches its first module on the rebuilt imag
 ---
 
 ### 886. Offload sweep scoped remote stop
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -225,10 +226,11 @@ DONE WHEN a sweep-initiated stop terminates only the batch it names, proven by a
 ---
 
 ### 885. Route verdict offset write and nonfatal refusal
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/core/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json. Redeploy with deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

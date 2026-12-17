@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "findings_count": 7,
+  "metadata": {
+    "session_id": "sess_1797493164_f6c158_885",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "next_steps": "Run /orchestrate 885 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md",
+      "summary": "Identifies skill-base.sh's skill_postflight_update as the sole --route-verdict forwarding chokepoint, diagnoses the fatal-upfront-validation coupling in update-task-status.sh as the root cause of the lost status transition, and recommends a validate-before-forward pre-check at that chokepoint (log + RETURN_META_SCHEMA_VIOLATION defect + omit the flags) rather than any change to update-task-status.sh itself."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Single-function fix in skill-base.sh reusing an existing shared vocabulary library, plus one new regression test in an existing test file; no new scripts, no schema changes, no architecture restructuring.",
+    "evidence": [
+      "skill-base.sh is the sole --route-verdict forwarding call site (verified by grep)",
+      "route-verdict-vocabulary.sh and its membership predicate already exist and need no change",
+      "fix is confined to two existing read sites inside one existing function",
+      "test addition targets one existing test file (test-skill-base-lifecycle.sh) with an established fixture style"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/core, scripts/skill-base.sh's skill_postflight_update is the SOLE call site across the whole extension that forwards --route-verdict/--dispatch-seq to update-task-status.sh (verified via grep -rln -- \"--route-verdict\" scripts/*.sh). orchestrate-cycle-postflight.sh explicitly documents (its own comment near the needs_research case arm) that it never calls update-task-status.sh directly for any status-transition arm -- it always delegates through skill_postflight_update. Any future route-verdict-related fix belongs at this one chokepoint, not duplicated elsewhere.",
+      "category": "PATTERN",
+      "source_artifact": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["route_verdict", "skill-base.sh", "skill_postflight_update", "update-task-status.sh", "forwarding chokepoint"]
+    },
+    {
+      "content": "update-task-status.sh's --route-verdict/--dispatch-seq validation (the wrong-set rule) lives in the script's eager argument-parsing section, which runs and can exit 1 entirely BEFORE the script's main status-transition write logic is reached. Any caller that bundles a status transition with a route-verdict write in the same call risks losing the (unrelated) status transition whenever the route-verdict fails validation, because the whole call aborts before the status write code path executes. validate-return-meta.sh Check 7 performs the identical membership check advisorily on .return-meta.json, but the one automatic caller of that script (orchestrate-cycle-postflight.sh's WORK (l) probe) deliberately filters its output to partial_progress-only failures, so Check 7's wrong-set result is never acted on anywhere live.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["update-task-status.sh", "route_verdict", "wrong-set rule", "validate-return-meta.sh", "fatal validation coupling"]
+    },
+    {
+      "content": "skill-base.sh's skill_postflight_update already establishes a degrade-to-omit-the-flag precedent for agent-authored optional JSON fields it forwards: both proposed_file_scope (-> --file-scope-add) and research_questions (-> --research-questions) are read via jq with a type-check fallback to [] / omitted rather than a hard failure, when the field is absent or the wrong type. The route-verdict read sites in the same function are the one place that still forwards the raw value verbatim with no membership/shape check of its own -- any future field this function forwards should follow the same degrade-not-abort pattern, with a logged warning (and for a value that is meaningfully WRONG rather than merely absent, a recorded system-defect) rather than silent dropping.",
+      "category": "PATTERN",
+      "source_artifact": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["skill-base.sh", "degrade-not-abort", "proposed_file_scope", "research_questions", "forwarding precedent"]
+    }
+  ]
+}
