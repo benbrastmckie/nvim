@@ -56,7 +56,7 @@ next_project_number: 888
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-885 [PLANNED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+885 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -136,7 +136,7 @@ next_project_number: 888
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 883 [NOT STARTED] — Make the offload replay gate follow the batch list
-886 [PLANNING] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+886 [PLANNED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
   └─ 887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
     └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
@@ -148,7 +148,7 @@ next_project_number: 888
 
 ### 887. Offload warm image stale blocks every build
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (planned)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 886
@@ -186,11 +186,12 @@ DONE WHEN a rented build starts and reaches its first module on the rebuilt imag
 ---
 
 ### 886. Offload sweep scoped remote stop
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
 - **Research**: [886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md]
+- **Plan**: [886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json .extensions.solver.source_dir. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
@@ -227,7 +228,7 @@ DONE WHEN a sweep-initiated stop terminates only the batch it names, proven by a
 ---
 
 ### 885. Route verdict offset write and nonfatal refusal
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None

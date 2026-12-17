@@ -1,51 +1,42 @@
 {
-  "status": "researched",
-  "dispatch_seq": 2,
-  "findings_count": 8,
-  "next_steps": "Run /orchestrate 886 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797493164_f6c158_886",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
-      "summary": "Confirms the sweep's pkill-by-command-line defect is real and inert today; finds the no-handle case is structural/common (not historical), documents existing building blocks (batch_stop naming, runstate schema gaps, inrun_batch_limit_exceeded's remote-discovery precedent), flags a direct contradiction with cloud-offload.md's current rationale defending the unscoped kill, and recommends extending the run record and containment convention plus a scoped test."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "solver-offload-run.sh's per-batch containment (systemd unit solver-offload-batch-<N>-<RUN_ID>, or fallback pgid file /root/offload-batch-<N>.pgid) only exists for a batch declaring wall_limit_s or memory_limit_bytes under --batch-list; an unbatched run or an unlimited batch has no captured handle at all (byte-identical-when-unlimited guarantee). --batch-list itself is an opt-in CLI flag most callers omit. So 'no handle available' is the common/default case today, not a historical edge case -- any design reading the run record for a stop handle must treat the no-handle path as the ordinary one.",
-      "category": "PATTERN",
-      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["solver-offload", "batch_stop", "containment", "batch-list", "run-record"]
-    },
-    {
-      "content": "inrun_batch_limit_exceeded() in solver-offload-run.sh is a reusable precedent for 'self-sufficient, no local memory' remote state discovery: it finds the currently-active batch purely by scanning /root/offload-batch-*-measure.txt for start_epoch-without-end_epoch on the remote host, callable identically from a live poll loop or a --attach'd resume process with no in-process bookkeeping. It only surfaces limited batches (those with a measure file), so it is a partial building block, not a complete answer, for any future external-process discovery need (e.g. a sweep/reaper) in this extension.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["solver-offload", "remote-discovery", "self-sufficient", "measure-file", "sweep"]
-    },
-    {
-      "content": "The solver extension's run record (run.json via scripts/lib/solver-offload-runstate-lib.sh) reserves `resources[]` strictly for provider-level disposal-authority resources (type/value/id_known entries the reaper destroys via provider_destroy) -- it is the wrong field for a stop-only process handle (a unit name or pgid), which is a distinct concept from a thing the reaper destroys through the provider. A new field following the existing single-current-value setter idiom (like root_package / ceiling_usd_in_force) is the right shape for such a handle.",
-      "category": "PATTERN",
-      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["solver-offload", "runstate", "resources", "run-record-schema"]
+      "type": "plan",
+      "path": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
+      "summary": "Four-phase, fully sequential plan replacing the sweep's pattern-kill with deterministically-named handle stops, deciding the no-handle fallback explicitly, and rewriting the cloud-offload.md rationale plus both of its registration descriptions."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The fix spans run-record schema (new setter/getter), a shared-lib extraction of batch_stop, the sweep's own stop call, a new scoped test, and a doc rewrite -- with a real dependency order (schema field before sweep reads it, extraction before reuse) and an explicit named decision (scope item 2) a plan must carry, not just a file-level edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research whose codebase findings were all re-verified against live source at plan time; the one open design choice (the no-handle fallback) is decided and recorded, and baselines are measured.",
     "evidence": [
-      "touches run-record schema, a shared lib extraction, the sweep script, a test file, and a doc file",
-      "dependency order: schema/extraction must land before the sweep can read/reuse them",
-      "an explicit, stated fallback decision is required by the task itself, not inferable from one file"
+      "every research claim re-derived at plan time against live source; results tabulated in the plan's Premise Re-Validation section",
+      "suite baselines measured against starting commit 56e95f01c for all three non-final phases; Phase 3's non-green set phrased baseline-relative",
+      "validate-artifact.sh reports the plan valid with 0 warnings; plan-file-scope-harvest.sh harvests all 10 declared paths including __WHOLE_TREE__"
     ]
-  }
+  },
+  "research_inputs": [
+    "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md"
+  ],
+  "phase_count": 4,
+  "estimated_hours": 5,
+  "dependency_waves": [[1], [2], [3], [4]],
+  "memory_candidates": [
+    {
+      "content": "A handle whose NAME is fully determined by an identifier the acting process already holds needs no carrier field in a shared record: the process can recompute the name and discover the handle over the connection it already opens. The solver offload driver's batch_stop() demonstrates this (unit name and pgid-file path both derived from RUN_ID plus batch number, with the containment mode discovered per call by asking the remote), which is why the standing sweep's targeted stop was designed as deterministic-name-plus-remote-discovery rather than as a new run.json field with its own setter. A record field adds a schema field, a second write path that can fail and leave the record disagreeing with the host, and a staleness surface, for no capability the deterministic name does not already give. Prefer deterministic naming over record-carried handles whenever the naming inputs are already available to every consumer.",
+      "category": "PATTERN",
+      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deterministic-handle-naming", "remote-process-stop", "run-record-schema", "process-group-containment", "cloud-offload"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 886 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797493164_f6c158_886",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 4
 }
