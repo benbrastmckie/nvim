@@ -1,0 +1,9 @@
+[
+  {
+    "question": "When the operator's laptop is off or offline, the standing sweep cannot act on a rented machine that is over its cost ceiling or orphaned. Hetzner bills a server for as long as it exists (confirmed from Hetzner's own docs) -- powering it off saves nothing, so the only way to bound cost without the laptop is a credential placed on the rented machine itself that can delete it (or the whole project's resources, since Hetzner tokens are project-scoped, not per-server). Should this task build that remote self-destroy mechanism, or accept the gap (no backstop while the laptop is off)?",
+    "answer": "Accept the gap: no cost backstop while the laptop is off or offline; rely entirely on the standing sweep running when the laptop is on, plus the in-run ceiling check while a run is active",
+    "cycle": 8,
+    "timestamp": "2026-12-17T01:28:03Z",
+    "description_fingerprint": "b7755ebf06010fbdee2af23c49b59359aa6d6c1ec97b02686d157fb683efae23"
+  }
+]

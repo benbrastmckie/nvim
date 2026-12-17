@@ -1,0 +1,26 @@
+{
+  "task_number": 871,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 17,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase plan for the standing sweep and the in-run cost ceiling, with every premise re-verified at HEAD 6cfa243d3 rather than taken from the research report. Phase order: record and policy fields (candidate-record exclusion, root_package and ceiling_usd_in_force, sweep_destroy_enabled, the stale local-fallback message) and a notification seam in wave 1; the driver-side --offload-ceiling and mid-run check in wave 2; the sweep with four ruled states and a default-off destroying switch in wave 3; the systemd user timer in wave 4; documentation plus redeploy in wave 5. The owner's accept-the-gap decision is honoured throughout: no remote self-destroy mechanism and no deletion-capable token on a rented machine, with the residual stated honestly in Phase 6.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/871_offload_no_unattended_billing/plans/01_standing-sweep-and-run-ceiling.md",
+      "summary": "Six-phase plan: record/policy fields, notification seam, driver-side ceiling, the sweep and its four ruled states, the systemd timer, then documentation and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against research re-verified at HEAD, the owner's accept-the-gap decision is settled, and every baseline the phase criteria rest on measured green at the starting commit; no further research, revision, or division is needed.",
+    "evidence": [
+      "All 8 file_scope entries re-read at 6cfa243d3; two gaps the research report missed are designed around in Phases 1 and 4",
+      "Baselines measured green at 6cfa243d3 across 22 suites plus three repair-pair checks",
+      "validate-artifact.sh PASS with 0 warnings; harvest yields 24 paths including the __WHOLE_TREE__ sentinel"
+    ]
+  }
+}
