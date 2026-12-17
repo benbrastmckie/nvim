@@ -338,41 +338,41 @@ must rise, never fall.
 
 ---
 
-### Phase 3: Rewrite the documented stop rationale and its registration descriptions [NOT STARTED]
+### Phase 3: Rewrite the documented stop rationale and its registration descriptions [IN PROGRESS]
 
 **Goal**: `cloud-offload.md` states what the sweep stops and what it leaves running, replacing the
 passage that defends the pattern match, and both of that note's registration descriptions are
 reviewed against the new content and amended.
 
 **Tasks**:
-- [ ] Replace the "Standing caution: a command-line match is a whole-run idiom, never a per-batch
+- [x] Replace the "Standing caution: a command-line match is a whole-run idiom, never a per-batch
       one" passage at `context/project/solver/domain/cloud-offload.md:546-555`. Do not supplement
       it: its claim that the sweep's `pkill` is "correct there precisely because it is unscoped" is
       the exact rationale this task overturns.
-- [ ] State in the replacement, plainly: what the sweep stops (the dispatch's own process group via
+- [x] State in the replacement, plainly: what the sweep stops (the dispatch's own process group via
       its captured handle, and each active batch through its own systemd unit or process group);
       what it leaves running (nothing it holds a handle for; for a pre-handle run, the top-level
       dispatch wrapper, until the destroy that follows seconds later); and the no-handle decision of
       Decision D3 with the blast radius of both the chosen branch and the rejected pattern-kill
       fallback.
-- [ ] Add a "Stop Handle Naming Convention" subsection naming the three deterministic handle names
+- [x] Add a "Stop Handle Naming Convention" subsection naming the three deterministic handle names
       (`/root/offload-dispatch-<RUN_ID>.pgid`, `solver-offload-batch-<N>-<RUN_ID>`,
       `/root/offload-batch-<N>.pgid`) and both consumers (the driver and the sweep), so a third
       caller constructs the same names rather than deriving its own scheme.
-- [ ] Review the solver extension's `README.md` row for
+- [x] Review the solver extension's `README.md` row for
       `context/project/solver/domain/cloud-offload.md` against the rewritten content and amend it.
       Confirmed at plan time: that row asserts the per-batch limits stop "only the fired batch
       through its own containment, never the standing sweep's whole-run command-line match", which
       this task makes false. Reach and record a stated conclusion; "no registration change required"
       is not available here.
-- [ ] Review `index-entries.json`'s `summary` for `project/solver/domain/cloud-offload.md` against
+- [x] Review `index-entries.json`'s `summary` for `project/solver/domain/cloud-offload.md` against
       the rewritten content and amend it. Confirmed at plan time: it carries the same "never the
       standing sweep's whole-run command-line match" assertion. Reach and record a stated
       conclusion.
-- [ ] Reconcile the derived `line_count` for the edited note in THIS phase, with the narrowed write
+- [x] Reconcile the derived `line_count` for the edited note in THIS phase, with the narrowed write
       form (concurrent siblings share this tree):
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
-- [ ] Use no task-number references and no record-versioning language anywhere in the rewritten
+- [x] Use no task-number references and no record-versioning language anywhere in the rewritten
       passage or the amended descriptions -- no "no longer", "previously", "formerly", "supersedes",
       or "(v1)". State the current design on its own terms.
 
