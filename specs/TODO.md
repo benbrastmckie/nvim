@@ -13,8 +13,8 @@ next_project_number: 885
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,872,874,875,876,877,878,879,881,884 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,883 | 530,533,552,559,566,593,670,718,833,840,858,872,884 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,874,875,876,877,878,879,881,883,884 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862 | 530,533,552,559,566,593,670,718,833,840,858,884 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
@@ -134,9 +134,8 @@ next_project_number: 885
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-872 [IMPLEMENTING] — Stop a batch that cannot finish: memory, swap and time limits...
-  └─ 883 [NOT STARTED] — Make the offload replay gate follow the batch list
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
+883 [NOT STARTED] — Make the offload replay gate follow the batch list
 
 ### Nix Extension
 
@@ -192,8 +191,7 @@ OPERATOR RULINGS AT CREATION (2026-12-16): a completed milestone leaves the top 
 ---
 
 ### 883. Make the offload replay gate follow the batch list
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #872 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 872
@@ -532,12 +530,13 @@ DONE WHEN tests show a usage-limit death with a stale handoff classified as infr
 
 ### 872. Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded
 - **Effort**: 4 days
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870, Task 871
 - **Research**: [872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md]
 - **Plan**: [872_offload_batch_memory_and_time_limits/plans/01_offload-batch-limits.md]
+- **Summary**: [872_offload_batch_memory_and_time_limits/summaries/01_offload-batch-limits-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

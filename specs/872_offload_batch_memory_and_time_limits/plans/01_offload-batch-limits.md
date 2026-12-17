@@ -1,7 +1,7 @@
 # Implementation Plan: Task #872
 
 - **Task**: 872 - Stop a batch that cannot finish: memory, swap and time limits
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 16 hours
 - **Dependencies**: None blocking (870 and 871 already landed; downstream 883 is blocked on this)
 - **Research Inputs**: specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md

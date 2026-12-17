@@ -1,10 +1,127 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/872_offload_batch_memory_and_time_limits/summaries/01_offload-batch-limits-summary.md",
+      "summary": "Seven-phase implementation of per-batch wall-time/memory limits, systemd-unit/process-group containment with a probe-selected fallback, a memory/swap sampler plus a thrashing verdict, a per-batch run record readable as JSON Lines, the in-run check wired at all five driver poll sites including --attach, a real seam-stubbed synthetic end-to-end test, and the cloud-offload.md documentation plus a two-repository redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added optional per-batch wall_limit_s/memory_limit_bytes to the offload transport's --batch-list: per-batch systemd-unit or process-group containment (probe-selected, with a setsid+timeout fallback), a periodic memory/swap sampler feeding a sustained-exhaustion thrashing verdict, a four-value outcome (built/failed/stopped_at_limit/killed_by_kernel) recorded per batch and readable via 'solver-offload-ledger.sh batches', the in-run check wired at all five driver poll sites (including --attach, which also gained the pre-existing ceiling check), and cloud-offload.md documentation of what a stopped batch means, does not mean, and its measurement's attribution limits. A batch declaring neither key is byte-for-byte unchanged. Verified via 151 dry-run cases including a real, seam-stubbed end-to-end execution and a byte-precise cgroup-peak pass-through test; both repositories redeployed (consumer landed clean)."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-memwatch-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/batch-list-memory-hog.jsonl",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/mem-ph8-clean.log",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/mem-ph9-thrash.log",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-memwatch.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a remote command must embed a shell fragment that already contains its own single-quote pairs (e.g. an existing `$(tr -d '[:space:]' ...)` idiom) AND the whole thing will itself be wrapped in an outer single-quoted `bash -c '...'` dispatch wrapper, do not try to hand-verify a second, independently-quoted nested layer (`systemd-run ... -- bash -c '<inner>'`) by inspection -- base64-encode the inner command once, locally, into a quote-free payload and decode+run it via a FIXED, quote-free shape: `bash -c 'echo <payload> | base64 -d | bash'`. This adds exactly one balanced, self-contained single-quote pair regardless of what the inner command contains, sidestepping the whole class of odd/even quote-parity bugs. Verified correct via `bash -n` against the fully-assembled, multiply-nested real dispatch text, and via actual execution in an end-to-end test.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/summaries/01_offload-batch-limits-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "shell-quoting",
+        "nested-quotes",
+        "base64-payload",
+        "remote-command-assembly",
+        "bash-dispatch"
+      ]
+    },
+    {
+      "content": "A test that needs fake stand-ins for toolchain-managed binaries (e.g. elan-shimmed `lake`) cannot rely on a plain PATH prefix if the real command's own assembled script unconditionally re-prepends a fixed toolchain path (`export PATH=$HOME/.elan/bin:$PATH`) -- that re-prepend silently defeats an earlier PATH override. Override `$HOME` itself for the invocation instead, pointing `$HOME/.elan/bin` at the fake binaries, so the production script's own re-prepend resolves to the fakes rather than fighting them.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/summaries/01_offload-batch-limits-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-stubbing",
+        "fake-binaries",
+        "PATH-override",
+        "HOME-override",
+        "elan",
+        "shell-test-harness"
+      ]
+    },
+    {
+      "content": "A driver-side in-run poll function that must work identically from both a fresh dispatch and a resumed/--attach'd process (which never re-runs the original process's own assembly/bookkeeping loop) should be designed to read EVERYTHING it needs from durable remote/shared state alone, never from the dispatching process's own local in-memory arrays or variables. Concretely: write any per-item parameter the check needs (e.g. a per-batch wall_limit_s) into the SAME durable file the check reads its liveness signal from, at the point that item is created, rather than threading it through a local variable that a later, unrelated process would never have populated.",
+      "category": "PATTERN",
+      "source_artifact": "specs/872_offload_batch_memory_and_time_limits/summaries/01_offload-batch-limits-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "resumable-process",
+        "self-sufficient-check",
+        "durable-state",
+        "attach-resume",
+        "driver-poll-loop"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Testing systemd-run containment locally",
+      "value": "systemd-run in SYSTEM mode (no --user) cannot reach the system D-Bus as a non-root user in at least one sandboxed dev environment -- it times out with 'Connection timed out' rather than failing fast. --user mode works fully (real unit, real MemoryMax enforcement, real MemoryPeak reporting) but tests a different code path than production (which never passes --user on a rented root-owned machine). A test needing real systemd behavior locally should either accept the --user/system-mode gap explicitly or fall back to a non-systemd containment path (setsid+timeout) for its own real-execution assertions.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+    },
+    {
+      "subject": "Kernel OOM-kill attribution without per-process cgroups",
+      "value": "A kernel OOM kill's dmesg line names only the process group/session cgroup it belongs to (task_memcg), not an individual batch or job within a long-running SSH session -- multiple concurrent or sequential batches sharing one SSH session are indistinguishable in the kernel log unless each is given its own cgroup (e.g. a systemd transient unit) BEFORE it runs. Attribution of a kill to a specific unit of work structurally requires that per-unit cgroup to exist in advance; it cannot be reconstructed after the fact from the kernel log alone.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md"
+    },
+    {
+      "subject": "Byte-vs-decimal unit conversion errors in memory figures",
+      "value": "A recorded memory figure of 63128256 kB, divided by 1,000,000 (decimal) rather than 1,048,576 (binary, the correct KB-to-GiB conversion), silently inflates the reported figure from 60.20 GiB to 63.1 GiB -- a ~4.8% overstatement that looks plausible on its own and is easy to miss without recomputing from the raw byte/KB figure. Any reported memory peak should carry its own raw byte figure alongside a rounded human-readable one, and conversions should always use binary divisors (1024-based) for GiB/MiB, never decimal (1000-based), unless explicitly labeled GB/MB.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md"
+    },
+    {
+      "subject": "Thrashing vs. swap-in-use as a stop criterion",
+      "value": "Swap being heavily used is not, by itself, evidence of a problem: in one real offload run, three of seven targets each used 12-16 GiB of swap and all seven finished without incident, while a different run's one problematic module thrashed (sustained simultaneous memory AND swap exhaustion) for over an hour before being killed. The discriminating signal for 'this will not finish' is sustained duration of combined exhaustion, not the amount of swap in use at any point -- a stop/kill policy keyed on swap usage alone would have wrongly killed the three healthy, swap-using targets.",
+      "predicate": "decision rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md"
+    },
+    {
+      "subject": "Command-line-pattern process kills on a shared parent shell",
+      "value": "A 'kill by command-line substring match' (pkill -f) idiom that is correct for stopping an entire multi-step pipeline is a hazard if ever reused to stop just ONE step within that same pipeline: the dispatching parent shell's own command line typically CONTAINS the same substring (e.g. one 'lake build' invocation per batch, embedded in the parent's assembled multi-batch command text), so a per-step kill using the same pattern matches and kills the parent too, taking down every other step with it. Scoped kills need their own containment boundary (a dedicated process group or cgroup created before the step runs), never a broader command-line match reused at finer grain.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 21
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
+  }
 }
