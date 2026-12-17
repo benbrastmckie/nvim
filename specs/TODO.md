@@ -133,7 +133,7 @@ next_project_number: 884
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-872 [NOT STARTED] — Stop a batch that cannot finish: memory, swap and time limits...
+872 [RESEARCHING] — Stop a batch that cannot finish: memory, swap and time limits...
   └─ 883 [NOT STARTED] — Make the offload replay gate follow the batch list
 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
@@ -145,7 +145,7 @@ next_project_number: 884
 
 ### 883. Make the offload replay gate follow the batch list
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #872 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #872 (researching)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 872
@@ -484,10 +484,11 @@ DONE WHEN tests show a usage-limit death with a stale handoff classified as infr
 
 ### 872. Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded
 - **Effort**: 4 days
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 870, Task 871
+- **Research**: [872_offload_batch_memory_and_time_limits/reports/01_offload_batch_limits.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
