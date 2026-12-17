@@ -13,9 +13,9 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,886 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,887 | 530,533,552,559,566,593,670,718,833,840,858,884,886 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,874,880 | 561,594,719,728,749,754,815,862,879,887 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,874 | 530,533,552,559,566,593,670,718,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
 
@@ -135,9 +135,8 @@ next_project_number: 888
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 883 [NOT STARTED] — Make the offload replay gate follow the batch list
-886 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
-  └─ 887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
-    └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
+887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
+  └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
 
@@ -146,8 +145,7 @@ next_project_number: 888
 ## Tasks
 
 ### 887. Offload warm image stale blocks every build
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 886
@@ -185,12 +183,13 @@ DONE WHEN a rented build starts and reaches its first module on the rebuilt imag
 ---
 
 ### 886. Offload sweep scoped remote stop
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
 - **Research**: [886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md]
 - **Plan**: [886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md]
+- **Summary**: [886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json .extensions.solver.source_dir. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

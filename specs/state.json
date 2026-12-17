@@ -57,7 +57,7 @@
     {
       "project_number": 886,
       "project_name": "offload_sweep_scoped_remote_stop",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json .extensions.solver.source_dir. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nThe standing sweep stops a remote build by matching a command line, and the pattern it matches is wider than the thing it means to stop.\n\n## The defect, verified in shipped code\n\nsolver-offload-sweep.sh runs, on the remote host, for a run judged over its ceiling:\n\n    pkill -TERM -f lake build\n\nThe dispatched BUILD_CMD text itself contains that same substring, once per batch, so the pattern matches the remote-side wrapper driving the whole batch chain, not only the batch currently building. This is the mechanism behind the whole-chain death recorded in the offload evidence, and it was confirmed by reading the shipped script rather than inferred.\n\nIt is INERT TODAY: the call sits inside a destroy-enabled branch gated on the owner-only sweep_destroy_enabled policy field, which ships false. The branch prints a would-run line instead. So this is not live breakage -- it is the thing that must be fixed before that switch is ever turned on, and the switch is the documented way to make the sweep do its job at all.\n\n## What already exists to build on\n\nA sibling change established per-batch containment in the driver: a transient systemd-run unit when a capability probe confirms it works, else a setsid plus timeout process group, with stops routed through a batch_stop() helper that targets the unit or the process group and never matches a command line. cloud-offload.md already carries a standing caution against reusing the pkill idiom per-batch. The sweep was deliberately left untouched by that work.\n\nThe sweep is a harder case than the driver: it acts from outside, on a run it did not start, over ssh, and it has no handle on the unit or process group the driver created unless the run record carries one. Read the run record schema before designing.\n\n## Scope\n\n1. Give the sweep a targeted stop. State plainly what handle it uses and where that handle comes from -- if the run record must carry the unit name or process-group id, that is part of this work, written by the driver at dispatch time and read by the sweep.\n\n2. Decide what the sweep does when no handle is available, which is every run started before this lands. Falling back to the current pattern kill is one answer and may be the right one, but it must be a stated decision with its blast radius named, never a silent default.\n\n3. Do not weaken the sweep test suite. Its concurrency case gating the destroying path stays; extend it rather than relax it.\n\n4. Do not widen into the unattended-cost gap. The owner accepted that gap: no remote self-destroy, no deletion-capable token on a rented machine. This task changes how a stop is aimed, never whether one can happen unattended.\n\nDONE WHEN a sweep-initiated stop terminates only the batch it names, proven by a test that fails against the pattern-kill behaviour and passes after; the no-handle fallback is implemented as decided in scope item 2; and cloud-offload.md states what the sweep stops and what it leaves running.",
       "topic": "cloud-offload",
@@ -75,7 +75,7 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-sweep.sh"
       ],
       "created": "2026-12-17T07:22:13Z",
-      "last_updated": "2026-12-17T08:41:15Z",
+      "last_updated": "2026-12-17T20:05:46Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_sweep_scoped_remote_stop",
@@ -93,7 +93,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797493164_f6c158",
+      "session_id": "sess_1797536456_6a60f9",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against stable research whose codebase findings were all re-verified against live source at plan time; the one open design choice (the no-handle fallback) is decided and recorded, and baselines are measured.",
@@ -129,6 +129,11 @@
           "path": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
           "type": "plan",
           "summary": "Four-phase plan: shared stop primitives plus dispatch handle capture, the sweep's targeted stop with its red-then-green scoping test, the cloud-offload.md rewrite with both registration descriptions, and the two-repository redeploy."
+        },
+        {
+          "path": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all four phases: shared stop primitives and dispatch handle capture, the sweep's targeted stop with its red-then-green scoping test, the cloud-offload.md rewrite with both registration descriptions, and the two-repository redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -136,7 +141,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 4
-      }
+      },
+      "completion_summary": "Replaced solver-offload-sweep.sh's over-ceiling pkill -f 'lake build' with handle-based stops (a captured dispatch process-group id plus each active batch's own containment boundary, both discovered deterministically from RUN_ID), decided and documented the no-handle fallback, and redeployed the solver extension to this repository and its named consumer with all previously-deferred drift gates now passing absolutely."
     },
     {
       "project_number": 885,

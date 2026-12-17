@@ -1,7 +1,7 @@
 # Implementation Plan: Give the standing offload sweep a targeted remote stop
 
 - **Task**: 886 - Give the standing offload sweep a targeted remote stop instead of a command-line match
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None (concurrent sibling 885 holds a disjoint file scope, all under `extensions/core`)
 - **Research Inputs**: specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md

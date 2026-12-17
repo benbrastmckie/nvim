@@ -29,21 +29,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["remote-stop", "handle-based", "deterministic-naming", "process-group", "run-record"]
+      "suggested_keywords": [
+        "remote-stop",
+        "handle-based",
+        "deterministic-naming",
+        "process-group",
+        "run-record"
+      ]
     },
     {
       "content": "A pkill -f <substring> aimed at a remote dispatched build is unsafe whenever the dispatch wrapper's own argv (e.g. a bash -c string embedding the build command) contains that same substring -- the kill then matches the wrapper driving the whole batch chain, not just the intended target. This generalizes beyond offload: any pkill -f pattern-match stop is unsafe if the substring being matched could appear in an ancestor or sibling process's own command line, including (as directly observed) a sandboxed shell tool's own wrapper process whose cmdline embeds the full submitted script text.",
       "category": "INSIGHT",
       "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["pkill", "command-line-match", "process-stop-safety", "blast-radius"]
+      "suggested_keywords": [
+        "pkill",
+        "command-line-match",
+        "process-stop-safety",
+        "blast-radius"
+      ]
     },
     {
       "content": "verify-touched.sh's internal run-all.sh invocation omits --fail-on-new, so a pre-existing EXPECTED failure (per known-failures.txt) still flips verify-touched.sh's own exit code to 1 and its verdict string to 'reported a failure', even though run-all.sh's own summary line correctly shows '0 NEW'. Read verify-touched.sh's exit code alongside the underlying run-all.sh summary's EXPECTED/NEW classification before treating a non-zero exit as a regression.",
       "category": "CONFIG",
       "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/summaries/01_sweep-scoped-remote-stop-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "fail-on-new", "known-failures", "baseline-relative"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "run-all.sh",
+        "fail-on-new",
+        "known-failures",
+        "baseline-relative"
+      ]
     }
   ],
   "sapience_notes": [
@@ -100,7 +117,11 @@
     "session_id": "sess_1797536456_6a60f9",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
