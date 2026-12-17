@@ -13665,167 +13665,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797441422_1173df",
-    "recorded_at": "2026-12-17T07:00:51Z",
+    "session_id": "sess_1797536456_6a60f9",
+    "recorded_at": "2026-12-17T20:07:14Z",
     "tasks": [
       {
-        "number": 856,
-        "title": "Record a CI tracker when a slice opens and reconcile its conclusion at the continue step",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 860,
-        "title": "offload_first_batch_spend_gate",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 869,
-        "title": "Cut a validated slice plan without the milestone verdict it does not depend on",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 870,
-        "title": "Let a rented run survive the death of the session driving it: stage per batch, attach, and fetch before destroying",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 871,
-        "title": "Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 872,
-        "title": "Stop a batch that cannot finish: memory, swap and time limits per batch, with the measured peak recorded",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 873,
-        "title": "Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is",
+        "number": 886,
+        "title": "offload_sweep_scoped_remote_stop",
         "outcome": "completed",
         "milestone": null
       }
     ],
     "milestones": [],
-    "route_verdicts": [
-      {
-        "task": 856,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 873,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 860,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 856,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 873,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 860,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 869,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 869,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 870,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 870,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 871,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 871,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 872,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 872,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      }
-    ],
+    "route_verdicts": [],
     "spawned_tasks": []
   }
 }
