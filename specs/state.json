@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 884,
+  "next_project_number": 885,
   "active_projects": [
     {
       "project_number": 883,
@@ -11608,7 +11608,9 @@
       "title": "Derive a slice-candidacy verdict against the live difference when a milestone's last member completes",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nWHY NOW\nSlicing is a pull operation today. milestone-review-handoff.sh already derives b_done/b, moves review.state none -> prepared once, and prints one `/slice` line -- but only inside the conclusion stage of the run that happened to complete the last member, and nothing carries that fact any further. A milestone can be complete for days with no standing statement of whether its work is actually slice-able. The operator discovers it by running /slice from a cold start, which is also the moment every unmeasured defect surfaces at once.\n\nThe deeper defect is that nothing computes slice-ABILITY at all. review.state = prepared is a review bookkeeping state derived from member task status; it says nothing about whether the milestone's territory partitions the difference it would be cut over. Measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: a probe draft of the nine review-ready milestones assigned 56 of 1,018 difference paths against origin/main, ten paths were claimed by two to four milestones, and eighteen declared globs matched nothing. Every one of those milestones was `prepared`. Prepared and slice-able are different predicates and the system has only the first.\n\nWHAT TO BUILD\nA new script, scripts/milestone-slice-candidacy.sh, that answers one question for one milestone: if this milestone were cut today, what would happen? It emits a structured verdict, never a prompt, and writes no refs.\n\n  1. CANDIDACY IS MEASURED AGAINST THE LIVE DIFFERENCE, not against declarations. Derive the milestone's territory through milestone_maturity_member_file_scope (as the completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on` settled it), then reconcile that territory against the live `git diff --find-renames --name-status <target>...<work_ref>`, following the derivation the completed record `Capture deletions and rename pairs when a milestone's member file_scope is derived and validated` put in place. A deletion or rename inside the territory that the declaration does not follow is a named defect of the verdict, not a silent omission.\n\n  2. THE VERDICT NAMES THE MILESTONE IT IS ABOUT. milestone_maturity_candidate()'s `head -1` over non-closed roadmap_milestones is the wrong selector here and must not be reused: this script takes a milestone id as an argument and evaluates exactly that one. Its own refusal to guess is part of the contract.\n\n  3. THE DEFECT CLASSES ARE CLOSED AND NAMED, each carrying its evidence (the paths, the globs, the counts) so a reader can act without re-running anything: path_unassigned, path_in_two_slices, glob_empty, unclaimed_deletion_or_rename, member_not_terminal, no_declared_territory, forecast_red. The first four are measured by running `slice-series.sh check` read-only against a THROWAWAY candidate document built for the purpose -- the script's own header already documents that call shape and this script must use it rather than reimplementing the matcher. forecast_red comes from scripts/slice-gate-forecast.sh, which is cheap and takes no worktree capture.\n\n  4. NO LOCAL GREENNESS CAPTURE. The completed record demoting /slice's local greenness check settled that CI is the authority and that a default path never pays a worktree capture. This script inherits that posture: it never calls slice-greenness.sh and never claims a verdict about greenness it did not read from the forge. Silence is reported as not-measured, never as green.\n\n  5. DURABLE, AND DATED. The verdict is recorded under the gitignored specs/.orchestration/ runtime tree beside the slice runtime files, carrying the milestone id, the target and work-ref commits it was measured at, and the timestamp. A verdict whose recorded work-ref commit is no longer the tip is STALE and must be reported as stale rather than as a verdict about the current tip -- the same staleness discipline the CI-tracker record applies to a head sha.\n\n  6. THE CALL SITE. orchestrate-conclusion-roadmap.sh already parses milestone-review-handoff.sh's `PREPARED:` stdout lines and fires its own scoped commit. Evaluate candidacy for exactly the milestones that line names, at that same point, so a milestone that just became complete is measured in the run that completed it. The handoff script's own none -> prepared transition and its STDOUT CONTRACT are unchanged.\n\nLEFT OUT, deliberately: the notification surfaces, the approval picker and the prep-task arm, which are the three records ordered after this one; any push, request or forge write, which rules/pr-prohibition.md reserves to the user; and any change to slice-series.sh's own matcher or refusal codes.\n\nDONE WHEN\n  - A milestone id resolves to a verdict naming every defect class that applies, each with the paths or globs that produced it, measured against the live difference at a named pair of commits.\n  - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.\n  - A verdict measured at a commit that is no longer the tip reports stale.\n  - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.\n  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or writes to the forge.\n  - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.\n  - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.\n  - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.\n\nREVISED 2026-12-16, after four stacked requests were cut by hand in /home/benjamin/Projects/Sapience/sapience-app. Two additions to WHAT TO BUILD; where they differ from the text above, these govern.\n\n  7. THE WORK REF'S OWN CI IS A DEFECT CLASS. Add work_ref_ci_red to the closed list in item 3. Every slice cut from a red tip is red, and in that repository every CI run of the work branch since 2026-12-04 had ended red while nothing said so at the point of slicing. Read the latest completed run for the work ref's head from the forge, read-only, following slice-ci-tracker.sh's own call shape and its degradation: an absent CLI, a failed read, or a run for a different head is reported as not-measured, never as green and never as red. The evidence is the failing check names, the run URL and the head sha.\n\n  8. THE COMPLETION COMMIT IS RECORDED. When the conclusion stage sees a milestone complete, record the work ref's commit at that moment as the milestone's completion commit, together with the ids of the other milestones that are part-done there. It must outlive specs/.orchestration/, so it is recorded with the milestone in state rather than in the runtime tree; research names the field and carries the state validator and roadmap renderer with it. It is written once. A milestone that gains a member later is incomplete again, and its record is replaced when it next completes. This is what lets a later slice be cut at that commit.\n\nDONE WHEN, additionally:\n  - A milestone whose work ref's latest completed CI run is red reports work_ref_ci_red with the check names, run URL and sha; an unreadable or older run reports not-measured.\n  - A completing milestone carries its completion commit in state, and that commit is the work-ref tip at the moment the last member completed.",
       "topic": "agent-system-git-surface",
-      "dependencies": [],
+      "dependencies": [
+        884
+      ],
       "file_scope": [
         "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
@@ -11659,7 +11661,12 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-16T23:07:20Z"
+      "last_updated": "2026-12-16T23:07:20Z",
+      "dependency_rationale": {
+        "884": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 863,
@@ -12381,6 +12388,173 @@
         "consumed_seq": 11
       },
       "completion_summary": "Made STEP 2's admission bind in commands/slice.md conditional on a guarded plan lookup with four outcomes (zero/one-passing/one-failing/multiple matches), scoped to the milestone grain only, and extended test-slice-series.sh with 7 new static/schema-level assertions proving the boundary. Two implementation-time corrections beyond the plan's literally-named scope were required and are recorded: relaxing STEP 2 item 1's own earlier unconditional STOP (the actual site reached in the no-existing-series defect scenario) so the carve-out is reachable at all, and rewording two new check references to avoid tripping a pre-existing, dependency-owned test assertion. Redeployed cleanly; verify-deploy.sh reports PASS -- 43 check(s), 0 failure(s), matching the starting-commit baseline."
+    },
+    {
+      "project_number": 884,
+      "project_name": "redesign_generated_roadmap_goals_milestones_runnable_batches",
+      "title": "Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else",
+      "status": "not_started",
+      "task_type": "meta",
+      "topic": "agent-system",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nRedesign the generated specs/ROADMAP.md so that it holds only what the operator reads: the goals ahead with the milestones under each, then each open milestone with its batches. Everything is derived from state, and nothing in it can pile up.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): exclude all the noise they never read; no tables, which look terrible; at the top, just the goals ahead and which milestones fall under each; in the body, each milestone and the batches of tasks towards its completion; all generated, with no cruft that keeps stacking up; updated automatically when tasks complete; completed tasks do not appear in the body; a completed milestone appears only at the top, marked completed, so they know to slice a PR. And from the same conversation: a roadmap should promote the next milestones and the biggest batches of tasks that are actually available to be worked on.\n\nMEASURED 2026-12-16 in /home/benjamin/Projects/Sapience/sf1-engine\n- A maintenance pass told to remove all cruft still left 394 lines, 52 of them rules, conventions and repository-context items. roadmap_context is an authored, unbounded list that roadmap-agent adds to on each pass. Counts elsewhere: sapience-app 115 items and 37 milestones, BimodalLogic 44 items, this repository 34 items and 29 milestones.\n- The first milestone rendered `/orchestrate 10` for a partial task whose latest handoff says not to dispatch its next phase before an operator decision. Held tasks 213, 64 and 239 rendered commands too. Cause: bsection in roadmap-integration.sh suppresses a command only when a member has an open predecessor outside the batch; a member's own hold, partial or blocked state is never tested.\n- The derived \"Dispatch order\" list shows held tasks in its first wave.\n- Only one SF-1 task was ready to run, and the file nowhere computed that. An authored line said it, and the first authored version of that line was wrong.\n- The file is re-rendered by orchestrate-conclusion-roadmap.sh at the end of an /orchestrate run, by /todo, /review and /roadmap. update-task-status.sh regenerates TODO.md on every status change but never the roadmap, so a status change made any other way leaves it stale.\n\nTHE RENDERED FILE\n(1) Top: each goal as a heading or bullet with one short statement, and under it one line per milestone: title, state, and tasks done of total. A goal's milestones come from its milestone_ids. Goals stored as plain strings (BimodalLogic, Verification, sapience-app, sf1-engine, .dotfiles) have no such link and must gain one; a milestone under no goal is shown under a plain \"no goal\" line, never dropped.\n(2) A completed milestone appears only here, marked completed and ready to slice. It leaves the file once its review state is merged, so completed lines do not pile up either.\n(3) Directly under the goals, \"Available now\": the runnable batches, computed at render time, ordered by milestone order and then by the number of runnable tasks, each with its /orchestrate line. When nothing is runnable it says so. In either case it names the blockers worth clearing (a hold, a decision owed), ranked by how many open tasks clearing each one would really free: a task behind a second hold is not counted as freed.\n(4) Body: one section per open milestone, with its aim in one line and its batches. A batch shows its description and its open members. Completed tasks and finished batches do not appear. A command is printed only when the batch can really run; otherwise one line gives the reason.\n(5) Nothing else. No tables. No rules, conventions, repository context, previous work, review line, gate paragraph, annotation paragraphs, or dispatch-order wave list. Open tasks in no batch are reduced to one line of numbers, so none is lost from view.\n(6) Every authored string that still renders has a hard length bound the generator or validate-state.sh enforces, so the file cannot grow with prose.\n\nREADINESS\nOne predicate decides \"can really run\", shared with lib/task-readiness-lib.sh and the next-batch suggester and not written a second time. It must cover hold, blocked, in flight, roadmap_ext_blocked, an open predecessor outside the batch, and a partial task waiting on a decision. Research settles the last one: where a pending user decision is recorded durably enough to read (.return-meta.json user_decision, .decisions.json or a task field), since state.json carried nothing for task 10.\n\nAUTOMATIC UPDATE\nThe roadmap is re-rendered whenever a task's status changes, at the same point that regenerates TODO.md, non-fatally, and without adding a second writer race. The existing callers stay correct or are removed as redundant. Research settles the cost per status change, and what happens where the file is tracked by git, since a render outside a run's commit leaves it modified.\n\nCOMPLETION\nA milestone is completed when it has at least one member and every member is completed; abandoned and expanded members are ruled on in the plan. This is derived and never waits for an authored progress.status. A milestone whose gate evidence fails is still shown completed, with \"gate not met\" beside it. Reuse lib/milestone-maturity-lib.sh. Whether the branch can actually be sliced is the separate slice-candidacy verdict (milestone_slice_candidacy_verdict_at_completion), which later renders on this same line.\n\nWHAT HAPPENS TO THE EXISTING CONTENT\nroadmap_context overview, rules and conventions stop being rendered and stop being written by roadmap-agent; output_path stays. Before they are dropped from a store, their text is written once to that repository's specs/archive/ and the operator is told where, because specs/ is gitignored in some repositories and git cannot restore it. Rules still in force belong in the repository's own documents; moving them is each repository's call and is listed, not done, here. Check every reader first: general-research-agent and planner-agent read ROADMAP.md for context, lint-roadmap-batch-proposals.sh and validate-state.sh check these fields, and sf1-engine's kernel (sf1-v2/kernel/src/dashboard-export/derive.ts, src/check/roadmap.ts) reads the same state fields from another repository. roadmap-agent is cut back to goals, milestones, batches, order and edges, and orders batches by what can run.\n\nDONE WHEN\nA second render is byte-identical. Fixtures show: no table and no context section; a completed task, a finished batch and a completed milestone each absent from the body; the completed milestone at the top and gone once merged; a held, blocked, partial-with-decision and externally blocked task each printing no command; an empty \"Available now\" naming its ranked blockers, with a task behind two holds not counted; a status change re-rendering the file with no /orchestrate run. Each negative case fails when its check is removed. The full render for sf1-engine's state is shown to the operator before rollout, and every repository with a generated roadmap regenerates without error.\n\nOPERATOR RULINGS AT CREATION (2026-12-16): a completed milestone leaves the top of the file once its pull request is merged, not when it is sliced; and this task runs before milestone_slice_candidacy_verdict_at_completion, which waits on it.\n",
+      "effort": "4 days",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/agents/general-research-agent.md",
+        "agent-system/extensions/core/agents/planner-agent.md",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/commands/review.md",
+        "agent-system/extensions/core/commands/roadmap.md",
+        "agent-system/extensions/core/commands/todo.md",
+        "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+        "agent-system/extensions/core/context/formats/roadmap-format.md",
+        "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/lib/roadmap-entries-lib.sh",
+        "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+        "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/core/skills/skill-roadmap/SKILL.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-17T06:55:17Z",
+      "last_updated": "2026-12-17T06:55:17Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "redesign_generated_roadmap_goals_milestones_runnable_batches",
+          "project_number": null,
+          "title": "Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 158,
+          "overlaps-open": 9,
+          "scope-blind": 49,
+          "superset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 882,
+            "project_name": "next_batch_warns_on_too_many_unfinished_milestones",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+              "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.14178468561136062
+          },
+          {
+            "verdict": "superset-of-open",
+            "project_number": 878,
+            "project_name": "validate_state_glob_scope_check_terminal_tasks",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "superset",
+            "semantic_score": 0.10320775479599739
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 845,
+            "project_name": "please_grant_privileged_agent_system_operations",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/update-task-status.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.10942093746424704
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 642,
+            "project_name": "repropagate_bounded_wait_agent_bullets",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/general-research-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09851928895049837
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 566,
+            "project_name": "document_that_the_validatestatesh_cycle_check_requ",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/planner-agent.md",
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09834795323714643
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 594,
+            "project_name": "symmetric_pair_phase_sizing_and_iteration",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/planner-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09200934215562524
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 798,
+            "project_name": "external_prerequisite_declared_and_surfaced",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+              "agent-system/extensions/core/scripts/update-task-status.sh",
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.11172976838641678
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 862,
+            "project_name": "milestone_slice_candidacy_verdict_at_completion",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+              "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+              "agent-system/extensions/core/scripts/roadmap-integration.sh",
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.13836152014465042
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 863,
+            "project_name": "milestone_achievement_notification_surfaces",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+              "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.15281697719411172
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 864,
+            "project_name": "slice_candidacy_approval_picker",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.12400701233136462
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
     }
   ],
   "completed_projects": [],

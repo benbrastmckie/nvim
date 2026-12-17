@@ -1,5 +1,5 @@
 ---
-next_project_number: 884
+next_project_number: 885
 ---
 
 # TODO
@@ -13,11 +13,11 @@ next_project_number: 884
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,862,866,868,872,874,875,876,877,878,879,881 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,863,880,883 | 530,533,552,559,566,593,670,718,749,833,840,858,862,872,879 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,864,867,882 | 561,594,719,728,754,815,863,880 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,865 | 454,595,720,755,857,864 | neovim, agent-system, agent-system-git-surface |
-| 5 | 642,722 | 641,721 | neovim, agent-system |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,872,874,875,876,877,878,879,881,884 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,883 | 530,533,552,559,566,593,670,718,833,840,858,872,884 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
+| 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -96,6 +96,7 @@ next_project_number: 884
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [NOT STARTED] — Extend validate-state.sh's glob-shaped file\_scope check so...
 881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
+884 [NOT STARTED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -108,17 +109,17 @@ next_project_number: 884
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
+866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
+879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
-866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
-879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
-  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
+862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
+  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
 
 ### Solver Extension
 
@@ -142,6 +143,53 @@ next_project_number: 884
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
+- **Effort**: 4 days
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+Redesign the generated specs/ROADMAP.md so that it holds only what the operator reads: the goals ahead with the milestones under each, then each open milestone with its batches. Everything is derived from state, and nothing in it can pile up.
+
+THE OPERATOR'S DIRECTION (2026-12-16): exclude all the noise they never read; no tables, which look terrible; at the top, just the goals ahead and which milestones fall under each; in the body, each milestone and the batches of tasks towards its completion; all generated, with no cruft that keeps stacking up; updated automatically when tasks complete; completed tasks do not appear in the body; a completed milestone appears only at the top, marked completed, so they know to slice a PR. And from the same conversation: a roadmap should promote the next milestones and the biggest batches of tasks that are actually available to be worked on.
+
+MEASURED 2026-12-16 in /home/benjamin/Projects/Sapience/sf1-engine
+- A maintenance pass told to remove all cruft still left 394 lines, 52 of them rules, conventions and repository-context items. roadmap_context is an authored, unbounded list that roadmap-agent adds to on each pass. Counts elsewhere: sapience-app 115 items and 37 milestones, BimodalLogic 44 items, this repository 34 items and 29 milestones.
+- The first milestone rendered `/orchestrate 10` for a partial task whose latest handoff says not to dispatch its next phase before an operator decision. Held tasks 213, 64 and 239 rendered commands too. Cause: bsection in roadmap-integration.sh suppresses a command only when a member has an open predecessor outside the batch; a member's own hold, partial or blocked state is never tested.
+- The derived "Dispatch order" list shows held tasks in its first wave.
+- Only one SF-1 task was ready to run, and the file nowhere computed that. An authored line said it, and the first authored version of that line was wrong.
+- The file is re-rendered by orchestrate-conclusion-roadmap.sh at the end of an /orchestrate run, by /todo, /review and /roadmap. update-task-status.sh regenerates TODO.md on every status change but never the roadmap, so a status change made any other way leaves it stale.
+
+THE RENDERED FILE
+(1) Top: each goal as a heading or bullet with one short statement, and under it one line per milestone: title, state, and tasks done of total. A goal's milestones come from its milestone_ids. Goals stored as plain strings (BimodalLogic, Verification, sapience-app, sf1-engine, .dotfiles) have no such link and must gain one; a milestone under no goal is shown under a plain "no goal" line, never dropped.
+(2) A completed milestone appears only here, marked completed and ready to slice. It leaves the file once its review state is merged, so completed lines do not pile up either.
+(3) Directly under the goals, "Available now": the runnable batches, computed at render time, ordered by milestone order and then by the number of runnable tasks, each with its /orchestrate line. When nothing is runnable it says so. In either case it names the blockers worth clearing (a hold, a decision owed), ranked by how many open tasks clearing each one would really free: a task behind a second hold is not counted as freed.
+(4) Body: one section per open milestone, with its aim in one line and its batches. A batch shows its description and its open members. Completed tasks and finished batches do not appear. A command is printed only when the batch can really run; otherwise one line gives the reason.
+(5) Nothing else. No tables. No rules, conventions, repository context, previous work, review line, gate paragraph, annotation paragraphs, or dispatch-order wave list. Open tasks in no batch are reduced to one line of numbers, so none is lost from view.
+(6) Every authored string that still renders has a hard length bound the generator or validate-state.sh enforces, so the file cannot grow with prose.
+
+READINESS
+One predicate decides "can really run", shared with lib/task-readiness-lib.sh and the next-batch suggester and not written a second time. It must cover hold, blocked, in flight, roadmap_ext_blocked, an open predecessor outside the batch, and a partial task waiting on a decision. Research settles the last one: where a pending user decision is recorded durably enough to read (.return-meta.json user_decision, .decisions.json or a task field), since state.json carried nothing for task 10.
+
+AUTOMATIC UPDATE
+The roadmap is re-rendered whenever a task's status changes, at the same point that regenerates TODO.md, non-fatally, and without adding a second writer race. The existing callers stay correct or are removed as redundant. Research settles the cost per status change, and what happens where the file is tracked by git, since a render outside a run's commit leaves it modified.
+
+COMPLETION
+A milestone is completed when it has at least one member and every member is completed; abandoned and expanded members are ruled on in the plan. This is derived and never waits for an authored progress.status. A milestone whose gate evidence fails is still shown completed, with "gate not met" beside it. Reuse lib/milestone-maturity-lib.sh. Whether the branch can actually be sliced is the separate slice-candidacy verdict (milestone_slice_candidacy_verdict_at_completion), which later renders on this same line.
+
+WHAT HAPPENS TO THE EXISTING CONTENT
+roadmap_context overview, rules and conventions stop being rendered and stop being written by roadmap-agent; output_path stays. Before they are dropped from a store, their text is written once to that repository's specs/archive/ and the operator is told where, because specs/ is gitignored in some repositories and git cannot restore it. Rules still in force belong in the repository's own documents; moving them is each repository's call and is listed, not done, here. Check every reader first: general-research-agent and planner-agent read ROADMAP.md for context, lint-roadmap-batch-proposals.sh and validate-state.sh check these fields, and sf1-engine's kernel (sf1-v2/kernel/src/dashboard-export/derive.ts, src/check/roadmap.ts) reads the same state fields from another repository. roadmap-agent is cut back to goals, milestones, batches, order and edges, and orders batches by what can run.
+
+DONE WHEN
+A second render is byte-identical. Fixtures show: no table and no context section; a completed task, a finished batch and a completed milestone each absent from the body; the completed milestone at the top and gone once merged; a held, blocked, partial-with-decision and externally blocked task each printing no command; an empty "Available now" naming its ranked blockers, with a task behind two holds not counted; a status change re-rendering the file with no /orchestrate run. Each negative case fails when its check is removed. The full render for sf1-engine's state is shown to the operator before rollout, and every repository with a generated roadmap regenerates without error.
+
+OPERATOR RULINGS AT CREATION (2026-12-16): a completed milestone leaves the top of the file once its pull request is merged, not when it is sliced; and this task runs before milestone_slice_candidacy_verdict_at_completion, which waits on it.
+
+---
 
 ### 883. Make the offload replay gate follow the batch list
 - **Status**: [BLOCKED]
@@ -909,10 +957,11 @@ DONE WHEN, additionally:
 ---
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: None
+- **Dependencies**: Task 884
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

@@ -2356,7 +2356,9 @@ chmod +x "${HOG_FAKEBIN}/elan" "${HOG_FAKEBIN}/lake"
   source "${LIB_DIR}/solver-offload-memwatch-lib.sh"
   # shellcheck source=/dev/null
   source "${LIB_DIR}/solver-offload-runstate-lib.sh"
+  # shellcheck disable=SC2034  # read by inrun_batch_limit_exceeded/batch_stop, eval'd below from extracted source text shellcheck cannot see into
   HOST_IP="hog-test-host"
+  # shellcheck disable=SC2034  # read by inrun_batch_limit_exceeded/batch_stop, eval'd below from extracted source text shellcheck cannot see into
   RUN_ID="$HOG_RUN_ID"
   BATCH_LIMIT_FN_RAW="$(awk '/^inrun_batch_limit_exceeded\(\) \{/,/^}$/' "$RUN_SCRIPT")"
   BATCH_STOP_FN_RAW="$(awk '/^batch_stop\(\) \{/,/^}$/' "$RUN_SCRIPT")"

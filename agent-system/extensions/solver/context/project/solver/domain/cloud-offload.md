@@ -543,6 +543,17 @@ command it would have run instead. Every destroy routes through `solver-offload-
 invoked as a separate process -- the sweep never calls a provider's own destroy entry point and
 never holds a second copy of `dispose_owned_by_label`'s own dispatch logic.
 
+**Standing caution: a command-line match is a whole-run idiom, never a per-batch one.** The
+sweep's own "over its ceiling" stop matches the remote build process by command line
+(`pkill -f 'lake build'`), which is correct there precisely because it is unscoped: the whole
+run is meant to stop, whatever is currently running. The dispatched parent's own command text
+contains that same substring once per batch (`lake build -o outputs-<N>.jsonl ...`), so the
+identical idiom applied PER BATCH would also match the parent dispatch shell, taking the whole
+chain down to stop one batch -- the exact mechanism behind a run that lost everything to one
+runaway module. The per-batch limits described under **Remote Memory Profile** above stop a
+single batch through its own systemd unit or its own process group instead, never by command
+line, and this idiom is never reused that way.
+
 **The timer.** The sweep is not a daemon: one invocation is one pass. `scripts/
 install-solver-offload-sweep-timer.sh` installs a user-level systemd timer
 (`systemd/solver-offload-sweep.timer`, `OnCalendar=*:0/15`) that runs it on a schedule:
@@ -633,9 +644,59 @@ the WIDE case -- many targets, or targets individually as large as the repositor
 `ControlsReach`-family runs, sharing one `ccx43`'s 64 GB and 32 GiB of provisioned swap. A wider
 measurement would need both a heavier target set (comparable in weight to a `ControlsReach`-class
 single target, not this pair's deliberately cheap one) and a true peak-memory-during-build
-capture (periodic `free`/`/proc/meminfo` sampling across the remote build's own duration, which
-this transport would need to add) before any job or module limit could be justified by
-measurement rather than assumption. This transport still adds no such limit.
+capture (periodic `free`/`/proc/meminfo` sampling across the remote build's own duration -- the
+mechanism the rest of this section now describes.
+
+**Per-batch limits, containment, and measurement.** `--batch-list` now accepts two optional
+keys per batch, `wall_limit_s` and `memory_limit_bytes`; a batch declaring neither is byte-for-
+byte unchanged from before these existed. Declaring either gives that one batch its own
+kernel-enforced boundary -- a transient `systemd-run` unit (`-p MemoryMax=`, `-p
+RuntimeMaxSec=`) when the provisioned image supports it, confirmed once per run by a cheap,
+`--collect`-ed capability probe at `provision`; a `setsid`+`timeout` process group otherwise,
+with memory left unenforced on that fallback (announced by an explicit `[WARN]` naming the
+batch, never assumed) since only a kernel cgroup can cap memory, never a signal. A periodic
+sampler (`/proc/meminfo`'s `MemAvailable`/`SwapFree`, a cgroup's own `memory.current`/
+`memory.swap.current` when one exists) runs alongside the batch at the same 10-second cadence as
+the historical evidence this derivation is built from, feeding a thrashing verdict -- memory
+AND swap both exhausted, sustained past 900 seconds -- that the driver checks at every point it
+already waits on the remote. A fired limit or a fired thrashing verdict stops ONLY that batch
+(its own unit or its own process group, never a command-line match), lets the chain continue to
+the next batch, and records the stop on the run's own per-batch ledger.
+
+**What a stopped batch MEANS.** This batch exceeded a wall-time or memory limit the caller
+declared for it, or it sustained simultaneous memory and swap exhaustion past the stated
+duration. It was stopped through its own containment boundary -- never the whole-run sweep
+idiom described in the standing-caution note below. Whatever earlier batches already staged is
+still staged and still comes home; the chain continues to the next batch exactly as a batch
+that failed outright already did before any of this existed.
+
+**What it does NOT mean.** It is not a verdict that the stopped module is unprovable, nor that
+the repository is misconfigured. It is not evidence that the declared limit was the right
+figure. It says nothing about which module inside a multi-module batch was responsible, because
+every peak this mechanism records is a batch-wide figure, never a per-process or per-module
+one. And a thrashing stop is specifically not a verdict against swap in USE: three targets in a
+clean seven-target run each used 12-16 GiB of swap and finished without incident, so the
+decision is made from sustained duration, never from the amount of swap a batch happens to be
+holding.
+
+**The measurement's own limits, stated plainly.** A cgroup's reported peak (`MemoryPeak`,
+`MemorySwapPeak`) is a kernel-maintained high-water mark for that batch's cgroup AS A WHOLE --
+precise, but attributable only to the batch, never to a single process or module inside it. The
+sampler's own figure, used whenever no cgroup peak is readable, is a sampled maximum at a
+10-second cadence: it can miss a shorter spike, and because it reads machine-wide
+`/proc/meminfo` rather than a cgroup boundary, pressure from OUTSIDE the batch is attributed to
+it on that path. Every recorded peak names its own source (`cgroup-peak` or `sampler-min`) for
+exactly this reason -- a reader is never left to guess which kind of figure it is looking at.
+The thrashing verdict itself decides on sustained memory-and-swap exhaustion alone: the task
+description that motivated this mechanism also named a third clause, sustained low CPU, which is
+recorded here as explicitly NOT decided on -- neither of the two historical runs this verdict was
+derived from carries a CPU time series (one holds a single hand-read `/proc/loadavg` sample, the
+other holds none at all), so a three-clause test was never checked and this section does not
+claim it was.
+
+**Still open.** How a consuming repository partitions its own batches or sizes its own modules
+remains entirely that repository's own decision; this transport enforces whatever limits it is
+given and measures what happens, nothing more.
 
 ## Cost Model
 

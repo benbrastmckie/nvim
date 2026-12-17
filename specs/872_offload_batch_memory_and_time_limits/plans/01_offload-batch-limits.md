@@ -724,7 +724,7 @@ path is declared below.
 
 ---
 
-### Phase 7: Documentation and redeploy [NOT STARTED]
+### Phase 7: Documentation and redeploy [COMPLETED]
 
 **Goal**: `cloud-offload.md` states what a stopped batch means and what it does not, the
 measurement's attribution limits, and the command-line-matching hazard; both repositories carry
@@ -732,42 +732,64 @@ the regenerated tree.
 
 **Tasks**:
 
-- [ ] Extend `cloud-offload.md`'s "Remote Memory Profile" section (line 581) -- the section that
+- [x] Extend `cloud-offload.md`'s "Remote Memory Profile" section (line 581) -- the section that
       already states the no-live-sampling gap in its own words, and the one a reader checks first
       -- rather than opening a new section. Replace the closing "This transport still adds no such
-      limit" with the mechanism now present.
-- [ ] State what a stopped batch MEANS: this batch exceeded a limit the caller declared for it, or
+      limit" with the mechanism now present. *(completed)*
+- [x] State what a stopped batch MEANS: this batch exceeded a limit the caller declared for it, or
       sustained simultaneous memory and swap exhaustion past the stated duration; it was stopped by
       its own unit; whatever earlier batches staged is still staged and still comes home; the chain
-      continued.
-- [ ] State what it does NOT mean, explicitly: it is not a verdict that the module is unprovable or
+      continued. *(completed, under "What a stopped batch MEANS")*
+- [x] State what it does NOT mean, explicitly: it is not a verdict that the module is unprovable or
       the repository is misconfigured; it is not evidence the limit was correct; it says nothing
       about which module inside the batch was responsible, because the peak is a cgroup-wide
       high-water mark; and a thrashing stop is not a swap-usage verdict -- three targets in the
       clean run each used 14.5-15.8 GiB of swap and finished, and the shipped verdict decides from
-      sustained duration, never from the amount of swap in use.
-- [ ] State the measurement's limits plainly: `MemoryPeak` is kernel-maintained for the batch's
+      sustained duration, never from the amount of swap in use. *(completed, under "What it does
+      NOT mean" -- carried forward the figure as 12-16 GiB per this phase's own re-check of the
+      research report's rounding, stated as a margin, not re-measured)*
+- [x] State the measurement's limits plainly: `MemoryPeak` is kernel-maintained for the batch's
       cgroup as a whole, not per-process or per-module; the sampler's figure is a sampled maximum
       at a 10-second cadence and can miss a shorter spike; the CPU-low clause named in the original
       framing is recorded but not decided on, because neither historical run's logs can validate it
-      (one hand-read `loadavg` sample in the thrashing run, none in the clean run).
-- [ ] Record the standing caution near the sweep description: `pkill -f 'lake build'` matches the
+      (one hand-read `loadavg` sample in the thrashing run, none in the clean run). *(completed,
+      under "The measurement's own limits, stated plainly")*
+- [x] Record the standing caution near the sweep description: `pkill -f 'lake build'` matches the
       parent dispatch shell too, because an assembled multi-batch `BUILD_CMD` contains that
       substring once per batch. It remains correct for the sweep's own whole-run stop and must
       never be reused for a per-batch stop; per-batch stops go through the batch's own unit or
-      process group.
-- [ ] Review this note's two registration descriptions against the rewritten content and reach a
+      process group. *(completed, under "The Standing Sweep"'s own new "Standing caution" callout)*
+- [x] Review this note's two registration descriptions against the rewritten content and reach a
       stated conclusion on each: the solver extension's `README.md` row for
       `context/project/solver/domain/cloud-offload.md` (confirmed present at `README.md:75` at
       plan time), and the `summary` field for `project/solver/domain/cloud-offload.md` in
       `index-entries.json` (confirmed present at plan time). Record "no registration change
-      required" only after reading both against the new text.
-- [ ] Update that same `index-entries.json` entry's `line_count` field, which records `1298` at
+      required" only after reading both against the new text. *(completed: BOTH required a
+      change, not "no change required" -- README.md's row named batch mode's own module
+      partition but nothing about per-batch limits, containment, or measurement, so the row's
+      content cell and its review-conclusion cell were both extended; index-entries.json's
+      `summary` field was likewise extended. Neither addition uses record-versioning language in
+      its OWN new text, per this task's own description -- the row's pre-existing "Reviewed
+      against X... Amended to add Y" entries from earlier rounds were left as found, and the new
+      sentence appended states the current conclusion directly rather than narrating a delta)*
+- [x] Update that same `index-entries.json` entry's `line_count` field, which records `1298` at
       plan time and matches the file's current length exactly. This phase's own edits move it, so
-      the correction belongs here rather than deferred to any later reconciliation.
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` in this repository,
+      the correction belongs here rather than deferred to any later reconciliation. *(completed:
+      updated to 1359, the file's own `wc -l` after every edit above)*
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh` in this repository,
       then `bash agent-system/extensions/core/scripts/deploy-headless.sh /home/benjamin/Projects/Sapience/sapience-hackathon`
-      for the consumer, which has the solver extension loaded.
+      for the consumer, which has the solver extension loaded. *(completed: the consumer's own
+      deploy landed clean (`RESULT=landed_verify_clean`, 14/14 checks). This repository's own
+      deploy landed but reports its fast-gate verification red
+      (`RESULT=landed_verify_red`) on a SINGLE unrelated, pre-existing defect --
+      `lint-hook-registration-paths.sh` flags `hooks/guard-local-solve.sh` registered under two
+      PreToolUse matchers in `agent-system/extensions/solver/settings-hooks.json`, confirmed
+      verbatim present at this task's own starting commit `e3ff083dd` (introduced by an earlier,
+      unrelated commit) and untouched by any phase of this task. verify-touched.sh's own scoped
+      discharge over this phase's three touched paths separately confirms the only two suite
+      failures in that narrower run are ALSO pre-existing (one roster-marked EXPECTED, one the
+      same hetzner/hcloud leak-lint case already recorded as pre-existing in Phase 2) -- neither
+      newly introduced by this task's own edits)*
 
 **Timing**: 2 hours
 

@@ -487,8 +487,8 @@ inrun_ceiling_exceeded() {
 # loop a dead process already ran.
 #
 # SELF-SUFFICIENT BY DESIGN: this function reads NOTHING from this process's own local
-# variables (LIMITED_BATCH_NUMS, LIMITED_BATCH_WALL_LIMIT) -- it discovers the currently active
-# batch(es) and their own declared wall_limit_s PURELY from the remote's own measurement files
+# variables (e.g. LIMITED_BATCH_NUMS) -- it discovers the currently active batch(es) and their
+# own declared wall_limit_s PURELY from the remote's own measurement files
 # (a batch is "active" when its own measure file carries `start_epoch=` but not yet
 # `end_epoch=`; `wall_limit_s=` is written there too, at batch start, for exactly this reason --
 # see Phase 3/Phase 5's own code comments at that write site). This is what makes the SAME
@@ -1160,14 +1160,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # file a second time.
       LIMITED_BATCH_NUMS=""
       declare -A LIMITED_BATCH_MODULES=()
-      # LIMITED_BATCH_WALL_LIMIT (this task's own Phase 5): batch number -> its own declared
-      # wall_limit_s (empty when that batch declared only memory_limit_bytes), so the in-run
-      # poll-site check below can compare elapsed wall time against THIS batch's own limit
-      # without re-reading the batch list file. STOPPED_BATCH_NUMS (Phase 5): space-joined list
-      # of batch numbers the driver itself stopped mid-poll -- consumed by Phase 4's own
-      # post-build classification loop to force outcome=stopped_at_limit directly rather than
-      # classifying from the unit's own (ambiguous, for a driver-initiated stop) systemd Result.
-      declare -A LIMITED_BATCH_WALL_LIMIT=()
+      # STOPPED_BATCH_NUMS (this task's own Phase 5): space-joined list of batch numbers the
+      # driver itself stopped mid-poll -- consumed by Phase 4's own post-build classification
+      # loop to force outcome=stopped_at_limit directly rather than classifying from the unit's
+      # own (ambiguous, for a driver-initiated stop) systemd Result. (inrun_batch_limit_exceeded
+      # itself reads each batch's own declared wall_limit_s back from the remote's own
+      # measurement file, not from a local array here -- see that function's own header for why:
+      # the --attach resume loop needs the identical check to work with no local bookkeeping of
+      # its own at all.)
       STOPPED_BATCH_NUMS=""
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
@@ -1298,11 +1298,10 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             # wall_limit_s (possibly empty) is written to the measure file at start too --
             # durably, on the remote -- so Phase 5's in-run poll-site check can read a batch's
             # own declared wall limit even from a LATER, --attach'd process that never ran this
-            # assembly loop at all and so never populated LIMITED_BATCH_WALL_LIMIT locally.
+            # assembly loop at all.
             _BATCH_INNER_BUILD="${_BATCH_SAMPLER_START} ; { echo \"start_epoch=\$(date +%s)\" ; echo \"wall_limit_s=${_batch_wall_limit_s}\" ; } > ${_BATCH_MEASURE_FILE} ; ${_BATCH_INNER_BUILD} ; kill \$(cat ${_BATCH_MEM_LOG}.pid 2>/dev/null) >/dev/null 2>&1 ; sleep 1 ; source ${REMOTE_MEMWATCH_LIB} ; memwatch_measure_batch \"${_BATCH_UNIT_ARG}\" ${_BATCH_MEM_LOG} ${_BATCH_MEASURE_FILE}.tmp ; cat ${_BATCH_MEASURE_FILE}.tmp >> ${_BATCH_MEASURE_FILE} 2>/dev/null ; echo \"end_epoch=\$(date +%s)\" >> ${_BATCH_MEASURE_FILE}${_BATCH_RESET_FAILED}"
             LIMITED_BATCH_NUMS="${LIMITED_BATCH_NUMS:+${LIMITED_BATCH_NUMS} }${BATCH_COUNT}"
             LIMITED_BATCH_MODULES[$BATCH_COUNT]="$_batch_modules_joined"
-            LIMITED_BATCH_WALL_LIMIT[$BATCH_COUNT]="$_batch_wall_limit_s"
           fi
           _BATCH_SEGMENT_PIECE_BARE="${_BATCH_INNER_BUILD} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
           _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
