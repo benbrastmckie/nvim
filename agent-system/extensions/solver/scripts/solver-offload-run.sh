@@ -479,23 +479,91 @@ inrun_ceiling_exceeded() {
   return 1
 }
 
-# batch_stop <batch_num> <containment_mode> -- stops ONLY this one batch's own remote
-# processes, through its own containment boundary: `systemctl stop` on its own unit (primary
-# path), or `kill -- -<PGID>` against its own captured process-group id read from
-# /root/offload-batch-<N>.pgid (fallback path). NEVER matches by command line -- the sweep's own
-# whole-run `pkill -TERM -f 'lake build'` (solver-offload-sweep.sh:269) is correct for a
-# whole-run ceiling stop precisely because it is not scoped, and reusing that idiom per-batch is
-# the exact hazard that already took down an entire chain once (the dispatched parent's own
-# BUILD_CMD argv contains the substring 'lake build' once per batch, so a command-line match
-# hits the parent dispatch shell too). A batch with no declared limit was never wrapped in its
-# own unit/process-group at all (Phase 2's byte-identical-when-unlimited guarantee), so calling
-# this on an unlimited batch is a silent no-op on the primary path (no such unit exists; systemd
-# reports "unit not loaded" to /dev/null) and finds no pgid file on the fallback path -- neither
-# case is an error, both are logged as a no-op by the caller if it cares.
+# inrun_batch_limit_exceeded -- answers "is the CURRENTLY ACTIVE limited batch over its own
+# declared wall_limit_s, or thrashing" -- called from the body of every poll loop that waits on
+# a remote sentinel (the same five sites inrun_ceiling_exceeded already is, this task's own
+# Phase 5), and from the --attach resume loop, which has none of inrun_ceiling_exceeded's own
+# local run-record recovery available to it either, since it never re-runs the batch-assembly
+# loop a dead process already ran.
+#
+# SELF-SUFFICIENT BY DESIGN: this function reads NOTHING from this process's own local
+# variables (LIMITED_BATCH_NUMS, LIMITED_BATCH_WALL_LIMIT) -- it discovers the currently active
+# batch(es) and their own declared wall_limit_s PURELY from the remote's own measurement files
+# (a batch is "active" when its own measure file carries `start_epoch=` but not yet
+# `end_epoch=`; `wall_limit_s=` is written there too, at batch start, for exactly this reason --
+# see Phase 3/Phase 5's own code comments at that write site). This is what makes the SAME
+# function correct whether called from a fresh dispatch's own poll loop or from a LATER,
+# --attach'd process that has no local memory of what Phase 2's assembly loop ever decided.
+#
+# On a fire, prints its own [FAIL] line (mirroring inrun_ceiling_exceeded's own posture) and
+# sets BATCH_LIMIT_FIRED_NUM/BATCH_LIMIT_FIRED_REASON for the caller to act on (stop that one
+# batch via batch_stop, then record its outcome) -- returns 0. Returns 1 (not exceeded, no
+# active batch, or the active batch has neither a readable wall_limit_s nor a thrashing sample
+# log) silently, matching inrun_ceiling_exceeded's own quiet-on-not-exceeded contract.
+BATCH_LIMIT_FIRED_NUM=""
+BATCH_LIMIT_FIRED_REASON=""
+inrun_batch_limit_exceeded() {
+  BATCH_LIMIT_FIRED_NUM=""
+  BATCH_LIMIT_FIRED_REASON=""
+  local active_nums n
+  active_nums="$(_remote_exec "$HOST_IP" "for f in /root/offload-batch-*-measure.txt; do [ -f \"\$f\" ] || continue; grep -q '^end_epoch=' \"\$f\" 2>/dev/null && continue; basename \"\$f\" | sed -n 's/^offload-batch-\\([0-9][0-9]*\\)-measure\\.txt\$/\\1/p'; done" 2>/dev/null)"
+  [ -n "$active_nums" ] || return 1
+  for n in $active_nums; do
+    local measure start wall_limit
+    measure="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${n}-measure.txt 2>/dev/null" 2>/dev/null)"
+    [ -n "$measure" ] || continue
+    start="$(awk -F= '/^start_epoch=/{print $2}' <<<"$measure" | tail -1)"
+    wall_limit="$(awk -F= '/^wall_limit_s=/{print $2}' <<<"$measure" | tail -1)"
+    if [ -n "$start" ] && [ -n "$wall_limit" ] && [ "$start" -eq "$start" ] 2>/dev/null && [ "$wall_limit" -eq "$wall_limit" ] 2>/dev/null; then
+      local now elapsed
+      now="$(date -u +%s)"
+      elapsed=$(( now - start ))
+      if [ "$elapsed" -gt "$wall_limit" ]; then
+        echo "[FAIL] build: batch ${n} exceeded its declared wall_limit_s of ${wall_limit}s (elapsed ${elapsed}s) -- stopping only this batch, the chain continues" >&2
+        BATCH_LIMIT_FIRED_NUM="$n"
+        BATCH_LIMIT_FIRED_REASON="wall_limit_s"
+        return 0
+      fi
+    fi
+    local memlog tmp_memlog
+    memlog="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${n}-mem.log 2>/dev/null" 2>/dev/null)"
+    [ -n "$memlog" ] || continue
+    tmp_memlog="$(mktemp)"
+    printf '%s\n' "$memlog" > "$tmp_memlog"
+    if memwatch_thrash_verdict "$tmp_memlog" >/dev/null 2>&1; then
+      echo "[FAIL] build: batch ${n} is thrashing (sustained memory and swap exhaustion past the default threshold) -- stopping only this batch, the chain continues" >&2
+      BATCH_LIMIT_FIRED_NUM="$n"
+      BATCH_LIMIT_FIRED_REASON="thrashing"
+      rm -f "$tmp_memlog"
+      return 0
+    fi
+    rm -f "$tmp_memlog"
+  done
+  return 1
+}
+
+# batch_stop <batch_num> -- stops ONLY this one batch's own remote processes, through its own
+# containment boundary: `systemctl stop` on its own unit (primary path), or `kill -- -<PGID>`
+# against its own captured process-group id read from /root/offload-batch-<N>.pgid (fallback
+# path). NEVER matches by command line -- the sweep's own whole-run `pkill -TERM -f 'lake
+# build'` (solver-offload-sweep.sh:269) is correct for a whole-run ceiling stop precisely
+# because it is not scoped, and reusing that idiom per-batch is the exact hazard that already
+# took down an entire chain once (the dispatched parent's own BUILD_CMD argv contains the
+# substring 'lake build' once per batch, so a command-line match hits the parent dispatch shell
+# too). A batch with no declared limit was never wrapped in its own unit/process-group at all
+# (Phase 2's byte-identical-when-unlimited guarantee), so calling this on an unlimited batch is
+# a silent no-op on the primary path (no such unit exists; systemctl reports it unloaded) and
+# finds no pgid file on the fallback path -- neither case is an error, both are logged as a
+# no-op by the caller if it cares.
 batch_stop() {
-  local batch_num="$1" mode="$2" unit_name pgid
+  local batch_num="$1" unit_name pgid
   unit_name="solver-offload-batch-${batch_num}-${RUN_ID}"
-  if [ "$mode" = "systemd" ]; then
+  # NO MODE PARAMETER (unlike an earlier draft of this function): this must be callable from the
+  # --attach resume loop too, which recovers neither CONTAINMENT_MODE nor the batch-assembly
+  # arrays at all (it never re-runs the batch loop a dead process already ran) -- so the mode is
+  # discovered HERE, per call, by asking the remote whether this batch's own unit was ever
+  # loaded, rather than threaded in from a caller that may not have it.
+  if _remote_exec "$HOST_IP" "systemctl list-units --all --no-legend '${unit_name}.service' 2>/dev/null | grep -q ."; then
     _remote_exec "$HOST_IP" "systemctl stop ${unit_name} >/dev/null 2>&1; systemctl reset-failed ${unit_name} >/dev/null 2>&1 || true"
   else
     pgid="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${batch_num}.pgid 2>/dev/null" 2>/dev/null)"
@@ -526,17 +594,25 @@ else
   runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "${TARGETS[@]}" || exit 2
 fi
 HOST_IP=""
-# Recover the in-force ceiling from the run record for a resumed (non-fresh, non-attach)
-# invocation whose own preflight step already ran in an EARLIER process and therefore will not
-# run again in THIS one -- CEILING_IN_FORCE/CEILING_SOURCE are otherwise only ever set inside
-# the preflight case body below, so a resumed process that skips straight past preflight into
-# provision/sync/build would reach inrun_ceiling_exceeded() with both unset without this.
-# Mirrors the HOST_IP recovery immediately below: read-only, non-fatal, and overwritten by the
-# ordinary resolution path whenever preflight DOES run in this process (a fresh run, or a resume
-# that starts at or before preflight).
+# Recover the in-force ceiling from the run record for a resumed (non-fresh) invocation whose
+# own preflight step already ran in an EARLIER process and therefore will not run again in THIS
+# one -- CEILING_IN_FORCE/CEILING_SOURCE are otherwise only ever set inside the preflight case
+# body below, so a resumed process that skips straight past preflight into provision/sync/build
+# would reach inrun_ceiling_exceeded() with both unset without this. Mirrors the HOST_IP
+# recovery immediately below: read-only, non-fatal, and overwritten by the ordinary resolution
+# path whenever preflight DOES run in this process (a fresh run, or a resume that starts at or
+# before preflight).
+#
+# ATTACH_MODE=1 is UNCONDITIONALLY included here (this task's own Phase 5) -- an attaching
+# process ALWAYS skips preflight entirely (Decisions, above), so without this recovery
+# inrun_ceiling_exceeded() would silently never fire on an attached run at all (its own
+# `[ -z "${CEILING_IN_FORCE:-}" ] && return 1` guard would be permanently true), the exact gap
+# the plan's own "so an attached run is bounded the same way a fresh one has been since 871"
+# goal names. --attach still resolves HOST_IP through its own separate three-rung sequence
+# below, unaffected by this change.
 CEILING_IN_FORCE=""
 CEILING_SOURCE=""
-if [ "$ATTACH_MODE" -eq 0 ] && [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ]; then
+if [ "$ATTACH_MODE" -eq 1 ] || { [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ]; }; then
   _recovered_ceiling="$(runstate_get_field "$RUN_ID" "ceiling_usd_in_force" 2>/dev/null || true)"
   if [ -n "$_recovered_ceiling" ] && [ "$_recovered_ceiling" != "null" ]; then
     CEILING_IN_FORCE="$_recovered_ceiling"
@@ -689,6 +765,26 @@ if [ "$ATTACH_MODE" -eq 1 ]; then
       RUN_FAILED=1
       ATTACH_POLL_COMPLETED=1
       break
+    fi
+    # CEILING CHECK (this task's own Phase 5) -- the --attach loop never had this call before;
+    # CEILING_IN_FORCE is now recovered for attach mode too (see this file's own recovery block
+    # above), so an attached run is bounded by its in-run cost ceiling the same way a fresh
+    # run's three poll loops already are.
+    if inrun_ceiling_exceeded; then
+      RUN_FAILED=1
+      ATTACH_POLL_COMPLETED=1
+      break
+    fi
+    # BATCH-LIMIT CHECK (Phase 5), site 5 of 5 -- unlike the four sites inside the "build" case,
+    # this attaching process never ran the batch-assembly loop (a dead process already did), so
+    # it has no local STOPPED_BATCH_NUMS/LIMITED_BATCH_NUMS bookkeeping and its own post-build
+    # classification loop (also "build"-case-local) never runs for an attach either -- a KNOWN
+    # LIMITATION matching this script's own existing --attach caveats (Decisions, above). This
+    # call still stops a runaway batch so it does not keep burning money/memory unattended; it
+    # just cannot also land that batch's own outcome on the run record from here.
+    if inrun_batch_limit_exceeded; then
+      echo "[INFO] attach: stopping batch ${BATCH_LIMIT_FIRED_NUM} (${BATCH_LIMIT_FIRED_REASON}) -- its own outcome is not recorded on the run record from an attached process (known limitation)" >&2
+      batch_stop "$BATCH_LIMIT_FIRED_NUM"
     fi
     sleep 15
   done
@@ -1064,6 +1160,15 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # file a second time.
       LIMITED_BATCH_NUMS=""
       declare -A LIMITED_BATCH_MODULES=()
+      # LIMITED_BATCH_WALL_LIMIT (this task's own Phase 5): batch number -> its own declared
+      # wall_limit_s (empty when that batch declared only memory_limit_bytes), so the in-run
+      # poll-site check below can compare elapsed wall time against THIS batch's own limit
+      # without re-reading the batch list file. STOPPED_BATCH_NUMS (Phase 5): space-joined list
+      # of batch numbers the driver itself stopped mid-poll -- consumed by Phase 4's own
+      # post-build classification loop to force outcome=stopped_at_limit directly rather than
+      # classifying from the unit's own (ambiguous, for a driver-initiated stop) systemd Result.
+      declare -A LIMITED_BATCH_WALL_LIMIT=()
+      STOPPED_BATCH_NUMS=""
       if [ -n "$BATCH_LIST_FILE" ]; then
         while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
           [ -n "$_batch_line" ] || continue
@@ -1190,9 +1295,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             # without losing the very data this phase exists to capture.
             _BATCH_RESET_FAILED=""
             [ "$CONTAINMENT_MODE" = "systemd" ] && _BATCH_RESET_FAILED=" ; systemctl reset-failed ${_BATCH_UNIT_NAME} >/dev/null 2>&1"
-            _BATCH_INNER_BUILD="${_BATCH_SAMPLER_START} ; echo \"start_epoch=\$(date +%s)\" > ${_BATCH_MEASURE_FILE} ; ${_BATCH_INNER_BUILD} ; kill \$(cat ${_BATCH_MEM_LOG}.pid 2>/dev/null) >/dev/null 2>&1 ; sleep 1 ; source ${REMOTE_MEMWATCH_LIB} ; memwatch_measure_batch \"${_BATCH_UNIT_ARG}\" ${_BATCH_MEM_LOG} ${_BATCH_MEASURE_FILE}.tmp ; cat ${_BATCH_MEASURE_FILE}.tmp >> ${_BATCH_MEASURE_FILE} 2>/dev/null ; echo \"end_epoch=\$(date +%s)\" >> ${_BATCH_MEASURE_FILE}${_BATCH_RESET_FAILED}"
+            # wall_limit_s (possibly empty) is written to the measure file at start too --
+            # durably, on the remote -- so Phase 5's in-run poll-site check can read a batch's
+            # own declared wall limit even from a LATER, --attach'd process that never ran this
+            # assembly loop at all and so never populated LIMITED_BATCH_WALL_LIMIT locally.
+            _BATCH_INNER_BUILD="${_BATCH_SAMPLER_START} ; { echo \"start_epoch=\$(date +%s)\" ; echo \"wall_limit_s=${_batch_wall_limit_s}\" ; } > ${_BATCH_MEASURE_FILE} ; ${_BATCH_INNER_BUILD} ; kill \$(cat ${_BATCH_MEM_LOG}.pid 2>/dev/null) >/dev/null 2>&1 ; sleep 1 ; source ${REMOTE_MEMWATCH_LIB} ; memwatch_measure_batch \"${_BATCH_UNIT_ARG}\" ${_BATCH_MEM_LOG} ${_BATCH_MEASURE_FILE}.tmp ; cat ${_BATCH_MEASURE_FILE}.tmp >> ${_BATCH_MEASURE_FILE} 2>/dev/null ; echo \"end_epoch=\$(date +%s)\" >> ${_BATCH_MEASURE_FILE}${_BATCH_RESET_FAILED}"
             LIMITED_BATCH_NUMS="${LIMITED_BATCH_NUMS:+${LIMITED_BATCH_NUMS} }${BATCH_COUNT}"
             LIMITED_BATCH_MODULES[$BATCH_COUNT]="$_batch_modules_joined"
+            LIMITED_BATCH_WALL_LIMIT[$BATCH_COUNT]="$_batch_wall_limit_s"
           fi
           _BATCH_SEGMENT_PIECE_BARE="${_BATCH_INNER_BUILD} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
           _BATCH_SEGMENT_PIECE_STAGED="${_BATCH_SEGMENT_PIECE_BARE}{ if [ -s \"outputs-${BATCH_COUNT}.jsonl\" ]; then if [ -s outputs.jsonl ]; then tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; else head -n1 \"outputs-${BATCH_COUNT}.jsonl\" > outputs.jsonl && tail -n +2 \"outputs-${BATCH_COUNT}.jsonl\" >> outputs.jsonl; fi; fi ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR} ; { source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}' ; } ; "
@@ -1290,6 +1400,23 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         if inrun_ceiling_exceeded; then
           CEILING_EXCEEDED=1
         fi
+        # BATCH-LIMIT CHECK (this task's own Phase 5), site 1 of 5 -- the dry-run synthetic
+        # stand-in for the first real poll loop below. Unlike CEILING_EXCEEDED, a fired batch
+        # limit does NOT abort this run: only THAT batch is stopped, the chain continues, and
+        # its outcome is recorded later by the post-build classification loop (Phase 4) via
+        # STOPPED_BATCH_NUMS -- never set CEILING_EXCEEDED/BUILD_REMOTE_FAILED here. The
+        # membership check makes repeated firing on an already-stopped batch (e.g. a second
+        # poll before the stop takes effect) an idempotent no-op rather than a repeated stop
+        # attempt and a repeated log line.
+        if inrun_batch_limit_exceeded; then
+          case " $STOPPED_BATCH_NUMS " in
+            *" $BATCH_LIMIT_FIRED_NUM "*) : ;;
+            *)
+              batch_stop "$BATCH_LIMIT_FIRED_NUM"
+              STOPPED_BATCH_NUMS="${STOPPED_BATCH_NUMS:+${STOPPED_BATCH_NUMS} }${BATCH_LIMIT_FIRED_NUM}"
+              ;;
+          esac
+        fi
         if [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
           # Dry-run's _remote_exec is already a local bash -c stand-in (see this script's own
           # header), so a bare synchronous call here still "exercises it for free" without
@@ -1371,6 +1498,18 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             BUILD_POLL_COMPLETED=1
             break
           fi
+          # BATCH-LIMIT CHECK (Phase 5), site 2 of 5 -- never breaks this poll: only THAT batch
+          # is stopped, the chain continues to the next batch, and the whole run keeps waiting
+          # on the SAME overall sentinel. See site 1's own comment above for the full rationale.
+          if inrun_batch_limit_exceeded; then
+            case " $STOPPED_BATCH_NUMS " in
+              *" $BATCH_LIMIT_FIRED_NUM "*) : ;;
+              *)
+                batch_stop "$BATCH_LIMIT_FIRED_NUM"
+                STOPPED_BATCH_NUMS="${STOPPED_BATCH_NUMS:+${STOPPED_BATCH_NUMS} }${BATCH_LIMIT_FIRED_NUM}"
+                ;;
+            esac
+          fi
           sleep 15
         done
         # Neither break fired above: the remote build was still running when the poll deadline
@@ -1409,6 +1548,17 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
               PREDICATE_POLL_COMPLETED=1
               break
             fi
+            # BATCH-LIMIT CHECK (Phase 5), site 3 of 5 -- see site 1's own comment for the full
+            # rationale (never breaks this poll; only the fired batch is stopped).
+            if inrun_batch_limit_exceeded; then
+              case " $STOPPED_BATCH_NUMS " in
+                *" $BATCH_LIMIT_FIRED_NUM "*) : ;;
+                *)
+                  batch_stop "$BATCH_LIMIT_FIRED_NUM"
+                  STOPPED_BATCH_NUMS="${STOPPED_BATCH_NUMS:+${STOPPED_BATCH_NUMS} }${BATCH_LIMIT_FIRED_NUM}"
+                  ;;
+              esac
+            fi
             sleep 15
           done
           if [ "$PREDICATE_POLL_COMPLETED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ]; then
@@ -1444,6 +1594,17 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
               CEILING_EXCEEDED=1
               BUILD_POLL_COMPLETED=1
               break
+            fi
+            # BATCH-LIMIT CHECK (Phase 5), site 4 of 5 -- see site 1's own comment for the full
+            # rationale (never breaks this poll; only the fired batch is stopped).
+            if inrun_batch_limit_exceeded; then
+              case " $STOPPED_BATCH_NUMS " in
+                *" $BATCH_LIMIT_FIRED_NUM "*) : ;;
+                *)
+                  batch_stop "$BATCH_LIMIT_FIRED_NUM"
+                  STOPPED_BATCH_NUMS="${STOPPED_BATCH_NUMS:+${STOPPED_BATCH_NUMS} }${BATCH_LIMIT_FIRED_NUM}"
+                  ;;
+              esac
             fi
             sleep 15
           done
@@ -1531,7 +1692,17 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           _lb_wall_s=$(( _lb_end - _lb_start ))
           [ "$_lb_wall_s" -lt 0 ] && _lb_wall_s=0
         fi
-        _lb_outcome="$(runstate_classify_batch_result 1 "$_lb_result")"
+        # STOPPED_BATCH_NUMS (Phase 5) OVERRIDES the Result-based classifier for a batch the
+        # DRIVER ITSELF stopped mid-poll: `systemctl stop`'s (or the fallback's SIGTERM's) own
+        # effect on the unit's Result property is ambiguous -- it can read "success" on a clean
+        # SIGTERM exit or "signal" on a less clean one -- and either reading would conflate this
+        # batch with the "built"/"failed" outcomes rather than the deliberate stop it actually
+        # was. The driver already KNOWS why this batch ended; it never needs to guess from
+        # Result.
+        case " $STOPPED_BATCH_NUMS " in
+          *" $_lb "*) _lb_outcome="stopped_at_limit" ;;
+          *) _lb_outcome="$(runstate_classify_batch_result 1 "$_lb_result")" ;;
+        esac
         runstate_record_batch_outcome "$RUN_ID" "$_lb" "${LIMITED_BATCH_MODULES[$_lb]}" "$_lb_wall_s" "${_lb_peak_mem:-0}" "${_lb_peak_swap:-0}" "$_lb_outcome" "${_lb_source:-sampler-min}" || true
       done
 

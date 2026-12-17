@@ -2126,6 +2126,115 @@ fi
 unset SOLVER_OFFLOAD_TEST_CONTAINMENT_MODE
 
 # =====================================================================
+# (61)-(65) IN-RUN BATCH-LIMIT CHECK AT ALL FIVE DRIVER POLL SITES (this task's own Phase 5).
+# =====================================================================
+
+# (61) REACHABILITY: a grep for inrun_batch_limit_exceeded's own call form returns exactly five
+# call sites, matching inrun_ceiling_exceeded's own five-site count (Phase 5's own Scope
+# Hypothesis) -- asserted by count, never by inspection.
+BATCH_LIMIT_CALL_COUNT="$(grep -c 'inrun_batch_limit_exceeded; then' "$RUN_SCRIPT")"
+if [ "$BATCH_LIMIT_CALL_COUNT" = "5" ]; then
+  common_test_pass "(61) inrun_batch_limit_exceeded is called from exactly five sites"
+else
+  common_test_fail "(61) inrun_batch_limit_exceeded must be called from exactly five sites" "count=${BATCH_LIMIT_CALL_COUNT}"
+fi
+
+# (62) The --attach loop also gained the pre-existing inrun_ceiling_exceeded call it never had,
+# and the ceiling recovery block now includes ATTACH_MODE=1 -- without that, the new call would
+# be reachable but permanently inert (CEILING_IN_FORCE would stay empty forever for an attach).
+ATTACH_LOOP_BODY="$(awk '/ATTACH_DEADLINE=\$\(\(/,/^  if \[ "\$ATTACH_POLL_COMPLETED"/' "$RUN_SCRIPT")"
+if grep -qF 'ATTACH_MODE" -eq 1 ] || {' "$RUN_SCRIPT" \
+   && grep -qF 'inrun_ceiling_exceeded' <<<"$ATTACH_LOOP_BODY" \
+   && grep -qF 'inrun_batch_limit_exceeded' <<<"$ATTACH_LOOP_BODY"; then
+  common_test_pass "(62) the --attach loop gains both inrun_ceiling_exceeded and inrun_batch_limit_exceeded, and CEILING_IN_FORCE recovery now includes attach mode so the ceiling call is not permanently inert"
+else
+  common_test_fail "(62) the --attach loop must gain WORKING inrun_ceiling_exceeded and inrun_batch_limit_exceeded calls" "$ATTACH_LOOP_BODY"
+fi
+
+# (63)-(65) DIRECT UNIT TEST of inrun_batch_limit_exceeded()'s own logic, extracted verbatim
+# from the real source file (never hand-duplicated) via its own function-boundary markers, then
+# sourced into THIS test process with a stub _remote_exec -- the hardcoded /root/offload-
+# batch-<N>-* paths inside the real function are unwritable as a non-root test user, so this is
+# the only way to exercise its actual decision logic (fire on wall-limit, fire on thrashing,
+# silent on neither) without a live remote. memwatch_thrash_verdict is sourced for real (Phase
+# 1's own library), never stubbed.
+BATCH_LIMIT_FN_SRC="$(awk '/^inrun_batch_limit_exceeded\(\) \{/,/^}$/' "$RUN_SCRIPT")"
+if [ -z "$BATCH_LIMIT_FN_SRC" ]; then
+  echo "ERROR: could not extract inrun_batch_limit_exceeded() from $RUN_SCRIPT -- its function-boundary markers may have changed" >&2
+  exit 2
+fi
+
+(
+  # shellcheck source=/dev/null
+  source "${LIB_DIR}/solver-offload-memwatch-lib.sh"
+  eval "$BATCH_LIMIT_FN_SRC"
+
+  HOST_IP="stub-host"
+  BATCH_LIMIT_UNIT_TEST_DIR="$(mktemp -d)"
+
+  # (63) WALL-LIMIT FIRE: batch 7's own measure file has no end_epoch (still active), a
+  # wall_limit_s of 10, and a start_epoch far enough in the past to have exceeded it.
+  _remote_exec() {
+    local _host="$1"; shift
+    local _cmd="$*"
+    case "$_cmd" in
+      *"offload-batch-*-measure.txt"*)
+        echo "7" ;;
+      *"cat /root/offload-batch-7-measure.txt"*)
+        printf 'start_epoch=%s\nwall_limit_s=10\n' "$(( $(date -u +%s) - 9999 ))" ;;
+      *"cat /root/offload-batch-7-mem.log"*)
+        : ;;
+      *) : ;;
+    esac
+  }
+  if inrun_batch_limit_exceeded && [ "$BATCH_LIMIT_FIRED_NUM" = "7" ] && [ "$BATCH_LIMIT_FIRED_REASON" = "wall_limit_s" ]; then
+    common_test_pass "(63) inrun_batch_limit_exceeded fires on a batch whose elapsed wall time exceeds its own declared wall_limit_s, naming the correct batch and reason"
+  else
+    common_test_fail "(63) inrun_batch_limit_exceeded must fire on an exceeded wall_limit_s" "fired_num=${BATCH_LIMIT_FIRED_NUM} fired_reason=${BATCH_LIMIT_FIRED_REASON}"
+  fi
+
+  # (64) THRASHING FIRE: batch 3 has no declared wall_limit_s at all (empty), but its own
+  # mem.log replays the ph9 thrashing fixture (copied in Phase 1), which exceeds the default
+  # 900s sustain threshold.
+  _remote_exec() {
+    local _host="$1"; shift
+    local _cmd="$*"
+    case "$_cmd" in
+      *"offload-batch-*-measure.txt"*)
+        echo "3" ;;
+      *"cat /root/offload-batch-3-measure.txt"*)
+        printf 'start_epoch=%s\nwall_limit_s=\n' "$(date -u +%s)" ;;
+      *"cat /root/offload-batch-3-mem.log"*)
+        cat "${SCRIPT_DIR}/tests/fixtures/offload/mem-ph9-thrash.log" 2>/dev/null \
+          || cat "$(dirname "$RUN_SCRIPT")/tests/fixtures/offload/mem-ph9-thrash.log" ;;
+      *) : ;;
+    esac
+  }
+  if inrun_batch_limit_exceeded && [ "$BATCH_LIMIT_FIRED_NUM" = "3" ] && [ "$BATCH_LIMIT_FIRED_REASON" = "thrashing" ]; then
+    common_test_pass "(64) inrun_batch_limit_exceeded fires on a batch with no declared wall_limit_s whose own sample log replays the ph9 thrashing fixture, naming thrashing as the reason"
+  else
+    common_test_fail "(64) inrun_batch_limit_exceeded must fire (thrashing) replaying the ph9 fixture" "fired_num=${BATCH_LIMIT_FIRED_NUM} fired_reason=${BATCH_LIMIT_FIRED_REASON}"
+  fi
+
+  # (65) NO ACTIVE BATCH / NEITHER CONDITION: no measure files at all -> silent, returns 1.
+  _remote_exec() { : ; }
+  if ! inrun_batch_limit_exceeded; then
+    common_test_pass "(65) inrun_batch_limit_exceeded returns 1 (silent, no fire) when no batch is active at all"
+  else
+    common_test_fail "(65) inrun_batch_limit_exceeded must not fire with no active batch" "fired_num=${BATCH_LIMIT_FIRED_NUM}"
+  fi
+
+  rm -rf "$BATCH_LIMIT_UNIT_TEST_DIR"
+  echo "${PASSED}:${FAILED}" > "${WORKDIR}/batch-limit-subshell-tally"
+)
+IFS=: read -r _bl_passed _bl_failed < "${WORKDIR}/batch-limit-subshell-tally"
+# ABSOLUTE, not delta: the subshell inherited a COPY of PASSED/FAILED already carrying every
+# prior case's count, and only added to it -- so the subshell's own final tally already IS the
+# correct running total; assigning (not adding) it here avoids double-counting the baseline.
+PASSED="$_bl_passed"
+FAILED="$_bl_failed"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

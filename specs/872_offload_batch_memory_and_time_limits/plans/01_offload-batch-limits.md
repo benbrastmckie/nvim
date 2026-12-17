@@ -533,7 +533,7 @@ run record and the ledger.
 
 ---
 
-### Phase 5: The in-run per-batch check at all five driver poll sites [NOT STARTED]
+### Phase 5: The in-run per-batch check at all five driver poll sites [COMPLETED]
 
 **Goal**: A batch over its limit, or thrashing, is stopped from the driver side at every poll
 site -- including the `--attach` resume loop, which today performs no in-run check of any kind --
@@ -541,29 +541,65 @@ and whatever already staged comes home.
 
 **Tasks**:
 
-- [ ] Add `inrun_batch_limit_exceeded()` beside `inrun_ceiling_exceeded()` (`:437`). It fetches
+- [x] Add `inrun_batch_limit_exceeded()` beside `inrun_ceiling_exceeded()` (`:437`). It fetches
       the current batch's sample log with one `_remote_exec cat` -- the same cheap per-poll
       pattern the sentinel checks already use -- feeds it to `memwatch_thrash_verdict`, and
       separately compares the batch's elapsed wall time against its declared `wall_limit_s`. It
       returns a distinct status per reason and prints a `[FAIL]` line naming the batch and the
-      reason, mirroring `inrun_ceiling_exceeded`'s own posture.
-- [ ] Call it at all five sites: `:1090` (dry-run synthetic), `:1169` (first dispatch poll),
+      reason, mirroring `inrun_ceiling_exceeded`'s own posture. *(deviation: altered -- made
+      SELF-SUFFICIENT rather than reading this process's own local LIMITED_BATCH_NUMS/
+      LIMITED_BATCH_WALL_LIMIT arrays: it discovers the currently active batch and its declared
+      wall_limit_s purely from the remote's own measurement files (active = `start_epoch=`
+      present, `end_epoch=` absent; `wall_limit_s=` is now written to the measure file at batch
+      start for exactly this reason). This is what lets the SAME function also work correctly
+      from the `--attach` resume loop, which has none of this process's own local bookkeeping
+      available to it at all)*
+- [x] Call it at all five sites: `:1090` (dry-run synthetic), `:1169` (first dispatch poll),
       `:1207` (predicate poll), `:1243` (second dispatch poll), and `:638` (the `--attach` resume
       loop). The `--attach` loop additionally gains the existing `inrun_ceiling_exceeded` call it
       has never had, so an attached run is bounded the same way a fresh one has been since 871.
       This is the complete set: the script contains exactly four `while [ "$(date +%s)" -lt ...`
       poll loops plus the one dry-run synthetic branch, and no other site waits on the remote.
-- [ ] On a fire, stop only that batch through Phase 2's per-batch stop helper, record its outcome
+      *(completed: also had to widen the CEILING_IN_FORCE recovery block to include
+      ATTACH_MODE=1 -- without that the new inrun_ceiling_exceeded call on the attach loop would
+      be reachable but permanently inert, since CEILING_IN_FORCE would never be set for an
+      attach otherwise. Confirmed by grep: exactly 5 call sites)*
+- [x] On a fire, stop only that batch through Phase 2's per-batch stop helper, record its outcome
       through Phase 4's setter, and let the chain continue to the next batch. Never fall through to
       the whole-run `pkill` idiom, and never set `BUILD_REMOTE_FAILED` -- a stopped batch is a
-      recorded outcome, not a failed run.
-- [ ] Salvage in every stop path, matching the established behaviour 870 and 871 set: fall through
+      recorded outcome, not a failed run. *(completed: `batch_stop()` lost its earlier
+      `containment_mode` parameter -- it now discovers the mode itself per call by asking the
+      remote whether the unit was ever loaded, since the `--attach` loop has no local mode to
+      pass either. Recording is DEFERRED to Phase 4's existing post-build loop via a new
+      STOPPED_BATCH_NUMS list, which that loop now consults to force outcome=stopped_at_limit
+      directly rather than re-classifying from the stopped unit's own ambiguous systemd Result
+      -- this avoids a double-recorded entry for the same batch. The `--attach` site stops the
+      batch but does not add it to STOPPED_BATCH_NUMS/record its outcome at all: that
+      bookkeeping and the post-build loop are both "build"-case-local and an attach never
+      reaches either, a known limitation stated in the code comment at that call site, matching
+      this script's own existing documented `--attach` caveats)*
+- [x] Salvage in every stop path, matching the established behaviour 870 and 871 set: fall through
       to stage/return/unstage exactly as `CEILING_EXCEEDED` already does, never the unconditional
       break `BUILD_REMOTE_FAILED` takes. Discarding staged output is not the default here.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: the new check is reachable from
+      *(completed by construction: the batch-limit check never breaks any poll loop and never
+      sets BUILD_REMOTE_FAILED/RUN_FAILED, so the existing salvage/fall-through logic is
+      reached unchanged -- no new code was needed for this bullet specifically)*
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: the new check is reachable from
       each of the five sites; a fired wall limit and a fired thrashing verdict each record the
       correct outcome and leave the staging path reachable; the `--attach` path now evaluates both
-      the ceiling and the batch check.
+      the ceiling and the batch check. *(deviation: altered -- "leaves the staging path
+      reachable" and "records the correct outcome" through a LIVE fire are covered by cases
+      (63)-(65) as a DIRECT unit test of inrun_batch_limit_exceeded()'s own extracted function
+      body (stubbing only _remote_exec), not through the full dry-run dispatch: BUILD_CMD is
+      only ever PRINTED under --dry-run for the ordinary single/predicate-split dispatch paths,
+      never actually executed, so no real measurement file this function reads from (hardcoded
+      under /root/, unwritable as a non-root test user) can ever exist that way. A true
+      end-to-end fire-and-record-and-stage assertion needs the SAME seam-stubbing contingency
+      Phase 6's own Scope Hypothesis already names for the synthetic memory-hog test, and is
+      therefore verified there instead, not duplicated here. Cases (61)-(65) cover: five-site
+      reachability by count (61), the --attach loop's working ceiling+batch calls (62), a fired
+      wall-limit (63), a fired thrashing verdict replaying the ph9 fixture (64), and silence
+      with no active batch (65))*
 
 **Timing**: 2.5 hours
 
