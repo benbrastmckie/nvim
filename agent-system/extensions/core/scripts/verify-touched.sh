@@ -113,7 +113,10 @@
 #   1. PASS (exit 0): "touched-path run complete -- ..." -- at least one real covering suite,
 #      NO-SUITE-BY-CLASS lint, or project gate ran (or there was nothing to verify at all).
 #   2. FAILURE (exit 1): "touched-path run reported a failure -- ..." -- a genuine suite or
-#      project-gate command exited non-zero.
+#      project-gate command exited non-zero. Every run-all.sh invocation in this script passes
+#      --fail-on-new, so a suite failure already documented in tests/known-failures.txt as
+#      EXPECTED does not by itself produce this verdict; only a failure run-all.sh classifies as
+#      NEW (or a failing project-gate command) does.
 #   3. ZERO-COVERAGE REFUSAL (exit 3, `FINDING`-prefixed, per the convention this script's own
 #      preflight already uses): zero real covering suites were selected, zero project gates ran,
 #      and at least one touched path is owed -- the exact selection a plain exit 0 would make
@@ -518,12 +521,12 @@ for root in "${ALL_ROOTS[@]}"; do
   if [ "${#MAIN_SUITES[@]}" -gt 0 ]; then
     only_arg="$(IFS=,; echo "${MAIN_SUITES[*]}")"
     echo "verify-touched.sh: root '${root}' (${ra}) -- running ${#MAIN_SUITES[@]} selected suite(s): --only ${only_arg}"
-    bash "$ra" --only "$only_arg" --jobs "$JOBS" --timings "${TIMINGS_FILE}.${root_tag}.main" || overall_rc=1
+    bash "$ra" --only "$only_arg" --fail-on-new --jobs "$JOBS" --timings "${TIMINGS_FILE}.${root_tag}.main" || overall_rc=1
   fi
 
   if [ "${#OWED_PATHS[@]}" -gt 0 ]; then
     echo "verify-touched.sh: root '${root}' (${ra}) -- running the OWED fallback set: --cost-class $(unmapped_fallback_cost_class)"
-    bash "$ra" --cost-class "$(unmapped_fallback_cost_class)" --jobs "$JOBS" --timings "${TIMINGS_FILE}.${root_tag}.owed-fallback" || overall_rc=1
+    bash "$ra" --cost-class "$(unmapped_fallback_cost_class)" --fail-on-new --jobs "$JOBS" --timings "${TIMINGS_FILE}.${root_tag}.owed-fallback" || overall_rc=1
   fi
 done
 
