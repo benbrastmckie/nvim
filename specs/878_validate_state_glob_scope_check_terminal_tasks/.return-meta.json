@@ -1,0 +1,80 @@
+{
+  "status": "researched",
+  "task_number": 878,
+  "dispatch_seq": 3,
+  "phase": "research",
+  "findings_count": 14,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md",
+      "summary": "Reproduces Check 11's false PASS over 306 terminal-task entries, establishes the non-terminal narrowing as inherited rather than a cost decision, measures the widening cost across 27 deployed stores (5 new findings, +2ms), names the live downstream consumer of terminal file_scope, and recommends widening with the population named on every verdict surface."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two files (one script's check block plus comment sites, one matching test file with two new fixtures) and a trailing redeploy; the edit sites need naming but carry no multi-phase dependency waves.",
+    "evidence": [
+      "edit target is scripts/validate-state.sh plus scripts/tests/test-validate-state.sh only",
+      "no context/ or docs/ file mentions Check 11, so no documentation surface needs coordinated edits",
+      "manifest.json suite roster already lists the test file; no registry entry to add",
+      "one trailing verification step (deploy-headless.sh then byte-identity diff), not an ordered wave structure",
+      "the only ordering constraint is within one file: the widened check must precede the --strict fixture assertion"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1797550719_eb4850_878",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 780,
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "A validator check that scans a narrowed population can report PASS over the gap. The diagnostic that separates a CORRECT narrowing from one merely INHERITED by copy from a sibling check: does the check's own subject become meaningless outside the narrowed population, or merely unactionable there? In validate-state.sh, Check 10 (file_scope presence for dispatch) is meaningless for a terminal task -- correct narrowing, with a fixture asserting it. Check 11 (glob-shaped entry well-formedness) stays fully meaningful there, because lib/milestone-maturity-lib.sh's milestone_maturity_member_file_scope reads terminal and archived task file_scope by design -- so its 'Same non-terminal population as Check 8/9/10' rationale is a consistency argument inherited from checks whose own reasons do not transfer. A PASS line naming its own denominator (as Check 10's already does) makes the distinction visible without re-derivation.",
+      "category": "PATTERN",
+      "source_artifact": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "scan-scope-narrowing",
+        "false-pass",
+        "validate-state",
+        "check-population",
+        "gate-blind-spot",
+        "inherited-filter"
+      ]
+    },
+    {
+      "content": "validate-state.sh has exactly three output channels -- log_pass, log_fail, log_warn -- and no info channel; each increments its own counter, and --strict folds WARNINGS into the exit-blocking total. Consequence for any 'make the check state its own scope' change: the scope statement MUST ride log_pass (which already prints on the negative path), never a new log_warn. A statement emitted as a WARN prints unconditionally on every run, which would make `validate-state.sh --strict` exit 1 permanently against every state store. The same trap applies to any always-printing advisory added to a script whose strict mode promotes warnings.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "validate-state",
+        "strict-mode",
+        "log-warn",
+        "always-printing-advisory",
+        "exit-code",
+        "scope-statement"
+      ]
+    },
+    {
+      "content": "test-validate-state.sh resolves its subject validator per check-group through resolve_content_gated, which tries the source store first and the deployed copy second, accepting a candidate only if it matches EVERY supplied grep pattern. A new fixture asserting post-change behaviour must be gated on a token present only in the CHANGED validator (the file's own precedent is to grep the last check added in a batch, e.g. the 'Check A6' gate). Reusing an existing gate token lets the new fixture resolve against a pre-change deployed copy and fail spuriously -- a false red that looks like a real regression.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "content-gated-fixture",
+        "resolve_content_gated",
+        "test-validate-state",
+        "deploy-staleness",
+        "false-red"
+      ]
+    }
+  ],
+  "next_steps": "Run /orchestrate 878 to create implementation plan"
+}
