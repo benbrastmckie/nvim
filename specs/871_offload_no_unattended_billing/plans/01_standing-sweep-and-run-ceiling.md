@@ -1,7 +1,7 @@
 # Implementation Plan: Task #871
 
 - **Task**: 871 - Never bill for an idle or ownerless rented machine: a standing sweep that fetches and destroys, and a cost limit that holds during a run
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 15 hours
 - **Dependencies**: 870 (landed; `host_ip`/`build_dispatched_at` run-record fields, `reap --fetch`, the shared remote seam, bounded destroy retry)
 - **Research Inputs**: specs/871_offload_no_unattended_billing/reports/01_standing-sweep-and-run-ceiling.md

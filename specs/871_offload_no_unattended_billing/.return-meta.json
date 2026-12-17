@@ -1,5 +1,133 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/871_offload_no_unattended_billing/summaries/01_standing-sweep-and-run-ceiling-summary.md",
+      "summary": "Six-phase implementation: record/policy fields and the candidate-enumeration fix, a notification seam, the driver-side in-run ceiling, the standing sweep with four ruled states, the systemd timer, and documentation plus redeploy to both repositories."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the standing sweep (solver-offload-sweep.sh, four ruled states, default-off destroy switch) and the in-run cost ceiling (enforced in code by both the driver and the sweep), plus the systemd timer that runs the sweep on a schedule. The destroying action ships off; the owner enables it by editing offload-policy.json's sweep_destroy_enabled field and installing/enabling the timer. Both this repository and the consumer (sapience-hackathon) were redeployed and verified green on the two gates every phase deferred (Gate 5, Gate 13)."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/install-solver-offload-sweep-timer.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-notify-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-policy-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-sweep.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-notify.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-sweep-timer.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-sweep.sh",
+    "agent-system/extensions/solver/systemd/solver-offload-sweep.service",
+    "agent-system/extensions/solver/systemd/solver-offload-sweep.timer"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash function body of the form `local a=\"$1\" b=\"${VAR}/${a}\"` can fail under `set -u` with 'a: unbound variable' when the second assignment's expansion references the first variable within the SAME `local` statement -- split into two separate `local` statements (`local a=\"$1\"` then `local b=\"...${a}...\"`) to guarantee the first is visible to the second's expansion.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/871_offload_no_unattended_billing/summaries/01_standing-sweep-and-run-ceiling-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "set -u",
+        "local",
+        "unbound variable",
+        "shell-scripting"
+      ]
+    },
+    {
+      "content": "When building a hermetic PATH farm of symlinked coreutils for a shell test (to simulate 'systemctl absent' or similar), resolve each utility's real path with `command -v` against a PATH that has first had any session-local guard/wrapper directory filtered out (e.g. an rm-interception overlay some agent sandboxes install ahead of real coreutils) -- otherwise the symlink farm silently points at a wrapper binary that can behave differently (or refuse outright) when invoked outside its own expected calling context.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/871_offload_no_unattended_billing/summaries/01_standing-sweep-and-run-ceiling-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bash-testing",
+        "PATH",
+        "hermetic-test",
+        "coreutils",
+        "systemd"
+      ]
+    },
+    {
+      "content": "A systemd-timer installer script modelled on an existing precedent should not assume the precedent's own behavior (e.g. auto-enabling/starting the unit on install) carries over -- re-derive from the specific task's own stated test expectations and safety posture; a destroying-action-off-by-default system is better served by an installer that writes unit files and reloads the daemon, printing the enable command as the owner's own explicit next step, rather than auto-starting a scheduled job that will eventually act on real resources.",
+      "category": "PATTERN",
+      "source_artifact": "specs/871_offload_no_unattended_billing/summaries/01_standing-sweep-and-run-ceiling-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "systemd",
+        "installer-design",
+        "default-off",
+        "safety-posture"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Hetzner Cloud billing while a server is powered off",
+      "value": "A Hetzner Cloud server bills for as long as the server object exists, including while powered off -- only deletion stops the charge. Confirmed from Hetzner's own documentation during this task's research round. This is why a remote shutdown-timer mechanism would save nothing, and the standing sweep must actually destroy (delete) a server, never merely power it off.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+    },
+    {
+      "subject": "Hetzner API token scoping",
+      "value": "A Hetzner Cloud API token carries one of two permissions (Read, or Read+Write) scoped to one Cloud Project, with no per-server restriction. A deletion-capable token placed on one rented machine could therefore also delete a concurrent sibling rental in the same project -- the decisive reason the owner accepted the no-laptop cost-backstop gap rather than placing such a token on a rented machine.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+    },
+    {
+      "subject": "dispose_owned_by_label's known_id parameter in reap_one_run",
+      "value": "solver-offload-reap.sh's reap_one_run() always passes an empty known_id/known_type to dispose_owned_by_label, relying solely on the live, label-scoped provider_list_owned query -- never a locally-cached resource id, even one recorded in the run's own resources[] array. This is deliberate (the GUARD: a cached id must never be trusted as the sole input to a destroy decision), and it means a test exercising the escalation path cannot prove a resource was destroyed unless the stub provider's own list-owned function is made to return something for that run's label.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-reap.sh"
+    },
+    {
+      "subject": "An explicit reap <candidate_id> target bypasses runstate_list_open's enumeration-side filtering",
+      "value": "solver-offload-reap.sh's main dispatch calls reap_one_run(run_id) directly for an explicitly named target, never going through runstate_list_open() at all. A candidate-record exclusion fix applied only to runstate_list_open therefore protects 'reap' (no args) and 'reap --all' but NOT an explicit 'reap <candidate_id>' call -- that path needs its own, independent check inside reap_one_run() itself.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-reap.sh"
+    },
+    {
+      "subject": "Decision: the standing sweep routes destroys through solver-offload-reap.sh as a subprocess",
+      "value": "solver-offload-sweep.sh never calls dispose_owned_by_label or provider_destroy directly -- every fetch-then-destroy and every plain destroy is invoked via a separate `bash solver-offload-reap.sh ...` subprocess call. This was chosen over having the sweep call the shared disposal library directly, because it means the sweep holds no copy of the dispatch logic that decides WHEN to destroy -- a stronger form of 'one disposal authority' than the run script, snapshot script, or reaper itself provide, each of which calls the library function in-process.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-sweep.sh"
+    },
+    {
+      "subject": "solver-offload-run.sh did not source solver-offload-cost-lib.sh before task 871",
+      "value": "Before this task, solver-offload-run.sh never sourced lib/solver-offload-cost-lib.sh itself -- cost RECORDING at run-close happens through solver-offload-ledger.sh as a separate process, which sources its own copy. Adding an in-run cost-ceiling check directly inside solver-offload-run.sh's own process (for cost_billed_hours/cost_lookup_shape) required adding that source line for the first time.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797441422_1173df",
     "agent_type": "general-implementation-agent",
@@ -8,10 +136,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "dispatch_seq": 18,
-  "proposed_file_scope": [
-    ".claude-extensions.json"
-  ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }
