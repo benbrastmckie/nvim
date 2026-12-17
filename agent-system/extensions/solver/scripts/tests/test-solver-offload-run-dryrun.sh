@@ -2168,6 +2168,13 @@ fi
 (
   # shellcheck source=/dev/null
   source "${LIB_DIR}/solver-offload-memwatch-lib.sh"
+  # inrun_batch_limit_exceeded() now delegates its own active-batch discovery to
+  # offload_active_batch_nums() (lib/solver-offload-remote-lib.sh), so that library must be
+  # sourced here too -- its own _remote_exec calls route through the SAME stub this subshell
+  # overrides per case below, exactly as the direct _remote_exec calls still inline in
+  # inrun_batch_limit_exceeded's own body already did before this extraction existed.
+  # shellcheck source=/dev/null
+  source "${LIB_DIR}/solver-offload-remote-lib.sh"
   eval "$BATCH_LIMIT_FN_SRC"
 
   HOST_IP="stub-host"
@@ -2363,6 +2370,17 @@ chmod +x "${HOG_FAKEBIN}/elan" "${HOG_FAKEBIN}/lake"
   RUN_ID="$HOG_RUN_ID"
   BATCH_LIMIT_FN_RAW="$(awk '/^inrun_batch_limit_exceeded\(\) \{/,/^}$/' "$RUN_SCRIPT")"
   BATCH_STOP_FN_RAW="$(awk '/^batch_stop\(\) \{/,/^}$/' "$RUN_SCRIPT")"
+  # offload_active_batch_nums/offload_batch_stop (lib/solver-offload-remote-lib.sh) now own the
+  # logic that used to live inline in inrun_batch_limit_exceeded()/batch_stop() -- both already
+  # sourced above for real, hardcoding the real /root/ prefix. Extract THEM from the library,
+  # substitute the SAME /root/ -> scratch-root rewrite, and eval to override the sourced
+  # originals BEFORE eval'ing the two run.sh-side thin callers below, so the whole call chain
+  # (inrun_batch_limit_exceeded -> offload_active_batch_nums, batch_stop -> offload_batch_stop)
+  # resolves to this test's own scratch paths end to end.
+  OFFLOAD_ACTIVE_NUMS_FN_RAW="$(awk '/^offload_active_batch_nums\(\) \{/,/^}$/' "${LIB_DIR}/solver-offload-remote-lib.sh")"
+  OFFLOAD_BATCH_STOP_FN_RAW="$(awk '/^offload_batch_stop\(\) \{/,/^}$/' "${LIB_DIR}/solver-offload-remote-lib.sh")"
+  eval "${OFFLOAD_ACTIVE_NUMS_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
+  eval "${OFFLOAD_BATCH_STOP_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
   eval "${BATCH_LIMIT_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
   eval "${BATCH_STOP_FN_RAW//\/root\//${HOG_ROOT_SCRATCH}/}"
 
@@ -2481,6 +2499,97 @@ if [ "$HOG_OOM_NO_LIMIT_RECORDED" = "killed_by_kernel" ] && [ "$HOG_OOM_WITH_LIM
   common_test_pass "(70) the identical kernel-OOM-shaped Result records killed_by_kernel with no declared limit and stopped_at_limit with one, pinned apart by the declared limit alone (DONE-WHEN criterion 5)"
 else
   common_test_fail "(70) the two OOM-shaped records must be pinned apart by the declared limit alone" "no_limit=${HOG_OOM_NO_LIMIT_RECORDED} with_limit=${HOG_OOM_WITH_LIMIT_RECORDED}"
+fi
+
+# =====================================================================
+# (71)-(74) DISPATCH HANDLE CAPTURE (this task's own Phase 1): the handle write at each of the
+# three top-level dispatch sites (build, first-batch predicate, post-predicate second build)
+# lives inside the real branch, which only executes when the top-level --dry-run flag is OFF --
+# this suite's own run_dryrun() always passes --dry-run, so (like case (22)'s swap-provisioning
+# block) that branch is extracted directly from the live script by its own unique literal text
+# and evaluated in isolation, never driven through a full invocation. UNLIKE case (22),
+# _remote_exec is NOT stubbed here: DRY_RUN=1 is set so _remote_exec's own real local-bash
+# stand-in (see lib/solver-offload-remote-lib.sh's own header) actually forks and runs the
+# extracted line, which is what proves the handle file is written by the DISPATCHED shell's own
+# `$$`, not merely printed or faked.
+# =====================================================================
+# This top-level test process never sources lib/solver-offload-remote-lib.sh itself (the run
+# script does, internally); the extracted dispatch line below calls _remote_exec directly, so it
+# is sourced here for real -- never stubbed in this block, per this section's own header.
+# shellcheck source=/dev/null
+source "${LIB_DIR}/solver-offload-remote-lib.sh"
+DISPATCH_LINE_BUILD="$(grep -F 'DISPATCH_PGID_PATH}; ${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' "$RUN_SCRIPT")"
+DISPATCH_LINE_PREDICATE="$(grep -F 'DISPATCH_PGID_PATH}; ${FIRST_BATCH_PREDICATE}; echo \$? > ${PREDICATE_SENTINEL}' "$RUN_SCRIPT")"
+DISPATCH_LINE_BUILD2="$(grep -F 'DISPATCH_PGID_PATH}; ${BUILD_CMD_2}; echo \$? > ${REMOTE_SENTINEL_2}' "$RUN_SCRIPT")"
+
+if [ -z "$DISPATCH_LINE_BUILD" ] || [ -z "$DISPATCH_LINE_PREDICATE" ] || [ -z "$DISPATCH_LINE_BUILD2" ]; then
+  common_test_fail "(71) dispatch-line extraction" "one or more of the three dispatch-site lines was not found verbatim in $RUN_SCRIPT -- extraction broke"
+  common_test_fail "(72) dispatch-line extraction" "see (71)"
+  common_test_fail "(73) dispatch-line extraction" "see (71)"
+  common_test_fail "(74) dispatch-line extraction" "see (71)"
+else
+  # (71) the build dispatch: the handle file is written with a real, numeric pid distinct from
+  # this test's own $$ (the outer "driver"), and the sentinel still records BUILD_CMD's own
+  # (trivial stand-in) exit status -- `(exit 7)` is used rather than a bare `exit 7`, which would
+  # terminate the dispatched bash -c script before its own sentinel write ever ran.
+  HANDLE_SCRATCH_71="${WORKDIR}/handle-71"; mkdir -p "$HANDLE_SCRATCH_71"
+  DISPATCH_PGID_PATH="${HANDLE_SCRATCH_71}/dispatch.pgid"
+  REMOTE_SENTINEL="${HANDLE_SCRATCH_71}/build.done"
+  REMOTE_LOG="${HANDLE_SCRATCH_71}/build.log"
+  BUILD_CMD="(exit 7)"
+  HOST_IP="127.0.0.1"
+  DRY_RUN=1
+  eval "$DISPATCH_LINE_BUILD"
+  # The dispatch line backgrounds its own job (trailing '&'); poll briefly for the sentinel
+  # rather than a fixed sleep, bounded by a short deadline since this is pure local bash.
+  DEADLINE_71=$(( $(date +%s) + 5 ))
+  while [ ! -s "$REMOTE_SENTINEL" ] && [ "$(date +%s)" -lt "$DEADLINE_71" ]; do sleep 0.1; done
+  HANDLE_PID_71="$(cat "$DISPATCH_PGID_PATH" 2>/dev/null)"
+  SENTINEL_VAL_71="$(cat "$REMOTE_SENTINEL" 2>/dev/null)"
+  if [ -n "$HANDLE_PID_71" ] && [ "$HANDLE_PID_71" -eq "$HANDLE_PID_71" ] 2>/dev/null \
+     && [ "$HANDLE_PID_71" != "$$" ] && [ "$SENTINEL_VAL_71" = "7" ]; then
+    common_test_pass "(71) the build dispatch writes a numeric handle distinct from the driver's own \$\$, and the sentinel still records BUILD_CMD's own exit status"
+  else
+    common_test_fail "(71) the build dispatch must write a numeric handle distinct from the driver's own \$\$, with the sentinel unaffected" "handle=[$HANDLE_PID_71] driver_pid=[$$] sentinel=[$SENTINEL_VAL_71]"
+  fi
+
+  # (72) the handle is written STRICTLY BEFORE BUILD_CMD, which is written strictly before the
+  # sentinel write -- confirmed by position in the extracted line's own source text (a run-time
+  # ordering assertion would be racy for two near-instant commands; the source text order IS the
+  # execution order inside one semicolon-joined bash -c string).
+  POS_HANDLE_72=$(echo "$DISPATCH_LINE_BUILD" | grep -boF 'DISPATCH_PGID_PATH' | head -1 | cut -d: -f1)
+  POS_BUILD_72=$(echo "$DISPATCH_LINE_BUILD" | grep -boF '${BUILD_CMD}' | head -1 | cut -d: -f1)
+  POS_SENTINEL_72=$(echo "$DISPATCH_LINE_BUILD" | grep -boF 'REMOTE_SENTINEL}' | head -1 | cut -d: -f1)
+  if [ -n "$POS_HANDLE_72" ] && [ -n "$POS_BUILD_72" ] && [ -n "$POS_SENTINEL_72" ] \
+     && [ "$POS_HANDLE_72" -lt "$POS_BUILD_72" ] && [ "$POS_BUILD_72" -lt "$POS_SENTINEL_72" ]; then
+    common_test_pass "(72) the handle write appears strictly before BUILD_CMD, which appears strictly before the sentinel write, in the dispatched bash -c string"
+  else
+    common_test_fail "(72) the handle write must precede BUILD_CMD, which must precede the sentinel write" "handle_pos=$POS_HANDLE_72 build_pos=$POS_BUILD_72 sentinel_pos=$POS_SENTINEL_72 line=$DISPATCH_LINE_BUILD"
+  fi
+
+  # (73) the SAME handle-write wiring is present at the other two dispatch sites (the first-
+  # batch predicate dispatch and the post-predicate second build dispatch) -- each writes to the
+  # SAME ${DISPATCH_PGID_PATH} (one dispatch, one process group, however many batches it later
+  # wraps), never a per-site handle.
+  if echo "$DISPATCH_LINE_PREDICATE" | grep -qF 'DISPATCH_PGID_PATH}; ${FIRST_BATCH_PREDICATE}' \
+     && echo "$DISPATCH_LINE_BUILD2" | grep -qF 'DISPATCH_PGID_PATH}; ${BUILD_CMD_2}'; then
+    common_test_pass "(73) the first-batch-predicate dispatch and the post-predicate second build dispatch both write the same dispatch handle, strictly before their own dispatched command"
+  else
+    common_test_fail "(73) both remaining dispatch sites must write the same dispatch handle before their own command" "predicate=[$DISPATCH_LINE_PREDICATE] build2=[$DISPATCH_LINE_BUILD2]"
+  fi
+
+  # (74) EXTENDED BYTE-IDENTICAL-WHEN-UNLIMITED: the handle write lives in the DISPATCH WRAPPER
+  # around BUILD_CMD, never inside BUILD_CMD's own text -- so it never appears in the dry-run
+  # branch's own "[DRY-RUN] would run on remote: ${BUILD_CMD}" print (case (55)'s own unlimited-
+  # batch scenario, re-run here), confirming this phase's handle write introduces nothing into
+  # the printed/inner build text case (55) already asserts is unchanged.
+  OUT74="$(run_dryrun "batch-handle-byte-identical-run" --batch-list "$GOOD_BATCH_LIST")"
+  BUILD_LINE74="$(echo "$OUT74" | grep -F 'would run on remote:')"
+  if ! echo "$BUILD_LINE74" | grep -qF 'offload-dispatch' && ! echo "$BUILD_LINE74" | grep -qF 'DISPATCH_PGID_PATH'; then
+    common_test_pass "(74) the dispatch handle write never leaks into the printed/inner BUILD_CMD text -- it lives in the dispatch wrapper, confirming case (55)'s byte-identical-when-unlimited guarantee is undisturbed by this phase's own change"
+  else
+    common_test_fail "(74) the dispatch handle write must never appear inside the printed BUILD_CMD text" "$BUILD_LINE74"
+  fi
 fi
 
 # =====================================================================

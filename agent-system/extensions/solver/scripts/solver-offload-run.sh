@@ -506,7 +506,7 @@ inrun_batch_limit_exceeded() {
   BATCH_LIMIT_FIRED_NUM=""
   BATCH_LIMIT_FIRED_REASON=""
   local active_nums n
-  active_nums="$(_remote_exec "$HOST_IP" "for f in /root/offload-batch-*-measure.txt; do [ -f \"\$f\" ] || continue; grep -q '^end_epoch=' \"\$f\" 2>/dev/null && continue; basename \"\$f\" | sed -n 's/^offload-batch-\\([0-9][0-9]*\\)-measure\\.txt\$/\\1/p'; done" 2>/dev/null)"
+  active_nums="$(offload_active_batch_nums "$HOST_IP")"
   [ -n "$active_nums" ] || return 1
   for n in $active_nums; do
     local measure start wall_limit
@@ -542,35 +542,14 @@ inrun_batch_limit_exceeded() {
   return 1
 }
 
-# batch_stop <batch_num> -- stops ONLY this one batch's own remote processes, through its own
-# containment boundary: `systemctl stop` on its own unit (primary path), or `kill -- -<PGID>`
-# against its own captured process-group id read from /root/offload-batch-<N>.pgid (fallback
-# path). NEVER matches by command line -- the sweep's own whole-run `pkill -TERM -f 'lake
-# build'` (solver-offload-sweep.sh:269) is correct for a whole-run ceiling stop precisely
-# because it is not scoped, and reusing that idiom per-batch is the exact hazard that already
-# took down an entire chain once (the dispatched parent's own BUILD_CMD argv contains the
-# substring 'lake build' once per batch, so a command-line match hits the parent dispatch shell
-# too). A batch with no declared limit was never wrapped in its own unit/process-group at all
-# (Phase 2's byte-identical-when-unlimited guarantee), so calling this on an unlimited batch is
-# a silent no-op on the primary path (no such unit exists; systemctl reports it unloaded) and
-# finds no pgid file on the fallback path -- neither case is an error, both are logged as a
-# no-op by the caller if it cares.
+# batch_stop <batch_num> -- thin forwarding wrapper around lib/solver-offload-remote-lib.sh's
+# offload_batch_stop, which now owns the real logic (stops ONLY this one batch's own remote
+# processes, through its own containment boundary -- systemctl unit, else captured process-group
+# id -- NEVER by command line). Kept here, with this exact name and signature, so all five
+# existing call sites in this file stay unchanged; it forwards this file's own $HOST_IP/$RUN_ID
+# globals to the library function's explicit arguments.
 batch_stop() {
-  local batch_num="$1" unit_name pgid
-  unit_name="solver-offload-batch-${batch_num}-${RUN_ID}"
-  # NO MODE PARAMETER (unlike an earlier draft of this function): this must be callable from the
-  # --attach resume loop too, which recovers neither CONTAINMENT_MODE nor the batch-assembly
-  # arrays at all (it never re-runs the batch loop a dead process already ran) -- so the mode is
-  # discovered HERE, per call, by asking the remote whether this batch's own unit was ever
-  # loaded, rather than threaded in from a caller that may not have it.
-  if _remote_exec "$HOST_IP" "systemctl list-units --all --no-legend '${unit_name}.service' 2>/dev/null | grep -q ."; then
-    _remote_exec "$HOST_IP" "systemctl stop ${unit_name} >/dev/null 2>&1; systemctl reset-failed ${unit_name} >/dev/null 2>&1 || true"
-  else
-    pgid="$(_remote_exec "$HOST_IP" "cat /root/offload-batch-${batch_num}.pgid 2>/dev/null" 2>/dev/null)"
-    if [ -n "$pgid" ]; then
-      _remote_exec "$HOST_IP" "kill -- -${pgid} >/dev/null 2>&1 || true"
-    fi
-  fi
+  offload_batch_stop "$HOST_IP" "$RUN_ID" "$1"
 }
 
 # =====================================================================
@@ -1372,6 +1351,13 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       REMOTE_SENTINEL_2="/root/offload-build-2.done"
       PREDICATE_LOG="/root/offload-predicate.log"
       PREDICATE_SENTINEL="/root/offload-predicate.done"
+      # DISPATCH_PGID_PATH: the deterministic handle the sweep (and this file's own --attach
+      # poll, via offload_dispatch_stop) reads to stop the dispatch's own process group, never by
+      # command-line match. Written from INSIDE each dispatched session below (`echo \$\$`,
+      # escaped exactly like the adjacent `\$?` is), never from this outer shell's `$!` -- `$$`
+      # inside the `setsid`-created shell is the session/process-group leader in both the fork
+      # and the exec-in-place cases, which the outer shell's `$!` is not.
+      DISPATCH_PGID_PATH="$(offload_dispatch_pgid_path "$RUN_ID")"
       BUILD_REMOTE_FAILED=0
       BUILD_PARTIAL_FAILED=0
       PREDICATE_REFUSED=0
@@ -1473,7 +1459,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           > "${FAKE_PKG_LIB_DIR}/libfakepkg_FakePkg.so.trace"
       else
         runstate_mark_build_dispatched "$RUN_ID"
-        _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
+        _remote_exec "$HOST_IP" "setsid nohup bash -c 'echo \$\$ > ${DISPATCH_PGID_PATH}; ${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
         # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
         # because each poll is its own fresh connection, never a long-held one. The deadline is
         # caller-configurable (--build-deadline-seconds / SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS)
@@ -1529,7 +1515,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # ssh call forever; a non-zero exit and a deadline expiry are treated identically as a
         # refusal.
         if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$FIRST_BATCH_PREDICATE" ]; then
-          _remote_exec "$HOST_IP" "setsid nohup bash -c '${FIRST_BATCH_PREDICATE}; echo \$? > ${PREDICATE_SENTINEL}' > ${PREDICATE_LOG} 2>&1 < /dev/null &"
+          _remote_exec "$HOST_IP" "setsid nohup bash -c 'echo \$\$ > ${DISPATCH_PGID_PATH}; ${FIRST_BATCH_PREDICATE}; echo \$? > ${PREDICATE_SENTINEL}' > ${PREDICATE_LOG} 2>&1 < /dev/null &"
           deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
           PREDICATE_POLL_COMPLETED=0
           while [ "$(date +%s)" -lt "$deadline" ]; do
@@ -1575,7 +1561,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # batch path, so this block is a byte-identical no-op there). Polled on its own sentinel,
         # exactly like the first dispatch.
         if [ "$BUILD_REMOTE_FAILED" -ne 1 ] && [ "$CEILING_EXCEEDED" -ne 1 ] && [ -n "$BUILD_CMD_2" ]; then
-          _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD_2}; echo \$? > ${REMOTE_SENTINEL_2}' > ${REMOTE_LOG_2} 2>&1 < /dev/null &"
+          _remote_exec "$HOST_IP" "setsid nohup bash -c 'echo \$\$ > ${DISPATCH_PGID_PATH}; ${BUILD_CMD_2}; echo \$? > ${REMOTE_SENTINEL_2}' > ${REMOTE_LOG_2} 2>&1 < /dev/null &"
           deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
           BUILD_POLL_COMPLETED=0
           while [ "$(date +%s)" -lt "$deadline" ]; do

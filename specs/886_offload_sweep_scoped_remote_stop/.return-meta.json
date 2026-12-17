@@ -1,42 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
-      "summary": "Four-phase, fully sequential plan replacing the sweep's pattern-kill with deterministically-named handle stops, deciding the no-handle fallback explicitly, and rewriting the cloud-offload.md rationale plus both of its registration descriptions."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research whose codebase findings were all re-verified against live source at plan time; the one open design choice (the no-handle fallback) is decided and recorded, and baselines are measured.",
-    "evidence": [
-      "every research claim re-derived at plan time against live source; results tabulated in the plan's Premise Re-Validation section",
-      "suite baselines measured against starting commit 56e95f01c for all three non-final phases; Phase 3's non-green set phrased baseline-relative",
-      "validate-artifact.sh reports the plan valid with 0 warnings; plan-file-scope-harvest.sh harvests all 10 declared paths including __WHOLE_TREE__"
-    ]
-  },
-  "research_inputs": [
-    "specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md"
-  ],
-  "phase_count": 4,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "A handle whose NAME is fully determined by an identifier the acting process already holds needs no carrier field in a shared record: the process can recompute the name and discover the handle over the connection it already opens. The solver offload driver's batch_stop() demonstrates this (unit name and pgid-file path both derived from RUN_ID plus batch number, with the containment mode discovered per call by asking the remote), which is why the standing sweep's targeted stop was designed as deterministic-name-plus-remote-discovery rather than as a new run.json field with its own setter. A record field adds a schema field, a second write path that can fail and leave the record disagreeing with the host, and a staleness surface, for no capability the deterministic name does not already give. Prefer deterministic naming over record-carried handles whenever the naming inputs are already available to every consumer.",
-      "category": "PATTERN",
-      "source_artifact": "specs/886_offload_sweep_scoped_remote_stop/plans/01_sweep-scoped-remote-stop.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["deterministic-handle-naming", "remote-process-stop", "run-record-schema", "process-group-containment", "cloud-offload"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 886 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797493164_f6c158_886",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797493164_f6c158",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 4
+  "dispatch_seq": 6
 }

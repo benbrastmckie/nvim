@@ -1,7 +1,7 @@
 # Implementation Plan: Give the standing offload sweep a targeted remote stop
 
 - **Task**: 886 - Give the standing offload sweep a targeted remote stop instead of a command-line match
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None (concurrent sibling 885 holds a disjoint file scope, all under `extensions/core`)
 - **Research Inputs**: specs/886_offload_sweep_scoped_remote_stop/reports/01_sweep-scoped-remote-stop.md
@@ -187,42 +187,42 @@ Phases within the same wave can execute in parallel. This plan is fully sequenti
 ordering edge is real -- Phase 2 calls primitives Phase 1 creates, Phase 3 documents behaviour
 Phase 2 lands, and Phase 4 regenerates the deployed tree from source every earlier phase edits.
 
-### Phase 1: Shared stop primitives and a captured dispatch handle [NOT STARTED]
+### Phase 1: Shared stop primitives and a captured dispatch handle [COMPLETED]
 
 **Goal**: Make handle-based stopping callable from outside the driver, and give every top-level
 remote dispatch a deterministically-named, capturable handle -- without touching `BUILD_CMD`'s own
 inner build text.
 
 **Tasks**:
-- [ ] Extract `batch_stop()` from `solver-offload-run.sh` into `lib/solver-offload-remote-lib.sh` as
+- [x] Extract `batch_stop()` from `solver-offload-run.sh` into `lib/solver-offload-remote-lib.sh` as
       `offload_batch_stop <host_ip> <run_id> <batch_num>`, replacing the `$HOST_IP`/`$RUN_ID`
       globals with explicit arguments. Preserve its per-call remote discovery of which containment
       path was used (the `systemctl list-units --all --no-legend '<unit>.service'` probe, falling
       back to the pgid file) verbatim -- it must stay callable from a process that recovered no
       `CONTAINMENT_MODE`.
-- [ ] Keep a thin `batch_stop()` wrapper in `solver-offload-run.sh` that forwards the globals to the
+- [x] Keep a thin `batch_stop()` wrapper in `solver-offload-run.sh` that forwards the globals to the
       new function, so all five existing call sites are unchanged.
-- [ ] Extract the active-batch remote discovery out of `inrun_batch_limit_exceeded()` into
+- [x] Extract the active-batch remote discovery out of `inrun_batch_limit_exceeded()` into
       `offload_active_batch_nums <host_ip>` in the same library (the
       `/root/offload-batch-*-measure.txt` scan for a record with no `end_epoch`), and have
       `inrun_batch_limit_exceeded()` call it rather than keep its own copy.
-- [ ] Add `offload_dispatch_pgid_path <run_id>` to the library: `/root/offload-dispatch-<run_id>.pgid`
+- [x] Add `offload_dispatch_pgid_path <run_id>` to the library: `/root/offload-dispatch-<run_id>.pgid`
       in real mode, and a per-run scratch stand-in under `DRY_RUN=1` using the SAME
       `SOLVER_OFFLOAD_FETCH_SCRATCH_ROOT`/`solver-offload-fetch-<run_id>` naming convention
       `sweep_build_done_sentinel_path()` already uses, so one seeding location serves every reader.
-- [ ] Add `offload_dispatch_stop <host_ip> <run_id>`: read that path; on a non-empty value issue
+- [x] Add `offload_dispatch_stop <host_ip> <run_id>`: read that path; on a non-empty value issue
       `kill -- -<pgid>` and return 0; on an absent or empty file return 1 without killing anything
       and without any command-line match. Returning 1 is the no-handle signal Phase 2 branches on,
       not an error.
-- [ ] At each of the three dispatch sites in `solver-offload-run.sh`, write the handle from INSIDE
+- [x] At each of the three dispatch sites in `solver-offload-run.sh`, write the handle from INSIDE
       the dispatched session by prepending `echo \$\$ > <pgid_path>;` to the `bash -c` wrapper,
       strictly before `${BUILD_CMD}` and never between `${BUILD_CMD}` and the sentinel write. `$$`
       inside the `setsid`-created shell is the session/process-group leader in both the fork and the
       exec-in-place cases, which the outer shell's `$!` is not.
-- [ ] Respect the escaping hazard: the dispatch string is a double-quoted argument to
+- [x] Respect the escaping hazard: the dispatch string is a double-quoted argument to
       `_remote_exec`, so `$$` must be written `\$\$` exactly as the adjacent `\$?` already is.
       A bare `$$` expands to the driver's own pid before transmission.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: assert the handle file is written at
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh`: assert the handle file is written at
       each dispatch site, that its content is the dispatched shell's pid rather than the driver's,
       that the sentinel still records `${BUILD_CMD}`'s own exit status, and that an unlimited
       batch's inner build text is still byte-identical. Extend the existing
