@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier, two-phase plan adopting the research report's decisions unchanged: write-time route-verdict validation is owned by skill-base.sh's skill_postflight_update, where an off-set or malformed verdict degrades to omitting --route-verdict/--dispatch-seq with a named warning and a RETURN_META_SCHEMA_VIOLATION defect record, so the status transition lands unconditionally. Phase 1 pairs the red-first regression case with the pre-check in one commit because a red test committed alone would leave HEAD with a failing suite; Phase 2 records the owning surface durably, reconciles the coupled index-entries.json line_count, and redeploys. Both Tier Justification selector calls were run and recorded verbatim; one new finding this dispatch is that test-skill-base-lifecycle.sh's suite-level SKILL_BASE handle resolves deploy-tree-first, so the new case must use the file's existing source-store precedent to be a true read of the pre-redeploy edit.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/885_route_verdict_offset_write_and_nonfatal_refusal/plans/01_route-verdict-write-time-validation.md",
+      "summary": "Light-tier two-phase plan: red-first regression case plus validate-before-forward pre-check, then durable surface record, line-count reconciliation, and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the owning surface, the degrade behaviour, and the red-first test anchor are all decided, with no further research, revision, or division needed.",
+    "evidence": [
+      "Research report's four Decisions adopted unchanged; no open design question remains",
+      "Both measured Tier Justification selector calls ran and are recorded verbatim in the plan",
+      "The pre-redeploy true-read mechanism already exists as Group 4c's source-store resolution precedent"
+    ]
+  },
+  "dispatch_seq": 3
+}

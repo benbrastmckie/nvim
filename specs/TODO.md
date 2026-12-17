@@ -56,7 +56,7 @@ next_project_number: 888
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-885 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+885 [PLANNED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -136,7 +136,7 @@ next_project_number: 888
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 883 [NOT STARTED] — Make the offload replay gate follow the batch list
-886 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+886 [PLANNING] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
   └─ 887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
     └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
@@ -148,7 +148,7 @@ next_project_number: 888
 
 ### 887. Offload warm image stale blocks every build
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #886 (planning)
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 886
@@ -186,7 +186,7 @@ DONE WHEN a rented build starts and reaches its first module on the rebuilt imag
 ---
 
 ### 886. Offload sweep scoped remote stop
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -227,11 +227,12 @@ DONE WHEN a sweep-initiated stop terminates only the batch it names, proven by a
 ---
 
 ### 885. Route verdict offset write and nonfatal refusal
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [885_route_verdict_offset_write_and_nonfatal_refusal/reports/01_route-verdict-offset-write.md]
+- **Plan**: [885_route_verdict_offset_write_and_nonfatal_refusal/plans/01_route-verdict-write-time-validation.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/core/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json. Redeploy with deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
