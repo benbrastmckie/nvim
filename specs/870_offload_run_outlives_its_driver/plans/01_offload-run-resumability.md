@@ -592,36 +592,41 @@ live file — `git grep -n 'BUILD_REMOTE_FAILED' agent-system/extensions/solver/
 
 ---
 
-### Phase 6: The Takeover Procedure, and Its Registration Descriptions [NOT STARTED]
+### Phase 6: The Takeover Procedure, and Its Registration Descriptions [COMPLETED]
 
 **Goal**: `cloud-offload.md` states how an operator or a later session takes a run over after a
 driver death, and the two places that describe that file to a reader are checked against what it now
 says.
 
 **Tasks**:
-- [ ] Add a takeover-procedure subsection to `context/project/solver/domain/cloud-offload.md`'s
+- [x] Add a takeover-procedure subsection to `context/project/solver/domain/cloud-offload.md`'s
   existing `## The Run Script` section (confirmed present at plan time): how to find an abandoned
   run, what the record's `host_ip` and `build_dispatched_at` fields tell you before any live call,
   when to use `--attach` versus `solver-offload-reap.sh --fetch`, what a deadline expiry now does,
-  and what a failed fetch leaves behind.
-- [ ] Cross-reference the existing `## Lifetime and Disposal-Owner Specification` section
+  and what a failed fetch leaves behind. *(completed; also added a per-batch-staging subsection and
+  a destroy-retry-bound subsection under the same section)*
+- [x] Cross-reference the existing `## Lifetime and Disposal-Owner Specification` section
   (confirmed present at plan time) to state explicitly that `--attach` is a SECOND process becoming
   the new disposal owner, not an escape from destruction — so a future reader confirms the
   compatibility from the specification itself rather than re-deriving it from the test suite. If
   either heading has moved by implementation time, place the content under the nearest equivalent
-  section and say so in the phase record rather than inventing a new top-level section.
-- [ ] Record the destroy-retry bound and the deadline-salvage decision in the same file, so the
-  behaviour an operator observes is documented where they will look for it.
-- [ ] **Registration-description review, reaching a stated conclusion about each, not an
+  section and say so in the phase record rather than inventing a new top-level section. *(completed;
+  both headings were present unmoved)*
+- [x] Record the destroy-retry bound and the deadline-salvage decision in the same file, so the
+  behaviour an operator observes is documented where they will look for it. *(completed)*
+- [x] **Registration-description review, reaching a stated conclusion about each, not an
   assumption**: read `README.md`'s row for `context/project/solver/domain/cloud-offload.md` and
   `index-entries.json`'s `summary` for the same path, each against the rewritten content, and amend
   whichever no longer enumerates what the file now covers. Both currently enumerate the file's
   subjects at length, so a new takeover-procedure subsection is expected to make both incomplete;
-  record the conclusion either way.
-- [ ] Reconcile the derived line count in the same phase: run
+  record the conclusion either way. *(completed: both were incomplete -- the batch-mode clause's
+  own "single staging call" wording was stale against per-batch staging, and neither named
+  --attach/--fetch/deadline-salvage/destroy-retry at all. Amended both, and appended a new review
+  note to README.md's own review-conclusion column following its established per-round convention)*
+- [x] Reconcile the derived line count in the same phase: run
   `bash .claude/scripts/generate-context-line-counts.sh --write`, which writes to the source store
   and needs only the already-deployed `scripts/` tree, then confirm `index-entries.json`'s
-  `line_count` for this file matches its new length.
+  `line_count` for this file matches its new length. *(completed: 1145 -> 1229)*
 
 **Timing**: 2.5 hours
 

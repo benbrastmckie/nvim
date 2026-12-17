@@ -379,6 +379,81 @@ provisions and N hourly minimums into one of each for the whole list -- a batch 
 pays the same one-hour minimum a single target does. A single `--target` is the 1-element case
 of the same array and behaves exactly as before.
 
+**Staging after every batch, not only at the end**: `--batch-list` mode stages each batch's own
+output as it lands, not only once after the last one -- the per-batch `lake cache stage` folds
+that batch's `outputs-<N>.jsonl` into a running `outputs.jsonl` manifest first (the same
+header-once-then-append technique the final reconciliation merge already uses, run
+incrementally), stages that running manifest, and re-stamps the verified marker immediately
+after. A batch destined for a segment BEFORE a declared `--first-batch-predicate` has been
+evaluated is staged nowhere -- the gate's own "nothing is staged on refusal" guarantee (see
+**The first-batch spend gate** above) would otherwise be defeated by staging content the
+predicate has not yet cleared. The single, unconditional final reconciliation stage after the
+last batch is unchanged and still runs: incremental staging is additive, never a replacement
+for it, so a run that completes normally produces the identical final staging-directory content
+it always has. `guard_check_staging_dir`'s own ownership derivation needs no logic change for
+a partly-filled directory: it reads whatever hashes the given manifest currently holds against
+whatever cache bookkeeping currently exists, with no dependency on how many stage calls preceded
+it.
+
+**The takeover procedure**: a driver can die (killed, crashed, lost its session) at any point
+after a machine exists, leaving a rented server billing with nobody polling it. Finding one:
+`solver-offload-ledger.sh view` lists every run and its `phase_reached`; `solver-offload-reap.sh
+--dry-run` (no run id, or `--all`) reports every open record this caller does or does not own,
+each with its `owner`, `opened_at` and reclaim routes, without touching anything. Before making
+any live call, the run's own record already answers two questions: a `null` `host_ip` means no
+address is known yet (the record predates **Run record**'s `host_ip` field, or provisioning
+never reached the point of learning one); a `null` `build_dispatched_at` means no build was ever
+dispatched for this run -- not worth an SSH check at all; a non-null `build_dispatched_at`
+alongside a `null` `closed_at` means a build WAS dispatched and its outcome is simply not yet
+known -- the one case actually worth a live probe.
+
+Two second-entrance commands answer that probe, and they are not interchangeable:
+
+- **`solver-offload-run.sh --attach <run_id>`** is for continuing to drive the run to
+  completion AS IF this process had never stopped: it resolves a reachable host (the record's
+  own `host_ip` first, then a known server id, then the label-scoped listing -- the slowest rung,
+  logged so a caller can see which one answered), waits on whichever remote sentinel this run's
+  build will actually produce last (resolved from `offload-predicate.log`'s own presence on the
+  remote, never hardcoded to the single-dispatch name), becomes the run's real disposal owner
+  (stamping its own identity over the original, now-dead one), and falls into the unchanged
+  `stage -> return -> unstage -> verify -> destroy` sequence. Pick this when the run is still
+  worth finishing to a verified, replay-gate-checked completion.
+- **`solver-offload-reap.sh --fetch <run_id> --package <root_pkg>`** is for bringing home
+  whatever is already staged and ending the run there, without continuing to drive it: it
+  reproduces the stage/transfer/local-marker-check/unstage ordering explicitly (the reaper has no
+  step loop to inherit it from) and only then destroys through the same `dispose_owned_by_label`
+  authority. `--package` is required -- the run record keeps no package name, only `.target`/
+  `.targets` (the Lake target, not necessarily the owning package), so this is never guessed.
+  Pick this when recovering what already built matters more than continuing the run, or when a
+  verified completion is not needed.
+
+Either command leaves the OTHER one unnecessary: `--attach` ends by destroying through the same
+authority a `--fetch` would have used anyway, and `--fetch` never leaves a machine for a later
+`--attach` to find.
+
+**What a deadline expiry does**: `--build-deadline-seconds` (default 7200) fails the run when
+the remote build is still running at expiry, and salvages whatever already staged before
+destroying the machine -- the deadline-expiry arm falls through into `stage -> return ->
+unstage -> verify` exactly as a partial `--batch-list` failure already does (see
+**Lifetime and Disposal-Owner Specification** below for the salvage-then-destroy decision),
+so whatever per-batch staging had already banked comes home before the `EXIT` trap's own
+destroy runs. A genuinely non-zero remote exit (the build actually failed, not merely still
+running) destroys immediately instead -- only a deadline expiry salvages.
+
+**What a failed fetch leaves behind**: `--fetch`'s own guard check, transfer, local marker
+check, and `lake cache unstage` call each destroy nothing on failure -- the run record stays
+open, nothing is destroyed, and the failure is reported with the ordinary `solver-offload-reap.sh
+<run_id>` command to finish with. The machine keeps billing until that command (or a later
+`--fetch` retry) actually reaches a destroy.
+
+**Destroy retry bound**: `dispose_owned_by_label`'s single `provider_destroy` call is retried a
+small, bounded number of consecutive times (`SOLVER_OFFLOAD_DESTROY_RETRY_ATTEMPTS`, default 3,
+with a short `SOLVER_OFFLOAD_DESTROY_RETRY_SLEEP_SECONDS` sleep between attempts, default 2) --
+so a single transient provider-side failure (a DNS lookup failure was the measured case
+motivating this) does not cost a machine. Each retried attempt is reported so a retried destroy
+is visible; the `[ERROR] ... finish with: bash <reap_hint>` line names the same reap hint once
+the bound is exhausted.
+
 ## Lifetime and Disposal-Owner Specification
 
 A warm machine's lifetime is the lifetime of the ONE run process that created it. That process's
@@ -407,6 +482,15 @@ for a live attach/detach lease, and a leaked dedicated instance bills hourly reg
 whether anyone is using it. `tests/test-solver-offload-dispose.sh`'s no-rent invariant case (see
 its own suite) guards this specification mechanically: it fails if a no-destroy escape is ever
 added without a named disposal owner alongside it.
+
+**`--attach` (see The Run Script's own takeover procedure above) is compatible with this
+specification by construction, not an exception to it**: it is a SECOND process explicitly
+becoming the run's new disposal owner -- stamping its own identity over the original, now-dead
+one -- never an escape from eventual destruction. The machine's lifetime is still the lifetime
+of exactly one process at a time; `--attach` changes WHICH process that is, it does not let the
+machine outlive all of them. Its own `EXIT` trap still routes through `dispose_owned_by_label`
+unchanged, and it introduces no flag matching the no-destroy/keep-warm identifier shape this
+specification's own test guards against.
 
 **Observability gating the lease, not building it speculatively**: `solver-offload-ledger.sh
 view` reports any two OPEN (or closed-but-overlapping) run records whose `opened_at`/`closed_at`
