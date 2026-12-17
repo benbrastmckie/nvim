@@ -6,8 +6,8 @@
 #
 # The hook resolves its siblings (wezterm-notify.sh, tts-notify.sh) through SCRIPT_DIR, so this
 # suite builds a deployed-tree-shaped fixture (a real hooks/ directory holding the real
-# claude-stop-notify.sh beside a recording STUB for tts-notify.sh and a no-op stub for
-# wezterm-notify.sh) and observes invocation by inspecting what the stub recorded -- never by
+# claude-stop-notify.sh beside a recording STUB for tts-notify.sh and a stub for
+# wezterm-notify.sh that prints `{}`) and observes invocation by inspecting what the stub recorded -- never by
 # relying on audio or the real tts-notify.sh.
 #
 # Follows the core shell-test convention in context/standards/shell-script-testing.md.
@@ -36,7 +36,7 @@ FAILED=0
 common_test_workdir_init
 
 # build_fixture -- a fresh deployed-tree-shaped hooks/ directory under WORKDIR holding the real
-# claude-stop-notify.sh, a no-op wezterm-notify.sh stub, and a recording tts-notify.sh stub (it
+# claude-stop-notify.sh, a wezterm-notify.sh stub that only prints `{}`, and a recording tts-notify.sh stub (it
 # appends its own argv to a call-log file so the suite can assert exactly how many times, and
 # with what arguments, it was invoked). Echoes the fixture's hooks/ dir and a parallel "project
 # root" dir that holds tmp/ (for the workflow-active markers, which the hook resolves as
@@ -51,6 +51,7 @@ build_fixture() {
 
   cat > "${hooks_dir}/wezterm-notify.sh" <<'EOF'
 #!/usr/bin/env bash
+echo '{}'
 exit 0
 EOF
   chmod +x "${hooks_dir}/wezterm-notify.sh"
@@ -125,7 +126,7 @@ else
 fi
 
 # =====================================================================
-# (d) The hook still emits valid '{}' JSON on stdout and exits 0 on every one of those paths.
+# (d) The hook emits exactly one '{}' JSON object on stdout and exits 0 on every one of those paths.
 # =====================================================================
 check_json_and_exit() {
   local label="$1" stdin_json="$2" base out code valid
@@ -133,7 +134,7 @@ check_json_and_exit() {
   out="$(echo "$stdin_json" | bash "${base}/hooks/claude-stop-notify.sh" 2>/dev/null)"
   code=$?
   rm -rf "$base"
-  valid="$(echo "$out" | jq -e . >/dev/null 2>&1 && echo yes || echo no)"
+  valid="$(echo "$out" | jq -es 'length == 1' >/dev/null 2>&1 && echo yes || echo no)"
   if [ "$code" -eq 0 ] && [ "$valid" = "yes" ]; then
     common_test_pass "stdout JSON + exit 0: $label (got '$out')"
   else

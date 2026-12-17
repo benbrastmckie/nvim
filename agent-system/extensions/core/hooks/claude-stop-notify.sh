@@ -87,15 +87,16 @@ for marker in $WORKFLOW_ACTIVE_GLOB; do
 done
 
 # --- No active workflow: interactive / non-lifecycle stop ---
-# Fire needs_input wezterm color, then announce the finished run over TTS.
+# Fire needs_input wezterm color, then announce the finished run over TTS. Each child prints its
+# own `{}`, so its stdout is discarded: Claude Code accepts exactly one JSON object per hook.
 wezterm_script="$SCRIPT_DIR/wezterm-notify.sh"
 if [[ -f "$wezterm_script" ]]; then
-    bash "$wezterm_script" 2>/dev/null || true
+    bash "$wezterm_script" >/dev/null 2>&1 || true
 fi
 
 tts_script="$SCRIPT_DIR/tts-notify.sh"
 if [[ -f "$tts_script" ]]; then
-    bash "$tts_script" --stop 2>/dev/null || true
+    bash "$tts_script" --stop >/dev/null 2>&1 || true
 fi
 
 exit_success
