@@ -84,6 +84,25 @@ process actually discovers the paths for the current operation — the research 
 producer populated it; see its own field specification below for the full per-operation
 producer table.
 
+### Single-Read Invariant (Postflight)
+
+The counterpart to Multiple Sequential Writers above, on the read side rather than the write
+side: `skill_postflight_update` (and any other postflight consumer) reads `.return-meta.json`
+exactly once, synchronously, as part of the single postflight call that acts on it — never
+polled, never re-read later in the same invocation to pick up a subsequent change. Once that
+read has happened and its result has been forwarded (e.g. into
+`update-task-status.sh --route-verdict=...`, or used to populate `state.json`), any LATER write
+to the same file by a resumed or woken predecessor dispatch is never re-ingested by that already-
+completed postflight call. This is a direct instance of the general hazard class named in
+`context/patterns/dispatch-report-not-termination.md` — "a dispatched agent reported a result" is
+never equivalent to "that agent's process has terminated," and a still-live or woken writer can
+continue mutating a file a consumer has already read and acted on. The existing, already-adopted
+mitigation for this class is the Dispatch Freshness Precheck
+(`context/contracts/dispatch-freshness-precheck.md`): every dispatch, including a resumed or
+woken one, runs it before doing anything else and treats a `SUPERSEDED` verdict as a no-op that
+writes nothing further. A late rewrite that bypassed this check is a compliance gap in that
+existing mechanism, not evidence that postflight itself needs a second read.
+
 ## Field Specifications
 
 ### status (required)

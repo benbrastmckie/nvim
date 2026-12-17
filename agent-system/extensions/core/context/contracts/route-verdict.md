@@ -63,6 +63,34 @@ with no wrong-set rejection case. Every other value belongs to exactly one set, 
 checking a return's verdict against its own round's set (never the other round's set) is
 checking the wrong-set rule.
 
+### Write-time validation surface
+
+The wrong-set rule is enforced twice, at two different points in the same call chain, for two
+different reasons. `update-task-status.sh`'s `--route-verdict` validation block is the fatal
+backstop: it runs unconditionally, before any state-write call, and `exit 1`s on a wrong-set
+value with no write of any kind performed. That gate is correct and is never weakened — it is
+the right behavior for a hypothetical future caller that passes it a bad value directly.
+
+The surface that owns write-time validation in the live system is `skill-base.sh`'s
+`skill_postflight_update` — specifically its `_skill_route_verdict_precheck` helper, called at
+both of the function's two `next`-read sites (the `researched|planned|implemented` arm and the
+`needs_research` arm) immediately before either site builds its own `--route-verdict` argument.
+This is the sole mechanical chokepoint between a dispatched agent's write to `.return-meta.json`
+and the fatal gate above: every `--route-verdict` forward in the entire extension passes through
+it, independent of whether the dispatching agent self-checks its own output.
+
+A refusal at this surface degrades rather than aborts: it logs a named, non-blocking warning
+identifying the wrong-set rule and the writing surface, records a `RETURN_META_SCHEMA_VIOLATION`
+defect for durable visibility, and omits `--route-verdict`/`--dispatch-seq` from the call it
+makes — the status-transition write in that same call then proceeds unconditionally. A route
+verdict is advisory routing metadata; a status transition records that a dispatch's work
+finished. The two concerns stay coupled in one call to `update-task-status.sh` (splitting them
+into two separate invocations would trade this hazard for a worse one — see that script's own
+atomic `route_verdict`-plus-status `state-write.sh` filter), but a refusal of the first must
+never cost the second. Before this surface existed, it did: a wrong-set verdict's `exit 1` fired
+inside `update-task-status.sh`'s eager flag-parsing section, ahead of its own status-transition
+write logic, so a refused verdict took an otherwise-clean status transition down with it.
+
 ### The creation-time narrowing of the research set
 
 A third producer — task creation itself (`/task`, `/meta`, `/spawn`) — may record a route

@@ -152,32 +152,43 @@ exactly `update-task-status.sh`, `state-write.sh`, and `skill-base.sh`.
 
 ---
 
-### Phase 2: Record the Owning Surface, Reconcile Line Counts, Redeploy [NOT STARTED]
+### Phase 2: Record the Owning Surface, Reconcile Line Counts, Redeploy [COMPLETED]
 
 **Goal**: The write-time validation surface and the single-read invariant are stated durably, and
 the fix is live in the deployed tree.
 
 **Tasks**:
-- [ ] Add to `context/contracts/route-verdict.md` a subsection naming
+- [x] Add to `context/contracts/route-verdict.md` a subsection naming
       `skill-base.sh`'s `skill_postflight_update` as the surface owning write-time membership
-      validation, and stating the degrade-not-abort behaviour a refusal produces.
-- [ ] Add to `context/formats/return-metadata-file.md` the single-read invariant: postflight
+      validation, and stating the degrade-not-abort behaviour a refusal produces. *(completed: new "Write-time validation surface" subsection)*
+- [x] Add to `context/formats/return-metadata-file.md` the single-read invariant: postflight
       reads `.return-meta.json` exactly once, synchronously, and any later write by a resumed or
       woken dispatch is never re-ingested — cross-referencing
       `context/patterns/dispatch-report-not-termination.md` as the general hazard class.
-- [ ] Review both notes' registration descriptions against the new content: the `summary` fields
+      *(completed: new "Single-Read Invariant (Postflight)" subsection under Schema)*
+- [x] Review both notes' registration descriptions against the new content: the `summary` fields
       for `contracts/route-verdict.md` and `formats/return-metadata-file.md` in
       `agent-system/extensions/core/index-entries.json`, and any corresponding row in the core
       extension's `README.md`. Record an explicit conclusion for each — these are additive
       subsections rather than content rewrites, so "no description change required" is the
       expected outcome, but record it only after reading both descriptions against the new text.
-- [ ] Reconcile the coupled `line_count` entries with
+      *(completed: both summaries read against the new text; neither needs a change — both are
+      additive subsections, not a reframing of either document's subject. No README.md row
+      exists for either path (grep returned no matches), so there is no row to review.)*
+- [x] Reconcile the coupled `line_count` entries with
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/route-verdict.md,agent-system/extensions/core/context/formats/return-metadata-file.md`
       — the narrowed form, so a concurrent sibling's unrelated drift is not swept into this
       commit. `check-extension-docs.sh` Rule R fails `verify-deploy.sh` gate 3 on a stale
       `line_count`, so this is commit-blocking and belongs in this same phase.
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Re-run `test-skill-base-lifecycle.sh` post-redeploy, so the suite-level, deploy-tree-first
+      *(deviation: altered — the source-store copy of generate-context-line-counts.sh refuses
+      to run (fails loudly: "must run from a deployed scripts/ tree"), so the deployed copy was
+      invoked instead with the identical `--write --only` arguments:
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only
+      agent-system/extensions/core/context/contracts/route-verdict.md,agent-system/extensions/core/context/formats/return-metadata-file.md`
+      — it still rewrites the SOURCE index-entries.json per its own header contract. 2 entries
+      changed; `--check` afterward reports 0 mismatches across all extensions.)*
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh`.
+- [x] Re-run `test-skill-base-lifecycle.sh` post-redeploy, so the suite-level, deploy-tree-first
       `SKILL_BASE` handle also exercises the fixed code.
 
 **Timing**: 0.5 hours
@@ -209,15 +220,15 @@ no drift for the two paths after the narrowed write.
 
 ## Testing & Validation
 
-- [ ] The off-set-verdict case in `test-skill-base-lifecycle.sh` is red before the
-      `skill-base.sh` edit and green after it, with the red output recorded.
-- [ ] A valid, on-set verdict still forwards and is still recorded in
-      `route_verdict`/`route_verdict_history`.
-- [ ] `test-update-task-status.sh` Case 21 (a-n) unchanged and green — the wrong-set rule was
-      not weakened.
-- [ ] `test-route-verdict-vocabulary.sh` green — the shared library was not touched.
-- [ ] Post-redeploy scoped touched-path check green; the complete gate set is discharged at the
-      orchestration close.
+- [x] The off-set-verdict case in `test-skill-base-lifecycle.sh` is red before the
+      `skill-base.sh` edit and green after it, with the red output recorded. *(completed)*
+- [x] A valid, on-set verdict still forwards and is still recorded in
+      `route_verdict`/`route_verdict_history`. *(completed)*
+- [x] `test-update-task-status.sh` Case 21 (a-n) unchanged and green — the wrong-set rule was
+      not weakened. *(completed)*
+- [x] `test-route-verdict-vocabulary.sh` green — the shared library was not touched. *(completed)*
+- [x] Post-redeploy scoped touched-path check green; the complete gate set is discharged at the
+      orchestration close. *(completed: verify-touched.sh over the 5 touched paths -- 33 suites, 0 failed, 0 owed)*
 
 ## Artifacts & Outputs
 
