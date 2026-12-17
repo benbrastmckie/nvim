@@ -572,11 +572,13 @@ own, separate steps, left as printed next commands rather than taken automatical
 **The accepted residual.** There is no cost backstop while the laptop is off or offline, and a
 machine orphaned just as the laptop closes bills until the laptop returns -- bounded only by the
 timer's own `Persistent=true`, which fires the missed pass on the next boot or resume. This is
-the accepted outcome of two facts, not an oversight: a Hetzner Cloud server keeps billing for as
-long as the server object exists, including while powered off, so no remote shutdown timer would
-save anything; and a Hetzner API token carries one of two permissions (Read, or Read+Write)
-scoped to one Cloud Project, with no per-server restriction, so a deletion-capable credential
-placed on one rented machine could also delete a concurrent sibling rental in the same project.
+the accepted outcome of two facts about the provider this extension rents from, not an
+oversight: a rented server keeps billing for as long as the server object exists, including
+while powered off, so no remote shutdown timer would save anything; and the provider's API
+token carries read or read-and-write permission scoped to a whole project, with no per-server
+restriction, so a deletion-capable credential placed on one rented machine could also delete a
+concurrent sibling rental in the same project. Both particulars are the adapter's own; see
+`lib/solver-offload-provider-hetzner.sh`.
 No remote self-destroy, deadman, or shutdown mechanism is designed, described as planned, or
 hooked for here.
 
