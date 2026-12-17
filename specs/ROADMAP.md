@@ -52,17 +52,16 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-16T09:21:42Z -- session sess_1797355291_160d2b
+Recorded 2026-12-17T07:00:51Z -- session sess_1797441422_1173df
 
 ```
-480 completed       Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
-605 completed       Flag an advisory known-failures roster row whose named suite now passes
-745 completed       Rule on the agent-system / core-agent-system topic boundary and document it o...
-757 completed       fix_backlog_prompt_filter_arg_strlen
-768 completed       Port the test-suite git guard into core common.sh
-797 completed       A command that answers which batch to run next, scoped to a goal and ranked b...
-837 completed       scratch_write_isolation_relative_path_after_cd
-838 completed       discriminate_context_exhaustion_from_abandoned_wait
+856 completed       Record a CI tracker when a slice opens and reconcile its conclusion at the co...
+860 completed       offload_first_batch_spend_gate
+869 completed       Cut a validated slice plan without the milestone verdict it does not depend on
+870 completed       Let a rented run survive the death of the session driving it: stage per batch...
+871 completed       Never bill for an idle or ownerless rented machine: a standing sweep that fet...
+872 completed       Stop a batch that cannot finish: memory, swap and time limits per batch, with...
+873 completed       Classify a dispatch that died on a usage limit, or is waiting on a long rente...
 ```
 
 ### Dispatch order
@@ -74,11 +73,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 862, 866, 868, 870, 874, 875, 876, 877, 878, 879, 881
-2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 863, 871, 880
-3. 454, 595, 720, 729, 755, 817, 845, 851, 864, 867, 872, 882
-4. 596, 641, 721, 769, 865, 883
-5. 642, 722
+1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 874, 875, 876, 877, 878, 879, 881, 883, 884
+2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 862
+3. 454, 595, 720, 729, 755, 817, 845, 851, 863, 867, 880
+4. 596, 641, 721, 769, 864, 882
+5. 642, 722, 865
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -93,14 +92,15 @@ Work moves towards milestones by default, and a finished milestone is announced,
 
 **Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
 
+No command until 884 lands -- blocked by an out-of-batch predecessor not in this batch.
+
 ```
-/orchestrate 749, 879, 862, 881, 863, 880, 882, 864
+862 blocked:884     Derive a slice-candidacy verdict against the live difference when a milestone...
 863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
 864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
 880 blocked:749,862,879  Cut a slice at a milestone's completion commit, for trees that path sets...
 882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
 749 ready           Record that coherence governs slice boundaries and size is descriptive
-862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
 879 ready           Append a finished milestone to a slice series whose requests are still in review
 881 ready           Propose a milestone for every new task, with none as an explicit choice
 ```
@@ -498,7 +498,6 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-870 IN FLIGHT       Let a rented run survive the death of the session driving it: stage per batch...
 808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...   <- premise refuted by its own research (two encodings compared, not one target); parked, and never co-batched with compute-heavy siblings
 798 blocked:566     A task can name a prerequisite in another repository, surfaced but never gating   <- follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch
 815 blocked:533     memory_precondition_before_local_build   <- its one open predecessor is now the build-guard replay hole in M7, so no batch here is dependency-closed over it
@@ -509,9 +508,6 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 851 blocked:754,840 Resolve the push-grant store from one root and let the wrapper target a neste...   <- same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it
 859 blocked:858     promote_command_for_goals_milestones_and_tasks
 867 blocked:754,840 Give a grant an approver identity and a quorum class, with unanimity reserved...   <- follows both 840 and 754 by edge, so it cannot join the chain that contains them; it opens once that batch lands
-871 blocked:870     Never bill for an idle or ownerless rented machine: a standing sweep that fet...
-872 blocked:870,871 Stop a batch that cannot finish: memory, swap and time limits per batch, with...
-883 blocked:872     Make the offload replay gate follow the batch list
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
 844 ready           non_lake_offload_target_and_solver_cloud_gate
@@ -523,4 +519,6 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 876 ready           run_all_consumer_mode_skip_channel
 877 ready           fix_two_red_core_suites_subprocess_and_fixture
 878 ready           validate_state_glob_scope_check_terminal_tasks
+883 ready           Make the offload replay gate follow the batch list
+884 ready           Redesign the generated roadmap: goals and their milestones at the top, runnab...
 ```
