@@ -1,5 +1,5 @@
 ---
-next_project_number: 885
+next_project_number: 888
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 885
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,874,875,876,877,878,879,881,883,884 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862 | 530,533,552,559,566,593,670,718,833,840,858,884 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,885,886,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,874 | 530,533,552,559,566,593,670,718,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
@@ -56,6 +56,7 @@ next_project_number: 885
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+885 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -134,14 +135,124 @@ next_project_number: 885
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 883 [NOT STARTED] — Make the offload replay gate follow the batch list
+886 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every path below is under...
+887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
+  └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
 
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 887. Offload warm image stale blocks every build
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET for any script or doc change: paths below are under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Paid cloud offload against the consuming repository cannot start a build at all, and four real rentals were spent discovering it.
+
+## The measurement
+
+Four genuine rental attempts were made against the consuming repository (/home/benjamin/Projects/Sapience/sapience-hackathon), spending 1.7724 USD inside the standing ceiling. Every one destroyed its machine correctly and leaked no resource -- good evidence the disposal and destroy-retry path works under real failure. Every one was also blocked before any stage call, by the same cause each time.
+
+The cause: the consuming repository warm image is stale, so Lake re-materializes every dependency from scratch, and the cvc5 native binary that scripts/check-pins.sh requires is never built for a target that does not itself invoke cvc5. check-pins.sh therefore refuses the build FOR ANY TARGET, not only a cvc5 one, until that image is rebuilt.
+
+The consequence is wider than one lost confirmation. An end-to-end takeover confirmation -- kill a driver mid-build, finish via --attach, then via --fetch -- is recorded as an accepted exclusion because of this, so --attach, --fetch and the salvaging deadline are covered by their own suites but have never run against a real machine.
+
+## Scope
+
+1. Rebuild the image so a build can start. solver-offload-snapshot.sh --create is the named entry point. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate -- confirm the current price before spending rather than trusting that figure.
+
+2. Establish that check-pins.sh accepts a build on the rebuilt image for a target that does NOT invoke cvc5. That is the exact case that failed; a cvc5-invoking target passing proves less.
+
+3. Make the failure legible before it costs a rental. The four attempts each paid for a machine before learning the image could not serve it. Decide where this is detected -- preflight naming the missing or stale image, or the first batch failing fast -- and record the choice with its reason.
+
+4. Then run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed via --attach and via --fetch.
+
+## Boundary with warm-image retention
+
+A separate open task owns warm-image CONTENT and RETENTION by measurement -- what belongs in the image, what each item saves against what it costs to keep, when a pin change obliges a rebuild, and the pruning rule. Find it by project_name offload_warm_image_retention_and_content.
+
+This task is the operational unblock, not that design. Do not redesign image content here; rebuild what is needed to make a build start, measure what item 1 actually costs, and leave the retention rule to its owner. The two share solver-offload-snapshot.sh and cloud-offload.md, so they are serialized by a dependency edge rather than run concurrently.
+
+DONE WHEN a rented build starts and reaches its first module on the rebuilt image; check-pins.sh is shown accepting a non-cvc5 target there; the detection decided in scope item 3 is implemented; and the takeover confirmation in item 4 has run on a real machine, with its result recorded.
+
+---
+
+### 886. Offload sweep scoped remote stop
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json .extensions.solver.source_dir. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+The standing sweep stops a remote build by matching a command line, and the pattern it matches is wider than the thing it means to stop.
+
+## The defect, verified in shipped code
+
+solver-offload-sweep.sh runs, on the remote host, for a run judged over its ceiling:
+
+    pkill -TERM -f lake build
+
+The dispatched BUILD_CMD text itself contains that same substring, once per batch, so the pattern matches the remote-side wrapper driving the whole batch chain, not only the batch currently building. This is the mechanism behind the whole-chain death recorded in the offload evidence, and it was confirmed by reading the shipped script rather than inferred.
+
+It is INERT TODAY: the call sits inside a destroy-enabled branch gated on the owner-only sweep_destroy_enabled policy field, which ships false. The branch prints a would-run line instead. So this is not live breakage -- it is the thing that must be fixed before that switch is ever turned on, and the switch is the documented way to make the sweep do its job at all.
+
+## What already exists to build on
+
+A sibling change established per-batch containment in the driver: a transient systemd-run unit when a capability probe confirms it works, else a setsid plus timeout process group, with stops routed through a batch_stop() helper that targets the unit or the process group and never matches a command line. cloud-offload.md already carries a standing caution against reusing the pkill idiom per-batch. The sweep was deliberately left untouched by that work.
+
+The sweep is a harder case than the driver: it acts from outside, on a run it did not start, over ssh, and it has no handle on the unit or process group the driver created unless the run record carries one. Read the run record schema before designing.
+
+## Scope
+
+1. Give the sweep a targeted stop. State plainly what handle it uses and where that handle comes from -- if the run record must carry the unit name or process-group id, that is part of this work, written by the driver at dispatch time and read by the sweep.
+
+2. Decide what the sweep does when no handle is available, which is every run started before this lands. Falling back to the current pattern kill is one answer and may be the right one, but it must be a stated decision with its blast radius named, never a silent default.
+
+3. Do not weaken the sweep test suite. Its concurrency case gating the destroying path stays; extend it rather than relax it.
+
+4. Do not widen into the unattended-cost gap. The owner accepted that gap: no remote self-destroy, no deletion-capable token on a rented machine. This task changes how a stop is aimed, never whether one can happen unattended.
+
+DONE WHEN a sweep-initiated stop terminates only the batch it names, proven by a test that fails against the pattern-kill behaviour and passes after; the no-handle fallback is implemented as decided in scope item 2; and cloud-offload.md states what the sweep stops and what it leaves running.
+
+---
+
+### 885. Route verdict offset write and nonfatal refusal
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/core/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Resolve it via .claude-extensions.json. Redeploy with deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+An off-set route verdict reached the state-write layer, was correctly refused there, and the refusal silently cost a status transition.
+
+## The measurement
+
+A research dispatch wrote next.verdict="full_plan" into its own .return-meta.json. That value is not a member of the five-member research-round set route-verdict.md defines (needs_more_research, implement_direct, light_plan, phased_plan, divide). skill-base.sh read the field and forwarded it verbatim via --route-verdict; update-task-status.sh applied its wrong-set rule and refused. The refusal was correct.
+
+What it cost: the report and .return-meta.json had already committed cleanly, but the researching -> researched transition never landed. The task sat in a status that read as mid-flight while its work was finished, and a later cycle would have re-dispatched research over completed work. The transition had to be repaired by hand.
+
+A second, separate observation from the same evidence: the file later read "phased_plan", so the dispatched agent rewrote .return-meta.json AFTER postflight had already read and committed it. Whether a post-read rewrite is legitimate at all is its own question, and the answer bears on whether validation at write time is sufficient.
+
+## Scope
+
+1. Validate a route verdict against its own round set at WRITE time, where the agent writes it, not only at the state-write layer that currently catches it. State which surface owns that check -- the return-metadata contract, a validator the agent runs, or skill-base.sh before it forwards -- and why that surface and not another.
+
+2. Decide what a refused route verdict does to the status transition travelling with it. Today a refusal takes the transition down with it. A verdict is advisory routing metadata; a status transition records that work finished. Weigh whether these belong in one call at all, and if they stay coupled, state what the caller is expected to do with a refusal.
+
+3. Do not weaken the wrong-set rule. It did its job. Any change that makes an off-set value acceptable is out of scope.
+
+DONE WHEN an off-set route verdict is refused at write time with the writing surface named; a refused verdict no longer silently costs a status transition that would otherwise have landed; and a test covers both, failing against the current behaviour before the fix.
+
+---
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
@@ -475,10 +586,11 @@ DONE WHEN: specs_tree_is_gitignored() returns 0 for a repository in the mixed po
 
 ### 874. Keep exactly the warm images that a repository still uses, and make each hold what saves billed time
 - **Effort**: 2 days
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (not_started)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 860
+- **Dependencies**: Task 860, Task 887
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

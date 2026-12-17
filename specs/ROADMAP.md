@@ -73,8 +73,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 874, 875, 876, 877, 878, 879, 881, 883, 884
-2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 862
+1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 875, 876, 877, 878, 879, 881, 883, 884, 885, 886, 887
+2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 862, 874
 3. 454, 595, 720, 729, 755, 817, 845, 851, 863, 867, 880
 4. 596, 641, 721, 769, 864, 882
 5. 642, 722, 865
@@ -508,17 +508,20 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 851 blocked:754,840 Resolve the push-grant store from one root and let the wrapper target a neste...   <- same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it
 859 blocked:858     promote_command_for_goals_milestones_and_tasks
 867 blocked:754,840 Give a grant an approver identity and a quorum class, with unanimity reserved...   <- follows both 840 and 754 by edge, so it cannot join the chain that contains them; it opens once that batch lands
+874 blocked:887     Keep exactly the warm images that a repository still uses, and make each hold...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
 844 ready           non_lake_offload_target_and_solver_cloud_gate
 849 ready           prune_orphaned_deployed_commands
 858 ready           optional_task_ordering_and_file_scope_lifecycle
 868 ready           Give every delivery clash a cause: aggregate the ledger per cause and show ea...
-874 ready           Keep exactly the warm images that a repository still uses, and make each hold...
 875 ready           specs_tree_ignored_predicate_mixed_posture
 876 ready           run_all_consumer_mode_skip_channel
 877 ready           fix_two_red_core_suites_subprocess_and_fixture
 878 ready           validate_state_glob_scope_check_terminal_tasks
 883 ready           Make the offload replay gate follow the batch list
 884 ready           Redesign the generated roadmap: goals and their milestones at the top, runnab...
+885 ready           route_verdict_offset_write_and_nonfatal_refusal
+886 ready           offload_sweep_scoped_remote_stop
+887 ready           offload_warm_image_stale_blocks_every_build
 ```
