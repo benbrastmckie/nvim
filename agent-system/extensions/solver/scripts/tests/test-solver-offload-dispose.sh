@@ -369,9 +369,11 @@ fi
 RUN_SCRIPT="${SCRIPT_DIR}/../solver-offload-run.sh"
 SNAPSHOT_SCRIPT="${SCRIPT_DIR}/../solver-offload-snapshot.sh"
 REAP_SCRIPT="${SCRIPT_DIR}/../solver-offload-reap.sh"
+SWEEP_SCRIPT="${SCRIPT_DIR}/../solver-offload-sweep.sh"
 [ -f "$RUN_SCRIPT" ] || { echo "ERROR: expected file at $RUN_SCRIPT" >&2; exit 2; }
 [ -f "$SNAPSHOT_SCRIPT" ] || { echo "ERROR: expected file at $SNAPSHOT_SCRIPT" >&2; exit 2; }
 [ -f "$REAP_SCRIPT" ] || { echo "ERROR: expected file at $REAP_SCRIPT" >&2; exit 2; }
+[ -f "$SWEEP_SCRIPT" ] || { echo "ERROR: expected file at $SWEEP_SCRIPT" >&2; exit 2; }
 
 # (S1) each call site (do_destroy, cleanup_on_exit, reap_one_run) calls the shared
 # disposal-authority function at least once. Catches: a call site rewritten to bypass the
@@ -475,7 +477,7 @@ fi
 # owner alongside it.
 # =====================================================================
 NO_DESTROY_FLAG_RE='keep-warm|keep_warm|no-destroy|no_destroy|skip-destroy|skip_destroy'
-for f in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT"; do
+for f in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT" "$SWEEP_SCRIPT"; do
   if ! grep -qiE -- "$NO_DESTROY_FLAG_RE" "$f"; then
     common_test_pass "(S4) $(basename "$f") grants no keep-warm/no-destroy/skip-destroy escape of any kind"
   else
@@ -502,14 +504,35 @@ else
   common_test_fail "(S4) solver-offload-reap.sh does not call dispose_owned_by_label"
 fi
 
-# dispose_owned_by_label itself is defined exactly once, in the shared library -- never
-# redefined or shadowed in any of the three run scripts (which would silently create a second,
-# divergent disposal authority).
-DISPOSE_DEF_COUNT_IN_SCRIPTS="$(grep -lE '^dispose_owned_by_label\(\)' "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT" 2>/dev/null | wc -l)"
-if [ "$DISPOSE_DEF_COUNT_IN_SCRIPTS" -eq 0 ]; then
-  common_test_pass "(S4) dispose_owned_by_label is not redefined in any of the three run scripts -- the library definition is the sole authority"
+# The sweep is a FOURTH teardown site, but unlike the three above it never calls
+# dispose_owned_by_label directly -- it routes every destroy through solver-offload-reap.sh,
+# invoked as a separate process (which itself routes through dispose_owned_by_label, already
+# asserted above). This is a STRONGER form of "one disposal authority": the sweep does not even
+# hold its own copy of the dispatch logic that decides WHEN to call it.
+if grep -qF 'dispose_owned_by_label' "$SWEEP_SCRIPT"; then
+  common_test_fail "(S4) solver-offload-sweep.sh calls dispose_owned_by_label directly -- it must route through solver-offload-reap.sh instead, never hold its own copy of the dispatch logic"
 else
-  common_test_fail "(S4) dispose_owned_by_label is redefined in $DISPOSE_DEF_COUNT_IN_SCRIPTS run script(s) -- a second disposal authority would exist"
+  common_test_pass "(S4) solver-offload-sweep.sh never calls dispose_owned_by_label directly"
+fi
+if grep -qF 'solver-offload-reap.sh' "$SWEEP_SCRIPT"; then
+  common_test_pass "(S4) solver-offload-sweep.sh routes its destroys through solver-offload-reap.sh"
+else
+  common_test_fail "(S4) solver-offload-sweep.sh does not invoke solver-offload-reap.sh"
+fi
+if ! grep -qF 'provider_destroy' "$SWEEP_SCRIPT"; then
+  common_test_pass "(S4) solver-offload-sweep.sh never calls provider_destroy directly"
+else
+  common_test_fail "(S4) solver-offload-sweep.sh appears to call provider_destroy directly" "$(grep -nF 'provider_destroy' "$SWEEP_SCRIPT")"
+fi
+
+# dispose_owned_by_label itself is defined exactly once, in the shared library -- never
+# redefined or shadowed in any of the four teardown-site scripts (which would silently create a
+# second, divergent disposal authority).
+DISPOSE_DEF_COUNT_IN_SCRIPTS="$(grep -lE '^dispose_owned_by_label\(\)' "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT" "$SWEEP_SCRIPT" 2>/dev/null | wc -l)"
+if [ "$DISPOSE_DEF_COUNT_IN_SCRIPTS" -eq 0 ]; then
+  common_test_pass "(S4) dispose_owned_by_label is not redefined in any of the four teardown-site scripts -- the library definition is the sole authority"
+else
+  common_test_fail "(S4) dispose_owned_by_label is redefined in $DISPOSE_DEF_COUNT_IN_SCRIPTS script(s) -- a second disposal authority would exist"
 fi
 
 # =====================================================================

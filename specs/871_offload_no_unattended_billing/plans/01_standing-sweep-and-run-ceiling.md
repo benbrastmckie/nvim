@@ -404,7 +404,7 @@ file, never hard-code it.
 
 ---
 
-### Phase 4: The standing sweep [NOT STARTED]
+### Phase 4: The standing sweep [COMPLETED]
 
 **Goal**: One script that reads every open run record, decides its state from the remote sentinel
 and the record, takes that state's ruled action, notifies the owner, and destroys nothing at all
@@ -412,14 +412,14 @@ until the owner switches the destroying action on.
 
 **Tasks**:
 
-- [ ] Create `scripts/solver-offload-sweep.sh`. It enumerates `runstate_list_open` (candidate-free
+- [x] Create `scripts/solver-offload-sweep.sh`. It enumerates `runstate_list_open` (candidate-free
       after Phase 1) and additionally skips a `candidate: true` record defensively and silently,
-      so the no-warning promise holds even against a record written by an older path.
-- [ ] Host resolution, deliberately cheap: read `host_ip` straight off the record (the reaper's
+      so the no-warning promise holds even against a record written by an older path. *(completed)*
+- [x] Host resolution, deliberately cheap: read `host_ip` straight off the record (the reaper's
       rung 1 — no live call). A null `host_ip` is NOT escalated to a provider listing per record;
       it resolves to the address-unknown state below. A sweep that pays for a label-scoped listing
-      per open record on every pass is a cost of its own.
-- [ ] Rule four states, each decided from the remote sentinel and the record, never from age:
+      per open record on every pass is a cost of its own. *(completed)*
+- [x] Rule four states, each decided from the remote sentinel and the record, never from age:
       - **Build ended** — `/root/offload-build.done` exists on the remote. Action:
         `solver-offload-reap.sh --fetch <run_id> --package <root_package>`. On success, notify
         "destroyed". On a fetch failure, notify "fetch failed", leave the record open and the
@@ -437,19 +437,19 @@ until the owner switches the destroying action on.
       - **Address unknown or unreachable** — `host_ip` null, SSH fails, or `root_package` is
         absent from the record so no fetch is possible. Action: report by name and notify "left
         up"; when the run is also over its ceiling, take the plain `reap <run_id>` arm, since a
-        machine nobody can reach still bills.
-- [ ] Gate every fetching and destroying action above on
+        machine nobody can reach still bills. *(completed)*
+- [x] Gate every fetching and destroying action above on
       `solver_offload_sweep_destroy_enabled()`. When it is false — the shipped default — the sweep
       performs every read, classification, notification and report, destroys nothing, and prints
       the exact command it would have run. Provide `--report-only` to force report mode and
       `--once` for a single pass; provide NO flag that turns destroying on. The policy field the
-      owner edits is the only switch, so no agent can enable it from a command line.
-- [ ] Route every destroy through `solver-offload-reap.sh`. The sweep must never call
+      owner edits is the only switch, so no agent can enable it from a command line. *(completed)*
+- [x] Route every destroy through `solver-offload-reap.sh`. The sweep must never call
       `provider_destroy` or redefine `dispose_owned_by_label` — one disposal authority, as
-      `cloud-offload.md`'s Lifetime and Disposal-Owner Specification requires.
-- [ ] Register the new script and its suite in `manifest.json`'s `provides.scripts` via
-      `sync-manifest-scripts.sh --write --only <the two paths>`, then `--check`.
-- [ ] Create `scripts/tests/test-solver-offload-sweep.sh` using the four existing hermetic seams
+      `cloud-offload.md`'s Lifetime and Disposal-Owner Specification requires. *(completed)*
+- [x] Register the new script and its suite in `manifest.json`'s `provides.scripts` via
+      `sync-manifest-scripts.sh --write --only <the two paths>`, then `--check`. *(completed)*
+- [x] Create `scripts/tests/test-solver-offload-sweep.sh` using the four existing hermetic seams
       (`SOLVER_OFFLOAD_PROVIDER` stub, `SOLVER_OFFLOAD_REMOTE_DRY_RUN=1`,
       `SOLVER_OFFLOAD_POLICY_FILE` fixture, `XDG_STATE_HOME` relocation) — no live provider call
       and no real machine. One case per ruled state; plus: a working build under its ceiling is
@@ -457,16 +457,16 @@ until the owner switches the destroying action on.
       candidate record is skipped and produces no warning on stdout or stderr; with
       `sweep_destroy_enabled` absent, no destroying or fetching action is taken and the would-run
       command is printed; the three notification outcomes each fire exactly once through the
-      Phase 2 seam.
-- [ ] Add the concurrency case the research named as unchecked: the sweep sees the build-done
+      Phase 2 seam. *(completed)*
+- [x] Add the concurrency case the research named as unchecked: the sweep sees the build-done
       sentinel while a driver is mid-fetch. Assert that both unstage attempts serialize on the
       same `flock` lock file under the local Lake cache directory and that the second destroy
-      lands on `dispose_owned_by_label`'s already-gone path cleanly, with no leak reported.
-- [ ] Extend `scripts/tests/test-solver-offload-dispose.sh`'s S4 case to cover the sweep as a
+      lands on `dispose_owned_by_label`'s already-gone path cleanly, with no leak reported. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-dispose.sh`'s S4 case to cover the sweep as a
       fourth teardown site: it grants no `keep-warm`/`no-destroy`/`skip-destroy` escape, it never
       calls `provider_destroy` directly, it does not redefine `dispose_owned_by_label`, and it
       routes its destroys through `solver-offload-reap.sh`. Extend the existing loop rather than
-      writing a parallel assertion block.
+      writing a parallel assertion block. *(completed)*
 
 **Timing**: 5 hours
 

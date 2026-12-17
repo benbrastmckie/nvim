@@ -42,6 +42,7 @@
       "solver-offload-reap.sh",
       "solver-offload-run.sh",
       "solver-offload-snapshot.sh",
+      "solver-offload-sweep.sh",
       "tests/fixtures/offload/map-dependency-artifact.jsonl",
       "tests/fixtures/offload/map-root-only.jsonl",
       "tests/fixtures/offload/pricing-fixture.json",
@@ -60,7 +61,8 @@
       "tests/test-solver-offload-provider-seam.sh",
       "tests/test-solver-offload-replay-gate.sh",
       "tests/test-solver-offload-run-dryrun.sh",
-      "tests/test-solver-offload-runstate.sh"
+      "tests/test-solver-offload-runstate.sh",
+      "tests/test-solver-offload-sweep.sh"
     ],
     "hooks": [
       "guard-local-solve.sh",
