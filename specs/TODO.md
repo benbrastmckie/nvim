@@ -96,7 +96,7 @@ next_project_number: 888
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [RESEARCHED] — Extend validate-state.sh's glob-shaped file\_scope check so...
-884 [RESEARCHING] — Redesign the generated roadmap: goals and their milestones at...
+884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -260,10 +260,11 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -1077,7 +1078,7 @@ DONE WHEN, additionally:
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 884
