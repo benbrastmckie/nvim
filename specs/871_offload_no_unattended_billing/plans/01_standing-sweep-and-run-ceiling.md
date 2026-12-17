@@ -582,7 +582,7 @@ directory, which changes this phase's file list but no other phase's.
 
 ---
 
-### Phase 6: Document the model and the gap, then redeploy [NOT STARTED]
+### Phase 6: Document the model and the gap, then redeploy [COMPLETED]
 
 **Goal**: The sweep's ruled states, the in-run ceiling, the owner's switch, the timer's install /
 status / removal, and the honestly-stated residual risk are written down where a future reader
@@ -590,15 +590,15 @@ finds them, and both consuming repositories carry the result.
 
 **Tasks**:
 
-- [ ] Add a named subsection to
+- [x] Add a named subsection to
       `context/project/solver/domain/cloud-offload.md`, placed next to its existing "Lifetime and
       Disposal-Owner Specification", covering: the sweep as a **named disposal owner** (which that
       specification's own standing requirement demands of any mechanism letting a machine outlive
       its creating process); the four ruled states and the exact rule each is decided by — the
       remote sentinel and the record, never age; the cheap host resolution and why a per-record
       provider listing is not paid for; the default-off destroying switch and that the owner's
-      policy-file edit is its only enabler; and the timer's install, status and removal commands.
-- [ ] In that same subsection, state the accepted residual **honestly, without implying the sweep
+      policy-file edit is its only enabler; and the timer's install, status and removal commands. *(completed)*
+- [x] In that same subsection, state the accepted residual **honestly, without implying the sweep
       bounds every case**: there is no cost backstop while the laptop is off or offline, and a
       machine orphaned just as the laptop closes bills until the laptop returns — bounded only by
       `Persistent=true` firing the missed pass on the next boot or resume. Record the two facts
@@ -607,38 +607,38 @@ finds them, and both consuming repositories carry the result.
       Hetzner API token is project-scoped with no per-server restriction, so a deletion-capable
       credential placed on a rented machine could also delete a concurrent sibling rental in the
       same project. Do not design, describe as planned, or leave a hook for a remote self-destroy
-      mechanism.
-- [ ] Add a short subsection to
+      mechanism. *(completed)*
+- [x] Add a short subsection to
       `context/project/solver/domain/offload-authorization.md` under the ladder: the per-run
       ceiling is now enforced in code by the driver during a run and by the sweep between runs,
       so the ladder's pre-rental comparison is no longer the only check; `ceiling_usd_in_force` is
       the recorded value both read; `sweep_destroy_enabled` is the owner's own switch. Leave The
-      Guard and the ladder's two outcomes exactly as they stand — add, never rewrite.
-- [ ] **Registration-description review** for both rewritten notes. Read
+      Guard and the ladder's two outcomes exactly as they stand — add, never rewrite. *(completed)*
+- [x] **Registration-description review** for both rewritten notes. Read
       `agent-system/extensions/solver/README.md`'s table row and
       `agent-system/extensions/solver/index-entries.json`'s `summary` field for
       `project/solver/domain/cloud-offload.md` and for
       `project/solver/domain/offload-authorization.md` against their new content, and reach a
       stated conclusion for each of the four: amend it, or record "no registration change
       required" with the reason it is still accurate. Do not record the latter without having
-      read both descriptions against the new content.
-- [ ] Regenerate the derived `line_count` for both notes:
+      read both descriptions against the new content. *(completed)*
+- [x] Regenerate the derived `line_count` for both notes:
       `REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       — the source-store invocation that script's own header sanctions (the deployed copy refuses
       a source-store repo root, and `--write` rewrites only the source `index-entries.json`) —
-      then `--check` from the deployed copy to confirm every value is exact.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` in this repository, then
+      then `--check` from the deployed copy to confirm every value is exact. *(completed)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` in this repository, then
       the same in `/home/benjamin/Projects/Sapience/sapience-hackathon`, which is the consumer.
-      Use the bounded-wait idiom (Bash tool `timeout` raised to 600000, not its default).
-- [ ] Confirm the two drift gates every earlier phase deferred by name — Gate 5 (manifest-driven
+      Use the bounded-wait idiom (Bash tool `timeout` raised to 600000, not its default). *(completed)*
+- [x] Confirm the two drift gates every earlier phase deferred by name — Gate 5 (manifest-driven
       category parity and content-hash equality) and Gate 13 (whole-tree orphan detection),
       including the new `systemd/` category's two files — are green, and that they are green only
-      now.
-- [ ] Record in the completion summary that the destroying action ships OFF and that enabling it
+      now. *(completed)*
+- [x] Record in the completion summary that the destroying action ships OFF and that enabling it
       is the owner's own act, naming the exact field and file to edit. The task's DONE WHEN gates
       the destroying action behind the owner's confirmation; shipping it default-off with a
       documented switch is how that gate is discharged, and the summary should say so plainly
-      rather than leaving the reader to infer the switch is already on.
+      rather than leaving the reader to infer the switch is already on. *(completed)*
 
 **Timing**: 2 hours
 

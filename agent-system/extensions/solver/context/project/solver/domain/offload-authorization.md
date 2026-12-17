@@ -199,10 +199,33 @@ rules (what an open sibling, a zero-cost run, and an unknown cost each contribut
   overrides `ceiling_usd` only and does not touch it; there is no per-invocation override for
   the cumulative ceiling.
 
-The two ceilings differ in what holds them. The per-run comparison is the agent's own, made from
-its dispatch text: no code compares an estimate against `ceiling_usd`. The cumulative ceiling is
-checked by the transport itself, so a rental the check does not admit does not happen. With no
-`campaign_ceiling_usd` readable the check is skipped and the chain is unbounded.
+The two ceilings differ in what holds them. The pre-rental per-run comparison above is the
+agent's own, made from its dispatch text against the estimate; the in-run check below is
+code, running inside the rental it bounds. The cumulative ceiling is checked by the transport
+itself, so a rental the check does not admit does not happen. With no `campaign_ceiling_usd`
+readable the check is skipped and the chain is unbounded.
+
+### The In-Run Ceiling
+
+The ladder's pre-rental comparison above answers "should this rental start"; it says nothing
+about a rental that is already running and climbing toward its own ceiling as the hours pass.
+The per-run ceiling is now enforced in code during the rental itself, by two independent
+readers: `solver-offload-run.sh`'s own build-poll loops, and the standing sweep
+(`solver-offload-sweep.sh`, see `cloud-offload.md`'s "The Standing Sweep") between runs. Both
+act before the next billed hour starts, never after.
+
+- **`ceiling_usd_in_force`** is the value both readers act on: whichever was actually resolved
+  at the run's own `preflight` step (the `--offload-ceiling` override when given, otherwise the
+  standing `ceiling_usd`), stamped onto the run record so a later reader never has to re-derive
+  which source was in force.
+- **`sweep_destroy_enabled`** is the owner's own switch for whether the sweep may act on what it
+  finds over-ceiling. It is unrelated to this ceiling value itself: the ceiling is checked and
+  reported either way; the switch governs only whether the sweep fetches and destroys, or only
+  reports, what the check finds.
+- The ladder's two outcomes (park with a blocking `user_decision`, or leave the solve owed) and
+  **The Guard** above are unchanged by this: the in-run ceiling never adds a third outcome or a
+  local-fallback arm. A rental the in-run check stops is simply a rental that ends -- the same
+  nine-step sequence's own `destroy` step, reached sooner than it otherwise would have been.
 
 ## D1's Amendment: Recording the Turn-Boundary Answer Without a Blank Cheque
 

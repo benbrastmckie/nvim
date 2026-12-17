@@ -500,6 +500,75 @@ observed overlap -- not a hypothetical one -- is the evidence that would justify
 heavier live lease; until one is seen, the cross-task advisory (see
 `context/project/solver/domain/warm-queue-collection-decision.md`) is the whole mechanism.
 
+## The Standing Sweep
+
+A machine can outlive the process that created it anyway -- not through an escape hatch this
+transport grants, but through the ordinary ways a process dies without reaching its own `EXIT`
+trap (a killed terminal, a lost SSH session, a crashed host). `solver-offload-sweep.sh` is the
+disposal owner this specification's own standing requirement (see **Lifetime and
+Disposal-Owner Specification** above) demands of exactly that case: a fourth teardown site,
+alongside the run script, the snapshot script, and the standalone reaper, that reconciles every
+open run record this operator's machine knows about against the remote machine's own state and
+takes a ruled action -- never from age, since no age tells a dead run from a live one (the
+reaper's own header makes this point first).
+
+**Four ruled states, decided from the remote sentinel and the record alone:**
+
+- **Build ended** -- `/root/offload-build.done` exists on the remote. Fetch what is staged, then
+  destroy (`solver-offload-reap.sh --fetch <run_id> --package <root_package>`). A fetch failure
+  notifies and leaves the record open and the machine up: the build's output is the whole of
+  what the run paid for, and a later pass reclassifies the run as over-ceiling once it crosses,
+  which escalates.
+- **Over its ceiling** -- the sentinel is absent and the next whole billed hour would cross the
+  in-force ceiling (`ceiling_usd_in_force` on the record, falling back to the policy file's
+  `ceiling_usd` when that field is null). Stops the remote build, then fetches and destroys. A
+  fetch failure here escalates to a plain destroy so the billing stops regardless.
+- **Still building, under its ceiling** -- sentinel absent, under the ceiling. Reports and
+  leaves the machine alone.
+- **Address unknown or unreachable** -- the record's own `host_ip` is null, SSH fails, or
+  `root_package` is absent (no fetch is possible without it). Reports by name; when the run is
+  also over its ceiling, takes the plain-destroy arm, since a machine nobody can reach still
+  bills.
+
+**Host resolution is deliberately cheap**: the sweep reads `host_ip` straight off the record (no
+live call at all) and never escalates a null value to a provider's label-scoped listing -- a
+sweep that pays for a listing per open record on every pass is a cost of its own. The one live
+call a pass makes per open record is a single remote sentinel check.
+
+**The destroying action ships off.** `sweep_destroy_enabled` in `offload-policy.json` is the
+owner's own switch -- never a CLI flag an agent can pass, and never a per-invocation override.
+With it false (the shipped default) or `--report-only` given, the sweep still reads, classifies,
+notifies, and reports every open run; it fetches and destroys nothing, printing the exact
+command it would have run instead. Every destroy routes through `solver-offload-reap.sh`,
+invoked as a separate process -- the sweep never calls a provider's own destroy entry point and
+never holds a second copy of `dispose_owned_by_label`'s own dispatch logic.
+
+**The timer.** The sweep is not a daemon: one invocation is one pass. `scripts/
+install-solver-offload-sweep-timer.sh` installs a user-level systemd timer
+(`systemd/solver-offload-sweep.timer`, `OnCalendar=*:0/15`) that runs it on a schedule:
+
+```
+Install: bash install-solver-offload-sweep-timer.sh         # writes the unit files, daemon-reload
+Enable:  systemctl --user enable --now solver-offload-sweep.timer
+Status:  bash install-solver-offload-sweep-timer.sh --status
+Remove:  bash install-solver-offload-sweep-timer.sh --uninstall
+```
+
+Installing writes the unit files and reloads the user systemd daemon; it does not enable or
+start the timer, and it does not touch `sweep_destroy_enabled` either -- both are the owner's
+own, separate steps, left as printed next commands rather than taken automatically.
+
+**The accepted residual.** There is no cost backstop while the laptop is off or offline, and a
+machine orphaned just as the laptop closes bills until the laptop returns -- bounded only by the
+timer's own `Persistent=true`, which fires the missed pass on the next boot or resume. This is
+the accepted outcome of two facts, not an oversight: a Hetzner Cloud server keeps billing for as
+long as the server object exists, including while powered off, so no remote shutdown timer would
+save anything; and a Hetzner API token carries one of two permissions (Read, or Read+Write)
+scoped to one Cloud Project, with no per-server restriction, so a deletion-capable credential
+placed on one rented machine could also delete a concurrent sibling rental in the same project.
+No remote self-destroy, deadman, or shutdown mechanism is designed, described as planned, or
+hooked for here.
+
 ## The Warm Image
 
 Pays the cold dependency build once (measured: ~1000-1100 s, ~1329 Lake jobs, on a `ccx43`), and

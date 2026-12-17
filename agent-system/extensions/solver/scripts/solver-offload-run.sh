@@ -137,7 +137,7 @@ refusal (exit 2) before any resource is created.
 
 --offload-ceiling N (USD) REPLACES the standing solver_offload_ceiling_usd() value for this run
 only -- never merges with it, the posture solver-offload-policy-lib.sh's own header already
-states. Spelled exactly as the /orchestrate-level flag of the same name
+states. Spelled exactly as the --offload-ceiling flag /orchestrate itself accepts
 (agent-system/extensions/core/commands/orchestrate.md), so one name means one thing. Resolved
 once, at the preflight step, and stamped onto the run record (ceiling_usd_in_force) so a later
 reader -- this run's own in-run check, and the standing sweep -- knows which value was actually

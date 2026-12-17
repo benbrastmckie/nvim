@@ -1054,6 +1054,44 @@ else
 fi
 
 # =====================================================================
+# reap_one_run: a candidate record is skipped with no warning and no UNDESTROYED increment
+# under an EXPLICIT target -- this path bypasses runstate_list_open entirely (reap_one_run is
+# called directly with the given run_id), so the enumeration-side exclusion above does not by
+# itself cover it. Exercised through the real reaper script (run_reaper2, defined above) both
+# as an explicit <candidate_id> target and under --all, which also reaches reap_one_run for an
+# unowned record.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-candidate-explicit-reap"
+mkdir -p "$XDG_STATE_HOME"
+CAND_EXPLICIT_DIR="$(_runstate_root)/candidate-explicit-1"
+mkdir -p "$CAND_EXPLICIT_DIR"
+cat > "${CAND_EXPLICIT_DIR}/run.json" <<'EOF'
+{"run_id": "candidate-explicit-1", "target": "Foo", "candidate": true,
+ "closed_at": null, "opened_at": null}
+EOF
+OUT_EXPLICIT_CAND="$(run_reaper2 candidate-explicit-1)"
+if ! echo "$OUT_EXPLICIT_CAND" | grep -qi "warn\|undestroyed"; then
+  common_test_pass "reap_one_run: an explicit 'reap <candidate_id>' target is skipped with no warning (bypasses runstate_list_open entirely)"
+else
+  common_test_fail "reap_one_run: an explicit 'reap <candidate_id>' target is skipped with no warning" "$OUT_EXPLICIT_CAND"
+fi
+
+export XDG_STATE_HOME="${WORKDIR}/state-candidate-reap-all"
+mkdir -p "$XDG_STATE_HOME"
+CAND_ALL_DIR="$(_runstate_root)/candidate-reap-all-1"
+mkdir -p "$CAND_ALL_DIR"
+cat > "${CAND_ALL_DIR}/run.json" <<'EOF'
+{"run_id": "candidate-reap-all-1", "target": "Foo", "candidate": true,
+ "closed_at": null, "opened_at": null}
+EOF
+OUT_ALL_CAND="$(run_reaper2 --all)"
+if ! echo "$OUT_ALL_CAND" | grep -qi "warn\|undestroyed\|candidate-reap-all-1"; then
+  common_test_pass "reap_one_run: 'reap --all' never even enumerates a candidate:true record (excluded by runstate_list_open, never reaches reap_one_run)"
+else
+  common_test_fail "reap_one_run: 'reap --all' never enumerates a candidate record" "$OUT_ALL_CAND"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

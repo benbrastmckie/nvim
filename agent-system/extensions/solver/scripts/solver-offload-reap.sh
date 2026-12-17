@@ -153,6 +153,14 @@ record_close_cost() {
 reap_one_run() {
   local run_id="$1"
   local label
+  # A candidate record (`record-candidate`) never opened a real run and carries no label at
+  # all -- silently skipped here, with no warning and no UNDESTROYED increment, so an EXPLICIT
+  # `reap <candidate_id>` target is covered too, not only the enumeration path
+  # (runstate_list_open's own candidate exclusion, which this call site's caller may or may not
+  # have passed through first).
+  if [ "$(runstate_get_field "$run_id" candidate 2>/dev/null)" = "true" ]; then
+    return
+  fi
   label="$(runstate_get_label "$run_id")"
   if [ -z "$label" ]; then
     echo "[WARN] run '${run_id}': no label recorded -- cannot resolve owned resources, skipping (record left open for manual inspection)"
