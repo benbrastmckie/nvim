@@ -13,11 +13,11 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,749,775,808,813,822,830,833,840,842,844,849,857,858,866,868,875,876,877,878,879,881,883,884,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,818,824,859,862,874 | 530,533,552,559,566,593,670,718,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,883,884,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,862,866,874,879,881 | 530,533,552,559,566,593,670,718,747,833,840,857,858,884,887 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
-| 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
+| 5 | 642,722,865 | 641,721,864 | neovim, agent-system, agent-system-git-surface |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -27,7 +27,7 @@ next_project_number: 888
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
-749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
+  └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -80,6 +80,7 @@ next_project_number: 888
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
   └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
+  └─ 881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -95,7 +96,6 @@ next_project_number: 888
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [NOT STARTED] — Extend validate-state.sh's glob-shaped file\_scope check so...
-881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 884 [NOT STARTED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
@@ -108,18 +108,17 @@ next_project_number: 888
 ### Agent System Git Surface
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
-  └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
-879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
-  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
-    └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
-      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+  └─ 879 [NOT STARTED] — Append a finished milestone to a slice series whose requests...
+    └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
+      └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
+        └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
+866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
 
 ### Solver Extension
 
@@ -357,10 +356,11 @@ DONE WHEN
 ---
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 559
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -437,10 +437,11 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #857 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: None
+- **Dependencies**: Task 857
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -910,10 +911,11 @@ DONE WHEN
 ---
 
 ### 866. Let a pushed or open slice be re-cut in place, so repairing one declaration does not cost a closed request
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 856
+- **Dependencies**: Task 840, Task 856
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -2905,10 +2907,11 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (not_started)
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: None
+- **Dependencies**: Task 747
 
 **Description**: The operator ruled 2026-12-01 that slice boundaries are governed by natural coherence boundaries, and that the size bar is descriptive reporting only, never a gate: a coherent unit is never split to get under it, and an over-bar slice is not a defect. THE MECHANISM IS ALREADY ADVISORY AND THIS RECORD MUST NOT RE-LITIGATE IT: the over-bar-without-reason condition has already been demoted from a refusal to an advisory, commands/slice.md line 325 states that an over-bar slice is never a reason check or build refuses, and the interactive approve / adjust bar / revise / cancel sign-off is already built at STEP 4 recording a replaced bar as "chosen at prompt". What is unrecorded is the CRITERION: the decision record still frames the bar as the governing test with a recorded-reason escape, rather than as a report subordinate to coherence. DONE WHEN: a dated cross-document amendment note is applied to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating the coherence-governs criterion -- an amendment note on the decision the record OWNS, never a competing record and never page-level version language; and task 655 (branch_aware_orchestration_and_squash_landing), which consumes the bar-as-refusal semantics, is reconciled with the amended criterion. The separate requirement that no slice absorb unrelated work still binds in full: relaxing size is not a licence to fuse.
 
