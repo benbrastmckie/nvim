@@ -1,100 +1,32 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md",
-      "summary": "Machine-checked supersession of Item 1's measured basis by the IDF-weighted Jaccard scorer, the Corroboration Bar's prior implementation of all three candidate shapes, and the provenance-ordered resolution of Item 2's Component 7 question; recommends a narrow documentation reconciliation over any predicate change."
+      "type": "plan",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md",
+      "summary": "Two-phase light plan: one regression fixture pinning the low-specificity-overlap branch, then a three-file documentation reconciliation closing the Component 7 / Fold deferral loop plus one line_count regeneration. audit-task-proposals.sh dropped from scope."
     }
   ],
-  "next_steps": "Run /orchestrate 559 to create implementation plan",
-  "dispatch_seq": 1,
-  "metadata": {
-    "session_id": "sess_1797550719_eb4850_559",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "research",
-      "general-research-agent"
-    ],
-    "task_number": 559,
-    "phase": "research",
-    "findings_count": 9
-  },
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Both items' measured premises are machine-checked as already discharged, leaving a narrow three-file documentation reconciliation plus one hermetic fixture with no code-premise left to verify.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the declared dependency is discharged and no further research, revision, or division is needed.",
     "evidence": [
-      "Item 1's recorded scores reproduce exactly under the superseded min-normalized metric (827: 0.4772, 822: 0.409) and fall 16-30x under the current IDF metric",
-      "headline oriented_forest_saturation-vs-869 case now returns overlaps-open at semantic_score 0.0711 instead of duplicate-of-open at 0.43",
-      "test-audit-task-proposals.sh Fixtures F and G already assert the requested regression shape; suite green at 30/30",
-      "backlog-prompt-filter.sh already implements candidate shapes (a), (b) and (c) at the prompt layer",
-      "Item 2's answer (Requesting a Proposal Packet section, 2026-11-17) predates the deferral paragraph that cites this record (2026-11-29)",
-      "audit-task-proposals.sh drops out of the file scope entirely; remaining edits are three documentation/test files plus one index-entries.json line_count regeneration"
+      "Dependency corroboration_gated_backlog_prompt is completed and archived; the argv ceiling landed at 959ad3db1",
+      "Research refuted Item 1's premise (IDF-weighted Jaccard scorer, 345ee91db) and answered Item 2 from an existing standard section, so no predicate change is planned",
+      "Suite selector run once over Phase 1's declared path set returned test-audit-task-proposals.sh and test-backlog-prompt-filter.sh with no __FULL_SWEEP__ member",
+      "validate-artifact.sh PASS with one size WARN only"
     ]
   },
-  "claim_invalidations": [
-    {
-      "declaration_names": [
-        "duplicate-of-open predicate miscalibration (one low-specificity shared path)"
-      ],
-      "kind": "refuted",
-      "claim": "A single low-specificity shared path, or zero shared paths, still produces a duplicate-of-open verdict at a low semantic score (0.41-0.48). Refuted: the recorded verdicts were produced by the superseded min-normalized Pass-2 metric. Recomputing the four recorded zero-overlap pairs under that metric against today's corpus reproduces two of the recorded scores to four decimal places (827: 0.4772, 822: 0.409); the current IDF-weighted Jaccard metric scores the identical text pairs at 0.0152-0.03. The headline oriented_forest_saturation-vs-869 pair, re-run live with the catch-all README restored in its file_scope, now returns overlaps-open at semantic_score 0.0711. Across 1,925 record-comparisons over two live corpora no record reaches even 0.1.",
-      "evidence_path": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md"
-    },
-    {
-      "declaration_names": [
-        "Component 7 non-foreground pre-authorization (unsettled contract ambiguity)"
-      ],
-      "kind": "superseded",
-      "claim": "The Multi-Task Creation Standard is silent on what Component 7 means inside an /orchestrate dispatch whose own task description pre-authorizes filing. Superseded: the 'Requesting a Proposal Packet, Not Filing, From an Autonomous Dispatch' section (a43b8f74e, 2026-11-17) categorically forbids a task description or plan-phase instruction that directs an autonomous dispatch to file, create, or confirm creation of a follow-up task, and prescribes the issue-record plus report-list chain instead. The 'Open question, not settled here' paragraph that defers to this record landed twelve days later (ace41b52c, 2026-11-29).",
-      "evidence_path": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md"
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "A backlog-audit or matcher verdict recorded in a task description is dated evidence, not a live fact: before planning a fix for a scoring/threshold complaint, compare the evidence file's date against `git log -S` on the scorer's own distinguishing identifier. In one measured case a duplicate-of-open complaint recorded 2026-11-05 was fully discharged by a metric replacement committed 2026-11-29, and the recorded scores reproduced to four decimal places under the superseded metric while the current metric scored the identical text pairs 16-30x lower.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "supersession",
-        "stale-evidence",
-        "git-log-S",
-        "scorer-tuning",
-        "backlog-audit",
-        "provenance-dating"
-      ]
-    },
-    {
-      "content": "To separate 'the implementation changed the verdict' from 'the corpus changed the verdict' when re-measuring a scoring complaint, transcribe both the old and new metric formulas into one standalone jq program and score the SAME pair against the SAME corpus under both. Isolating the formula this way turned a plausible supersession story into a machine-checked refutation; a re-run of the current implementation alone would have been confounded by corpus growth and record-text edits.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "metric-isolation",
-        "confound-control",
-        "jq",
-        "verification-independence",
-        "re-measurement"
-      ]
-    },
-    {
-      "content": "hooks/validate-task-creation-audit.sh blocks any Bash command that writes to a state.json-shaped path while the command text mentions 'active_projects' -- including a hermetic TEST FIXTURE written to the session scratchpad, which is not a specs/state.json mutation at all. The hook self-documents as a command-text-scanning backstop, so this is a known-class false positive. Name matcher test fixtures something like hermetic_corpus.json rather than hermetic_state.json.",
-      "category": "CONFIG",
-      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md",
-      "confidence": 0.8,
-      "suggested_keywords": [
-        "hook-false-positive",
-        "test-fixture",
-        "state-write",
-        "scratchpad",
-        "audit-gate"
-      ]
-    }
-  ],
-  "modified_files": [
-    "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md"
-  ]
+  "next_steps": "Run /orchestrate 559 to execute the plan",
+  "phase_count": 2,
+  "estimated_hours": 3,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797553079_1796cc_559",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 6
 }

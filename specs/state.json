@@ -637,7 +637,7 @@
       "project_number": 879,
       "project_name": "slice_append_milestone_to_series_in_review",
       "title": "Append a finished milestone to a slice series whose requests are still in review",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT\nA milestone that completes while an earlier one is in review cannot be stacked on it. commands/slice.md's STEP 5 refuses whenever specs/.orchestration/slices/<series_id>.json exists for the same work ref and target, and the escape it prints is to close the open request by hand, run `abandon`, and re-cut. The continue path does not help: when `next` answers `declared=no` for the new milestone it stops and says a fresh STEP 4 draft is needed, and that draft then meets STEP 5's refusal. So the ordinary case of a stack, one request in review and the next milestone ready to go on top, costs the request that is in review.\n\nThe refusal is broader than the property it protects. Decision D9 freezes the declared `paths` of a pushed, open or merged slice. Adding a slice changes none of them, and ss_check_locked_slice_paths already admits a candidate that keeps every locked slice unchanged and declares one more.\n\nWHAT TO BUILD\nAn APPEND path: the existing series gains one slice and nothing already in it changes.\n\n  1. REACHED FROM BOTH PLACES THE OPERATOR MEETS THE WALL: the continue step, when `next` reports a milestone with no matching slice, and STEP 5, when a fresh draft resolves to a series id that already exists. Each offers append in place of the refusal when the draft leaves every locked slice byte-identical. When it does not, today's refusal stands unchanged.\n  2. THE CANDIDATE IS THE DURABLE DOCUMENT PLUS ONE SLICE. The new slice's `paths` are the new milestone's derived territory less every path a pushed or open slice already claims. A path both claim is a named finding, because its later content reaches review through the earlier slice's own rebuild and not through the new one; research states how that is disclosed to the operator.\n  3. THE WORK REF MOVES. The recorded work-ref commit advances to the tip the new slice is cut from. A locked slice whose own paths have drifted since its build is reported through the existing `own_path_drift` field and is never rebuilt as a side effect of appending.\n  4. IT STACKS. `depends_on` names the series' last unmerged slice, so the request opens against that slice's branch through the base resolution that already exists, and the existing retarget step moves it to the target once its predecessor merges.\n  5. ONE APPROVAL, the proposal prompt that already exists, showing the locked slices as context and the new slice as the only change.\n\nLEFT OUT: changing a locked slice's declared paths, which is the superseding-cut record's subject; reordering; inserting below an open slice; any push or forge write, which rules/pr-prohibition.md reserves to the user.\n\nDONE WHEN\n  - With one slice open and a second milestone complete, approving the proposal yields a series with both, the first slice's recorded fields byte-identical and the second based on the first's branch.\n  - A draft that would change or drop a pushed or open slice is refused with exit 29 exactly as it is today.\n  - A path claimed by both the open slice and the new milestone is named to the operator before approval.\n  - A drifted locked slice is reported and not rebuilt.\n  - Exit 29 and exit 33 keep their meanings for every existing caller, asserted by the existing suite; new cases in scripts/tests/test-slice-series.sh cover append, refusal and drift.\n  - verify-deploy.sh passes after the redeploy.",
@@ -655,7 +655,7 @@
         }
       ],
       "created": "2026-12-16T23:07:20Z",
-      "last_updated": "2026-12-17T23:55:37Z",
+      "last_updated": "2026-12-18T00:18:54Z",
       "audit_verdict": {
         "proposal": {
           "id": "slice_append_milestone_to_series_in_review",
@@ -723,7 +723,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797550719_eb4850",
+      "session_id": "sess_1797553079_1796cc_879",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Two command-file arms plus six suite cases and static checks, with a redeploy that must land before the suite can test them (subjects resolve deploy-tree-first), and two design calls left for planning.",
@@ -744,17 +744,22 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 878,
       "project_name": "validate_state_glob_scope_check_terminal_tasks",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.\n\nTHE DEFECT. validate-state.sh's Check 11 (glob-shaped file_scope entries containing `*`, `?`, or `[`; WARN-only in base mode, exit-blocking under --strict) scans NON-TERMINAL tasks only. A task that has reached a terminal status keeps whatever file_scope it carried, and that scope is still read by downstream consumers -- but Check 11 can no longer see it. The check is declared at scripts/validate-state.sh:1155, with its summary at :173 and the --strict interaction at :1101.\n\nMEASURED CONSEQUENCE, a silent wrong answer rather than a missed warning. In the Sapience app repository, a completed task carried 306 file_scope entries each ending in a literal trailing asterisk -- an `ls -F` executable-marker artifact, not a glob. Check 11 reported PASS both before and after those 306 entries were corrected, because the task's terminal status put every one of them outside its scan. The cost was not hypothetical: those malformed entries defeated slice-series.sh's rename-resolution helper, which never matched them against its rename map and so never rewrote them to their post-rename names, and that is what refused a milestone slice candidate outright. A check whose whole purpose is to catch malformed scope entries returned PASS over 306 of them.\n\nTHE GENERAL SHAPE. This is the verification hazard where a gate consults a narrower population than the one that can actually carry the fault, and reports PASS over the gap rather than reporting that it did not look. The scan-scope narrowing is presumably a deliberate cost or noise decision, so do not simply widen it blindly.\n\nWHAT A FIX MUST DECIDE AND RECORD. Either (a) widen Check 11 to terminal tasks, and state what that costs on a large state.json and whether it stays WARN-only there, or (b) keep the narrowing and make the check REPORT its own scope explicitly, so a PASS can never be read as \"no glob-shaped entries exist\" when it means \"none among non-terminal tasks\". Option (b) is acceptable only if the reported scope is surfaced wherever Check 11's verdict is surfaced, not merely in a comment. Whichever is chosen, a PASS must stop being silently ambiguous about which population it covered.\n\nDONE WHEN: Check 11 either covers terminal tasks or states its own population wherever its verdict is surfaced; a regression fixture carries a TERMINAL task with a trailing-asterisk file_scope entry and asserts the chosen behaviour (a finding under (a), an explicit scope statement under (b)); the decision between (a) and (b) is recorded with the cost evidence it rests on; the --strict interaction documented at scripts/validate-state.sh:1101 is re-stated correctly for whichever option lands; and the change is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.",
       "topic": "agent-system",
       "created": "2026-12-16T09:17:23Z",
-      "last_updated": "2026-12-17T23:55:15Z",
+      "last_updated": "2026-12-18T00:18:42Z",
       "file_scope": [
         "agent-system/extensions/core/scripts/validate-state.sh"
       ],
@@ -797,7 +802,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797550719_eb4850",
+      "session_id": "sess_1797553079_1796cc_878",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Two files (one script's check block plus comment sites, one matching test file with two new fixtures) and a trailing redeploy; the edit sites need naming but carry no multi-phase dependency waves.",
@@ -825,7 +830,12 @@
           "summary": "Reproduces Check 11's false PASS over 306 terminal-task entries, establishes the non-terminal narrowing as inherited rather than a cost decision, measures the widening cost across 27 deployed stores (5 new findings, +2ms), names the live downstream consumer of terminal file_scope, and recommends widening with the population named on every verdict surface."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 3
+      }
     },
     {
       "project_number": 877,
@@ -6195,7 +6205,7 @@
     {
       "project_number": 559,
       "project_name": "backlog_audit_duplicate_predicate_component7",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate",
       "description": "META TASK. TWO changes to the task-creation pipeline, ONE record, because both are consumed by\nthe same Component 4b/Component 7 confirmation surface and both edit the same two source files:\nitem 1 is a mechanical tuning of the duplicate predicate, item 2 is the contract clause that\nsays what the confirmation gate means when no human is in the loop.\n\nEDIT TARGET, binding. Per rules/source-store-deploy-boundary.md this repository's `.claude/`\ntree is a gitignored, disposable deploy artifact regenerated from a source store; a\nhand-authored file landing under `.claude/**` is silently wiped by the next regeneration -- the\nedit appears to succeed and has no lasting effect. Make every edit under the source store at the\npath mirroring the deployed one. RE-DERIVE the store rather than trusting this note, but know\nwhat re-derivation currently yields: `source_dir` lives PER-EXTENSION at\n`.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, NOT as a top-level\nkey. A top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent.\nRe-derive with:\n\n  jq -r '.extensions.core.source_dir' .claude-extensions.json\n\nwhich currently yields `/home/benjamin/.config/nvim/agent-system/extensions/core`, so the edit\ntargets are `agent-system/extensions/core/scripts/audit-task-proposals.sh`,\n`agent-system/extensions/core/context/patterns/backlog-reconciliation.md`,\n`agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md`, and\n`agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh`.\n\n=== ITEM 1 -- ONE LOW-SPECIFICITY SHARED PATH MUST NOT ALONE PRODUCE duplicate-of-open ===\n\nMEASURED. During a multi-task creation attempt, `audit-task-proposals.sh` returned a\n`duplicate-of-open` verdict for a proposal named `oriented_forest_saturation` against open task\n869 (`open_modal_invariance_ray_agreement_lifting`) on `mechanical_class: overlap`,\n`semantic_score: 0.43`, `shared_paths: [\"FormalSystem/Semantics/README.md\"]`. Inspection showed\nthe two are unrelated in content: 869 is open-future/open-past modal invariance along ray\nagreement; the proposal was an oriented-forest Saturation lemma. The entire overlap was ONE\nshared catch-all README. Disposition at the time: the proposal's declared `file_scope` was\nnarrowed by hand to drop `FormalSystem/Semantics/README.md`, keeping only\n`FormalSystem/Semantics/TaskFrame.lean`, rather than auto-applying a fold or adding a spurious\ndependency edge between unrelated records. That manual narrowing is the defect's cost: it\ndistorts a record's declared scope to satisfy the matcher.\n\nRE-REPRODUCED WHILE THIS RECORD WAS BEING FILED, and this is the strongest available evidence\nthat the predicate is miscalibrated rather than merely unlucky. An audit of this very proposal\nagainst the live backlog returned `duplicate-of-open` against SIX open records -- 827, 785, 822,\n834, plus others -- every one of them with `mechanical_class: \"none\"` and `shared_paths: []`,\ni.e. NO file overlap at all, on semantic scores between 0.41 and 0.48. A verdict named\n\"duplicate\" is being emitted for records that share literally nothing mechanically and that a\nreader can confirm in one glance are unrelated. The full audit document is committed as this\nrecord's evidence; re-derive it, do not trust this summary.\n\nWHAT THE SCRIPT ALREADY SAYS ABOUT ITSELF, and why that is not a defence. The script's own\nheader states plainly that Pass 2 is \"a recall-biased, over-inclusive SHORTLIST\" and that \"THE\nSCRIPT NEVER DECIDES DUPLICATION\" -- a Pass-2-only verdict is \"this script's own best-effort\ndisposition at its stated threshold\", not a certified fact. That posture is correct and must be\nPRESERVED: the fix is not to start suppressing records, which the header explicitly forbids. The\nproblem is the LABEL, not the recall. Emitting the word `duplicate-of-open` for a zero-shared-path,\n0.41-semantic-score pair spends the caller's attention and, worse, trains a caller to dismiss the\nverdict vocabulary wholesale -- which is precisely how a real duplicate gets filed.\n\nDESIGN QUESTION THE RESEARCH PHASE MUST SETTLE, not a decision this record makes. Candidate\nshapes, to be weighed against `context/patterns/backlog-reconciliation.md`'s False-Negative\nPosture and D5 (read that document first; it owns the vocabulary and the rationale for every\nexisting choice):\n  (a) require mechanical corroboration -- a non-`none`, non-`scope-blind` mechanical_class --\n      before the `duplicate-of-open` label may be used, demoting the uncorroborated cases to a\n      weaker existing verdict (`overlaps-open`) or to a new shortlist-only label;\n  (b) weight a shared path by its specificity, so a catch-all (`README.md`, `index.json`,\n      `manifest.json`, a directory-level entry) counts for less than a leaf source file, with\n      a single low-specificity path alone insufficient for `duplicate-of-open`;\n  (c) raise the semantic threshold for the uncorroborated case only, leaving the corroborated\n      case where it is.\nWhichever is chosen, the chosen rule belongs in `backlog-reconciliation.md` alongside the\nvocabulary it constrains, and gets a regression case in\n`scripts/tests/test-audit-task-proposals.sh`. NO SUPPRESSION: every corpus record must still\nappear in the output with SOME verdict, per the script's standing no-suppression guarantee.\n\n=== ITEM 2 -- COMPONENT 7 UNDER AN /orchestrate DISPATCH ===\n\nMEASURED CONTRACT AMBIGUITY, resolved once by hand and not written down. The Multi-Task Creation\nStandard's Component 7 requires foreground user confirmation before tasks are filed. Inside an\n`/orchestrate` dispatch there is no foreground user to confirm, and the dispatched task's own\ndescription can itself pre-authorize the filing (the observed wording: \"file the implementation\nas its own task\"). The two requirements collide, and the standard is silent on the collision.\n\nHOW IT WAS RESOLVED IN PRACTICE, which is the candidate the standard should either adopt or\nexplicitly reject: the dispatch treated the task description's own pre-authorization as\nstanding in for the Component 7 prompt, kept the full Component 4b audit evidence intact, and\nRENDERED the Component 7 confirmation table into the task summary as a durable record instead\nof prompting with it. The deviation was stated as an assumption in the plan's Risks table rather\nthan applied silently.\n\nWHAT THIS RECORD OWES. State the resolution in\n`docs/reference/standards/multi-task-creation-standard.md`'s Component 7 section: who may\npre-authorize, what artifact the confirmation table must be written into when it is not\nprompted, and -- the part the hand-resolution did not settle -- whether a pre-authorization must\nbe explicit in the dispatched task's description or whether the `/orchestrate` context alone\nsuffices. Note that `meta-builder-agent` cannot call `AskUserQuestion` at all (it is withheld\nfrom dispatched subagents), so Component 7 is ALREADY relocated upstream to `skill-meta`'s\npre-delegation stage for the `/meta` path; the clause must be consistent with that existing\nrelocation rather than contradict it.\n\n=== PROVENANCE ===\n\nItem 1: issue-log entry iss_1793896439283_Vm6ITF in\nspecs/865_tm_plus_lc_axiomatization_and_automaton_obstruction/issues.jsonl.\nItem 2: issue-log entry iss_1793894998996_z69HrN in the same log.\nRead both `what_happened` fields before planning; they are the primary record and this\ndescription is a compression of them.\n\n=== ORDERING ===\n\nDepends on the open record that owns the `--audit-verdict` argv overflow\n(`state_write_audit_verdict_argv_overflow`). That record's declared scope already includes\n`scripts/audit-task-proposals.sh`, `context/patterns/backlog-reconciliation.md` and\n`scripts/tests/test-audit-task-proposals.sh` -- three of this record's four paths -- and a live\naudit of this proposal returned `duplicate-of-open` against it on `mechanical_class: overlap`\nfor exactly those three. The overlap is real and the two must not run concurrently. Sequence\nthem: the argv fix lands first (it changes how the verdict document reaches the gate), then this\nrecord's predicate tuning (which changes what that document contains).\n\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository, where this record was #883 (project_name `backlog_audit_duplicate_predicate_component7`), on 2026-11-08, under the ruling that all meta records live in this repository, following\ncontext/patterns/cross-repo-task-migration.md.\n\nCITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 2 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:\n  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl\nRead every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.\nFILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,\nnot as a correction -- they were declared so the source repository overlap gate could see a collision\nsurface, and that rationale does not survive into this repository.\nDEPENDENCY EDGES (procedure step 8): dropped edge(s) on source-repository task(s) 858 -- each referent is completed, archived, or stays behind, so the edge cannot be expressed in this\nrepository numbering space and is recorded here as provenance.\n",
@@ -6208,16 +6218,23 @@
           "path": "specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md",
           "type": "report",
           "summary": "Machine-checked supersession of Item 1's measured basis by the IDF-weighted Jaccard scorer, the Corroboration Bar's prior implementation of all three candidate shapes, and the provenance-ordered resolution of Item 2's Component 7 question; recommends a narrow documentation reconciliation over any predicate change."
+        },
+        {
+          "path": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md",
+          "type": "plan",
+          "summary": "Two-phase light plan over three documentation/test files plus one line_count regeneration."
         }
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+        "agent-system/extensions/core/README.md",
         "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
         "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/audit-task-proposals.sh",
         "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"
       ],
       "parent_task": null,
-      "last_updated": "2026-12-17T23:54:26Z",
+      "last_updated": "2026-12-18T00:26:48Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 883,
@@ -6236,17 +6253,15 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797550719_eb4850",
+      "session_id": "sess_1797553079_1796cc",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Both items' measured premises are machine-checked as already discharged, leaving a narrow three-file documentation reconciliation plus one hermetic fixture with no code-premise left to verify.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the declared dependency is discharged and no further research, revision, or division is needed.",
         "evidence": [
-          "Item 1's recorded scores reproduce exactly under the superseded min-normalized metric (827: 0.4772, 822: 0.409) and fall 16-30x under the current IDF metric",
-          "headline oriented_forest_saturation-vs-869 case now returns overlaps-open at semantic_score 0.0711 instead of duplicate-of-open at 0.43",
-          "test-audit-task-proposals.sh Fixtures F and G already assert the requested regression shape; suite green at 30/30",
-          "backlog-prompt-filter.sh already implements candidate shapes (a), (b) and (c) at the prompt layer",
-          "Item 2's answer (Requesting a Proposal Packet section, 2026-11-17) predates the deferral paragraph that cites this record (2026-11-29)",
-          "audit-task-proposals.sh drops out of the file scope entirely; remaining edits are three documentation/test files plus one index-entries.json line_count regeneration"
+          "Dependency corroboration_gated_backlog_prompt is completed and archived; the argv ceiling landed at 959ad3db1",
+          "Research refuted Item 1's premise (IDF-weighted Jaccard scorer, 345ee91db) and answered Item 2 from an existing standard section, so no predicate change is planned",
+          "Suite selector run once over Phase 1's declared path set returned test-audit-task-proposals.sh and test-backlog-prompt-filter.sh with no __FULL_SWEEP__ member",
+          "validate-artifact.sh PASS with one size WARN only"
         ]
       },
       "route_verdict_history": [
@@ -6256,9 +6271,21 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-17T23:54:26Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 6,
+          "timestamp": "2026-12-18T00:26:48Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 561,
@@ -9433,7 +9460,7 @@
       "project_number": 747,
       "project_name": "port_pipeline_and_translation_extension_design",
       "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "priority": "high",
       "topic": "extensions",
@@ -9444,8 +9471,8 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T03:21:41Z",
-      "last_updated": "2026-12-17T23:54:48Z",
-      "session_id": "sess_1797550719_eb4850",
+      "last_updated": "2026-12-18T00:18:31Z",
+      "session_id": "sess_1797553079_1796cc_747",
       "artifacts": [
         {
           "path": "specs/747_port_pipeline_and_translation_extension_design/reports/01_port-pipeline-translation-extension.md",
@@ -9525,7 +9552,12 @@
           "timestamp": "2026-12-17T23:54:48Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_name": "slice_coherence_governs_amendment",

@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a two-phase light-tier plan for task 559. Research had already refuted the record's own premise, so audit-task-proposals.sh drops out of the file scope entirely: Phase 1 adds the one uncovered regression fixture pinning overlaps-open for a lone low-specificity shared path, and Phase 2 (final, full tier) reconciles backlog-reconciliation.md and multi-task-creation-standard.md to close the two-document Component 7 / Fold deferral loop, fixes the stale skill-meta pointer, and regenerates the coupled index-entries.json line_count. The declared dependency is confirmed completed and archived, so the sequencing constraint is discharged. Two issue-log entries were recorded this dispatch (one win, one minor artifact-format issue).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md",
+      "summary": "Two-phase light plan over three documentation/test files plus one line_count regeneration."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the declared dependency is discharged and no further research, revision, or division is needed.",
+    "evidence": [
+      "Dependency corroboration_gated_backlog_prompt is completed and archived; the argv ceiling landed at 959ad3db1",
+      "Research refuted Item 1's premise (IDF-weighted Jaccard scorer, 345ee91db) and answered Item 2 from an existing standard section, so no predicate change is planned",
+      "Suite selector run once over Phase 1's declared path set returned test-audit-task-proposals.sh and test-backlog-prompt-filter.sh with no __FULL_SWEEP__ member",
+      "validate-artifact.sh PASS with one size WARN only"
+    ]
+  },
+  "dispatch_seq": 6
+}
