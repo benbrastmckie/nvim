@@ -66,7 +66,7 @@ next_project_number: 904
   └─ 868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
     └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
       └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
-901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
+901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
 
 ### Sapience
 
@@ -154,13 +154,13 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [IMPLEMENTING]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md]
 - **Plan**: [901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md]
-- **Handoff**: [901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md]
+- **Handoff**: [901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md]
 
 **Description**: Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.
 

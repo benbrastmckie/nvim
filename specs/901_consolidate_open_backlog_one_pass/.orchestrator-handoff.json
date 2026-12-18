@@ -1,18 +1,18 @@
 {
   "status": "partial",
   "phase": "implement",
-  "dispatch_seq": 7,
-  "summary": "Phases 1 and 2 of 3 are mostly done: 34 survivor records rewritten and verified, eight holds in place, milestone batches repaired, and 47 of 53 constituents archived through the abandon path. Six constituents (561, 769, 895, 876, 842, 686) are still open because the abandon path's gate-in refuses a file_scope overlap with tasks 868 and 900, which held implement locks throughout. Live state: 45 open (from 92), 16 edges (from 136), validate-state.sh --deep and --archive both exit 0 with 0 failures.",
+  "dispatch_seq": 13,
+  "summary": "Dispatch 13 wrote no state: the six constituents still open (561, 769, 895, 876, 842, 686) all fail the revised plan's precondition, task-lock.sh check, on task 900's implement lock, and 900 was in phase 1 of 4. Plan Decision 8 applied: nothing run, 686 not unheld, handoff written and checkpoint commit 56d160e44 made. The plan was revised in place during this dispatch (lock-gated step, Decisions 7 and 8); the dispatch acted on the revised text, and the commit wrapper's plan-linkage check (exit 7) fired on that commit. Live state unchanged: 45 open from 92, validate-state.sh --deep exit 0 with 0 failed.",
   "artifacts": [
     {
       "type": "handoff",
-      "path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md",
-      "summary": "Phase 2 handoff: six constituents left to archive once tasks 868 and 900 release their locks, with the exact resume commands."
+      "path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md",
+      "summary": "Second Phase 2 handoff: precondition re-checked, six constituents still behind task 900 lock; resume commands and the lock check to run first."
     },
     {
       "type": "report",
       "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md",
-      "summary": "As-executed verdict table for all 92 tasks open at the start, with interim After figures; six rows marked pending."
+      "summary": "As-executed verdict table for all 92 tasks open at the start; six rows still pending."
     }
   ],
   "phases_completed": 1,
@@ -20,13 +20,18 @@
   "blockers": [
     {
       "phase": 2,
-      "target": "agent-system/extensions/core/scripts/command-gate-in.sh (task-lock acquire for tasks 561, 769, 895, 876, 842, 686)",
-      "verbatim_goal": "Archive the 52 merged constituents and 769 through the abandon path.",
-      "what_was_tried": "task-abandon-mode.md per task: gate-in, archive write, live delete, directory move. 47 succeeded. For 686, unhold then gate-in, re-held on refusal.",
-      "why_it_failed": "task-lock acquire refuses a file_scope overlap with tasks 868 and 900, which hold implement locks under the orchestrate session; gate-in uses its own session id. The locks outlive this dispatch."
+      "target": "specs/900_slow_suites_on_demand_tier_default_battery/.lock (task 900 implement lock; blocks the abandon path gate-in for tasks 561, 769, 895, 876, 842, 686)",
+      "verbatim_goal": "Lock-gated: archive the six remaining constituents (561, 769, 895, 876, 842, 686).",
+      "what_was_tried": "The plan precondition, bash .claude/scripts/task-lock.sh check N, for each of the six at 2026-12-18T08:47:12Z. No abandon.sh run and no unhold of 686, per plan Decision 8.",
+      "why_it_failed": "Every check prints an acquire-would-ABORT note on a file_scope overlap with task 900, which holds an implement lock and was in phase 1 of 4. Plan Decision 7 rejects every workaround; the lock clears at task 900 postflight.",
+      "clears_when": [
+        {
+          "kind": "path_absent",
+          "path": "specs/900_slow_suites_on_demand_tier_default_battery/.lock"
+        }
+      ]
     }
   ],
-  "continuation_path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md",
-  "next_action_hint": "After 868 and 900 release their locks: run drafts/tools/abandon.sh for 561, 769, 895, 876, 842 and 686 (--unhold), then the Phase 2 read-back and Phase 3.",
-  "git_checkpoint": "checkpoint commit made after this file is written; tree green (validate-state.sh --deep and --archive exit 0, 0 failed)"
+  "next_action_hint": "Do not dispatch implement for 901 while specs/900_slow_suites_on_demand_tier_default_battery/.lock exists. Once it is gone: run the lock-gated step (drafts/tools/abandon.sh for 561, 769, 895, 876, 842, then 686 --unhold), the Phase 2 read-back, and Phase 3. Resume detail is in handoffs/phase-2-handoff-20261218T084741Z.md; no continuation pointer is set, so this task is not sent back to implement while the lock is held.",
+  "git_checkpoint": "56d160e44 (task 901 phase 2.8). git-commit-phase.sh exit 7: plan revision at revised_at=1797583538 landed after dispatch start; this dispatch had read the revised Phase 2 before acting."
 }
