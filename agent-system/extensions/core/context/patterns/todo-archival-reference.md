@@ -25,6 +25,33 @@ below — read the relevant subsection before executing those steps.
 - Archive is append-only (for audit trail)
 - Run periodically to keep TODO.md and specs/ manageable
 
+### Correcting an Archived Declaration
+
+An archived task's `file_scope` sometimes turns up implicated in a live refusal — most often a
+`/slice` candidate's `25 glob_empty`, where a declared path of an archived member matches zero
+paths of the cut in hand. The disposition is the same every time: fix it at the consumer, not at
+the archive entry.
+
+Editing an archived `file_scope` is both discouraged and ineffective, for three separate
+reasons, any one of which is sufficient.
+
+- **It is not the defect.** A declared path matching no path of one difference is usually an
+  accurate record of work that difference's target already contains. See
+  `context/standards/repo-level-declarations.md`'s target-independent/target-relative subsection:
+  the consumer owes the narrowing, and the declaration is correct as it stands.
+- **It does not generalize.** A declaration edited to satisfy one cut breaks the next cut against
+  a different target, where that same entry is live. There is no single declaration satisfying
+  every target at once, so chasing one is a loop with no exit.
+- **It is invisible to the checks that would have caught a real problem.** `validate-state.sh`'s
+  glob-shaped-`file_scope` check filters to non-terminal tasks before scanning, so an archived
+  (or completed-but-unarchived) task's entries produce no warning whatever their state. An edit
+  there gets no validation feedback at all.
+
+Unarchiving to make the edit is worse, not better: it reopens a terminal record, costs a
+recover/re-archive round trip, and still lands the ineffective change. Where a durable record of
+the finding is genuinely wanted, the honest home is the consumer's own context or the
+correcting task's artifacts — never a rewrite of what an archived task reported it touched.
+
 ## Orphan Tracking
 
 **Orphan Categories**:
