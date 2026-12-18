@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Should the implement dispatch itself file the eleven task records into specs/state.json, or stop after writing the proposal packet, audit verdicts and creation runbook and leave the writes to a foreground invocation?",
+    "answer": "File them in the dispatch, after the runbook is committed -- the description pre-authorizes creation and makes read-back of the edges a verification criterion",
+    "cycle": 2,
+    "timestamp": "2026-12-18T01:05:13Z",
+    "description_fingerprint": "70e077ab373416f2c962fec0c5238202f0166c5ee83da6de9651cb625ee56758",
+    "obligation": "The description's own VERIFICATION section requires the emitted batch's edges to be present in specs/state.json and verified by reading it back; only the recommended option discharges that, and the standard explicitly leaves the pre-authorized /orchestrate case unsettled rather than forbidden."
+  }
+]

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #747
 
 - **Task**: 747 - port_pipeline_and_translation_extension_design
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/747_port_pipeline_and_translation_extension_design/reports/01_port-pipeline-translation-extension.md
@@ -422,29 +422,29 @@ consumes the artifact the previous one wrote.
 
 ---
 
-### Phase 1: Re-derive the Design Baseline [NOT STARTED]
+### Phase 1: Re-derive the Design Baseline [COMPLETED]
 
 **Goal**: Freeze, as data, every measured fact the packet's content and the edge graph depend on,
 so a later phase never guesses and a mid-run change by a sibling is detectable.
 
 **Tasks**:
-- [ ] Record `git rev-parse HEAD`, `next_project_number`, and `active_projects | length`.
-- [ ] Enumerate `agent-system/extensions/typescript/` and record the file count and the manifest's
+- [x] Record `git rev-parse HEAD`, `next_project_number`, and `active_projects | length`. *(completed)*
+- [x] Enumerate `agent-system/extensions/typescript/` and record the file count and the manifest's
       `provides`, `routing_agents`, `merge_targets`, `keyword_overrides` and `hooks` blocks, so the
       reuse/add split in `## The Extension Design` is checked against the tree rather than against
       the report.
-- [ ] Record the current member list of `engine_written_state_paths()` and confirm
+- [x] Record the current member list of `engine_written_state_paths()` and confirm
       `agent-system/extensions/translation/index-entries.json` is absent from it.
-- [ ] Record the four curated array names in `lint-agent-contracts.sh` and their current member
+- [x] Record the four curated array names in `lint-agent-contracts.sh` and their current member
       counts.
-- [ ] Record `git log -1 --format=%h` for `audit-task-proposals.sh`,
+- [x] Record `git log -1 --format=%h` for `audit-task-proposals.sh`,
       `multi-task-creation-standard.md` and `backlog-reconciliation.md` (sibling 559's territory).
-- [ ] Re-confirm that `migrate_mis_sited_agent_system_tasks`,
+- [x] Re-confirm that `migrate_mis_sited_agent_system_tasks`,
       `migrate_mis_sited_agent_system_task_delta` and `delete_memory_extension_and_repoint_refs`
       are absent from `active_projects`, and list every open record whose `file_scope` names
       `specs/state.json` or `specs/TODO.md`, since that is the live collision set the description's
       do-not-batch instruction was reasoning about.
-- [ ] Write all of the above to `records/01_design-baseline.json` and commit.
+- [x] Write all of the above to `records/01_design-baseline.json` and commit. *(completed)*
 
 **Timing**: 0.75 hours
 

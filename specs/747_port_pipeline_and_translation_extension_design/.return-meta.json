@@ -1,41 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md",
-      "summary": "Six-phase plan carrying the full translation add-on extension design (manifest, 28-file inventory, routing/merge entries) and decomposing the build work into an eleven-proposal, seven-edge task batch emitted via packet, audit verdicts, runbook, then creation with read-back."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The design is fully settled against stable research with no decision left to the implementer; the remaining work is mechanical packet authoring, audit, and state writes.",
-    "evidence": [
-      "Per-file inventory names 28 real source-store paths plus the two core registration edits",
-      "Every emitted proposal's file_scope is derived from the inventory with shared registration files named explicitly",
-      "The compound task_type and hook-resolution questions were settled on mechanically verified grounds, with the fallback written into the first build task's description"
-    ]
-  },
-  "user_decision": {
-    "question": "Should the implement dispatch itself file the eleven task records into specs/state.json, or stop after writing the proposal packet, audit verdicts and creation runbook and leave the writes to a foreground invocation?",
-    "options": [
-      "File them in the dispatch, after the runbook is committed -- the description pre-authorizes creation and makes read-back of the edges a verification criterion",
-      "Stop at the runbook and leave creation to a foreground invocation -- the multi-task-creation standard's Foreground Requirement makes confirmed creation foreground-only"
-    ],
-    "recommended": "File them in the dispatch, after the runbook is committed -- the description pre-authorizes creation and makes read-back of the edges a verification criterion",
-    "blocking": false,
-    "obligation": "The description's own VERIFICATION section requires the emitted batch's edges to be present in specs/state.json and verified by reading it back; only the recommended option discharges that, and the standard explicitly leaves the pre-authorized /orchestrate case unsettled rather than forbidden."
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 747 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3], [4], [5], [6]],
+  "status": "in_progress",
+  "dispatch_seq": 12,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_747",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 7
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
+  }
 }

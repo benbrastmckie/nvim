@@ -27,7 +27,7 @@ next_project_number: 888
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
-747 [PLANNED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
+747 [IMPLEMENTING] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -2915,7 +2915,7 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (implementing)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747
@@ -2927,7 +2927,7 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 747. Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None

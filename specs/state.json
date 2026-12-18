@@ -762,8 +762,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 4
+        "overrides": 2,
+        "consumed_seq": 9
       }
     },
     {
@@ -9489,7 +9489,7 @@
       "project_number": 747,
       "project_name": "port_pipeline_and_translation_extension_design",
       "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "priority": "high",
       "topic": "extensions",
@@ -9507,7 +9507,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T03:21:41Z",
-      "last_updated": "2026-12-18T00:38:07Z",
+      "last_updated": "2026-12-18T01:05:35Z",
       "session_id": "sess_1797553079_1796cc",
       "artifacts": [
         {
@@ -9602,8 +9602,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 7
       }
     },
     {

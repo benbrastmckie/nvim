@@ -1,0 +1,144 @@
+{
+  "measured_at": "2026-12-18T01:08:09Z",
+  "head": "64e1773780bee90c54036b0ae2909c20de16f53e",
+  "plan_starting_commit": "6b7b7a68d",
+  "state": {
+    "next_project_number": 888,
+    "active_projects_count": 126,
+    "delta_from_plan_premise": "none; plan recorded next_project_number 888 and 126 active_projects at 6b7b7a68d, both observed unchanged at HEAD"
+  },
+  "typescript_extension": {
+    "file_count": 21,
+    "file_count_delta_from_plan_premise": "none; plan recorded 21 files, observed 21 at HEAD",
+    "task_type": "typescript",
+    "dependencies": [
+      "core"
+    ],
+    "provides": {
+      "agents": [
+        "typescript-research-agent.md",
+        "typescript-implementation-agent.md"
+      ],
+      "skills": [
+        "skill-typescript-research",
+        "skill-typescript-implementation"
+      ],
+      "commands": [],
+      "rules": [
+        "typescript-rules.md"
+      ],
+      "context": [
+        "project/typescript",
+        "contracts"
+      ],
+      "scripts": [
+        "tests/test-typescript-verify.sh",
+        "typescript-verify.sh"
+      ],
+      "hooks": []
+    },
+    "routing_agents": {
+      "research": {
+        "typescript": "typescript-research-agent"
+      },
+      "plan": {
+        "typescript": "planner-agent"
+      },
+      "implement": {
+        "typescript": "typescript-implementation-agent"
+      }
+    },
+    "merge_targets": {
+      "claudemd": {
+        "source": "EXTENSION.md",
+        "target": ".claude/CLAUDE.md",
+        "section_id": "extension_typescript"
+      },
+      "index": {
+        "source": "index-entries.json",
+        "target": ".claude/context/index.json"
+      },
+      "opencode_json": {
+        "source": "opencode-agents.json",
+        "target": "opencode.json"
+      }
+    },
+    "keyword_overrides": {
+      "typescript": {
+        "keywords": [
+          "typescript",
+          "tsconfig",
+          "tsc compile",
+          "type error",
+          "tsx file",
+          ".ts file",
+          "npm package",
+          "type-safe"
+        ],
+        "aliases": [
+          "ts"
+        ]
+      }
+    },
+    "hooks": {
+      "verification": "scripts/typescript-verify.sh"
+    },
+    "hard_contracts": {
+      "typescript": [
+        "typescript-adversarial-verification.md"
+      ]
+    },
+    "reuse_add_split_confirmed_against_tree": "yes -- the plan's reuse claims (typescript-rules.md reused unchanged, contracts + project/typescript context reused, typescript-verify.sh present as the base verification hook) all hold against the enumerated 21-file tree"
+  },
+  "engine_written_state_paths": {
+    "member_count": 27,
+    "translation_index_entries_present": false,
+    "note": "agent-system/extensions/translation/index-entries.json is absent from engine_written_state_paths(); the array holds 27 members -- specs/TODO.md, specs/state.json, specs/events.jsonl plus 24 per-extension index-entries.json literals. The T1 registration edit is therefore still owed."
+  },
+  "lint_agent_contracts_arrays": {
+    "IN_SCOPE_RELATIVE_PATHS": 30,
+    "OWNERSHIP_IN_SCOPE_RELATIVE_PATHS": 14,
+    "BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS": 14,
+    "MODIFIED_FILES_IN_SCOPE_RELATIVE_PATHS": 11,
+    "measurement_method": "quoted-member count inside each array literal in agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
+  },
+  "sibling_559_territory_shas": {
+    "agent-system/extensions/core/scripts/audit-task-proposals.sh": "959ad3db1",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md": "eb67d40d0",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md": "eb67d40d0",
+    "note": "eb67d40d0 is sibling 559 phase 2, already landed this invocation. Phase 3 re-reads audit-task-proposals.sh's usage header immediately before invoking it and compares against 959ad3db1."
+  },
+  "collision_set": {
+    "three_named_records_present_in_active_projects": [],
+    "verdict": "CONFIRMED MOVED -- migrate_mis_sited_agent_system_tasks, migrate_mis_sited_agent_system_task_delta and delete_memory_extension_and_repoint_refs are all absent from active_projects; the description's do-not-batch instruction is moot for those three",
+    "live_open_records_declaring_specs_state_json_or_specs_todo_md": [
+      {
+        "project_number": 749,
+        "status": "not_started",
+        "file_scope_members": [
+          "specs/decisions/slice-command-one-path-to-review.md",
+          "specs/state.json"
+        ]
+      }
+    ],
+    "already_closed_records_with_that_scope": [
+      {
+        "project_number": 764,
+        "status": "completed"
+      },
+      {
+        "project_number": 745,
+        "status": "completed"
+      }
+    ],
+    "note": "This record (747) itself also declares specs/state.json, specs/TODO.md and specs/ROADMAP.md. The only OTHER live record holding that scope is 749, which is not_started and not scheduled this invocation."
+  },
+  "concurrent_siblings_this_cycle": [
+    559,
+    878,
+    879,
+    884,
+    886
+  ],
+  "premise_deltas": "No premise moved between plan authoring at 6b7b7a68d and this measurement at HEAD. The one premise the plan itself recorded as MOVED (the three named colliding records) is re-confirmed moved here."
+}
