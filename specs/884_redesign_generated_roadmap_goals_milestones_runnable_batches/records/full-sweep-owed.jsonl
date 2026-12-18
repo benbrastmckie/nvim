@@ -1,1 +1,2 @@
 {"path":"agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-18T02:11:32Z","discharged_ts":null}
+{"path":"specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-18T02:33:59Z","discharged_ts":null}

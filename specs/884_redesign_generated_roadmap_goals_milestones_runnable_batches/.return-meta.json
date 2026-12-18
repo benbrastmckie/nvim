@@ -6,8 +6,15 @@
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 0,
     "phases_total": 8
-  }
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/manifest.json"
+  ]
 }

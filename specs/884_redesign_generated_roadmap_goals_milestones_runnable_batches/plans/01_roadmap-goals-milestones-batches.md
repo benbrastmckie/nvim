@@ -628,7 +628,7 @@ rendered shape is rewritten to describe the new one.
 
 ---
 
-### Phase 7: Link this repository's milestones to goals, and list the other repositories' passes [NOT STARTED]
+### Phase 7: Link this repository's milestones to goals, and list the other repositories' passes [COMPLETED]
 
 **Goal**: Every milestone in this repository is either named by a goal's `milestone_ids` or
 deliberately left under the "no goal" line with the reason recorded, so the redesigned top
@@ -637,25 +637,25 @@ listed with an explicit per-repository instruction, not performed.
 
 **Tasks**:
 
-- [ ] Re-read `specs/state.json`'s `primary_goals` and `roadmap_milestones` immediately before
+- [x] Re-read `specs/state.json`'s `primary_goals` and `roadmap_milestones` immediately before *(completed: 15 unassigned, same ids as measured at planning time; G4 still carries no milestone_ids and no gate)*
       editing.
-- [ ] For each milestone named by no goal, decide: assign it to an existing goal's
+- [x] For each milestone named by no goal, decide: assign it to an existing goal's *(completed: 8 assigned, 7 left unassigned with a recorded reason each; no new goal created)*
       `milestone_ids`, or leave it unassigned with a one-line reason. Record every decision.
       Create no new goals.
-- [ ] Decide `G4` specifically. It carries no `milestone_ids` and no `gate`; its aim is a ranking
+- [x] Decide `G4` specifically. It carries no `milestone_ids` and no `gate`; its aim is a ranking *(completed: left with no milestone_ids -- its aim is a ranking principle every milestone is rankable under, so members would classify nothing)*
       principle rather than a body of work, so leaving it without milestones may be correct.
       State the conclusion either way.
-- [ ] Make the state write through the sanctioned writer (`bash .claude/scripts/state-write.sh`
+- [x] Make the state write through the sanctioned writer (`bash .claude/scripts/state-write.sh` *(completed: per-element += keyed on each goal id, never a wholesale assignment)*
       with `--regen-todo`), never by editing `specs/state.json` by hand, and never by a wholesale
       `.primary_goals = [...]` assignment that would discard an entry not re-included.
-- [ ] Write `specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md`:
+- [x] Write `specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md`: *(completed: assignments with grounds, the seven unassigned with reasons, the five-step per-repository instruction, and the sf1-engine reader precondition)*
       this repository's assignment decisions and their grounds, plus the per-repository
       instruction template for the four string-shaped stores (BimodalLogic, sapience-app,
       sf1-engine, `.dotfiles`), naming for each the goal objects to create and the
       `milestone_ids` each would carry, and naming the `sf1-engine` precondition — its kernel
       reads `primary_goals` through a string-only filter, so migrating that store's goals to
       objects empties its dashboard export's goals array unless that reader changes first.
-- [ ] Verify the result by reading `specs/state.json` directly with `jq`: every milestone id
+- [x] Verify the result by reading `specs/state.json` directly with `jq`: every milestone id *(completed: no duplicate id, no dangling entry, unassigned set is exactly M2 M21 M14 M29 M13 M20 M19)*
       appears in at most one goal's `milestone_ids`, no `milestone_ids` entry is dangling, and
       the unassigned set equals the recorded deliberate set.
 

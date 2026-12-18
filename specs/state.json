@@ -13857,7 +13857,9 @@
         "M9",
         "M10",
         "M8",
-        "M4"
+        "M4",
+        "M22",
+        "M11"
       ]
     },
     {
@@ -13869,7 +13871,11 @@
         "M15",
         "M6",
         "M17",
-        "M30"
+        "M30",
+        "M31",
+        "M28",
+        "M16",
+        "M12"
       ]
     },
     {
@@ -13878,7 +13884,8 @@
       "aim": "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
       "gate": "Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.",
       "milestone_ids": [
-        "M23"
+        "M23",
+        "M18"
       ],
       "review": {
         "state": "prepared",
@@ -13899,7 +13906,8 @@
         "M25",
         "M26",
         "M27",
-        "M24"
+        "M24",
+        "M7"
       ]
     }
   ],
