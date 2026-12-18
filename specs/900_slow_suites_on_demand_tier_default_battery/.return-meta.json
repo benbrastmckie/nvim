@@ -1,107 +1,62 @@
 {
-  "status": "researched",
-  "started_at": "2026-12-18T07:34:29Z",
-  "completed_at": "2026-12-18T07:53:48Z",
-  "dispatch_seq": 2,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md",
-      "summary": "Research report: the nine hinted suites are not enough (280 remaining suites measured at 376.8 s); an explicit on-demand tier at the 10 s cut, one --include-slow flag, and deletion of gate 31 are recommended."
-    },
-    {
-      "type": "report",
-      "path": "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_nonslow-timings.csv",
-      "summary": "Per-suite wall-clock (basename,wall_ms,result) for the 280 suites outside the nine, from one run-all.sh --timings run at jobs 4."
+      "type": "plan",
+      "path": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
+      "summary": "Four-phase plan: shrink test-gate-cache-equivalence.sh, add the suite-on-demand.data roster and run-all.sh default with --include-slow, delete gate 31 and gate 8 exclusion in verify-deploy.sh with docs, then redeploy and take the timed measurements."
     }
   ],
-  "next_steps": "Run /orchestrate 900 to create implementation plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Edits span run-all.sh, verify-deploy.sh, the gate registry, a new tier file, four test suites and two context docs, with a real order: tier file and run-all.sh default first, then gate 8 and gate 31, then tests, redeploy and the timed DONE WHEN run.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and plan-time baselines; no further research, revision, or division is needed.",
     "evidence": [
-      "premise refuted by measurement: 280 non-tier suites took 376.8 s at jobs 4, so the tier cut must be re-derived (10 s cut measured at 125.6 s)",
-      "a suite-level slow tier already exists as gate 31 and runs by default; --skip-slow is gate-level on verify-deploy.sh only",
-      "--gate8-touched drops touched-selected slow suites from gate 8, so requirement 3 needs a change in the narrowed branch",
-      "shared territory with open tasks 842, 876, 898 on run-all.sh and verify-deploy.sh",
-      "the implementer own touched-path verification selects 6 tier suites (904 s hinted) and cannot fit one foreground call"
+      "validate-artifact.sh passes the plan with 0 warnings, including the Tier Justification measurement check (negative control warns)",
+      "baselines measured at 6245cc3b8: nine hinted suites 7 PASS and 2 FAIL in 600.4 s; non-suite gates PASS with 43 checks",
+      "research recommendation to delete gate 31 corrected for the registry contiguity lint: gate 33 moves into slot 31"
     ]
   },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/tests/suite-on-demand.data",
-    "agent-system/extensions/core/scripts/gate-registry.data",
-    "agent-system/extensions/core/manifest.json",
-    "agent-system/extensions/core/scripts/tests/suite-classification.data",
-    "agent-system/extensions/core/scripts/tests/known-failures.txt",
-    "agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh",
-    "agent-system/extensions/core/scripts/tests/test-gate-registry-resolution.sh",
-    "agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh",
-    "agent-system/extensions/core/scripts/tests/test-run-all-selection.sh",
-    "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh",
-    "agent-system/extensions/core/context/standards/shell-script-testing.md",
-    "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
-    "specs/decisions/suite-cost-delete-keep-verdict.md"
-  ],
-  "modified_files": [
-    "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md",
-    "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_nonslow-timings.csv"
-  ],
-  "claim_invalidations": [
-    {
-      "declaration_names": [
-        "suite-cost-hints.txt"
-      ],
-      "kind": "refutation",
-      "claim": "Excluding the nine suites that suite-cost-hints.txt rates at 30 s or more does not bring the default battery under 180 s: the remaining 280 suites ran in 376.8 s at --jobs auto (load 2.26 to 8.37), and the hints file covers only 160 of 289 discovered suites.",
-      "evidence_path": "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_nonslow-timings.csv"
-    }
-  ],
-  "state_claim_reads": [
-    {
-      "path": "specs/state.json",
-      "read_mtime": 1797580006,
-      "read_at": "2026-12-18T07:53:48Z",
-      "claim": "Tasks 842, 876 and 898 are not_started and declare run-all.sh, suite-cost-hints.txt or verify-deploy.sh in file_scope."
-    }
-  ],
+  "next_steps": "Run /orchestrate 900 to execute the plan",
   "memory_candidates": [
     {
-      "content": "scripts/tests/suite-cost-hints.txt is not a reliable cost source: it covered 160 of 289 discovered suites (2026-12), its measured rows date from 2026-10-15, and hinted values were off by up to 15x under load. To get real per-suite costs without taking specs/.gate-lock or tripping the batch-gate deferral guard, run run-all.sh --quiet --jobs auto --timings FILE --only <comma list of basenames> (any --only run is treated as narrowed). Wall-clock is predicted within about 20 percent by (sum of the seven LOAD_SENSITIVE_BASENAMES suites + max(longest pool suite, pool sum / jobs)) x 1.07; startup adds 7-10 s.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md",
-      "confidence": 0.8,
-      "suggested_keywords": [
-        "suite-cost-hints",
-        "run-all.sh",
-        "timings",
-        "battery wall-clock",
-        "jobs cap"
-      ]
-    },
-    {
-      "content": "verify-deploy.sh --skip-slow is gate-level and means no shell suites at all: it defers both gate 8 and gate 31. run-all.sh has no --skip-slow. Gate 8 always calls run-all.sh --only <everything not hinted at 30 s or more>; gate 31 runs the hinted-slow bucket. --gate8-touched narrows gate 8 only and also strips touched-selected slow suites from it, while gate 31 ignores the touched list and runs its whole bucket, so a narrowed batch gate still pays for every slow suite.",
+      "content": "scripts/gate-registry.data ids must stay contiguous from 1 (lint/lint-gate-registry.sh Check E). Deleting a gate that is not the highest id therefore needs a renumber; the cheapest form is moving the highest gate into the freed slot, which touches its gateN_run function name, CURRENT_GATE, numbered header line and FINDING token in verify-deploy.sh, its registry row, and any doc naming the id. Check the row count before planning a gate deletion.",
       "category": "PATTERN",
-      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md",
-      "confidence": 0.85,
+      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
+      "confidence": 0.7,
       "suggested_keywords": [
-        "skip-slow",
-        "gate 8",
-        "gate 31",
-        "gate8-touched",
-        "verify-deploy.sh"
+        "gate-registry",
+        "verify-deploy",
+        "gate deletion",
+        "contiguous ids",
+        "renumber"
       ]
     }
   ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a_900",
-    "agent_type": "general-research-agent",
-    "duration_seconds": 1320,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
     "delegation_path": [
       "orchestrator",
-      "research",
-      "general-research-agent"
+      "plan",
+      "planner-agent"
     ],
-    "findings_count": 11
-  }
+    "phase_count": 4,
+    "estimated_hours": 8.5,
+    "dependency_waves": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ]
+    ]
+  },
+  "dispatch_seq": 5
 }

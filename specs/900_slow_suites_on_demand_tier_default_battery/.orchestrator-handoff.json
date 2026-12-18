@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a four-phase plan for the on-demand suite tier: shrink the 600 s suite first, add the roster file and run-all.sh default with --include-slow, delete gate 31 and gate 8 exclusion (gate 33 moves into slot 31 to keep the registry contiguous), then redeploy and measure. Baselines were measured at plan time and criteria are phrased relative to them. Three issues and one win were recorded to issues.jsonl during this dispatch.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
+      "summary": "Four-phase implementation plan for the on-demand suite tier."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and plan-time baselines; no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh passes the plan with 0 warnings, including the Tier Justification measurement check (negative control warns)",
+      "baselines measured at 6245cc3b8: nine hinted suites 7 PASS and 2 FAIL in 600.4 s; non-suite gates PASS with 43 checks",
+      "research recommendation to delete gate 31 corrected for the registry contiguity lint: gate 33 moves into slot 31"
+    ]
+  },
+  "dispatch_seq": 5
+}
