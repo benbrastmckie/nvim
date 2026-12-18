@@ -1,7 +1,7 @@
 # Implementation Plan: Task #884
 
 - **Task**: 884 - Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 22 hours
 - **Dependencies**: None open (task 878, named as a dependency in `state.json`, is `completed`)
 - **Research Inputs**: `specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md`
@@ -190,7 +190,7 @@ phase (8 -> 6,7 -> 4,5 -> 3 -> 2 -> 1).
 
 ---
 
-### Phase 1: Extend the shared readiness predicate and add the pending-decision reader [NOT STARTED]
+### Phase 1: Extend the shared readiness predicate and add the pending-decision reader [COMPLETED]
 
 **Goal**: `task-readiness-lib.sh` covers `roadmap_ext_blocked`, and a new small library answers
 "does this task owe a user decision" from the two files that durably record it. Both are shared
@@ -198,40 +198,40 @@ inputs the renderer consumes in later phases rather than re-deriving.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/lib/task-readiness-lib.sh` immediately before editing (a sibling shares
+- [x] Re-read `scripts/lib/task-readiness-lib.sh` immediately before editing (a sibling shares *(completed)*
       this tree).
-- [ ] Add `roadmap_ext_blocked` as a fifth selected field in `build_ready_set()`'s existing
+- [x] Add `roadmap_ext_blocked` as a fifth selected field in `build_ready_set()`'s existing *(completed: fifth field fit the existing single jq pass, no second pass needed)*
       single `jq` pass — not a second pass — and exclude a task carrying it, with
       `READY_REASON` value `status:ext_blocked`. Place the clause after the terminal check and
       alongside the existing status-exclusion `case`, so the reason ladder stays
       terminal > status > ext-blocked > waiting.
-- [ ] Update the library header comment's enumeration of `READY_REASON`'s value set to include
+- [x] Update the library header comment's enumeration of `READY_REASON`'s value set to include *(completed)*
       the new value. The header is load-bearing documentation, not decoration.
-- [ ] Add `scripts/lib/pending-decision-lib.sh`: a sourced-never-executed library following the
+- [x] Add `scripts/lib/pending-decision-lib.sh`: a sourced-never-executed library following the *(completed)*
       same conventions as `suite-selection-lib.sh` (sets no shell options, never calls `exit`,
       internal names prefixed and unset before return). It exports one predicate answering
       whether a task owes a blocking user decision: true when
       `specs/{NNN}_{SLUG}/.return-meta.json` carries `user_decision.blocking == true` AND
       `specs/{NNN}_{SLUG}/.decisions.json` holds no entry answering that question. Absent files,
       malformed JSON and a missing `jq` each resolve to false, never to an error.
-- [ ] Add `scripts/tests/test-pending-decision-lib.sh` covering: blocking decision present and
+- [x] Add `scripts/tests/test-pending-decision-lib.sh` covering: blocking decision present and *(completed: all six named cases plus four more)*
       unanswered (true); present but answered in `.decisions.json` (false); `user_decision`
       present with `blocking: false` (false); `.return-meta.json` absent (false); malformed JSON
       (false, no error); handoff-only mirror with no return-meta (false — the mirror is measured
       unreliable and is deliberately not read).
-- [ ] `chmod +x` the new suite. A file written by an agent's Write tool is `0644`, and
+- [x] `chmod +x` the new suite. A file written by an agent's Write tool is `0644`, and *(completed)*
       `run-all.sh` silently `[SKIP]`s a non-executable `test-*.sh` rather than erroring.
-- [ ] Add a row for `test-pending-decision-lib.sh` to `scripts/tests/suite-classification.data`
+- [x] Add a row for `test-pending-decision-lib.sh` to `scripts/tests/suite-classification.data` *(completed)*
       (unit or integration, plus a reason). This file is hand-maintained;
       `lint-unit-integration-boundary.sh` fails the whole corpus check without the row.
-- [ ] Extend `scripts/tests/test-task-readiness-lib.sh` with the `roadmap_ext_blocked` cases:
+- [x] Extend `scripts/tests/test-task-readiness-lib.sh` with the `roadmap_ext_blocked` cases: *(completed: fixture (o))*
       excluded from `READY_SET`; `READY_REASON` reads `status:ext_blocked`; a task with the field
       absent or `false` is unaffected; the field does not override a terminal or status exclusion
       that fires first.
-- [ ] Record in this phase's own notes that `scripts/orchestrate-suggest-next-batch.sh`'s output
+- [x] Record in this phase's own notes that `scripts/orchestrate-suggest-next-batch.sh`'s output *(completed: declared below)*
       changes as a consequence in the three repositories where the field is live. This is a
       declared behaviour change, not a silent one.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed)*
       `agent-system/**`.
 
 **Timing**: 2 hours

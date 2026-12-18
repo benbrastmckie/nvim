@@ -29,7 +29,7 @@ next_project_number: 899
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
-749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
+749 [RESEARCHING] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -95,8 +95,8 @@ next_project_number: 899
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-881 [RESEARCHED] — Propose a milestone for every new task, with none as an...
-884 [PLANNED] — Redesign the generated roadmap: goals and their milestones at...
+881 [PLANNING] — Propose a milestone for every new task, with none as an...
+884 [IMPLEMENTING] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -638,7 +638,7 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 878
@@ -737,7 +737,7 @@ DONE WHEN
 ---
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -1460,7 +1460,7 @@ DONE WHEN, additionally:
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 884
@@ -3291,7 +3291,7 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747

@@ -199,6 +199,7 @@ test-orchestrate-route-verdict-census.sh	unit	-
 test-orchestrate-suggest-next-batch.sh	unit	-
 test-orchestrate-triage-classify.sh	unit	-
 test-orchestrate-unwind-dispatch.sh	unit	-
+test-pending-decision-lib.sh	unit	-
 test-phase-heading-patterns.sh	unit	-
 test-phase-heartbeat.sh	unit	-
 test-plan-file-scope-harvest.sh	integration	invokes:deploy-headless.sh

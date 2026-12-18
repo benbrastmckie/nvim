@@ -345,6 +345,74 @@ else
 fi
 
 # =====================================================================
+# Fixture (o): roadmap_ext_blocked -- the schema-backed external-block field. A task carrying
+# it is excluded from READY_SET and reads `status:ext_blocked`; a task with the field absent or
+# false is unaffected; and the field never overrides a terminal or status exclusion that fires
+# first (the reason ladder is terminal > status > ext-blocked > waiting).
+#   930 - not_started, roadmap_ext_blocked true   -> excluded, status:ext_blocked
+#   931 - not_started, roadmap_ext_blocked false  -> ready (field present but false)
+#   932 - not_started, field absent               -> ready (unaffected)
+#   933 - completed (terminal), ext_blocked true  -> terminal:completed (terminal wins)
+#   934 - hold (status-excluded), ext_blocked true-> status:hold (status wins)
+#   935 - not_started, dep 902 unsatisfied, ext_blocked true -> status:ext_blocked
+#         (ext-blocked is tested BEFORE the dependency walk, so it outranks `waiting`)
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 902, "status": "not_started", "dependencies": []},
+    {"project_number": 930, "status": "not_started", "dependencies": [], "roadmap_ext_blocked": true},
+    {"project_number": 931, "status": "not_started", "dependencies": [], "roadmap_ext_blocked": false},
+    {"project_number": 932, "status": "not_started", "dependencies": []},
+    {"project_number": 933, "status": "completed", "dependencies": [], "roadmap_ext_blocked": true},
+    {"project_number": 934, "status": "hold", "dependencies": [], "roadmap_ext_blocked": true},
+    {"project_number": 935, "status": "not_started", "dependencies": [902], "roadmap_ext_blocked": true}
+  ]
+}
+EOF
+build_ready_set
+
+if ! task_is_ready 930; then
+  common_test_pass "fixture (o): a roadmap_ext_blocked member is excluded from READY_SET"
+else
+  common_test_fail "fixture (o): expected 930 (roadmap_ext_blocked true) to be NOT ready"
+fi
+if [ "$(task_readiness_reason 930)" = "status:ext_blocked" ]; then
+  common_test_pass "fixture (o): 930 (roadmap_ext_blocked true) reads status:ext_blocked"
+else
+  common_test_fail "fixture (o): 930 reads status:ext_blocked" "  got: $(task_readiness_reason 930)"
+fi
+for tn in 931 932; do
+  if task_is_ready "$tn"; then
+    common_test_pass "fixture (o): $tn (roadmap_ext_blocked absent or false) is unaffected and ready"
+  else
+    common_test_fail "fixture (o): expected $tn (ext_blocked absent/false) to be ready" "  reason: $(task_readiness_reason "$tn")"
+  fi
+done
+if [ "$(task_readiness_reason 933)" = "terminal:completed" ]; then
+  common_test_pass "fixture (o): a terminal member carrying roadmap_ext_blocked still reads terminal:completed"
+else
+  common_test_fail "fixture (o): 933 reads terminal:completed" "  got: $(task_readiness_reason 933)"
+fi
+if [ "$(task_readiness_reason 934)" = "status:hold" ]; then
+  common_test_pass "fixture (o): a held member carrying roadmap_ext_blocked still reads status:hold"
+else
+  common_test_fail "fixture (o): 934 reads status:hold" "  got: $(task_readiness_reason 934)"
+fi
+if [ "$(task_readiness_reason 935)" = "status:ext_blocked" ]; then
+  common_test_pass "fixture (o): ext-blocked outranks an unsatisfied predecessor in the reason ladder"
+else
+  common_test_fail "fixture (o): 935 reads status:ext_blocked" "  got: $(task_readiness_reason 935)"
+fi
+expected_ext_pool=$'902\n931\n932'
+actual_ext_pool="$(build_ready_pool)"
+if [ "$actual_ext_pool" = "$expected_ext_pool" ]; then
+  common_test_pass "fixture (o): build_ready_pool() omits every roadmap_ext_blocked member"
+else
+  common_test_fail "fixture (o): expected pool '$expected_ext_pool', got '$actual_ext_pool'"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

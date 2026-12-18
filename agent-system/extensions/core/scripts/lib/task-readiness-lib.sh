@@ -10,9 +10,12 @@
 #
 # Also exports the READY_REASON associative array and task_readiness_reason(), populated
 # additively inside build_ready_set()'s existing single loop -- no second `jq` pass. One of:
-# `ready`, `terminal:<status>`, `status:<hold|implementing|blocked|partial>`, or
-# `waiting:<predecessor>(<predecessor status>)` naming the FIRST unsatisfied dependency in
-# declaration order. task_readiness_reason() prints `absent` for a task number not in
+# `ready`, `terminal:<status>`, `status:<hold|implementing|blocked|partial>`,
+# `status:ext_blocked`, or `waiting:<predecessor>(<predecessor status>)` naming the FIRST
+# unsatisfied dependency in declaration order. The reason ladder is ordered
+# terminal > status > ext-blocked > waiting: a task that is both terminal and externally
+# blocked reads `terminal:<status>`, and one that is both held and externally blocked reads
+# `status:hold`. task_readiness_reason() prints `absent` for a task number not in
 # active_projects at all -- the same stale-roadmap-member case task_is_ready() already treats as
 # false. This is purely additive: READY_SET/task_is_ready()/build_ready_pool()'s own output
 # contract is unchanged.
@@ -37,7 +40,10 @@
 #    false — sourced, never re-transcribed), (2) not itself hold/implementing/blocked/partial (a
 #    status-exclusion set distinct from "terminal": a held task is paused by a human, not
 #    finished; implementing/blocked/partial tasks are already mid-dispatch or stuck and are not
-#    ready for a FRESH next-batch suggestion), and (3) every dependencies[] entry is either
+#    ready for a FRESH next-batch suggestion), (2b) not carrying roadmap_ext_blocked (a
+#    schema-backed boolean declaring the task blocked on something outside this repository's
+#    task graph -- no dependency edge can express it, so the status ladder cannot see it), and
+#    (3) every dependencies[] entry is either
 #    absent from active_projects (already completed and archived, or never existed as a live
 #    task — treated as satisfied) or itself "completed". This is readiness only — a small,
 #    independent, local predicate. It never establishes ADMISSIBILITY; that always comes from
@@ -52,8 +58,8 @@ build_ready_set() {
   READY_SET=()
   READY_REASON=()
   READY_PRIORITY_RANK=()
-  local task_num status dep_pairs_csv priority all_ok dep_pair dep_num dep_status status_lc
-  local priority_lc priority_rank
+  local task_num status dep_pairs_csv priority ext_blocked all_ok dep_pair dep_num dep_status
+  local status_lc priority_lc priority_rank
   local first_unsatisfied_num="" first_unsatisfied_status=""
   # \x01, not a literal tab: bash classifies tab as "IFS whitespace" REGARDLESS of what IFS is
   # set to, so a run of IFS-whitespace delimiters (two adjacent tabs, from an empty
@@ -62,7 +68,7 @@ build_ready_set() {
   # fixtures (critical/high/medium each misread as rank 3) before landing. \x01 is never
   # classified as IFS whitespace, so adjacent delimiters are never collapsed and empty fields
   # read back empty, exactly as written.
-  while IFS=$'\x01' read -r task_num status dep_pairs_csv priority; do
+  while IFS=$'\x01' read -r task_num status dep_pairs_csv priority ext_blocked; do
     [ -z "$task_num" ] && continue
     status_lc="$(echo "$status" | tr '[:upper:]' '[:lower:]')"
     priority_lc="$(echo "$priority" | tr '[:upper:]' '[:lower:]')"
@@ -84,6 +90,13 @@ build_ready_set() {
         continue
         ;;
     esac
+    # ext-blocked sits one rung below the status exclusions and one above `waiting`: an
+    # external block is a real reason a non-terminal, unexcluded task cannot be dispatched,
+    # but it never overrides a reason that already fired above it.
+    if [ "$ext_blocked" = "true" ]; then
+      READY_REASON["$task_num"]="status:ext_blocked"
+      continue
+    fi
     all_ok=true
     first_unsatisfied_num=""
     first_unsatisfied_status=""
@@ -124,7 +137,8 @@ build_ready_set() {
         (.project_number|tostring),
         .status,
         ((.dependencies // []) | map(((.|tostring) as $d | $d + ":" + ($smap[$d] // "completed"))) | join(",")),
-        (.priority // "")
+        (.priority // ""),
+        ((.roadmap_ext_blocked // false) | tostring)
       ]
     | join("\u0001")
   ' "$STATE_FILE" | sort -n -k1,1)

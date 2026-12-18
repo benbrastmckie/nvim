@@ -1,32 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md",
-      "summary": "Eight-phase plan to redesign the generated roadmap around four sections, extend the shared readiness predicate by one field, render on every status change, bound every surviving authored string, and retire the authored repository-context arrays."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a thorough research report whose every carried figure was re-derived at the starting commit; no further research, revision, or division is needed.",
-    "evidence": [
-      "Gate 3 measured RED (1 FAIL, sibling-owned path) at ef212127c856ed8cc33b82d042cc868209ed3f77; every pre-redeploy phase defers the drift gate by name to Phase 8",
-      "roadmap-integration.sh measured to refuse execution outside a deployed scripts/ tree, so every pre-redeploy renderer check routes through test-roadmap-generation.sh's scratch deployed tree",
-      "The research report's validate-state.sh territory risk is resolved: that sibling task is completed in state.json",
-      "suite_selection_select run once over each non-final phase's whole declared Files to modify set at authoring time"
-    ]
-  },
-  "next_steps": "Run /orchestrate 884 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 17,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_884",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 8,
-    "estimated_hours": 22,
-    "dependency_waves": [[1], [2], [3], [4, 5, 7], [6], [8]]
-  },
-  "dispatch_seq": 14
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 8
+  }
 }
