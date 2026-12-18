@@ -1346,7 +1346,8 @@ fi
 #       a CLOSED milestone WARNs; a completed member of an open milestone does NOT (it stays in
 #       its batch so the milestone's derived progress counts it).
 #   (b) no task id appears in more than one batch across all milestones
-#   (c) batch description present, non-empty, and <= 100 characters
+#   (c) batch description present, non-empty, and <= 100 characters; batch flags (optional)
+#       <= 60 characters
 #   (d) milestone id unique; title and aim non-empty and within their bounds (80 / 300)
 #   (e) progress.status == "closed" if and only if progress.closed is present
 #
@@ -1354,7 +1355,7 @@ fi
 # scripts/migrate-roadmap-to-milestones.sh:
 #   (f) task_ids non-empty and every member an existing, non-terminal project_number
 #   (g) no task id appears in more than one batch
-#   (h) description present, non-empty, and <= 100 characters
+#   (h) description present, non-empty, and <= 100 characters; flags (optional) <= 60 characters
 #   (i) a named WARN whenever a flat key (roadmap_batches / roadmap_notes) is present, naming
 #       the migration script -- reported separately from the entry findings above.
 #
@@ -1383,6 +1384,14 @@ def is_dropped: . == "abandoned" or . == "expanded";
 def desc_findings($p; $b):
   (if (($b.description // "") | length) == 0 then ["\($p).description is missing or empty"]
    elif (($b.description // "") | length) > 100 then ["\($p).description is \((($b.description // "") | length)) characters, over the 100-character bound"]
+   else [] end)
+  +
+  # flags is the one authored string the rendered /orchestrate line carries besides the member
+  # ids themselves, and it was the only rendered authored field with no bound. 60 characters
+  # fits every flag segment the dispatcher accepts several times over; a value past it is prose
+  # in a field that is not for prose. Absence and "" are not findings -- the field is optional.
+  (if (($b.flags // "") | length) > 60
+   then ["\($p).flags is \((($b.flags // "") | length)) characters, over the 60-character bound"]
    else [] end);
 (.active_projects) as $all |
 ([$all[] | .project_number]) as $all_ids |

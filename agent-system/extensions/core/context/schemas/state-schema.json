@@ -804,7 +804,8 @@
         },
         "flags": {
           "type": "string",
-          "description": "Optional authored CLI flag segment (e.g. '--hard') appended to this batch's rendered /orchestrate line."
+          "maxLength": 60,
+          "description": "Optional authored CLI flag segment (e.g. '--hard') appended to this batch's rendered /orchestrate line. Bounded at 60 characters, enforced by validate-state.sh's roadmap entry integrity check: this is a flag segment, never a place for prose."
         }
       },
       "additionalProperties": false

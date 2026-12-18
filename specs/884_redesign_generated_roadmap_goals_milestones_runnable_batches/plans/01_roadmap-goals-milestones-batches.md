@@ -481,39 +481,39 @@ about `specs/ROADMAP.md` is corrected.
 
 ---
 
-### Phase 5: Bound every authored string that still renders [NOT STARTED]
+### Phase 5: Bound every authored string that still renders [COMPLETED]
 
 **Goal**: Every authored string surviving the redesign has a hard length bound `validate-state.sh`
 Check 13 enforces, so the file cannot grow with prose.
 
 **Tasks**:
 
-- [ ] Enumerate, from the Phase 3 render plan as it actually landed, every authored string that
+- [x] Enumerate, from the Phase 3 render plan as it actually landed, every authored string that *(completed: the landed set is goal title/aim, milestone title/aim, batch description and batch flags -- narrower than the expected list; gate text, progress.note, review.request and roadmap_annotation no longer render)*
       still renders. The expected set is goal `title`/`aim`/`gate`, milestone
       `title`/`aim`/`gate`, milestone `progress.note`, `review.request`, and batch `description`.
       Confirm it against the landed renderer rather than against this list.
-- [ ] Re-read `scripts/validate-state.sh` immediately before editing.
-- [ ] Add Check 13 clauses for every surviving authored string that lacks one. Measured gaps
+- [x] Re-read `scripts/validate-state.sh` immediately before editing. *(completed)*
+- [x] Add Check 13 clauses for every surviving authored string that lacks one. Measured gaps *(deviation: altered -- one clause added (batch flags, 60 characters), the only rendered field with no bound; the three measured gaps no longer render and so get none)*
       today: `progress.note`, `roadmap_annotation` (if it survives — requirement (5) cuts the
       annotation paragraphs, so the expected outcome is that it does not), `review.request`, and
       the `roadmap_context` item bound (moot once those arrays stop being written in Phase 6, but
       `output_path` stays and is not a prose field). The already-bounded milestone and goal fields
       keep their existing bounds.
-- [ ] Keep Check 13's existing WARN-only, `--strict`-promotable posture. Do not promote it here.
-- [ ] Update `context/schemas/state-schema.json` so the documented bounds and the enforced bounds
+- [x] Keep Check 13's existing WARN-only, `--strict`-promotable posture. Do not promote it here. *(completed: not promoted)*
+- [x] Update `context/schemas/state-schema.json` so the documented bounds and the enforced bounds *(completed: flags maxLength 60, surgical two-line edit with no reflow)*
       agree. The schema is documentation no script validates against; the enforcement is Check 13.
       Both must say the same thing.
-- [ ] Add cases to `scripts/tests/test-validate-state.sh` for each new clause: a string at the
+- [x] Add cases to `scripts/tests/test-validate-state.sh` for each new clause: a string at the *(completed: at-bound clean, one over fires, absent clean)*
       bound passes, one character over warns, absent passes.
-- [ ] Reconcile `index-entries.json`'s `line_count` for `schemas/state-schema.json` by running
+- [x] Reconcile `index-entries.json`'s `line_count` for `schemas/state-schema.json` by running *(completed: 1064 -> 1065, one line changed, no reflow)*
       `bash .claude/scripts/generate-context-line-counts.sh --write` after the edit. That script
       writes to the source store and needs only a pre-existing deployed `scripts/` tree, so it is
       fixable in this phase rather than deferred.
-- [ ] Review `index-entries.json`'s `summary` for `schemas/state-schema.json` against the edited
+- [x] Review `index-entries.json`'s `summary` for `schemas/state-schema.json` against the edited *(completed: unchanged -- the summary names the file as the task-status enum anchor, which this edit does not touch)*
       content and reach a stated conclusion — change it or record why it still holds. The current
       summary describes the file as the anchor for the task-status enum, which this edit does not
       touch; confirm that reading rather than assuming it.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed)*
       `agent-system/**`.
 
 **Timing**: 2 hours

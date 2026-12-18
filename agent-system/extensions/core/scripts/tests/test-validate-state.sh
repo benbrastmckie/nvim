@@ -768,6 +768,16 @@ JSON
   c13_nested bad-batch '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [], "description": "'"$_long"'"}]}]'
   c13_expect "empty task_ids" fire 'roadmap_milestones\[0\]\.batches\[0\] has an empty or missing task_ids array'
   c13_expect "over-long batch description" fire 'roadmap_milestones\[0\]\.batches\[0\]\.description is 301 characters, over the 100-character bound'
+  # batch flags bound -- the one authored string the rendered /orchestrate line carries besides
+  # the member ids. At the bound: clean. One character over: fires. Absent: clean (optional).
+  _flags60=$(printf 'f%.0s' $(seq 1 60))
+  _flags61=$(printf 'f%.0s' $(seq 1 61))
+  c13_nested flags-at-bound '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "description": "x", "flags": "'"$_flags60"'"}]}]'
+  c13_expect "batch flags at the 60-character bound" clean
+  c13_nested flags-over-bound '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "description": "x", "flags": "'"$_flags61"'"}]}]'
+  c13_expect "batch flags one character over the bound" fire 'roadmap_milestones\[0\]\.batches\[0\]\.flags is 61 characters, over the 60-character bound'
+  c13_nested flags-absent '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "description": "x"}]}]'
+  c13_expect "batch flags absent" clean
 
   # ---- goal shape -- primary_goals[i], gated on select(type == "object") ----
   # c13_goals NAME GOALS_JSON MILESTONES_JSON : writes $WORKDIR/c13g-NAME/state.json with the
