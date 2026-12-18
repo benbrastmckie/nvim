@@ -14341,7 +14341,8 @@
         "note": "One live member, ready today. The adaptive-orchestration member was abandoned and its gate clause retired with it."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-18"
       },
       "batches": [
         {
