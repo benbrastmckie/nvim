@@ -171,7 +171,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 
 ---
 
-### Phase 2: Milestone batch repair, then archive the 53 constituents [IN PROGRESS]
+### Phase 2: Milestone batch repair, then archive the 53 constituents [COMPLETED]
 
 **Goal**: No batch names a record about to be archived, and the 52 merged constituents and 769 are in the archive with a reason.
 
@@ -182,13 +182,13 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 - [x] Canary: archive one directory-less constituent alone (561) by `task-abandon-mode.md`, exactly: source `command-gate-in.sh N abandon`; read the task JSON and set `abandon_reason` on it ("Merged into 552: ..."); archive write through `--state-file specs/archive/state.json`; live delete with `--regen-todo`; directory move. Then release what gate-in took: `task-lock.sh release N "$SESSION_ID"` and `task-lock.sh session-release "$SESSION_ID"`, both non-fatal. Inspect: the archive entry has `status: "abandoned"`, `abandoned`, `abandon_reason`; the id is gone from `active_projects`; no `specs/561_*` directory remains; time the iteration. *(deviation: altered — canary ran on 454; 561 is refused at gate-in by task 900's lock)*
 - [x] Archive the remaining 47 non-held constituents and 769 the same way, at most 6 per foreground Bash call. `abandon_reason` is "Merged into N: <the table's ground>" or, for 769, the gate-20 measurement from the map's `abandon_on_premise`. *(partial: 44 archived; 561, 769, 895, 876, 842 refused at gate-in by sibling locks and moved to the lock-gated step below)*
 - [x] Archive 671, 672, 674, 686: for each, `update-task-status.sh preflight N unhold "$SID"` and then the abandon steps in the same Bash call. Confirm the JSON being archived carries none of `hold_reason`, `held_at`, `prior_status`; delete any that remains before the archive write. If a step fails after the unhold, re-hold that record at once with its original reason and stop. *(partial: 671, 672, 674 archived; 686 refused at gate-in after its unhold and re-held with its original reason, moved to the lock-gated step below)*
-- [ ] **Lock-gated: archive the six remaining constituents (561, 769, 895, 876, 842, 686).** *(in progress — handoff: dispatch 13 re-checked at 2026-12-18T08:47:12Z; all six still print the ABORT note on task 900's implement lock, nothing run, 686 not unheld)*
+- [x] **Lock-gated: archive the six remaining constituents (561, 769, 895, 876, 842, 686).** *(deviation: altered — dispatch 17 archived 876 and 842 at once, then waited 16 minutes in two bounded foreground calls for task 868's implement lock, which had replaced task 900's as the blocker, and archived 561, 769, 895 and 686 once every check was clean)*
   - Precondition, per id: `bash .claude/scripts/task-lock.sh check N` prints no "acquire would ABORT" note. At revision time every one of the six fails it on task 900's implement lock; 868's lock is already released. Also confirm each id is still open and that 686 is still held.
   - For each of 561, 769, 895, 876, 842 whose check is clean: `bash specs/901_consolidate_open_backlog_one_pass/drafts/tools/abandon.sh N`. It runs `task-abandon-mode.md` exactly (gate-in, `abandon_reason` from the map, archive write, live delete with `--regen-todo`, directory move, lock and session release) and prints `OK N -> archive` or `FAIL N: <step>`. About 14 s each; all six fit one foreground call.
   - Last, only if its check is clean: `bash specs/901_consolidate_open_backlog_one_pass/drafts/tools/abandon.sh 686 --unhold`. The script unholds, archives without the hold fields, and re-holds with the original reason on any later failure.
   - Any id whose check is not clean, or that prints `FAIL`: leave it, do not retry inside the dispatch, and apply Decision 8 (return `partial`, blocker names task 900's implement lock and the ids). Never use the workarounds Decision 7 rejects.
   - 769's directory holds a tracked `.return-meta.json`: put its old path `specs/769_gate20_eager_load_budget_over_baseline/.return-meta.json` and new path under `specs/archive/` in the phase commit's `files_touched`.
-- [ ] Read back all 53: none is in `active_projects`; all 53 are in the archive's `completed_projects` as abandoned with a non-empty `abandon_reason` and no `hold_reason`, `held_at` or `prior_status`; no top-level `specs/<NNN>_*` directory remains for any of them; the five tracked files exist at their archive paths. *(47 read back at the stop; the six above remain)*
+- [x] Read back all 53: none is in `active_projects`; all 53 are in the archive's `completed_projects` as abandoned with a non-empty `abandon_reason` and no `hold_reason`, `held_at` or `prior_status`; no top-level `specs/<NNN>_*` directory remains for any of them; the five tracked files exist at their archive paths. *(completed: all 53 pass, 2026-12-18T10:32Z)*
 
 **Timing**: 1 hour
 

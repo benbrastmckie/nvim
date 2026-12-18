@@ -106,11 +106,17 @@
 /orchestrate 437, 546
 ```
 
+**M8 batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta
+
+```
+/orchestrate 901, 902, 903
+```
+
 ### Worth clearing
 
 Clearing any one of these frees nothing on its own.
 
-Blocking only themselves (9): 342, 498, 529, 530, 670, 686, 858, 862, 880
+Blocking only themselves (8): 342, 498, 529, 530, 670, 858, 862, 880
 
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
@@ -282,14 +288,13 @@ Remove what the operator has ruled out and the residue the system leaves behind:
 
 **Batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta (1/4 done)
 
-No command: in flight -- 901
-
 ```
+/orchestrate 901, 902, 903
 901 IN FLIGHT       Consolidate the open backlog in one pass: merge clusters, hold dormant work, ...
-902 blocked:868     Make the self-improvement loop act on recurring causes and prefer removal to ...
 903 blocked:902     Revise /meta to amend before it creates, state what each change removes, and ...
+902 ready           Make the self-improvement loop act on recurring causes and prefer removal to ...
 ```
 
 ## Open tasks in no batch
 
-498, 561, 670, 686, 769, 775, 798, 808, 815, 818, 845, 868, 877, 887, 888, 891, 895, 896, 898
+498, 670, 775, 798, 808, 815, 818, 845, 877, 887, 888, 891, 896, 898
