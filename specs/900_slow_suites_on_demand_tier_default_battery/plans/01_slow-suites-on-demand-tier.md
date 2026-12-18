@@ -258,7 +258,7 @@ Seed roster, 39 added at the 10 s cut (research-measured s; hint s where one exi
 
 ---
 
-### Phase 3: Gate 8 simplification, gate 31 removal, and docs [IN PROGRESS]
+### Phase 3: Gate 8 simplification, gate 31 removal, and docs [COMPLETED]
 
 **Goal**: `verify-deploy.sh` stops choosing suites, gate 31 is gone, and the two context notes describe the result.
 
