@@ -71,6 +71,7 @@ test-consumer-freshness.sh	unit	-
 test-containment-predicate-lib.sh	unit	-
 test-context-reachability.sh	unit	-
 test-corroborate-phase-counts.sh	unit	-
+test-delivery-cause-report.sh	unit	-
 test-dependency-liveness-lib.sh	unit	-
 test-deploy-baseline-lib.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-deploy-freshness.sh	integration	invokes:deploy-headless.sh

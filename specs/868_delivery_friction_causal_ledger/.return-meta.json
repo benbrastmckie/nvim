@@ -1,64 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
-      "summary": "Four-phase plan for a read-only delivery-cause reader, jq rule module and fixture suite, a specs-side dispositions record, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 868 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report and live state, with gate baselines measured at the starting commit; no further research, revision or division is needed.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings",
-      "28 deploy gates measured green at 374304911; gate 20 headroom of 179 bytes is planned for",
-      "every design choice the report left open is decided in the plan Decisions section"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 9,
+  "started_at": "2026-12-18T08:16:45Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Implementation agent started; parsing plan."
   },
   "metadata": {
-    "session_id": "sess_1797579168_e1b69a_868",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 4,
-    "estimated_hours": 6.75,
-    "dependency_waves": [
-      [
-        1
-      ],
-      [
-        2
-      ],
-      [
-        3
-      ],
-      [
-        4
-      ]
-    ],
-    "issue_log_contribution": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan phase in this agent-system source store touches a registry file (core manifest.json, index-entries.json, suite-classification.data, README.md, merge-sources/claudemd.md), suite_selection_select maps that one file to 50-60 existing suites by basename, including the slowest ones. Before the redeploy those suites run against a deployed tree that lacks the phase own new files, so they prove nothing about the edit. A workable decomposition: non-final phases name the check that owns each edit (sync-manifest-scripts.sh --check, generate-context-line-counts.sh --check, a source-store-reading --only-gate subset, the new suite run with CORE_TEST_SUBJECT_MODE=source-store), and the selector-mapped suites run once in the redeploy phase via verify-touched.sh over the full touched set. Also measure gate 20 at plan time whenever merge-sources/claudemd.md is edited: its eager-context headroom was 179 bytes on 2026-12-17.",
-      "category": "PATTERN",
-      "source_artifact": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
-      "confidence": 0.6,
-      "suggested_keywords": [
-        "tier justification",
-        "suite selection",
-        "registry file",
-        "pre-redeploy",
-        "gate 20",
-        "plan authoring"
-      ]
-    }
-  ],
-  "dispatch_seq": 4
+    "session_id": "sess_1797579168_e1b69a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

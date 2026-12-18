@@ -1,7 +1,7 @@
 # Implementation Plan: Task #868
 
 - **Task**: 868 - Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.75 hours
 - **Dependencies**: 852 (completed) - the normalised class, read through `scripts/lib/class-fold.jq`
 - **Research Inputs**: specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md
@@ -159,19 +159,19 @@ the head when measurement finished), with no uncommitted change under `agent-sys
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Rule Module, Reader and Fixture Suite [NOT STARTED]
+### Phase 1: Rule Module, Reader and Fixture Suite [COMPLETED]
 
 **Goal**: A read-only reader classifies every ledger entry to one cause or residue, aggregates
 per cause with honest provenance, and is pinned by a fixture suite and checked against the live
 corpus.
 
 **Tasks**:
-- [ ] Read the precedents before writing: `scripts/conclusion-promotion-candidates.sh` (reader
+- [x] Read the precedents before writing: `scripts/conclusion-promotion-candidates.sh` (reader
       shape, probe-or-refuse module load, `REPO_ROOT` / `deploy-root-guard.sh` handling),
       `scripts/lib/class-fold.jq`, `scripts/tests/test-conclusion-promotion-candidates.sh`
       (suite shape that satisfies gates 27, 29, 30 and 33), and `context/formats/issue-log.md`'s
-      "Central Cross-Repo Log" section (envelope fields).
-- [ ] Write `scripts/lib/delivery-cause.jq`, importing `class-fold`. As data: the six causes
+      "Central Cross-Repo Log" section (envelope fields). *(completed)*
+- [x] Write `scripts/lib/delivery-cause.jq`, importing `class-fold`. As data: the six causes
       (`declaration-drift`, `authority-mismatch`, `immutability-deadlock`, `gate-ordering`,
       `territory-contention`, `transport`), each with a name and the falsifiable statement in
       the report's Recommendation 1; the residues (`repository-configuration-skip`,
@@ -182,8 +182,8 @@ corpus.
       `classify` (one `{kind, id, rule}` per entry, first match wins; a text-only rule also
       requires a delivery-surface token). Start the rule table from
       `probes/cause-prototype.py` and add the `repository-configuration-skip` rule. The header
-      states the read-time-only constraint `class-fold.jq` states.
-- [ ] Write `scripts/delivery-cause-report.sh`: `--format json|text` (default `json`) and
+      states the read-time-only constraint `class-fold.jq` states. *(completed: thirteen named rules; a class_pattern field added for the territory spelling tail; canon restated locally around a jq 1.8.2 nested-import abort)*
+- [x] Write `scripts/delivery-cause-report.sh`: `--format json|text` (default `json`) and
       `--help`; honours a pre-set `REPO_ROOT`; probes the module and refuses loudly if it cannot
       load; reads each source in one tolerant pass (an unparseable line is counted, never
       fatal); keeps `kind == "issue"` rows from task-local logs. Emits `sources[]` (label, path,
@@ -193,14 +193,14 @@ corpus.
       `class_variants[]`, `resolution_basis` (the three provenance counts), `ledger_record`
       (`all-silent`, `some-recorded` or `no-agent-rows`), `thin_evidence`, and `evidence[]`
       (entry id, source, `origin_repo`, `task_dir`, matching rule). No file is written, no
-      writer script is called, and the exit status is 0 for every count; 1 is a usage error.
-- [ ] Re-run the rule set over the live corpus from the source store
+      writer script is called, and the exit status is 0 for every count; 1 is a usage error. *(completed: text rendering of the Phase 1 fields included)*
+- [x] Re-run the rule set over the live corpus from the source store
       (`REPO_ROOT="$(git rev-parse --show-toplevel)" bash agent-system/extensions/core/scripts/delivery-cause-report.sh`)
       and record the per-cause incidents, events and rows for the implementation summary. Read
       at least ten sampled rows per cause (all of them for a cause with fewer) and record how
       many are plausible. Explain any divergence from the report's Finding 8 table by a named
-      rule difference; do not tune a rule to reach a carried figure.
-- [ ] Write `scripts/tests/test-delivery-cause-report.sh` over a fixture ledger, resolving its
+      rule difference; do not tune a rule to reach a carried figure. *(completed: 11,590 entries; spot-read tallies recorded in the progress file)*
+- [x] Write `scripts/tests/test-delivery-cause-report.sh` over a fixture ledger, resolving its
       subjects `deploy-tree-first` and declaring each, as the precedent suite does. Cases:
       spelling variants reach one cause; one normalised class splits across two causes by
       discriminator and the cross-tab marks it straddling; rule order and the reported rule
@@ -211,11 +211,11 @@ corpus.
       generation and task-local logs are read and labelled, a `kind: win` row is excluded; an
       absent ledger gives six zero-row causes and exit 0; an unparseable line is counted; a
       checksum of every file in the fixture tree is identical before and after; unknown
-      argument and `--help` exit 1.
-- [ ] Register the new files: `bash .claude/scripts/sync-manifest-scripts.sh --write --only`
+      argument and `--help` exit 1. *(completed: 19 cases)*
+- [x] Register the new files: `bash .claude/scripts/sync-manifest-scripts.sh --write --only`
       with the three new script paths, and add one TAB-separated row
       (`unit`, reason `-`) for the suite to `scripts/tests/suite-classification.data` in sorted
-      position with the `Edit` tool.
+      position with the `Edit` tool. *(completed: three manifest rows via the narrowed writer after staging the files by explicit path; one classification row)*
 
 **Timing**: 3 hours
 
