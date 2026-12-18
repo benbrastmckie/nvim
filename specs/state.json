@@ -48,7 +48,7 @@
     {
       "project_number": 902,
       "project_name": "self_improvement_by_cause_removal_first",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Make the self-improvement loop act on recurring causes and prefer removal to a new guard",
       "description": "Revise the mechanisms that turn a run's friction into agent-system work, so the system keeps learning from every run but answers what it learns with the smallest change that works, and often with a deletion.\n\nWHY. 102 /orchestrate runs since 2026-11 recorded 913 channel (b) agent-system proposals and 289 channel (c) follow-ups in specs/events.jsonl, about twelve per run. Over the same months the source store grew from 1,075 to 1,902 files and its lint scripts from 16 to 106, while implement-phase median wall-clock went from 13.5 to 50 minutes. An incident tends to be answered with a new guard, lint or paragraph; nothing in the loop weighs the standing cost of that answer or asks whether removing the cause is cheaper. `context/contracts/conclusion-stage.md` is itself 711 lines.\n\nTHE DOCTRINE, stated once in one short standard under agent-system/extensions/core/context/standards/ that every surface below cites by path and none restates:\n1. Learn from everything, act on causes. Every finding is still recorded. A minor finding becomes agent-system work only when its cause recurs or its severity is major. Propose the recurrence threshold from the ledger; three is the starting guess.\n2. One standing record per cause. A new instance of a cause that already has an open task attaches to that task as evidence. It never becomes a sibling task.\n3. Removal first. A proposed response answers, in order: can the thing that failed be deleted, can it be simplified, can the harness's own mechanism replace it, and only then what would be added. The first workable rung wins.\n4. A response states its standing cost (lines, suites, per-run seconds, context loaded) beside its benefit, and names what it removes.\n5. Measured harness behaviour is probed where it is needed, not transcribed into prose as constants.\n\nSURFACES TO REVISE (source store, redeploy after): the conclusion stage's classification and its channel (b)/(c) recording in `context/contracts/conclusion-stage.md`; /fix (`commands/fix.md`, `skills/skill-fix/SKILL.md`); /telemetry --meta (`commands/telemetry.md`, `skills/skill-telemetry/SKILL.md`). Apply the doctrine to these files themselves: each should come out shorter.\n\nRELATED: task 868 builds the read-only per-cause aggregation this doctrine reads from. Build on its cause taxonomy and do not duplicate it.\n\nDONE WHEN: a replay of the last ten recorded conclusion stages under the revised rules is reported, with proposals before and after; the standard exists and is cited, never copied; the total line count across the revised surfaces is lower than before, with both figures reported.",
@@ -96,7 +96,7 @@
         }
       ],
       "created": "2026-12-18T07:15:23Z",
-      "last_updated": "2026-12-18T11:00:09Z",
+      "last_updated": "2026-12-18T11:00:24Z",
       "audit_verdict": {
         "proposal": {
           "id": "self_improvement_by_cause_removal_first",
@@ -159,8 +159,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 18
+        "overrides": 2,
+        "consumed_seq": 19
       }
     },
     {

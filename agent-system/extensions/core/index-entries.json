@@ -4595,6 +4595,37 @@
         "task_types": []
       },
       "on_demand": true
+    },
+    {
+      "path": "standards/cause-first-response.md",
+      "domain": "core",
+      "subdomain": "standards",
+      "summary": "How a run's finding becomes agent-system work: act only on an actionable cause (major severity or recurrence to the threshold), attach a new instance to the cause's open task, answer the delete/simplify/replace/add ladder in order, state standing cost, and probe measured values instead of transcribing them",
+      "line_count": 67,
+      "keywords": [
+        "cause-first",
+        "removal-first",
+        "recurrence-threshold",
+        "actionable",
+        "standing-cost",
+        "attach",
+        "cause_key"
+      ],
+      "topics": [
+        "standards",
+        "self-improvement",
+        "conclusion-stage"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [
+          "/fix",
+          "/telemetry",
+          "/orchestrate"
+        ],
+        "task_types": []
+      },
+      "on_demand": true
     }
   ]
 }

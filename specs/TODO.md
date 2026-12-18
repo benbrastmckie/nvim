@@ -55,7 +55,7 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-902 [PLANNED] — Make the self-improvement loop act on recurring causes and...
+902 [IMPLEMENTING] — Make the self-improvement loop act on recurring causes and...
   └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 
 ### Sapience
@@ -94,7 +94,7 @@ next_project_number: 904
 
 ### 903. Revise /meta to amend before it creates, state what each change removes, and shrink the builder
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #902 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #902 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 902
@@ -117,7 +117,7 @@ DONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs
 ---
 
 ### 902. Make the self-improvement loop act on recurring causes and prefer removal to a new guard
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 868

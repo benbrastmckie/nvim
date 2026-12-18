@@ -1,7 +1,7 @@
 # Implementation Plan: Task #902
 
 - **Task**: 902 - Make the self-improvement loop act on recurring causes and prefer removal to a new guard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: 868 (completed) - the delivery-cause reader and `specs/telemetry/cause-dispositions.json`
 - **Research Inputs**: specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md
@@ -112,7 +112,7 @@ Standing cost of this plan's own response, stated as rule 4 asks (estimates unti
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: The standard and the gate in the promotion reader [NOT STARTED]
+### Phase 1: The standard and the gate in the promotion reader [IN PROGRESS]
 
 **Goal**: The doctrine exists at its final path, and the reader emits a per-group gate that Phase 2's prose can name.
 

@@ -1,48 +1,18 @@
 {
-  "status": "planned",
-  "started_at": "2026-12-18T10:45:00Z",
-  "completed_at": "2026-12-18T10:59:53Z",
-  "dispatch_seq": 19,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md",
-      "summary": "Three-phase plan: the cause-first standard plus the recurrence-and-severity gate in the existing promotion reader; revision and shortening of the conclusion stage, /fix and /telemetry --meta with their pinned suite case and companion documents; then redeploy, a replay of the last ten conclusion stages through the implemented reader, and the before/after line report."
-    }
-  ],
-  "next_steps": "Run /orchestrate 902 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against the research report and plan-time measurements at 72ae3632e; no open question, revision or division remains.",
-    "evidence": [
-      "premise re-validated at plan time: 1,202 events (913 b, 289 c) over 102 runs; conclusion-stage.md 711 lines; six-file total 1,805 lines",
-      "suite selector run once per phase over the whole declared path set: 10 suites for Phase 1, 45 for Phase 2",
-      "baseline at 72ae3632e from the source store: 45 of 46 selected suites pass; test-verify-deploy-context-budget.sh fails one case on an ambient gate 13 orphan file and is held baseline-relative",
-      "verify-deploy gates 3 and 4, generate-context-line-counts --check, and both per-file lints are green at the starting commit",
-      "validate-artifact.sh --strict passes the plan with 0 warnings",
-      "two companion documents the research missed (postflight-tool-restrictions.md, orchestrate-state-machine.md) are declared in Phase 2"
-    ]
+  "status": "in_progress",
+  "started_at": "2026-12-18T11:00:30Z",
+  "dispatch_seq": 20,
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Implementation dispatch started; no phase closed yet.",
+    "phases_completed": 0,
+    "phases_total": 3
   },
   "metadata": {
-    "session_id": "sess_1797579168_e1b69a_902",
-    "agent_type": "planner-agent",
-    "duration_seconds": 906,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 8,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When a plan phase declares any file named SKILL.md in Files to modify, suite_selection_select returns about 31 suites for that one path by basename match, regardless of which skill it is. A prose-only phase touching two skills, a contract and their companions resolved to 45 suites (388 seconds from the source store). The Tier Justification must name every returned suite, so run the selector once over the phase's whole path set before writing the line, and measure the set at the starting commit: at least one of the widely selected suites (test-verify-deploy-context-budget.sh) can be red for an ambient deployed-tree reason and needs a baseline-relative criterion.",
-      "category": "PATTERN",
-      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["suite selection", "SKILL.md", "Tier Justification", "plan authoring", "baseline-relative"]
-    }
-  ],
-  "modified_files": [
-    "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md"
-  ]
+    "session_id": "sess_1797579168_e1b69a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
