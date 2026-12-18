@@ -1583,6 +1583,112 @@ JSON
 fi
 
 # =====================================================================
+# Check 11 widened-population fixtures (terminal tasks + the scope statement)
+# =====================================================================
+# Gated on a NEW token pair unique to the widened validator, deliberately NOT reusing the
+# "Check 10"/"Check 11" gate above: those two labels exist in every historical copy of this
+# script, so a pre-widening deployed candidate would satisfy them and these fixtures would fail
+# spuriously against it instead of skipping. Same precedent as ARCHIVE_VALIDATOR's "Check A6"
+# gate -- grep the most specific string the change actually introduced. Both tokens are drawn
+# from text that exists only after the widening: the scope statement's own phrasing and the
+# terminal-population WARN.
+resolve_content_gated C11WIDE_VALIDATOR "validate-state.sh (Check 11 widened population)" \
+  "terminal active_projects file_scope entry" "Glob-shaped file_scope entry on a terminal task"
+
+if [[ -z "$C11WIDE_VALIDATOR" ]]; then
+  common_test_info "SKIPPING Check 11 widened-population fixtures: no candidate validator (source-store or"
+  common_test_info "deployed) contains both the widened scope statement and the terminal-population WARN text."
+  common_test_info "Candidates checked:"
+  common_test_info "  $VSTATE_STORE"
+  common_test_info "  $VSTATE_DEPLOYED"
+  common_test_info "Ensure agent-system/extensions/core/scripts/validate-state.sh is up to date (and, for the"
+  common_test_info "deployed candidate, that a deploy has run) before re-running this suite."
+else
+  common_test_info "Check 11 widened-population fixtures running against: $C11WIDE_VALIDATOR (confirmed to contain the widened scope statement and the terminal-population WARN)"
+
+  # --- Terminal-glob fixture: the regression this check exists to catch. A COMPLETED (terminal)
+  # task carries a trailing-asterisk file_scope entry -- the `ls -F` executable-marker artifact
+  # shape, not a deliberate glob. Before the widening this entry was structurally invisible to
+  # Check 11 and the run reported PASS over it. Assertions: the terminal-population WARN fires
+  # for it; the non-terminal control still draws the ORIGINAL message verbatim (its text is
+  # deliberately parallel to orchestrate-predispatch-review.sh's Class G message and must not
+  # drift); the plain-path control draws neither; base-mode exit stays 0 (Check 11 is WARN-only
+  # in default mode, and the widening does not change that) ---
+  cat > "$WORKDIR/scope11-terminal-fixture.json" <<'JSON'
+{
+  "next_project_number": 4,
+  "active_projects": [
+    {"project_number": 1, "project_name": "cand-terminal-glob", "status": "completed", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z", "file_scope": ["tests/test_foo.py*"]},
+    {"project_number": 2, "project_name": "cand-nonterminal-glob", "status": "not_started", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z", "file_scope": ["*/agents/**"]},
+    {"project_number": 3, "project_name": "cand-plain", "status": "not_started", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z", "file_scope": ["a/b/c.sh"]}
+  ]
+}
+JSON
+  out=$(bash "$C11WIDE_VALIDATOR" "$WORKDIR/scope11-terminal-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && grep -q "Glob-shaped file_scope entry on a terminal task: project_number 1, entry 'tests/test_foo\.py\*'" <<< "$out" \
+      && grep -q "Glob-shaped file_scope entry: project_number 2, entry '\*/agents/\*\*'" <<< "$out" \
+      && ! grep -q "project_number 3, entry" <<< "$out"; then
+    common_test_pass "Check 11 terminal fixture: a trailing-asterisk entry on a COMPLETED task fires the terminal-population WARN, the non-terminal control keeps the original message, exit 0"
+  else
+    common_test_fail "Check 11 terminal fixture: expected the terminal-population WARN for project 1, the verbatim original WARN for project 2, and nothing for project 3 (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- The terminal finding joins the --strict promotion path like every other Check 11 finding:
+  # exit 1 under --strict against the SAME fixture that exits 0 without it. This is the one real
+  # behavioural change of the widening, and it is pinned here rather than left to prose ---
+  out=$(bash "$C11WIDE_VALIDATOR" --strict "$WORKDIR/scope11-terminal-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 1 ]] && grep -q "STATE VALIDATION FAILED (--strict:" <<< "$out"; then
+    common_test_pass "Check 11 terminal fixture under --strict: a terminal-task glob finding becomes exit 1, same promotion path as a non-terminal one"
+  else
+    common_test_fail "Check 11 terminal fixture under --strict: expected exit 1 with the strict-mode summary line (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Scope-statement fixture: zero glob entries across a MIXED terminal/non-terminal
+  # population. This is what makes the PASS line's scope statement falsifiable rather than
+  # cosmetic -- it pins the two counts (which require the terminal population to actually be
+  # counted) and the archive-exclusion clause, and confirms a clean store still exits 0 under
+  # --strict, i.e. that the scope statement rides log_pass and never increments WARNINGS ---
+  cat > "$WORKDIR/scope11-scopestatement-fixture.json" <<'JSON'
+{
+  "next_project_number": 3,
+  "active_projects": [
+    {"project_number": 1, "project_name": "cand-terminal-plain", "status": "completed", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z", "file_scope": ["a/b.sh", "c/d.sh"]},
+    {"project_number": 2, "project_name": "cand-nonterminal-plain", "status": "not_started", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z", "file_scope": ["e/f.sh"]}
+  ]
+}
+JSON
+  out=$(bash "$C11WIDE_VALIDATOR" "$WORKDIR/scope11-scopestatement-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && grep -q "No glob-shaped file_scope entries found -- scanned 1 non-terminal and 2 terminal active_projects file_scope entry(ies)" <<< "$out" \
+      && grep -q "archived_projects/completed_projects are covered by no check" <<< "$out"; then
+    common_test_pass "Check 11 scope-statement fixture: the PASS line names both populations it scanned (1 non-terminal, 2 terminal) and the uncovered archive arrays"
+  else
+    common_test_fail "Check 11 scope-statement fixture: expected the PASS line to name both entry counts and the archive exclusion (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  out=$(bash "$C11WIDE_VALIDATOR" --strict "$WORKDIR/scope11-scopestatement-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]]; then
+    common_test_pass "Check 11 scope-statement fixture under --strict: the scope statement rides log_pass, so a glob-free store still exits 0"
+  else
+    common_test_fail "Check 11 scope-statement fixture under --strict: expected exit 0 -- a nonzero exit here means the scope statement was emitted as a WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+fi
+
+# =====================================================================
 # Widened-field ruling fixtures (Checks 3/4 advisory-first posture) + schema/validator drift test
 # =====================================================================
 # mode=source-store resolution (same precedent as D5_VALIDATOR/FS_VALIDATOR/SCOPE_VALIDATOR

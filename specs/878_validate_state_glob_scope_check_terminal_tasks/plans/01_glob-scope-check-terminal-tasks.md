@@ -158,25 +158,25 @@ the anchors may have shifted if 884 has already committed here.
 
 ---
 
-### Phase 2: Regression fixtures [NOT STARTED]
+### Phase 2: Regression fixtures [COMPLETED]
 
 **Goal**: Two fixtures make the new behaviour falsifiable, gated so they cannot resolve against a
 pre-change validator.
 
 **Tasks**:
-- [ ] Add the fixture the task requires: a store with a **terminal** (`status: "completed"`) task
+- [x] Add the fixture the task requires: a store with a **terminal** (`status: "completed"`) task
       carrying a trailing-asterisk `file_scope` entry (e.g. `tests/test_foo.py*`) plus a
       non-terminal control. Assert the terminal WARN fires, the control draws the non-terminal
-      message verbatim, and base-mode exit stays 0.
-- [ ] Add a `--strict` assertion over that fixture: exit 1 under `--strict`, 0 without.
-- [ ] Add the companion fixture: zero glob entries across a mixed terminal/non-terminal
+      message verbatim, and base-mode exit stays 0. *(completed)*
+- [x] Add a `--strict` assertion over that fixture: exit 1 under `--strict`, 0 without. *(completed)*
+- [x] Add the companion fixture: zero glob entries across a mixed terminal/non-terminal
       population, asserting the PASS text names both counts and the archive exclusion and exits 0
-      under `--strict`. This makes the scope-statement half falsifiable rather than cosmetic.
-- [ ] Gate both on a **new** `resolve_content_gated` token unique to the changed validator -- a
+      under `--strict`. This makes the scope-statement half falsifiable rather than cosmetic. *(completed)*
+- [x] Gate both on a **new** `resolve_content_gated` token unique to the changed validator -- a
       distinctive substring of the new scope-statement text -- per the `Check A6` precedent. Do
-      not reuse the existing `"Check 10" "Check 11"` gate.
-- [ ] Confirm the existing Check 10 terminal-exclusion fixture needs no change (it scopes to
-      Check 10 only).
+      not reuse the existing `"Check 10" "Check 11"` gate. *(completed: new C11WIDE_VALIDATOR gate on two tokens unique to the widened validator; verified it resolves to the source-store copy and SKIPS against a pre-change one)*
+- [x] Confirm the existing Check 10 terminal-exclusion fixture needs no change (it scopes to
+      Check 10 only). *(completed: confirmed, no change needed)*
 
 **Timing**: 0.75 hours
 
