@@ -9778,7 +9778,12 @@
           "timestamp": "2026-12-18T01:56:21Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 16
+      }
     },
     {
       "project_number": 754,

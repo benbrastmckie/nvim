@@ -260,7 +260,7 @@ inputs the renderer consumes in later phases rather than re-deriving.
 
 ---
 
-### Phase 2: Rewrite the render plan -- four sections, honest per-batch verdicts, derived completion [NOT STARTED]
+### Phase 2: Rewrite the render plan -- four sections, honest per-batch verdicts, derived completion [COMPLETED]
 
 **Goal**: `roadmap-integration.sh` renders the redesigned file: goals with their milestones at
 the top, open-milestone body sections whose batches print a command only when the batch can
@@ -269,55 +269,55 @@ lands the structure it slots into.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/roadmap-integration.sh` immediately before editing.
-- [ ] Add the readiness seam: source `lib/task-readiness-lib.sh` (and its prerequisite
+- [x] Re-read `scripts/roadmap-integration.sh` immediately before editing. *(completed)*
+- [x] Add the readiness seam: source `lib/task-readiness-lib.sh` (and its prerequisite *(completed: build_readiness_json() serializes READY_REASON, passed with --argjson)*
       `lib/task-classification-lib.sh`) in `render_milestone_file`, call `build_ready_set()`,
       serialize `READY_SET`/`READY_REASON` into one JSON object and pass it to `MS_RENDER_JQ`
       with `--argjson`. Do not re-express the predicate in jq.
-- [ ] Rewrite `MS_RENDER_JQ`'s top section: for each goal, a heading or bullet with its one-line
+- [x] Rewrite `MS_RENDER_JQ`'s top section: for each goal, a heading or bullet with its one-line *(completed)*
       statement, and under it one line per milestone naming title, state, and tasks done of
       total. A goal's milestones come from `milestone_ids`. A milestone named by no goal renders
       under a plain "no goal" line; a dangling id in `milestone_ids` is reported, never dropped
       silently.
-- [ ] Render a completed milestone only in the top section, marked completed and ready to slice,
+- [x] Render a completed milestone only in the top section, marked completed and ready to slice, *(completed)*
       and omit it from the body. Gate its continued presence at the top on
       `review.state == "merged"`: once merged, it leaves the file entirely.
-- [ ] Derive milestone completion from members via
+- [x] Derive milestone completion from members via *(deviation: altered -- a zero-member milestone falls back to its authored progress.status == closed, because the closing convention drops a closed milestone's member ids; a milestone with members ignores progress.status entirely as planned)*
       `lib/milestone-maturity-lib.sh`'s `milestone_maturity_done_open`: at least one member, and
       every member in the `done` set. Stop reading `progress.status` for this. Move the goal
       maturity sub-bullet's `.status == "closed"` test onto the same derived predicate.
-- [ ] Render "gate not met" beside a completed milestone whose gate evidence fails, without
+- [x] Render "gate not met" beside a completed milestone whose gate evidence fails, without *(completed: derived from a declared gate carrying no gate_evidence)*
       changing its completed marking.
-- [ ] Replace `bsection`'s three arms with a verdict composed from the readiness seam: a batch
+- [x] Replace `bsection`'s three arms with a verdict composed from the readiness seam: a batch *(completed: fixed ladder, one reason line)*
       can really run when at least one open member is ready AND no open member names an open
       predecessor outside the batch's own `task_ids`. An intra-batch edge is not disqualifying —
       `/orchestrate` dispatches dependency-aware waves. When the verdict is false, print one line
       naming the single most substantive reason, using a fixed clause ladder: hold >
       externally blocked > in flight > blocked > partial with a decision owed > out-of-batch
       predecessor.
-- [ ] Omit completed tasks and finished batches from the body entirely.
-- [ ] Delete from the render plan: the milestone table, the "Previous work" block, the "Dispatch
+- [x] Omit completed tasks and finished batches from the body entirely. *(completed)*
+- [x] Delete from the render plan: the milestone table, the "Previous work" block, the "Dispatch *(completed)*
       order" wave list, the "See also" link, the "Rules, conventions and repo context" section
       and its `listsec` helper, and the roadmap-annotation paragraphs. Delete the
       `generate-task-order.sh --dispatch-queue` shell-out and its `dispatch_queue_json`
       plumbing with the wave list.
-- [ ] Reduce open tasks in no batch to one line of numbers, so none is lost from view.
-- [ ] Keep the renderer clock-free: every rendered value derives from stored state.
-- [ ] Update the script header's own description of what it renders, and its stderr marker
+- [x] Reduce open tasks in no batch to one line of numbers, so none is lost from view. *(completed)*
+- [x] Keep the renderer clock-free: every rendered value derives from stored state. *(completed: byte-identity asserted in the suite)*
+- [x] Update the script header's own description of what it renders, and its stderr marker *(completed: marker field set unchanged)*
       documentation if the marker's fields change.
-- [ ] In `scripts/tests/test-roadmap-generation.sh`: remove the `generate-task-order.sh` fixture
+- [x] In `scripts/tests/test-roadmap-generation.sh`: remove the `generate-task-order.sh` fixture *(completed: 84 cases pass; every negative case shown to catch a code mutation)*
       plumbing; add fixtures for each negative case this phase introduces — a completed task, a
       finished batch and a completed milestone each absent from the body; the completed milestone
       present at the top and gone once `review.state == "merged"`; a held, a blocked, an
       externally blocked and a partial-with-decision-owed member each printing no command; a
       milestone under no goal rendering under the "no goal" line rather than being dropped; no
       table and no context section anywhere in the output.
-- [ ] If this phase edits any library that `test-roadmap-generation.sh` currently resolves
+- [x] If this phase edits any library that `test-roadmap-generation.sh` currently resolves *(completed: task-readiness-lib.sh and pending-decision-lib.sh resolve source-store)*
       `deploy-tree-first` (`lib/roadmap-preflight-lib.sh`, `lib/roadmap-entries-lib.sh`,
       `lib/common.sh`), switch that subject's resolution to `source-store` in the same phase.
       Leaving it `deploy-tree-first` makes the suite read a stale deployed copy and report a
       false green on this phase's own edit.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed)*
       `agent-system/**`.
 
 **Timing**: 5 hours

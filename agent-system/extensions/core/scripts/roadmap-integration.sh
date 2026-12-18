@@ -25,17 +25,21 @@
 #   --dry-run          With --regenerate/--prune: print a diff, write nothing
 #   --help             Show this usage and exit 0
 #
-# The file is generated in full: an intro (primary_goals, a milestone status table), one section
-# per roadmap_milestones entry in array order, then rules, conventions and repo context from
-# roadmap_context plus the open tasks that sit in no batch. Nothing is read back out of the file
-# being written, and this script exercises no judgment: which milestones exist, what belongs in
-# which batch and in what order are all decided upstream and stored in state.
+# The file is generated in full and holds four sections and nothing else: the goals with one
+# line per milestone under each; the batches that can run right now; one section per OPEN
+# milestone with its aim and its batches; and one line of open task ids that sit in no batch.
+# Nothing is read back out of the file being written, and this script exercises no judgment:
+# which milestones exist, what belongs in which batch and in what order are all decided upstream
+# and stored in state. Whether a batch can actually run is not judgment either -- it composes
+# lib/task-readiness-lib.sh's shared predicate with a batch-scoped out-of-batch-predecessor
+# test, and is derived fresh on every render.
 #
 # Every invocation that reaches mode dispatch -- i.e. passes argument validation -- prints one
 # always-present machine-readable stderr marker, on success AND on failure:
 #   <!-- roadmap-generation mode=M tasks=N topics=T runs=R pruned=P retained=A -->
 # runs= is the number of batches under milestones that are not closed; pruned= and retained= are
-# always 0. This never affects the exit code -- it is a diagnostic, not a failure signal. --help
+# always 0. The marker's field set is unchanged by the render redesign, so every existing caller
+# that parses it keeps working. This never affects the exit code -- it is a diagnostic, not a failure signal. --help
 # and a usage/argument-validation error happen before mode dispatch and print only their own
 # message instead. A failure after that point additionally emits one named stderr line
 # ("ERROR: roadmap-integration.sh failed (mode=M) at line L: exit status N") before the marker.
@@ -66,6 +70,17 @@ source "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh"
 # active_projects, or absent from active_projects and present in the archive); this script no
 # longer derives it inline. See that file's header for the shared def's contract.
 source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
+# task-readiness-lib.sh is the SOLE computation of "can this task run" in the system; this
+# script consumes it rather than re-expressing the predicate in jq. Its own caller contract
+# requires task-classification-lib.sh (is_terminal_status) sourced first and STATE_FILE set
+# before build_ready_set() is called -- both are honoured in build_readiness_json() below.
+source "${SCRIPT_DIR}/lib/task-classification-lib.sh"
+source "${SCRIPT_DIR}/lib/task-readiness-lib.sh"
+# pending-decision-lib.sh answers "does this task owe the operator a blocking decision", read
+# from the task directory's own .return-meta.json and .decisions.json. Consumed by
+# build_decisions_json() below, so a partial task waiting on a decision suppresses its batch's
+# command instead of printing one that cannot be dispatched.
+source "${SCRIPT_DIR}/lib/pending-decision-lib.sh"
 
 ROADMAP_PATH="${PROJECT_ROOT}/specs/ROADMAP.md"
 ROADMAP_PATH_EXPLICIT=0
@@ -164,189 +179,130 @@ active_tasks_json="$(jq -c --argjson terminal "$TERMINAL_JQ" \
   '[.active_projects[] | select(([.status] | inside($terminal)) | not)] | sort_by(.project_number)' \
   "$STATE_PATH")"
 
-active_ids_json="$(jq -c '[.[].project_number]' <<<"$active_tasks_json")"
-
 # task_count/topic_count are computed here, before mode dispatch, so a failure anywhere in mode
 # dispatch still has real values for the EXIT trap's marker.
 task_count="$(jq -r 'length' <<<"$active_tasks_json")"
 topic_count="$(jq -r '.[] | .topic' <<<"$active_tasks_json" 2>/dev/null | sort -u | sed '/^null$/d' | wc -l | tr -d ' ')"
 
-# ─── status_token <project_number> ──────────────────────────────────────────────────────────
-# Precedence: HOLD > IN FLIGHT > BLOCKED > PARTIAL > EXT-BLOCKED > blocked:N[,M...] > ready
-# EXT-BLOCKED is schema-backed (the task entry's roadmap_ext_blocked boolean field) -- rendered
-# in every mode, including --print, since it is a state field like any other, not an
-# authored-only retention value.
-status_token() {
-  local task_json="$1" status blocked_csv ext_blocked
-  status="$(jq -r '.status' <<<"$task_json")"
-  case "$status" in
-    hold) echo "HOLD"; return ;;
-    implementing) echo "IN FLIGHT"; return ;;
-    blocked) echo "BLOCKED"; return ;;
-    partial) echo "PARTIAL"; return ;;
-  esac
-  ext_blocked="$(jq -r '.roadmap_ext_blocked // false' <<<"$task_json")"
-  if [[ "$ext_blocked" == "true" ]]; then
-    echo "EXT-BLOCKED"
-    return
-  fi
-  blocked_csv="$(jq -r --argjson active "$active_ids_json" \
-    '[.dependencies[]? | select(. as $d | $active | index($d) != null)] | sort | join(",")' \
-    <<<"$task_json")"
-  if [[ -z "$blocked_csv" ]]; then
-    echo "ready"
-  else
-    echo "blocked:${blocked_csv}"
-  fi
-}
-
-# ─── token_rank <token> ─────────────────────────────────────────────────────────────────────
-# Within-block ordering: closed-vocabulary tokens before blocked:N tokens, before ready.
-token_rank() {
-  case "$1" in
-    HOLD) echo 0 ;;
-    "IN FLIGHT") echo 1 ;;
-    BLOCKED) echo 2 ;;
-    PARTIAL) echo 3 ;;
-    EXT-BLOCKED) echo 4 ;;
-    blocked:*) echo 5 ;;
-    ready) echo 6 ;;
-    *) echo 7 ;;
-  esac
-}
-
 # ─── Whole-file render ──────────────────────────────────────────────────────────────────────
 #
-# The file is rendered in three parts, in this order: an intro (primary goals, a milestone status
-# table whose first column links to each milestone section, a derived cross-milestone dispatch
-# order, a link to the last section); one dashboard section per milestone in array order; then
-# rules, conventions and repo context. Nothing is read back from the file being written and the
-# batch `rationale` field is never rendered. generate-task-order.sh IS consulted (Phase 5,
-# authored-batch width work) for its `--dispatch-queue` mode ONLY -- a read-only shell-out that
-# reuses its existing Kahn-wave computation over the whole open graph; this script still computes
-# no graph-order logic of its own and derives no state from it beyond that one rendered section.
+# The file holds four sections and nothing else:
+#   1. Goals -- one bullet per goal with its one-line statement, and under it one line per
+#      milestone naming title, state, and tasks done of total. A milestone named by no goal
+#      renders under a plain "No goal" bullet rather than being dropped. A milestone that is
+#      completed appears ONLY here, marked completed and ready to slice, and leaves the file
+#      entirely once its review state is merged.
+#   2. Available now -- the batches that can really run, each with its own command, plus the
+#      blockers worth clearing.
+#   3. One section per open milestone: its aim in one line, then its batches. A batch shows its
+#      description and its open members, and prints a command only when the batch can really
+#      run; otherwise one line gives the reason.
+#   4. One line of open task ids that sit in no batch, so none is lost from view.
+#
+# Nothing is read back from the file being written, the batch `rationale` field is never
+# rendered, and every rendered value derives from stored state alone -- the renderer reads no
+# clock and shells out to nothing, so two consecutive renders of unchanged state are
+# byte-identical.
+#
+# READINESS IS NOT COMPUTED HERE. "Can this batch really run" composes
+# scripts/lib/task-readiness-lib.sh's shared predicate (hold, blocked, in flight, partial,
+# roadmap_ext_blocked, unsatisfied predecessors) with a batch-scoped out-of-batch-predecessor
+# test. The predicate runs once in the shell pre-pass below, which serializes READY_REASON into
+# $readiness and passes it in with --argjson; this program reads that map and never re-expresses
+# the predicate in jq. The member-line token is derived from the SAME map, so a member's
+# rendered state and the batch's runnability verdict can never disagree.
+#
+# MILESTONE COMPLETION IS DERIVED. A milestone with at least one member is completed when every
+# member is in lib/milestone-maturity-lib.sh's `done` set (terminal in active_projects, or absent
+# and present in the archive) -- the authored progress.status does not decide it. A milestone
+# with NO members at all is a separate case: the roadmap-closing convention drops a closed
+# milestone's member ids, so a zero-member entry carries no derivable evidence either way and
+# falls back to its authored progress.status == "closed". Without that fallback every
+# historically-closed milestone would re-enter the body as an empty open section.
 #
 # MS_RENDER_JQ computes the whole structure in one jq pass and emits a line protocol, fields
 # separated by the unit separator (U+001F):
-#   L<US>text              a literal output line
-#   BS / BE                start / end of a block of task rows (sorted by token rank, then number)
-#   O<US>num               an open task row: its token comes from status_token()
-#   X<US>num<US>tok<US>d   a task row whose token is already decided (`done`, `missing`)
-# The member done-ness rule itself lives in lib/milestone-maturity-lib.sh's
-# `milestone_maturity_done_open` (sourced above); this program calls it rather than restating
-# it. Counts are derived here on every render and are never stored.
+#   L<US>text                    a literal output line
+#   R<US>num<US>token<US>title   one member row, already in render order
+# Rows arrive pre-sorted (token rank, then number): ordering is part of the structure this one
+# pass computes, so the shell below only formats.
 # shellcheck disable=SC2016  # $-prefixed names below are jq variables, not shell expansions
 MS_RENDER_JQ="${MILESTONE_MATURITY_JQ_DEFS}"'
 def clean: tostring | gsub("[\t\n\r\u001f]+"; " ");
-def cell: clean | gsub("\\|"; "\\|");
 def anchor: "milestone-" + (ascii_downcase | gsub("[^a-z0-9_-]"; "-"));
 def L(s): "L\u001f" + s;
 def frac(a; b): (a | tostring) + "/" + (b | tostring);
-def review_text:
-  (.review // {}) as $r
-  | ($r.state // "none")
-    + (if ($r.ref // "") == "" then "" else " on `" + ($r.ref | clean) + "`" end)
-    + (if ($r.request // "") == "" then "" else ", " + ($r.request | clean) end)
-    + (if ($r.updated // "") == "" then "" else " (updated " + ($r.updated | clean) + ")" end);
-# goal_render: renders one primary_goals[] entry. A bare string renders exactly as before
-# (byte-identical, no maturity annotation ever attached). A goal objects maturity is derived
-# here from the member milestones named by milestone_ids, resolved against the already-bound
-# $ms (no second jq invocation, no new library file): n = milestone_ids | length; c = the count
-# of those ids that resolve to an $ms[] entry AND carry .status == "closed"; td/tt sum
-# $ms[].t_done / $ms[].t over the resolving ids only. A dangling (unresolvable) id counts in n,
-# never in c (D5). n == 0 (absent/empty milestone_ids) omits the Maturity sub-bullet entirely
-# (D4, the vacuity guard).
-def goal_render($ms):
-  if type == "string" then L("- " + clean)
-  else
-    . as $g
-    | ($g.milestone_ids // []) as $mids
-    | ($mids | length) as $n
-    | ( [ $mids[] as $id | ($ms[] | select(.id == $id)) ] ) as $resolved
-    | ($resolved | length) as $rn
-    | ( [ $resolved[] | select(.status == "closed") ] | length ) as $c
-    | ( [ $resolved[].t_done ] | add // 0 ) as $td
-    | ( [ $resolved[].t ] | add // 0 ) as $tt
-    | ( $n > 0 and $c == $n ) as $mature
-    | L("- **" + ($g.title | clean) + "**: " + ($g.aim | clean)),
-      ( if $n == 0 then empty
-        else
-          L("  - **Maturity**: "
-            + (if $mature then "mature -- " else "" end)
-            + frac($c; $n) + " milestones closed"
-            + (if $rn == 0 then "" else ", " + frac($td; $tt) + " tasks done" end))
-        end),
-      ( if (($g.gate // "") != "") and ($mature | not) then
-          L("  - **Gate**: " + ($g.gate | clean))
-        else empty end)
-  end;
-def listsec(h; items):
-  if (items | length) > 0
-  then L("### " + h), L(""), (items[] | L("- " + clean)), L("")
-  else empty end;
+
+# reason_token: the shared readiness reason -> the rendered member token. One mapping, so a
+# members rendered state and its batchs runnability verdict read from the same source.
+def reason_token($reason; $preds; $owes):
+  if $reason == "ready" then "ready"
+  elif $reason == "status:hold" then "HOLD"
+  elif $reason == "status:implementing" then "IN FLIGHT"
+  elif $reason == "status:blocked" then "BLOCKED"
+  elif $reason == "status:partial" then (if $owes then "PARTIAL (decision owed)" else "PARTIAL" end)
+  elif $reason == "status:ext_blocked" then "EXT-BLOCKED"
+  elif ($reason | startswith("waiting:")) then
+    (if ($preds | length) > 0 then "blocked:" + ($preds | map(tostring) | join(",")) else "blocked" end)
+  elif ($reason | startswith("terminal:")) then "done"
+  else "missing" end;
+
+def token_rank($tok):
+  if $tok == "HOLD" then 0
+  elif $tok == "IN FLIGHT" then 1
+  elif $tok == "BLOCKED" then 2
+  elif ($tok | startswith("PARTIAL")) then 3
+  elif $tok == "EXT-BLOCKED" then 4
+  elif ($tok | startswith("blocked")) then 5
+  elif $tok == "ready" then 6
+  else 7 end;
+
+# member_rows: one R row per OPEN member of a batch, pre-sorted by token rank then number.
+# Completed members do not appear at all -- a finished task is not shown in the body.
+def member_rows($titles):
+  [ .open[] as $m
+    | { num: $m, tok: .tokens[$m | tostring], title: ($titles[$m | tostring] // "") } ]
+  | sort_by(token_rank(.tok), .num)
+  | .[]
+  | "R\u001f" + (.num | tostring) + "\u001f" + .tok + "\u001f" + (.title | clean);
+
+# bsection: one batch in a milestone body section. The command prints only when the batch can
+# really run; otherwise one line names the single most substantive reason.
 def bsection($titles):
-  if (.open | length) == 0 then
-    L("**Batch " + (.n | tostring) + "** (done) -- " + (.description | clean)), L("")
-  elif (.blockers | length) > 0 then
-    # Dispatchability gate (Phase 5, sub-step 5.2, Decision 2c): a batch with at least one
-    # OPEN member whose own dependencies[] names a non-terminal task OUTSIDE this batch own
-    # task_ids has no runnable /orchestrate invocation -- every such invocation is structurally
-    # guaranteed to be refused by the real eligibility pass (an out-of-batch predecessor can
-    # never become eligible during this batch own run). Suppress the command entirely and
-    # state the blocking predecessor(s) explicitly instead -- silence and an unrunnable command
-    # are both defects this branch replaces; the per-member status rows below still render
-    # exactly as they do in the dispatchable branch.
-    L("**Batch " + (.n | tostring) + "** -- " + (.description | clean)
-      + (if (.done | length) > 0
-         then " (" + frac(.done | length; .ids | length) + " done)" else "" end)),
-    L(""),
-    L("No command until " + (.blockers | map(tostring) | join(", "))
-      + (if (.blockers | length) == 1 then " lands" else " land" end)
-      + " -- blocked by " + (if (.blockers | length) == 1
-                              then "an out-of-batch predecessor"
-                              else "out-of-batch predecessors" end)
-      + " not in this batch."),
-    L(""), L("```"),
-    "BS",
-    ( . as $b | .ids[]
-      | if IN($b.open[]) then "O\u001f" + tostring
-        elif IN($b.done[]) then "X\u001f" + tostring + "\u001fdone\u001f" + ($titles[tostring] // "" | clean)
-        else "X\u001f" + tostring + "\u001fmissing\u001f" end ),
-    "BE", L("```"), L("")
-  else
-    L("**Batch " + (.n | tostring) + "** -- " + (.description | clean)
-      + (if (.done | length) > 0
-         then " (" + frac(.done | length; .ids | length) + " done)" else "" end)),
-    L(""), L("```"),
-    L("/orchestrate " + (.open | map(tostring) | join(", "))
-      + (if .flags == "" then "" else " " + (.flags | clean) end)),
-    "BS",
-    ( . as $b | .ids[]
-      | if IN($b.open[]) then "O\u001f" + tostring
-        elif IN($b.done[]) then "X\u001f" + tostring + "\u001fdone\u001f" + ($titles[tostring] // "" | clean)
-        else "X\u001f" + tostring + "\u001fmissing\u001f" end ),
-    "BE", L("```"), L("")
-  end;
+  L("**Batch " + (.n | tostring) + "** -- " + (.description | clean)
+    + (if (.done | length) > 0 then " (" + frac(.done | length; .ids | length) + " done)" else "" end)),
+  L(""),
+  ( if .runnable then
+      L("```"),
+      L("/orchestrate " + (.open | map(tostring) | join(", "))
+        + (if .flags == "" then "" else " " + (.flags | clean) end)),
+      member_rows($titles),
+      L("```")
+    else
+      L("No command: " + .reason),
+      L(""), L("```"), member_rows($titles), L("```")
+    end ),
+  L("");
+
+# msection: one OPEN milestone body section -- its aim in one line, then its batches. A batch
+# with no open member is finished and does not appear.
 def msection($titles):
   L("<a id=\"" + (.id | anchor) + "\"></a>"),
   L("## " + .id + ": " + (.title | clean)), L(""),
-  ( if .status == "closed" then
-      L("Closed" + (if .closed == "" then "" else " " + .closed end)
-        + (if .t == 0 then "" else " -- " + frac(.t_done; .t) + " tasks done" end)
-        + " -- review: " + .review
-        + (if .note == "" then "" else " -- " + (.note | clean) end)),
-      L("")
-    else
-      (if .aim == "" then empty else L(.aim | clean), L("") end),
-      L("- **Progress**: " + .status + " -- "
-        + (if .b == 0 then "no batches yet"
-           else frac(.b_done; .b) + " batches, " + frac(.t_done; .t) + " tasks done" end)
-        + (if .note == "" then "" else " -- " + (.note | clean) end)),
-      L("- **Review**: " + .review),
-      (if .gate == "" then empty else L("- **Gate**: " + (.gate | clean)) end),
-      L(""),
-      (.batches[] | bsection($titles))
-    end );
+  (if .aim == "" then empty else L(.aim | clean), L("") end),
+  ( [ .batches[] | select((.open | length) > 0) ] as $live
+    | if ($live | length) == 0
+      then L("No open batch."), L("")
+      else ($live[] | bsection($titles)) end );
+
+# milestone_line: one line under a goal -- title, state, tasks done of total.
+def milestone_line($indent):
+  L($indent + "- " + .id + ": " + (.title | clean)
+     + " -- " + .state_label
+     + (if .t > 0 then " -- " + frac(.t_done; .t) + " tasks done"
+        elif .complete then ""
+        else " -- no tasks yet" end)
+     + (if .gate_unmet then " -- gate not met" else "" end));
 
 ($arch[0] // {}) as $a
 | (.active_projects // []) as $ap
@@ -359,41 +315,92 @@ def msection($titles):
       | if has($k) then . else .[$k] = ($t.title // $t.project_name // "") end) ) as $titles
 | [ (.roadmap_milestones // [])[]
     | . as $m
+    | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] | unique ) as $members
     | [ ($m.batches // []) | to_entries[]
         | (.value.task_ids // []) as $ids
         | [$ids[] | select(IN($open[]))] as $open_ids
+        # out_blockers: OPEN task numbers OUTSIDE this batchs own $ids that one of its own OPEN
+        # members names as a predecessor. An intra-batch edge is NOT disqualifying --
+        # /orchestrate dispatches dependency-aware waves inside one batch.
+        | ( [ $open_ids[] as $member
+              | ($ap[] | select(.project_number == $member) | (.dependencies // [])[])
+              | select(IN($open[]))
+              | select(IN($ids[]) | not) ] | unique | sort ) as $out_blockers
+        # tokens: the rendered token per open member, from the shared readiness map.
+        | ( reduce $open_ids[] as $member ({};
+              .[$member | tostring] =
+                reason_token(
+                  ($readiness[$member | tostring] // "absent");
+                  ( [ ($ap[] | select(.project_number == $member) | (.dependencies // [])[])
+                      | select(IN($open[])) ] | unique | sort );
+                  (($decisions[$member | tostring] // false) == true)) ) ) as $tokens
+        | ( [ $open_ids[] | select(($readiness[. | tostring] // "") == "ready") ] ) as $ready_open
+        | ( ($ready_open | length) > 0 and ($out_blockers | length) == 0 ) as $runnable
+        # The reason ladder, fixed order: hold > externally blocked > in flight > blocked >
+        # partial with a decision owed > out-of-batch predecessor > nothing ready. Exactly one
+        # line renders, naming the single most substantive reason.
+        | ( [ $open_ids[] | select(($readiness[. | tostring] // "") == "status:hold") ] ) as $held
+        | ( [ $open_ids[] | select(($readiness[. | tostring] // "") == "status:ext_blocked") ] ) as $extb
+        | ( [ $open_ids[] | select(($readiness[. | tostring] // "") == "status:implementing") ] ) as $inflight
+        | ( [ $open_ids[] | select(($readiness[. | tostring] // "") == "status:blocked") ] ) as $blkd
+        | ( [ $open_ids[] | select((($readiness[. | tostring] // "") == "status:partial")
+                                   and (($decisions[. | tostring] // false) == true)) ] ) as $owed
         | { n: (.key + 1),
             description: (.value.description // ""),
             flags: (.value.flags // ""),
             ids: $ids,
             open: $open_ids,
             done: [$ids[] | select(IN($done[]))],
-            # blockers (Phase 5, sub-step 5.2, Decision 2c): the set of OPEN task numbers,
-            # OUTSIDE this batch own $ids, that any of this batch own OPEN members names as
-            # a dependencies[] predecessor -- a dependency-closure fact computed directly from
-            # $ap, never from the admission script (this is a rendering-time check, not an
-            # admission one). Non-empty means no member of this batch will ever reach
-            # eligibility while this batch is dispatched alone, so no /orchestrate line for it
-            # can ever be runnable.
-            blockers: ( [ $open_ids[] as $member
-                          | ($ap[] | select(.project_number == $member) | (.dependencies // [])[])
-                          | select(IN($open[]))
-                          | select(IN($ids[]) | not) ] | unique | sort ) } ] as $bs
+            out_blockers: $out_blockers,
+            tokens: $tokens,
+            ready_open: $ready_open,
+            runnable: $runnable,
+            reason:
+              ( if $runnable then ""
+                elif ($held | length) > 0 then
+                  "on hold -- " + ($held | map(tostring) | join(", "))
+                  + (if ($held | length) == 1 then " is held" else " are held" end)
+                elif ($extb | length) > 0 then
+                  "externally blocked -- " + ($extb | map(tostring) | join(", "))
+                elif ($inflight | length) > 0 then
+                  "in flight -- " + ($inflight | map(tostring) | join(", "))
+                elif ($blkd | length) > 0 then
+                  "blocked -- " + ($blkd | map(tostring) | join(", "))
+                elif ($owed | length) > 0 then
+                  "a decision is owed -- " + ($owed | map(tostring) | join(", "))
+                  + (if ($owed | length) == 1 then " is partial and waiting on it"
+                     else " are partial and waiting on it" end)
+                elif ($out_blockers | length) > 0 then
+                  "waiting on " + ($out_blockers | map(tostring) | join(", "))
+                  + (if ($out_blockers | length) == 1 then " outside this batch"
+                     else " outside this batch" end)
+                else "no open member is ready" end ) } ] as $bs
+    | ( [ $members[] | select(IN($done[])) ] | length ) as $t_done
+    | ( ($members | length) > 0 and $t_done == ($members | length) ) as $derived_complete
+    | ( ($members | length) == 0 and (($m.progress.status // "") == "closed") ) as $closed_empty
     | { id: ($m.id | tostring),
         title: ($m.title // ""),
         aim: ($m.aim // ""),
         gate: ($m.gate // ""),
         status: ($m.progress.status // "planned"),
-        closed: ($m.progress.closed // ""),
-        note: ($m.progress.note // ""),
-        review: ($m | review_text),
         review_state: ($m.review.state // "none"),
-        review_request: ($m.review.request // ""),
         batches: $bs,
-        b: ($bs | length),
-        b_done: ([$bs[] | select((.open | length) == 0)] | length),
-        t: ([$bs[].ids[]] | unique | length),
-        t_done: ([$bs[].done[]] | unique | length) } ] as $ms
+        t: ($members | length),
+        t_done: $t_done,
+        complete: ($derived_complete or $closed_empty) }
+    | . + { state_label: (if .complete then "completed, ready to slice" else .status end),
+            # gate_unmet: a completed milestone that declares a gate but attaches no executable
+            # gate_evidence has nothing evidencing that gate, and is never shown as met. The
+            # renderer does not run a check_command -- doing so would read the environment and
+            # break byte-identity -- so a declared-but-unverified gate reports cannot-determine
+            # the same way check-gate-evidence.sh does, never a pass.
+            gate_unmet: (.complete
+                         and ((($m.gate // "") | length) > 0)
+                         and ((($m.gate_evidence // []) | length) == 0)) } ] as $ms_all
+# A completed milestone leaves the file entirely once its review state is merged, so completed
+# lines do not pile up at the top either.
+| [ $ms_all[] | select((.complete and .review_state == "merged") | not) ] as $ms
+| [ $ms[] | select(.complete | not) ] as $ms_open
 | ( (.primary_goals // [])
     | if type == "array" then
         map(select(
@@ -402,68 +409,47 @@ def msection($titles):
       else [] end ) as $pg
 | ( if ($pg | length) > 0 then $pg
     else [(.active_goal // "") | select(type == "string" and length > 0)] end ) as $goals
-| (.roadmap_context // {}) as $c
-| (.roadmap_previous_batch // {}) as $pw
-| ( $open - [$ms[] | select(.status == "closed" | not) | .batches[].ids[]] | sort ) as $unscheduled
+| ( [ $goals[] | select(type == "object") | (.milestone_ids // [])[] ] | unique ) as $claimed
+| ( [ $ms[] | select((.id | IN($claimed[])) | not) ] ) as $orphans
+| ( $open - [$ms_open[].batches[].ids[]] | sort ) as $unscheduled
 | ( L($sentinel), L("# Roadmap"), L(""),
-    ($goals[] | goal_render($ms)),
-    (if ($goals | length) > 0 then L("") else empty end),
-    ( if ($ms | length) > 0 then
-        L("| Milestone | Status | Tasks done | Review |"),
-        L("|---|---|---|---|"),
-        ( $ms[]
-          | L("| [" + ((.id + ": " + .title) | cell) + "](#" + (.id | anchor) + ") | "
-              + (if .status == "closed"
-                 then "closed" + (if .closed == "" then "" else " " + .closed end)
-                 else .status end)
-              + " | " + (if .t == 0 then "-" else frac(.t_done; .t) end)
-              + " | " + (.review_state
-                         + (if .review_request == "" then "" else " (" + (.review_request | cell) + ")" end))
-              + " |") ),
-        L("")
-      else L("_No milestones recorded._"), L("") end ),
-    ( if (($pw.tasks // []) | length) > 0 then
-        L("## Previous work"), L(""),
-        L("The last dispatching `/orchestrate` invocation and its batch. Exactly one batch is"),
-        L("kept at a time -- each dispatching invocation replaces it entirely, never appends."),
-        L("Titles below are a write-time snapshot and do not track a later retitle."), L(""),
-        L("Recorded " + ($pw.recorded_at | clean) + " -- session " + ($pw.session_id | clean)),
-        L(""), L("```"),
-        "BS",
-        ( $pw.tasks[]
-          | "X\u001f" + (.number | tostring) + "\u001f" + (.outcome | clean) + "\u001f" + (.title | clean) ),
-        "BE", L("```"), L("")
-      else empty end ),
-    ( if ($dispatch_queue | length) > 0 then
-        L("### Dispatch order"), L(""),
-        L("The real cross-milestone run order, computed over the whole open dependency graph."),
-        L("This is a DERIVED view, never a state field and never hand-authored -- see"),
-        L("`generate-task-order.sh --dispatch-queue`. A milestone every other open milestone"),
-        L("waits behind should not be read top-down as the next thing to run; this ordered"),
-        L("queue is what overrides that reading, placed here so a reader meets it before any"),
-        L("per-milestone `/orchestrate` line below."), L(""),
-        ( $dispatch_queue[]
-          | L((.wave | tostring) + ". " + (.task_ids | map(tostring) | join(", "))) ),
+    L("## Goals"), L(""),
+    ( if ($goals | length) == 0 then L("_No goal recorded._"), L("")
+      else
+        ( $goals[]
+          | if type == "string" then L("- " + clean), L("")
+            else
+              . as $g
+              | L("- **" + ($g.title | clean) + "**: " + ($g.aim | clean)),
+                ( ($g.milestone_ids // [])[]
+                  | . as $id
+                  | ( [ $ms[] | select(.id == $id) ] ) as $hit
+                  | if ($hit | length) > 0 then ($hit[0] | milestone_line("  "))
+                    # An id that resolves in the full milestone array but not in the rendered
+                    # one left the file on its own terms (completed and merged) -- it is
+                    # omitted silently, never reported as dangling. Only an id no milestone
+                    # carries at all is reported, so a typo is visible and never dropped.
+                    elif ([ $ms_all[] | select(.id == $id) ] | length) > 0 then empty
+                    else L("  - " + $id + ": no milestone carries this id") end ),
+                L("")
+            end )
+      end ),
+    ( if ($orphans | length) > 0 then
+        L("- No goal"),
+        ( $orphans[] | milestone_line("  ") ),
         L("")
       else empty end ),
-    L("See also: [Rules, conventions and repo context](#roadmap-context)"), L(""),
-    ($ms[] | msection($titles)),
-    L("<a id=\"roadmap-context\"></a>"),
-    L("## Rules, conventions and repo context"), L(""),
-    listsec("Repository"; ($c.overview // [])),
-    listsec("Rules"; ($c.rules // [])),
-    listsec("Conventions"; ($c.conventions // [])),
+    ( $ms_open[] | msection($titles) ),
     ( if ($unscheduled | length) > 0 then
-        L("### Open tasks in no batch"), L(""), L("```"),
-        "BS", ($unscheduled[] | "O\u001f" + tostring), "BE",
-        L("```"), L("")
+        L("## Open tasks in no batch"), L(""),
+        L(($unscheduled | map(tostring) | join(", "))), L("")
       else empty end ) )
 '
 
-# format_task_row NUM TOKEN DESC ANNOT -> one member line: "{num} {token}" padded to 20 columns,
-# the description truncated so the line stays within 100 characters before any annotation.
+# format_task_row NUM TOKEN DESC -> one member line: "{num} {token}" padded to 20 columns, the
+# description truncated so the line stays within 100 characters.
 format_task_row() {
-  local num="$1" tok="$2" desc="$3" annot="$4" prefix width avail trimmed
+  local num="$1" tok="$2" desc="$3" prefix width avail trimmed
   prefix="$(printf '%s %s' "$num" "$tok")"
   width=${#prefix}
   if [[ "$width" -lt 20 ]]; then
@@ -476,71 +462,75 @@ format_task_row() {
   if [[ "${#trimmed}" -gt "$avail" && "$avail" -gt 3 ]]; then
     trimmed="${trimmed:0:$((avail - 3))}..."
   fi
-  if [[ -n "$annot" ]]; then
-    printf '%s%s   <- %s\n' "$prefix" "$trimmed" "$annot"
-  else
-    printf '%s\n' "${prefix}${trimmed}" | sed 's/[[:space:]]*$//'
+  printf '%s\n' "${prefix}${trimmed}" | sed 's/[[:space:]]*$//'
+}
+
+# build_readiness_json -> the shared readiness predicate's READY_REASON map as one JSON object,
+# {"<task number>": "<reason>"}. This is the ONE computation of readiness in this script: it
+# calls scripts/lib/task-readiness-lib.sh's build_ready_set() and serializes its result for
+# MS_RENDER_JQ, which reads the map and never re-derives the predicate.
+build_readiness_json() {
+  local key
+  STATE_FILE="$STATE_PATH"
+  build_ready_set
+  if [[ "${#READY_REASON[@]}" -eq 0 ]]; then
+    echo '{}'
+    return 0
   fi
+  for key in "${!READY_REASON[@]}"; do
+    printf '%s\t%s\n' "$key" "${READY_REASON[$key]}"
+  done | jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t"))
+                      | map({(.[0]): .[1]}) | add // {}'
+}
+
+# build_decisions_json -> {"<task number>": true} for every OPEN task that owes the operator an
+# unanswered blocking decision, read through lib/pending-decision-lib.sh. Evaluated once here in
+# the shell pre-pass and passed into MS_RENDER_JQ, so the render stays one jq pass. A task
+# directory that cannot be resolved, or that carries no blocking decision, simply does not
+# appear in the map.
+build_decisions_json() {
+  local specs_root num task_dir out=""
+  specs_root="$(dirname "$STATE_PATH")"
+  while read -r num; do
+    [[ -n "$num" ]] || continue
+    task_dir="$(pending_decision_dir_for_task "$num" "$specs_root")"
+    [[ -n "$task_dir" ]] || continue
+    if task_owes_pending_decision "$task_dir"; then
+      out+="${num}"$'\n'
+    fi
+  done < <(jq -r '.[] | select(.status == "partial") | .project_number' <<<"$active_tasks_json")
+  if [[ -z "$out" ]]; then
+    echo '{}'
+    return 0
+  fi
+  printf '%s' "$out" | jq -R -s -c 'split("\n") | map(select(length > 0))
+                                   | map({(.): true}) | add // {}'
 }
 
 # render_milestone_file -> the whole generated file on stdout.
 render_milestone_file() {
-  local us=$'\x1f' archive_path arch_file plan dispatch_queue_json
+  local us=$'\x1f' archive_path arch_file plan readiness_json decisions_json
   archive_path="$(dirname "$STATE_PATH")/archive/state.json"
   arch_file="/dev/null"
   if [[ -f "$archive_path" ]] && jq -e 'type == "object"' "$archive_path" >/dev/null 2>&1; then
     arch_file="$archive_path"
   fi
 
-  # Dispatch-order section (Phase 5, sub-step 5.1, Decisions 2b/4b): shell out to
-  # generate-task-order.sh's own `--dispatch-queue` mode (Phase 3) -- reusing its existing Kahn
-  # wave computation, never reimplementing it here -- and reshape its "wave<TAB>csv" lines into
-  # one JSON array of {wave, task_ids} objects for MS_RENDER_JQ to render. A missing/failing
-  # generate-task-order.sh degrades to an empty queue (the section is simply omitted below,
-  # exactly like a store with no open tasks) rather than aborting this script's own render.
-  dispatch_queue_json="$(bash "${SCRIPT_DIR}/generate-task-order.sh" --dispatch-queue 2>/dev/null \
-    | jq -R -s -c '
-        split("\n") | map(select(length > 0) | split("\t"))
-        | map({wave: (.[0] | tonumber), task_ids: (.[1] | split(",") | map(tonumber))})
-      ')" || dispatch_queue_json="[]"
-  [[ -z "$dispatch_queue_json" ]] && dispatch_queue_json="[]"
+  readiness_json="$(build_readiness_json)" || readiness_json='{}'
+  [[ -z "$readiness_json" ]] && readiness_json='{}'
+  decisions_json="$(build_decisions_json)" || decisions_json='{}'
+  [[ -z "$decisions_json" ]] && decisions_json='{}'
 
   plan="$(jq -r --slurpfile arch "$arch_file" --argjson terminal "$TERMINAL_JQ" \
-    --argjson dispatch_queue "$dispatch_queue_json" \
+    --argjson readiness "$readiness_json" \
+    --argjson decisions "$decisions_json" \
     --arg sentinel "$ROADMAP_GENERATED_SENTINEL" "$MS_RENDER_JQ" "$STATE_PATH")"
 
-  # One jq pass loads every open task's display fields and its JSON (status_token's input).
-  local -A task_json=() task_desc=() task_annot=()
-  local num desc annot json
-  while IFS="$us" read -r num desc annot json; do
-    [[ -n "$num" ]] || continue
-    task_json["$num"]="$json"
-    task_desc["$num"]="$desc"
-    task_annot["$num"]="$annot"
-  done < <(jq -r '.[] | [(.project_number | tostring),
-      ((.title // .project_name // "") | tostring | gsub("[\t\n\r\u001f]+"; " ")),
-      ((.roadmap_annotation // "") | tostring | gsub("[\t\n\r\u001f]+"; " ")),
-      tojson] | join("\u001f")' <<<"$active_tasks_json")
-
-  local kind a b c rows="" tok
+  local kind a b c
   while IFS="$us" read -r kind a b c; do
     case "$kind" in
       L) printf '%s\n' "$a" ;;
-      BS) rows="" ;;
-      O)
-        tok="$(status_token "${task_json[$a]}")"
-        rows+="$(token_rank "$tok")${us}${a}${us}${tok}${us}${task_desc[$a]}${us}${task_annot[$a]}"$'\n'
-        ;;
-      X)
-        rows+="$(token_rank "$b")${us}${a}${us}${b}${us}${c}${us}"$'\n'
-        ;;
-      BE)
-        local _rank rnum rtok rdesc rannot
-        while IFS="$us" read -r _rank rnum rtok rdesc rannot; do
-          [[ -n "$rnum" ]] || continue
-          format_task_row "$rnum" "$rtok" "$rdesc" "$rannot"
-        done < <(printf '%s' "$rows" | sort -t"$us" -k1,1n -k2,2n)
-        ;;
+      R) format_task_row "$a" "$b" "$c" ;;
     esac
   done <<<"$plan" | cat -s
 }

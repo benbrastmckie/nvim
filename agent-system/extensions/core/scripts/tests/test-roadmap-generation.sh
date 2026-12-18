@@ -12,16 +12,21 @@
 # SOURCE-STORE-FIRST (agent-system/extensions/core/scripts/roadmap-integration.sh), falling
 # back to the deployed copy only if the source-store copy is absent -- this is the file this
 # task edits, and the suite must be meaningful on that edit alone, before any deploy runs.
-# lib/milestone-maturity-lib.sh -- roadmap-integration.sh's own new dependency, also edited by
-# this task -- is resolved the same way, SOURCE-STORE-FIRST. Its other, unchanged dependencies
-# (deploy-root-guard.sh, lib/common.sh,
-# lib/status-vocabulary.sh, lib/roadmap-preflight-lib.sh, lib/roadmap-entries-lib.sh) are resolved DEPLOY-TREE-FIRST, as every other suite in this
-# directory does for an unchanged dependency.
+# lib/milestone-maturity-lib.sh, lib/task-readiness-lib.sh and lib/pending-decision-lib.sh --
+# roadmap-integration.sh's own readiness-seam dependencies, each edited or added by the same
+# work that edits the script under test -- are resolved the same way, SOURCE-STORE-FIRST.
+# Leaving any of them deploy-tree-first would make this suite read a stale deployed copy and
+# report a false green on an edit it is supposed to be exercising. The remaining, unchanged
+# dependencies (deploy-root-guard.sh, lib/common.sh, lib/status-vocabulary.sh,
+# lib/roadmap-preflight-lib.sh, lib/roadmap-entries-lib.sh, lib/task-classification-lib.sh) are
+# resolved DEPLOY-TREE-FIRST, as every other suite in this directory does for an unchanged
+# dependency.
 #
 # ISOLATION CONTRACT: every case builds a fresh scratch project root under mktemp -d with its
 # own <scratch>/.claude/scripts/{roadmap-integration.sh,deploy-root-guard.sh,
 # lib/{common.sh,status-vocabulary.sh,roadmap-preflight-lib.sh,roadmap-entries-lib.sh,
-# milestone-maturity-lib.sh}} and
+# milestone-maturity-lib.sh,task-classification-lib.sh,task-readiness-lib.sh,
+# pending-decision-lib.sh}} and
 # <scratch>/specs/
 # {state.json,ROADMAP.md}, and drives roadmap-integration.sh exclusively via
 # --roadmap/--state pointed at the scratch tree. The suite never reads or writes the real
@@ -71,13 +76,17 @@ common_test_declare_subject "$PREFLIGHT_SRC"
 ENTRIES_SRC="$(common_test_resolve_subject "lib/roadmap-entries-lib.sh" "deploy-tree-first" \
   "$DEPLOY_SCRIPTS_SRC/lib/roadmap-entries-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/roadmap-entries-lib.sh")" || exit 2
 common_test_declare_subject "$ENTRIES_SRC"
-# generate-task-order.sh (Phase 5, authored-batch width work): roadmap-integration.sh now shells
-# out to its --dispatch-queue mode for the intro's new Dispatch order section. Resolved
-# SOURCE-STORE-FIRST like the file under test, since this phase's own tests exercise behavior
-# that mode only gained in this same plan's Phase 3.
-GTO_SRC="$(common_test_resolve_subject "generate-task-order.sh" "source-store" \
-  "$DEPLOY_SCRIPTS_SRC/generate-task-order.sh" "$SOURCE_STORE_SCRIPTS/generate-task-order.sh")" || exit 2
-common_test_declare_subject "$GTO_SRC"
+CLASSIFY_SRC="$(common_test_resolve_subject "lib/task-classification-lib.sh" "deploy-tree-first" \
+  "$DEPLOY_SCRIPTS_SRC/lib/task-classification-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/task-classification-lib.sh")" || exit 2
+common_test_declare_subject "$CLASSIFY_SRC"
+
+# --- the readiness seam: source-store-first, like the file under test ---
+READINESS_SRC="$(common_test_resolve_subject "lib/task-readiness-lib.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/lib/task-readiness-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/task-readiness-lib.sh")" || exit 2
+common_test_declare_subject "$READINESS_SRC"
+PENDING_SRC="$(common_test_resolve_subject "lib/pending-decision-lib.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/lib/pending-decision-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/pending-decision-lib.sh")" || exit 2
+common_test_declare_subject "$PENDING_SRC"
 
 PASSED=0
 FAILED=0
@@ -89,6 +98,9 @@ common_test_info "Dependency (deploy-first): $COMMON_SRC"
 common_test_info "Dependency (deploy-first): $STATUSVOC_SRC"
 common_test_info "Dependency (deploy-first): $PREFLIGHT_SRC"
 common_test_info "Dependency (deploy-first): $ENTRIES_SRC"
+common_test_info "Dependency (deploy-first): $CLASSIFY_SRC"
+common_test_info "Dependency (source-store-first): $READINESS_SRC"
+common_test_info "Dependency (source-store-first): $PENDING_SRC"
 
 TOP_WORKDIR="$(mktemp -d)"
 cleanup() { [[ -n "${TOP_WORKDIR:-}" && -d "$TOP_WORKDIR" ]] && rm -rf "$TOP_WORKDIR"; }
@@ -118,8 +130,10 @@ build_scratch() {
   cp "$STATUSVOC_SRC" "$scratch/.claude/scripts/lib/status-vocabulary.sh"
   cp "$PREFLIGHT_SRC" "$scratch/.claude/scripts/lib/roadmap-preflight-lib.sh"
   cp "$ENTRIES_SRC" "$scratch/.claude/scripts/lib/roadmap-entries-lib.sh"
-  cp "$GTO_SRC" "$scratch/.claude/scripts/generate-task-order.sh"
-  chmod +x "$scratch/.claude/scripts/roadmap-integration.sh" "$scratch/.claude/scripts/generate-task-order.sh"
+  cp "$CLASSIFY_SRC" "$scratch/.claude/scripts/lib/task-classification-lib.sh"
+  cp "$READINESS_SRC" "$scratch/.claude/scripts/lib/task-readiness-lib.sh"
+  cp "$PENDING_SRC" "$scratch/.claude/scripts/lib/pending-decision-lib.sh"
+  chmod +x "$scratch/.claude/scripts/roadmap-integration.sh"
   echo "$scratch"
 }
 
@@ -294,11 +308,13 @@ preflight_scaffold() {
 # literal is repeated here so a change to it is a visible suite failure).
 GENERATED_SENTINEL='<!-- generated by roadmap-integration.sh from specs/state.json; do not edit -->'
 
-# ─── Case group 1: --print on a store with no milestone -- status tokens, terminal exclusion,
-# ordering, annotations, the stderr marker ────────────────────────────────────────────────────
+# ─── Case group 1: --print on a store with no milestone -- the four-section skeleton, the
+# unscheduled line, the stderr marker ─────────────────────────────────────────────────────────
 #
-# With no milestone and no batch, every open item is "in no batch", so the whole token
-# vocabulary is observable in the last section's list.
+# With no milestone and no batch, every open item sits in no batch, so the whole open set is
+# observable as the one line of numbers the last section reduces them to. The member-token
+# vocabulary is NOT observable here -- a token renders only on a batch member row, which needs a
+# milestone; the token cases live in the milestone case group below.
 
 scratch1="$(build_scratch)"
 write_state_fixture "$scratch1"
@@ -312,104 +328,51 @@ else
 fi
 
 if [[ "$(sed -n '1p' <<<"$print_out")" == "$GENERATED_SENTINEL" ]] \
-    && grep -qxF '_No milestones recorded._' <<<"$print_out" \
-    && grep -qxF '### Open tasks in no batch' <<<"$print_out"; then
-  common_test_pass "--print renders the whole file for a store with no milestone (sentinel, empty table note, open-task list)"
+    && grep -qxF '## Goals' <<<"$print_out" \
+    && grep -qxF '_No goal recorded._' <<<"$print_out" \
+    && grep -qxF '## Open tasks in no batch' <<<"$print_out"; then
+  common_test_pass "--print renders the whole file for a store with no milestone (sentinel, Goals, no-goal note, unscheduled line)"
 else
   common_test_fail "--print should render the whole file for a store with no milestone"
 fi
 
-if grep -qE '^1 ready' <<<"$print_out"; then
-  common_test_pass "token derivation: item 1 (no deps) renders ready"
+# Every open item sits in no batch here, so the unscheduled line carries all seven ascending,
+# and the terminal item 6 is absent from it.
+unscheduled_line="$(grep -A2 -xF '## Open tasks in no batch' <<<"$print_out" | tail -1)"
+if [[ "$unscheduled_line" == "1, 2, 3, 4, 5, 7, 8" ]]; then
+  common_test_pass "unscheduled line: every open item, ascending, on ONE line of numbers"
 else
-  common_test_fail "token derivation: item 1 (no deps) should render ready"
+  common_test_fail "unscheduled line: expected '1, 2, 3, 4, 5, 7, 8', got '$unscheduled_line'"
 fi
 
-if grep -qE '^2 blocked:1 ' <<<"$print_out"; then
-  common_test_pass "token derivation: item 2 (dep on item 1) renders blocked:1"
+if ! grep -qE '^6[,[:space:]]' <<<"$print_out" && ! grep -qF 'Item six' <<<"$print_out"; then
+  common_test_pass "terminal exclusion: item 6 (completed) appears nowhere in the rendered file"
 else
-  common_test_fail "token derivation: item 2 (dep on item 1) should render blocked:1"
+  common_test_fail "terminal exclusion: item 6 (completed) must not appear anywhere"
 fi
 
-if grep -qE '^3 blocked:1,2 ' <<<"$print_out"; then
-  common_test_pass "token derivation: item 3 (deps on items 1,2) renders blocked:1,2"
+# The retired surfaces: no table, no per-topic block, no rules/conventions/repo-context section,
+# no previous-work block, no dispatch-order wave list. Each is asserted by its own literal, so a
+# single reintroduced surface fails on its own line rather than hiding behind the others.
+retired_fail=""
+grep -qF '| Milestone |' <<<"$print_out" && retired_fail+="table "
+grep -qF '**Alpha' <<<"$print_out" && retired_fail+="topic-block "
+grep -qF 'Rules, conventions and repo context' <<<"$print_out" && retired_fail+="context-section "
+grep -qF '## Previous work' <<<"$print_out" && retired_fail+="previous-work "
+grep -qF 'Dispatch order' <<<"$print_out" && retired_fail+="dispatch-order "
+grep -qF '## Open work' <<<"$print_out" && retired_fail+="open-work "
+grep -qF '## Next' <<<"$print_out" && retired_fail+="next "
+grep -qF 'See also:' <<<"$print_out" && retired_fail+="see-also "
+if [[ -z "$retired_fail" ]]; then
+  common_test_pass "no table, topic block, context section, previous-work block, dispatch-order list, or See-also link"
 else
-  common_test_fail "token derivation: item 3 (deps on items 1,2) should render blocked:1,2"
-fi
-
-if grep -qE '^4 IN FLIGHT ' <<<"$print_out"; then
-  common_test_pass "token derivation: item 4 (implementing) renders IN FLIGHT"
-else
-  common_test_fail "token derivation: item 4 (implementing) should render IN FLIGHT"
-fi
-
-if grep -qE '^5 HOLD ' <<<"$print_out"; then
-  common_test_pass "token derivation: item 5 (hold) renders HOLD"
-else
-  common_test_fail "token derivation: item 5 (hold) should render HOLD"
-fi
-
-if grep -qE '^6 ' <<<"$print_out"; then
-  common_test_fail "terminal exclusion: item 6 (completed) must not appear as an item line"
-else
-  common_test_pass "terminal exclusion: item 6 (completed) is absent from --print output"
-fi
-
-if grep -qE '^7 ready' <<<"$print_out"; then
-  common_test_pass "terminal-dependency-reads-ready: item 7 (only dep is terminal item 6) renders ready"
-else
-  common_test_fail "terminal-dependency-reads-ready: item 7 should render ready, not blocked"
-fi
-
-token_order="$(grep -E '^[0-9]+ ' <<<"$print_out" | awk '{print $1}' | tr '\n' ' ')"
-if [[ "$token_order" == "5 4 2 3 1 7 8 " ]]; then
-  common_test_pass "ordering: closed-vocabulary tokens, then blocked:N, then ready, each by number"
-else
-  common_test_fail "ordering: expected '5 4 2 3 1 7 8', got '$token_order'"
-fi
-
-if ! grep -qF '**Alpha' <<<"$print_out" && ! grep -qF 'Coverage appendix' <<<"$print_out" \
-    && ! grep -qF '## Open work' <<<"$print_out" && ! grep -qF '## Next' <<<"$print_out"; then
-  common_test_pass "no per-topic blocks, no coverage appendix, no ## Next or ## Open work section"
-else
-  common_test_fail "a retired section (topic block, coverage appendix, ## Next, ## Open work) was rendered"
+  common_test_fail "a retired surface was rendered: $retired_fail"
 fi
 
 if grep -qE '^<!-- roadmap-generation mode=print tasks=7 topics=2 runs=0 pruned=0 retained=0 -->$' "$scratch1/stderr.txt"; then
   common_test_pass "stderr marker present and correct for --print"
 else
   common_test_fail "stderr marker missing or incorrect for --print ($(cat "$scratch1/stderr.txt"))"
-fi
-
-# -- annotation, EXT-BLOCKED and description truncation, all read from state --
-scratch1a="$(build_scratch)"
-write_state_fixture "$scratch1a"
-long_title="$(printf 'w%.0s' $(seq 1 140))"
-jq --arg long "$long_title" '
-  (.active_projects[] | select(.project_number == 1)).roadmap_annotation = "do first"
-  | (.active_projects[] | select(.project_number == 2)).roadmap_ext_blocked = true
-  | (.active_projects[] | select(.project_number == 7)).title = $long' \
-  "$scratch1a/specs/state.json" >"$scratch1a/specs/state.json.new" \
-  && mv "$scratch1a/specs/state.json.new" "$scratch1a/specs/state.json"
-annot_out="$(run_ri "$scratch1a" --print 2>/dev/null)"
-
-if grep -qE '^1 ready +Item one description   <- do first$' <<<"$annot_out"; then
-  common_test_pass "annotation: roadmap_annotation renders as a '<-' suffix"
-else
-  common_test_fail "annotation: expected item 1 to carry '   <- do first'"
-fi
-
-if grep -qE '^2 EXT-BLOCKED ' <<<"$annot_out"; then
-  common_test_pass "token derivation: roadmap_ext_blocked renders EXT-BLOCKED ahead of a blocked:N token"
-else
-  common_test_fail "token derivation: item 2 with roadmap_ext_blocked should render EXT-BLOCKED"
-fi
-
-long_line="$(grep -E '^7 ready' <<<"$annot_out")"
-if [[ "${#long_line}" -eq 100 && "$long_line" == *... ]]; then
-  common_test_pass "truncation: a long title is cut so the line is 100 characters, ending in an ellipsis"
-else
-  common_test_fail "truncation: expected a 100-character line ending in '...', got ${#long_line} characters"
 fi
 
 # ─── Case group 1b: failure-path diagnosability -- an injected failure (malformed --state JSON)
@@ -473,7 +436,7 @@ run_ri "$scratch2" --regenerate >/dev/null 2>"$scratch2/stderr-regen1.txt"
 regen_rc=$?
 if [[ "$regen_rc" -eq 0 ]] \
     && grep -qE 'OUTCOME: --regenerate rewrote .* \(layout=generated, content changed\)$' "$scratch2/stderr-regen1.txt" \
-    && grep -qE '^1 ready' "$scratch2/specs/ROADMAP.md"; then
+    && grep -qxF '1, 2, 3, 4, 5, 7, 8' "$scratch2/specs/ROADMAP.md"; then
   common_test_pass "OUTCOME: line reports a changed --regenerate write onto a generated file (layout=generated)"
 else
   common_test_fail "--regenerate onto a generated file should rewrite it (rc=$regen_rc: $(cat "$scratch2/stderr-regen1.txt"))"
@@ -659,10 +622,16 @@ scaffold_refusal_case "an unrecognised file" write_unknown_vocabulary_fixture
 
 # ─── Case group: whole-file milestone render (a store carrying roadmap_milestones) ───────────
 #
-# Fixture: three milestones in order -- M0 closed with no batches, M1 active with three batches
-# (one holding a completed member beside open ones, one whose members are all done, one open),
-# M2 planned and empty. Item 6 is terminal in active_projects, item 9 exists only in the sibling
-# archive, item 8 is open and sits in no batch.
+# One fixture exercises every structural rule the four-section render is held to. Milestones:
+#   M0  zero members, authored closed, review prepared, gate declared with no gate_evidence
+#         -> completed at the top with "gate not met", absent from the body
+#   M1  active, seven batches covering every runnability verdict and every member token
+#   M2  planned, one runnable batch, named by NO goal -> renders under the "No goal" bullet
+#   M3  every member done, review merged -> absent from the file entirely
+#   M4  every member done, review prepared -> completed at the top only, absent from the body
+#   M5  zero members, authored planned -> "no tasks yet", body section with no open batch
+# Items: 6 is terminal in active_projects, 9 exists only in the sibling archive, 13 is open and
+# sits in no batch, 10 is partial and owes an unanswered blocking decision.
 
 write_state_fixture_milestones() {
   local scratch="$1"
@@ -670,7 +639,11 @@ write_state_fixture_milestones() {
   cat >"$scratch/specs/state.json" <<'EOF'
 {
   "active_goal": "fallback goal text",
-  "primary_goals": ["Ship the generated roadmap", "Keep review cheap"],
+  "primary_goals": [
+    {"title": "Ship the roadmap", "aim": "Make the generated roadmap worth reading.",
+     "milestone_ids": ["M0", "M1", "M3", "M4", "NOPE"]},
+    "A bare string goal"
+  ],
   "roadmap_context": {
     "overview": ["A fixture repository."],
     "rules": ["Never push."],
@@ -678,32 +651,66 @@ write_state_fixture_milestones() {
   },
   "roadmap_milestones": [
     {"id": "M0", "title": "Ground truth", "aim": "Measure.",
+     "gate": "All suites green.",
      "progress": {"status": "closed", "closed": "2026-11-17"},
-     "review": {"state": "merged"}, "batches": []},
+     "review": {"state": "prepared"}, "batches": []},
     {"id": "M1", "title": "Workflow", "aim": "Make the workflow run.",
      "gate": "All suites green.",
      "progress": {"status": "active", "note": "halfway"},
      "review": {"state": "in_review", "ref": "feat/m1", "request": "PR #34", "updated": "2026-11-18"},
      "batches": [
-       {"task_ids": [1, 2, 6], "description": "Foundations", "rationale": "UNRENDERED RATIONALE", "flags": "--hard"},
+       {"task_ids": [1, 2], "description": "Foundations", "rationale": "UNRENDERED RATIONALE", "flags": "--hard"},
        {"task_ids": [6, 9], "description": "Already finished"},
-       {"task_ids": [4, 5], "description": "In flight pair"}
+       {"task_ids": [4, 5], "description": "In flight pair"},
+       {"task_ids": [7], "description": "Out-of-batch dependent"},
+       {"task_ids": [10], "description": "Decision owed"},
+       {"task_ids": [11], "description": "Externally blocked"},
+       {"task_ids": [12], "description": "Blocked member"}
      ]},
     {"id": "M2", "title": "Later", "aim": "Later work.",
+     "progress": {"status": "planned"},
+     "batches": [{"task_ids": [3], "description": "Solo runnable"}]},
+    {"id": "M3", "title": "Merged and gone", "aim": "Should vanish entirely.",
+     "progress": {"status": "active"},
+     "review": {"state": "merged"},
+     "batches": [{"task_ids": [6], "description": "Finished work"}]},
+    {"id": "M4", "title": "Done not merged", "aim": "Completed, awaiting a slice.",
+     "progress": {"status": "active"},
+     "review": {"state": "prepared"},
+     "batches": [{"task_ids": [9], "description": "Archived work"}]},
+    {"id": "M5", "title": "Empty", "aim": "No batches yet.",
      "progress": {"status": "planned"}, "batches": []}
   ],
   "active_projects": [
     {"project_number": 1, "status": "not_started", "title": "Item one", "dependencies": [], "roadmap_annotation": "start here"},
     {"project_number": 2, "status": "not_started", "title": "Item two", "dependencies": [1]},
+    {"project_number": 3, "status": "not_started", "title": "Item three", "dependencies": []},
     {"project_number": 4, "status": "implementing", "title": "Item four", "dependencies": []},
     {"project_number": 5, "status": "hold", "title": "Item five", "dependencies": []},
     {"project_number": 6, "status": "completed", "title": "Item six", "dependencies": []},
-    {"project_number": 8, "status": "not_started", "project_name": "item_eight", "dependencies": []}
+    {"project_number": 7, "status": "not_started", "title": "Item seven", "dependencies": [3]},
+    {"project_number": 10, "status": "partial", "title": "Item ten", "dependencies": []},
+    {"project_number": 11, "status": "not_started", "title": "Item eleven", "dependencies": [], "roadmap_ext_blocked": true},
+    {"project_number": 12, "status": "blocked", "title": "Item twelve", "dependencies": []},
+    {"project_number": 13, "status": "not_started", "project_name": "item_thirteen", "dependencies": []}
   ]
 }
 EOF
   cat >"$scratch/specs/archive/state.json" <<'EOF'
 {"completed_projects": [{"project_number": 9, "title": "Archived nine"}]}
+EOF
+  # Item 10's unanswered blocking decision, read by lib/pending-decision-lib.sh through the task
+  # directory beside the store -- the durable record a partial task waiting on the operator
+  # carries. No .decisions.json answers it, so the decision is owed.
+  mkdir -p "$scratch/specs/010_decision_owed"
+  cat >"$scratch/specs/010_decision_owed/.return-meta.json" <<'EOF'
+{
+  "status": "partial",
+  "user_decision": {
+    "question": "Which backend should the fixture use?",
+    "blocking": true
+  }
+}
 EOF
 }
 
@@ -717,22 +724,10 @@ write_state_fixture_milestones "$scratch_ms"
 run_ri "$scratch_ms" --print >"$scratch_ms/print.md" 2>"$scratch_ms/stderr-print.txt"
 ms_print_rc=$?
 
-# Phase 5 (authored-batch width work) made roadmap-integration.sh shell out to
-# generate-task-order.sh's --dispatch-queue mode for the intro's Dispatch order section. This
-# assertion's whole point is the render-must-not-need-it degrade-safety guarantee, so it runs
-# against a SEPARATE, dedicated scratch with that script removed -- never the shared $scratch_ms
-# above, whose print.md is reused later (the --print/--regenerate byte-identity check) against a
-# different scratch that DOES carry the script, and must therefore render the SAME section.
-scratch_ms_absent_gto="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_absent_gto"
-rm -f "$scratch_ms_absent_gto/.claude/scripts/generate-task-order.sh"
-run_ri "$scratch_ms_absent_gto" --print >/dev/null 2>"$scratch_ms_absent_gto/stderr-print.txt"
-ms_print_absent_gto_rc=$?
-
-if [[ "$ms_print_rc" -eq 0 && "$ms_print_absent_gto_rc" -eq 0 ]]; then
-  common_test_pass "milestone render: --print exits 0 with generate-task-order.sh absent"
+if [[ "$ms_print_rc" -eq 0 ]]; then
+  common_test_pass "milestone render: --print exits 0"
 else
-  common_test_fail "milestone render: --print should exit 0 without generate-task-order.sh (got $ms_print_absent_gto_rc: $(cat "$scratch_ms_absent_gto/stderr-print.txt"))"
+  common_test_fail "milestone render: --print should exit 0 (got $ms_print_rc: $(cat "$scratch_ms/stderr-print.txt"))"
 fi
 
 if [[ "$(sed -n '1p' "$scratch_ms/print.md")" == "$GENERATED_SENTINEL" ]]; then
@@ -741,619 +736,359 @@ else
   common_test_fail "milestone render: line 1 should be the sentinel (got '$(sed -n '1p' "$scratch_ms/print.md")')"
 fi
 
+# ── Section order and the closed section set ────────────────────────────────────────────────
 ms_l_title="$(line_of "$scratch_ms/print.md" "# Roadmap")"
-ms_l_goal="$(line_of "$scratch_ms/print.md" "- Ship the generated roadmap")"
-ms_l_table="$(line_of "$scratch_ms/print.md" "| Milestone | Status | Tasks done | Review |")"
-ms_l_link="$(line_of "$scratch_ms/print.md" "See also: [Rules, conventions and repo context](#roadmap-context)")"
-ms_l_m0="$(line_of "$scratch_ms/print.md" "## M0: Ground truth")"
+ms_l_goals="$(line_of "$scratch_ms/print.md" "## Goals")"
 ms_l_m1="$(line_of "$scratch_ms/print.md" "## M1: Workflow")"
 ms_l_m2="$(line_of "$scratch_ms/print.md" "## M2: Later")"
-ms_l_rules="$(line_of "$scratch_ms/print.md" "## Rules, conventions and repo context")"
-if [[ -n "$ms_l_title" && -n "$ms_l_goal" && -n "$ms_l_table" && -n "$ms_l_link" && -n "$ms_l_m0" \
-      && -n "$ms_l_m1" && -n "$ms_l_m2" && -n "$ms_l_rules" \
-      && "$ms_l_title" -lt "$ms_l_goal" && "$ms_l_goal" -lt "$ms_l_table" \
-      && "$ms_l_table" -lt "$ms_l_link" && "$ms_l_link" -lt "$ms_l_m0" \
-      && "$ms_l_m0" -lt "$ms_l_m1" && "$ms_l_m1" -lt "$ms_l_m2" && "$ms_l_m2" -lt "$ms_l_rules" ]]; then
-  common_test_pass "milestone render: intro, then milestones in array order, then the rules section"
+ms_l_unsched="$(line_of "$scratch_ms/print.md" "## Open tasks in no batch")"
+if [[ -n "$ms_l_title" && -n "$ms_l_goals" && -n "$ms_l_m1" && -n "$ms_l_m2" && -n "$ms_l_unsched" \
+      && "$ms_l_title" -lt "$ms_l_goals" && "$ms_l_goals" -lt "$ms_l_m1" \
+      && "$ms_l_m1" -lt "$ms_l_m2" && "$ms_l_m2" -lt "$ms_l_unsched" ]]; then
+  common_test_pass "milestone render: goals first, then open milestones in array order, then the unscheduled line"
 else
-  common_test_fail "milestone render: section order wrong (title=$ms_l_title goal=$ms_l_goal table=$ms_l_table link=$ms_l_link m0=$ms_l_m0 m1=$ms_l_m1 m2=$ms_l_m2 rules=$ms_l_rules)"
+  common_test_fail "milestone render: section order wrong (title=$ms_l_title goals=$ms_l_goals m1=$ms_l_m1 m2=$ms_l_m2 unsched=$ms_l_unsched)"
 fi
 
-if [[ "$(grep -E '^## ' "$scratch_ms/print.md" | tail -1)" == "## Rules, conventions and repo context" \
-      && "$(grep -cE '^## ' "$scratch_ms/print.md")" -eq 4 ]]; then
-  common_test_pass "milestone render: the rules section is the last of exactly four sections"
+ms_sections="$(grep -E '^## ' "$scratch_ms/print.md" | tr '\n' ';')"
+if [[ "$ms_sections" == "## Goals;## M1: Workflow;## M2: Later;## M5: Empty;## Open tasks in no batch;" ]]; then
+  common_test_pass "milestone render: exactly the four kinds of section, and nothing else"
 else
-  common_test_fail "milestone render: expected four '## ' sections ending with the rules section ($(grep -E '^## ' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "milestone render: unexpected section set ($ms_sections)"
 fi
 
-if [[ -n "$ms_l_m1" && "$(sed -n "$((ms_l_m1 - 1))p" "$scratch_ms/print.md")" == '<a id="milestone-m1"></a>' ]] \
-    && grep -qF '| [M1: Workflow](#milestone-m1) | active | 2/6 | in_review (PR #34) |' "$scratch_ms/print.md" \
-    && grep -qxF '<a id="roadmap-context"></a>' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: anchors derive from the stored id and the table links to them"
+# ── Nothing else: every retired surface absent ──────────────────────────────────────────────
+ms_retired=""
+grep -qF '| Milestone |' "$scratch_ms/print.md" && ms_retired+="table "
+grep -qF 'Rules, conventions and repo context' "$scratch_ms/print.md" && ms_retired+="context-section "
+grep -qF 'A fixture repository.' "$scratch_ms/print.md" && ms_retired+="overview-item "
+grep -qF 'Never push.' "$scratch_ms/print.md" && ms_retired+="rules-item "
+grep -qF 'Run the suite first.' "$scratch_ms/print.md" && ms_retired+="conventions-item "
+grep -qF '## Previous work' "$scratch_ms/print.md" && ms_retired+="previous-work "
+grep -qF 'Dispatch order' "$scratch_ms/print.md" && ms_retired+="dispatch-order "
+grep -qF 'See also:' "$scratch_ms/print.md" && ms_retired+="see-also "
+grep -qF '**Review**' "$scratch_ms/print.md" && ms_retired+="review-line "
+grep -qF '**Gate**' "$scratch_ms/print.md" && ms_retired+="gate-paragraph "
+grep -qF '**Progress**' "$scratch_ms/print.md" && ms_retired+="progress-line "
+grep -qF 'start here' "$scratch_ms/print.md" && ms_retired+="annotation "
+grep -qF 'UNRENDERED RATIONALE' "$scratch_ms/print.md" && ms_retired+="rationale "
+if [[ -z "$ms_retired" ]]; then
+  common_test_pass "milestone render: no table, context section, previous work, dispatch order, review/gate/progress line, annotation or rationale"
 else
-  common_test_fail "milestone render: expected the milestone-m1 anchor above its heading and a table row linking to it"
+  common_test_fail "milestone render: a retired surface was rendered: $ms_retired"
 fi
 
-if grep -qxF -- '- **Progress**: active -- 1/3 batches, 2/6 tasks done -- halfway' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: batch and member done-counts are derived (1/3 batches, 2/6 members)"
+# ── Goal section: one line per milestone, title + state + tasks done of total ───────────────
+if grep -qxF -- '- **Ship the roadmap**: Make the generated roadmap worth reading.' "$scratch_ms/print.md" \
+    && grep -qxF -- '- A bare string goal' "$scratch_ms/print.md"; then
+  common_test_pass "goals: an object goal renders title and aim; a bare string goal renders as-is"
 else
-  common_test_fail "milestone render: Progress line wrong ($(grep -F -- '**Progress**' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "goals: goal bullets wrong ($(grep -E '^- ' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
-if grep -qxF -- '- **Review**: in_review on `feat/m1`, PR #34 (updated 2026-11-18)' "$scratch_ms/print.md" \
-    && grep -qxF -- '- **Gate**: All suites green.' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: Review line (state, ref, request, updated) and Gate line"
+if grep -qxF -- '  - M1: Workflow -- active -- 2/10 tasks done' "$scratch_ms/print.md"; then
+  common_test_pass "goals: an open milestone line carries title, state and tasks done of total (derived)"
 else
-  common_test_fail "milestone render: Review or Gate line wrong ($(grep -F -e '**Review**' -e '**Gate**' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "goals: M1 line wrong ($(grep -F -- '- M1:' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
-if grep -qxF '**Batch 1** -- Foundations (1/3 done)' "$scratch_ms/print.md" \
-    && grep -qxF '/orchestrate 1, 2 --hard' "$scratch_ms/print.md" \
-    && grep -qE '^6 done +Item six$' "$scratch_ms/print.md" \
-    && grep -qE '^1 ready +Item one   <- start here$' "$scratch_ms/print.md" \
+if grep -qxF -- '  - NOPE: no milestone carries this id' "$scratch_ms/print.md"; then
+  common_test_pass "goals: a dangling milestone_ids entry is reported, never dropped silently"
+else
+  common_test_fail "goals: a dangling milestone id should be reported ($(grep -F 'NOPE' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# M2 is named by no goal and must appear under the plain "No goal" bullet rather than vanish.
+ms_l_nogoal="$(line_of "$scratch_ms/print.md" "- No goal")"
+if [[ -n "$ms_l_nogoal" ]] \
+    && grep -qxF -- '  - M2: Later -- planned -- 0/1 tasks done' "$scratch_ms/print.md" \
+    && grep -qxF -- '  - M5: Empty -- planned -- no tasks yet' "$scratch_ms/print.md"; then
+  common_test_pass "goals: a milestone named by no goal renders under the 'No goal' bullet, never dropped"
+else
+  common_test_fail "goals: expected M2 and M5 under a 'No goal' bullet (nogoal=$ms_l_nogoal)"
+fi
+
+# ── Derived completion: the completed milestone appears only at the top ─────────────────────
+if grep -qxF -- '  - M4: Done not merged -- completed, ready to slice -- 1/1 tasks done' "$scratch_ms/print.md" \
+    && [[ -z "$(line_of "$scratch_ms/print.md" "## M4: Done not merged")" ]]; then
+  common_test_pass "completion: a milestone whose every member is done renders completed at the top ONLY, never in the body"
+else
+  common_test_fail "completion: M4 should be completed at the top and absent from the body ($(grep -F 'M4' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# M4's completion is derived from its members alone: its authored progress.status is "active".
+if ! grep -qF -- '  - M4: Done not merged -- active' "$scratch_ms/print.md"; then
+  common_test_pass "completion: the authored progress.status does not decide the completed marking (M4 is authored active)"
+else
+  common_test_fail "completion: M4 rendered its authored progress.status instead of the derived verdict"
+fi
+
+# M0 carries zero members: the closing convention drops a closed milestone's member ids, so the
+# authored closed status is the only available evidence and the fallback applies.
+if grep -qxF -- '  - M0: Ground truth -- completed, ready to slice -- gate not met' "$scratch_ms/print.md" \
+    && [[ -z "$(line_of "$scratch_ms/print.md" "## M0: Ground truth")" ]]; then
+  common_test_pass "completion: a zero-member milestone authored closed renders completed at the top only"
+else
+  common_test_fail "completion: M0 line wrong ($(grep -F 'M0' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# ── gate not met: a completed milestone declaring a gate with no executable evidence ────────
+if grep -qF -- 'M0: Ground truth -- completed, ready to slice -- gate not met' "$scratch_ms/print.md" \
+    && ! grep -qF -- 'M4: Done not merged -- completed, ready to slice -- 1/1 tasks done -- gate not met' "$scratch_ms/print.md"; then
+  common_test_pass "gate: 'gate not met' renders beside a completed milestone declaring a gate with no evidence, and only there"
+else
+  common_test_fail "gate: expected 'gate not met' on M0 (gate declared) and not on M4 (no gate declared)"
+fi
+
+# A completed milestone whose declared gate carries executable gate_evidence is not reported
+# unmet -- the renderer never runs a check_command, so it reports cannot-determine rather than
+# a verdict it has not earned.
+scratch_gate="$(build_scratch)"
+write_state_fixture_milestones "$scratch_gate"
+jq '(.roadmap_milestones[] | select(.id == "M0")).gate_evidence =
+      [{"clause": "the suite passes", "check_command": "true"}]' \
+  "$scratch_gate/specs/state.json" >"$scratch_gate/specs/state.json.new" \
+  && mv "$scratch_gate/specs/state.json.new" "$scratch_gate/specs/state.json"
+run_ri "$scratch_gate" --print >"$scratch_gate/print.md" 2>/dev/null
+if grep -qxF -- '  - M0: Ground truth -- completed, ready to slice' "$scratch_gate/print.md" \
+    && ! grep -qF 'gate not met' "$scratch_gate/print.md"; then
+  common_test_pass "gate: a completed milestone whose gate carries executable evidence is not reported unmet"
+else
+  common_test_fail "gate: M0 with gate_evidence should drop the unmet note ($(grep -F 'M0' "$scratch_gate/print.md" | tr '\n' ';'))"
+fi
+
+# ── The merged exit: a completed milestone leaves the file once its review state is merged ──
+if ! grep -qF 'M3' "$scratch_ms/print.md" && ! grep -qF 'Merged and gone' "$scratch_ms/print.md"; then
+  common_test_pass "merged exit: a completed milestone with review.state merged leaves the file entirely"
+else
+  common_test_fail "merged exit: M3 should appear nowhere ($(grep -F -e 'M3' -e 'Merged and gone' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# The same milestone before it is merged: present at the top, marked completed. Removing the
+# merged state is the only change, so this pair isolates the exit condition itself.
+scratch_unmerged="$(build_scratch)"
+write_state_fixture_milestones "$scratch_unmerged"
+jq '(.roadmap_milestones[] | select(.id == "M3")).review.state = "approved"' \
+  "$scratch_unmerged/specs/state.json" >"$scratch_unmerged/specs/state.json.new" \
+  && mv "$scratch_unmerged/specs/state.json.new" "$scratch_unmerged/specs/state.json"
+run_ri "$scratch_unmerged" --print >"$scratch_unmerged/print.md" 2>/dev/null
+if grep -qxF -- '  - M3: Merged and gone -- completed, ready to slice -- 1/1 tasks done' "$scratch_unmerged/print.md" \
+    && [[ -z "$(line_of "$scratch_unmerged/print.md" "## M3: Merged and gone")" ]]; then
+  common_test_pass "merged exit: the same milestone not yet merged stays at the top, marked completed"
+else
+  common_test_fail "merged exit: an unmerged completed milestone should stay at the top ($(grep -F 'M3' "$scratch_unmerged/print.md" | tr '\n' ';'))"
+fi
+
+# ── Body: a runnable batch prints its command; its open members render with their tokens ────
+ms_batch1="$(sed -n "/^\*\*Batch 1\*\* -- Foundations/,/^\`\`\`$/p" "$scratch_ms/print.md" | tr '\n' ';')"
+if grep -qxF '**Batch 1** -- Foundations' "$scratch_ms/print.md" \
+    && grep -qxF '/orchestrate 1, 2 --hard' "$scratch_ms/print.md"; then
+  common_test_pass "body: a runnable batch renders its description and its /orchestrate line with stored flags"
+else
+  common_test_fail "body: batch 1 wrong ($ms_batch1)"
+fi
+
+if grep -qE '^1 ready +Item one$' "$scratch_ms/print.md" \
     && grep -qE '^2 blocked:1 +Item two$' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: a completed member is counted, listed as done, and left off the /orchestrate line"
+  common_test_pass "body: member rows carry the token derived from the shared readiness map"
 else
-  common_test_fail "milestone render: batch 1 block wrong ($(sed -n '/Batch 1/,/Batch 2/p' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "body: member row tokens wrong ($(grep -E '^[0-9]+ ' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
-if grep -qxF '**Batch 2** (done) -- Already finished' "$scratch_ms/print.md" \
-    && ! grep -qE '^/orchestrate (6|9)' "$scratch_ms/print.md" \
-    && [[ "$(grep -c '^/orchestrate ' "$scratch_ms/print.md")" -eq 2 ]]; then
-  common_test_pass "milestone render: a batch with no open member renders as done with no /orchestrate line"
+# An intra-batch predecessor is NOT disqualifying: item 2 depends on item 1, both inside batch 1,
+# and /orchestrate dispatches dependency-aware waves within one batch.
+if grep -qxF '/orchestrate 1, 2 --hard' "$scratch_ms/print.md"; then
+  common_test_pass "runnability: an intra-batch predecessor does not suppress the command"
 else
-  common_test_fail "milestone render: done batch wrong ($(grep -e 'Batch 2' -e '^/orchestrate' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "runnability: batch 1 should still print its command despite the intra-batch edge"
 fi
 
-ms_m0_body="$(sed -n "$((ms_l_m0 + 1)),$((ms_l_m1 - 2))p" "$scratch_ms/print.md" | sed '/^$/d')"
-if [[ "$ms_m0_body" == "Closed 2026-11-17 -- review: merged" ]]; then
-  common_test_pass "milestone render: a closed milestone collapses to its heading plus one line"
+# ── Body: a finished batch and every completed task are absent ──────────────────────────────
+if ! grep -qF 'Already finished' "$scratch_ms/print.md" \
+    && ! grep -qF 'Item six' "$scratch_ms/print.md" \
+    && ! grep -qF 'Archived nine' "$scratch_ms/print.md"; then
+  common_test_pass "body: a batch with no open member, and every completed task, are absent entirely"
 else
-  common_test_fail "milestone render: closed milestone body should be one line (got '$ms_m0_body')"
+  common_test_fail "body: a finished batch or a completed task was rendered ($(grep -F -e 'Already finished' -e 'Item six' -e 'Archived nine' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
-if grep -qxF -- '- **Progress**: planned -- no batches yet' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: an open milestone with no batches says so instead of 0/0"
+if ! grep -qE '^6 ' "$scratch_ms/print.md" && ! grep -qE '^9 ' "$scratch_ms/print.md"; then
+  common_test_pass "body: no member row for a done member"
 else
-  common_test_fail "milestone render: empty open milestone Progress line wrong"
+  common_test_fail "body: a done member rendered a row"
 fi
 
-ms_l_unsched="$(line_of "$scratch_ms/print.md" "### Open tasks in no batch")"
-if [[ -n "$ms_l_unsched" && "$ms_l_unsched" -gt "$ms_l_rules" ]] \
-    && [[ "$(sed -n "$((ms_l_unsched + 1)),\$p" "$scratch_ms/print.md" | grep -cE '^[0-9]+ ')" -eq 1 ]] \
-    && sed -n "$((ms_l_unsched + 1)),\$p" "$scratch_ms/print.md" | grep -qE '^8 ready +item_eight$'; then
-  common_test_pass "milestone render: open tasks in no batch are listed once, at the end of the last section"
-else
-  common_test_fail "milestone render: unscheduled list wrong ($(sed -n "${ms_l_rules:-1},\$p" "$scratch_ms/print.md" | tr '\n' ';'))"
-fi
-
-ms_l_repo="$(line_of "$scratch_ms/print.md" "### Repository")"
-ms_l_rsub="$(line_of "$scratch_ms/print.md" "### Rules")"
-ms_l_conv="$(line_of "$scratch_ms/print.md" "### Conventions")"
-if [[ -n "$ms_l_repo" && -n "$ms_l_rsub" && -n "$ms_l_conv" && -n "$ms_l_unsched" \
-      && "$ms_l_rules" -lt "$ms_l_repo" && "$ms_l_repo" -lt "$ms_l_rsub" \
-      && "$ms_l_rsub" -lt "$ms_l_conv" && "$ms_l_conv" -lt "$ms_l_unsched" ]] \
-    && grep -qxF -- '- A fixture repository.' "$scratch_ms/print.md" \
-    && grep -qxF -- '- Never push.' "$scratch_ms/print.md" \
-    && grep -qxF -- '- Run the suite first.' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: last section holds overview, rules, conventions, then the unscheduled list"
-else
-  common_test_fail "milestone render: last section order wrong (repo=$ms_l_repo rules=$ms_l_rsub conv=$ms_l_conv unsched=$ms_l_unsched)"
-fi
-
-if ! grep -qF 'UNRENDERED RATIONALE' "$scratch_ms/print.md" \
-    && ! grep -qF 'fallback goal text' "$scratch_ms/print.md" \
-    && ! grep -qF 'Coverage appendix' "$scratch_ms/print.md"; then
-  common_test_pass "milestone render: rationale, the unused active_goal fallback and the coverage appendix are not rendered"
-else
-  common_test_fail "milestone render: rationale, active_goal fallback or coverage appendix leaked into the output"
-fi
-
-if grep -qE '^<!-- roadmap-generation mode=print tasks=5 topics=0 runs=3 pruned=0 retained=0 -->$' "$scratch_ms/stderr-print.txt"; then
-  common_test_pass "milestone render: stderr marker keeps six fields (runs = open-milestone batches, retained = 0)"
-else
-  common_test_fail "milestone render: stderr marker wrong ($(cat "$scratch_ms/stderr-print.txt"))"
-fi
-
-# -- active_goal fallback when primary_goals is absent --
-scratch_ms_goal="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_goal"
-jq 'del(.primary_goals)' "$scratch_ms_goal/specs/state.json" >"$scratch_ms_goal/specs/state.json.new" \
-  && mv "$scratch_ms_goal/specs/state.json.new" "$scratch_ms_goal/specs/state.json"
-ms_goal_out="$(run_ri "$scratch_ms_goal" --print 2>/dev/null)"
-if grep -qxF -- '- fallback goal text' <<<"$ms_goal_out"; then
-  common_test_pass "milestone render: falls back to active_goal when primary_goals is absent"
-else
-  common_test_fail "milestone render: active_goal fallback bullet missing"
-fi
-
-# -- --regenerate onto an absent target, byte-identical second run, the generated verdict --
-scratch_ms_regen="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_regen"
-run_ri "$scratch_ms_regen" --regenerate >/dev/null 2>"$scratch_ms_regen/stderr-regen1.txt"
-ms_regen_rc=$?
-if [[ "$ms_regen_rc" -eq 0 && -f "$scratch_ms_regen/specs/ROADMAP.md" ]] \
-    && grep -qE 'OUTCOME: --regenerate rewrote .* \(layout=generated, content changed\)$' "$scratch_ms_regen/stderr-regen1.txt"; then
-  common_test_pass "milestone render: --regenerate writes onto an absent target and reports layout=generated"
-else
-  common_test_fail "milestone render: --regenerate onto an absent target failed (rc=$ms_regen_rc: $(cat "$scratch_ms_regen/stderr-regen1.txt"))"
-fi
-
-ms_sum1="$(sha256sum "$scratch_ms_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
-run_ri "$scratch_ms_regen" --regenerate >/dev/null 2>"$scratch_ms_regen/stderr-regen2.txt"
-ms_sum2="$(sha256sum "$scratch_ms_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
-run_ri "$scratch_ms_regen" --regenerate --dry-run >"$scratch_ms_regen/stdout-dry.txt" 2>"$scratch_ms_regen/stderr-dry.txt"
-if [[ -n "$ms_sum1" && "$ms_sum1" == "$ms_sum2" ]] \
-    && grep -qE 'OUTCOME: --regenerate left .* unchanged \(layout=generated, no content change\)$' "$scratch_ms_regen/stderr-regen2.txt" \
-    && grep -qE 'OUTCOME: --regenerate --dry-run diffed .*; wrote nothing \(layout=generated, no content change\)$' "$scratch_ms_regen/stderr-dry.txt" \
-    && [[ ! -s "$scratch_ms_regen/stdout-dry.txt" ]]; then
-  common_test_pass "milestone render: a second --regenerate is byte-identical and reports no content change"
-else
-  common_test_fail "milestone render: second --regenerate was not byte-identical ($(cat "$scratch_ms_regen/stderr-regen2.txt" "$scratch_ms_regen/stderr-dry.txt"))"
-fi
-
-if cmp -s "$scratch_ms/print.md" "$scratch_ms_regen/specs/ROADMAP.md"; then
-  common_test_pass "milestone render: --print and --regenerate produce the same bytes"
-else
-  common_test_fail "milestone render: --print output differs from the regenerated file"
-fi
-
-classify_generated="$(preflight_classify "$scratch_ms_regen" 2>/dev/null)"
-if [[ "$classify_generated" == "generated" ]]; then
-  common_test_pass "preflight classify: a file whose first line is the sentinel reports 'generated'"
-else
-  common_test_fail "preflight classify: expected 'generated', got '$classify_generated'"
-fi
-
-cp "$scratch_ms_regen/specs/ROADMAP.md" "$scratch_ms_regen/before-scaffold.md"
-preflight_scaffold "$scratch_ms_regen" >/dev/null 2>"$scratch_ms_regen/stderr-scaffold.txt"
-ms_scaffold_rc=$?
-if [[ "$ms_scaffold_rc" -ne 0 ]] && cmp -s "$scratch_ms_regen/before-scaffold.md" "$scratch_ms_regen/specs/ROADMAP.md" \
-    && grep -qF "'generated'" "$scratch_ms_regen/stderr-scaffold.txt"; then
-  common_test_pass "preflight scaffold: refuses a generated file and leaves it untouched"
-else
-  common_test_fail "preflight scaffold: should refuse a generated file (rc=$ms_scaffold_rc)"
-fi
-
-# The sentinel classifies ahead of any header the body holds: a generated file that happens to
-# carry all eight classic headers still reads as generated.
-scratch_ms_prec="$(build_scratch)"
-write_state_fixture "$scratch_ms_prec"
-write_roadmap_fixture "$scratch_ms_prec"
-{ printf '%s\n' "$GENERATED_SENTINEL"; cat "$scratch_ms_prec/specs/ROADMAP.md"; } >"$scratch_ms_prec/specs/ROADMAP.md.new" \
-  && mv "$scratch_ms_prec/specs/ROADMAP.md.new" "$scratch_ms_prec/specs/ROADMAP.md"
-classify_prec="$(preflight_classify "$scratch_ms_prec" 2>/dev/null)"
-if [[ "$classify_prec" == "generated" ]]; then
-  common_test_pass "preflight classify: the sentinel is tested before the classic header vocabulary"
-else
-  common_test_fail "preflight classify: sentinel-first file with classic headers should read 'generated', got '$classify_prec'"
-fi
-
-# -- roadmap_context.output_path is honoured when --roadmap is not given --
-scratch_ms_out="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_out"
-jq '.roadmap_context.output_path = "docs/plan/ROADMAP.md"' "$scratch_ms_out/specs/state.json" >"$scratch_ms_out/specs/state.json.new" \
-  && mv "$scratch_ms_out/specs/state.json.new" "$scratch_ms_out/specs/state.json"
-"$scratch_ms_out/.claude/scripts/roadmap-integration.sh" --state "$scratch_ms_out/specs/state.json" \
-  --regenerate >/dev/null 2>"$scratch_ms_out/stderr-out.txt"
-ms_out_rc=$?
-if [[ "$ms_out_rc" -eq 0 && ! -e "$scratch_ms_out/specs/ROADMAP.md" ]] \
-    && [[ "$(sed -n '1p' "$scratch_ms_out/docs/plan/ROADMAP.md" 2>/dev/null)" == "$GENERATED_SENTINEL" ]]; then
-  common_test_pass "milestone render: roadmap_context.output_path is honoured when --roadmap is not given"
-else
-  common_test_fail "milestone render: output_path not honoured (rc=$ms_out_rc: $(cat "$scratch_ms_out/stderr-out.txt"))"
-fi
-
-jq '.roadmap_context.output_path = "../escape.md"' "$scratch_ms_out/specs/state.json" >"$scratch_ms_out/specs/state.json.new" \
-  && mv "$scratch_ms_out/specs/state.json.new" "$scratch_ms_out/specs/state.json"
-"$scratch_ms_out/.claude/scripts/roadmap-integration.sh" --state "$scratch_ms_out/specs/state.json" \
-  --regenerate >/dev/null 2>"$scratch_ms_out/stderr-escape.txt"
-ms_escape_rc=$?
-if [[ "$ms_escape_rc" -ne 0 && ! -e "$(dirname "$scratch_ms_out")/escape.md" ]] \
-    && grep -qF 'must be a repository-relative path' "$scratch_ms_out/stderr-escape.txt"; then
-  common_test_pass "milestone render: an output_path that leaves the repository is refused"
-else
-  common_test_fail "milestone render: an escaping output_path should be refused (rc=$ms_escape_rc)"
-fi
-
-# -- a milestone store whose target is a classic file is refused like any other --
-scratch_ms_classic="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_classic"
-write_roadmap_fixture "$scratch_ms_classic"
-run_ri "$scratch_ms_classic" --regenerate >/dev/null 2>"$scratch_ms_classic/stderr.txt"
-if [[ "$(sed -n '1p' "$scratch_ms_classic/specs/ROADMAP.md")" != "$GENERATED_SENTINEL" ]] \
-    && ! grep -qF 'layout=generated' "$scratch_ms_classic/stderr.txt"; then
-  common_test_pass "milestone render: a classic target is never overwritten by the whole-file write"
-else
-  common_test_fail "milestone render: a classic target must not take the whole-file write ($(cat "$scratch_ms_classic/stderr.txt"))"
-fi
-
-# -- an empty roadmap_milestones array with no file: a supported no-op, nothing written --
-scratch_ms_empty="$(build_scratch)"
-write_state_fixture_milestones "$scratch_ms_empty"
-jq '.roadmap_milestones = []' "$scratch_ms_empty/specs/state.json" >"$scratch_ms_empty/specs/state.json.new" \
-  && mv "$scratch_ms_empty/specs/state.json.new" "$scratch_ms_empty/specs/state.json"
-run_ri "$scratch_ms_empty" --regenerate >/dev/null 2>"$scratch_ms_empty/stderr.txt"
-ms_empty_rc=$?
-if [[ "$ms_empty_rc" -eq 0 && ! -e "$scratch_ms_empty/specs/ROADMAP.md" ]]; then
-  common_test_pass "milestone render: no milestones and no file is a no-op that writes nothing"
-else
-  common_test_fail "milestone render: empty milestones with no file should write nothing (rc=$ms_empty_rc)"
-fi
-
-# ═════════════════════════════════════════════════════════════════════════════════════════════
-# Phase 5 (authored-batch width work): intro Dispatch order section, and dispatchability gate
-# ═════════════════════════════════════════════════════════════════════════════════════════════
-
-# write_state_fixture_dispatch SCRATCH -- a flat store (no milestone) with a simple two-wave
-# open dependency graph: item 1 has no dependency (wave 1); item 2 depends on item 1 (wave 2).
-write_state_fixture_dispatch() {
-  local scratch="$1"
-  cat >"$scratch/specs/state.json" <<'EOF'
-{
-  "active_projects": [
-    {"project_number": 1, "status": "not_started", "title": "Dispatch item one", "dependencies": []},
-    {"project_number": 2, "status": "not_started", "title": "Dispatch item two", "dependencies": [1]}
-  ]
+# ── Body: the runnability verdict and its fixed reason ladder ───────────────────────────────
+# One case per rung. Each asserts BOTH that no command is printed for that batch and that the
+# reason line names the rung that fired, so a ladder reordering fails here rather than silently
+# naming a less substantive reason.
+check_no_command() {
+  local label="$1" desc="$2" expected_reason="$3" file="$4"
+  local start end block
+  start="$(line_of "$file" "**Batch ${desc}")"
+  if [[ -z "$start" ]]; then
+    common_test_fail "ladder ($label): batch '**Batch ${desc}' not found in the render"
+    return
+  fi
+  block="$(tail -n "+$start" "$file" | sed -n '1,12p')"
+  if grep -qxF "$expected_reason" <<<"$block" && ! grep -qE '^/orchestrate ' <<<"$block"; then
+    common_test_pass "ladder ($label): no command, reason '$expected_reason'"
+  else
+    common_test_fail "ladder ($label): expected '$expected_reason' and no command, got: $(tr '\n' ';' <<<"$block")"
+  fi
 }
+
+check_no_command "hold" "3** -- In flight pair" "No command: on hold -- 5 is held" "$scratch_ms/print.md"
+check_no_command "out-of-batch predecessor" "4** -- Out-of-batch dependent" "No command: waiting on 3 outside this batch" "$scratch_ms/print.md"
+check_no_command "decision owed" "5** -- Decision owed" "No command: a decision is owed -- 10 is partial and waiting on it" "$scratch_ms/print.md"
+check_no_command "externally blocked" "6** -- Externally blocked" "No command: externally blocked -- 11" "$scratch_ms/print.md"
+check_no_command "blocked" "7** -- Blocked member" "No command: blocked -- 12" "$scratch_ms/print.md"
+
+# The hold rung outranks the in-flight rung: batch 3 holds both a held member (5) and an
+# in-flight one (4), and the reason names the hold. Remove the hold and the in-flight rung fires.
+scratch_ladder="$(build_scratch)"
+write_state_fixture_milestones "$scratch_ladder"
+jq '(.active_projects[] | select(.project_number == 5)).status = "not_started"
+    | (.active_projects[] | select(.project_number == 5)).dependencies = [12]' \
+  "$scratch_ladder/specs/state.json" >"$scratch_ladder/specs/state.json.new" \
+  && mv "$scratch_ladder/specs/state.json.new" "$scratch_ladder/specs/state.json"
+run_ri "$scratch_ladder" --print >"$scratch_ladder/print.md" 2>/dev/null
+check_no_command "in flight (hold removed)" "3** -- In flight pair" "No command: in flight -- 4" "$scratch_ladder/print.md"
+
+# A decision that HAS been answered stops owing one: the same partial member then falls through
+# the ladder to the structural fallback, and its member token drops the decision note.
+scratch_answered="$(build_scratch)"
+write_state_fixture_milestones "$scratch_answered"
+cat >"$scratch_answered/specs/010_decision_owed/.decisions.json" <<'EOF'
+[
+  {"question": "Which backend should the fixture use?", "answer": "the first one", "cycle": 1}
+]
 EOF
-}
+run_ri "$scratch_answered" --print >"$scratch_answered/print.md" 2>/dev/null
+check_no_command "decision answered" "5** -- Decision owed" "No command: no open member is ready" "$scratch_answered/print.md"
+if grep -qE '^10 PARTIAL \(decision owed\) ' "$scratch_ms/print.md" \
+    && grep -qE '^10 PARTIAL +Item ten$' "$scratch_answered/print.md"; then
+  common_test_pass "decision owed: the member token carries the note only while the decision is unanswered"
+else
+  common_test_fail "decision owed: token wrong (owed='$(grep -E '^10 ' "$scratch_ms/print.md")' answered='$(grep -E '^10 ' "$scratch_answered/print.md")')"
+fi
 
-# --- Case: the dispatch-order section renders in the intro at the documented position --- (1)
-{
-  scratch_do="$(build_scratch)"
-  write_state_fixture_dispatch "$scratch_do"
-  run_ri "$scratch_do" --print >"$scratch_do/print.md" 2>/dev/null
-  do_l_milestones_marker="$(line_of "$scratch_do/print.md" "_No milestones recorded._")"
-  do_l_section="$(line_of "$scratch_do/print.md" "### Dispatch order")"
-  do_l_link="$(line_of "$scratch_do/print.md" "See also: [Rules, conventions and repo context](#roadmap-context)")"
-  if [[ -n "$do_l_milestones_marker" && -n "$do_l_section" && -n "$do_l_link" \
-        && "$do_l_milestones_marker" -lt "$do_l_section" && "$do_l_section" -lt "$do_l_link" ]] \
-      && grep -qxF "1. 1" "$scratch_do/print.md" \
-      && grep -qxF "2. 2" "$scratch_do/print.md"; then
-    common_test_pass "dispatch order: the section renders after the milestone status area and before the See also link, one line per wave"
-  else
-    common_test_fail "dispatch order: positioning or content wrong (milestones=$do_l_milestones_marker section=$do_l_section link=$do_l_link)"
-  fi
-}
+# ── Body: a milestone with no open batch says so rather than rendering nothing ──────────────
+ms_l_m5="$(line_of "$scratch_ms/print.md" "## M5: Empty")"
+if [[ -n "$ms_l_m5" ]] && grep -qxF 'No open batch.' "$scratch_ms/print.md"; then
+  common_test_pass "body: a milestone with no open batch renders one explicit line"
+else
+  common_test_fail "body: M5 should render a 'No open batch.' line (m5=$ms_l_m5)"
+fi
 
-# --- Case: a store with no open tasks omits the section entirely --- (2)
-{
-  scratch_do_empty="$(build_scratch)"
-  cat >"$scratch_do_empty/specs/state.json" <<'EOF'
-{"active_projects": [{"project_number": 1, "status": "completed", "title": "Done", "dependencies": []}]}
-EOF
-  run_ri "$scratch_do_empty" --print >"$scratch_do_empty/print.md" 2>/dev/null
-  if ! grep -qF "### Dispatch order" "$scratch_do_empty/print.md"; then
-    common_test_pass "dispatch order: a store with no open tasks omits the section entirely"
-  else
-    common_test_fail "dispatch order: section rendered despite no open tasks"
-  fi
-}
+# ── The aim renders once, on its own line, under the body heading ───────────────────────────
+if [[ -n "$ms_l_m1" ]] \
+    && [[ "$(sed -n "$((ms_l_m1 + 2))p" "$scratch_ms/print.md")" == 'Make the workflow run.' ]]; then
+  common_test_pass "body: the milestone aim renders on one line under its heading"
+else
+  common_test_fail "body: M1's aim should be the line under its heading (got '$(sed -n "$((ms_l_m1 + 2))p" "$scratch_ms/print.md")')"
+fi
 
-# --- Case: a batch whose member has an out-of-batch non-terminal predecessor renders the
-#     reason and NO /orchestrate line; a fully dispatchable batch (in the SAME store) renders
-#     its command unchanged, flags included --- (3) and (4)
-{
-  scratch_gate="$(build_scratch)"
-  cat >"$scratch_gate/specs/state.json" <<'EOF'
-{
-  "roadmap_milestones": [
-    {"id": "G1", "title": "Gated", "aim": "a", "progress": {"status": "active"},
-     "batches": [
-       {"task_ids": [20], "description": "Blocked batch"},
-       {"task_ids": [21, 22], "description": "Dispatchable batch", "flags": "--hard"}
-     ]}
-  ],
-  "active_projects": [
-    {"project_number": 19, "status": "not_started", "title": "Out-of-batch predecessor", "dependencies": []},
-    {"project_number": 20, "status": "not_started", "title": "Blocked member", "dependencies": [19]},
-    {"project_number": 21, "status": "not_started", "title": "Dispatchable a", "dependencies": []},
-    {"project_number": 22, "status": "not_started", "title": "Dispatchable b", "dependencies": []}
-  ]
-}
-EOF
-  run_ri "$scratch_gate" --print >"$scratch_gate/print.md" 2>/dev/null
-  if grep -qxF "No command until 19 lands -- blocked by an out-of-batch predecessor not in this batch." "$scratch_gate/print.md" \
-      && ! grep -qE '^/orchestrate 20\b' "$scratch_gate/print.md"; then
-    common_test_pass "dispatchability gate: a batch with an out-of-batch non-terminal predecessor renders the reason, no /orchestrate line"
-  else
-    common_test_fail "dispatchability gate: blocked-batch rendering wrong ($(grep -A2 'Blocked batch' "$scratch_gate/print.md"))"
-  fi
+# ── Anchors still derive from the stored id, so an existing link does not break on a retitle ─
+if [[ -n "$ms_l_m1" && "$(sed -n "$((ms_l_m1 - 1))p" "$scratch_ms/print.md")" == '<a id="milestone-m1"></a>' ]]; then
+  common_test_pass "body: the section anchor derives from the stored id"
+else
+  common_test_fail "body: expected the milestone-m1 anchor above its heading"
+fi
 
-  if grep -qxF "/orchestrate 21, 22 --hard" "$scratch_gate/print.md"; then
-    common_test_pass "dispatchability gate: a fully dispatchable batch renders its command unchanged, flags included"
-  else
-    common_test_fail "dispatchability gate: dispatchable-batch command missing or wrong ($(grep -A2 'Dispatchable batch' "$scratch_gate/print.md"))"
-  fi
-}
+# ── The unscheduled line: one line of numbers, nothing lost ─────────────────────────────────
+if [[ -n "$ms_l_unsched" ]] \
+    && [[ "$(sed -n "$((ms_l_unsched + 2))p" "$scratch_ms/print.md")" == '13' ]]; then
+  common_test_pass "unscheduled: an open task in no batch is reduced to one line of numbers"
+else
+  common_test_fail "unscheduled: expected '13' on its own line (got '$(sed -n "$((ms_l_unsched + 2))p" "$scratch_ms/print.md")')"
+fi
 
-# --- Case: destructive-overwrite refusal and the generated-sentinel property still hold, and a
-#     second --regenerate is byte-identical (idempotence), on a store exercising the new gate
-#     and the new section together --- (5)
-{
-  scratch_gate_regen="$(build_scratch)"
-  cat >"$scratch_gate_regen/specs/state.json" <<'EOF'
-{
-  "roadmap_milestones": [
-    {"id": "G1", "title": "Gated", "aim": "a", "progress": {"status": "active"},
-     "batches": [{"task_ids": [30], "description": "Blocked batch"}]}
-  ],
-  "active_projects": [
-    {"project_number": 29, "status": "not_started", "title": "Predecessor", "dependencies": []},
-    {"project_number": 30, "status": "not_started", "title": "Blocked member", "dependencies": [29]}
-  ]
-}
-EOF
-  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-regen1.txt"
-  gate_regen_rc1=$?
-  gate_sum1="$(sha256sum "$scratch_gate_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
-  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-regen2.txt"
-  gate_sum2="$(sha256sum "$scratch_gate_regen/specs/ROADMAP.md" 2>/dev/null | awk '{print $1}')"
-  if [[ "$gate_regen_rc1" -eq 0 && -n "$gate_sum1" && "$gate_sum1" == "$gate_sum2" ]] \
-      && [[ "$(sed -n '1p' "$scratch_gate_regen/specs/ROADMAP.md")" == "$GENERATED_SENTINEL" ]] \
-      && grep -qE 'OUTCOME: --regenerate left .* unchanged \(layout=generated, no content change\)$' "$scratch_gate_regen/stderr-regen2.txt"; then
-    common_test_pass "dispatchability gate + dispatch order: a second --regenerate is byte-identical, sentinel intact"
-  else
-    common_test_fail "dispatchability gate + dispatch order idempotence failed (rc1=$gate_regen_rc1 sum1=$gate_sum1 sum2=$gate_sum2)"
-  fi
+# ── A long member title is truncated so the row stays within 100 characters ─────────────────
+scratch_trunc="$(build_scratch)"
+write_state_fixture_milestones "$scratch_trunc"
+long_title="$(printf 'w%.0s' $(seq 1 140))"
+jq --arg long "$long_title" '(.active_projects[] | select(.project_number == 1)).title = $long' \
+  "$scratch_trunc/specs/state.json" >"$scratch_trunc/specs/state.json.new" \
+  && mv "$scratch_trunc/specs/state.json.new" "$scratch_trunc/specs/state.json"
+run_ri "$scratch_trunc" --print >"$scratch_trunc/print.md" 2>/dev/null
+trunc_line="$(grep -E '^1 ready' "$scratch_trunc/print.md")"
+if [[ "${#trunc_line}" -eq 100 && "$trunc_line" == *... ]]; then
+  common_test_pass "truncation: a long member title is cut so the row is 100 characters, ending in an ellipsis"
+else
+  common_test_fail "truncation: expected a 100-character row ending in '...', got ${#trunc_line} characters"
+fi
 
-  # Destructive-overwrite refusal still holds for a hand-authored (classic) file, even with the
-  # new gate/section logic present.
-  cat >"$scratch_gate_regen/specs/ROADMAP.md" <<'EOF'
-# Roadmap
+# ── Byte-identity: two consecutive renders of unchanged state are identical ─────────────────
+run_ri "$scratch_ms" --print >"$scratch_ms/print2.md" 2>/dev/null
+if cmp -s "$scratch_ms/print.md" "$scratch_ms/print2.md"; then
+  common_test_pass "determinism: two consecutive renders of unchanged state are byte-identical"
+else
+  common_test_fail "determinism: a second render diverged ($(diff "$scratch_ms/print.md" "$scratch_ms/print2.md" | head -5 | tr '\n' ';'))"
+fi
 
-## Status
-Hand-authored content.
-EOF
-  run_ri "$scratch_gate_regen" --regenerate >/dev/null 2>"$scratch_gate_regen/stderr-refuse.txt"
-  gate_refuse_rc=$?
-  if [[ "$gate_refuse_rc" -ne 0 ]] && grep -q 'ERROR: --regenerate refuses' "$scratch_gate_regen/stderr-refuse.txt"; then
-    common_test_pass "dispatchability gate + dispatch order: destructive-overwrite refusal still holds on a hand-authored file"
-  else
-    common_test_fail "dispatchability gate + dispatch order: destructive-overwrite refusal regressed (rc=$gate_refuse_rc: $(cat "$scratch_gate_regen/stderr-refuse.txt"))"
-  fi
-}
+# --regenerate writes exactly what --print emits.
+printf '%s\n' "$GENERATED_SENTINEL" >"$scratch_ms/specs/ROADMAP.md"
+run_ri "$scratch_ms" --regenerate >/dev/null 2>"$scratch_ms/stderr-regen.txt"
+if cmp -s "$scratch_ms/specs/ROADMAP.md" "$scratch_ms/print.md"; then
+  common_test_pass "determinism: --regenerate writes byte-for-byte what --print emits"
+else
+  common_test_fail "determinism: --regenerate and --print diverged ($(diff "$scratch_ms/specs/ROADMAP.md" "$scratch_ms/print.md" | head -5 | tr '\n' ';'))"
+fi
 
-# ─── Case group: "## Previous work" -- the displaced record of the last dispatching
-#     /orchestrate invocation's batch, rendered from the roadmap_previous_batch state key
-#     immediately after the milestone summary table and before the first "## " milestone
-#     heading --────────────────────────────────────────────────────────────────────────────
+# ── The stderr marker's field set is unchanged by the redesign ──────────────────────────────
+if grep -qE '^<!-- roadmap-generation mode=print tasks=10 topics=0 runs=10 pruned=0 retained=0 -->$' "$scratch_ms/stderr-print.txt"; then
+  common_test_pass "milestone render: the stderr marker keeps its six fields and real counts"
+else
+  common_test_fail "milestone render: marker wrong ($(cat "$scratch_ms/stderr-print.txt"))"
+fi
 
-# --- Case: a record with one task renders the heading, the Recorded/session line and one
-#     correctly formatted row, positioned between the milestone summary table and the first
-#     milestone heading --- (a)
-{
-  scratch_pw_a="$(build_scratch)"
-  write_state_fixture_milestones "$scratch_pw_a"
-  jq '.roadmap_previous_batch = {
-        "session_id": "sess_1700000000_abcdef",
-        "recorded_at": "2026-11-29T12:00:00Z",
-        "tasks": [{"number": 42, "title": "Fixture previous-work item", "outcome": "completed"}]
-      }' "$scratch_pw_a/specs/state.json" >"$scratch_pw_a/specs/state.json.new" \
-    && mv "$scratch_pw_a/specs/state.json.new" "$scratch_pw_a/specs/state.json"
-  run_ri "$scratch_pw_a" --print >"$scratch_pw_a/print.md" 2>/dev/null
-  pw_a_table_line="$(line_of "$scratch_pw_a/print.md" "|---|---|---|---|")"
-  pw_a_heading_line="$(line_of "$scratch_pw_a/print.md" "## Previous work")"
-  pw_a_first_milestone_line="$(grep -n '^## M' "$scratch_pw_a/print.md" | head -1 | cut -d: -f1)"
-  if [[ -n "$pw_a_table_line" && -n "$pw_a_heading_line" && -n "$pw_a_first_milestone_line" \
-        && "$pw_a_table_line" -lt "$pw_a_heading_line" && "$pw_a_heading_line" -lt "$pw_a_first_milestone_line" ]] \
-      && grep -qxF "Recorded 2026-11-29T12:00:00Z -- session sess_1700000000_abcdef" "$scratch_pw_a/print.md" \
-      && grep -qE '^42 completed +Fixture previous-work item$' "$scratch_pw_a/print.md"; then
-    common_test_pass "previous work: single-task record renders heading, Recorded/session line and one row, positioned between the milestone table and the first milestone heading"
-  else
-    common_test_fail "previous work: single-task positioning or content wrong (table=$pw_a_table_line heading=$pw_a_heading_line first_milestone=$pw_a_first_milestone_line)"
-  fi
-}
-
-# --- Case: a record with several tasks and mixed outcomes renders rows in ascending
-#     task-number order regardless of the outcome or the record's own array order --- (b)
-{
-  scratch_pw_b="$(build_scratch)"
-  write_state_fixture_milestones "$scratch_pw_b"
-  jq '.roadmap_previous_batch = {
-        "session_id": "sess_1700000001_fedcba",
-        "recorded_at": "2026-11-29T13:00:00Z",
-        "tasks": [
-          {"number": 99, "title": "Mixed item ninety-nine", "outcome": "failed"},
-          {"number": 10, "title": "Mixed item ten", "outcome": "completed"},
-          {"number": 50, "title": "Mixed item fifty", "outcome": "partial"}
-        ]
-      }' "$scratch_pw_b/specs/state.json" >"$scratch_pw_b/specs/state.json.new" \
-    && mv "$scratch_pw_b/specs/state.json.new" "$scratch_pw_b/specs/state.json"
-  run_ri "$scratch_pw_b" --print >"$scratch_pw_b/print.md" 2>/dev/null
-  pw_b_line10="$(grep -n '^10 completed' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
-  pw_b_line50="$(grep -n '^50 partial' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
-  pw_b_line99="$(grep -n '^99 failed' "$scratch_pw_b/print.md" | head -1 | cut -d: -f1)"
-  if [[ -n "$pw_b_line10" && -n "$pw_b_line50" && -n "$pw_b_line99" \
-        && "$pw_b_line10" -lt "$pw_b_line50" && "$pw_b_line50" -lt "$pw_b_line99" ]]; then
-    common_test_pass "previous work: mixed-outcome record renders rows in ascending task-number order, outcome does not affect order"
-  else
-    common_test_fail "previous work: expected ascending order 10,50,99 (lines $pw_b_line10,$pw_b_line50,$pw_b_line99)"
-  fi
-}
-
-# --- Case: a store with no roadmap_previous_batch key renders neither the heading nor a
-#     placeholder, and the rest of the file is byte-identical to the same store rendered
-#     before the record existed --- (c)
-{
-  scratch_pw_c="$(build_scratch)"
-  write_state_fixture_milestones "$scratch_pw_c"
-  run_ri "$scratch_pw_c" --print >"$scratch_pw_c/print.md" 2>/dev/null
-  if ! grep -qF "## Previous work" "$scratch_pw_c/print.md" \
-      && diff -q "$scratch_pw_c/print.md" "$scratch_ms/print.md" >/dev/null 2>&1; then
-    common_test_pass "previous work: absent key renders no section and stays byte-identical to the pre-feature render"
-  else
-    common_test_fail "previous work: absent key should render no section and match the pre-feature render byte-for-byte"
-  fi
-}
-
-# --- Case: a record present but with tasks: [] likewise renders no section --- (d)
-{
-  scratch_pw_d="$(build_scratch)"
-  write_state_fixture_milestones "$scratch_pw_d"
-  jq '.roadmap_previous_batch = {"session_id": "sess_1700000002_000000", "recorded_at": "2026-11-29T14:00:00Z", "tasks": []}' \
-    "$scratch_pw_d/specs/state.json" >"$scratch_pw_d/specs/state.json.new" \
-    && mv "$scratch_pw_d/specs/state.json.new" "$scratch_pw_d/specs/state.json"
-  run_ri "$scratch_pw_d" --print >"$scratch_pw_d/print.md" 2>/dev/null
-  if ! grep -qF "## Previous work" "$scratch_pw_d/print.md"; then
-    common_test_pass "previous work: a record present with an empty tasks array renders no section"
-  else
-    common_test_fail "previous work: empty tasks array should render no section"
-  fi
-}
-
-# --- Case: two consecutive --print runs over the same store (carrying a record) are
-#     byte-identical --- (e)
-{
-  run_ri "$scratch_pw_a" --print >"$scratch_pw_a/print2.md" 2>/dev/null
-  if diff -q "$scratch_pw_a/print.md" "$scratch_pw_a/print2.md" >/dev/null 2>&1; then
-    common_test_pass "previous work: two consecutive --print runs over the same store are byte-identical"
-  else
-    common_test_fail "previous work: two consecutive --print runs differ"
-  fi
-}
-
-# --- Case: the destructive-overwrite refusal still fires on a hand-authored file even with a
-#     roadmap_previous_batch record present in state --- (f)
-{
-  scratch_pw_f="$(build_scratch)"
-  write_state_fixture_milestones "$scratch_pw_f"
-  jq '.roadmap_previous_batch = {"session_id": "sess_1700000003_refuse", "recorded_at": "2026-11-29T15:00:00Z", "tasks": [{"number": 7, "title": "Refusal fixture item", "outcome": "completed"}]}' \
-    "$scratch_pw_f/specs/state.json" >"$scratch_pw_f/specs/state.json.new" \
-    && mv "$scratch_pw_f/specs/state.json.new" "$scratch_pw_f/specs/state.json"
-  cat >"$scratch_pw_f/specs/ROADMAP.md" <<'EOF'
-# Roadmap
-
-## Status
-Hand-authored content, with a roadmap_previous_batch record present in state.json.
-EOF
-  run_ri "$scratch_pw_f" --regenerate >/dev/null 2>"$scratch_pw_f/stderr-refuse-pw.txt"
-  pw_f_rc=$?
-  if [[ "$pw_f_rc" -ne 0 ]] && grep -q 'ERROR: --regenerate refuses' "$scratch_pw_f/stderr-refuse-pw.txt"; then
-    common_test_pass "previous work: destructive-overwrite refusal still fires on a hand-authored file with a record present"
-  else
-    common_test_fail "previous work: destructive-overwrite refusal regressed with a record present (rc=$pw_f_rc: $(cat "$scratch_pw_f/stderr-refuse-pw.txt"))"
-  fi
-}
-
-# ─── Case group: primary_goals structured goal objects (maturity derivation) ────────────────
+# ─── Case group: primary_goals shapes ───────────────────────────────────────────────────────
 #
-# Fixture: three milestones (GA, GB closed; GC active), batches referencing a dedicated,
-# four-item active_projects set so t/t_done are known exactly (items 1-3 completed, item 4
-# open). primary_goals carries four goal objects exercising the Done-When's (a) mature,
-# (b) partially-met and (c) dangling-milestone-id cases plus the (e)/D4 vacuity guard; (d),
-# the unmigrated-array regression lock, is checked separately below against $scratch_ms (the
-# milestone-render case group's own all-string primary_goals fixture) and the PRE-EDIT
-# renderer resolved from this task's recorded starting commit.
+# A store whose goals are bare strings has no milestone link at all, so every milestone falls
+# under the "No goal" bullet rather than being dropped -- the day-one state of every repository
+# that has not migrated its goals to objects.
 
-write_state_fixture_goals() {
-  local scratch="$1"
-  cat >"$scratch/specs/state.json" <<'EOF'
-{
-  "roadmap_milestones": [
-    {"id": "GA", "title": "Goal milestone A", "aim": "First milestone, closed.",
-     "progress": {"status": "closed", "closed": "2026-11-01"},
-     "batches": [{"task_ids": [1, 2], "description": "Done work"}]},
-    {"id": "GB", "title": "Goal milestone B", "aim": "Second milestone, closed.",
-     "progress": {"status": "closed", "closed": "2026-11-02"},
-     "batches": [{"task_ids": [3], "description": "More done work"}]},
-    {"id": "GC", "title": "Goal milestone C", "aim": "Third milestone, active.",
-     "progress": {"status": "active"},
-     "batches": [{"task_ids": [4], "description": "In flight"}]}
-  ],
-  "active_projects": [
-    {"project_number": 1, "status": "completed", "title": "T1", "dependencies": []},
-    {"project_number": 2, "status": "completed", "title": "T2", "dependencies": []},
-    {"project_number": 3, "status": "completed", "title": "T3", "dependencies": []},
-    {"project_number": 4, "status": "not_started", "title": "T4", "dependencies": []}
-  ],
-  "primary_goals": [
-    {"id": "G1", "title": "Mature Goal", "aim": "This goal is met when GA and GB both close.",
-     "gate": "GA and GB both closed.", "milestone_ids": ["GA", "GB"]},
-    {"id": "G2", "title": "Partial Goal", "aim": "This goal needs GA and GC both done.",
-     "gate": "GA and GC both closed.", "milestone_ids": ["GA", "GC"]},
-    {"id": "G3", "title": "Dangling Goal", "aim": "This goal names a milestone that does not exist.",
-     "milestone_ids": ["GA", "NOPE"]},
-    {"id": "G4", "title": "Vacuous Goal", "aim": "This goal declares no members.",
-     "milestone_ids": []}
-  ]
-}
-EOF
-}
-
-scratch_goals="$(build_scratch)"
-write_state_fixture_goals "$scratch_goals"
-run_ri "$scratch_goals" --print >"$scratch_goals/print.md" 2>"$scratch_goals/stderr-goals.txt"
-goals_rc=$?
-
-if [[ "$goals_rc" -eq 0 ]]; then
-  common_test_pass "goal objects: --print exits 0"
+scratch_strings="$(build_scratch)"
+write_state_fixture_milestones "$scratch_strings"
+jq '.primary_goals = ["First string goal", "Second string goal"]' \
+  "$scratch_strings/specs/state.json" >"$scratch_strings/specs/state.json.new" \
+  && mv "$scratch_strings/specs/state.json.new" "$scratch_strings/specs/state.json"
+run_ri "$scratch_strings" --print >"$scratch_strings/print.md" 2>/dev/null
+if grep -qxF -- '- First string goal' "$scratch_strings/print.md" \
+    && grep -qxF -- '- No goal' "$scratch_strings/print.md" \
+    && grep -qxF -- '  - M1: Workflow -- active -- 2/10 tasks done' "$scratch_strings/print.md" \
+    && grep -qxF -- '  - M0: Ground truth -- completed, ready to slice -- gate not met' "$scratch_strings/print.md"; then
+  common_test_pass "goals: a store of bare-string goals renders every milestone under 'No goal', none dropped"
 else
-  common_test_fail "goal objects: --print should exit 0 (got $goals_rc: $(cat "$scratch_goals/stderr-goals.txt"))"
+  common_test_fail "goals: bare-string store should list every milestone under 'No goal' ($(grep -E '^(- |  - )' "$scratch_strings/print.md" | tr '\n' ';'))"
 fi
 
-# (a) mature goal: both named milestones closed -- the literal 'mature --' prefix, the correct
-# fractions, and the Gate sub-bullet suppressed because a met goal no longer needs it.
-if grep -qxF -- '- **Mature Goal**: This goal is met when GA and GB both close.' "$scratch_goals/print.md" \
-    && grep -qxF -- '  - **Maturity**: mature -- 2/2 milestones closed, 3/3 tasks done' "$scratch_goals/print.md" \
-    && ! grep -qF -- '**Gate**: GA and GB both closed.' "$scratch_goals/print.md"; then
-  common_test_pass "goal objects (a): a mature goal renders 'mature --' with correct fractions and no Gate line"
+# A store with no primary_goals at all falls back to active_goal, exactly as before.
+scratch_fallback="$(build_scratch)"
+write_state_fixture_milestones "$scratch_fallback"
+jq 'del(.primary_goals)' "$scratch_fallback/specs/state.json" >"$scratch_fallback/specs/state.json.new" \
+  && mv "$scratch_fallback/specs/state.json.new" "$scratch_fallback/specs/state.json"
+run_ri "$scratch_fallback" --print >"$scratch_fallback/print.md" 2>/dev/null
+if grep -qxF -- '- fallback goal text' "$scratch_fallback/print.md"; then
+  common_test_pass "goals: a store with no primary_goals falls back to active_goal"
 else
-  common_test_fail "goal objects (a): mature goal render wrong ($(grep -A2 -F -- '**Mature Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
+  common_test_fail "goals: expected the active_goal fallback ($(grep -E '^- ' "$scratch_fallback/print.md" | tr '\n' ';'))"
 fi
 
-# (b) partially-met goal: fractions without the 'mature' literal, and the Gate line IS rendered
-# because the goal is not yet met.
-if grep -qxF -- '- **Partial Goal**: This goal needs GA and GC both done.' "$scratch_goals/print.md" \
-    && grep -qxF -- '  - **Maturity**: 1/2 milestones closed, 2/3 tasks done' "$scratch_goals/print.md" \
-    && ! grep -qF -- 'mature -- 1/2' "$scratch_goals/print.md" \
-    && grep -qxF -- '  - **Gate**: GA and GC both closed.' "$scratch_goals/print.md"; then
-  common_test_pass "goal objects (b): a partially-met goal renders fractions without 'mature' and keeps its Gate line"
+# A goal object whose milestone_ids is absent renders its bullet and nothing under it -- no
+# empty sub-list, no placeholder.
+scratch_noids="$(build_scratch)"
+write_state_fixture_milestones "$scratch_noids"
+jq '.primary_goals = [{"title": "No links", "aim": "This goal names no milestone."}]' \
+  "$scratch_noids/specs/state.json" >"$scratch_noids/specs/state.json.new" \
+  && mv "$scratch_noids/specs/state.json.new" "$scratch_noids/specs/state.json"
+run_ri "$scratch_noids" --print >"$scratch_noids/print.md" 2>/dev/null
+noids_next="$(line_of "$scratch_noids/print.md" "- **No links**: This goal names no milestone.")"
+if [[ -n "$noids_next" ]] && [[ "$(sed -n "$((noids_next + 1))p" "$scratch_noids/print.md")" == "" ]]; then
+  common_test_pass "goals: a goal object with no milestone_ids renders its bullet alone"
 else
-  common_test_fail "goal objects (b): partially-met goal render wrong ($(grep -A2 -F -- '**Partial Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
-fi
-
-# (c) a goal naming a milestone that does not exist: the dangling id counts in the denominator
-# (n=2) and never in the numerator (c=1, from GA alone); never mature.
-if grep -qxF -- '- **Dangling Goal**: This goal names a milestone that does not exist.' "$scratch_goals/print.md" \
-    && grep -qxF -- '  - **Maturity**: 1/2 milestones closed, 2/2 tasks done' "$scratch_goals/print.md" \
-    && ! grep -qF -- 'mature -- 1/2' "$scratch_goals/print.md"; then
-  common_test_pass "goal objects (c): a dangling milestone id counts in the denominator, never the numerator, and the goal is never mature"
-else
-  common_test_fail "goal objects (c): dangling-id goal render wrong ($(grep -A2 -F -- '**Dangling Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
-fi
-
-# (e) D4 vacuity guard: milestone_ids: [] renders title and aim with no Maturity sub-bullet at
-# all -- a goal declaring no members makes no maturity claim.
-goal_vacuous_line="$(line_of "$scratch_goals/print.md" '- **Vacuous Goal**: This goal declares no members.')"
-if [[ -n "$goal_vacuous_line" ]] \
-    && [[ "$(sed -n "$((goal_vacuous_line + 1))p" "$scratch_goals/print.md")" != *'**Maturity**'* ]]; then
-  common_test_pass "goal objects (e/D4): a goal with milestone_ids: [] renders no Maturity sub-bullet at all"
-else
-  common_test_fail "goal objects (e/D4): vacuous goal should render with no Maturity line following it ($(sed -n "${goal_vacuous_line:-1},+1p" "$scratch_goals/print.md" | tr '\n' ';'))"
-fi
-
-# (d) unmigrated prose-only array: the pre-edit renderer (resolved at this task's recorded
-# starting commit) renders write_state_fixture_milestones's all-string primary_goals, and
-# every other section of that same fixture, byte-identically to what the now-edited renderer
-# under test already rendered for that SAME fixture earlier in this suite ($scratch_ms/print.md)
-# -- the regression lock for every unmigrated store.
-scratch_pre="$(build_scratch)"
-PRE_EDIT_COMMIT="d0175d27e3dd7240dda156556a1c942a5cc5dfc7"
-if git -C "$REPO_ROOT" cat-file -e "$PRE_EDIT_COMMIT" 2>/dev/null; then
-  git -C "$REPO_ROOT" show "$PRE_EDIT_COMMIT:agent-system/extensions/core/scripts/roadmap-integration.sh" \
-    >"$scratch_pre/.claude/scripts/roadmap-integration.sh"
-  chmod +x "$scratch_pre/.claude/scripts/roadmap-integration.sh"
-  write_state_fixture_milestones "$scratch_pre"
-  run_ri "$scratch_pre" --print >"$scratch_pre/print.md" 2>/dev/null
-  if cmp -s "$scratch_pre/print.md" "$scratch_ms/print.md"; then
-    common_test_pass "goal objects (d): unmigrated all-string primary_goals renders byte-identically to the pre-edit renderer"
-  else
-    common_test_fail "goal objects (d): unmigrated render diverged from the pre-edit renderer ($(diff "$scratch_pre/print.md" "$scratch_ms/print.md" | head -5 | tr '\n' ';'))"
-  fi
-else
-  common_test_fail "goal objects (d): pre-edit commit $PRE_EDIT_COMMIT not reachable in this repository -- cannot verify byte-identity"
+  common_test_fail "goals: expected nothing under a goal with no milestone_ids (next line '$(sed -n "$((noids_next + 1))p" "$scratch_noids/print.md")')"
 fi
 
 # ─── Live-tree isolation guard ─────────────────────────────────────────────────────────────
