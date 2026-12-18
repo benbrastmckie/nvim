@@ -555,6 +555,35 @@ needs no special-casing here: the roadmap closing convention already empties a c
 milestone's `batches`, so `milestone_maturity_member_file_scope` already degrades to empty for
 one by construction, and an empty set can never trigger the overlap case.
 
+**A task's `file_scope` is target-independent; a slice's `paths` is target-relative.** These two
+are related by a derivation, never by equality, and conflating them is the mechanism behind a
+whole recurring failure class. `file_scope` records which paths a task touched. It is a
+permanent property of the work, true against every ref the repository will ever carry, and
+nothing about cutting a review slice makes any entry in it wrong. A slice's `paths`, by
+contrast, declares which paths THIS cut carries — a function of one `(target, work_ref)` pair
+and of nothing else. The same milestone cut against two targets legitimately yields two
+different `paths` arrays from one unchanged `file_scope` union, because a target that already
+contains some of that milestone's work simply does not differ on those paths.
+
+It follows that `milestone_maturity_member_file_scope` (and its goal-grain caller
+`goal_maturity_member_groups`) returns a drafting **input**, never the answer. A candidate
+drafter must intersect that union with the live `target`->`work_ref` difference before it
+becomes `paths`. Omitting the intersection produces `25 glob_empty` on declarations that are
+entirely accurate, and the refusal names only the first zero-hit entry it finds, so hand-dropping
+that one entry simply surfaces the next — the whole set must be narrowed at its source.
+
+The corollary is the repair direction, which is the part that gets reached for backwards: a
+`glob_empty` refusal is **always** fixed at the candidate level, by narrowing `paths`, and
+**never** by editing the implicated task's `file_scope`. Deleting a zero-hit entry from
+`file_scope` would destroy an accurate record of what that task touched in order to satisfy one
+cut, and would then break the next cut against a different target, where that same entry is live.
+A declared entry the narrowing cannot keep — one whose difference status is `D`, or that is
+absent from both refs — belongs in the slice's `old_path_claims`, which
+`ss_check_no_unclaimed_deletions` (exit 36) honors and `ss_check_assignment_and_globs`'s zero-hit
+scan (exit 25) is deliberately exempt from. Re-truing is per cut and ongoing, not a one-time
+correction: a milestone whose members are long since archived keeps paying this cost on every new
+target, and that cost is a property of the declarations being durable, not a defect in them.
+
 ## The Maturity Predicate
 
 `/slice`'s admission check reads a second, separate signal before it reads `integration_branch`
