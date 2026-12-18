@@ -149,7 +149,8 @@ for position, task_idx in enumerate(sorted_indices); do
   slug=$(echo "{title}" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | tr -cd 'a-z0-9_' | cut -c1-50)
 
   # 2. final_deps_json, e.g. '[35,34]' or '[]'; final_rationale_json, e.g.
-  #    '{"35":{"kind":"semantic","consumes":"..."},"34":{"kind":"serialization"}}' or '{}'.
+  #    '{"35":{"kind":"semantic","consumes":"..."},"34":{"kind":"serialization"}}' or '{}';
+  #    file_scope_json, this task's file_scope_per_task entry as given, or '[]'.
 
   # 3. Entry route: forward the caller's cell for this task, if it has one.
   entry_route_verdict="${entry_route_cells[task_idx]:-}"
@@ -186,6 +187,7 @@ for position, task_idx in enumerate(sorted_indices); do
        route_verdict_history: (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end),
        milestone_disposition: ($ARGS.named.milestone_disposition // null)
      } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)
+       + (if ($file_scope | length) > 0 then {file_scope: $file_scope} else {} end)
        | if .route_verdict == null then del(.route_verdict) else . end
        | if .route_verdict_history == null then del(.route_verdict_history) else . end
        | if .milestone_disposition == null then del(.milestone_disposition) else . end]
@@ -199,6 +201,7 @@ for position, task_idx in enumerate(sorted_indices); do
     --allocate-into new_num \
     --arg slug "$slug" --arg title "$task_title" --arg desc "$task_description" \
     --arg topic "$batch_topic" --argjson deps "$final_deps_json" --argjson rationale "$final_rationale_json" \
+    --argjson file_scope "$file_scope_json" \
     --audit-verdict "$BACKLOG_AUDIT_VERDICT_FILE" \
     "${rvc_args[@]}" \
     "${milestone_args[@]}" \
