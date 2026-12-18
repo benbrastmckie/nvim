@@ -63,13 +63,30 @@
 #   Check D6 (parentage integrity: self-parent, orphaned-parent, cyclic-parentage) joined this
 #   same advisory-first/--strict-promotes list at introduction -- see its own PROMOTION CRITERION
 #   comment at the check site for the specific bar that moves it to FAIL.
-#   Documented here as a deliberate consequence, not hidden: today, no
-#   caller enumerated below passes --strict, so no existing invocation's behavior changes. Live
-#   caller enumeration (grep -rn 'validate-state.sh' agent-system/extensions, confirmed at
-#   implementation time): commands/task.md (base mode, greps `file_scope` lines out of the
-#   output), scripts/verify-deploy.sh gate 10 (`--deep`, no `--strict`), scripts/tests/
-#   test-init-specs.sh (base mode), scripts/tests/test-validate-state.sh (this script's own test
-#   suite; base, `--deep`, and `--fix` modes, no `--strict`). None passes `--strict` today.
+#   Documented here as a deliberate consequence, not hidden: today, no caller enumerated below
+#   passes --strict against a real repository store, so no existing invocation's behavior changes.
+#   Live caller enumeration, RE-VERIFIED (grep -rn 'validate-state.sh' agent-system/extensions,
+#   narrowed to actual invocation sites rather than prose mentions) -- the earlier four-entry list
+#   was stale and understated the production side:
+#     PRODUCTION CALLERS
+#       - commands/task.md (base mode, greps `file_scope` lines out of the output)
+#       - scripts/verify-deploy.sh gate 10 (`--deep`, no `--strict`)
+#       - scripts/update-task-status.sh's --depends-on-add write-time cycle check (`--deep`, no
+#         `--strict`; its exit status is NEVER consulted -- only the one cycle-verdict line is
+#         grepped out, so a WARN there cannot block an edge add under any mode)
+#       - skills/skill-roadmap/SKILL.md Stage 3 postflight (base mode)
+#     TEST CALLERS
+#       - scripts/tests/test-init-specs.sh (base mode)
+#       - scripts/tests/test-migrate-roadmap-to-milestones.sh (base mode)
+#       - scripts/tests/test-validate-state.sh (this script's own test suite; base, `--deep`,
+#         `--fix`, AND `--strict` -- the one caller that does pass `--strict`, but only against
+#         its own synthetic fixtures, never a live store)
+#   So the conclusion stands as re-verified, with that one precision: no caller passes `--strict`
+#   against a real store. BEHAVIOURAL CONSEQUENCE of Check 11's widened population (below): a
+#   store carrying historical glob-shaped file_scope entries on TERMINAL tasks now exits 1 under
+#   `--strict` where it previously exited 0, because those entries were formerly outside Check
+#   11's scan entirely. No enumerated caller is affected, since none passes `--strict` against a
+#   live store; an opt-in `--strict` caller added later must expect this.
 #
 # STATE_FILE, when omitted, defaults to specs/state.json under the git toplevel of this SCRIPT's
 # own directory (SCRIPT_DIR) -- independent of the caller's current working directory. When that
@@ -171,11 +188,21 @@
 #     archiving the affected tasks, not because they wrote one. --strict (see below) makes all
 #     three sub-states exit-blocking today for an opt-in caller, independent of this promotion.
 #   - Check 11 (WARN-only): glob-shaped file_scope entries (containing `*`, `?`, or `[`), via the
-#     canonical is_glob_entry predicate in scripts/lib/file-scope-overlap.sh. A glob entry is
+#     canonical is_glob_entry predicate in scripts/lib/file-scope-overlap.sh. POPULATION: the FULL
+#     active_projects array, terminal entries INCLUDED -- unlike Checks 8/9/10 above, which each
+#     narrow to the non-terminal subset for a subject-specific reason this well-formedness check
+#     does not share (see the check site's own comment for the evidence). Two WARN texts, keyed on
+#     the finding's population, because the consequence differs: a NON-TERMINAL glob entry is
 #     invisible to the symmetric Overlap predicate (Check 8 above) BY DESIGN -- see
-#     context/patterns/file-footprint-overlap.md's Non-Goals -- so the WARN names that concrete
-#     consequence rather than calling the shape invalid; a glob remains fully valid for the
-#     separate Containment predicate (path_covered_by_scope(), consumed by git-snapshot.sh).
+#     context/patterns/file-footprint-overlap.md's Non-Goals -- so that WARN names the concrete
+#     collision-detection consequence rather than calling the shape invalid; a TERMINAL glob entry
+#     can no longer collide with any dispatch, so its WARN names the consequence that does still
+#     apply (milestone-maturity rename resolution). A glob remains fully valid for the separate
+#     Containment predicate (path_covered_by_scope(), consumed by git-snapshot.sh).
+#     The PASS line NAMES the population it scanned (non-terminal and terminal entry counts) and
+#     states that specs/archive/state.json's archived_projects/completed_projects are covered by
+#     NO check here, so a PASS can never be read as a universal negative; the truncation line does
+#     the same when findings exist, so the population travels with both verdicts.
 #     PROMOTION CRITERION: advisory indefinitely -- globs remain legitimate for the Containment
 #     consumer, so there is no promotion bar to reach; this is a deliberate permanent WARN, not an
 #     oversight.
@@ -1098,9 +1125,12 @@ fi
 # commits only because they REMOVED pre-existing nulls by archiving the affected tasks, not
 # because they wrote one.
 #
-# `--strict` (Phase 4/Check 11 below) makes missing_key and empty_array exit-blocking today for an
-# opt-in caller, same as before the promotion; it is orthogonal to the null_value FAIL added here
-# and cannot double-count (FAILED and WARNINGS are disjoint counters).
+# `--strict` (the flag -- see the `--strict:` section in this file's header usage block, NOT a
+# check named "Check 11"; the former parenthetical here misread the flag as a check) makes
+# missing_key and empty_array exit-blocking today for an opt-in caller, same as before the
+# promotion; it is orthogonal to the null_value FAIL added here and cannot double-count (FAILED
+# and WARNINGS are disjoint counters). That header section also carries the re-verified caller
+# enumeration and the one behavioural consequence of Check 11's widened population below.
 _check10_prog="
 def is_terminal: . == \"completed\" or . == \"abandoned\" or . == \"expanded\";
 (.active_projects) as \$all |
@@ -1161,29 +1191,85 @@ fi
 # Overlap deliberately -- so the WARN below states that concrete consequence, never that the
 # shape is invalid: a glob remains fully legitimate for the separate Containment predicate
 # (path_covered_by_scope() below, consumed by git-snapshot.sh), which already matches it
-# correctly. Same non-terminal population as Check 8/9/10.
+# correctly.
+#
+# POPULATION: the FULL active_projects array, terminal entries INCLUDED -- deliberately NOT the
+# non-terminal narrowing Checks 8/9/10 use. Those three narrowings are not transferable here:
+# Check 8's subject is collision-time blast radius and Checks 9/10's is scope presence AT DISPATCH
+# TIME, each of which is meaningless for a task no dispatch will ever touch again; this check's
+# subject is entry WELL-FORMEDNESS, which does not expire when a task finishes. A terminal task
+# keeps whatever file_scope it carried and that scope is still read by live consumers, so scanning
+# only the non-terminal subset made every terminal entry structurally invisible to the one check
+# whose job is to find malformed ones -- and made its PASS line assert a universal negative it had
+# never tested.
+#
+# MEASURED COST of the widened population (the reason this is nearly free rather than a trade):
+# across 27 deployed stores on one machine (779 active_projects entries, 278 terminal), widening
+# produced 5 new WARN findings in total, every one a legitimate glob; 25 of the 27 stores,
+# including this one, produced none. Runtime: +4 ms on a 1.3 MB store, +2 ms on a synthetic 9.7 MB
+# store (776 projects, 752 terminal, 7,027 entries) -- the delta does not grow with the terminal
+# population because jq's parse of the file dominates both.
+#
+# TWO WARN TEXTS, keyed on the finding's own population, because the consequence genuinely
+# differs. The non-terminal text is kept VERBATIM (the fixture greps it literally and it is
+# deliberately parallel to orchestrate-predispatch-review.sh's Class G message). A terminal entry
+# cannot collide with any dispatch, so emitting that same text over one would trade a false PASS
+# for a false explanation; the terminal text names the consequence that does still apply --
+# lib/milestone-maturity-lib.sh's milestone_maturity_member_file_scope reads the entry and
+# _mml_resolve_renames's exact-match substitution leaves it unrewritten.
+#
+# SCOPE STATEMENT on both exits: the PASS line and the truncation line each name the populations
+# actually scanned and state that specs/archive/state.json's archived_projects/completed_projects
+# are reached by NO check here (that store carries 7,027 scope entries, 28 of them glob-shaped --
+# a Check A7 over the archive arrays is a separate change against a parallel check set, not
+# something this check can quietly absorb). It rides log_pass and never a new log_warn: there is
+# no info channel in this script, every log_warn increments WARNINGS, and a scope statement
+# emitted as a WARN would make `--strict` exit 1 against every store unconditionally.
 _check11_prog="${FILE_SCOPE_OVERLAP_JQ_DEFS}
 def is_terminal: . == \"completed\" or . == \"abandoned\" or . == \"expanded\";
 (.active_projects) as \$all |
-[ \$all[] | select(((.status // \"\") | is_terminal) | not) ] as \$nonterm |
-[
-  \$nonterm[] as \$task |
-  (\$task.file_scope // [])[] as \$entry |
-  select(\$entry | is_glob_entry) |
-  {project_number: \$task.project_number, entry: \$entry}
-] | sort_by(.project_number, .entry)"
-glob_findings=$(jq -c "$_check11_prog" "$STATE_FILE" 2>/dev/null)
+{
+  nonterm_entries: ([ \$all[] | select(((.status // \"\") | is_terminal) | not) | (.file_scope // [])[] ] | length),
+  term_entries: ([ \$all[] | select((.status // \"\") | is_terminal) | (.file_scope // [])[] ] | length),
+  findings: ([
+    \$all[] as \$task |
+    (\$task.file_scope // [])[] as \$entry |
+    select(\$entry | is_glob_entry) |
+    {project_number: \$task.project_number, entry: \$entry, terminal: ((\$task.status // \"\") | is_terminal)}
+  ] | sort_by(.project_number, .entry))
+}"
+_check11_result=$(jq -c "$_check11_prog" "$STATE_FILE" 2>/dev/null)
+_c11_nonterm_entries=$(jq -r '.nonterm_entries // 0' <<< "${_check11_result:-null}" 2>/dev/null || echo 0)
+_c11_term_entries=$(jq -r '.term_entries // 0' <<< "${_check11_result:-null}" 2>/dev/null || echo 0)
+glob_findings=$(jq -c '.findings // []' <<< "${_check11_result:-null}" 2>/dev/null || echo '[]')
 glob_count=$(jq 'length' <<< "${glob_findings:-[]}" 2>/dev/null || echo 0)
-if [[ -z "$glob_count" || "$glob_count" -eq 0 ]]; then
-  log_pass "No glob-shaped file_scope entries found"
+[[ -z "$_c11_nonterm_entries" ]] && _c11_nonterm_entries=0
+[[ -z "$_c11_term_entries" ]] && _c11_term_entries=0
+[[ -z "$glob_count" ]] && glob_count=0
+# The scope statement is built once and appended to BOTH exits, so a reader can never see a
+# Check 11 verdict without seeing which population produced it.
+_c11_scope_statement="scanned $_c11_nonterm_entries non-terminal and $_c11_term_entries terminal active_projects file_scope entry(ies); specs/archive/state.json's archived_projects/completed_projects are covered by no check"
+if [[ "$glob_count" -eq 0 ]]; then
+  log_pass "No glob-shaped file_scope entries found -- $_c11_scope_statement"
 else
-  while IFS=$'\t' read -r _c11_pnum _c11_entry; do
+  _c11_term_count=$(jq '[.[] | select(.terminal)] | length' <<< "$glob_findings" 2>/dev/null || echo 0)
+  [[ -z "$_c11_term_count" ]] && _c11_term_count=0
+  _c11_nonterm_count=$((glob_count - _c11_term_count))
+  # Leading summary line, modelled on Check 10's own -- it carries the scope statement on a
+  # findings-present verdict REGARDLESS of whether the 10-item display cap is reached, so the
+  # population travels with every Check 11 verdict rather than only with PASS and truncation.
+  log_warn "Glob-shaped file_scope entries: $_c11_nonterm_count non-terminal, $_c11_term_count terminal -- $_c11_scope_statement"
+  while IFS=$'\t' read -r _c11_pnum _c11_term _c11_entry; do
     [[ -z "$_c11_pnum" ]] && continue
-    log_warn "Glob-shaped file_scope entry: project_number $_c11_pnum, entry '$_c11_entry' -- invisible to overlap-based collision detection (Check 8 above, and orchestrate-predispatch-review.sh Classes C/D/E); declare a directory or file entry instead if collision detection must see it"
-  done < <(jq -r '.[:10][] | [(.project_number|tostring), .entry] | @tsv' <<< "$glob_findings")
+    if [[ "$_c11_term" == "true" ]]; then
+      log_warn "Glob-shaped file_scope entry on a terminal task: project_number $_c11_pnum, entry '$_c11_entry' -- the task is finished, so no dispatch can collide with it; what still applies is that lib/milestone-maturity-lib.sh's milestone_maturity_member_file_scope reads this entry and _mml_resolve_renames's exact-match substitution leaves it unrewritten, so a renamed path never resolves. Correct the entry in place (a trailing '*' left by an \`ls -F\` capture is the common cause) rather than declaring a directory entry"
+    else
+      log_warn "Glob-shaped file_scope entry: project_number $_c11_pnum, entry '$_c11_entry' -- invisible to overlap-based collision detection (Check 8 above, and orchestrate-predispatch-review.sh Classes C/D/E); declare a directory or file entry instead if collision detection must see it"
+    fi
+  done < <(jq -r '.[:10][] | [(.project_number|tostring), (.terminal|tostring), .entry] | @tsv' <<< "$glob_findings")
   if [[ "$glob_count" -gt 10 ]]; then
     _c11_remaining=$((glob_count - 10))
-    log_warn "... and $_c11_remaining more glob-shaped file_scope entry(ies) not shown"
+    log_warn "... and $_c11_remaining more glob-shaped file_scope entry(ies) not shown ($_c11_nonterm_count non-terminal, $_c11_term_count terminal; $_c11_scope_statement)"
   fi
 fi
 

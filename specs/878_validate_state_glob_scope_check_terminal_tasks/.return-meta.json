@@ -1,32 +1,11 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/plans/01_glob-scope-check-terminal-tasks.md",
-      "summary": "Light-tier 3-phase plan: widen Check 11 to the full active_projects population with a second terminal-findings WARN text and population-naming PASS, add two gated regression fixtures, redeploy and confirm byte-identity."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that already settled the (a)-vs-(b) decision by measurement; no further research, revision, or division needed.",
-    "evidence": [
-      "research report reproduced the false PASS and measured the widening cost (5 new findings across 27 stores, +2 ms on a 9.7 MB store)",
-      "all three cited line anchors re-verified live in the source-store validator at plan time",
-      "both edit-target files confirmed byte-identical to their deployed mirrors, so the redeploy phase has a clean byte-identity criterion",
-      "suite selector run once per phase over its declared Files to modify set; both non-final Tier Justification lines name the selector's verbatim output"
-    ]
-  },
-  "next_steps": "Run /orchestrate 878 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 11,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_878",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 8
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

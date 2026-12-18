@@ -1,7 +1,7 @@
 # Implementation Plan: Task #878
 
 - **Task**: 878 - Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None (sibling task 884 declares the same validator in its own file_scope -- shared territory, see Risks)
 - **Research Inputs**: specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md
@@ -93,40 +93,40 @@ Class G; any change to Check 11's WARN-only base-mode posture or PROMOTION CRITE
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Widen Check 11 and name its population [NOT STARTED]
+### Phase 1: Widen Check 11 and name its population [COMPLETED]
 
 **Goal**: Check 11 scans all of `active_projects`, distinguishes terminal from non-terminal
 findings in its WARN text, and states its own population at both exits.
 
 **Tasks**:
-- [ ] Re-read the validator and check `git status --short` / `git log -1 --oneline` on that path
-      before touching it (sibling 884 shares this file this cycle).
-- [ ] Drop the non-terminal filter from Check 11's jq program (remove the `def is_terminal` line
+- [x] Re-read the validator and check `git status --short` / `git log -1 --oneline` on that path
+      before touching it (sibling 884 shares this file this cycle). *(completed: tree clean on both target paths, last commit there was an unrelated earlier change)*
+- [x] Drop the non-terminal filter from Check 11's jq program (remove the `def is_terminal` line
       and the `$nonterm` binding, iterate the full population), carrying each finding's status or
-      a derived `terminal` boolean into the finding object beside `project_number` and `entry`.
-- [ ] Keep the existing non-terminal WARN text **verbatim** -- its fixture greps it literally and
-      it is deliberately parallel to Class G's message.
-- [ ] Add a second WARN text for terminal findings naming the consequence that applies: the entry
+      a derived `terminal` boolean into the finding object beside `project_number` and `entry`. *(completed)*
+- [x] Keep the existing non-terminal WARN text **verbatim** -- its fixture greps it literally and
+      it is deliberately parallel to Class G's message. *(completed)*
+- [x] Add a second WARN text for terminal findings naming the consequence that applies: the entry
       is read by `lib/milestone-maturity-lib.sh`'s `milestone_maturity_member_file_scope` and
       passes through `_mml_resolve_renames`'s exact-match substitution unrewritten. Retain the
-      literal substring `file_scope` so it stays inside `commands/task.md`'s advisory grep.
-- [ ] Replace the PASS text with a form stating the non-terminal and terminal entry counts
+      literal substring `file_scope` so it stays inside `commands/task.md`'s advisory grep. *(completed)*
+- [x] Replace the PASS text with a form stating the non-terminal and terminal entry counts
       scanned and, explicitly, that `specs/archive/state.json`'s
       `archived_projects`/`completed_projects` are covered by no check. Model the wording on
-      Check 10's existing PASS. Emit via `log_pass`, never `log_warn`.
-- [ ] Extend the `... and N more` line the same way, so the population travels with a
-      findings-present verdict too.
-- [ ] Correct `:1155`'s comment: replace the `Same non-terminal population as Check 8/9/10.`
+      Check 10's existing PASS. Emit via `log_pass`, never `log_warn`. *(completed)*
+- [x] Extend the `... and N more` line the same way, so the population travels with a
+      findings-present verdict too. *(deviation: altered -- also added a leading summary WARN line so the scope statement travels with findings-present verdicts below the display cap, not only truncated ones)*
+- [x] Correct `:1155`'s comment: replace the `Same non-terminal population as Check 8/9/10.`
       clause with the subject-specific-reasons finding, the measured widening cost, and the named
-      downstream consumer. Leave the PROMOTION CRITERION paragraph verbatim.
-- [ ] Correct `:173`'s summary bullet so header and check agree on population.
-- [ ] Correct `:1101`: its parenthetical labels the `--strict` *flag* as though it were Check 11
+      downstream consumer. Leave the PROMOTION CRITERION paragraph verbatim. *(completed)*
+- [x] Correct `:173`'s summary bullet so header and check agree on population. *(completed)*
+- [x] Correct `:1101`: its parenthetical labels the `--strict` *flag* as though it were Check 11
       -- point it at the `--strict` section instead. Re-run the caller grep now and refresh the
       stale four-caller enumeration to the live call sites, stating its conclusion (no live caller
       passes `--strict`) as re-verified with the corrected list. Note the one behavioural
       consequence: a store carrying historical terminal globs now exits 1 under `--strict` where
-      it previously exited 0.
-- [ ] Confirm without editing that the D5 enumeration and the exit-code note remain accurate.
+      it previously exited 0. *(completed: caller enumeration refreshed to 4 production + 3 test call sites)*
+- [x] Confirm without editing that the D5 enumeration and the exit-code note remain accurate. *(completed: both confirmed accurate, no edit needed)*
 
 **Timing**: 1.25 hours
 
