@@ -431,7 +431,7 @@ about `specs/ROADMAP.md` is corrected.
       stated ground ("no dispatched task writes it inside a phase commit") becomes false the
       moment a status change renders the file mid-dispatch; leaving a false rationale in place is
       the defect this task exists to prevent in miniature.
-- [ ] Remove the now-redundant callers. Show each redundant before removing it: whichever of *(deviation: altered -- none proved removable; /review has no call at all, and the other two pair their render with the commit that lands it)*
+- [ ] Remove the now-redundant callers. Show each redundant before removing it: whichever of *(deviation: altered -- none proved removable; all three pair their render with the commit that lands it, which the automatic render cannot do)*
       `commands/todo.md`'s call, `commands/review.md`'s call and
       `scripts/orchestrate-conclusion-roadmap.sh` is covered by the automatic render. Keep
       `skill-roadmap`'s own call — it renders after an entry edit, which is not a status change.
@@ -541,7 +541,7 @@ Check 13 enforces, so the file cannot grow with prose.
 
 ---
 
-### Phase 6: Retire the authored repository-context arrays and rewrite the contracts [NOT STARTED]
+### Phase 6: Retire the authored repository-context arrays and rewrite the contracts [COMPLETED]
 
 **Goal**: `roadmap_context.overview`, `rules` and `conventions` stop being written as well as
 rendered; their text is archived once, in this repository, with the operator told where; and
@@ -550,47 +550,47 @@ rendered shape is rewritten to describe the new one.
 
 **Tasks**:
 
-- [ ] Write this repository's retained prose once to
+- [x] Write this repository's retained prose once to *(completed: specs/archive/roadmap-retained-prose-20261217.md, 51 lines, 6727 bytes)*
       `specs/archive/roadmap-retained-prose-YYYYMMDD.md`, reusing the path shape
       `scripts/migrate-roadmap-to-milestones.sh` already establishes, including its refusal when
       the target already exists. Name the file explicitly in this phase's output so the operator
       knows where it went — `specs/` is gitignored in some repositories and git cannot restore it.
-- [ ] Remove the three arrays from this repository's `specs/state.json` only after the archive
+- [x] Remove the three arrays from this repository's `specs/state.json` only after the archive *(completed: via state-write.sh; roadmap_context is now {} -- output_path was never set in this store, so nothing was lost)*
       file exists and has been read back non-empty. Leave `output_path` in place.
-- [ ] Cut `agents/roadmap-agent.md` back to goals, milestones, batches, order and edges: it stops
+- [x] Cut `agents/roadmap-agent.md` back to goals, milestones, batches, order and edges: it stops *(completed: batches now ordered by what can run; the bare-string and milestone_ids rules preserved)*
       writing `overview`/`rules`/`conventions`, and it orders batches by what can run. Preserve
       its existing rules that a bare-string goal is a permanent valid shape never rewritten
       unprompted, and that `milestone_ids` is a membership judgment no mechanism derives.
-- [ ] Correct `scripts/lint/lint-roadmap-batch-proposals.sh`'s stale header comments. Its
+- [x] Correct `scripts/lint/lint-roadmap-batch-proposals.sh`'s stale header comments. Its *(completed: comments only, no code change)*
       finding (f) iterates the three arrays through a `// []` default, so it degrades to a silent
       no-op with no code change once they stop being written; only the comments are wrong.
-- [ ] Rewrite `context/formats/roadmap-format.md` to be the generation contract the landed
+- [x] Rewrite `context/formats/roadmap-format.md` to be the generation contract the landed *(completed: four-section order, derived completion, merged exit, runnability ladder, blocker ranking, bounds, parsing patterns)*
       renderer actually implements: the four-section order, the derived completion rule, the
       merged-ness exit condition, the per-batch runnability verdict and its clause ladder, the
       bounds, the sentinel-based overwrite refusal, and the parsing patterns. Delete the
       three-part section order it documents today.
-- [ ] Rewrite `context/patterns/roadmap-update.md`'s caller contract: the live-caller list changes
+- [x] Rewrite `context/patterns/roadmap-update.md`'s caller contract: the live-caller list changes *(completed: the automatic seam plus the four explicit callers and why each is kept)*
       when the render becomes automatic at every status change.
-- [ ] Update `context/formats/roadmap-entry-template.md` for the fields that survive and the
+- [x] Update `context/formats/roadmap-entry-template.md` for the fields that survive and the *(completed: the six rendered bounded fields named, flags bound added)*
       bounds Phase 5 enforces.
-- [ ] Update `skills/skill-roadmap/SKILL.md` and `commands/roadmap.md` so neither instructs
+- [x] Update `skills/skill-roadmap/SKILL.md` and `commands/roadmap.md` so neither instructs *(completed)*
       writing the retired arrays.
-- [ ] Update `merge-sources/claudemd.md`'s `/roadmap` command row, which names
+- [x] Update `merge-sources/claudemd.md`'s `/roadmap` command row, which names *(completed)*
       `roadmap_context` among the entries that command maintains.
-- [ ] Review and update `README.md`'s `/roadmap` row, which describes the command as maintaining
+- [x] Review and update `README.md`'s `/roadmap` row, which describes the command as maintaining *(completed: changed -- it named context entries that no longer exist)*
       "the milestone, batch and context entries". This is a registration description for a
       surface whose content this phase rewrites; reach a stated conclusion rather than assuming
       it still holds.
-- [ ] Review each of `index-entries.json`'s `summary` fields for the three rewritten context notes
+- [x] Review each of `index-entries.json`'s `summary` fields for the three rewritten context notes *(completed: all three rewritten; the state-management-schema summary still holds unchanged)*
       against their new content, and reach a stated conclusion for each. All three currently
       enumerate the content this phase replaces: the format file's summary names "the three-part
       section order (intro, milestone sections, rules/conventions/repo context)" and the update
       pattern's names "the four live callers" — both are overturned here.
-- [ ] Reconcile `index-entries.json`'s `line_count` for the three rewritten context notes by
+- [x] Reconcile `index-entries.json`'s `line_count` for the three rewritten context notes by *(completed: 3 entries corrected)*
       running `bash .claude/scripts/generate-context-line-counts.sh --write`.
-- [ ] List, without doing, the still-in-force rules and conventions that belong in this
+- [x] List, without doing, the still-in-force rules and conventions that belong in this *(completed: records/retired-roadmap-context.md)*
       repository's own documents. Moving them is each repository's call.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed: check-task-references.sh PASS, 0 occurrences; no version-relative phrasing in any rewritten contract)*
       `agent-system/**`. The rewritten contracts state the current design only and must not
       narrate what the previous rendered shape was.
 

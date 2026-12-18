@@ -196,10 +196,15 @@ characters on their own), so a whole-line bound would be unsatisfiable the momen
 more than a few members. Bounding `description` alone keeps the check meaningful regardless of
 batch size.
 
-The same discipline applies to every bounded field: `aim`, `gate`, `progress.note`, a goal
-object's own `title`/`aim`/`gate`, and each bare-string `primary_goals`/`roadmap_context` item —
-every one of these is one statement. An item that needs more than its bound belongs in a
-decision record, with a one-line pointer in the field.
+The same discipline applies to every bounded field: `aim`, `gate`, `progress.note`, `flags`, a
+goal object's own `title`/`aim`/`gate`, and each bare-string `primary_goals` item — every one of
+these is one statement. An item that needs more than its bound belongs in a decision record.
+
+The fields the roadmap actually RENDERS are a subset: a goal's `title` and `aim`, a milestone's
+`title` and `aim`, and a batch's `description` and `flags`. Each of those six is bounded, which is
+what keeps the rendered file from growing with prose. `gate`, `progress.note` and `review.request`
+are bounded too but render nothing; they are read by other consumers. See
+`roadmap-format.md`'s State Fields and Bounds table for which is which.
 
 ### Worked Examples
 
@@ -222,8 +227,8 @@ batch's own unifying judgment — exactly the two failure modes this rule exists
 
 ## Related
 
-- `context/formats/roadmap-format.md` — the full generation contract (section order, field
-  bounds, the pruning ledger, the migration).
+- `context/formats/roadmap-format.md` — the full generation contract (the four-section order,
+  field bounds, the runnability verdict, the completion rule, the migration).
 - `context/patterns/roadmap-update.md` — the per-mode caller contract.
-- `context/reference/state-management-schema.md` — the `roadmap_milestones` / `primary_goals` /
-  `roadmap_context` schema field reference.
+- `context/reference/state-management-schema.md` — the `roadmap_milestones` / `primary_goals`
+  schema field reference.

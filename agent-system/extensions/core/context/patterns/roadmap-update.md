@@ -15,122 +15,26 @@ when, and what each promises. What the rendered file contains lives in
   never writes `specs/ROADMAP.md` by hand.
 - **Rendering** belongs to `roadmap-integration.sh`: it renders the whole file from state and
   exercises no judgment. `--regenerate` is the one write operation, called by four surfaces (see
-  "## Live Callers").
-- **`--prune` is a deprecated alias for `--regenerate`** — a file rendered from live state
-  accumulates no terminal entries, so there is no separate cleanup operation to describe.
+  "## Live Callers
 
----
+The roadmap is re-rendered AUTOMATICALLY wherever `specs/TODO.md` is: `scripts/state-write.sh`'s
+`--regen-todo` block, after the mutex release in owned-here mode and inside the outer caller's
+bracket in guest mode. That block is the one chokepoint every status-changing path funnels
+through -- `update-task-status.sh`'s preflight and postflight writes,
+`reconcile-task-status.sh`, `orchestrate-unwind-dispatch.sh` -- so a status change made by ANY
+route, not only one inside an `/orchestrate` run, leaves the file current. The render is gated on
+the store having adopted the milestone layer at all (a non-empty `roadmap_milestones`), is
+non-fatal (a failure is a named warning and the state write still succeeds), and adds no second
+writer: its own write is atomic (tempfile + `mv`) and last-writer-wins under concurrency, exactly
+as `TODO.md`'s already is.
 
-## Flags (full list; see `--help` for the authoritative, always-in-sync copy)
+Three paths regenerate `TODO.md` WITHOUT going through `state-write.sh`, and so do not render the
+roadmap: `scripts/orchestrator-postflight.sh`'s Stage 8a, `scripts/orchestrate-cycle-plan.sh`'s
+divide verdict, and `scripts/reconcile-task-status.sh`'s own regeneration. Each follows a state
+write that did pass through the seam, so the roadmap is current at those points anyway; the
+explicit callers below are what land it in history.
 
-`--print` (default) · `--regenerate` · `--prune` · `--roadmap PATH` · `--state PATH` ·
-`--dry-run` · `--help`. Giving more than one of `--print`/`--regenerate`/`--prune` together is a
-named error, not a silent last-wins.
-
----
-
-## Per-Mode Contract
-
-### `--print`
-
-- **Invocation**: `bash scripts/roadmap-integration.sh --print [--state PATH]`
-- **Promises**: emits the whole rendered file to stdout. Mutates nothing.
-- **Never touches**: `specs/ROADMAP.md` (not even read), `specs/state.json` (read-only).
-- **Exit codes**: 0 on success; 1 on a malformed `--state`.
-- Safe to run any time, including ad hoc from a shell, purely for inspection.
-- **Emits no `OUTCOME:` line** — it never reads or writes an existing roadmap, so it has no
-  write outcome to report.
-
-### `--regenerate`
-
-- **Invocation**: `bash scripts/roadmap-integration.sh --regenerate [--roadmap PATH]
-  [--state PATH] [--dry-run]`
-- **Promises**: writes the whole file from state — the intro from `primary_goals` and
-  `roadmap_milestones`, one section per milestone, and the last part from `roadmap_context` (see
-  `roadmap-format.md`'s Section Order). Nothing is read back out of the file being written.
-  Idempotent: running it twice in a row with no intervening state change produces a
-  byte-identical file.
-- **Output path**: `--roadmap` when given; otherwise `roadmap_context.output_path`; otherwise
-  `specs/ROADMAP.md`.
-- **Refuses** to overwrite a file whose first line is not the generated sentinel (exit 1, no
-  write; see "## Refusal Predicate").
-- **Exit codes**: 0 on success, including the supported no-op when the output path does not
-  exist and the store holds no milestone (nothing is written); 1 on a malformed input or a
-  refusal.
-- **`--dry-run`**: prints a unified diff to stdout and writes nothing — the review-before-write
-  path.
-- **Emits an `OUTCOME:` line to stderr** naming whether the write changed the file (or, under
-  `--dry-run`, would have) — see "## Stderr Marker". The absent-path no-op and a refusal return
-  before a write is attempted, so neither emits an `OUTCOME:` line.
-
-### `--prune` (deprecated alias)
-
-- **Invocation**: `bash scripts/roadmap-integration.sh --prune [--roadmap PATH] [--state PATH]
-  [--dry-run]`
-- **Promises**: prints one named stderr deprecation note, then performs `--regenerate`.
-- **Caller contract**: the flag is accepted, and the stderr marker's `pruned=` field is present
-  (always `0`), so a caller that passes it keeps working.
-- **Exit codes / `--dry-run` / `OUTCOME:` line**: identical to `--regenerate`; it is the same
-  code path.
-
----
-
-## Stderr Marker
-
-Every invocation that reaches mode dispatch prints exactly one machine-readable line to stderr:
-
-```
-<!-- roadmap-generation mode=M tasks=N topics=T runs=R pruned=P retained=A -->
-```
-
-`runs=` counts the batches under milestones that are not closed; `pruned=` and `retained=` are
-always `0`. The six count fields are identical between a write that changed the file and a write
-that left it unchanged — the marker answers "how many", not "did anything change". A caller that
-needs the latter parses the `OUTCOME:` line (shapes in `roadmap-format.md`) instead of diffing
-the rewritten file.
-
----
-
-## Refusal Predicate
-
-`scripts/lib/roadmap-preflight-lib.sh classify PATH` returns one of five verdicts, testing the
-sentinel first:
-
-| Verdict | File | `--regenerate` |
-|---|---|---|
-| `generated` | first line is the generated sentinel | overwrites |
-| `absent` | does not exist | writes when the store holds a milestone; otherwise a no-op |
-| `classic`, `stage`, `unknown` | hand-authored | refuses, naming `migrate-roadmap-to-milestones.sh` |
-
-The generator applies this predicate itself on every write; no flag overrides it.
-
-## Preflight Obligation (every write-mode caller)
-
-Before any write-mode invocation, every caller classifies the output path first:
-
-```bash
-verdict="$(bash .claude/scripts/lib/roadmap-preflight-lib.sh classify specs/ROADMAP.md)"
-```
-
-- **`generated`**: proceed straight to the write-mode call.
-- **`absent`**: an interactive caller proceeds without a question — creating a generated file
-  where none exists destroys nothing. The non-interactive conclusion stage does not create one
-  (see caller 1 below).
-- **`classic`/`stage`/`unknown`**: the file is hand-authored and must be migrated before it can
-  be generated. An interactive caller runs `migrate-roadmap-to-milestones.sh --dry-run`, shows
-  its accounting, asks one `AskUserQuestion`, and on approval runs the migration with an explicit
-  `--retained` path. A caller with no approver degrades loudly and leaves durable evidence. Never
-  a silent skip, and never an unapproved write.
-
-**Hard constraint**: this preflight sits strictly in front of the generator's own refusal. It
-never weakens or bypasses that refusal, and no caller hand-authors roadmap content in its place.
-The library's `scaffold` action writes the sentinel line alone onto an absent path and refuses
-every other path. A new write-mode caller inherits this obligation; it is not special-cased per
-caller.
-
-## Live Callers
-
-`--regenerate` has four live callers, independent of each other:
+`--regenerate` has four explicit callers besides the automatic one, each independent:
 
 1. `scripts/orchestrate-conclusion-roadmap.sh`, the mechanical executor of `/orchestrate`'s
    conclusion-stage roadmap-update step (Step 5 — see `context/contracts/conclusion-stage.md`).
@@ -139,15 +43,12 @@ caller.
    commits the resolved output path alone. **Arm**: non-interactive — it regenerates on
    `generated`, and on `absent`/`classic`/`stage`/`unknown` degrades loudly with durable
    evidence, naming the migration for a hand-authored file, since this surface has no approver.
-   Before the classify, on every verdict alike, it also writes the single displaced
-   `roadmap_previous_batch` record via `state-write.sh` whenever the invocation's own multi-state
-   `.dispatch_start_ts` is non-empty (the ruled definition of "dispatching"; an invocation that
-   dispatches nothing leaves any prior record untouched), with its own second, separate scoped
-   commit of `specs/state.json` that never widens the roadmap-regenerate commit above.
 2. `roadmap-agent.md`'s own Write Contract, dispatched by `skill-roadmap/SKILL.md` for every
    `/roadmap` invocation. `skill-roadmap/SKILL.md`'s Stage 1 preflight runs before the agent is
    dispatched, so the agent's `--regenerate` call lands on a `generated` or `absent` path.
    **Arm**: interactive — one `AskUserQuestion` offering the migration on a hand-authored file.
+   This caller renders after an ENTRY edit, which is not a status change and so does not reach
+   the automatic seam at all.
 3. `/todo` (`commands/todo.md`, Stage 6.6), which classifies, regenerates, and commits the
    roadmap alone after Stage 6's archival commit and Stage 6.5's metrics sync. **Arm**:
    interactive, the same single-question shape as `/roadmap`.
@@ -155,6 +56,13 @@ caller.
    roadmap alone after Section 5's task creation and Section 6.7's Task Order management;
    `--brief` mode (Section 1.1) exits before reaching it and performs no roadmap write. **Arm**:
    interactive, for the same reason as `/todo`.
+
+**Why callers 1, 3 and 4 are kept even though the render is automatic.** Each pairs its render
+with the COMMIT that lands the file, which the automatic render does not do: the seam renders and
+leaves the result in the working tree. Removing the render from a caller while keeping its commit
+would leave the commit staging a file nothing rendered in that invocation. The render itself is
+cheap when the file is already current -- `roadmap-integration.sh` compares content and reports
+`left ... unchanged`, and the commit then stages nothing.
 
 Both `/todo` and `/review` are direct-execution command bodies that never delegate to a
 subagent, so neither is governed by `context/standards/postflight-tool-restrictions.md`'s base
@@ -229,10 +137,14 @@ above, never the rendered file):
   Route verdicts and spawned tasks are read defensively from the multi-task state file (absent
   means an empty array, never a failure) — neither has a durable machine-readable record
   elsewhere in this codebase yet, so this line renders "none recorded this invocation" for
-  either ingredient until a producer exists. The backing record is `roadmap_previous_batch`
-  (written via `state-write.sh`, as already described under caller 1 above), extended with a
-  `milestones` field (the touched set) and a per-task `milestone` attribution, alongside the
-  `route_verdicts`/`spawned_tasks` arrays.
+  either ingredient until a producer exists. The backing record is `roadmap_previous_batch`,
+  which `orchestrate-conclusion-roadmap.sh` writes via `state-write.sh` whenever this
+  invocation's own multi-state `.dispatch_start_ts` is non-empty (the ruled definition of
+  "dispatching"), with its own second, separate scoped commit of `specs/state.json` that never
+  widens the roadmap-regenerate commit. It is extended with a `milestones` field (the touched
+  set) and a per-task `milestone` attribution, alongside the `route_verdicts`/`spawned_tasks`
+  arrays. The record backs THIS outcome line only -- the rendered roadmap carries no
+  previous-work section, so the record's sole reader is this block.
 - **`next milestone:`** resolves `scripts/lib/milestone-maturity-lib.sh`'s
   `milestone_maturity_candidate()` — the roadmap's own "first non-closed milestone in array
   order" predicate, never re-derived a second time — and classifies that milestone's remaining

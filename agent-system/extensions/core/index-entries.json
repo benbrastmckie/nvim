@@ -381,8 +381,8 @@
       "path": "formats/roadmap-entry-template.md",
       "domain": "core",
       "subdomain": "formats",
-      "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, and a worked compliant/non-compliant example pair",
-      "line_count": 229,
+      "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, the 60-character flags bound, which six bounded fields the roadmap actually renders, and a worked compliant/non-compliant example pair",
+      "line_count": 234,
       "keywords": [
         "anti-fluff",
         "batch",
@@ -407,8 +407,8 @@
       "path": "formats/roadmap-format.md",
       "domain": "core",
       "subdomain": "formats",
-      "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the three-part section order (intro, milestone sections, rules/conventions/repo context), field bounds, status tokens, the pruning ledger, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
-      "line_count": 450,
+      "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the four-section order (goals with their milestones, Available now, one section per open milestone, one line of unscheduled task ids), field bounds, member tokens derived from the shared readiness predicate, the per-batch runnability verdict and its reason ladder, the honest blocker ranking, derived milestone completion and the merged exit, what is deliberately not rendered, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
+      "line_count": 473,
       "keywords": [
         "authored-vs-generated",
         "format",
@@ -1281,8 +1281,8 @@
       "path": "patterns/roadmap-update.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Caller contract for roadmap-integration.sh: the --print/--regenerate mode contracts, --prune as a deprecated --regenerate alias, the five-verdict refusal predicate and preflight obligation, the four live callers, the batch-proposal lint's disposition (reads state; call site), and the stderr marker",
-      "line_count": 263,
+      "summary": "Caller contract for roadmap-integration.sh: the --print/--regenerate mode contracts, --prune as a deprecated --regenerate alias, the five-verdict refusal predicate and preflight obligation, the automatic render at every status change through state-write.sh's --regen-todo seam, the four explicit callers kept for the commits they land, the batch-proposal lint's disposition (reads state; call site), and the stderr marker",
+      "line_count": 175,
       "keywords": [
         "caller-contract",
         "patterns",

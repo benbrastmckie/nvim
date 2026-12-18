@@ -1,6 +1,6 @@
 ---
 name: skill-roadmap
-description: Thin wrapper that dispatches roadmap-agent to maintain the primary_goals/roadmap_milestones/roadmap_context entries specs/ROADMAP.md renders from, then verifies and commits the result. Invoke for /roadmap command.
+description: Thin wrapper that dispatches roadmap-agent to maintain the primary_goals/roadmap_milestones entries specs/ROADMAP.md renders from, then verifies and commits the result. Invoke for /roadmap command.
 allowed-tools: Agent, AskUserQuestion, Bash, Read
 ---
 
@@ -165,7 +165,7 @@ After `roadmap-agent` returns, this skill MUST NOT:
 
 1. **Perform the roadmap-maintenance judgment itself** - deciding milestones, batch membership,
    order, descriptions, or missing edges is `roadmap-agent`'s job, not this skill's.
-2. **Write `specs/state.json`'s `primary_goals`/`roadmap_milestones`/`roadmap_context` entries** -
+2. **Write `specs/state.json`'s `primary_goals`/`roadmap_milestones` entries** -
    the agent already wrote them through `state-write.sh` before returning.
 3. **Invoke `roadmap-integration.sh --regenerate`** - the agent already invoked it as its own
    final step; this skill only verifies the result (Stage 3), never re-renders it. **Carve-out**:

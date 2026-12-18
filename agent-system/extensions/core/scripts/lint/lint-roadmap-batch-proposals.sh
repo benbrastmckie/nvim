@@ -43,11 +43,15 @@
 #       Guard"; contract: docs/architecture/orchestrate-state-machine.md's "Batch Size Cap").
 #   (f) a repository path cited in backticks inside one of the bounded roadmap string fields
 #       (primary_goals; a milestone's title, aim, gate and progress.note; a batch's
-#       description; roadmap_context's overview, rules and conventions; a task's
-#       roadmap_annotation) that does not resolve on disk.
+#       description; a task's roadmap_annotation) that does not resolve on disk. The iteration
+#       below still walks roadmap_context's overview/rules/conventions through a `// []`
+#       default; those three arrays are retired -- nothing writes them and the roadmap does not
+#       render them -- so that arm is a no-op on a current store and is left in place rather
+#       than removed, so a store that still carries the arrays is checked rather than skipped.
 #   (g) zero-ready-member batch (authored-batch width work, Decision 2a): no member of the
 #       batch satisfies the shared readiness predicate (scripts/lib/task-readiness-lib.sh),
-#       so the batch renders a command that cannot run.
+#       so the batch prints no command at all -- the renderer suppresses it and states the
+#       reason instead.
 #   (h) non-dependency-closed batch (Decision 2a): a member has a non-terminal predecessor
 #       that is neither in the batch nor covered by any closed milestone. Deliberately
 #       NARROWER than the REJECTED-BY-DESIGN entry below -- an intra-batch edge is still never
@@ -91,7 +95,7 @@
 #                          AND CLASS FILTER (no flag needed): only findings of a remedy-bearing
 #                          class -- (a), (c), (f), (i); never the diagnostic (g)/(h) -- whose
 #                          milestone is in this set are emitted. A finding with no determinable
-#                          milestone (a citation in primary_goals, roadmap_context.*, or a task's
+#                          milestone (a citation in primary_goals, or a task's
 #                          roadmap_annotation for a task outside every milestone's batches) is
 #                          never "in the touched set" and so is never emitted in scoped mode.
 #                          Omitting this flag means "no milestone touched": the scoped run then
@@ -562,7 +566,8 @@ candidate_resolves() {
 # field_path_milestone_id: a finding (f) field_path of the shape "roadmap_milestones[N].field"
 # carries the milestone's authored-array INDEX, not its id -- MILESTONE_ID_BY_INDEX maps that
 # index to the milestone's own id for scope gating. Every other field_path shape
-# (primary_goals[...], roadmap_context.*, active_projects[...].roadmap_annotation) has no
+# (primary_goals[...], active_projects[...].roadmap_annotation, and roadmap_context.* on a store
+# that still carries the retired arrays) has no
 # milestone to attribute to and returns "" -- excluded from scoped mode by construction via
 # milestone_in_scope, shown only under --full.
 declare -A MILESTONE_ID_BY_INDEX=()

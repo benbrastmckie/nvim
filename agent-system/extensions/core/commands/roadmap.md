@@ -6,16 +6,18 @@ argument-hint: [instruction]
 
 # /roadmap Command
 
-Maintain the `primary_goals` / `roadmap_milestones` / `roadmap_context` entries in
-`specs/state.json` that `specs/ROADMAP.md` is generated from. The file has no hand-authored
-section; it is rendered in three parts, in this order:
+Maintain the `primary_goals` / `roadmap_milestones` entries in `specs/state.json` that
+`specs/ROADMAP.md` is generated from. The file has no hand-authored section; it holds four
+sections and nothing else, in this order:
 
-1. A brief intro: the primary goals, a status table linking to each milestone section, and a
-   link to the last section.
-2. One section per milestone, in order -- a collaboration dashboard: what the milestone aims to
-   achieve, its progress, its git review/approval state, its gate, and its batches, each with
-   what it aims to achieve, its `/orchestrate` line and its members' statuses.
-3. Rules, conventions and repo context, last, followed by the open tasks that sit in no batch.
+1. The goals, each with one line per milestone under it: title, state, and tasks done of total.
+   A completed milestone appears only here, marked ready to slice, and leaves the file once its
+   review state is merged.
+2. "Available now": the batches that can really run, each with its `/orchestrate` line, and the
+   blockers worth clearing ranked by what clearing each would free.
+3. One section per OPEN milestone: its aim on one line, then its batches. A batch shows its
+   description and its open members, and prints a command only when it can really run.
+4. One line of open task ids that sit in no batch, so none is lost from view.
 
 The judgment -- which milestones exist and in what order, which batches sit under which, each
 batch's description, and which dependency edges are missing -- lives in `roadmap-agent`; the

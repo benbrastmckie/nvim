@@ -40,7 +40,7 @@ All 20 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE 
 | `/refresh` | `/refresh` | Clean orphaned processes and old files |
 | `/spawn` | `/spawn N` | Spawn new tasks to unblock a blocked task |
 | `/next` | `/next [goal]` | Suggest the next admissible batch from a cold start, optionally scoped to a goal, ending in at most one approval gate that lands a proposed dependency edge |
-| `/roadmap` | `/roadmap [instruction]` | Maintain the milestone, batch and context entries specs/ROADMAP.md renders from |
+| `/roadmap` | `/roadmap [instruction]` | Maintain the goal, milestone and batch entries specs/ROADMAP.md renders from |
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo improvement proposals, ad hoc telemetry inquiry, and prompt-history theme surfacing |
 | `/slice` | `/slice [description]` | Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only) |
 | `/project-overview` | `/project-overview` | Interactive repo scan and project-overview.md generation |

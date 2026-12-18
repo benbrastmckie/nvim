@@ -116,7 +116,7 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/next` | `/next [goal]` | Suggest the next batch, optionally scoped to a goal, ending in one approval gate |
 | `/spawn` | `/spawn N [blocker description]` | Spawn new tasks to unblock a blocked task |
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo agent-system improvement proposals, read-only ad hoc telemetry inquiry, and speculative prompt-history theme surfacing |
-| `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals`/`roadmap_context` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
+| `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
 | `/recap` | `/recap` | Speak the latest `/orchestrate` run's recap through piper, or print it (user-only) |
 
 ### Batching
