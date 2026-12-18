@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "task_number": 845,
+  "dispatch_seq": 4,
+  "metadata": {
+    "session_id": "sess_1797619043_e31304_845",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md",
+      "summary": "Hatch inventory for update-task-status.sh's three unconditional postflight gates (PHASE 0.4/0.5/0.6), cause-separation evidence from four cross-repo central-errors.jsonl entries showing PHASE 0.6's landing gate is a doorless design gap (not stale-deploy), and a recommended approach to add a new non-git task_status_write grant class following the git_command open-class precedent from task 840."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "update-task-status.sh's PHASE 0.6 postflight landing gate (exit 7, task-landing-verify.sh V1-V5) has NO override hatch of any kind -- not even operator-only -- unlike PHASE 0.4's lead-call gate (UPDATE_TASK_STATUS_ALLOW_DIRECT=1, operator-only). Four independent cross-repo central-errors.jsonl entries (sf1-engine tasks 92/240/259, .dotfiles task 125) show this refusing correctly-behaving tasks whose deliverable is gitignored (no commit can ever carry the required subject) or whose touched paths were legitimately edited by later unrelated tasks without a landing proof recorded at landing time. This is a design gap, not a stale-deploy symptom -- PHASE 0.5 (completion-deploy gate, exit 6) is the stale-deploy case instead, and its own remedy (redeploy) is already agent-reachable with no grant needed.",
+      "category": "PATTERN",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["push-grant", "landing-gate", "update-task-status", "doorless-gate", "task-landing-verify"]
+    },
+    {
+      "content": "Exactly two mechanical OPERATOR-ONLY escape hatches exist in the whole agent-system hook/script tree (verified by grep -rl \"OPERATOR-ONLY\" over core/hooks and core/scripts): UPDATE_TASK_STATUS_ALLOW_DIRECT=1 (update-task-status.sh PHASE 0.4) and GUARD_ALLOW_HISTORY_REWRITE=1 (guard-destructive-git.sh's history-rewrite predicate). These are a distinct category from the two permanently-unreachable-by-any-grant 'tamper guards' (guard-git-push.sh Responsibility B, guard-gh-write.sh Responsibility B) that task 840 names in please.md's Authorizable Commands table -- operator-only hatches CAN in principle grow a parallel grant-reachable route; tamper guards never can.",
+      "category": "PATTERN",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["operator-only", "escape-hatch", "tamper-guard", "guard-destructive-git", "update-task-status"]
+    },
+    {
+      "content": "Task 840's own plan (specs/840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md, Non-Goals) explicitly scoped out 'opening a non-git channel' when it built the git_command open grant class -- the open class covers git subcommands only, by design, so the push-grant mechanism's own PG_ACTION_CLASSES/consumption points stayed git/gh-scoped even after that task's generalization. Any task extending /please grants to a non-git agent-system operation (e.g. a task-status write) is deliberately crossing a boundary task 840 drew on purpose, not filling an oversight.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["please-grant", "push-grant-lib", "git_command", "non-git-channel", "PG_ACTION_CLASSES"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The build scope is narrow and well-bounded (one new non-git grant class following an existing, already-tested open-class precedent) with no code premise left to re-verify -- the hatch inventory, the cause separation, and the exact consume points are already nailed down by direct code reads and four independent cross-repo telemetry entries.",
+    "evidence": [
+      "git_command open class in push-grant-lib.sh/please-grant.sh is a directly reusable structural precedent, already tested",
+      "exact consume points (PHASE 0.4 and PHASE 0.6 in update-task-status.sh) identified by line number and exit code",
+      "design-gap-vs-stale-deploy cause separation settled by four independent central-errors.jsonl entries, no further measurement needed",
+      "task 867 (quorum/approver-identity) is archived and out of this task's own build scope"
+    ]
+  }
+}

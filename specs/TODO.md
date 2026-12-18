@@ -57,7 +57,7 @@ next_project_number: 904
 
 ### Git
 
-845 [NOT STARTED] — Give /please a privileged-operation grant class, with an...
+845 [RESEARCHED] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
 
@@ -1265,10 +1265,11 @@ amend it explicitly; do not contradict it silently.
 ---
 
 ### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 840
+- **Research**: [845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md]
 
 **Description**: Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval, and record who approved each grant.
 

@@ -2458,7 +2458,7 @@
       "project_number": 845,
       "project_name": "please_grant_privileged_agent_system_operations",
       "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -2485,12 +2485,37 @@
         "agent-system/extensions/core/rules/pr-prohibition.md"
       ],
       "created": "2026-12-15T03:10:00Z",
-      "last_updated": "2026-12-18T08:18:10Z",
-      "session_id": "sess_1797302949_187292",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-18T21:50:42Z",
+      "session_id": "sess_1797619043_e31304",
+      "artifacts": [
+        {
+          "path": "specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md",
+          "type": "report",
+          "summary": "Hatch inventory for update-task-status.sh's three unconditional postflight gates (PHASE 0.4/0.5/0.6), cause-separation evidence from four cross-repo central-errors.jsonl entries showing PHASE 0.6's landing gate is a doorless design gap (not stale-deploy), and a recommended approach to add a new non-git task_status_write grant class following the git_command open-class precedent from task 840."
+        }
+      ],
+      "next_artifact_number": 2,
       "audit_override": "Backlog audit NOT run through audit-task-proposals.sh: this record was created directly from an interactive session in a consumer repository, not through skill-meta, and the proposal arose from a measured refusal in that repository rather than from a backlog sweep. A manual overlap search WAS performed against the full open and closed backlog on the terms please, grant, approval, override, operator-only, ALLOW_DIRECT, lead-call, task-landing-verify and status-override. Findings, all reviewed with the owner at an AskUserQuestion gate before creation: OPEN overlaps are please_open_git_command_grammar (4 shared paths; resolved as a dependencies[] edge and a recorded scope boundary, the owner choosing to keep that record git-scoped and add this sibling over widening it), please_grant_merge_and_remote_write_operations and please_grant_cross_repository_scope (both already sequenced behind the same git record, 2 shared paths each, no further edge needed). CLOSED and read rather than reopened: task_status_model_redesign_and_derived_blocked, whose third question answered the planless never-dispatched slice with --allow-planless-direct and left the planned, dispatched case open, and landing_verify_gitignored_specs_exemption, which rebuilt V4 satisfied-by-exemption. Both are cited in the description as prior art to build on. Run audit-task-proposals.sh at research time if a machine-emitted verdict document is wanted for the record.",
-      "roadmap_annotation": "shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it"
+      "roadmap_annotation": "shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "The build scope is narrow and well-bounded (one new non-git grant class following an existing, already-tested open-class precedent) with no code premise left to re-verify -- the hatch inventory, the cause separation, and the exact consume points are already nailed down by direct code reads and four independent cross-repo telemetry entries.",
+        "evidence": [
+          "git_command open class in push-grant-lib.sh/please-grant.sh is a directly reusable structural precedent, already tested",
+          "exact consume points (PHASE 0.4 and PHASE 0.6 in update-task-status.sh) identified by line number and exit code",
+          "design-gap-vs-stale-deploy cause separation settled by four independent central-errors.jsonl entries, no further measurement needed",
+          "task 867 (quorum/approver-identity) is archived and out of this task's own build scope"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-18T21:50:42Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_number": 843,
