@@ -1,7 +1,7 @@
 # Implementation Plan: Task #901
 
 - **Task**: 901 - Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None. Runs alongside 868, 900, 902 and 903, which this pass never writes.
 - **Research Inputs**: specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md; specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json
@@ -109,14 +109,14 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 | 546, 640, 679, 775, 798, 808, 818, 830, 887 | | | | |
 | 498 | | | | unchanged |
 
-### Phase 1: Baseline, survivor drafts, survivor writes and holds [NOT STARTED]
+### Phase 1: Baseline, survivor drafts, survivor writes and holds [IN PROGRESS]
 
 **Goal**: All 34 surviving records carry their final text, scope, edges, route and hold while every constituent is still live.
 
 **Tasks**:
-- [ ] Re-measure the baseline: open ids, meta count, median, longest, count over 2,500, total characters, edge count, held ids. Open means `.active_projects[] | select(.status == "completed" | not)`. Save the id list and the figures as the "Before" block of `reports/01_verdict-table-as-executed.md`.
-- [ ] Reconcile against the map. An open id the map does not name was created after it: add it to the table as "left alone, created after the map" and do not write it. A map id no longer open is dropped from the pass and noted. Confirm 868, 900, 902, 903 appear only under `left_alone`.
-- [ ] Save the 34 survivors' current `title`, `description`, `file_scope`, `dependencies` and `dependency_rationale` to `drafts/pre-pass-survivors.json`.
+- [x] Re-measure the baseline: open ids, meta count, median, longest, count over 2,500, total characters, edge count, held ids. Open means `.active_projects[] | select(.status == "completed" | not)`. Save the id list and the figures as the "Before" block of `reports/01_verdict-table-as-executed.md`. *(completed: 92 open, 81 meta, median 4,394, 136 edges, 7 held; all equal the plan-time figures)*
+- [x] Reconcile against the map. An open id the map does not name was created after it: add it to the table as "left alone, created after the map" and do not write it. A map id no longer open is dropped from the pass and noted. Confirm 868, 900, 902, 903 appear only under `left_alone`. *(completed: no id missing, extra or duplicated)*
+- [x] Save the 34 survivors' current `title`, `description`, `file_scope`, `dependencies` and `dependency_rationale` to `drafts/pre-pass-survivors.json`. *(completed)*
 - [ ] Draft the survivors into `drafts/survivors.json`, one group at a time, appending after each group. Each entry: `survivor`, `title`, `description`, `file_scope`, `dependencies`, `dependency_rationale`, `route_verdict` (or null), `hold_reason` (or null). Read each constituent's full acceptance block with the report's Appendix recipe and check the report's condensed line against it before carrying it.
   - Description shape: what and why in two or three sentences; edit targets; a "Carries" line or two per archived constituent, naming its number and its acceptance condition; measured facts that cannot be re-derived, keeping each `CARRIED-UNVERIFIED` flag and its source; done-when.
   - Leave out: the source-store paragraph, the two deliverable rules, origin and migration narrative, backlog-audit results, territory notes.

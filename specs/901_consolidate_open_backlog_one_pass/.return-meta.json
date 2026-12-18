@@ -1,40 +1,18 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md",
-      "summary": "Three-phase plan: draft and write 34 survivor records with holds, repair milestone batches then archive 53 constituents, validate and write the as-executed verdict table."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against the research map, every carried baseline figure re-derived identically at plan time, and the two write-order questions are settled in the plan's Decisions.",
-    "evidence": [
-      "92 open ids, median 4,394, 136 edges, 7 held: all re-derived from live state and equal to the research report",
-      "map covers all 92 ids with none missing, extra or duplicated",
-      "validate-state.sh, --deep and --archive all exit 0 with 0 failures at plan time (19, 19 and 14 warnings)",
-      "validate-artifact.sh passes the plan with 0 warnings, also under --strict"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 7,
+  "started_at": "2026-12-18T08:06:43Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, parsing plan",
+    "phases_completed": 0,
+    "phases_total": 3
   },
-  "next_steps": "Run /orchestrate 901 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "For a phase whose edits are data-only writes to specs/state.json or specs/archive/state.json, suite_selection_select is not a guide to the covering check: it matches those two paths to about 106 suites by name, all of which test scripts against fixtures and none of which reads the live records. The covering check for such a phase is validate-state.sh --deep (and --archive for the archive file); name that command in the Tier Justification and make no suite-list claim. Separately, task-abandon-mode.md's gate-in (command-gate-in.sh) aborts on a held task, so archiving a held record through the sanctioned path needs an unhold immediately before it; unhold also deletes hold_reason, held_at and prior_status.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["tier-justification", "suite-selection", "validate-state", "abandon-mode", "hold", "plan-authoring"]
-    }
-  ],
   "metadata": {
-    "session_id": "sess_1797579168_e1b69a_901",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 4,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "dispatch_seq": 6
+    "session_id": "sess_1797579168_e1b69a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
