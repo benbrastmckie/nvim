@@ -445,6 +445,7 @@
       "tests/test-git-corpus-enum-lib.sh",
       "tests/test-git-snapshot.sh",
       "tests/test-guard-destructive-git.sh",
+      "tests/test-guard-gh-write.sh",
       "tests/test-guard-git-push.sh",
       "tests/test-handoff-dispatch-identity.sh",
       "tests/test-handoff-reader-parity.sh",
