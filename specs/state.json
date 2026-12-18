@@ -9670,7 +9670,7 @@
     {
       "project_name": "slice_coherence_governs_amendment",
       "title": "Record that coherence governs slice boundaries and size is descriptive",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -9679,14 +9679,21 @@
         747
       ],
       "file_scope": [
+        "specs/TODO.md",
         "specs/decisions/slice-command-one-path-to-review.md",
         "specs/state.json"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-18T01:43:43Z",
-      "session_id": "sess_1797553079_1796cc_749",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-18T01:56:21Z",
+      "session_id": "sess_1797553079_1796cc",
+      "artifacts": [
+        {
+          "path": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
+          "type": "report",
+          "summary": "Verifies every premise of the task description against live state, locates the three sites in specs/decisions/slice-command-one-path-to-review.md that still frame the size bar as the governing test, specifies the dated amendment note's placement and content, and identifies the two stale sentences in task 655's description that the reconciliation must change."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 749,
       "audit_verdict": {
         "proposal": {
@@ -9751,7 +9758,27 @@
         "747": {
           "kind": "serialization"
         }
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Two prose write targets, both already in the task's declared file_scope, with the exact edit sites located and no open question left for a planner to research.",
+        "evidence": [
+          "every premise claim confirmed against live state except one stale line-number citation",
+          "exactly two write targets: specs/decisions/slice-command-one-path-to-review.md and task 655's description in specs/state.json",
+          "no agent-system/** or .claude/** edit needed; /slice already implements the criterion",
+          "one open judgment call (amendment note alone vs. note plus two in-place pointers) worth naming explicitly in a plan",
+          "concurrent sibling 884 holds specs/state.json in its file_scope, so staging discipline is worth writing down"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 16,
+          "timestamp": "2026-12-18T01:56:21Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_number": 754,

@@ -1,0 +1,85 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
+      "summary": "Verifies every premise of the task description against live state, locates the three sites in specs/decisions/slice-command-one-path-to-review.md that still frame the size bar as the governing test, specifies the dated amendment note's placement and content, and identifies the two stale sentences in task 655's description that the reconciliation must change."
+    }
+  ],
+  "next_steps": "Run /orchestrate 749 to create implementation plan",
+  "task_number": 749,
+  "dispatch_seq": 16,
+  "metadata": {
+    "session_id": "sess_1797553079_1796cc_749",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ],
+    "phase": "research",
+    "findings_count": 9
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two prose write targets, both already in the task's declared file_scope, with the exact edit sites located and no open question left for a planner to research.",
+    "evidence": [
+      "every premise claim confirmed against live state except one stale line-number citation",
+      "exactly two write targets: specs/decisions/slice-command-one-path-to-review.md and task 655's description in specs/state.json",
+      "no agent-system/** or .claude/** edit needed; /slice already implements the criterion",
+      "one open judgment call (amendment note alone vs. note plus two in-place pointers) worth naming explicitly in a plan",
+      "concurrent sibling 884 holds specs/state.json in its file_scope, so staging discipline is worth writing down"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "specs/decisions/slice-command-one-path-to-review.md's amendment convention: amendments are appended inside the section that owns the decision, in one of two forms -- '**Amended by** task N (slug), YYYY-MM-DD: ...' for a task-applied amendment, or '**Amended** YYYY-MM-DD, by the operator, ...' for an operator ruling. The original decision text is left standing above the note rather than rewritten, so a section can carry several notes read in amendment order. This matches record-version-exemptions.md category 4 (dated cross-document amendment note), the only version-language form permitted outside specs/**.",
+      "category": "PATTERN",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "decision-record",
+        "amendment-note",
+        "record-versioning",
+        "specs-decisions",
+        "convention"
+      ]
+    },
+    {
+      "content": "A dependency edge onto an ABANDONED predecessor does not block the dependent task when the predecessor has been archived: dependency-liveness-lib.sh treats a predecessor absent from specs/state.json's .active_projects[] as archived-and-completed and discharges the edge (exit 0). The permanent-block arm (exit 2) fires only for abandoned/expanded entries still present in LIVE state. So a stale dependencies[] entry naming an archived abandoned task is prose staleness, not a live block -- but any description text naming that predecessor as an ordering source is still wrong and will mislead a planner.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "dependency-liveness",
+        "abandoned-predecessor",
+        "state-json",
+        "archive",
+        "stale-edge"
+      ]
+    },
+    {
+      "content": "/slice's partition policy already forbids size-driven regrouping independently of the size bar: commands/slice.md states the grouping is declared by the milestone or goal, 'not judged at draft time: no directory-structure heuristic, no modified_files-as-hint, and no regrouping by what reviews well together', and separately that 'the diff is a defect detector, never a partition source'. The no-fusion guarantee is mechanical in slice-series.sh (path_in_two_slices exit 24, independent of any depends_on edge; unclaimed_deletion_or_rename exit 36; a standing specs/** exclusion), so relaxing the size criterion cannot license fusing unrelated work.",
+      "category": "PATTERN",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "slice",
+        "partition-policy",
+        "milestone-grain",
+        "coherence",
+        "slice-series"
+      ]
+    }
+  ],
+  "modified_files": [
+    "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md"
+  ],
+  "proposed_file_scope": [
+    "specs/decisions/slice-command-one-path-to-review.md",
+    "specs/state.json",
+    "specs/TODO.md"
+  ]
+}
