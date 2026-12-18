@@ -521,6 +521,82 @@ else
 fi
 
 # =====================================================================
+# Single-root grant-store resolution (Phase 1): pg_grant_dir()'s DEFAULT now anchors on a
+# single root (push-grant-lib.sh's pg_project_root, resolved from the library's own file
+# location, never CWD). deployify_hook_fixture copies please-grant.sh + guard-git-push.sh +
+# push-grant-lib.sh + common.sh into the OUTER fixture's own .claude/ tree, mirroring how the
+# real deployed .claude/ tree never moves even when the invoking shell's CWD does -- so minting
+# with CWD=outer and consuming with CWD=inner (a nested package repository created via
+# make_nested_repo, its own git work tree) still resolve PG_LIB_DIR to the SAME absolute
+# ${outer}/.claude/scripts/lib, and the single root agrees either way. PUSH_GRANT_DIR is
+# unset only inside each subshell below -- this suite's own global override
+# (`export PUSH_GRANT_DIR="specs/.push-grant"`, set near the top of this file) is left
+# untouched for every other case.
+# =====================================================================
+deployify_hook_fixture() {
+  local repo="$1"
+  mkdir -p "${repo}/.claude/hooks" "${repo}/.claude/scripts/lib"
+  cp "$PHOOK" "${repo}/.claude/hooks/please-grant.sh"
+  cp "$GHOOK" "${repo}/.claude/hooks/guard-git-push.sh"
+  cp "$LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
+  cp "$COMMON_SH" "${repo}/.claude/scripts/lib/common.sh"
+  chmod +x "${repo}/.claude/hooks/please-grant.sh" "${repo}/.claude/hooks/guard-git-push.sh"
+}
+
+# make_nested_repo_same_sha <outer> -- like make_nested_repo, but the inner repository's
+# feature-x is fetched from <outer> so it resolves to the EXACT same commit object (not merely
+# an equal-looking one) -- required here because guard-git-push.sh's consume path re-resolves
+# HEAD_SHA from ITS OWN cwd (the inner repository) and must match the HEAD_SHA please-grant.sh
+# bound at mint time from the outer repository's own feature-x. Mirrors
+# test-guard-git-push.sh's make_nested_fixture same_sha=1 branch.
+make_nested_repo_same_sha() {
+  local outer="$1" inner same_commit
+  inner="${outer}/vendored/inner"
+  mkdir -p "$inner"
+  git init -q "$inner"
+  git -C "$inner" config user.email "test@example.com"
+  git -C "$inner" config user.name "Test Suite"
+  git -C "$inner" fetch -q "$outer" "feature-x:refs/heads/__outer_copy__" 2>/dev/null
+  same_commit="$(git -C "$inner" rev-parse refs/heads/__outer_copy__)"
+  git -C "$inner" update-ref refs/heads/feature-x "$same_commit"
+  git -C "$inner" branch -D __outer_copy__ >/dev/null 2>&1
+  git -C "$inner" checkout -q feature-x
+  echo "$inner"
+}
+
+# (default) mint with CWD=outer via the fixture-local please-grant.sh copy, consume with
+# CWD=inner via the fixture-local guard-git-push.sh copy, PUSH_GRANT_DIR unset throughout.
+sr_repo="$(make_fixture)"
+sr_inner="$(make_nested_repo_same_sha "$sr_repo")"
+deployify_hook_fixture "$sr_repo"
+( cd "$sr_repo" && unset PUSH_GRANT_DIR && jq -n --arg p "/please push origin feature-x" '{prompt:$p}' | bash "${sr_repo}/.claude/hooks/please-grant.sh" ) >/dev/null 2>&1
+sr_mint_count="$(grant_files_in "$sr_repo" | wc -l | tr -d ' ')"
+sr_consume_code="$( ( cd "$sr_inner" && unset PUSH_GRANT_DIR && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "${sr_repo}/.claude/hooks/guard-git-push.sh" ) >/dev/null 2>&1; echo $? )"
+sr_remaining="$(grant_files_in "$sr_repo" | wc -l | tr -d ' ')"
+rm -rf "$sr_repo"
+if [ "$sr_mint_count" -eq 1 ] && [ "$sr_consume_code" -eq 0 ] && [ "$sr_remaining" -eq 0 ]; then
+  common_test_pass "single-root (default): mint from the invocation root and consume from a nested package repository agree on the same grant store"
+else
+  common_test_fail "single-root (default): expected mint_count=1 consume_code=0 remaining=0, got mint_count=$sr_mint_count consume_code=$sr_consume_code remaining=$sr_remaining"
+fi
+
+# (override still wins) PUSH_GRANT_DIR explicitly set to the pre-existing CWD-relative
+# override -- mint-in-outer and consume-in-inner correctly DISAGREE (different directories),
+# exactly the pre-existing precedent behavior.
+sr2_repo="$(make_fixture)"
+sr2_inner="$(make_nested_repo_same_sha "$sr2_repo")"
+deployify_hook_fixture "$sr2_repo"
+( cd "$sr2_repo" && export PUSH_GRANT_DIR="specs/.push-grant" && jq -n --arg p "/please push origin feature-x" '{prompt:$p}' | bash "${sr2_repo}/.claude/hooks/please-grant.sh" ) >/dev/null 2>&1
+sr2_mint_count="$(grant_files_in "$sr2_repo" | wc -l | tr -d ' ')"
+sr2_consume_code="$( ( cd "$sr2_inner" && export PUSH_GRANT_DIR="specs/.push-grant" && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "${sr2_repo}/.claude/hooks/guard-git-push.sh" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$sr2_repo"
+if [ "$sr2_mint_count" -eq 1 ] && [ "$sr2_consume_code" -eq 2 ]; then
+  common_test_pass "single-root (override still wins): the CWD-relative PUSH_GRANT_DIR override still disagrees between outer mint and inner consume"
+else
+  common_test_fail "single-root (override still wins): expected mint_count=1 consume_code=2, got mint_count=$sr2_mint_count consume_code=$sr2_consume_code"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

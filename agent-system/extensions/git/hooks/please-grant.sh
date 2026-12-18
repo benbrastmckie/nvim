@@ -28,14 +28,28 @@
 set -uo pipefail
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LIB="${HOOK_DIR}/../scripts/lib/push-grant-lib.sh"
+# Cross-extension bootstrap, same shape test-please-grant.sh's own COMMON_SH fallback already
+# uses: push-grant-lib.sh is owned by core, not git, so post-deploy's flattened .claude/ tree
+# resolves the first candidate (hooks/ and scripts/lib/ sit side by side there), while a direct
+# pre-deploy source-store invocation (this file lives under extensions/git/hooks/, the library
+# under extensions/core/scripts/lib/) needs the second, cross-extension candidate instead -- a
+# bare HOOK_DIR-relative ../scripts/lib/push-grant-lib.sh silently resolved to nothing there
+# (a non-existent extensions/git/scripts/lib/push-grant-lib.sh), degrading every source-store
+# invocation to "no grant minted" with no error, indistinguishable from an ordinary refusal.
+if [ -r "${HOOK_DIR}/../scripts/lib/push-grant-lib.sh" ]; then
+  LIB="${HOOK_DIR}/../scripts/lib/push-grant-lib.sh"
+elif [ -r "${HOOK_DIR}/../../core/scripts/lib/push-grant-lib.sh" ]; then
+  LIB="${HOOK_DIR}/../../core/scripts/lib/push-grant-lib.sh"
+else
+  LIB=""
+fi
 
 exit_ok() {
   echo '{}'
   exit 0
 }
 
-[ -r "$LIB" ] || exit_ok
+[ -n "$LIB" ] && [ -r "$LIB" ] || exit_ok
 # shellcheck source=../scripts/lib/push-grant-lib.sh
 source "$LIB" || exit_ok
 

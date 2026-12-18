@@ -61,6 +61,10 @@ the TARGET of the push itself. It is meaningful only for the two `push_branch` f
 destructive form have no target-repository meaning and the mint hook refuses the clause on any
 of them. The grant store itself always stays in THIS repository, whichever repository the push
 targets — see the never-list note below for the settled reading of "outside this repository".
+A push into the nested package repository itself needs that repository's remote configured with
+a push-only SSH URL (`git remote set-url --push <remote> <ssh-url>`) — never a change to its
+lakefile URL, which stays the read/fetch URL the package manager resolves independently of what
+this command pushes through.
 
 (The mint hook's grammar also accepts the destructive-action forms documented in
 `hooks/please-grant.sh` — `git reset --hard`, `git clean -fd`, `git checkout -- <path>`,

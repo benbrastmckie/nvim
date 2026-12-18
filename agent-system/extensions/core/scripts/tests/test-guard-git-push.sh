@@ -899,6 +899,78 @@ else
 fi
 
 # =====================================================================
+# Single-root grant-store resolution (Phase 1): pg_grant_dir()'s DEFAULT now anchors on a single
+# root (push-grant-lib.sh's pg_project_root, resolved from the library's own file location, not
+# CWD) instead of the bare CWD-relative default it used before. deployify_hook below copies
+# guard-git-push.sh + push-grant-lib.sh + common.sh into the OUTER fixture's own .claude/ tree,
+# matching how the real deployed .claude/ tree never moves even when the invoking shell's CWD
+# does -- so invoking the copied hook with CWD=inner (a nested package repository, itself its
+# own git work tree under .lake/packages/veil) still resolves PG_LIB_DIR to the SAME absolute
+# ${outer}/.claude/scripts/lib, and pg_project_root's git-toplevel-of-PG_LIB_DIR strategy
+# answers with $outer either way. PUSH_GRANT_DIR is explicitly unset only inside each subshell
+# below (never touching this suite's own global `export PUSH_GRANT_DIR="specs/.push-grant"`),
+# so every other case in this file is unaffected.
+# =====================================================================
+deployify_hook() {
+  local repo="$1"
+  mkdir -p "${repo}/.claude/hooks" "${repo}/.claude/scripts/lib"
+  cp "$HOOK" "${repo}/.claude/hooks/guard-git-push.sh"
+  cp "$LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
+  cp "$COMMON_LIB_SRC" "${repo}/.claude/scripts/lib/common.sh"
+  chmod +x "${repo}/.claude/hooks/guard-git-push.sh"
+}
+
+# (default) mint with CWD=outer, consume with CWD=inner, PUSH_GRANT_DIR unset throughout --
+# exercising the real default-resolution code path end to end. same_sha=1 so feature-x resolves
+# to the identical commit in both repositories (mint_source binding only needs the OUTER sha;
+# same_sha here just reuses the existing helper rather than adding a third fixture variant).
+read -r sr_outer sr_inner < <(make_nested_fixture 1 | tr '\n' ' ')
+deployify_hook "$sr_outer"
+(
+  cd "$sr_outer" || exit 1
+  unset PUSH_GRANT_DIR
+  # shellcheck disable=SC1091
+  source "${sr_outer}/.claude/scripts/lib/push-grant-lib.sh"
+  pg_grant_revoke
+  sha="$(git rev-parse --verify --quiet refs/heads/feature-x 2>/dev/null)"
+  [ -n "$sha" ] && pg_grant_mint push_branch origin feature-x 0 "$sha" "x" please >/dev/null 2>&1
+)
+sr_mint_count="$(find "${sr_outer}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' -type f 2>/dev/null | wc -l | tr -d ' ')"
+sr_consume_code="$( ( cd "$sr_inner" && unset PUSH_GRANT_DIR && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "${sr_outer}/.claude/hooks/guard-git-push.sh" ) >/dev/null 2>&1; echo $? )"
+sr_remaining="$(find "${sr_outer}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' -type f 2>/dev/null | wc -l | tr -d ' ')"
+rm -rf "$sr_outer"
+if [ "$sr_mint_count" -eq 1 ] && [ "$sr_consume_code" -eq 0 ] && [ "$sr_remaining" -eq 0 ]; then
+  common_test_pass "single-root (default): mint from the invocation root and consume from a nested package repository agree on the same grant store"
+else
+  common_test_fail "single-root (default): expected mint_count=1 consume_code=0 remaining=0, got mint_count=$sr_mint_count consume_code=$sr_consume_code remaining=$sr_remaining"
+fi
+
+# (override still wins) PUSH_GRANT_DIR explicitly set to the existing CWD-relative override --
+# mint-in-outer and consume-in-inner correctly DISAGREE (different directories), exactly the
+# pre-existing precedent behavior for an operator who deliberately opts into CWD-relative
+# siting. This is not a regression: the override's whole purpose is per-fixture isolation, and
+# that is a property of the override path, not of the default this phase changed.
+read -r sr2_outer sr2_inner < <(make_nested_fixture 1 | tr '\n' ' ')
+deployify_hook "$sr2_outer"
+(
+  cd "$sr2_outer" || exit 1
+  export PUSH_GRANT_DIR="specs/.push-grant"
+  # shellcheck disable=SC1091
+  source "${sr2_outer}/.claude/scripts/lib/push-grant-lib.sh"
+  pg_grant_revoke
+  sha="$(git rev-parse --verify --quiet refs/heads/feature-x 2>/dev/null)"
+  [ -n "$sha" ] && pg_grant_mint push_branch origin feature-x 0 "$sha" "x" please >/dev/null 2>&1
+)
+sr2_mint_count="$(find "${sr2_outer}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' -type f 2>/dev/null | wc -l | tr -d ' ')"
+sr2_consume_code="$( ( cd "$sr2_inner" && export PUSH_GRANT_DIR="specs/.push-grant" && jq -n --arg c "git push origin feature-x" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "${sr2_outer}/.claude/hooks/guard-git-push.sh" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$sr2_outer"
+if [ "$sr2_mint_count" -eq 1 ] && [ "$sr2_consume_code" -eq 2 ]; then
+  common_test_pass "single-root (override still wins): the CWD-relative PUSH_GRANT_DIR override still disagrees between outer mint and inner consume, unchanged by the default's new anchoring"
+else
+  common_test_fail "single-root (override still wins): expected mint_count=1 consume_code=2, got mint_count=$sr2_mint_count consume_code=$sr2_consume_code"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

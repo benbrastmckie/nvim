@@ -1,7 +1,7 @@
 # Implementation Plan: Task #840
 
 - **Task**: 840 - Replace /please's closed grant grammar with one open class covering any git subcommand
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 14 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report this round; `route_verdict.verdict = phased_plan` recorded in `specs/state.json`)
@@ -136,7 +136,7 @@ landed.
 
 ---
 
-### Phase 1: Single-Root Grant-Store Resolution [NOT STARTED]
+### Phase 1: Single-Root Grant-Store Resolution [COMPLETED]
 
 **Goal**: `pg_grant_dir()` resolves the grant store from one root, so a mint performed in the
 invocation repository and a consume attempted from a nested package repository agree on which
@@ -144,26 +144,41 @@ store to read.
 
 **Tasks**:
 
-- [ ] Re-derive the current call sites of `pg_grant_dir()` and `pg_key_path()` before editing;
+- [x] Re-derive the current call sites of `pg_grant_dir()` and `pg_key_path()` before editing;
       confirm the set against the files named in `Files to modify` rather than against this
-      plan's own count.
-- [ ] Change `pg_grant_dir()`'s DEFAULT to resolve against a single root instead of the bare
+      plan's own count. *(completed: `grep -rn` found direct calls only inside push-grant-lib.sh
+      itself, guard-git-push.sh, and comments in git-push-granted.sh -- the other three
+      "consumers" the plan names reach pg_grant_dir() indirectly via higher-level functions)*
+- [x] Change `pg_grant_dir()`'s DEFAULT to resolve against a single root instead of the bare
       CWD-relative `specs/.push-grant`. Keep `PUSH_GRANT_DIR` as the override untouched -- it is
       what the three suites rely on for fixture isolation, and the CONTRACT header's rationale
-      for CWD-relativity applies to the override path, not to the default.
-- [ ] Update `push-grant-lib.sh`'s CONTRACT header paragraph that currently asserts "Every path
+      for CWD-relativity applies to the override path, not to the default. *(completed: new
+      `pg_project_root()` anchors via `git -C "$PG_LIB_DIR" rev-parse --show-toplevel`, with a
+      `PUSH_GRANT_PROJECT_ROOT` test-only override and a `common_repo_root` non-git fallback)*
+- [x] Update `push-grant-lib.sh`'s CONTRACT header paragraph that currently asserts "Every path
       this library touches is CWD-RELATIVE" so it states the new default and the retained
-      override, rather than leaving a header that contradicts the code.
-- [ ] Reconcile `git-push-granted.sh`'s `cd "$PROJECT_ROOT"` block and its "Keep this
+      override, rather than leaving a header that contradicts the code. *(completed)*
+- [x] Reconcile `git-push-granted.sh`'s `cd "$PROJECT_ROOT"` block and its "Keep this
       unconditional" comment (lines 94-99) with the new resolution: the `cd` may become
       unnecessary for store siting, but it must not be removed without stating what now sites the
-      store. Do not rework `GIT_T` / `git -C`.
-- [ ] Add one documentation line to `commands/please.md`'s `--repo-dir` paragraph: a package-repo
+      store. Do not rework `GIT_T` / `git -C`. *(completed: `cd` kept, comment rewritten to state
+      store-siting no longer needs it but the PUSH_GRANT_DIR-override and bare-git-call reasons
+      still do)*
+- [x] Add one documentation line to `commands/please.md`'s `--repo-dir` paragraph: a package-repo
       push needs a push-only SSH URL (`git remote set-url --push`), never a lakefile URL change.
-- [ ] Extend `test-please-grant.sh` and `test-guard-git-push.sh` with a nested-repository
+      *(completed)*
+- [x] Extend `test-please-grant.sh` and `test-guard-git-push.sh` with a nested-repository
       mint-then-consume case: mint from the invocation root, consume from a nested repository
       created inside its working tree, and assert agreement. Add the complementary case with
-      `PUSH_GRANT_DIR` explicitly set, asserting the override still wins.
+      `PUSH_GRANT_DIR` explicitly set, asserting the override still wins. *(completed: both
+      suites gained a `deployify_hook`-style fixture-local hook/lib copy so the single root
+      resolves identically across CWDs, plus the override-still-wins complementary case; all
+      cases pass)*
+- [x] *(deviation: altered -- not a declared Phase 1 task)* Fixed `please-grant.sh`'s own LIB
+      resolution (`HOOK_DIR`-relative, assumed the deployed flattened tree) with a two-candidate
+      cross-extension fallback: a pre-existing defect, confirmed present at the starting commit
+      via a clean git worktree, that silently degraded every direct source-store invocation to
+      "no grant minted" and blocked Phase 1's own stated verification command from exiting 0.
 
 **Timing**: 2.5 hours
 

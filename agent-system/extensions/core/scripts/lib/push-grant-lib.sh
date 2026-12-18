@@ -9,12 +9,26 @@
 # CONTRACT (mirrors scripts/lib/common.sh's own contract):
 #   - Sets no shell options (no `set -e`, no `set -u`, no `set -o pipefail`) -- sourcing this
 #     file must never change the calling shell's error-handling behavior.
-#   - Every path this library touches is CWD-RELATIVE (specs/.push-grant/...), deliberately NOT
-#     anchored via SCRIPT_DIR/PROJECT_ROOT resolution. This mirrors guard-destructive-git.sh's
-#     own documented rationale: a hook under test (fixture-driven, cwd set inside a throwaway
-#     git repo) must operate on the FIXTURE's specs/ tree, not the real repo's. The one exception
-#     is the HMAC key, which is intentionally OUTSIDE the repo (see below) and is therefore
-#     resolved via XDG_STATE_HOME, not cwd.
+#   - The grant store (pg_grant_dir, default specs/.push-grant) resolves against a SINGLE ROOT,
+#     not the caller's bare CWD: pg_project_root (below) anchors on this library's OWN file
+#     location (PG_LIB_DIR), via `git -C "$PG_LIB_DIR" rev-parse --show-toplevel`, so a mint
+#     performed in the invocation repository and a consume attempted while CWD has moved into a
+#     nested package repository (a vendored dependency checkout, a submodule -- itself its own
+#     git work tree) still resolve the SAME store, because the anchor is the library's own
+#     location, never the caller's current directory. This replaced a bare CWD-relative default
+#     that silently disagreed across the two call sites whenever CWD differed between mint and
+#     consume (see the task's MEASURED FACTS: "A grant minted in one root was not found from a
+#     nested package repository"). PUSH_GRANT_DIR remains the escape-hatch override, used
+#     verbatim (CWD-relative exactly as before this change) by the three fixture suites for
+#     per-test isolation -- fixture isolation is a PROPERTY OF THE OVERRIDE PATH, never of the
+#     default, so widening the default's anchor does not disturb it. PUSH_GRANT_PROJECT_ROOT is a
+#     second, narrower override consulted only by pg_project_root itself (not by pg_grant_dir
+#     directly), letting a test pin pg_project_root's answer without needing to fabricate a
+#     second on-disk git repository -- see pg_project_root's own header for why the single-use
+#     grant store's path resolution otherwise cannot be test-isolated AND exercise the real
+#     default-resolution code path at once. The one exception to single-root anchoring is the
+#     HMAC key, which is intentionally OUTSIDE the repo (see below) and is therefore resolved via
+#     XDG_STATE_HOME, not cwd or PG_LIB_DIR.
 #   - FAIL-CLOSED EVERYWHERE: every verification function returns non-zero ("no grant" / "not
 #     authorized") on any missing field, unreadable file, bad HMAC, expired timestamp, mismatched
 #     target, or undeterminable default branch. This is a deliberate DIVERGENCE from
@@ -117,8 +131,60 @@ PG_TARGET_REPO_SAME="(same-repo)"
 
 # --- Path resolution ---------------------------------------------------------------------
 
+# pg_project_root -- echoes the single root pg_grant_dir()'s DEFAULT anchors against, never
+# CWD-dependent. Resolution order:
+#   1. PUSH_GRANT_PROJECT_ROOT, if set -- a TEST-ONLY override (never used in production call
+#      sites) that lets a fixture pin the answer directly, because $PHOOK/$LIB in the three
+#      grant suites always resolve to THIS repository's real deployed-or-source-store files
+#      (common_test_resolve_subject), never a fixture-local copy -- so the git-toplevel-of-
+#      PG_LIB_DIR strategy below would otherwise always answer with the real dev repository's
+#      own root, defeating per-test fixture isolation for exactly the one new case (Phase 1's
+#      nested-repository mint-then-consume test) that needs to exercise the DEFAULT resolution
+#      path without touching the real repository's specs/.push-grant.
+#   2. `git -C "$PG_LIB_DIR" rev-parse --show-toplevel` -- anchors on the directory containing
+#      THIS library file (not the caller's CWD), which in production is always this library's
+#      one real deployed (.claude/scripts/lib/) or source-store
+#      (agent-system/extensions/core/scripts/lib/) location inside the invocation repository's
+#      own git work tree. A nested package repository has its own .git boundary and is never
+#      where this library file itself lives, so this answer is stable across every CWD depth.
+#   3. common_repo_root "$PG_LIB_DIR" 3 -- non-git fallback (common_repo_root is sourced above
+#      via common.sh); the "3" assumes the deployed depth (scripts/lib -> scripts -> .claude ->
+#      root) since a non-git tree is overwhelmingly the deployed case, not a direct source-store
+#      invocation (the latter is always itself inside this repository's git work tree, so tier 2
+#      above resolves it first).
+# Echoes empty string on total failure (never a non-zero-exit without stdout caught by a
+# caller that doesn't check it) -- pg_grant_dir falls back to the pre-existing bare CWD-relative
+# default in that case, i.e. no worse than before this change.
+pg_project_root() {
+  if [ -n "${PUSH_GRANT_PROJECT_ROOT:-}" ]; then
+    echo "$PUSH_GRANT_PROJECT_ROOT"
+    return 0
+  fi
+  local root
+  root="$(cd "$PG_LIB_DIR" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null)"
+  if [ -z "$root" ] && command -v common_repo_root >/dev/null 2>&1; then
+    root="$(common_repo_root "$PG_LIB_DIR" 3)"
+  fi
+  echo "$root"
+}
+
+# pg_grant_dir -- see this file's CONTRACT header "single root" paragraph. PUSH_GRANT_DIR,
+# when set, is echoed verbatim (CWD-relative exactly as before this change -- every existing
+# fixture-isolation call site relies on this). Otherwise anchors on pg_project_root's single
+# root; falls back to the bare CWD-relative default (pre-existing behavior) only if that root
+# cannot be resolved at all.
 pg_grant_dir() {
-  echo "${PUSH_GRANT_DIR:-specs/.push-grant}"
+  if [ -n "${PUSH_GRANT_DIR:-}" ]; then
+    echo "$PUSH_GRANT_DIR"
+    return 0
+  fi
+  local root
+  root="$(pg_project_root)"
+  if [ -n "$root" ]; then
+    echo "${root}/specs/.push-grant"
+  else
+    echo "specs/.push-grant"
+  fi
 }
 
 pg_key_path() {

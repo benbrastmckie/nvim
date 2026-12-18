@@ -91,9 +91,16 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# Keep this unconditional. pg_grant_dir()/pg_key_path() are CWD-relative (push-grant-lib.sh's
-# own header), so the grant store MUST resolve in THIS (invocation/parent) repository -- the
-# store-siting decision made executable. A target repository named by --repo-dir is reached via
+# Keep this unconditional. pg_grant_dir()'s DEFAULT now self-anchors on a single root
+# (push-grant-lib.sh's pg_project_root, resolved from the library's own file location, never
+# CWD) rather than the bare CWD-relative default this comment used to describe -- store siting
+# no longer strictly NEEDS this `cd` to land in the right repository. It stays unconditional
+# anyway, for two reasons that are independent of store siting: (1) PUSH_GRANT_DIR, when an
+# operator sets it, is still consumed CWD-relative exactly as before, so a caller invoked with a
+# different CWD under that override would otherwise silently diverge; (2) every bare
+# (non-GIT_T-prefixed) git call below (pg_categorical_excluded's ref lookups, the
+# invocation_toplevel resolution) is meant to read THIS invocation repository's state, not
+# wherever an unrelated CWD happens to be. A target repository named by --repo-dir is reached via
 # `git -C "$target_repo"` on every repository-scoped call below instead; do not "simplify" this
 # into a conditional `cd "$target_repo"`, which would relocate the grant store into the target.
 cd "$PROJECT_ROOT" || exit 2

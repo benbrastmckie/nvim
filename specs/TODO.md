@@ -57,7 +57,7 @@ next_project_number: 904
 
 ### Git
 
-840 [PLANNED] — Open /please to any git command behind a verbatim echo, add...
+840 [IMPLEMENTING] — Open /please to any git command behind a verbatim echo, add...
   └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
@@ -1267,7 +1267,7 @@ amend it explicitly; do not contradict it silently.
 
 ### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (implementing)
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 840
@@ -1346,7 +1346,7 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 ---
 
 ### 840. Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: None
