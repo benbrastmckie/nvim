@@ -110,7 +110,7 @@ next_project_number: 888
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-879 [PLANNING] — Append a finished milestone to a slice series whose requests...
+879 [PLANNED] — Append a finished milestone to a slice series whose requests...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
@@ -399,7 +399,7 @@ DONE WHEN
 
 ### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 879, Task 862, Task 749
@@ -441,11 +441,12 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md]
+- **Plan**: [879_slice_append_milestone_to_series_in_review/plans/01_append-milestone-to-series.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

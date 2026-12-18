@@ -1,0 +1,28 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase plan for the /slice append path. Phase 1 adds the append arm to commands/slice.md at both entry points (STEP 5's Decision D8 branch and a new first bullet in STEP 6's what-is-due list), with jq-add candidate construction over the durable document, path subtraction, shared-path disclosure, a full-overlap stop, and build --only stacking. Phase 2 adds six behavioural suite cases plus static assertions over the new arms. Phase 3 redeploys, takes the deferred true reads, and defers the complete gate set to the orchestration close. Two dispositions research left open were settled as Decisions D-1 (command-file stop for full overlap) and D-2 (exit 29 not widened); the dispatch's continue-path premise was re-confirmed refuted and the STEP 6 entry point redesigned accordingly.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/879_slice_append_milestone_to_series_in_review/plans/01_append-milestone-to-series.md",
+      "summary": "Three-phase plan for the /slice append path: command-file arm, suite cases, redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against sandbox-executed research, with both left-open dispositions settled as Decisions D-1 and D-2 and every carried figure re-derived at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "suite baseline re-measured at starting commit 6b7b7a68d: 164 passed, 0 failed, exit 0",
+      "drift gates measured at the same commit: gate 3 FAIL (1 issue), gate 5 FAIL (2 findings), gate 13 PASS -- all pre-existing core staleness",
+      "suite_selection_select run once per non-final phase over its whole Files to modify set; both returned real suite lists, no sentinel",
+      "refuted dispatch premise re-confirmed by grep: exactly one slice-series.sh next call, at commands/slice.md:973 inside STEP 5",
+      "plan-file-scope-harvest.sh yields the four intended entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
+      "validate-artifact.sh: plan artifact is valid (0 warnings)"
+    ]
+  },
+  "dispatch_seq": 9
+}
