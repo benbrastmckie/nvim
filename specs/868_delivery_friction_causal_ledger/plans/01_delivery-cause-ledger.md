@@ -1,7 +1,7 @@
 # Implementation Plan: Task #868
 
 - **Task**: 868 - Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.75 hours
 - **Dependencies**: 852 (completed) - the normalised class, read through `scripts/lib/class-fold.jq`
 - **Research Inputs**: specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md

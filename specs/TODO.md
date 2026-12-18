@@ -13,9 +13,8 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,858,862,868,877,887,888,895,896,898,901 | -- | extensions, literature, neovim, ... |
-| 2 | 540,561,845,880,883,891,902 | 533,552,840,862,868,887,888 | agent-system, agent-system-git-surface, git, ... |
-| 3 | 903 | 902 | agent-system |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,858,862,877,887,888,895,896,898,901,902 | -- | extensions, literature, neovim, ... |
+| 2 | 540,561,845,880,883,891,903 | 533,552,840,862,887,888,902 | agent-system, agent-system-git-surface, git, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -58,11 +57,10 @@ next_project_number: 904
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-868 [IMPLEMENTING] — Give every delivery clash a cause: aggregate the ledger per...
-  └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
-    └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
 901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
+902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
+  └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 
 ### Sapience
 
@@ -124,8 +122,7 @@ DONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs
 ---
 
 ### 902. Make the self-improvement loop act on recurring causes and prefer removal to a new guard
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 868
@@ -877,13 +874,14 @@ DONE WHEN
 ---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 852, Task 900
 - **Research**: [868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md]
 - **Plan**: [868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md]
 - **Handoff**: [868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md]
+- **Summary**: [868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

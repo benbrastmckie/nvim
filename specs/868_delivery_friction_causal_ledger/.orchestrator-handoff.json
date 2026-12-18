@@ -1,31 +1,22 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "phase": "implement",
-  "dispatch_seq": 9,
-  "summary": "Phases 1-3 of 4 are complete and committed in the source store: a read-only reader (delivery-cause-report.sh) with its jq rule module and a 24-case fixture suite, a seeded dispositions record under specs/telemetry/, and the /telemetry --causes sub-mode with its companion surfaces. Phase 4 (redeploy and close) was stopped at its own first check because concurrent sibling task 900 held an uncommitted source-store edit, and the plan says not to redeploy over an in-flight state; nothing under .claude/** carries this work yet. Source-store verification is green (suite 24/24, gates 4, 15, 19, 20, 24, 26, 27, 29, 30, 33); gates 3, 5, 13, verify-touched.sh and the deployed-tree run have not been run.",
+  "dispatch_seq": 16,
+  "summary": "All 4 phases are closed (Phase 4 as COMPLETED WITH EXCLUSIONS). The deployed tree already carried this task's files from two earlier whole-tree deploys, so no deploy and no source-store edit was made in this dispatch; the deployed fixture suite passes and the deployed reader renders six causes over 11,612 ledger entries (five answered, transport the gap). Not green: verify-deploy.sh --only-gate 3,5,13 exits 1 on gate 13 (tmp/mail-guard-audit.log, a runtime file this task did not create), and verify-touched.sh printed no PASS verdict because 2 of 90 selected suites fail on causes outside this task (test-verify-deploy-context-budget.sh on that same orphan, test-lint-unit-integration-boundary.sh on 16 unclassified suites from other work). The batch-close gate set will carry those three reds until other work repairs them.",
   "artifacts": [
-    {
-      "type": "handoff",
-      "path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
-      "summary": "Phase 4 handoff: why the redeploy was not run, the exact resume check and the ordered Phase 4 verification list."
-    },
     {
       "type": "summary",
       "path": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
-      "summary": "Draft implementation summary, Status [IN PROGRESS], carrying the source-store per-cause table, rule-set differences, spot-read tallies and follow-ups."
-    }
-  ],
-  "phases_completed": 3,
-  "phases_total": 4,
-  "blockers": [
+      "summary": "Implementation summary, Status [COMPLETED], with the deployed per-cause table, Phase 4 verification and its three reasoned exclusions, and follow-ups."
+    },
     {
-      "phase": 4,
-      "target": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh",
-      "verbatim_goal": "Run bash .claude/scripts/deploy-headless.sh so the source-store edits reach the deployed tree.",
-      "what_was_tried": "Re-read git status before the redeploy, as the plan directs, at 08:38Z, 08:39Z and 08:41Z.",
-      "why_it_failed": "Concurrent sibling task 900 (Phase 1 in progress) held an uncommitted edit to this source-store file on all three reads. The plan directs a stop instead of deploying over an in-flight state. Clears when that dispatch commits or the tree is otherwise quiescent; task 900 also ends in a whole-tree redeploy that would carry this task files."
+      "type": "handoff",
+      "path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T102848Z.md",
+      "summary": "Phase 4 closing handoff: why no deploy was run, the three exclusions and what the batch-close gate set will show."
     }
   ],
-  "continuation_path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
-  "next_action_hint": "Re-dispatch implement for Phase 4 when no other dispatch holds uncommitted edits under agent-system/ (for example after task 900 has redeployed): redeploy if still needed, then gates 3, 5, 13, the deployed render and verify-touched.sh over the touched paths listed in the handoff."
+  "phases_completed": 4,
+  "phases_total": 4,
+  "blockers": [],
+  "next_action_hint": "Postflight for task 868. At the batch-close gate stage expect gate 13 red on .claude/tmp/mail-guard-audit.log and two red suites (test-lint-unit-integration-boundary.sh, test-verify-deploy-context-budget.sh); none is caused by a path this task touched and no task owns the orphan-exclusion or the classification rows."
 }

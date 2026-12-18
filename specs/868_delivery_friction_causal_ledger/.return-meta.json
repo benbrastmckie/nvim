@@ -1,27 +1,15 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
-  "partial_progress": {
-    "stage": "phase_4_resumed",
-    "details": "Dispatch 16 resuming Phase 4 at task 2 (redeploy).",
-    "handoff_path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
-    "phases_completed": 3,
-    "phases_total": 4
-  },
   "artifacts": [
-    {
-      "type": "handoff",
-      "path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
-      "summary": "Phase 4 handoff: why the redeploy was not run, the exact resume check and the ordered Phase 4 verification list."
-    },
     {
       "type": "summary",
       "path": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
-      "summary": "Draft implementation summary, Status [IN PROGRESS]: what changed, the live per-cause table rendered from the source store, rule-set differences from the prototype, spot-read tallies and follow-ups."
+      "summary": "Implementation summary, Status [COMPLETED]: what changed, the per-cause table rendered by the deployed reader over 11,612 entries, rule-set differences from the prototype, Phase 4 verification with its three reasoned exclusions, and follow-ups."
     }
   ],
   "completion_data": {
-    "completion_summary": "Not complete: the reader, rule module, fixture suite, dispositions record and /telemetry --causes surfaces are committed in the source store; the redeploy and its deferred gates remain."
+    "completion_summary": "Added a read-only issue-ledger reader (delivery-cause-report.sh with the delivery-cause.jq rule module and a 24-case fixture suite), a hand-maintained dispositions record, and the /telemetry --causes sub-mode; the deployed reader renders six falsifiably defined causes with provenance-labelled counts and a disposition each (five answered, transport the gap). Gate 13 and two touched-path suites are red on causes outside this task and are recorded as reasoned exclusions; the complete gate set is deferred to the batch stage."
   },
   "modified_files": [
     "agent-system/extensions/core/scripts/lib/delivery-cause.jq",
@@ -65,6 +53,20 @@
         "tolerant parse",
         "sync-manifest-scripts",
         "argjson size"
+      ]
+    },
+    {
+      "content": "Bash: a detached launch written as one && list ending in & (A=x && LOG=y && nohup cmd > \"$LOG\" 2>&1 & pid=$!) backgrounds the WHOLE list in a subshell, so A and LOG are unset in the foreground shell and $! is the subshell pid. The kill -0 wait still works, but any later use of the variables fails. Put assignments on their own statements (newline or ;) before the backgrounded command.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bash",
+        "background",
+        "nohup",
+        "bounded waiter",
+        "subshell",
+        "variable scope"
       ]
     }
   ],
@@ -124,6 +126,14 @@
       "ko_type": "insight",
       "confidence": 0.8,
       "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "lint-unit-integration-boundary.sh violation count by tree",
+      "predicate": "measured fact is",
+      "value": "On 2026-12-18 the lint reported 6 unclassified suites across 220 when run against the core source store and 16 across 271 against the deployed tree, because the solver and git extensions deploy their suites into the same tests directory while the only classification file is core-owned. A source-store green on this lint therefore says nothing about the deployed-tree suite test-lint-unit-integration-boundary.sh, whose live-corpus case reads the deployed tree.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-classification.data"
     }
   ],
   "metadata": {
@@ -134,7 +144,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "started_at": "2026-12-18T10:13:46Z"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }
