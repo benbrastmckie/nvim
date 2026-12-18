@@ -1,29 +1,25 @@
 {
-  "task_number": 749,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797553079_1796cc_749",
-  "dispatch_seq": 19,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a two-phase light-tier plan for the coherence-governs amendment. Phase 1 appends a dated operator amendment note to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md plus two one-clause in-place pointers at the record's six-line summary and its prompt-5 example; Phase 2 reconciles task 655's RE-GROUNDED block in specs/state.json and regenerates specs/TODO.md. Re-verified every premise at HEAD 73e6931a0 and corrected two carried staleness items: the slice.md locator has now moved twice (325 to 655 to 689, so the plan forbids citing any slice.md line number), and the research report's claim that specs/TODO.md sits outside the declared file_scope is false at HEAD. No agent-system/** or .claude/** edit is needed and no redeploy is implied.",
+  "summary": "Both plan phases complete. A dated operator amendment note on the size-bar decision in specs/decisions/slice-command-one-path-to-review.md now states that natural coherence boundaries govern slice partition and the bar is descriptive reporting subordinate to that criterion, with an explicit no-mechanism-changes paragraph and one-clause pointers from the record's two other framing sites. Task 655's RE-GROUNDED description is reconciled with the amended criterion and gained the 655-depends-on-749 edge. Verification ran the dispatch's narrowing verify-touched.sh form only; its one NEW suite failure (test-batch-admission-lib.sh assertion 21e) reproduces in isolation with different counts each run and is pre-existing, and the complete gate set is deferred to the batch close.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/749_slice_coherence_governs_amendment/plans/01_slice-coherence-governs-amendment.md",
-      "summary": "Two-phase light-tier plan: amendment note plus in-place pointers in the size-bar decision record, then task 655's description reconciled and specs/TODO.md regenerated."
+      "type": "summary",
+      "path": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+      "summary": "Implementation summary for the coherence-governs amendment and the task 655 reconciliation."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/749_slice_coherence_governs_amendment/handoffs/phase-2-handoff-20261218T042707Z.md",
+      "summary": "Phase-2-end handoff recording both phases closed, the TODO-regeneration deviation, and the pre-existing suite failure."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every write target located and re-verified at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict light_plan from the research round; plan authored to the light-tier rule",
-      "all three write targets are inside task 749's declared file_scope at HEAD",
-      "every premise re-checked at HEAD 73e6931a0; one stale locator and one stale research claim corrected in the plan",
-      "no agent-system/** or .claude/** edit needed, so no redeploy and no __WHOLE_TREE__ claim",
-      "two phases with a real ordering edge: phase 2's prose cites the amendment phase 1 lands"
-    ]
-  }
+  "modified_files": [
+    "specs/decisions/slice-command-one-path-to-review.md",
+    "specs/state.json",
+    "specs/TODO.md"
+  ]
 }

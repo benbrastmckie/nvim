@@ -13,8 +13,8 @@ next_project_number: 900
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,881,883,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,899 | 530,533,552,566,593,670,718,749,833,840,858,862,881,887,888 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,881,883,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,899 | 530,533,552,566,593,670,718,833,840,858,862,881,887,888 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,864,867,882,890 | 561,594,719,728,754,815,863,880,889 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
@@ -29,7 +29,6 @@ next_project_number: 900
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
-749 [IMPLEMENTING] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -3315,12 +3314,13 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747
 - **Research**: [749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md]
 - **Plan**: [749_slice_coherence_governs_amendment/plans/01_slice-coherence-governs-amendment.md]
+- **Summary**: [749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md]
 
 **Description**: The operator ruled 2026-12-01 that slice boundaries are governed by natural coherence boundaries, and that the size bar is descriptive reporting only, never a gate: a coherent unit is never split to get under it, and an over-bar slice is not a defect. THE MECHANISM IS ALREADY ADVISORY AND THIS RECORD MUST NOT RE-LITIGATE IT: the over-bar-without-reason condition has already been demoted from a refusal to an advisory, commands/slice.md line 325 states that an over-bar slice is never a reason check or build refuses, and the interactive approve / adjust bar / revise / cancel sign-off is already built at STEP 4 recording a replaced bar as "chosen at prompt". What is unrecorded is the CRITERION: the decision record still frames the bar as the governing test with a recorded-reason escape, rather than as a report subordinate to coherence. DONE WHEN: a dated cross-document amendment note is applied to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating the coherence-governs criterion -- an amendment note on the decision the record OWNS, never a competing record and never page-level version language; and task 655 (branch_aware_orchestration_and_squash_landing), which consumes the bar-as-refusal semantics, is reconciled with the amended criterion. The separate requirement that no slice absorb unrelated work still binds in full: relaxing size is not a licence to fuse.
 
@@ -4041,7 +4041,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 
 ### 655. Declare generated paths so they collapse in review
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #749 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #833 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 749, Task 789, Task 809, Task 812, Task 833

@@ -9689,7 +9689,7 @@
     {
       "project_name": "slice_coherence_governs_amendment",
       "title": "Record that coherence governs slice boundaries and size is descriptive",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -9703,7 +9703,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-18T03:51:10Z",
+      "last_updated": "2026-12-18T04:32:28Z",
       "session_id": "sess_1797553079_1796cc",
       "artifacts": [
         {
@@ -9715,6 +9715,11 @@
           "path": "specs/749_slice_coherence_governs_amendment/plans/01_slice-coherence-governs-amendment.md",
           "type": "plan",
           "summary": "Two-phase light-tier plan: amendment note plus in-place pointers in the size-bar decision record, then task 655's description reconciled and specs/TODO.md regenerated."
+        },
+        {
+          "path": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the coherence-governs amendment and the task 655 reconciliation."
         }
       ],
       "next_artifact_number": 2,
@@ -9814,7 +9819,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 19
-      }
+      },
+      "completion_summary": "Appended a dated operator amendment note to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating that natural coherence boundaries govern slice partition and the bar is descriptive reporting subordinate to that criterion, with two one-clause pointers from the record's other framing sites and an explicit statement that no mechanism changes. Reconciled task 655's RE-GROUNDED description with the amended criterion (refusal premise replaced with reporting framing, urgency re-grounded on the operator-approved report, predecessor re-pointed at the exclusion-list place that exists today) and added the 655-depends-on-749 edge."
     },
     {
       "project_number": 754,

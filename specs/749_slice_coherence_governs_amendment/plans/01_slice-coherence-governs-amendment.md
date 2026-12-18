@@ -1,7 +1,7 @@
 # Implementation Plan: Task #749
 
 - **Task**: 749 - slice_coherence_governs_amendment
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1 hour
 - **Dependencies**: 747 (`port_pipeline_and_translation_extension_design`) — status `completed`, discharged
 - **Research Inputs**: specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md

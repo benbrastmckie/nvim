@@ -1,10 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+      "summary": "Implementation summary for the coherence-governs amendment and the task 655 reconciliation."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Appended a dated operator amendment note to the size-bar decision in specs/decisions/slice-command-one-path-to-review.md stating that natural coherence boundaries govern slice partition and the bar is descriptive reporting subordinate to that criterion, with two one-clause pointers from the record's other framing sites and an explicit statement that no mechanism changes. Reconciled task 655's RE-GROUNDED description with the amended criterion (refusal premise replaced with reporting framing, urgency re-grounded on the operator-approved report, predecessor re-pointed at the exclusion-list place that exists today) and added the 655-depends-on-749 edge."
+  },
+  "modified_files": [
+    "specs/decisions/slice-command-one-path-to-review.md",
+    "specs/state.json",
+    "specs/TODO.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a decision record's own section already hosts dated amendment notes, an amendment that changes a CRITERION rather than a mechanism must carry its own explicit 'this changes no mechanism' paragraph naming the already-built mechanisms. Without it, a reader of a record whose prior amendment already demoted a refusal to an advisory reads the new note as a second demotion of the same condition rather than as a change to the test the mechanism serves.",
+      "category": "PATTERN",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "decision-record",
+        "amendment-note",
+        "criterion-vs-mechanism",
+        "advisory",
+        "re-litigation"
+      ]
+    },
+    {
+      "content": "A rendered example of a command's output inside a decision record is not a claim to be rewritten when the mechanism it illustrates is amended. Label it in the surrounding prose as pre-amendment example output and leave the block byte-identical; rewriting it destroys the record of what the pre-amendment surface actually printed.",
+      "category": "PATTERN",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "decision-record",
+        "worked-example",
+        "output-block",
+        "amendment",
+        "preserve-verbatim"
+      ]
+    },
+    {
+      "content": "update-task-status.sh's preflight:edge_only target is the sanctioned no-status-transition vehicle for adding a dependency edge to a task resting at not_started, and it regenerates specs/TODO.md and specs/ROADMAP.md on its own write path. A separate generate-todo.sh call after it is a redundant second rewrite of files concurrent siblings also hold.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/749_slice_coherence_governs_amendment/summaries/01_slice-coherence-governs-amendment-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "update-task-status",
+        "edge_only",
+        "depends-on-add",
+        "generate-todo",
+        "dependency-edge"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice partition criterion",
+      "predicate": "decision is",
+      "value": "Natural coherence boundaries -- the declared milestone or goal the partition is cut from -- govern slice partition, and the size bar is descriptive reporting subordinate to that criterion, never a gate. A coherent unit is never split to get under the bar, and an over-bar slice is not a defect needing a recorded reason. The no-fusion requirement is untouched: relaxing size is not a licence to fuse unrelated work.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "specs/decisions/slice-command-one-path-to-review.md, '## The size bar', amendment dated 2026-12-01"
+    },
+    {
+      "subject": "amending a criterion vs amending a mechanism in a decision record",
+      "predicate": "finding is",
+      "value": "A criterion amendment landing in a section whose prior amendment already demoted a refusal to an advisory needs an explicit 'this changes no mechanism' paragraph naming the already-built mechanisms, or it reads as a second demotion of the same condition. The distinction between what the mechanism does and what test it serves is not self-evident from an amendment note's position in the section.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/decisions/slice-command-one-path-to-review.md, '## The size bar'"
+    },
+    {
+      "subject": "line-number citations in a task description",
+      "predicate": "correction is",
+      "value": "The task description's 'commands/slice.md line 325' citation had already drifted twice by the time it was acted on -- to 655 at the research round's read, then to 689 at implementation -- while the substantive claim it carried stayed true in every reading. A line-number locator into a file the citing record does not own is not worth carrying; cite content instead.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md:689"
+    },
+    {
+      "subject": "test-batch-admission-lib.sh assertion 21e",
+      "predicate": "finding is",
+      "value": "The assertion 'layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)' fails with different counts on every run (observed 1521/1490 under concurrent batch load, then 2005/2017 in isolation), so it measures a quantity that is not deterministic in this environment. It is rostered as NEW rather than EXPECTED, so it surfaces as a fresh failure for every dispatch whose touched paths select it.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-batch-admission-lib.sh"
+    },
+    {
+      "subject": "verify-touched.sh under concurrent batch load",
+      "predicate": "finding is",
+      "value": "A foreground invocation was abandoned by a 540-second timeout with no output reaching the terminal, while the same invocation run detached produced its full verdict in the log and then left its run-all.sh child alive for roughly ten more minutes after printing that verdict. Reading the log directly is what resolves the wait; a kill -0 waiter on the top-level PID never observes the exit.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "slice generated-path exclusion list",
+      "predicate": "finding is",
+      "value": "The exclusion-list place task 655 was waiting on already exists and is built: slice-series.sh emits a not_landing_generated line ('none declared; every path counts toward the bar') and the proposal table carries a generated row saying the same. The record 655's description pointed at as the predecessor leaving that place, slice_bar_measurement_and_declaration, is abandoned and present in neither active nor archived state.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:789"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }
