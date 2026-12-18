@@ -447,6 +447,38 @@ if [ "$MINT_SOURCE" = "please" ]; then
     fi
   fi
 
+  # --- Non-git open class: task-status (task_status_write) -------------------------------------
+  # Reached ONLY after every specific push/GitHub/destructive form AND the open git_command arm
+  # above have already failed to match -- none of those forms can ever be mistaken for this one:
+  # the literal "task-status " prefix required here is disjoint from every other grammar's own
+  # prefix (including git_command's own "git " requirement). This is the FIRST non-git class: it
+  # binds to the exact `update-task-status.sh` invocation argv that will execute (operation, task
+  # number, target status, session id, and any flags), using the SAME pg_argv_canonicalize +
+  # base64 ARGV mechanism the open git_command class already uses and tests against -- no second,
+  # looser binding shape. The never-list is enforced HERE, before mint, mechanically, exactly as
+  # for the open git_command arm (see please_never_list_reason's own header for why this is
+  # additional to, not a replacement for, commands/please.md's own agent-followed copy).
+  TASK_STATUS_MATCHED=0
+  TASK_STATUS_ARGV=""
+  if [ "$MATCHED" -ne 1 ] && [ "$IS_BARE_FORCE" -eq 0 ] && [[ "$TEXT" =~ ^task-status[[:space:]]+(.+)$ ]]; then
+    TASK_STATUS_TEXT="${BASH_REMATCH[1]}"
+    TASK_STATUS_ARGV="$(pg_argv_canonicalize "$TASK_STATUS_TEXT")"
+    if [ -n "$TASK_STATUS_ARGV" ]; then
+      NEVER_REASON="$(please_never_list_reason "$TASK_STATUS_TEXT")"
+      if [ -n "$NEVER_REASON" ]; then
+        echo "please-grant: refused -- $NEVER_REASON. No grant minted."
+        exit_ok
+      fi
+      TASK_STATUS_MATCHED=1
+      MATCHED=1
+      ACTION_CLASS="task_status_write"
+      REMOTE="local"
+      REF="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || REF=""
+      [ -n "$REF" ] && [ "$REF" != "HEAD" ] || REF="HEAD"
+      FORCE="0"
+    fi
+  fi
+
   if [ "$MATCHED" -ne 1 ]; then
     echo "please-grant: could not parse exactly one request from \"$TEXT\". Accepted push forms:" \
       "'push <remote> <branch>', 'push <branch> to <remote>', 'push tag <name> to <remote>'" \
@@ -463,7 +495,9 @@ if [ "$MINT_SOURCE" = "please" ]; then
       "'delete remote branch <name> [--repo <slug>]', 'close <number> [--repo <slug>]'" \
       "(--repo defaults to origin's own slug when omitted). Open form: 'git <any subcommand and" \
       "args>' (the literal 'git ' prefix is required; bound to the exact argv, refused if it" \
-      "matches the never-list). No grant minted."
+      "matches the never-list). Non-git open form: 'task-status <exact update-task-status.sh" \
+      "invocation>' (the literal 'task-status ' prefix is required; bound to the exact argv," \
+      "refused if it matches the never-list). No grant minted."
     exit_ok
   fi
 
@@ -474,10 +508,11 @@ if [ "$MINT_SOURCE" = "please" ]; then
     exit_ok
   fi
 
-  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ] || [ "${GH_MATCHED:-0}" -eq 1 ] || [ "${OPEN_MATCHED:-0}" -eq 1 ]; then
+  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ] || [ "${GH_MATCHED:-0}" -eq 1 ] || [ "${OPEN_MATCHED:-0}" -eq 1 ] \
+    || [ "${TASK_STATUS_MATCHED:-0}" -eq 1 ]; then
     : # FORCE/REMOTE/REF already set above (destructive sentinels, the gh_review repo/number, or
-      # the open class's own local-action sentinel); skip the push FORCE logic, which has no
-      # meaning for any of the three families.
+      # the open git_command/task-status classes' own local-action sentinel); skip the push
+      # FORCE logic, which has no meaning for any of these families.
   elif [ "$IS_BARE_FORCE" -eq 1 ]; then
     FORCE="bare"
   elif [ "$IS_LEASE" -eq 1 ]; then
@@ -546,6 +581,8 @@ pg_grant_revoke || true
 
 if [ "${OPEN_MATCHED:-0}" -eq 1 ]; then
   GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "" "$OPEN_ARGV")"
+elif [ "${TASK_STATUS_MATCHED:-0}" -eq 1 ]; then
+  GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "" "$TASK_STATUS_ARGV")"
 elif [ -n "$TARGET_REPO_RESOLVED" ]; then
   GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "$TARGET_REPO_RESOLVED")"
 else
@@ -585,6 +622,15 @@ case "$ACTION_CLASS" in
       "exact same argv runs (never-list categories and both tamper guards stay unconditionally" \
       "unreachable by this or any grant); any other command text leaves it live, unconsumed," \
       "and expiring in ${PG_EXPIRY_WINDOW}s."
+    ;;
+  task_status_write)
+    echo "please-grant: granted task_status_write (${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s." \
+      "Run EXACTLY: ${TASK_STATUS_ARGV}" \
+      "-- the echo above is the whole remaining check: update-task-status.sh's own PHASE 0.4" \
+      "and PHASE 0.6 gates consume this grant the one time an invocation that canonicalizes to" \
+      "the exact same argv runs (never-list categories, both tamper guards, and PHASE 0.5 stay" \
+      "unconditionally unreachable by this or any grant); any other invocation text leaves it" \
+      "live, unconsumed, and expiring in ${PG_EXPIRY_WINDOW}s."
     ;;
   merge)
     echo "please-grant: granted merge of ${REMOTE}#${REF} via --${FORCE} (local HEAD ${SHORT_SHA})," \

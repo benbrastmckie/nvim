@@ -57,7 +57,7 @@ next_project_number: 904
 
 ### Git
 
-845 [PLANNED] — Give /please a privileged-operation grant class, with an...
+845 [IMPLEMENTING] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
 
@@ -1265,7 +1265,7 @@ amend it explicitly; do not contradict it silently.
 ---
 
 ### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 840

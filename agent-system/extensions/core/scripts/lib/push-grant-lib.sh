@@ -155,7 +155,22 @@ PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
 # `approve` is deliberately NOT a fifth class here: the existing gh_review class already reaches
 # it (`gh pr review <n> --approve` matches Responsibility A's existing `gh pr review` detector
 # regardless of which state flag is given, recorded in guard-gh-write.sh's own header).
-PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging"
+# task_status_write -- the first NON-GIT class (the privileged-operation grant class). Covers
+# exactly one non-git script: core/scripts/update-task-status.sh, bound to the exact invocation
+# argv that will execute, following the git_command open class's own precedent byte-for-byte
+# (pg_argv_canonicalize + pg_grant_consume_argv, generalized below by an action-class parameter
+# rather than duplicated). REMOTE/REF/FORCE have no meaning for a status write and carry the
+# SAME fixed local-action sentinel git_command already uses (REMOTE="local", REF=<current
+# branch, or "HEAD" if detached>, FORCE="0") -- field reuse, not reinterpretation. HEAD_SHA is
+# still bound at mint time and required to match at consume time, the same staleness-not-replay
+# check every non-push_branch class already applies. Consumed inside update-task-status.sh
+# itself, at PHASE 0.4 (the lead-call gate, as an alternative to -- never a replacement for --
+# the existing UPDATE_TASK_STATUS_LEAD_CALL=1 cooperative signal and the operator-only
+# UPDATE_TASK_STATUS_ALLOW_DIRECT=1 hatch) and PHASE 0.6 (the doorless landing gate, which has no
+# existing hatch at all). PHASE 0.5 is deliberately NOT a consume point -- see
+# update-task-status.sh's own PHASE 0.5 header for why that gate's remedy is already
+# agent-reachable without a grant.
+PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
 
 # PG_TARGET_REPO_SAME -- the sentinel TARGET_REPO value written whenever no explicit
 # cross-repository target was named at mint or match time. An empty TARGET_REPO value is never
@@ -881,20 +896,26 @@ pg_argv_canonicalize() {
   printf '%s' "$text"
 }
 
-# pg_grant_consume_argv <command_text> <consumer> -- the open class's own consume path,
-# structurally parallel to pg_grant_consume above but matching on CANONICALIZED ARGV equality
-# instead of the (remote, ref, force) tuple. Finds the newest verifying, fresh, unconsumed
-# ACTION_CLASS=git_command grant whose HEAD_SHA equals current HEAD (the same staleness check
-# every non-push_branch class already applies) and whose own ARGV field, base64-decoded and
-# NOT re-canonicalized a second time (it was already canonicalized once, at mint time, by the
-# caller of pg_grant_mint), equals pg_argv_canonicalize(<command_text>) exactly. On match:
-# delete-on-use, record the consumed HMAC, buffer the SAME push_grant_consumed audit shape
-# pg_grant_consume uses (remote/ref/force carry the fixed local-action sentinel the git_command
-# class mints with, not a reparse of <command_text>). Returns non-zero with NO audit event on
-# no match, same "no grant is never observably distinct from grant consumed" contract as
+# pg_grant_consume_argv <command_text> <consumer> [action_class] -- the open class's own consume
+# path, structurally parallel to pg_grant_consume above but matching on CANONICALIZED ARGV
+# equality instead of the (remote, ref, force) tuple. <action_class> is a 3rd, trailing,
+# OPTIONAL positional defaulting to "git_command" -- every existing 2-argument call site (the
+# git_command consumers in guard-destructive-git.sh/guard-git-push.sh) keeps matching only
+# ACTION_CLASS=git_command grants, byte-identically to before this parameter existed. Passing
+# "task_status_write" explicitly (update-task-status.sh's PHASE 0.4/0.6) matches that class
+# instead -- the SAME argv-equality mechanism, never a second matching shape. Finds the newest
+# verifying, fresh, unconsumed grant of the given action class whose HEAD_SHA equals current
+# HEAD (the same staleness check every non-push_branch class already applies) and whose own ARGV
+# field, base64-decoded and NOT re-canonicalized a second time (it was already canonicalized
+# once, at mint time, by the caller of pg_grant_mint), equals pg_argv_canonicalize(<command_text>)
+# exactly. On match: delete-on-use, record the consumed HMAC, buffer the SAME push_grant_consumed
+# audit shape pg_grant_consume uses (remote/ref/force carry the fixed local-action sentinel the
+# matched class mints with, not a reparse of <command_text>). Returns non-zero with NO audit
+# event on no match, same "no grant is never observably distinct from grant consumed" contract as
 # pg_grant_consume.
 pg_grant_consume_argv() {
   local command_text="$1" consumer="$2"
+  local action_class="${3:-git_command}"
   local canon dir f best_ts best_path head_sha
   canon="$(pg_argv_canonicalize "$command_text")"
   [ -n "$canon" ] || return 1
@@ -909,7 +930,7 @@ pg_grant_consume_argv() {
     pg_grant_verify "$f" || continue
     pg_hmac_already_consumed "$PG_F_HMAC" && continue
     pg_grant_fresh "$PG_F_TIMESTAMP" || continue
-    [ "$PG_F_ACTION_CLASS" = "git_command" ] || continue
+    [ "$PG_F_ACTION_CLASS" = "$action_class" ] || continue
     [ "$PG_F_HEAD_SHA" = "$head_sha" ] || continue
     [ -n "$PG_F_ARGV" ] || continue
     local decoded
@@ -927,10 +948,10 @@ pg_grant_consume_argv() {
   rm -f "$consumed_path" 2>/dev/null || true
   local detail
   detail="$(jq -c -n --arg argv "$canon" --arg sha "$sha" \
-    --arg mint_source "$mint_source" --arg consumer "$consumer" \
-    '{action_class:"git_command", argv:$argv, sha:$sha, mint_source:$mint_source, consumer:$consumer}' 2>/dev/null)" || detail='{}'
+    --arg mint_source "$mint_source" --arg consumer "$consumer" --arg action_class "$action_class" \
+    '{action_class:$action_class, argv:$argv, sha:$sha, mint_source:$mint_source, consumer:$consumer}' 2>/dev/null)" || detail='{}'
   pg_audit_buffer "push_grant_consumed" "success" \
-    "push grant consumed: git_command ${canon}" "$detail"
+    "push grant consumed: ${action_class} ${canon}" "$detail"
   return 0
 }
 

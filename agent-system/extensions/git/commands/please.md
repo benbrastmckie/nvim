@@ -111,6 +111,7 @@ kind of grant.
 | `close <number> [--repo <owner/repo>]` | `close_without_merging` | -- |
 | `git reset --hard` / `git clean -fd` / `git checkout -- <path>` / `git restore <path>` / `git stash drop`/`clear` / `git stash pop`/`apply` | `reset_hard` / `clean_fd` / `checkout_discard` / `restore_discard` / `stash_drop` / `stash_pop_foreign` | Never-list; `guard-destructive-git.sh`'s own concurrency-gated history-rewrite predicate and over-staging detectors are never reachable by any grant, this class included |
 | `git <any subcommand and arguments>` (open form, literal `git ` prefix required) | `git_command` | Never-list, mechanically enforced in `hooks/please-grant.sh` **before mint** (credential/secret access, `.git` internals, a write to hooks/hook-settings/the push-grant store or key path, an absolute path outside this repository's working tree); the two tamper guards (`guard-git-push.sh` Responsibility B, `guard-gh-write.sh` Responsibility B) stay unconditionally unreachable by this or any grant |
+| `task-status <exact update-task-status.sh invocation>` (non-git open form, literal `task-status ` prefix required) | `task_status_write` | Never-list, mechanically enforced in `hooks/please-grant.sh` **before mint**, identically to `git_command`'s own enforcement; a non-matching invocation argv leaves the grant live, unconsumed, and expiring on its own. Consumed only inside `update-task-status.sh` itself, at PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate) — PHASE 0.5 and both tamper guards stay unconditionally unreachable by this or any grant; see `context/standards/push-consent-relay.md` for the worked example |
 
 A refused never-list category is never grant-authorizable **regardless of wording** — see
 "## Never-List" below for the full, settled category list this table's "Never-list" cells
@@ -365,6 +366,39 @@ verbatim and **STOP** — do not retry with a different spelling, which would no
 value and would fail closed for an unrelated reason (byte-for-byte mismatch, not "no grant at
 all"). If a `--admin` merge is refused by the live eligibility check specifically, retry without
 `--admin` only if the user confirms that is still wanted — the grant itself is still live.
+
+---
+
+### Non-Git Open Form (`task-status`): No Execution From This Command
+
+The `task-status` form is structurally like the open `git_command` form above (bound to the
+exact invocation argv, never a looser tuple) but DIFFERS in one load-bearing way: **this command
+never executes anything for it.** The grant authorizes a gate inside `update-task-status.sh`
+itself, not an execution this command performs — no new exec surface opens here, and this
+command's `allowed-tools` frontmatter is deliberately NOT widened to cover
+`update-task-status.sh`. Consumption happens later, elsewhere, the one time SOME caller (almost
+always the dispatched agent whose own call was refused by PHASE 0.4 or PHASE 0.6) runs an
+invocation that canonicalizes to the exact bound argv.
+
+**STEP 2**: compute `argv` as `$ARGUMENTS` with the `/please` prefix already removed and the
+leading `task-status ` stripped, internal whitespace collapsed to single spaces — the IDENTICAL
+normalization `hooks/please-grant.sh` applied at mint time. Display:
+```
+Please Summary
+==============
+
+Action:  authorize one status-write gate pass for: {argv}
+Note:    nothing runs from this command. The grant is already minted and expires in its own
+         window; the next invocation anywhere that canonicalizes to this exact argv consumes it.
+```
+
+**STEP 3**: ask via `AskUserQuestion`, `"Yes, authorize {argv}"` / `"Cancel"`.
+- **"Yes, authorize ..."**: display "Authorized. The grant is live; it is consumed automatically
+  the next time an invocation matching this exact argv runs." and **STOP** — there is nothing
+  further for this command to execute.
+- **"Cancel"**: run `bash .claude/scripts/git-push-granted.sh --revoke` (the shared revoke path
+  every class uses — see `push-grant-lib.sh`'s `pg_grant_revoke`), display "Cancelled. The grant
+  was revoked before anything could consume it." and **STOP**.
 
 ---
 

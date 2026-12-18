@@ -1,7 +1,7 @@
 # Implementation Plan: Task #845
 
 - **Task**: 845 - Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: Task 840 (completed) -- supplies the grant mint/consume primitives this task extends
 - **Research Inputs**: specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md
@@ -92,26 +92,30 @@ either tamper guard; a grant route into PHASE 0.5 or into either tamper guard.
 | 3 | 3 | 1, 2 |
 | 4 | 4 | 3 |
 
-### Phase 1: Register the Class, Generalize the Argv Consume Path, Open the Mint Grammar [NOT STARTED]
+### Phase 1: Register the Class, Generalize the Argv Consume Path, Open the Mint Grammar [COMPLETED]
 
 **Goal**: `task_status_write` is a registered, mintable class whose grant echoes the exact
 invocation the execution path will act on, and the authorizable-operation list says so.
 
 **Tasks**:
-- [ ] Append `task_status_write` to `PG_ACTION_CLASSES` (`push-grant-lib.sh:158`), extending the
-      adjacent field-reuse comment to state what `REMOTE`/`REF`/`FORCE` carry for it.
-- [ ] Generalize `pg_grant_consume_argv` to take an action class as an optional third parameter
+- [x] Append `task_status_write` to `PG_ACTION_CLASSES` (`push-grant-lib.sh:158`), extending the
+      adjacent field-reuse comment to state what `REMOTE`/`REF`/`FORCE` carry for it. *(completed)*
+- [x] Generalize `pg_grant_consume_argv` to take an action class as an optional third parameter
       defaulting to `git_command`, replacing the hardcoded `git_command` literals (class filter,
       audit `detail`, audit message). Existing 2-argument call sites must be behaviourally
-      byte-identical.
-- [ ] Add a task-status mint arm to `please-grant.sh`, placed with the open-class arm so it is
+      byte-identical. *(completed: verified the 3 real 2-argument call sites -- guard-git-push.sh,
+      guard-destructive-git.sh x2 -- unchanged, plus a smoke test confirming the default still
+      matches only git_command grants)*
+- [x] Add a task-status mint arm to `please-grant.sh`, placed with the open-class arm so it is
       reached only after every more specific form fails to match; run `please_never_list_reason`
-      on its text before mint, as the open arm does.
-- [ ] Add the `task_status_write` echo arm naming the exact invocation to run and stating the echo
-      is the whole remaining check, mirroring the `git_command` arm.
-- [ ] Add the `task_status_write` row to `please.md`'s Authorizable Commands table with its refusal
+      on its text before mint, as the open arm does. *(completed)*
+- [x] Add the `task_status_write` echo arm naming the exact invocation to run and stating the echo
+      is the whole remaining check, mirroring the `git_command` arm. *(completed)*
+- [x] Add the `task_status_write` row to `please.md`'s Authorizable Commands table with its refusal
       reasons (never-list; both tamper guards and PHASE 0.5 unreachable by this or any grant; a
-      non-matching argv leaves the grant live and unconsumed).
+      non-matching argv leaves the grant live and unconsumed). *(completed: also added a
+      non-executing STEP 2/3 subsection for this form, since the plan's own Decisions state the
+      grant authorizes a gate, not an execution -- see deviations)*
 
 **Timing**: 2 hours
 

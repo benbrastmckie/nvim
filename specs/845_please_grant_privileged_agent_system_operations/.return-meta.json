@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/845_please_grant_privileged_agent_system_operations/plans/01_privileged-operation-grant-class.md",
-      "summary": "Four-phase light-tier plan adding the non-git task_status_write grant class, consumed at update-task-status.sh PHASE 0.4 and PHASE 0.6, with suite coverage, recorded hatch dispositions, and a redeploy/live-demonstration final phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one premise discrepancy found at plan time was resolved in-dispatch by direct code reads, leaving no open research question.",
-    "evidence": [
-      "route_verdict light_plan read from specs/state.json; plan authored to the light tier",
-      "PHASE 0.4 (:1223) and PHASE 0.6 (:1431) re-confirmed live in update-task-status.sh; task-landing-verify.sh confirmed to carry no bypass env",
-      "Tier Justification selector run once per phase over each whole Files-to-modify set (9, 26, 14 real suites; phase 1 mixed-output sentinel correctly not claimed)",
-      "validate-artifact.sh exits 0; plan-file-scope-harvest.sh harvests all 11 paths including __WHOLE_TREE__ with no refusal"
-    ]
-  },
-  "next_steps": "Run /orchestrate 845 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 7,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "An inventory deliverable phrased as 'record the disposition of both/all X' is only as complete as the grep that enumerated X. A case-SENSITIVE search for a literal convention marker (e.g. the uppercase 'OPERATOR-ONLY' comment tag) systematically undercounts, because the same convention is also spelled in lowercase prose ('operator-only override', 'Operator-only -- never set in committed config') at sites that carry a real, settable knob. The reliable procedure is: sweep case-insensitively, then triage the hits into (a) real knobs, (b) test/doc echoes of a knob found elsewhere, and (c) prose false positives where the marker words occur incidentally (e.g. 'jq's alternative operator only fires when...'). Applied to this repository's hook/script tree, the case-sensitive sweep returned one file and the case-insensitive sweep returned five, of which one was a genuine third hatch the prior inventory had missed.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/plans/01_privileged-operation-grant-class.md",
-      "confidence": 0.6,
-      "suggested_keywords": ["inventory-completeness", "grep-case-sensitivity", "operator-only-hatch", "premise-revalidation", "false-positive-triage"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1797619043_e31304_845",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1797619043_e31304",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
