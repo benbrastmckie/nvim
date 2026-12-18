@@ -1,16 +1,139 @@
 {
-  "status": "in_progress",
+  "status": "partial",
   "dispatch_seq": 9,
-  "started_at": "2026-12-18T08:16:45Z",
-  "artifacts": [],
   "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; parsing plan."
+    "stage": "phase_4_stopped_before_redeploy",
+    "details": "Phases 1-3 completed and committed. Phase 4 stopped at its first task: a concurrent sibling (task 900, Phase 1 in progress) held an uncommitted source-store edit to agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh, and the plan directs a stop instead of a redeploy over an in-flight state. No deploy was started. Resume at Phase 4 task 2 once agent-system/ has no uncommitted change from another dispatch.",
+    "handoff_path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
+    "phases_completed": 3,
+    "phases_total": 4
   },
+  "artifacts": [
+    {
+      "type": "handoff",
+      "path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
+      "summary": "Phase 4 handoff: why the redeploy was not run, the exact resume check and the ordered Phase 4 verification list."
+    },
+    {
+      "type": "summary",
+      "path": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
+      "summary": "Draft implementation summary, Status [IN PROGRESS]: what changed, the live per-cause table rendered from the source store, rule-set differences from the prototype, spot-read tallies and follow-ups."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Not complete: the reader, rule module, fixture suite, dispositions record and /telemetry --causes surfaces are committed in the source store; the redeploy and its deferred gates remain."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/delivery-cause.jq",
+    "agent-system/extensions/core/scripts/delivery-cause-report.sh",
+    "agent-system/extensions/core/scripts/tests/test-delivery-cause-report.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/context/patterns/telemetry-causes-submode.md",
+    "agent-system/extensions/core/skills/skill-telemetry/SKILL.md",
+    "agent-system/extensions/core/commands/telemetry.md",
+    "agent-system/extensions/core/context/standards/telemetry-guardrails.md",
+    "agent-system/extensions/core/context/formats/issue-log.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/README.md",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "specs/telemetry/cause-dispositions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq 1.8.2 aborts at compile time (src/compile.c expand_call_arglist: Assertion `Unknown function type`, exit 134 or a segfault) when a module imported with -L calls an arity-overloaded function of another module it imports (e.g. class-fold.jq defines canon_class at arity 0 and arity 1; calling cf::canon_class from inside a second module crashes). The same call from a top-level program works, and non-overloaded functions work across the nested import. Workaround: compose the non-overloaded pieces (cf::fold_class, cf::class_aliases) in a local helper, or give the overloads distinct names.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq",
+        "module import",
+        "arity overload",
+        "compile abort",
+        "class-fold"
+      ]
+    },
+    {
+      "content": "Shape for a read-only ledger reader over many JSONL files in this agent system: (1) awk prefixes every non-blank line with a source label and FILENAME (awk keeps adjacent files apart even without a final newline, which jq -R over many files does not); (2) a per-line jq -R pass does try/fromjson and emits one flat record per line, including a `bad` record for an unparseable line so it is counted instead of fatal; (3) one slurped jq pass imports the rule module and does all classification and aggregation. Task records needed for a join are filtered to the referenced numbers before being passed with --argjson, because a whole state.json exceeds the per-argument size limit. New scripts must be staged by explicit path before sync-manifest-scripts.sh --write --only sees them, since it reads git ls-files.",
+      "category": "PATTERN",
+      "source_artifact": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "jsonl reader",
+        "jq slurp",
+        "awk FILENAME",
+        "tolerant parse",
+        "sync-manifest-scripts",
+        "argjson size"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq 1.8.2 nested module imports",
+      "predicate": "measured fact is",
+      "value": "A module that calls an arity-overloaded function of a module it imports aborts jq at compile time (expand_call_arglist: Unknown function type). A top-level program making the same call works. Bisected with five two-line modules against class-fold.jq canon_class (arity 0 and 1).",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/delivery-cause.jq"
+    },
+    {
+      "subject": "issue-ledger class as a cause key",
+      "predicate": "correction is",
+      "value": "The normalised issue class does not identify a delivery cause. On reading samples, scope-deviation, scope-gap, scope-widening and scope-divergence rows are mostly plan scope-hypothesis misses naming no delivery surface, not spellings of the scope-excursion story; only scope excursion maps class-wide to declaration drift. Causes are assigned per entry by a named rule over class plus text.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md"
+    },
+    {
+      "subject": "declaration drift in the issue ledger",
+      "predicate": "measured fact is",
+      "value": "On 2026-12-18, 2,826 of the 3,021 declaration-drift rows were written by the scoped-commit scripts, and one repository held 2,203 rows across 73 incidents. Counted by incidents (distinct repository and task directory) declaration drift is 380 and territory contention 313, so row totals measure row-writing, not friction.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md"
+    },
+    {
+      "subject": "cause dispositions",
+      "predicate": "decision is",
+      "value": "A cause is answered, grounded or the gap only by the hand-maintained specs/telemetry/cause-dispositions.json, never by an entry resolution field, because 38 percent of ledger rows are written by scripts whose resolution is a constant and 88 percent of agent rows set none. The record carries operator_reviewed false until the operator confirms the links, and the report prints that in its header.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/telemetry/cause-dispositions.json"
+    },
+    {
+      "subject": "text rules over mechanical ledger rows",
+      "predicate": "constraint is",
+      "value": "A script-written ledger row quotes arbitrary prose (a vault note subject line, a path). Any text-keyed classification rule must be preceded by a rule that recognises the emitter by class plus prefix, or a quoted phrase admits the row to an unrelated cause. One vault-transport row was being read as an immutability deadlock this way.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lib/delivery-cause.jq"
+    },
+    {
+      "subject": "three delivery causes with no ledger evidence",
+      "predicate": "finding is",
+      "value": "Immutability deadlock, gate ordering and delivery transport had 2, 0 and 1 ledger rows on 2026-12-18 because the delivery tools never write to the issue ledger. The cause report renders them with a thin-evidence note: a small count there is an absence of recording, not an absence of the cause.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md"
+    },
+    {
+      "subject": "git-commit-phase.sh state staging under concurrency",
+      "predicate": "measured fact is",
+      "value": "The phase-commit wrapper stages specs/state.json and specs/TODO.md unconditionally, so a concurrent sibling in-flight edits to those files land inside another task phase commit. Two phase commits of this task each carried several thousand deleted state.json lines authored by a concurrent backlog consolidation.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   }
 }

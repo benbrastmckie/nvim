@@ -1,25 +1,31 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a four-phase, 6.75-hour plan: a read-only delivery-cause reader with a jq rule module and fixture suite, a specs-side dispositions record seeded as unreviewed, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy. Causes are assigned per entry, not per class, because the research measured a per-class map as unworkable. Twenty-eight deploy gates were measured green at the starting commit; gate 20 leaves 179 bytes of eager-context headroom, which the plan budgets for.",
+  "status": "partial",
+  "phase": "implement",
+  "dispatch_seq": 9,
+  "summary": "Phases 1-3 of 4 are complete and committed in the source store: a read-only reader (delivery-cause-report.sh) with its jq rule module and a 24-case fixture suite, a seeded dispositions record under specs/telemetry/, and the /telemetry --causes sub-mode with its companion surfaces. Phase 4 (redeploy and close) was stopped at its own first check because concurrent sibling task 900 held an uncommitted source-store edit, and the plan says not to redeploy over an in-flight state; nothing under .claude/** carries this work yet. Source-store verification is green (suite 24/24, gates 4, 15, 19, 20, 24, 26, 27, 29, 30, 33); gates 3, 5, 13, verify-touched.sh and the deployed-tree run have not been run.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
-      "summary": "Four-phase plan for a read-only delivery-cause reader, jq rule module and fixture suite, a specs-side dispositions record, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy."
+      "type": "handoff",
+      "path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
+      "summary": "Phase 4 handoff: why the redeploy was not run, the exact resume check and the ordered Phase 4 verification list."
+    },
+    {
+      "type": "summary",
+      "path": "specs/868_delivery_friction_causal_ledger/summaries/01_delivery-cause-ledger-summary.md",
+      "summary": "Draft implementation summary, Status [IN PROGRESS], carrying the source-store per-cause table, rule-set differences, spot-read tallies and follow-ups."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 4,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report and live state, with gate baselines measured at the starting commit; no further research, revision or division is needed.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings",
-      "28 deploy gates measured green at 374304911; gate 20 headroom of 179 bytes is planned for",
-      "every design choice the report left open is decided in the plan Decisions section"
-    ]
-  },
-  "dispatch_seq": 4
+  "blockers": [
+    {
+      "phase": 4,
+      "target": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh",
+      "verbatim_goal": "Run bash .claude/scripts/deploy-headless.sh so the source-store edits reach the deployed tree.",
+      "what_was_tried": "Re-read git status before the redeploy, as the plan directs, at 08:38Z, 08:39Z and 08:41Z.",
+      "why_it_failed": "Concurrent sibling task 900 (Phase 1 in progress) held an uncommitted edit to this source-store file on all three reads. The plan directs a stop instead of deploying over an in-flight state. Clears when that dispatch commits or the tree is otherwise quiescent; task 900 also ends in a whole-tree redeploy that would carry this task files."
+    }
+  ],
+  "continuation_path": "specs/868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md",
+  "next_action_hint": "Re-dispatch implement for Phase 4 when no other dispatch holds uncommitted edits under agent-system/ (for example after task 900 has redeployed): redeploy if still needed, then gates 3, 5, 13, the deployed render and verify-touched.sh over the touched paths listed in the handoff."
 }

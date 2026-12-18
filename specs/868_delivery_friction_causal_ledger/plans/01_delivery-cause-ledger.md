@@ -422,7 +422,7 @@ estimate: gate 20 stood at 80,521 B at plan time; with this phase's growth held 
 
 ---
 
-### Phase 4: Redeploy, Live Render and the Close [NOT STARTED]
+### Phase 4: Redeploy, Live Render and the Close [PARTIAL]
 
 **Goal**: The source-store edits reach the deployed tree, the deferred drift gates are
 discharged against a tree that matches, and the report renders over the live ledger from its
@@ -431,7 +431,7 @@ deployed path.
 **Tasks**:
 - [ ] Re-read `git status --short` first. The tree is shared: if another dispatch's
       source-store edits are present and uncommitted, stop and report it instead of deploying
-      over an in-flight state.
+      over an in-flight state. *(in progress — handoff: the stop branch was taken; a sibling's uncommitted source-store edit was present)*
 - [ ] Run `bash .claude/scripts/deploy-headless.sh` under the bounded-wait idiom in
       `context/patterns/bounded-build-waiter.md` (detached, hard timeout, liveness by
       `kill -0` on the captured PID).
