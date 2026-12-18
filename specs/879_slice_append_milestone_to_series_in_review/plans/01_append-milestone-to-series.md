@@ -299,7 +299,7 @@ before editing, since line numbers drift.
 
 ---
 
-### Phase 2: Suite cases in test-slice-series.sh [NOT STARTED]
+### Phase 2: Suite cases in test-slice-series.sh [COMPLETED]
 
 **Goal**: Append, refusal, drift, overlap, and full overlap are each covered by a case, following
 the existing D9 section's `base_doc`/`install_durable_doc` fixture convention, with static
@@ -307,25 +307,25 @@ assertions over the new `slice.md` arms in the same `grep -n "$CMD"` style the f
 
 **Tasks**:
 
-- [ ] **(a) Append happy path**: a candidate equal to the durable document (one `open` slice with
+- [x] **(a) Append happy path**: a candidate equal to the durable document (one `open` slice with
       a `request_url`) plus one new slice passes `check` with exit 0; `build --only <new-id>`
       reports `base_commit=<locked commit> base_slice=<locked id>`; the new commit's parent is the
       locked slice's commit; and the locked slice's FULL record — not merely its `paths`, but
       `state`, `commit`, `ref`, `base_commit`, `base_slice`, and `request_url` — is byte-identical
       before and after. This is the assertion that closes the locked-state reset hazard per
       Decision D-2.
-- [ ] **(b) A draft changing a locked slice's `paths` still refuses `29`** — re-asserted at the
+- [x] **(b) A draft changing a locked slice's `paths` still refuses `29`** — re-asserted at the
       append call shape, not merely inherited from the existing D9 case.
-- [ ] **(c) A draft dropping a locked `open` id still refuses `29`.**
-- [ ] **(d) Drift**: after a commit touching a path the locked slice claims, `status` reports
+- [x] **(c) A draft dropping a locked `open` id still refuses `29`.**
+- [x] **(d) Drift**: after a commit touching a path the locked slice claims, `status` reports
       `own_path_drift=yes rebuild_due=yes` on the locked slice, and `build --only <new-id>` leaves
       both the locked slice's `commit` and its `ref` untouched.
-- [ ] **(e) Overlap refuses `24`**, including a directory-shaped locked `paths` entry, so the
+- [x] **(e) Overlap refuses `24`**, including a directory-shaped locked `paths` entry, so the
       subtraction's trailing-slash semantics are pinned.
-- [ ] **(f) Full overlap**: pin Decision D-1's disposition — the script still passes `check` with
+- [x] **(f) Full overlap**: pin Decision D-1's disposition — the script still passes `check` with
       `files=0 lines=0` and `build --only` still writes an empty commit (asserted at the script
       level), and the command file carries the pre-approval stop (asserted statically over `$CMD`).
-- [ ] **Static assertions over `commands/slice.md`** in the existing `grep -n "$CMD"` style: the
+- [x] **Static assertions over `commands/slice.md`** in the existing `grep -n "$CMD"` style: the
       STEP 5 append branch preserves the D8 diagnosis on both branches; the new STEP 6 bullet is
       first in item 3's list and does not invoke `next`; the arm names `build --only`; the
       shared-path disclosure and full-overlap stop are both present; and the file still carries

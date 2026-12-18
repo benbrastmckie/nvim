@@ -2970,6 +2970,235 @@ else
   common_test_fail "static check: STEP 4a's next-step line still instructs a commit, or the rewritten line is missing" ""
 fi
 
+# =====================================================================
+# The append path: an existing series gains exactly one slice and nothing already in it
+# changes. Entered from commands/slice.md's STEP 4c, reached from STEP 5's Decision D8 site and
+# from STEP 6's undeclared-ready-milestone bullet. Fixture convention follows the D9 section
+# above: base_doc/doc_with_remote for the document shape, install_durable_doc for the canonical
+# durable path ss_check_locked_slice_paths reads from.
+# =====================================================================
+
+# append_slice <doc-json> <id> <paths-json> <depends-json> -- the jq add STEP 4c performs: one
+# slice object appended to an existing document's own bytes, every other byte carried through
+# unchanged. Never a re-draft over the durable path (ss_check_locked_slice_paths compares only
+# paths and old_path_claims, so a re-draft resetting state and dropping request_url passes).
+append_slice() {
+  local doc="$1" id="$2" paths="$3" deps="$4"
+  printf '%s' "$doc" | jq \
+    --arg id "$id" --argjson paths "$paths" --argjson deps "$deps" \
+    '.slices += [{"id": $id, "title": $id, "paths": $paths, "depends_on": $deps, "over_bar_reason": "", "state": "proposed"}]'
+}
+
+# install_open_sliceA <repo> -- builds sliceA from a one-slice document, then marks it open with
+# a recorded request_url and installs the result at the durable path. Echoes the resulting
+# durable document. The in-review slice every append case below stacks on.
+install_open_sliceA() {
+  local repo="$1" extra_notland="${2:-sliceB/*}"
+  local doc
+  doc="$(doc_with_remote | jq --arg nl "$extra_notland" 'del(.slices[1]) | .not_landing += [$nl]')"
+  printf '%s' "$doc" >"$repo/candidate.json"
+  ( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
+  jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
+    "$repo/candidate.json" >"$repo/candidate.json.tmp"
+  mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+  install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+  cat "$repo/candidate.json"
+}
+
+# -----------------------------------------------------------------------
+# (a) Append happy path: the durable document plus exactly one slice passes check, build --only
+# stacks the new slice on the open slice's own commit, and the open slice's FULL record -- not
+# merely its paths -- is byte-identical before and after.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(install_open_sliceA "$repo")"
+locked_before="$(printf '%s' "$durable" | jq -cS '.slices[] | select(.id == "sliceA")')"
+locked_commit="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .commit')"
+append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"]')" sliceB '["sliceB/*"]' '["sliceA"]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" check candidate_append.json
+append_check_code="$LAST_CODE"
+run_ss "$repo" build --only sliceB candidate_append.json
+new_commit="$(doc_field "$repo/candidate_append.json" sliceB commit)"
+new_parent="$(git -C "$repo" rev-parse "${new_commit}^" 2>/dev/null || true)"
+locked_after="$(jq -cS '.slices[] | select(.id == "sliceA")' "$repo/candidate_append.json")"
+if [ "$append_check_code" -eq 0 ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF "base_commit=${locked_commit} base_slice=sliceA" \
+  && [ -n "$new_commit" ] \
+  && [ "$new_parent" = "$locked_commit" ] \
+  && [ "$locked_after" = "$locked_before" ]; then
+  common_test_pass "append (a): the durable document plus one slice passes check, stacks on the open slice's commit, and leaves that slice's full record byte-identical"
+else
+  common_test_fail "append (a): happy path" "check=${append_check_code} build=${LAST_CODE} locked_commit=${locked_commit} new_commit=${new_commit} new_parent=${new_parent} before=${locked_before} after=${locked_after} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (b) A draft that ALSO changes a locked slice's declared paths still refuses 29 -- asserted at
+# the append call shape (one slice added on top), not merely inherited from the D9 cases above.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(install_open_sliceA "$repo")"
+append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"] | .slices[0].paths = ["sliceA/f1.txt"]')" sliceB '["sliceB/*", "sliceA/f2.txt"]' '["sliceA"]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" check candidate_append.json
+assert_refusal "append (b): an append draft that also changes a locked slice's paths refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (c) A draft dropping the locked `open` id while adding a new slice still refuses 29.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(install_open_sliceA "$repo")"
+append="$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"] | .not_landing += ["sliceA/*"] | del(.slices[0]) | .slices += [{"id": "sliceB", "title": "B", "paths": ["sliceB/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" check candidate_append.json
+assert_refusal "append (c): an append draft dropping the locked open slice's id refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (d) Drift: a locked slice whose own paths moved since its build is reported through
+# own_path_drift/rebuild_due, and build --only <new-id> leaves both its commit and its ref
+# untouched -- appending never rebuilds a slice already under review.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(install_open_sliceA "$repo")"
+locked_commit="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .commit')"
+locked_ref="$(printf '%s' "$durable" | jq -r '.slices[] | select(.id == "sliceA") | .ref')"
+locked_ref_sha_before="$(git -C "$repo" rev-parse "$locked_ref" 2>/dev/null || true)"
+( cd "$repo" && git checkout -q "$BRANCH_WORK" \
+  && echo drifted >>sliceA/f1.txt && git add sliceA/f1.txt >/dev/null 2>&1 \
+  && git commit -q -m "drift a path sliceA claims (append drift fixture)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+append="$(append_slice "$(printf '%s' "$durable" | jq '.not_landing -= ["sliceB/*"]')" sliceB '["sliceB/*"]' '["sliceA"]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" status candidate_append.json
+drift="$(status_field "$LAST_OUT" sliceA own_path_drift)"
+rebuild_due="$(status_field "$LAST_OUT" sliceA rebuild_due)"
+run_ss "$repo" build --only sliceB candidate_append.json
+locked_commit_after="$(doc_field "$repo/candidate_append.json" sliceA commit)"
+locked_ref_sha_after="$(git -C "$repo" rev-parse "$locked_ref" 2>/dev/null || true)"
+if [ "$drift" = "yes" ] \
+  && [ "$rebuild_due" = "yes" ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && [ "$locked_commit_after" = "$locked_commit" ] \
+  && [ -n "$locked_ref_sha_before" ] \
+  && [ "$locked_ref_sha_after" = "$locked_ref_sha_before" ]; then
+  common_test_pass "append (d): a drifted locked slice is reported own_path_drift=yes rebuild_due=yes and build --only leaves its commit and ref untouched"
+else
+  common_test_fail "append (d): drift" "drift=${drift} rebuild_due=${rebuild_due} build=${LAST_CODE} commit_before=${locked_commit} commit_after=${locked_commit_after} ref_before=${locked_ref_sha_before} ref_after=${locked_ref_sha_after} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (e) Overlap refuses 24: a new slice claiming a path a DIRECTORY-SHAPED locked entry already
+# covers is path_in_two_slices, which is why STEP 4c's subtraction must mirror
+# _ss_path_matches_glob's trailing-slash normalization rather than compare strings.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+repo_doc="$(doc_with_remote | jq 'del(.slices[1]) | .slices[0].paths = ["sliceA/"] | .not_landing += ["sliceB/*"]')"
+printf '%s' "$repo_doc" >"$repo/candidate.json"
+( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
+jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+append="$(append_slice "$(jq '.not_landing -= ["sliceB/*"]' "$repo/candidate.json")" sliceB '["sliceB/*", "sliceA/f2.txt"]' '["sliceA"]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" check candidate_append.json
+assert_refusal "append (e): a new slice claiming a path a directory-shaped locked entry already covers refuses path_in_two_slices (24)" 24 path_in_two_slices
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (f) Full overlap: when the subtraction leaves nothing, the SCRIPT still passes check with
+# files=0 lines=0 and build --only still writes an empty commit whose tree equals its parent's.
+# That is exactly why Decision D-1 places the stop in the command file rather than widening a
+# script refusal: the script-level behaviour here is pinned, not changed.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+repo_doc="$(doc_with_remote | jq 'del(.slices[1]) | .slices[0].paths = ["sliceA/", "sliceB/"]')"
+printf '%s' "$repo_doc" >"$repo/candidate.json"
+( cd "$repo" && bash .claude/scripts/slice-series.sh build candidate.json ) >/dev/null 2>&1
+jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/9" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+locked_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+append="$(append_slice "$(cat "$repo/candidate.json")" sliceC '[]' '["sliceA"]')"
+printf '%s' "$append" >"$repo/candidate_append.json"
+run_ss "$repo" check candidate_append.json
+overlap_check_code="$LAST_CODE"
+overlap_check_out="$LAST_OUT"
+run_ss "$repo" build --only sliceC candidate_append.json
+empty_commit="$(doc_field "$repo/candidate_append.json" sliceC commit)"
+empty_tree="$(git -C "$repo" rev-parse "${empty_commit}^{tree}" 2>/dev/null || true)"
+parent_tree="$(git -C "$repo" rev-parse "${empty_commit}^^{tree}" 2>/dev/null || true)"
+if [ "$overlap_check_code" -eq 0 ] \
+  && printf '%s' "$overlap_check_out" | grep -qE 'SLICE sliceC files=0 lines=0' \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && [ -n "$empty_commit" ] \
+  && [ -n "$empty_tree" ] \
+  && [ "$empty_tree" = "$parent_tree" ]; then
+  common_test_pass "append (f): a fully-overlapped new slice subtracts to zero paths -- check still passes files=0 lines=0 and build --only still writes an empty commit, so the stop belongs in the command file (Decision D-1)"
+else
+  common_test_fail "append (f): full overlap" "check=${overlap_check_code} build=${LAST_CODE} locked_commit=${locked_commit} empty_commit=${empty_commit} empty_tree=${empty_tree} parent_tree=${parent_tree} check_out=${overlap_check_out} build_out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# Static assertions over commands/slice.md: the append arm's own shape, in the same
+# grep-over-$CMD style every other static check in this file uses.
+# -----------------------------------------------------------------------
+if grep -qF '### STEP 4c: The append arm' "$CMD" \
+  && grep -qF 'bash .claude/scripts/slice-series.sh build --only <new-id>' "$CMD" \
+  && grep -qF 'Never draft a milestone-derived document and write it over the durable path' "$CMD"; then
+  common_test_pass "static check: STEP 4c exists, names build --only explicitly, and forbids a re-draft over the durable path"
+else
+  common_test_fail "static check: STEP 4c's append arm is missing, or does not name build --only / the durable-path prohibition" ""
+fi
+
+if grep -qF 'The diagnosis is printed on' "$CMD" \
+  && grep -qF '**Append branch**' "$CMD" \
+  && grep -qF '**Refusal branch**' "$CMD"; then
+  common_test_pass "static check: STEP 5's Decision D8 site branches into append vs refusal and keeps the locked-slice diagnosis on both branches"
+else
+  common_test_fail "static check: STEP 5's D8 site does not carry the append/refusal branch, or drops the diagnosis from one branch" ""
+fi
+
+append_bullet_line="$(grep -n -F 'A milestone that is ready and not yet declared in this series' "$CMD" | head -1 | cut -d: -f1 || true)"
+eligible_bullet_line="$(grep -n -F 'A selection over slices eligible to open' "$CMD" | head -1 | cut -d: -f1 || true)"
+step6_heading_line="$(grep -n '^### STEP 6: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$append_bullet_line" ] && [ -n "$eligible_bullet_line" ] && [ -n "$step6_heading_line" ] \
+  && [ "$append_bullet_line" -gt "$step6_heading_line" ] \
+  && [ "$append_bullet_line" -lt "$eligible_bullet_line" ]; then
+  common_test_pass "static check: STEP 6's undeclared-ready-milestone bullet is first in the what-is-due list"
+else
+  common_test_fail "static check: STEP 6's append bullet is absent or not first" "append=${append_bullet_line} eligible=${eligible_bullet_line} step6=${step6_heading_line}"
+fi
+
+next_invocations="$(grep -c -F 'bash .claude/scripts/slice-series.sh next' "$CMD" || true)"
+if [ "$next_invocations" = "1" ]; then
+  common_test_pass "static check: commands/slice.md still carries exactly one slice-series.sh next invocation (the append path adds none)"
+else
+  common_test_fail "static check: slice-series.sh next invocation count changed" "count=${next_invocations}"
+fi
+
+if grep -qF '**On an append proposal**' "$CMD" \
+  && grep -qF 'kept by slice <id>' "$CMD" \
+  && grep -qF '--force-with-lease' "$CMD"; then
+  common_test_pass "static check: STEP 4's shared-path disclosure names each shared path's keeping slice and the force-with-lease consequence, before approval"
+else
+  common_test_fail "static check: STEP 4's shared-path disclosure block is missing or incomplete" ""
+fi
+
+if grep -qF '**Full-overlap stop.**' "$CMD" \
+  && grep -qF 'there is nothing to append' "$CMD"; then
+  common_test_pass "static check: STEP 4c carries the full-overlap pre-approval stop (Decision D-1)"
+else
+  common_test_fail "static check: STEP 4c's full-overlap stop is missing" ""
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
