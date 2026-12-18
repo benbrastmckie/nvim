@@ -7256,7 +7256,7 @@
       "project_number": 840,
       "project_name": "please_open_git_command_grammar",
       "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition",
-      "status": "not_started",
+      "status": "planned",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -7264,28 +7264,43 @@
       "dependencies": [],
       "dependency_rationale": {},
       "file_scope": [
-        "agent-system/extensions/git/hooks/please-grant.sh",
-        "agent-system/extensions/git/commands/please.md",
-        "agent-system/extensions/core/scripts/git-push-granted.sh",
-        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
-        "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/push-consent-relay.md",
         "agent-system/extensions/core/hooks/guard-destructive-git.sh",
         "agent-system/extensions/core/hooks/guard-gh-write.sh",
-        "agent-system/extensions/core/rules/pr-prohibition.md"
+        "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/rules/pr-prohibition.md",
+        "agent-system/extensions/core/scripts/gh-merge-granted.sh",
+        "agent-system/extensions/core/scripts/git-push-granted.sh",
+        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-gh-write.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/git/commands/please.md",
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-14T16:35:32Z",
-      "last_updated": "2026-12-18T08:18:10Z",
-      "session_id": "sess_1797231400_meta01",
-      "artifacts": [],
+      "last_updated": "2026-12-18T18:59:36Z",
+      "session_id": "sess_1797619043_e31304",
+      "artifacts": [
+        {
+          "path": "specs/840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md",
+          "type": "plan",
+          "summary": "Five-phase plan: single-root grant store, open argv-bound git_command class, merge/remote-write gh classes, prohibition and relay text, redeploy and live demonstration."
+        }
+      ],
       "next_artifact_number": 1,
       "audit_override": "Backlog audit WAS run upstream by skill-meta (audit-task-proposals.sh, then backlog-prompt-filter.sh) and reviewed by the user at the confirmation gate; the delegation context carried the verdict as a prose summary rather than the machine-emitted NDJSON document, so --audit-verdict could not be satisfied without this writer fabricating verdict objects. Recorded verbatim instead: \"Both proposals audited via audit-task-proposals.sh against the full backlog, then filtered through backlog-prompt-filter.sh. Open overlaps: #754 please_grant_merge_and_remote_write_operations (overlaps-open, 3 shared paths, for BOTH proposals) and #671 two_root_contract_in_hooks (overlaps-open, 1 shared path, guard-destructive-git.sh, second proposal only). Every other verdict was covered-by-closed against CLOSED tasks at semantic scores 0.012-0.089 (nearest: #700 bind_push_grant_to_pushed_ref at 0.089, which bound a grant to its pushed REF -- the adjacent axis, not the repository axis; and #224 please_grant_integrity_and_git_guards at 0.073). Counts: proposal 0 corroborated=19 uncorroborated=49; proposal 1 corroborated=27 uncorroborated=49. The user reviewed this at the confirmation gate and resolved every covered-by-closed verdict as non-blocking.\" Open-overlap disposition the user chose: #754 is sequenced AFTER this batch via a dependencies[] edge added at creation time; #671 is on hold and left untouched, its single shared path (guard-destructive-git.sh) deferred to the research phase.",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The design is fixed by a recorded owner ruling and the edit sites are named, but four builds share security-bearing grant files and need ordered phases with their own suites.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a recorded owner ruling and direct reads of all five enforcement files; no further research, revision, or division needed.",
         "evidence": [
-          "Owner ruling: fully open class with verbatim echo and never-list before mint",
-          "Edit sites named across please-grant.sh, push-grant-lib.sh, git-push-granted.sh, guard-destructive-git.sh, pr-prohibition.md",
-          "Four ordered builds on shared files: open class, merge grant, root resolution, rule text"
+          "Owner ruling FULLY OPEN is recorded in the task description, so the design question is settled rather than open",
+          "All eight declared file_scope paths were read at HEAD during planning; no edit site remained unresolved",
+          "Gates 3 and 5 measured GREEN at starting commit 967f2ed87, so no baseline-relative phrasing is owed",
+          "validate-artifact.sh passes with 0 warnings"
         ]
       },
       "route_verdict_history": [
@@ -7295,8 +7310,20 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:10Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-18T18:59:36Z",
+          "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      }
     },
     {
       "project_number": 841,

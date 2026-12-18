@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase implementation plan for the open /please git-command grant grammar. Phase order is forced by a hard file-territory conflict on push-grant-lib.sh (phases 1-3 all edit it) plus two real ordering edges: the prohibition text must describe forms phase 3 built, and the redeploy phase cannot regenerate edits that have not landed. Two facts were measured at plan time rather than assumed: gates 3 and 5 (the deployed-vs-source drift gates) are GREEN at starting commit 967f2ed87 despite the dispatch's core-stale note, and the three grant suites resolve deploy-tree-first so phases 1-3 declare CORE_TEST_SUBJECT_MODE=source-store as their pre-redeploy true-read mechanism. validate-artifact.sh passes with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md",
+      "summary": "Five-phase plan: single-root grant store, open argv-bound git_command class, merge/remote-write gh classes, prohibition and relay text, redeploy and live demonstration."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a recorded owner ruling and direct reads of all five enforcement files; no further research, revision, or division needed.",
+    "evidence": [
+      "Owner ruling FULLY OPEN is recorded in the task description, so the design question is settled rather than open",
+      "All eight declared file_scope paths were read at HEAD during planning; no edit site remained unresolved",
+      "Gates 3 and 5 measured GREEN at starting commit 967f2ed87, so no baseline-relative phrasing is owed",
+      "validate-artifact.sh passes with 0 warnings"
+    ]
+  },
+  "dispatch_seq": 1
+}
