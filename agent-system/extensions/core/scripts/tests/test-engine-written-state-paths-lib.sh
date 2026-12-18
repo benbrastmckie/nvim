@@ -52,14 +52,14 @@ else
 fi
 
 # =====================================================================
-# Case (b): exactly the 27 expected members (the three original engine-written-state paths plus
-# one agent-system/extensions/<ext>/index-entries.json per extension), no more.
+# Case (b): exactly the 28 expected members (the four engine-written-state paths plus one
+# agent-system/extensions/<ext>/index-entries.json per extension), no more.
 # =====================================================================
 COUNT="$(echo "$RESULT_JSON" | jq 'length' 2>/dev/null)"
-if [ "$COUNT" = "27" ]; then
-  common_test_pass "engine_written_state_paths: exactly 27 members"
+if [ "$COUNT" = "28" ]; then
+  common_test_pass "engine_written_state_paths: exactly 28 members"
 else
-  common_test_fail "engine_written_state_paths: expected length 27, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
+  common_test_fail "engine_written_state_paths: expected length 28, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
 fi
 
 # =====================================================================
@@ -102,19 +102,26 @@ else
 fi
 
 # =====================================================================
-# Case (d): specs/CHANGE_LOG.md and specs/ROADMAP.md are ABSENT -- a membership-creep
-# tripwire, not a tautology. If a future edit widens the list past the justified three, this
-# case fails loudly rather than silently passing.
+# Case (d): specs/CHANGE_LOG.md is ABSENT -- a membership-creep tripwire, not a tautology. If a
+# future edit widens the list past the justified members, this case fails loudly rather than
+# silently passing.
+#
+# specs/ROADMAP.md is a MEMBER, and is asserted present below rather than absent. It satisfies
+# both halves of the admission bar for the same reason specs/TODO.md does: state-write.sh renders
+# it on every --regen-todo write, so a dispatch that changes any task's status rewrites it on
+# behalf of whatever the store now holds, and which lines move depends on which OTHER tasks'
+# statuses have changed -- a set no single task's file_scope could describe in advance. See the
+# library's own header for the full criterion-(b) sense-(ii) reasoning.
 # =====================================================================
 if echo "$RESULT_JSON" | jq -e 'index("specs/CHANGE_LOG.md") == null' >/dev/null 2>&1; then
   common_test_pass "specs/CHANGE_LOG.md is absent (membership-creep tripwire)"
 else
-  common_test_fail "specs/CHANGE_LOG.md unexpectedly present -- membership has crept wider than the justified three: ${RESULT_JSON}"
+  common_test_fail "specs/CHANGE_LOG.md unexpectedly present -- membership has crept wider than the justified members: ${RESULT_JSON}"
 fi
-if echo "$RESULT_JSON" | jq -e 'index("specs/ROADMAP.md") == null' >/dev/null 2>&1; then
-  common_test_pass "specs/ROADMAP.md is absent (membership-creep tripwire)"
+if echo "$RESULT_JSON" | jq -e 'index("specs/ROADMAP.md") != null' >/dev/null 2>&1; then
+  common_test_pass "specs/ROADMAP.md is a member (rendered by state-write.sh on every status change)"
 else
-  common_test_fail "specs/ROADMAP.md unexpectedly present -- membership has crept wider than the justified three: ${RESULT_JSON}"
+  common_test_fail "specs/ROADMAP.md is MISSING from the member set: ${RESULT_JSON}"
 fi
 
 # manifest.json membership-creep tripwire: manifest.json is deliberately excluded from this

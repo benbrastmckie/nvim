@@ -77,7 +77,12 @@ common_test_declare_subject "$LINT_SRC"
 TASK_CLASSIFICATION_SRC="$(resolve "lib/task-classification-lib.sh" "lib/task-classification-lib.sh")" || exit 2
 common_test_declare_subject "$TASK_CLASSIFICATION_SRC"
 TASK_READINESS_SRC="$(resolve "lib/task-readiness-lib.sh" "lib/task-readiness-lib.sh")" || exit 2
+# pending-decision-lib.sh is roadmap-integration.sh's third readiness-seam dependency: it
+# answers "does this task owe the operator a blocking decision", which the per-batch runnability
+# verdict reads. A scratch missing it fails the render.
+PENDING_DECISION_SRC="$(resolve "lib/pending-decision-lib.sh" "lib/pending-decision-lib.sh")" || exit 2
 common_test_declare_subject "$TASK_READINESS_SRC"
+common_test_declare_subject "$PENDING_DECISION_SRC"
 EVENTS_SRC="$(resolve "events-append.sh" "events-append.sh")" || exit 2
 common_test_declare_subject "$EVENTS_SRC"
 ISSUE_SRC="$(resolve "issue-record.sh" "issue-record.sh")" || exit 2
@@ -139,6 +144,7 @@ build_sandbox() {
   cp "$LINT_SRC" "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
   cp "$TASK_CLASSIFICATION_SRC" "$scratch/.claude/scripts/lib/task-classification-lib.sh"
   cp "$TASK_READINESS_SRC" "$scratch/.claude/scripts/lib/task-readiness-lib.sh"
+  cp "$PENDING_DECISION_SRC" "$scratch/.claude/scripts/lib/pending-decision-lib.sh"
   cp "$EVENTS_SRC" "$scratch/.claude/scripts/events-append.sh"
   cp "$ISSUE_SRC" "$scratch/.claude/scripts/issue-record.sh"
   cp "$COMMIT_SRC" "$scratch/.claude/scripts/git-commit-scoped.sh"
@@ -285,10 +291,14 @@ if echo "$LAST_STDOUT" | grep -q "^Scan complete\. shape=.* findings="; then
 else
   common_test_fail "Case A: expected the lint's 'Scan complete.' line in the outcome block, got stdout=$LAST_STDOUT"
 fi
-if grep -q "item_901\|Fixture item 901" "$SCRATCH_A/specs/ROADMAP.md"; then
+# The fixture store carries no roadmap_milestones, so item 901 sits in no batch and the rendered
+# file reduces it to its number on the unscheduled line -- per-task titles live in specs/TODO.md,
+# not here. Matching the number on that line is what proves the regenerate actually read this
+# store rather than leaving a stale file in place.
+if grep -qxF '901' "$SCRATCH_A/specs/ROADMAP.md"; then
   common_test_pass "Case A: the regenerated file actually contains the fixture item"
 else
-  common_test_fail "Case A: expected the fixture item in the regenerated ROADMAP.md"
+  common_test_fail "Case A: expected item 901 on the unscheduled line of the regenerated ROADMAP.md, got: $(grep -A 2 '^## Open tasks in no batch' "$SCRATCH_A/specs/ROADMAP.md" | tr '\n' ';')"
 fi
 
 # =====================================================================================
