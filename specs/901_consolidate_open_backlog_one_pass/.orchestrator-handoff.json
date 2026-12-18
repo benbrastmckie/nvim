@@ -1,26 +1,32 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a three-phase plan for the backlog pass: draft and write 34 survivor records and set the holds, repair milestone batches and then archive 53 constituents, validate and write the as-executed verdict table. Two departures from the research order are recorded as decisions: the batch repair runs before the archive moves, and the four held constituents (671, 672, 674, 686) are unheld immediately before archiving because the abandon mode's gate-in refuses a held task; survivor 670 carries the hold. Issue log: two minor plan-phase issues and one win recorded.",
+  "status": "partial",
+  "phase": "implement",
+  "dispatch_seq": 7,
+  "summary": "Phases 1 and 2 of 3 are mostly done: 34 survivor records rewritten and verified, eight holds in place, milestone batches repaired, and 47 of 53 constituents archived through the abandon path. Six constituents (561, 769, 895, 876, 842, 686) are still open because the abandon path's gate-in refuses a file_scope overlap with tasks 868 and 900, which held implement locks throughout. Live state: 45 open (from 92), 16 edges (from 136), validate-state.sh --deep and --archive both exit 0 with 0 failures.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md",
-      "summary": "Three-phase plan: survivor records and holds, batch repair then archive, validation and verdict table."
+      "type": "handoff",
+      "path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md",
+      "summary": "Phase 2 handoff: six constituents left to archive once tasks 868 and 900 release their locks, with the exact resume commands."
+    },
+    {
+      "type": "report",
+      "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md",
+      "summary": "As-executed verdict table for all 92 tasks open at the start, with interim After figures; six rows marked pending."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 1,
   "phases_total": 3,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against the research map, every carried baseline figure re-derived identically at plan time, and the two write-order questions are settled in the plan's Decisions.",
-    "evidence": [
-      "92 open ids, median 4,394, 136 edges, 7 held: all re-derived from live state and equal to the research report",
-      "map covers all 92 ids with none missing, extra or duplicated",
-      "validate-state.sh, --deep and --archive all exit 0 with 0 failures at plan time (19, 19 and 14 warnings)",
-      "validate-artifact.sh passes the plan with 0 warnings, also under --strict"
-    ]
-  },
-  "dispatch_seq": 6
+  "blockers": [
+    {
+      "phase": 2,
+      "target": "agent-system/extensions/core/scripts/command-gate-in.sh (task-lock acquire for tasks 561, 769, 895, 876, 842, 686)",
+      "verbatim_goal": "Archive the 52 merged constituents and 769 through the abandon path.",
+      "what_was_tried": "task-abandon-mode.md per task: gate-in, archive write, live delete, directory move. 47 succeeded. For 686, unhold then gate-in, re-held on refusal.",
+      "why_it_failed": "task-lock acquire refuses a file_scope overlap with tasks 868 and 900, which hold implement locks under the orchestrate session; gate-in uses its own session id. The locks outlive this dispatch."
+    }
+  ],
+  "continuation_path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md",
+  "next_action_hint": "After 868 and 900 release their locks: run drafts/tools/abandon.sh for 561, 769, 895, 876, 842 and 686 (--unhold), then the Phase 2 read-back and Phase 3.",
+  "git_checkpoint": "checkpoint commit made after this file is written; tree green (validate-state.sh --deep and --archive exit 0, 0 failed)"
 }
