@@ -936,16 +936,19 @@ fi
 if [[ "$_base_shape_ok" == "true" ]]; then
 # ─── Check 4: No unknown per-entry fields ──────────────────────────────────────────────────────
 # NOTE: this list duplicates context/schemas/state-schema.json's project-object properties and
-# is kept in sync by hand -- there is no drift test for the pair (unlike the status enum, which
-# scripts/tests/test-status-vocabulary.sh guards). Adding a field here without adding it to the
-# schema, or vice versa, produces a validator that disagrees with the schema it enforces.
+# is kept in sync by hand. The pair IS drift-tested: scripts/tests/test-validate-state.sh asserts
+# set equality in both directions between this array and the schema's
+# definitions.projectEntry.properties, just as scripts/tests/test-status-vocabulary.sh guards the
+# status enum. A one-sided edit therefore fails that suite outright; adding a field here without
+# adding it to the schema, or vice versa, produces a validator that disagrees with the schema it
+# enforces.
 KNOWN_ENTRY_FIELDS=(
   project_number project_name status task_type title topic description session_id effort
   priority created last_updated dependencies dependency_rationale parent_task file_scope artifacts next_artifact_number
   completion_summary roadmap_items memory_candidates
   hold_reason held_at prior_status research_questions
   blockers previous_status resume_phase researched migrated_from
-  roadmap_annotation roadmap_ext_blocked
+  roadmap_annotation roadmap_ext_blocked milestone_disposition
   declared_abandon_on_completion declared_abandon_reason
   route_verdict route_verdict_history
   effort_budget depth_budget route_verdict_usage

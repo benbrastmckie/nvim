@@ -9685,7 +9685,7 @@
     {
       "project_name": "slice_coherence_governs_amendment",
       "title": "Record that coherence governs slice boundaries and size is descriptive",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -9699,7 +9699,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-18T03:50:41Z",
+      "last_updated": "2026-12-18T03:51:10Z",
       "session_id": "sess_1797553079_1796cc",
       "artifacts": [
         {
@@ -9808,8 +9808,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 16
+        "overrides": 2,
+        "consumed_seq": 19
       }
     },
     {

@@ -334,7 +334,7 @@ index so no surface has to restate any of it.
 
 ---
 
-### Phase 2: The Recorded `none` Disposition [NOT STARTED]
+### Phase 2: The Recorded `none` Disposition [COMPLETED]
 
 **Goal**: A documented-optional `milestone_disposition` property exists on an
 `active_projects[]` entry, modelled in the schema, admitted by the validator, and described in
@@ -342,10 +342,10 @@ the Project Entry Fields table — so a deliberate `none` is distinguishable fro
 without warning on every validation.
 
 **Tasks**:
-- [ ] Re-read all three files immediately before editing. Concurrent task 884 declares every one
+- [x] Re-read all three files immediately before editing. Concurrent task 884 declares every one *(completed)*
       of them in its own `file_scope` and is in its implement phase on this same working tree;
       stage and commit only this task's own hunks, never a directory or glob add.
-- [ ] Add `milestone_disposition` to `definitions.projectEntry.properties` in
+- [x] Add `milestone_disposition` to `definitions.projectEntry.properties` in *(completed)*
       `agent-system/extensions/core/context/schemas/state-schema.json`, beside the three existing
       roadmap-adjacent properties (`roadmap_items`, `roadmap_annotation`, `roadmap_ext_blocked`).
       Shape per `## Decisions`: an object with `disposition` (string, `enum: ["none"]`),
@@ -354,18 +354,18 @@ without warning on every validation.
       nested object in this schema. The `description` must say "Documented-optional", must say
       that it records ONLY a deliberate `none` and never a positive membership (which lives in
       `roadmap_milestones[].batches[].task_ids`), and must say that ABSENT means never asked.
-- [ ] Add `milestone_disposition` to the `KNOWN_ENTRY_FIELDS` array in
+- [x] Add `milestone_disposition` to the `KNOWN_ENTRY_FIELDS` array in *(completed)*
       `agent-system/extensions/core/scripts/validate-state.sh` (line ~942). This is NOT optional:
       the validator hardcodes the field roster rather than reading the schema, so a schema-only
       edit makes Check 4 emit `Unknown entry field: milestone_disposition` on every run, and
       `test-validate-state.sh`'s set-equality drift test fails outright on a one-sided edit.
-- [ ] While in that file, correct the stale inline comment above `KNOWN_ENTRY_FIELDS` that
+- [x] While in that file, correct the stale inline comment above `KNOWN_ENTRY_FIELDS` that *(completed)*
       claims "there is no drift test for the pair (unlike the status enum...)". A drift test
       does exist, at `scripts/tests/test-validate-state.sh:2423-2467`; name it there as the
       status enum's own test is named. (Correction target confirmed present at plan time by
       reading `scripts/validate-state.sh:936-942`; if the comment has already been corrected by
       the time this phase runs, record that and skip this sub-step.)
-- [ ] Add the field's row to the Project Entry Fields table in
+- [x] Add the field's row to the Project Entry Fields table in *(completed)*
       `agent-system/extensions/core/context/reference/state-management-schema.md`, matching the
       surrounding rows' column shape and wording conventions.
 
