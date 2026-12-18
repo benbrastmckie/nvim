@@ -1,0 +1,256 @@
+{
+ "threshold": 3,
+ "major": "blocking",
+ "key": "cause",
+ "sessions_total": 102,
+ "all": {
+  "before_b": 913,
+  "before_c": 289,
+  "before": 1202,
+  "causes": 1124,
+  "new": 68,
+  "attached_causes": 394,
+  "recorded_only_causes": 662
+ },
+ "last": [
+  {
+   "session": "sess_1797281682_e118fa",
+   "first": "2026-12-14T22:37",
+   "before_b": 5,
+   "before_c": 3,
+   "before": 8,
+   "causes": 8,
+   "new": 0,
+   "attached_causes": 3,
+   "attached_proposals": 3,
+   "recorded_only_causes": 5,
+   "recorded_only_proposals": 5,
+   "new_names": [],
+   "attach_names": [
+    "premise drift",
+    "territory-contention",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797292372_cc5551",
+   "first": "2026-12-15T01:18",
+   "before_b": 7,
+   "before_c": 1,
+   "before": 8,
+   "causes": 8,
+   "new": 2,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 4,
+   "recorded_only_proposals": 4,
+   "new_names": [
+    "agent system contract gap",
+    "lead call gate blocked postflight"
+   ],
+   "attach_names": [
+    "declaration-drift",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797298644_3e1e60",
+   "first": "2026-12-15T01:39",
+   "before_b": 9,
+   "before_c": 1,
+   "before": 10,
+   "causes": 10,
+   "new": 5,
+   "attached_causes": 4,
+   "attached_proposals": 4,
+   "recorded_only_causes": 1,
+   "recorded_only_proposals": 1,
+   "new_names": [
+    "handoff schema drift",
+    "host contention blocked measurement",
+    "near miss on destructive operation scope",
+    "performance regression caught before commit",
+    "resource leak"
+   ],
+   "attach_names": [
+    "landing verification",
+    "premise drift",
+    "territory-contention",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797299369_3ca411",
+   "first": "2026-12-15T03:53",
+   "before_b": 7,
+   "before_c": 1,
+   "before": 8,
+   "causes": 8,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 6,
+   "recorded_only_proposals": 6,
+   "new_names": [],
+   "attach_names": [
+    "backing-service-transport",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797302259_dc9baf",
+   "first": "2026-12-15T04:41",
+   "before_b": 3,
+   "before_c": 0,
+   "before": 3,
+   "causes": 3,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 1,
+   "recorded_only_proposals": 1,
+   "new_names": [],
+   "attach_names": [
+    "plan deviation",
+    "verification"
+   ]
+  },
+  {
+   "session": "sess_1797321344_ddafec",
+   "first": "2026-12-15T14:48",
+   "before_b": 5,
+   "before_c": 4,
+   "before": 9,
+   "causes": 9,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 7,
+   "recorded_only_proposals": 7,
+   "new_names": [],
+   "attach_names": [
+    "declaration-drift",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797355291_160d2b",
+   "first": "2026-12-16T09:23",
+   "before_b": 30,
+   "before_c": 7,
+   "before": 37,
+   "causes": 32,
+   "new": 1,
+   "attached_causes": 11,
+   "attached_proposals": 16,
+   "recorded_only_causes": 20,
+   "recorded_only_proposals": 20,
+   "new_names": [
+    "scope boundary ambiguity"
+   ],
+   "attach_names": [
+    "declaration-drift",
+    "flaky test",
+    "gate collision",
+    "orchestration defect",
+    "plan deviation",
+    "premise drift",
+    "research gap",
+    "scope discovery",
+    "stale carried figure",
+    "stale deploy or source store boundary",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797441422_1173df",
+   "first": "2026-12-17T07:03",
+   "before_b": 18,
+   "before_c": 7,
+   "before": 25,
+   "causes": 25,
+   "new": 1,
+   "attached_causes": 10,
+   "attached_proposals": 10,
+   "recorded_only_causes": 14,
+   "recorded_only_proposals": 14,
+   "new_names": [
+    "stale reference"
+   ],
+   "attach_names": [
+    "backing-service-transport",
+    "declaration-drift",
+    "gate collision",
+    "orchestration defect",
+    "pre existing failure",
+    "premise drift",
+    "research gap",
+    "stale carried figure",
+    "territory-contention",
+    "verification"
+   ]
+  },
+  {
+   "session": "sess_1797536456_6a60f9",
+   "first": "2026-12-17T20:22",
+   "before_b": 3,
+   "before_c": 2,
+   "before": 5,
+   "causes": 5,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 3,
+   "recorded_only_proposals": 3,
+   "new_names": [],
+   "attach_names": [
+    "backing-service-transport",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797553079_1796cc",
+   "first": "2026-12-18T05:34",
+   "before_b": 28,
+   "before_c": 8,
+   "before": 36,
+   "causes": 29,
+   "new": 2,
+   "attached_causes": 11,
+   "attached_proposals": 18,
+   "recorded_only_causes": 16,
+   "recorded_only_proposals": 16,
+   "new_names": [
+    "artifact format",
+    "pre existing defect"
+   ],
+   "attach_names": [
+    "carried figure stale",
+    "declaration-drift",
+    "gate collision",
+    "plan defect",
+    "plan deviation",
+    "premise drift",
+    "scope discovery",
+    "stale premise",
+    "territory-contention",
+    "tooling friction",
+    "verification gap"
+   ]
+  }
+ ],
+ "last_totals": {
+  "before_b": 115,
+  "before_c": 34,
+  "before": 149,
+  "causes": 137,
+  "new": 11,
+  "attached_causes": 49,
+  "recorded_only_causes": 77
+ },
+ "citation_join": {
+  "cited": 1737,
+  "joined_to_cause_or_residue": 400
+ },
+ "standing_at_end": 72
+}

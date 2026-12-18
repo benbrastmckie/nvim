@@ -1,0 +1,77 @@
+{
+  "status": "researched",
+  "started_at": "2026-12-18T10:31:19Z",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+      "summary": "Re-derives the description's figures, shows the channel (b)/(c) record has almost no reader and that the delivery-cause reader covers 14.6% of recorded proposals, proposes a threshold of three runs from the ledger, reports a prototype replay of the last ten conclusion stages (149 proposals to 20 new causes, 60 attached, 57 recorded only), and recommends one standard, the gate in the existing promotion reader, and specific cuts to each surface."
+    }
+  ],
+  "next_steps": "Run /orchestrate 902 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "A new standard, one reader script and its suite, six prose surfaces and a pinned suite case must change in a dependency order that ends in a redeploy and a reported replay.",
+    "evidence": [
+      "premise claims checked: proposal counts confirmed, growth window and lint end figure differ, the delivery-cause reader covers 14.6% of recorded proposals",
+      "no open question blocks planning: threshold, severity reading, cause key and gate location are decided in the report",
+      "about eleven files across standards, contracts, patterns, commands, skills, one script and two suites, plus index-entries.json",
+      "ordering constraint: the standard's path before the surfaces that cite it, the suite case with the step merge, redeploy last, replay after",
+      "not divisible: every surface cites one standard and task 903 depends on this task as a unit",
+      "risk: one suite extracts conclusion-stage.md text by step heading; declared file_scope omits the --meta specification"
+    ]
+  },
+  "landing_target": {
+    "resolved": true,
+    "kind": "document-or-manual-section",
+    "target": "agent-system/extensions/core/context/standards/cause-first-response.md (new), cited from context/contracts/conclusion-stage.md, commands/fix.md, skills/skill-fix/SKILL.md, commands/telemetry.md, skills/skill-telemetry/SKILL.md and context/patterns/telemetry-meta-submode.md",
+    "obstruction": null
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/standards/cause-first-response.md",
+    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+    "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/scripts/tests/test-conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "modified_files": [
+    "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+    "specs/902_self_improvement_by_cause_removal_first/probes/replay-prototype.py",
+    "specs/902_self_improvement_by_cause_removal_first/probes/replay-n3-costly.json",
+    "specs/902_self_improvement_by_cause_removal_first/probes/replay-n3-blocking.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A recurrence threshold over the issue ledger means nothing until the cause key's grain is fixed. Over 1,202 recorded conclusion proposals, keyed by canonical class 79% of channel (b) causes appear in exactly one run, so a threshold of three gates most of them; keyed by rough keyword family the top three families appear in 75 to 86 of 102 runs, so the same threshold gates nothing. Define the key and the threshold together, as data in one reader.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["recurrence threshold", "cause key", "issue ledger", "class granularity", "conclusion stage"]
+    },
+    {
+      "content": "The issue ledger gives a rough cost-versus-benefit reading for any check or suite without new instrumentation: count the task directories whose kind=issue rows name it in what_happened against those whose kind=win rows do. On 2026-12-18, 332 checks were named and 49 appeared in three or more issue incidents with no win row. It is a mention count (an issue row can name a check that caught a real defect), so it ranks removal candidates and does not by itself justify a deletion.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["standing cost", "check removal", "issues.jsonl", "win entries", "lint cost"]
+    },
+    {
+      "content": "Before tuning what a pipeline records, check whether its reader has ever run. The conclusion stage recorded 1,202 channel (b)/(c) proposals in 157 commits for /telemetry --meta, whose mandatory log file specs/telemetry/meta-log.json has never existed. A missing mandatory log, or zero rows of a consumer's own disposal convention, is a cheap test of whether a record is consumed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["unread record", "telemetry meta", "consumer check", "events.jsonl", "removal first"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797579168_e1b69a_902",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 727,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  }
+}

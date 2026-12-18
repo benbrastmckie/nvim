@@ -1,0 +1,277 @@
+{
+ "threshold": 3,
+ "major": "costly",
+ "key": "cause",
+ "sessions_total": 102,
+ "all": {
+  "before_b": 913,
+  "before_c": 289,
+  "before": 1202,
+  "causes": 1124,
+  "new": 167,
+  "attached_causes": 432,
+  "recorded_only_causes": 525
+ },
+ "last": [
+  {
+   "session": "sess_1797281682_e118fa",
+   "first": "2026-12-14T22:37",
+   "before_b": 5,
+   "before_c": 3,
+   "before": 8,
+   "causes": 8,
+   "new": 0,
+   "attached_causes": 7,
+   "attached_proposals": 7,
+   "recorded_only_causes": 1,
+   "recorded_only_proposals": 1,
+   "new_names": [],
+   "attach_names": [
+    "handoff schema drift",
+    "host contention blocked measurement",
+    "performance regression caught before commit",
+    "premise drift",
+    "resource leak",
+    "territory-contention",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797292372_cc5551",
+   "first": "2026-12-15T01:18",
+   "before_b": 7,
+   "before_c": 1,
+   "before": 8,
+   "causes": 8,
+   "new": 3,
+   "attached_causes": 3,
+   "attached_proposals": 3,
+   "recorded_only_causes": 2,
+   "recorded_only_proposals": 2,
+   "new_names": [
+    "lead call gate blocked postflight",
+    "route discharge conflict",
+    "stale plan"
+   ],
+   "attach_names": [
+    "agent system contract gap",
+    "declaration-drift",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797298644_3e1e60",
+   "first": "2026-12-15T01:39",
+   "before_b": 9,
+   "before_c": 1,
+   "before": 10,
+   "causes": 10,
+   "new": 2,
+   "attached_causes": 8,
+   "attached_proposals": 8,
+   "recorded_only_causes": 0,
+   "recorded_only_proposals": 0,
+   "new_names": [
+    "delegation hang",
+    "near miss on destructive operation scope"
+   ],
+   "attach_names": [
+    "handoff schema drift",
+    "host contention blocked measurement",
+    "landing verification",
+    "performance regression caught before commit",
+    "premise drift",
+    "resource leak",
+    "territory-contention",
+    "unresolved task domain blocker"
+   ]
+  },
+  {
+   "session": "sess_1797299369_3ca411",
+   "first": "2026-12-15T03:53",
+   "before_b": 7,
+   "before_c": 1,
+   "before": 8,
+   "causes": 8,
+   "new": 0,
+   "attached_causes": 4,
+   "attached_proposals": 4,
+   "recorded_only_causes": 4,
+   "recorded_only_proposals": 4,
+   "new_names": [],
+   "attach_names": [
+    "backing-service-transport",
+    "research/premise inconsistency",
+    "unresolved task domain blocker",
+    "verification/true read blocked"
+   ]
+  },
+  {
+   "session": "sess_1797302259_dc9baf",
+   "first": "2026-12-15T04:41",
+   "before_b": 3,
+   "before_c": 0,
+   "before": 3,
+   "causes": 3,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 1,
+   "recorded_only_proposals": 1,
+   "new_names": [],
+   "attach_names": [
+    "plan deviation",
+    "verification"
+   ]
+  },
+  {
+   "session": "sess_1797321344_ddafec",
+   "first": "2026-12-15T14:48",
+   "before_b": 5,
+   "before_c": 4,
+   "before": 9,
+   "causes": 9,
+   "new": 1,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 6,
+   "recorded_only_proposals": 6,
+   "new_names": [
+    "stale task description premise already closed by earlier work"
+   ],
+   "attach_names": [
+    "declaration-drift",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797355291_160d2b",
+   "first": "2026-12-16T09:23",
+   "before_b": 30,
+   "before_c": 7,
+   "before": 37,
+   "causes": 32,
+   "new": 5,
+   "attached_causes": 11,
+   "attached_proposals": 16,
+   "recorded_only_causes": 16,
+   "recorded_only_proposals": 16,
+   "new_names": [
+    "commit scope containment gap",
+    "regression found",
+    "scope boundary ambiguity",
+    "self caused regression fixed",
+    "staging scope defect"
+   ],
+   "attach_names": [
+    "declaration-drift",
+    "flaky test",
+    "gate collision",
+    "orchestration defect",
+    "plan deviation",
+    "premise drift",
+    "research gap",
+    "scope discovery",
+    "stale carried figure",
+    "stale deploy or source store boundary",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797441422_1173df",
+   "first": "2026-12-17T07:03",
+   "before_b": 18,
+   "before_c": 7,
+   "before": 25,
+   "causes": 25,
+   "new": 5,
+   "attached_causes": 10,
+   "attached_proposals": 10,
+   "recorded_only_causes": 10,
+   "recorded_only_proposals": 10,
+   "new_names": [
+    "incomplete research handoff",
+    "missing state tracking",
+    "research/finding inaccurate",
+    "scope correction",
+    "stale reference"
+   ],
+   "attach_names": [
+    "backing-service-transport",
+    "declaration-drift",
+    "gate collision",
+    "orchestration defect",
+    "pre existing failure",
+    "premise drift",
+    "research gap",
+    "stale carried figure",
+    "territory-contention",
+    "verification"
+   ]
+  },
+  {
+   "session": "sess_1797536456_6a60f9",
+   "first": "2026-12-17T20:22",
+   "before_b": 3,
+   "before_c": 2,
+   "before": 5,
+   "causes": 5,
+   "new": 0,
+   "attached_causes": 2,
+   "attached_proposals": 2,
+   "recorded_only_causes": 3,
+   "recorded_only_proposals": 3,
+   "new_names": [],
+   "attach_names": [
+    "backing-service-transport",
+    "territory-contention"
+   ]
+  },
+  {
+   "session": "sess_1797553079_1796cc",
+   "first": "2026-12-18T05:34",
+   "before_b": 28,
+   "before_c": 8,
+   "before": 36,
+   "causes": 29,
+   "new": 4,
+   "attached_causes": 11,
+   "attached_proposals": 18,
+   "recorded_only_causes": 14,
+   "recorded_only_proposals": 14,
+   "new_names": [
+    "artifact format",
+    "contract collision",
+    "contract not wired",
+    "pre existing defect"
+   ],
+   "attach_names": [
+    "carried figure stale",
+    "declaration-drift",
+    "gate collision",
+    "plan defect",
+    "plan deviation",
+    "premise drift",
+    "scope discovery",
+    "stale premise",
+    "territory-contention",
+    "tooling friction",
+    "verification gap"
+   ]
+  }
+ ],
+ "last_totals": {
+  "before_b": 115,
+  "before_c": 34,
+  "before": 149,
+  "causes": 137,
+  "new": 20,
+  "attached_causes": 60,
+  "recorded_only_causes": 57
+ },
+ "citation_join": {
+  "cited": 1737,
+  "joined_to_cause_or_residue": 400
+ },
+ "standing_at_end": 171
+}

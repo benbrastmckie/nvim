@@ -48,7 +48,7 @@
     {
       "project_number": 902,
       "project_name": "self_improvement_by_cause_removal_first",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Make the self-improvement loop act on recurring causes and prefer removal to a new guard",
       "description": "Revise the mechanisms that turn a run's friction into agent-system work, so the system keeps learning from every run but answers what it learns with the smallest change that works, and often with a deletion.\n\nWHY. 102 /orchestrate runs since 2026-11 recorded 913 channel (b) agent-system proposals and 289 channel (c) follow-ups in specs/events.jsonl, about twelve per run. Over the same months the source store grew from 1,075 to 1,902 files and its lint scripts from 16 to 106, while implement-phase median wall-clock went from 13.5 to 50 minutes. An incident tends to be answered with a new guard, lint or paragraph; nothing in the loop weighs the standing cost of that answer or asks whether removing the cause is cheaper. `context/contracts/conclusion-stage.md` is itself 711 lines.\n\nTHE DOCTRINE, stated once in one short standard under agent-system/extensions/core/context/standards/ that every surface below cites by path and none restates:\n1. Learn from everything, act on causes. Every finding is still recorded. A minor finding becomes agent-system work only when its cause recurs or its severity is major. Propose the recurrence threshold from the ledger; three is the starting guess.\n2. One standing record per cause. A new instance of a cause that already has an open task attaches to that task as evidence. It never becomes a sibling task.\n3. Removal first. A proposed response answers, in order: can the thing that failed be deleted, can it be simplified, can the harness's own mechanism replace it, and only then what would be added. The first workable rung wins.\n4. A response states its standing cost (lines, suites, per-run seconds, context loaded) beside its benefit, and names what it removes.\n5. Measured harness behaviour is probed where it is needed, not transcribed into prose as constants.\n\nSURFACES TO REVISE (source store, redeploy after): the conclusion stage's classification and its channel (b)/(c) recording in `context/contracts/conclusion-stage.md`; /fix (`commands/fix.md`, `skills/skill-fix/SKILL.md`); /telemetry --meta (`commands/telemetry.md`, `skills/skill-telemetry/SKILL.md`). Apply the doctrine to these files themselves: each should come out shorter.\n\nRELATED: task 868 builds the read-only per-cause aggregation this doctrine reads from. Build on its cause taxonomy and do not duplicate it.\n\nDONE WHEN: a replay of the last ten recorded conclusion stages under the revised rules is reported, with proposals before and after; the standard exists and is cited, never copied; the total line count across the revised surfaces is lower than before, with both figures reported.",
@@ -63,15 +63,28 @@
         }
       },
       "file_scope": [
-        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
         "agent-system/extensions/core/commands/fix.md",
-        "agent-system/extensions/core/skills/skill-fix/SKILL.md",
         "agent-system/extensions/core/commands/telemetry.md",
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/context/formats/events-format.md",
+        "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+        "agent-system/extensions/core/context/standards/cause-first-response.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh",
+        "agent-system/extensions/core/scripts/tests/test-conclusion-promotion-candidates.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/skills/skill-fix/SKILL.md",
         "agent-system/extensions/core/skills/skill-telemetry/SKILL.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
+          "type": "report",
+          "summary": "Re-derives the description's figures, shows the channel (b)/(c) record has almost no reader and that the delivery-cause reader covers 14.6% of recorded proposals, proposes a threshold of three runs from the ledger, reports a prototype replay of the last ten conclusion stages (149 proposals to 20 new causes, 60 attached, 57 recorded only), and recommends one standard, the gate in the existing promotion reader, and specific cuts to each surface."
+        }
+      ],
       "created": "2026-12-18T07:15:23Z",
-      "last_updated": "2026-12-18T10:30:50Z",
+      "last_updated": "2026-12-18T10:44:31Z",
       "audit_verdict": {
         "proposal": {
           "id": "self_improvement_by_cause_removal_first",
@@ -102,7 +115,29 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797579168_e1b69a_902"
+      "session_id": "sess_1797579168_e1b69a",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "A new standard, one reader script and its suite, six prose surfaces and a pinned suite case must change in a dependency order that ends in a redeploy and a reported replay.",
+        "evidence": [
+          "premise claims checked: proposal counts confirmed, growth window and lint end figure differ, the delivery-cause reader covers 14.6% of recorded proposals",
+          "no open question blocks planning: threshold, severity reading, cause key and gate location are decided in the report",
+          "about eleven files across standards, contracts, patterns, commands, skills, one script and two suites, plus index-entries.json",
+          "ordering constraint: the standard's path before the surfaces that cite it, the suite case with the step merge, redeploy last, replay after",
+          "not divisible: every surface cites one standard and task 903 depends on this task as a unit",
+          "risk: one suite extracts conclusion-stage.md text by step heading; declared file_scope omits the --meta specification"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 18,
+          "timestamp": "2026-12-18T10:44:31Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 901,
