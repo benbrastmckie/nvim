@@ -1313,18 +1313,20 @@ fi
 # block above is the grant check (not some unrelated failure masking a vacuous pass).
 #
 # MINT_HOOK is a deliberately optional, existence-guarded reference into the git extension
-# (please-grant.sh moved there): deployed path first, then the git extension's own source-store
-# path. When NEITHER resolves (the extension is not loaded/present), this core suite must
-# degrade to a common_test_info SKIP of only this one non-vacuity sub-check -- never
-# common_test_fail, and never skipping the guard-blocks-the-push assertion above, which depends
-# on nothing that moved.
+# (please-grant.sh moved there), resolved via common_test_resolve_subject's "deploy-tree-first"
+# mode -- same mechanism GUARD_HOOK's own sibling push-grant-lib.sh dependency resolves through
+# elsewhere in this suite -- so MINT_HOOK and GUARD_HOOK agree on deployed-vs-source-store under
+# CORE_TEST_SUBJECT_MODE instead of MINT_HOOK silently preferring the deployed copy regardless:
+# a stale deployed please-grant.sh/push-grant-lib.sh minting a grant that GUARD_HOOK's own
+# (possibly source-store) push-grant-lib.sh copy then fails to verify is a cross-version
+# mismatch this sub-check must not manufacture, not a real refusal. When NEITHER candidate
+# resolves (the extension is not loaded/present), this core suite must degrade to a
+# common_test_info SKIP of only this one non-vacuity sub-check -- never common_test_fail, and
+# never skipping the guard-blocks-the-push assertion above, which depends on nothing that moved.
 G16_EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || G16_EXT_ROOT="$REPO_ROOT/agent-system/extensions"
-MINT_HOOK=""
-if [ -f "$REPO_ROOT/.claude/hooks/please-grant.sh" ]; then
-  MINT_HOOK="$REPO_ROOT/.claude/hooks/please-grant.sh"
-elif [ -f "$G16_EXT_ROOT/git/hooks/please-grant.sh" ]; then
-  MINT_HOOK="$G16_EXT_ROOT/git/hooks/please-grant.sh"
-fi
+MINT_HOOK="$(common_test_resolve_subject "hooks/please-grant.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/hooks/please-grant.sh" \
+  "$G16_EXT_ROOT/git/hooks/please-grant.sh" 2>/dev/null)" || MINT_HOOK=""
 if [ -z "$MINT_HOOK" ]; then
   common_test_info "two-cycle: non-vacuity check SKIPPED -- please-grant.sh not found at the deployed path or under the git extension's source-store tree (the git extension appears absent)"
 else
