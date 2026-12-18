@@ -6,18 +6,19 @@ next_project_number: 888
 
 ## Task Order
 
-*Updated 2026-12-17. Generated from state.json dependency graph.*
+*Updated 2026-12-18. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,879,883,884,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,862,866,874,881 | 530,533,552,559,566,593,670,718,747,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
-| 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,879,883,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,866,874,881,884 | 530,533,552,559,566,593,670,718,747,833,840,858,878,887 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,862,867 | 561,594,719,728,754,815,884 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,863,880 | 454,595,720,749,755,862,879 | neovim, orchestrator, agent-system, ... |
+| 5 | 642,722,864,882 | 641,721,863,880 | neovim, orchestrator, agent-system, ... |
+| 6 | 865 | 857,864 | agent-system-git-surface |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -96,7 +97,7 @@ next_project_number: 888
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [RESEARCHED] — Extend validate-state.sh's glob-shaped file\_scope check so...
-884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
+  └─ 884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -260,10 +261,11 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [RESEARCHED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is RESEARCHED, held by task #878 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 878
 - **Research**: [884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
