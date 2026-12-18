@@ -3,8 +3,8 @@
 - **Task**: 902 - Make the self-improvement loop act on recurring causes and prefer removal to a new guard
 - **Status**: [COMPLETED]
 - **Started**: 2026-12-18T11:00:30Z
-- **Completed**: 2026-12-18T11:45:00Z
-- **Effort**: about 45 minutes of dispatch wall-clock, three phases
+- **Completed**: 2026-12-18T11:41:00Z
+- **Effort**: about 40 minutes of dispatch wall-clock, three phases
 - **Dependencies**: 868 (completed) - the delivery-cause reader and `specs/telemetry/cause-dispositions.json`
 - **Artifacts**: plans/01_cause-removal-first-plan.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md

@@ -1,18 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "started_at": "2026-12-18T11:00:30Z",
+  "completed_at": "2026-12-18T11:41:00Z",
   "dispatch_seq": 20,
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation dispatch started; no phase closed yet.",
-    "phases_completed": 0,
-    "phases_total": 3
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/902_self_improvement_by_cause_removal_first/summaries/01_cause-removal-first-summary.md",
+      "summary": "Implementation summary: the replay of the last ten conclusion stages before and after the gate, the line and byte table for the revised surfaces, this change's measured standing cost, the threshold finding, deviations and verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Wrote the cause-first standard, put the recurrence-and-severity gate in the existing promotion reader as one per-cause boolean, and revised the conclusion stage, /fix and /telemetry --meta to cite the standard and read the gate. The five declared files went from 1,485 to 1,180 lines (1,805 to 1,473 with the --meta specification). A replay of the last ten conclusion stages through the deployed reader turns 149 recorded proposals into 23 candidates for new work, 69 attached and 57 recorded only."
   },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/cause-first-response.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/scripts/tests/test-conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/context/standards/postflight-tool-restrictions.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/skills/skill-fix/SKILL.md",
+    "agent-system/extensions/core/commands/fix.md",
+    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+    "agent-system/extensions/core/skills/skill-telemetry/SKILL.md",
+    "agent-system/extensions/core/commands/telemetry.md",
+    ".claude-extensions.json",
+    "specs/902_self_improvement_by_cause_removal_first/probes/replay-implemented.sh",
+    "specs/902_self_improvement_by_cause_removal_first/probes/replay-implemented.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "events-query.sh (and so every reader built on it, such as conclusion-promotion-candidates.sh) resolves specs/events.jsonl from its own script location and ignores REPO_ROOT. To run a reader against a scratch event store, copy the reader plus events-query.sh, deploy-root-guard.sh, lib/common.sh and lib/class-fold.jq into <scratch>/.claude/scripts/ and run that copy. Pointing REPO_ROOT at the scratch root silently reads the live store instead and returns a plausible result with no error.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/summaries/01_cause-removal-first-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "events-query.sh",
+        "REPO_ROOT",
+        "scratch store",
+        "replay",
+        "silent pass"
+      ]
+    },
+    {
+      "content": "Before a redeploy, a deploy-tree-first suite reads the stale deployed subject even when run-all.sh is started from the source store. Set CORE_TEST_SUBJECT_MODE=source-store for a true read of edited subjects, but run test-deploy-propagation.sh separately without it: the variable leaks into that suite's nested deploy-headless.sh run and turns its roster lint red.",
+      "category": "CONFIG",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/summaries/01_cause-removal-first-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "test-deploy-propagation",
+        "run-all.sh",
+        "pre-redeploy verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "the agent system's cause-first standard",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "value": "How a run's finding becomes agent-system work is stated once in context/standards/cause-first-response.md and cited by path from the conclusion stage, /fix and /telemetry --meta. The gate is not in the conclusion stage: that stage records every proposal, because recurrence is counted from its record. The gate is one boolean per cause, actionable, emitted by conclusion-promotion-candidates.sh and read by the two user-invoked surfaces.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/cause-first-response.md"
+    },
+    {
+      "subject": "the recurrence threshold for acting on a recorded cause",
+      "predicate": "measured fact is",
+      "value": "Over 102 recorded /orchestrate runs, keyed by delivery cause where one is assigned and by canonical class otherwise, the share of causes that went on to a further run was 23.7 percent after one run, 50.8 percent after two (66 of 130), 56.1 percent after three and 75.7 percent after four. Two is a coin flip. The threshold was set at three under a rule of at least 0.55, and lives as RECURRENCE_THRESHOLD in conclusion-promotion-candidates.sh with the command that re-derives the table.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh"
+    },
+    {
+      "subject": "what the cause-first gate does to recorded conclusion-stage proposals",
+      "predicate": "measured fact is",
+      "value": "Replayed through the deployed reader, the last ten conclusion stages recorded 149 proposals over 139 in-run causes. Under the gate 23 are candidates for new standing work, 69 proposals attach to a cause that already has a record, and 57 stay recorded only. The 23 is an upper bound because class spellings under-merge. Across the whole store 174 of 549 cause groups are actionable.",
+      "confidence": 0.85,
+      "source_loc": "specs/902_self_improvement_by_cause_removal_first/probes/replay-implemented.json"
+    },
+    {
+      "subject": "events-query.sh and REPO_ROOT",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "value": "events-query.sh does not honour REPO_ROOT. It resolves specs/events.jsonl from its own location. A reader pointed at a scratch store through REPO_ROOT reads the live store and returns a plausible result without an error; a replay built that way reported zero new causes in every run. A scratch run needs the reader and its dependencies copied under the scratch root's .claude/scripts.",
+      "confidence": 0.95,
+      "source_loc": "specs/902_self_improvement_by_cause_removal_first/probes/replay-implemented.sh"
+    },
+    {
+      "subject": "shortening agent-system prose while adding behaviour to it",
+      "value": "Revising six prose surfaces to cite one standard cut them from 1,805 to 1,473 lines, but the source store as a whole grew by 60 lines: the gate cost 81 lines in the reader and 212 in its suite. The research estimate of the cuts (about 560 lines) was nearly twice what was safely removable (332), because rationale paragraphs in the conclusion stage's later steps are cited by name from other files.",
+      "confidence": 0.8,
+      "source_loc": "specs/902_self_improvement_by_cause_removal_first/summaries/01_cause-removal-first-summary.md"
+    },
+    {
+      "subject": "/telemetry --meta usage in this repository",
+      "predicate": "measured fact is",
+      "value": "specs/telemetry/meta-log.json does not exist, so /telemetry --meta, the named consumer of recorded channel (b) proposals, has never completed a run here. The gate added to its reader has no effect until it or /fix is invoked.",
+      "confidence": 0.9,
+      "source_loc": "specs/telemetry/"
+    }
+  ],
+  "next_steps": "None for this task. Task 903 cites the standard at agent-system/extensions/core/context/standards/cause-first-response.md.",
   "metadata": {
     "session_id": "sess_1797579168_e1b69a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "duration_seconds": 2430,
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
