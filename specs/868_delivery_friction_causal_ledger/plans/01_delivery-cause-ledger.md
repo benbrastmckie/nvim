@@ -260,26 +260,26 @@ confirm each prefix with a `grep` of the named emitter script before encoding it
 
 ---
 
-### Phase 2: Dispositions, Honesty Labels and the Text Rendering [NOT STARTED]
+### Phase 2: Dispositions, Honesty Labels and the Text Rendering [COMPLETED]
 
 **Goal**: Each cause shows the task that answers it, the ground it stands on, or that it is the
 gap; every rendered figure says what it rests on.
 
 **Tasks**:
-- [ ] Extend the reader to read `specs/telemetry/cause-dispositions.json` under `REPO_ROOT`
+- [x] Extend the reader to read `specs/telemetry/cause-dispositions.json` under `REPO_ROOT`
       when present: `{"schema": 1, "operator_reviewed": false, "causes": {"<cause-id>":
       {"tasks": [{"number": N, "basis": "..."}], "ground": "..." }}}`. Resolve each number
       against `specs/state.json` `active_projects` and `specs/archive/state.json`
-      (`completed_projects`, `archived_projects`) and attach title and live status.
-- [ ] Compute `disposition` per cause: `answered` when at least one listed task resolves and is
+      (`completed_projects`, `archived_projects`) and attach title and live status. *(completed: an optional per-cause note field is also read)*
+- [x] Compute `disposition` per cause: `answered` when at least one listed task resolves and is
       not abandoned; `grounded` when no task answers and `ground` is non-empty; `gap`
       otherwise. An unresolvable or abandoned number is listed as such and does not answer.
       Every cause is `gap` when the record is absent or unparseable, with that stated in
       `dispositions_file` (`present`, `parse_ok`, `operator_reviewed`). For an answering task
       whose status is completed, add `rows_after_completion` counted from that task's
       `last_updated` (or `archived_at`), with the caveat that another repository receives a
-      fix only on its next redeploy; when no timestamp is available emit `null` and the reason.
-- [ ] Add `--format text`: a header (each source with its line count, the dispositions record's
+      fix only on its next redeploy; when no timestamp is available emit `null` and the reason. *(completed: rows after completion carry their own provenance split)*
+- [x] Add `--format text`: a header (each source with its line count, the dispositions record's
       presence and review status); one block per cause in fixed order (name, falsifiable
       statement, incidents / events / rows, the provenance split in the words
       `recorded by an agent`, `constant written by the emitter`, `silent`, window,
@@ -287,17 +287,17 @@ gap; every rendered figure says what it rests on.
       thin-evidence note for a cause under the floor; `undisposed in the ledger's own record`
       for an `all-silent` cause, never `fixed`; the residues; the straddling classes; and a
       closing line that the report files nothing and that a gap is filed through `/task` or
-      `/telemetry --meta`.
-- [ ] Extend the fixture suite: answered by an open task; answered by a completed task with
+      `/telemetry --meta`. *(completed)*
+- [x] Extend the fixture suite: answered by an open task; answered by a completed task with
       rows after completion; grounded; gap by omission; every cause a gap when the record is
       absent; unparseable record; unresolvable number; abandoned task; a task resolved from the
       archive; `operator_reviewed: false` rendered in the header; every count line of the text
-      rendering carries a provenance label; the dispositions record's checksum is unchanged.
-- [ ] Seed `specs/telemetry/cause-dispositions.json` with `operator_reviewed: false`. For each
+      rendering carries a provenance label; the dispositions record's checksum is unchanged. *(completed: five cases, 24 in the suite)*
+- [x] Seed `specs/telemetry/cause-dispositions.json` with `operator_reviewed: false`. For each
       candidate below, read the task's description and keep the link only if the description
       addresses the cause's falsifiable statement, writing that reason as `basis`; leave a
       cause with no kept link and no ground you can state without an entry, so it renders as
-      the gap.
+      the gap. *(completed: 847, 862, 880 / 855, 856 / 880 / 861, 869, 897 / 670, 686 kept; 857 and 866 dropped as abandoned, 671, 672, 674 as enabling work, 897 under territory; transport left as the gap)*
 
 **Timing**: 1.5 hours
 

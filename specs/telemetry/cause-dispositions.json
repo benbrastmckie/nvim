@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "operator_reviewed": false,
+  "seeded": "2026-12-18, by the implementation of task 868. Each link below was kept only after reading the task's description against the cause's falsifiable statement. Set operator_reviewed to true once the links are confirmed; edit this file by hand, the report only reads it.",
+  "causes": {
+    "declaration-drift": {
+      "tasks": [
+        {
+          "number": 847,
+          "basis": "Derives and validates a milestone's member file_scope so that deletions and rename pairs are captured, removing one source of a slice declaration that no longer matches its difference."
+        },
+        {
+          "number": 862,
+          "basis": "Its candidacy verdict measures a milestone's declaration against the live difference and reports an undeclared deletion or rename before any slice is built. It detects the drift earlier; it does not by itself make the declaration match."
+        },
+        {
+          "number": 880,
+          "basis": "Its commit-cut addition cuts a slice at a completion commit for a tree no path partition divides, and its generated-path addition takes declared generated paths out of the bar, so those slices no longer depend on a path declaration matching the difference."
+        }
+      ],
+      "note": "All three links answer the slice-declaration form of this cause. Most of the ledger rows are the other form: a task's own file_scope not naming a path its commit touched, written by the scoped-commit scripts. No task is named here for that form."
+    },
+    "authority-mismatch": {
+      "tasks": [
+        {
+          "number": 855,
+          "basis": "Demotes the local greenness verdict from default to opt-in, because that verdict is not authoritative for what the forge gates on."
+        },
+        {
+          "number": 856,
+          "basis": "Records a CI tracker when a slice opens and reconciles its conclusion at the continue step, so the verdict acted on is the forge's."
+        }
+      ]
+    },
+    "immutability-deadlock": {
+      "tasks": [
+        {
+          "number": 880,
+          "basis": "Its re-cut-in-place addition repairs a pushed slice with its request still open, which is exactly the repair this cause says costs a closed request. The standalone record for that addition, 866, was abandoned and folded into this one."
+        }
+      ]
+    },
+    "gate-ordering": {
+      "tasks": [
+        {
+          "number": 861,
+          "basis": "Scopes the milestone and goal maturity gate to the fresh-cut path, so the refusal is no longer reached before the in-flight-series detection that makes it moot."
+        },
+        {
+          "number": 869,
+          "basis": "Lets a validated hand-authored slice plan be cut without a milestone-maturity verdict it does not depend on."
+        },
+        {
+          "number": 897,
+          "basis": "Passes the dispatch phase into batch collision admission, so a plan-phase dispatch is not deferred over territory it writes nothing in: a deferral reached without the check that would have made it moot."
+        }
+      ]
+    },
+    "territory-contention": {
+      "tasks": [
+        {
+          "number": 670,
+          "basis": "The two-root contract and per-batch worktree isolation: each batch writes its own code root, so two runs no longer write one path in one tree. Held by operator direction."
+        },
+        {
+          "number": 686,
+          "basis": "Creates the per-batch worktree and batch branch when isolation is declared on. Held by operator direction, with the record above."
+        }
+      ]
+    }
+  }
+}

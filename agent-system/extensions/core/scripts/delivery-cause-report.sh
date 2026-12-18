@@ -32,8 +32,24 @@
 # central log, issue-origin lines and event-origin blocker lines (which carry no class and land
 # in the `no-class` residue).
 #
+# Dispositions: a cause is `answered` (a task is named for it), `grounded` (a stated ground for
+# accepting it as it stands), or `gap` (neither). The disposition is read ONLY from the
+# hand-maintained record specs/telemetry/cause-dispositions.json under REPO_ROOT:
+#   {"schema": 1, "operator_reviewed": false,
+#    "causes": {"<cause-id>": {"tasks": [{"number": N, "basis": "..."}],
+#                              "ground": "...", "note": "..."}}}
+# Each task number is resolved against specs/state.json (active_projects) and
+# specs/archive/state.json (completed_projects, archived_projects) and rendered with its title
+# and live status. A number that does not resolve, or resolves to an abandoned task, is listed
+# as such and does not answer. A disposition is NEVER derived from an entry's `resolution`: that
+# field is one writer's report about one row, rendered as evidence with its provenance. When the
+# record is absent or does not parse, every cause is the gap, and `dispositions_file` says why.
+# This script never creates or edits the record.
+#
 # Output object (JSON form):
 #   schema, repo_root, statement_reading, thin_evidence_floor, units, provenance_labels
+#   dispositions_file    path, present, parse_ok, operator_reviewed (false until the operator
+#                        sets it: the links are then a proposal, not a confirmed disposition)
 #   sources[]            label, path, present, files, lines, unparseable, excluded, entries
 #   total_entries        Entries classified. Always equals the sum of `rows` over causes[],
 #                        residues[] and not_delivery_shaped.
@@ -58,6 +74,11 @@
 #                        small count is an absence of recording, not of the cause.
 #     evidence[]         {id, source, origin_repo, task_dir, rule}, newest first. `rule` is the
 #                        delivery-cause.jq rules row that assigned the entry.
+#     disposition        "answered", "grounded" or "gap".
+#     disposition_detail tasks[] (number, basis, resolved, title, status, where, answers, and
+#                        for a completed answering task completed_at, rows_after_completion and
+#                        its provenance split, with the caveat that another repository receives
+#                        a fix only on its next redeploy), ground, note, gap_reason.
 #   residues[]           The four named residues, same aggregate fields.
 #   not_delivery_shaped  Counts only.
 #   class_cross_tab[]    One row per normalised class that reached at least one cause:
@@ -262,6 +283,87 @@ def evidence:
   sort_by(.id) | sort_by(.ts) | reverse
   | map({id, source: .src, origin_repo, task_dir, rule: .cls.rule});
 
+def basis_counts:
+  {
+    "recorded": (map(select(.prov == "recorded")) | length),
+    "emitter-constant": (map(select(.prov == "emitter-constant")) | length),
+    "silent": (map(select(.prov == "silent")) | length)
+  };
+
+# resolve_task($n): the live record for a task number -- an active record first, otherwise the
+# most recently updated archived one (a number can recur across archive generations).
+def resolve_task($n):
+  ($task_index | map(select(.number == $n))) as $matches
+  | ($matches | map(select(.where == "active"))) as $active
+  | if ($active | length) > 0 then $active[0]
+    elif ($matches | length) > 0 then ($matches | sort_by(.last_updated // .archived_at // "") | last)
+    else null
+    end;
+
+# disposition_for($cause_id; $rows): read from the dispositions record alone, never from any
+# entry's `resolution`.
+def disposition_for($cause_id; $rows):
+  (if $dispositions == null then null else ($dispositions.causes[$cause_id] // null) end
+   | if type == "object" then . else null end) as $d
+  | (
+      (if $d == null then [] else ($d.tasks // []) end)
+      | if type == "array" then . else [] end
+      | map(select(type == "object"))
+      | map(
+          . as $t
+          | (if ($t.number | type) == "number" then resolve_task($t.number) else null end) as $r
+          | {number: ($t.number // null), basis: ($t.basis // null)}
+            + (
+                if $r == null then
+                  {resolved: false, answers: false, title: null, status: null, where: null,
+                   why_not: "unresolved: not found in specs/state.json or specs/archive/state.json"}
+                else
+                  {resolved: true, answers: ($r.status == "abandoned" | not), title: $r.title,
+                   status: $r.status, where: $r.where}
+                  + (if $r.status == "abandoned" then {why_not: "abandoned"} else {} end)
+                  + (
+                      if $r.status == "completed" then
+                        ($r.last_updated // $r.archived_at) as $at
+                        | if $at == null then
+                            {completed_at: null, rows_after_completion: null,
+                             rows_after_completion_reason: "the task record carries neither last_updated nor archived_at"}
+                          else
+                            ($rows | map(select(.ts != null and .ts > $at))) as $after
+                            | {completed_at: $at, rows_after_completion: ($after | length),
+                               rows_after_completion_basis: ($after | basis_counts),
+                               rows_after_completion_caveat: "Another repository receives a fix only on its next redeploy, so a row recorded there after this time does not by itself show the fix failed."}
+                          end
+                      else {}
+                      end
+                    )
+                end
+              )
+        )
+    ) as $tasks
+  | (if $d == null then null else ($d.ground // null) end
+     | if type == "string" and (gsub("\\s"; "") | length) > 0 then . else null end) as $ground
+  | (if $d == null then null else ($d.note // null) end
+     | if type == "string" and (gsub("\\s"; "") | length) > 0 then . else null end) as $note
+  | ($tasks | map(select(.answers))) as $answering
+  | (if ($answering | length) > 0 then "answered" elif $ground != null then "grounded" else "gap" end) as $disposition
+  | {
+      disposition: $disposition,
+      disposition_detail: (
+        {tasks: $tasks, ground: $ground, note: $note}
+        + (if $disposition == "answered" then
+             {answering_statuses: ($answering | map(.status) | unique)}
+           else {} end)
+        + (if $disposition == "gap" then
+             {gap_reason: (
+               if ($disp_meta.present | not) then "no dispositions record exists at \($disp_meta.path)"
+               elif ($disp_meta.parse_ok | not) then "the dispositions record at \($disp_meta.path) could not be parsed"
+               elif $d == null then "the dispositions record has no entry for this cause"
+               else "no listed task answers this cause and no ground is stated"
+               end)}
+           else {} end)
+      )
+    };
+
 ($sources_meta) as $meta
 | . as $all
 | ($all | map(select((.bad // false) or (.excluded // false) | not))
@@ -279,6 +381,7 @@ def evidence:
       rows: "ledger lines"
     },
     provenance_labels: dc::provenance_labels,
+    dispositions_file: $disp_meta,
     sources: (
       $meta | map(
         . as $m
@@ -299,6 +402,7 @@ def evidence:
         | $cause + ($rows | aggregate)
           + {thin_evidence: (($rows | length) < dc::thin_evidence_floor)}
           + (if ($rows | length) < dc::thin_evidence_floor then {thin_evidence_note: dc::thin_evidence_note} else {} end)
+          + disposition_for($cause.id; $rows)
           + {evidence: ($rows | evidence)}
       )
     ),
@@ -335,6 +439,48 @@ JQ
 
 rel() { printf '%s' "${1#"$REPO_ROOT"/}"; }
 
+# Dispositions record and the task records its numbers resolve against. Read, never written.
+DISPOSITIONS_FILE="$SPECS_DIR/telemetry/cause-dispositions.json"
+STATE_FILE="$SPECS_DIR/state.json"
+ARCHIVE_STATE_FILE="$SPECS_DIR/archive/state.json"
+DISP_PRESENT=false
+DISP_PARSE_OK=false
+DISP_JSON='null'
+if [ -f "$DISPOSITIONS_FILE" ]; then
+  DISP_PRESENT=true
+  if DISP_JSON="$(jq -c 'if type == "object" and ((.causes | type) == "object") then . else error("unexpected shape") end' "$DISPOSITIONS_FILE" 2>/dev/null)"; then
+    DISP_PARSE_OK=true
+  else
+    DISP_JSON='null'
+  fi
+fi
+DISP_NUMBERS="$(jq -c '[.causes[]? | objects | (.tasks // []) | arrays | .[] | objects | .number | numbers] | unique' <<< "$DISP_JSON" 2>/dev/null || echo '[]')"
+[ -n "$DISP_NUMBERS" ] || DISP_NUMBERS='[]'
+
+# task_rows <file> <jq path to the project objects> <where> -- the records of the referenced
+# task numbers only (a whole state file is far too large to pass on as one argument).
+task_rows() {
+  [ -f "$1" ] || return 0
+  jq -c --argjson nums "$DISP_NUMBERS" --arg where "$3" \
+    "$2"' | objects | select(.project_number as $n | $nums | index($n))
+      | {number: .project_number, title: (.title // .project_name // null), status: (.status // null),
+         last_updated: (.last_updated // null), archived_at: (.archived_at // null), where: $where}' \
+    "$1" 2>/dev/null || true
+}
+TASK_INDEX='[]'
+if [ "$DISP_NUMBERS" != '[]' ]; then
+  TASK_INDEX="$(
+    {
+      task_rows "$STATE_FILE" '.active_projects[]?' "active"
+      task_rows "$ARCHIVE_STATE_FILE" '(.completed_projects[]?, .archived_projects[]?)' "archive"
+    } | jq -c -s '.'
+  )"
+fi
+DISP_META="$(jq -c -n --arg path "$(rel "$DISPOSITIONS_FILE")" --argjson present "$DISP_PRESENT" \
+  --argjson parse_ok "$DISP_PARSE_OK" --argjson record "$DISP_JSON" \
+  '{path: $path, present: $present, parse_ok: $parse_ok,
+    operator_reviewed: (if $record == null then false else ($record.operator_reviewed == true) end)}')"
+
 SOURCES_META="$(jq -c -n \
   --arg central_path "$(rel "$CENTRAL_FILE")" --argjson central_present "$CENTRAL_PRESENT" \
   --arg rotated_path "$(rel "$ROTATED_FILE")" --argjson rotated_present "$ROTATED_PRESENT" \
@@ -353,6 +499,8 @@ REPORT_JSON="$(
   emit_tagged_lines \
     | jq -c -R --arg repo_root "$REPO_ROOT" "$NORMALISE_FILTER" \
     | jq -c -s -L "$CAUSE_LIB_DIR" --arg repo_root "$REPO_ROOT" --argjson sources_meta "$SOURCES_META" \
+        --argjson dispositions "$DISP_JSON" --argjson disp_meta "$DISP_META" \
+        --argjson task_index "$TASK_INDEX" \
         "$REPORT_FILTER"
 )"
 
@@ -393,6 +541,35 @@ def repositories_line:
   else (.repositories | map("\(.origin_repo) (\(.rows) rows, \(.incidents) incidents)") | join("; "))
   end;
 
+def task_line($labels):
+  "task \(.number)"
+  + (if .resolved then " [\(.status)] \(.title // "(untitled)")" else "" end)
+  + (if .answers then "" else " -- does not answer (\(.why_not))" end)
+  + (if .basis == null then "" else " -- basis: \(.basis)" end)
+  + (if has("completed_at") then
+       (if .rows_after_completion == null then
+          " -- rows after completion: unknown (\(.rows_after_completion_reason))"
+        else
+          " -- \(.rows_after_completion) rows recorded after its completion at \(.completed_at)"
+          + " (\(.rows_after_completion_basis.recorded) \($labels.recorded),"
+          + " \(.rows_after_completion_basis["emitter-constant"]) \($labels["emitter-constant"]),"
+          + " \(.rows_after_completion_basis.silent) \($labels.silent)); \(.rows_after_completion_caveat)"
+        end)
+     else "" end);
+
+def disposition_lines($labels):
+  .disposition_detail as $d
+  | (if .disposition == "answered" then
+       "   Disposition: answered -- \($d.tasks | map(select(.answers)) | length) of \($d.tasks | length) listed task(s) answer; live status of the answering task(s): \($d.answering_statuses | join(", "))"
+     elif .disposition == "grounded" then
+       "   Disposition: grounded -- accepted as it stands on this ground: \($d.ground)"
+     else
+       "   Disposition: gap -- neither a task nor a stated ground answers this cause (\($d.gap_reason))"
+     end),
+    ($d.tasks[] | "     - \(task_line($labels))"),
+    (if .disposition == "answered" and $d.ground != null then "     Ground also stated: \($d.ground)" else empty end),
+    (if $d.note == null then empty else "     Note: \($d.note)" end);
+
 def evidence_line:
   if (.evidence | length) == 0 then "none"
   else
@@ -415,6 +592,18 @@ def evidence_line:
          end)),
     "  Total entries classified: \($r.total_entries)",
     "",
+    ("Dispositions record: \($r.dispositions_file.path) -- "
+     + (if ($r.dispositions_file.present | not) then
+          "absent, so every cause below is rendered as the gap"
+        elif ($r.dispositions_file.parse_ok | not) then
+          "present but unparseable, so every cause below is rendered as the gap"
+        elif $r.dispositions_file.operator_reviewed then
+          "present, operator_reviewed: true"
+        else
+          "present, operator_reviewed: false (its links are a proposal not yet confirmed by the operator)"
+        end)),
+    "A disposition comes only from that record. It is never derived from a row's resolution.",
+    "",
     "How to read a count: incidents are \($r.units.incidents) and lead every line; events are \($r.units.events); rows are \($r.units.rows).",
     "Every count line splits its rows by what their resolution rests on: \($labels.recorded) (an agent set it), \($labels["emitter-constant"]) (a script wrote the row; the value says nothing about what was done), \($labels.silent) (an agent wrote the row and set none; unknown, never resolved).",
     $r.statement_reading,
@@ -427,6 +616,7 @@ def evidence_line:
       (if .thin_evidence then "   \(.thin_evidence_note)" else empty end),
       "   Window: \(window_line)",
       "   Repositories: \(repositories_line)",
+      disposition_lines($labels),
       "   Evidence (newest first): \(evidence_line)",
       ""),
     "RESIDUES (named, counted, never disposed -- a residue is not a cause):",
