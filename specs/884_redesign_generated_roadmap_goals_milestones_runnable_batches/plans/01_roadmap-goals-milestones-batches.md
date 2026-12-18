@@ -683,7 +683,7 @@ listed with an explicit per-repository instruction, not performed.
 
 ---
 
-### Phase 8: Redeploy, prove every negative case, render every repository, show the operator [NOT STARTED]
+### Phase 8: Redeploy, prove every negative case, render every repository, show the operator [COMPLETED]
 
 **Goal**: The source-store work reaches the deployed tree; every negative-case fixture is shown to
 fail when its own check is removed; a second render is byte-identical; every repository with a
@@ -692,30 +692,30 @@ front of the operator.
 
 **Tasks**:
 
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`. Do not hand-patch
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`. Do not hand-patch *(completed: three runs; the final one landed_verify_clean at 43 checks, 0 failures. No .claude/** path hand-patched)*
       `.claude/**` at any point.
-- [ ] Regenerate this repository's roadmap from the redeployed tree and inspect the result
+- [x] Regenerate this repository's roadmap from the redeployed tree and inspect the result *(completed: 326 lines (was 532); every forbidden surface absent; 18 completed milestones at the top, none with a body section; unscheduled tasks on one line)*
       against every requirement: four sections and nothing else; no table; no rules, conventions,
       repository context, previous work, review line, gate paragraph, annotation paragraph or
       dispatch-order wave list; completed tasks, finished batches and completed milestones absent
       from the body; completed milestones at the top marked completed; open tasks in no batch
       reduced to one line of numbers.
-- [ ] Byte-identity: two consecutive `--print` runs compared with `cmp`, identical. This is a
+- [x] Byte-identity: two consecutive `--print` runs compared with `cmp`, identical. This is a *(completed: identical, and identical to the --regenerate output)*
       DONE WHEN condition and the backstop against a clock creeping into the render.
-- [ ] Mutation sweep: for each negative-case fixture added in Phases 2, 3 and 4, remove that
+- [x] Mutation sweep: for each negative-case fixture added in Phases 2, 3 and 4, remove that *(deviation: altered -- run as a code mutation per check; 10 mutations across 3 suites, every one caught)*
       fixture's own check, confirm the suite fails, and restore it. Record the per-case result.
       A fixture that still passes with its check removed is proving nothing.
-- [ ] Render every repository with a generated roadmap from this repository's redeployed tree,
+- [x] Render every repository with a generated roadmap from this repository's redeployed tree, *(completed: sf1-engine 253, sapience-app 257, BimodalLogic 290, .dotfiles 48 lines, each exit 0, nothing written in any of them)*
       read-only: `bash .claude/scripts/roadmap-integration.sh --print --state <repo>/specs/state.json`
       for `sf1-engine`, `sapience-app`, `BimodalLogic` and `.dotfiles`. Each must exit 0 and
       produce a readable file. Write nothing in any of them. If the foreign-state `--print` form
       does not work, say so and record it rather than working around it silently; rolling the
       deployed tree out to those repositories is out of scope.
-- [ ] Show the operator the full render for `sf1-engine`'s state, and alongside it the honest
+- [x] Show the operator the full render for `sf1-engine`'s state, and alongside it the honest *(completed: the sf1-engine render and the merged-ness statement are in this dispatch output and in records/followups.md)*
       statement that `review.state == "merged"` has no mechanical writer today, so this
       repository's 15 closed milestones will persist at the top until the operator marks them or
       the follow-up lands.
-- [ ] Record the follow-ups this task deliberately did not do: the merged-ness writer in the git
+- [x] Record the follow-ups this task deliberately did not do: the merged-ness writer in the git *(completed: records/followups.md, six items)*
       extension's slice-series script (whose file is a concurrent sibling's declared sole
       territory this cycle); the four repositories' goal-object migrations; the `sf1-engine`
       kernel reader change; and moving the still-in-force rules and conventions into each
@@ -746,16 +746,16 @@ front of the operator.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh` passes against the source store
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh` passes against the source store *(completed: every touched suite run at each phase close, and all five roadmap-touching suites re-run green in DEPLOYED mode after the final redeploy)*
       for every suite this task touches or adds, run directly rather than through the deployed
       mirror, at each phase's own close.
-- [ ] Every new `test-*.sh` file is executable and carries a row in
+- [x] Every new `test-*.sh` file is executable and carries a row in *(completed: both new suites are executable, carry a classification row, are registered in the core manifest, and test-pending-decision-lib.sh carries its source-store roster entry in run-all.sh)*
       `scripts/tests/suite-classification.data`.
-- [ ] `bash .claude/scripts/validate-state.sh` passes with no finding attributable to this task's
+- [x] `bash .claude/scripts/validate-state.sh` passes with no finding attributable to this task's *(completed: exit 0, Check 13 PASS; every remaining warning is pre-existing and unrelated)*
       own state writes.
 - [ ] Phase 8's byte-identity, mutation sweep, cross-repository render and gate-3 baseline
       comparison all recorded with their results.
-- [ ] No file landing under `agent-system/**` carries a task-number reference or
+- [x] No file landing under `agent-system/**` carries a task-number reference or *(completed: check-task-references.sh PASS, 0 occurrences; no record-versioning phrasing in any rewritten contract)*
       record-versioning language.
 
 ## Artifacts & Outputs

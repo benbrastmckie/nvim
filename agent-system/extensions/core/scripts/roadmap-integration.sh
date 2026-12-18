@@ -510,12 +510,29 @@ def milestone_line($indent):
     ( if ($blockers | length) == 0 then empty
       else
         L("### Worth clearing"), L(""),
-        ( $blockers[]
-          | L("- " + blocker_kind_label(.kind) + ": " + (.num | tostring)
-              + (if .title == "" then "" else " (" + (.title | trunc(60)) + ")" end)
-              + " -- clearing it frees " + (.score | tostring)
-              + (if .score == 1 then " open task" else " open tasks" end)) ),
-        L("")
+        ( [ $blockers[] | select(.score > 0) ] ) as $freeing
+        | ( [ $blockers[] | select(.score == 0) ] ) as $freeing_nothing
+        | ( if ($freeing | length) == 0
+            then L("Clearing any one of these frees nothing on its own.")
+            else
+              ( $freeing[]
+                | L("- " + blocker_kind_label(.kind) + ": " + (.num | tostring)
+                    + (if .title == "" then "" else " (" + (.title | trunc(60)) + ")" end)
+                    + " -- clearing it frees " + (.score | tostring)
+                    + (if .score == 1 then " open task" else " open tasks" end)) )
+            end ),
+          # A blocker that frees nothing on its own is not worth clearing by the title of this
+          # section, but it is still blocking its own task -- so it is reduced to one line of
+          # numbers rather than dropped, the same treatment an open task in no batch gets. This
+          # is what keeps the section from growing one line per held task as holds accumulate.
+          ( if ($freeing_nothing | length) == 0 then empty
+            else
+              L(""),
+              L("Blocking only themselves ("
+                + ($freeing_nothing | length | tostring) + "): "
+                + ($freeing_nothing | map(.num | tostring) | join(", ")))
+            end ),
+          L("")
       end ),
     ( $ms_open[] | msection($titles) ),
     ( if ($unscheduled | length) > 0 then
@@ -549,6 +566,9 @@ format_task_row() {
 # MS_RENDER_JQ, which reads the map and never re-derives the predicate.
 build_readiness_json() {
   local key
+  # STATE_FILE is task-readiness-lib.sh's documented caller contract -- build_ready_set() reads
+  # it, so it is consumed by the sourced library rather than by this function's own body.
+  # shellcheck disable=SC2034  # read by the sourced lib/task-readiness-lib.sh, not here
   STATE_FILE="$STATE_PATH"
   build_ready_set
   if [[ "${#READY_REASON[@]}" -eq 0 ]]; then

@@ -924,7 +924,7 @@ fi
 # naming a less substantive reason.
 check_no_command() {
   local label="$1" desc="$2" expected_reason="$3" file="$4"
-  local start end block
+  local start block
   start="$(line_of "$file" "**Batch ${desc}")"
   if [[ -z "$start" ]]; then
     common_test_fail "ladder ($label): batch '**Batch ${desc}' not found in the render"
@@ -1161,18 +1161,23 @@ else
   common_test_fail "blockers: expected 20 to free exactly 1 open task ($(grep -F '- On hold' "$scratch_empty/print.md" | tr '\n' ';'))"
 fi
 
-if grep -qxF -- '- On hold: 21 (Held twenty-one) -- clearing it frees 0 open tasks' "$scratch_empty/print.md"; then
-  common_test_pass "blockers: a blocker that frees nothing on its own is reported with a zero count, never inflated"
+# A blocker that frees nothing on its own is reduced to one line of numbers, never a line each:
+# 21 and 24 are both held and free nothing, so they appear only there. This is what keeps the
+# section from growing one line per held task as holds accumulate.
+if grep -qxF -- 'Blocking only themselves (2): 21, 24' "$scratch_empty/print.md" \
+    && ! grep -qF -- '- On hold: 21' "$scratch_empty/print.md" \
+    && ! grep -qF -- '- On hold: 24' "$scratch_empty/print.md"; then
+  common_test_pass "blockers: a blocker that frees nothing is reduced to one line of numbers, never a line each"
 else
-  common_test_fail "blockers: expected 21 to free 0 open tasks ($(grep -F '- On hold' "$scratch_empty/print.md" | tr '\n' ';'))"
+  common_test_fail "blockers: expected 'Blocking only themselves (2): 21, 24' and no per-task line ($(grep -F -e '- On hold' -e 'Blocking only' "$scratch_empty/print.md" | tr '\n' ';'))"
 fi
 
 blocker_order="$(grep -oE '^- On hold: [0-9]+' "$scratch_empty/print.md" | tr '\n' ';')"
-# 20 frees one task; 21 and 24 free none, so they follow it and tie-break by number.
-if [[ "$blocker_order" == "- On hold: 20;- On hold: 21;- On hold: 24;" ]]; then
-  common_test_pass "blockers: ranked by how many open tasks clearing each would free, descending, then by number"
+# Only 20 frees anything, so it is the only ranked line.
+if [[ "$blocker_order" == "- On hold: 20;" ]]; then
+  common_test_pass "blockers: only a blocker that frees something is ranked on its own line"
 else
-  common_test_fail "blockers: expected 20, then 21 and 24 by number, got '$blocker_order'"
+  common_test_fail "blockers: expected only 20 ranked, got '$blocker_order'"
 fi
 
 # Removing the second hold makes item 23 freed by 20 alone: the count rises from 1 to 2. This is
@@ -1193,26 +1198,58 @@ fi
 
 # ── Blockers are named in EITHER case: a store with a runnable batch AND a hold ──────────────
 if grep -qxF '### Worth clearing' "$scratch_ms/print.md" \
-    && grep -qxF -- '- On hold: 5 (Item five) -- clearing it frees 0 open tasks' "$scratch_ms/print.md" \
+    && grep -qxF -- 'Blocking only themselves (3): 5, 10, 11' "$scratch_ms/print.md" \
     && grep -qF '/orchestrate 1, 2 --hard' "$scratch_ms/print.md"; then
   common_test_pass "blockers: named even when a batch IS runnable -- the section reports them in either case"
 else
-  common_test_fail "blockers: expected the hold on 5 listed alongside a runnable batch ($(grep -F '- On hold' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "blockers: expected the three blockers listed alongside a runnable batch ($(grep -F -e '- On hold' -e 'Blocking only' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# With every blocker freeing nothing, the section says so in place of a ranked list rather than
+# rendering an empty heading.
+if grep -qxF 'Clearing any one of these frees nothing on its own.' "$scratch_ms/print.md"; then
+  common_test_pass "blockers: an all-zero-score list says so explicitly instead of rendering an empty heading"
+else
+  common_test_fail "blockers: expected the all-zero-score line ($(sed -n '/### Worth clearing/,+4p' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
 # ── The three blocker kinds, each recognised ────────────────────────────────────────────────
-if grep -qxF -- '- Externally blocked: 11 (Item eleven) -- clearing it frees 0 open tasks' "$scratch_ms/print.md" \
-    && grep -qxF -- '- Decision owed: 10 (Item ten) -- clearing it frees 0 open tasks' "$scratch_ms/print.md"; then
+# All three kinds are recognised. In this fixture each frees nothing, so each appears in the
+# one-line remainder; a dedicated fixture below proves each kind renders its own ranked line
+# when it does free something.
+if grep -qxF -- 'Blocking only themselves (3): 5, 10, 11' "$scratch_ms/print.md"; then
   common_test_pass "blockers: a hold, an external block and an owed decision are each recognised as a blocker kind"
 else
-  common_test_fail "blockers: expected all three kinds ($(grep -E '^- (On hold|Externally blocked|Decision owed)' "$scratch_ms/print.md" | tr '\n' ';'))"
+  common_test_fail "blockers: expected all three recognised ($(sed -n '/### Worth clearing/,+4p' "$scratch_ms/print.md" | tr '\n' ';'))"
 fi
 
-# A partial task whose decision has been answered stops being a blocker at all.
-if ! grep -qF -- '- Decision owed: 10' "$scratch_answered/print.md"; then
+# Each kind renders its own ranked line, with its own label, when clearing it frees something.
+scratch_kinds="$(build_scratch)"
+write_state_fixture_milestones "$scratch_kinds"
+jq '.active_projects += [
+      {"project_number": 30, "status": "not_started", "title": "Freed by the hold", "dependencies": [5]},
+      {"project_number": 31, "status": "not_started", "title": "Freed by the decision", "dependencies": [10]},
+      {"project_number": 32, "status": "not_started", "title": "Freed by the external block", "dependencies": [11]} ]
+    | (.roadmap_milestones[] | select(.id == "M2")).batches +=
+      [{"task_ids": [30, 31, 32], "description": "Dependents of the three blockers"}]' \
+  "$scratch_kinds/specs/state.json" >"$scratch_kinds/specs/state.json.new" \
+  && mv "$scratch_kinds/specs/state.json.new" "$scratch_kinds/specs/state.json"
+run_ri "$scratch_kinds" --print >"$scratch_kinds/print.md" 2>/dev/null
+if grep -qxF -- '- On hold: 5 (Item five) -- clearing it frees 1 open task' "$scratch_kinds/print.md" \
+    && grep -qxF -- '- Decision owed: 10 (Item ten) -- clearing it frees 1 open task' "$scratch_kinds/print.md" \
+    && grep -qxF -- '- Externally blocked: 11 (Item eleven) -- clearing it frees 1 open task' "$scratch_kinds/print.md"; then
+  common_test_pass "blockers: each kind renders its own labelled, ranked line when clearing it frees something"
+else
+  common_test_fail "blockers: expected one ranked line per kind ($(grep -E '^- (On hold|Externally blocked|Decision owed)' "$scratch_kinds/print.md" | tr '\n' ';'))"
+fi
+
+# A partial task whose decision has been answered stops being a blocker at all -- it appears
+# neither as a ranked line nor in the one-line remainder.
+if ! grep -qF -- '- Decision owed: 10' "$scratch_answered/print.md" \
+    && ! grep -qxF -- 'Blocking only themselves (3): 5, 10, 11' "$scratch_answered/print.md"; then
   common_test_pass "blockers: an answered decision stops the task being listed as a blocker"
 else
-  common_test_fail "blockers: 10 should not be listed once its decision is answered"
+  common_test_fail "blockers: 10 should not be listed once its decision is answered ($(grep -F -e 'Decision owed' -e 'Blocking only' "$scratch_answered/print.md" | tr '\n' ';'))"
 fi
 
 # The handoff mirror is never read: the same unanswered decision recorded ONLY in

@@ -93,6 +93,8 @@ are byte-identical.
 ### Worth clearing
 
 - {On hold|Externally blocked|Decision owed}: {task id} ({task title}) -- clearing it frees {n} open task(s)
+
+Blocking only themselves ({n}): {id}, {id}, {id}
 ```
 
 - Only a batch that can really run appears here, in milestone order first and then by the number
@@ -101,8 +103,14 @@ are byte-identical.
 - `### Worth clearing` renders in EITHER case, whenever any blocker exists: a reader who cannot
   run anything needs it, and a reader who can still needs to know what is held.
 - A blocker is an open task that is held, that carries `roadmap_ext_blocked`, or that is partial
-  and owes an unanswered blocking user decision. The list is ranked by score, descending, then by
-  task number.
+  and owes an unanswered blocking user decision.
+- Only a blocker that would free at least one open task gets its own ranked line, by score
+  descending then by task number. A blocker that frees nothing is not worth clearing by the title
+  of this section, so it is reduced to ONE line of numbers -- the same treatment an open task in
+  no batch gets -- rather than a line each. This is what keeps the section from growing one line
+  per held task as holds accumulate.
+- `Clearing any one of these frees nothing on its own.` replaces the ranked list when every
+  blocker scores zero, so the heading never renders over nothing.
 
 ### Section 3: Milestone sections
 
@@ -252,8 +260,9 @@ would free, and a dependent counts only when BOTH correctness clauses hold:
    freed by clearing the first.
 
 The second clause needs each dependent's FULL open-predecessor set, which is why it is computed
-rather than read from `READY_REASON`'s `waiting:` value. A blocker that frees nothing is reported
-with a score of zero rather than dropped or inflated.
+rather than read from `READY_REASON`'s `waiting:` value. A blocker that frees nothing keeps its
+honest score of zero -- it is never inflated -- and is carried in the one-line remainder rather
+than dropped, so a hold stays visible without costing a line of its own.
 
 ## Completion
 
@@ -446,6 +455,8 @@ a refusal emit no `OUTCOME:` line: none of them reaches a write.
 | Available-now batch heading | `^\*\*([A-Za-z0-9][A-Za-z0-9._-]{0,15}) batch (\d+)\*\* -- (.+)$` |
 | Nothing-runnable line | `^Nothing is runnable right now\.$` |
 | Blocker line | `^- (On hold\|Externally blocked\|Decision owed): (\d+)( \((.+)\))? -- clearing it frees (\d+) open tasks?$` |
+| Zero-score blocker remainder | `^Blocking only themselves \((\d+)\): (\d+)(, \d+)*$` |
+| All-zero-score line | `^Clearing any one of these frees nothing on its own\.$` |
 | Milestone anchor | `^<a id="milestone-([a-z0-9_-]+)"></a>$` |
 | Milestone heading | `^## ([A-Za-z0-9][A-Za-z0-9._-]{0,15}): (.+)$` |
 | Batch line | `^\*\*Batch (\d+)\*\* -- (.+?)( \((\d+)/(\d+) done\))?$` |

@@ -408,7 +408,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the four-section order (goals with their milestones, Available now, one section per open milestone, one line of unscheduled task ids), field bounds, member tokens derived from the shared readiness predicate, the per-batch runnability verdict and its reason ladder, the honest blocker ranking, derived milestone completion and the merged exit, what is deliberately not rendered, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
-      "line_count": 473,
+      "line_count": 484,
       "keywords": [
         "authored-vs-generated",
         "format",
