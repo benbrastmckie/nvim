@@ -1,0 +1,937 @@
+[
+ {
+  "survivor": 342,
+  "members": [
+   384
+  ],
+  "title": "Books extension: context corpus refactor and the reconciliation-hook ruling",
+  "description": "Refactor the books extension's context corpus so each books agent loads exactly the context its job needs, and rule on a reconciliation postflight hook. HELD: the books extension is not loaded in this repository, and the refactor waits on the consuming repository (`~/Projects/Logos/Verification`) landing its alpha review with the convention version stamped 0.1.0 (measured at 0.1.0-pre). Refactoring against a record still being revised buys a second refactor.\n\nMEASURED STARTING POINT [CARRIED-UNVERIFIED: task 342, 2026-10]. The corpus is 21 files, about 4,450 lines, under `agent-system/extensions/books/context/project/books/`. Two index entries load by task type `books`, a type no real consuming task carries; the other 19 are on demand; nothing is keyed by role. Five domain files restate Decisions 2, 3, 7, 8, 9, 11 and 12, each now a short file with stable anchors. Four agents split by lifecycle phase, not by job. Five jobs: author a book, certify or diagnose, document a book, maintain the record, review or revise the convention.\n\nDELIVERABLES (342).\n1. A per-file review table for all 21 files: what each restates, what it adds beyond the decision file measured in lines, which job needs it, and a disposition (keep, trim to the delta, merge, retire into the record, split by role).\n2. A loading matrix for the five jobs: an eager and an on-demand set per agent and skill, in `index-entries.json` `load_when` keys, with per-dispatch eager budgets before and after. The owner sees the matrix during planning, before the rewrite.\n3. The agent-set ruling: which jobs need their own agent and which an existing agent serves with a role-specific slice.\n4. A `Reviewed against convention version` header on every corpus file, and the rule that a bump obliges re-review of every file below the pin.\n5. Registration, the gate suite green, and a stated measurement that no dispatch kind's eager context grew.\nPrefer trimming to the delta over retiring; prefer a slice over a new agent. Four files carry measured failure modes the record lacks and must survive: `gate-collision-ledger`, `forgery-probe-discipline`, `warning-driven-convergence`, `certify-guide`. No change to the record or to `/books` sub-mode semantics.\n\nHOOK RULING (384, archived). Rule on whether a lifecycle postflight hook is warranted for books reconciliation; a reasoned no is a complete outcome. Facts: `books/manifest.json` has no top-level `hooks` block (confirmed 2026-12-18), only a file-copy `provides.hooks` entry and the `books-observe` observer; the probes are `docs-stage.sh --json` and `book-health.sh --json`, read-only. The question is whether a hook adds signal the observation record cannot carry. If yes, the hook fires at books postflight without blocking on pre-existing drift.\n\nSEED. `specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md`.\n\nDONE WHEN. The five deliverables hold, the four protected files survive, the hook ruling is written, and `check-extension-docs.sh` and the books suites pass.",
+  "file_scope": [
+   "agent-system/extensions/books/EXTENSION.md",
+   "agent-system/extensions/books/README.md",
+   "agent-system/extensions/books/agents/",
+   "agent-system/extensions/books/context/project/books/",
+   "agent-system/extensions/books/index-entries.json",
+   "agent-system/extensions/books/manifest.json",
+   "agent-system/extensions/books/skills/",
+   "agent-system/extensions/books/hooks/",
+   "agent-system/extensions/books/merge-sources/claudemd.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "The books extension is not loaded in this repository. The corpus refactor waits on the consuming repository's alpha review landing with its version stamp; the hook ruling rides with it. Consolidated 2026-12-18 from two records.",
+  "keep_description": false
+ },
+ {
+  "survivor": 437,
+  "members": [],
+  "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline",
+  "description": "Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.\n\nEDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.\n\nDEFECT 1, lost fields. The direct sqlite reconstruction path emits only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract` and `attachments`: no `type`, `container-title` or `page`. Measured: searching the export for \"Handbook of Modal Logic\" returns nothing, while the live sqlite holds two chapters of it (`Higher Order Modal Logic`, Muskens, pp. 621-653; `6 Algebras and coalgebras`, pp. 331-426, DOI 10.1016/s1570-2464(07)80009-7). A chapter is unfindable by its book or series title, so a user can be told a work is absent when it is present. Fix: carry `type` (from `itemTypes.typeName`), `container-title` (from `publicationTitle` or `bookTitle`), `page` and `DOI` through the reconstruction.\n\nDEFECT 2, shrink guard. The previous export held 4,042 entries, exactly the row count of the sqlite `items` table: it had enumerated 1,770 attachments, 670 annotations and 62 notes as entries, and 716 entries had no title. The true bibliographic count is 1,556. The guard blocked that correction as data loss, and `--allow-shrink`, which bypasses the check without evaluating it, was the only way through. Fix: validate baseline quality (fraction of untitled entries; a count equal to the raw `items` row count) before treating it as authoritative, and report which items disappeared, not only a count delta.\n\nDEFECT 3, silent fallback. With no Zotero process running the local API probe returns HTTP 000 and the reconstruction path is chosen, correctly, but `zotero-export-status.sh` reports the result simply as fresh and `zotero-search.sh` returns zero results with no sign that container fields were never present. Fix: record the generating path in the meta stamp and have the status and search surfaces say so when the export came from reconstruction.\n\nNOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].\n\nDONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for \"Handbook of Modal Logic\" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.",
+  "file_scope": [
+   "agent-system/extensions/literature/scripts/zotero-generate-export.sh",
+   "agent-system/extensions/literature/scripts/zotero-search.sh",
+   "agent-system/extensions/literature/scripts/zotero-export-status.sh",
+   "agent-system/extensions/literature/scripts/zotero-export-freshness.sh",
+   "agent-system/extensions/literature/context/project/literature/tools/zotero-scripts.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "Three measured defects with their fixes stated and the scripts named; a light plan orders the three edits and their checks.",
+   "evidence": [
+    "Each defect is measured with a reproducing query or count",
+    "The fix for each is stated in the description",
+    "Edit sites are the three Zotero scripts and the meta stamp"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 498,
+  "members": [],
+  "title": "Replace the email preference harvest tally substrate",
+  "description": "Port `skill-email-cleanup`'s Stage 7 sender and domain preference harvest off the local knowledge vault, so the memory extension can be retired without breaking email triage. It is the hardest break in that migration and blocks the retirement.\n\nEDIT TARGETS. `agent-system/extensions/email/`: `skills/skill-email-cleanup/SKILL.md` (Stage 7) and `scripts/email-preference-harvest.sh` (the `dedup` substrate only).\n\nWHAT DEPENDS ON THE LOCAL VAULT. Stage 7 calls `email-preference-harvest.sh dedup .memory/memory-index.json \"email/preferences/${ACCOUNT}/${KEY}\"` to choose create, extend or update, then applies `tally-op`, gates on `threshold` and resolves mixed senders with `dominant`. It needs four things the hosted store lacks: namespace-scoped tally arithmetic (one accumulating record per sender, never one per message); exact-key dedup on the reserved namespace, not a fuzzy match; archive-scope tallies isolated from inbox ones; and a readable index, since the tally is read back before each update. The hosted store's write is a freeform note with no delete API, so a mis-accumulated tally cannot be removed.\n\nTHE RULING, first thing at plan time, argued both ways and recorded with its reason: (a) a small local state file owned by the email extension, with the hosted store receiving only the settled preference as a durable note; or (b) a fully hosted representation read back through repo-filtered search. For (a): tally accumulation is high-frequency intermediate state, which should not go to a store whose writes are permanent and unreviewed. For (b): a second local store is what the migration exists to remove.\n\nPRESERVE, whichever is chosen: exact-key dedup; the archive accumulator as a separate first-class one; the evidentiary threshold (uniform batch this round, or rolling N of at least 3 at 80% or more against the post-update tally); the mixed-sender branch that splits or declines and never averages; the single consolidated never-silent approval gate.\n\nCONSTRAINTS. Stage 7 fires only after Stage 6 and reads only the Stage 6 executed diff. `.memory/` is read-only throughout: existing tallies are read to carry them forward and never written. The pure subcommands (`normalize`, `freemail`, `identity`, `tally-op`, `dominant`, `threshold`) are reused unchanged; do not fork the tally arithmetic.\n\nDONE WHEN, on fixtures: a uniform-batch pass produces a create and a second pass over the same sender an extend or update with a correctly accumulated count, never a second record; an archive-scope delta lands in the archive accumulator and leaves the inbox tally alone; a mixed-sender group with no uniform majority splits by token or declines; a sender below both evidentiary bars is tallied and not presented as a strong preference; the existing `.memory/` tallies are carried forward without loss and `.memory/` is not written.",
+  "file_scope": [
+   "agent-system/extensions/email/scripts/email-preference-harvest.sh",
+   "agent-system/extensions/email/skills/skill-email-cleanup/SKILL.md",
+   "agent-system/extensions/email/context/project/email/design/email-to-memory-preferences.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 529,
+  "members": [],
+  "title": "Evaluate whether formal:logic implement routing should resolve to a Lean-capable agent",
+  "description": "Evaluate whether `formal:logic` implement-phase routing should resolve to a Lean-capable agent when the plan touches `.lean` files. HELD: the formal extension is not loaded in this repository, so the ruling has no live consumer here.\n\nEVIDENCE. The formal extension's manifest declares `routing_agents.implement[\"formal:logic\"] = \"general-implementation-agent\"` explicitly, not as a fallback (confirmed 2026-12-18). A `formal:logic` task whose work is substantially Lean therefore runs without the lean-lsp MCP path, the Lean implementation contracts and the lake build guidance. Observed case [CARRIED-UNVERIFIED: task 529]: a completed `formal:logic` task implemented across seven files, four needing new Lean theorems plus scoped and full `lake build` runs, under the general agent. It succeeded, so this is a possible improvement and not a defect.\n\nFRAME IT AS AN EVALUATION. `formal:logic` also covers modal-logic research, proof theory and Kripke-semantics work that touches no Lean; a blanket reroute would be wrong for that part of the population.\n\nSCOPE.\n1. Size the population: how many non-terminal and recently completed `formal`, `formal:logic`, `formal:math` and `formal:physics` tasks declare or harvest `.lean` paths in `file_scope`.\n2. Decide among: leave as is and document the rationale; reroute `formal:logic` wholesale; or make routing conditional on the harvested `file_scope` containing `.lean` paths. For the conditional, say where it belongs: the manifest schema (which maps task type to agent with no predicate today), `command-route-agent.sh`, or the orchestrator's dispatch composition.\n\nEDIT TARGETS, only if the ruling changes routing: `agent-system/extensions/formal/manifest.json` or the routing library.\n\nNON-GOALS. No change to research-phase or plan-phase routing, to the lean extension's own `lean4*` routing, or to the set of agent definitions.\n\nDONE WHEN. The population is measured and the ruling is recorded with its reason; if routing changes, a `formal:logic` plan with `.lean` paths resolves to the Lean-capable agent and one without them resolves as today.",
+  "file_scope": [
+   "agent-system/extensions/formal/manifest.json"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "The formal extension is not loaded in this repository; the routing ruling has no live consumer here. Held 2026-12-18 pending operator direction.",
+  "keep_description": false
+ },
+ {
+  "survivor": 530,
+  "members": [
+   728,
+   729
+  ],
+  "title": "Cslib extension: land the survey's context, promote the lint toolchain into lean, generalize /vet into core",
+  "description": "Three pieces of cslib-derived work, held as one record because the cslib extension is not loaded in this repository.\n\nPART 1 (530), survey context. Three additions recorded by the cslib omega-automata survey; each lands or is declined with a recorded reason, and mixed outcomes are expected.\n(a) `proof_wanted` as a trust surface distinct from `sorry`, in `agent-system/extensions/lean/context/project/lean4/domain/metadata-trust-surfaces.md`: `proof_wanted` emits no declaration, so a `sorry` grep and `#print axioms` both read clean; the method that works is a per-file `proof_wanted` census. Measured: 0 `sorry` hits across 54 files with 8 main theorems unproved [CARRIED-UNVERIFIED: task 530].\n(b) An external-library port-assessment pattern under `lean/context/project/lean4/patterns/`. Check first whether `external-library-dependency-assessment.md`, which now exists there, already covers it.\n(c) A stem-collision pass in one of the literature audit scripts: ids are matched whole against the global index, never by author-year stem. Do not weaken the identity-hazard convention to mechanize it; if whole-id matching cannot be mechanized, record that and stop.\n\nPART 2 (728, archived), lint toolchain. Promote the Mathlib lint and CI toolchain cluster from cslib into the lean extension, which has no coverage of `lake lint`, `lake shake`, `lint-style` or the environment linters. Done when four files, and the partial fifth, are live under `lean/` with each stated correction applied (the corrections are listed in the archived record); `lean/manifest.json` and `lean/index-entries.json` list them; cslib's copies are gone or re-pointed with no dangling reference; the two duplicated sections are out of `cslib/rules/cslib.md`.\n\nPART 3 (729, archived), /vet in core. Generalize cslib's `/vet` (command, skill and agent) into a repo-agnostic standards-conformance gate in core: given task numbers, it resolves changed files from git history, runs the repository's CI pipeline, checks the files against the repository's declared standards, and files scoped fix tasks behind one approval. Done when the gate has no hardcoded repository path and no literally named standards document; its pipeline and changed-file sources are declared or discovered with grounds recorded; cslib's three files are reduced to its own overrides; the four open design questions are each settled with grounds.\n\nDONE WHEN. Each part's condition holds or its decline is recorded.",
+  "file_scope": [
+   "agent-system/extensions/cslib/context/project/cslib/",
+   "agent-system/extensions/cslib/index-entries.json",
+   "agent-system/extensions/lean/context/project/lean4/standards/lint-prevention-rules.md",
+   "agent-system/extensions/lean/context/project/lean4/standards/citation-conventions.md",
+   "agent-system/extensions/lean/context/project/lean4/tools/linters.md",
+   "agent-system/extensions/lean/context/project/lean4/tools/lake-commands.md",
+   "agent-system/extensions/lean/context/project/lean4/operations/build-cache-strategy.md",
+   "agent-system/extensions/lean/commands/lake.md",
+   "agent-system/extensions/lean/manifest.json",
+   "agent-system/extensions/lean/index-entries.json",
+   "agent-system/extensions/cslib/context/project/cslib/standards/lint-prevention-rules.md",
+   "agent-system/extensions/cslib/context/project/cslib/standards/citation-conventions.md",
+   "agent-system/extensions/cslib/context/project/cslib/tools/linters.md",
+   "agent-system/extensions/cslib/context/project/cslib/tools/lake-commands.md",
+   "agent-system/extensions/cslib/context/project/cslib/tools/build-cache-strategy.md",
+   "agent-system/extensions/cslib/rules/cslib.md",
+   "agent-system/extensions/cslib/manifest.json",
+   "agent-system/extensions/core/commands/vet.md",
+   "agent-system/extensions/core/skills/skill-vet/SKILL.md",
+   "agent-system/extensions/core/agents/vet-agent.md",
+   "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+   "agent-system/extensions/cslib/commands/vet.md",
+   "agent-system/extensions/cslib/skills/skill-cslib-vet/SKILL.md",
+   "agent-system/extensions/cslib/agents/cslib-vet-agent.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "The cslib extension is not loaded in this repository. Landing its survey context, promoting its lint toolchain into lean and generalizing /vet into core are dormant until cslib work resumes. Consolidated 2026-12-18 from three records.",
+  "keep_description": false
+ },
+ {
+  "survivor": 533,
+  "members": [
+   544,
+   550
+  ],
+  "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
+  "description": "Three repairs to Lean guard scripts, each a measured defect.\n\nREPAIR 1 (533), stale replay. `lake-build-guard.sh build -- env lean FILE` replayed the previous run's captured output, with errors citing line numbers of FILE's old contents, after FILE was rewritten at the same path. The staleness fingerprint does not cover a file argument forwarded to `env lean`. Edit `agent-system/extensions/core/scripts/lake-build-guard.sh`; extend `tests/test-lake-build-guard.sh`. Acceptance: a failing-first test runs `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the identical command without `--no-share`, and asserts the new outcome; the test is shown failing against the unmodified script. The header's staleness policy agrees in writing with the landed behaviour, so a reader of the header alone can predict the file-argument case.\n\nREPAIR 2 (544, archived), fixture-dependent pin. `lean/scripts/lean-challenge-snapshot.sh` forces every matched declaration body to `sorry`, fixture `def`s included, so a gate statement mentioning a model-layer fixture cannot be pinned. Acceptance: the failure is reproduced against the source-store script and the summary names which elaboration step fails; one design option is implemented and the rejected ones recorded, stating what remains of the every-body-is-`sorry` invariant and why a challenge module still cannot smuggle in a proof; a fixture-dependent statement is expressible and mechanically checked; `test-lean-challenge-snapshot.sh` reports zero failures with a failing-first case; the exit-code distinction is implemented or its deferral recorded. Research report: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md`.\n\nREPAIR 3 (550, archived), index tier. `lean_local_search` reported `index: unavailable` at research start, so every absence claim that round was grep-backed, and nothing carried that to the planner. `lean/scripts/lean-mcp-preflight-check.sh --dispatch-block` already injects a readiness block: change what its verdict line says, not the prose under it. Acceptance: a degraded index is measured, or its possibility surfaced, at dispatch start and reaches the planner in machine-readable form. The probe's contract holds: always exits 0, one line of valid JSON, warns and never blocks, silent on success.\n\nDONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-guide.md` matches the landed probe behaviour.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/lake-build-guard.sh",
+   "agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh",
+   "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+   "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
+   "agent-system/extensions/lean/scripts/tests/fixtures/challenge/",
+   "agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh",
+   "agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md",
+   "agent-system/extensions/lean/scripts/tests/test-lean-mcp-preflight-check.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "phased_plan",
+   "rationale": "Three script repairs with named sites and failing-first tests; repair 2 owes a design choice among recorded options and repair 1 changes sharing semantics other callers rely on, so ordered phases are warranted.",
+   "evidence": [
+    "Edit sites named: lake-build-guard.sh, lean-challenge-snapshot.sh, lean-mcp-preflight-check.sh and their suites",
+    "Each repair has a failing-first acceptance test",
+    "Repair 2 has a research report already on file"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 540,
+  "members": [
+   576
+  ],
+  "title": "Record eight measured Lean facts in the lean extension's context",
+  "description": "Record eight measured Lean facts as prose in the lean extension's context, so a planner pins the working form instead of discovering the failure. Nothing is broken: the deliverable is prose plus index wiring.\n\nEDIT TARGETS (under `agent-system/extensions/lean/`): `context/project/lean4/patterns/tactic-patterns.md`, `context/project/lean4/domain/lean4-syntax.md`, `context/project/lean4/patterns/plan-authoring-gate-collisions.md`, `index-entries.json`. Facts 4 and 5 are elaboration behaviour, not tactic technique; site them accordingly.\n\nFIVE FACTS (540), each stated with its working form.\n1. `Decidable` synthesis under nested `Finset` binders: a membership test iff a further Finset-quantified test will not synthesize as a nested iff. Decide the inner quantifier separately and compare the two `Bool`s; factor each clause of a structure predicate into a named helper. Say why it is worth pinning in advance.\n2. `set_option maxRecDepth` adds no axiom, in contrast with `native_decide`; a budget overrun is a hazard distinct from search-space size. Stated in one place, with a pointer from the other file.\n3. The evidence-probe guard's printed total is the sum of its `WIRED` and `WIRED_REPO` arrays. State the relationship, not figures that drift. `check-evidence-probes.sh`, its arrays and every probe file stay unchanged.\n4. A class at a coerced carrier does not synthesize, because instance search runs at reducible transparency. Pass instances positionally with `inferInstanceAs` at every application site; name the diagnostic shape (failed to synthesize an instance the reader knows exists).\n5. A `def` by structural recursion over a multi-index inductive does not reduce by `rfl` (it goes through `brecOn`). Remedy: one simp-tagged equation lemma per constructor. Discriminating observation: a non-recursive sibling over the same inductive still reduces by `rfl`.\n\nTHREE CHECKLIST CONDITIONS (576, archived) for `plan-authoring-gate-collisions.md`, each with a trigger checkable before a criterion is written and the concrete command or marker form named.\nA. A Verification Tier naming only build-shaped checks is silent about the repository's marker, index and linter-baseline gates; a full build covers none of them. Names all three trigger conditions.\nB. A bracketed bundling binder plus a constraint named in prose owes a marker line; the marker vocabulary is closed; satisfying C34b alone can still fail C34a.\nC. `lake-build-guard.sh` replays a recorded result within its 900 s window, so `--no-share` is needed when an edit is newer than the recorded result. Stated as that condition, not as a blanket flag. This is the window task 533 changes: write C against the landed behaviour.\nNo condition duplicates the checklist's existing Conditions 1 or 7.\n\nDONE WHEN. Each fact is a separately checkable statement; every edited indexed file's `line_count` and keywords in `index-entries.json` agree with the file as landed; the prose carries no run-specific identifier or figure.",
+  "file_scope": [
+   "agent-system/extensions/lean/context/project/lean4/patterns/tactic-patterns.md",
+   "agent-system/extensions/lean/context/project/lean4/domain/lean4-syntax.md",
+   "agent-system/extensions/lean/index-entries.json",
+   "agent-system/extensions/lean/context/project/lean4/patterns/plan-authoring-gate-collisions.md"
+  ],
+  "dependencies": [
+   533
+  ],
+  "dependency_rationale": {
+   "533": {
+    "kind": "semantic",
+    "consumes": "The landed replay behaviour of lake-build-guard.sh, which checklist condition C documents as a checkable window."
+   }
+  },
+  "route_verdict": {
+   "verdict": "implement_direct",
+   "rationale": "Prose-only additions to three named context files plus index wiring; every fact and its working form is already stated in the description.",
+   "evidence": [
+    "Edit sites named: tactic-patterns.md, lean4-syntax.md, plan-authoring-gate-collisions.md, index-entries.json",
+    "No script changes: the probe guard is explicitly unchanged",
+    "All eight statements are given with their working form or trigger"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 546,
+  "members": [],
+  "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
+  "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
+  "file_scope": [
+   "agent-system/extensions/literature/scripts/literature-search.sh",
+   "agent-system/extensions/literature/index-entries.json",
+   "agent-system/extensions/literature/scripts/literature-briefing.sh",
+   "agent-system/extensions/literature/scripts/tests/",
+   "agent-system/extensions/literature/context/project/literature/patterns/agent-exploration.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 552,
+  "members": [
+   561,
+   454,
+   641,
+   642
+  ],
+  "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
+  "description": "Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.\n\nWHY. A foreground call is auto-backgrounded at about 180 s even with the Bash `timeout` raised to 600000, so the canonical waiter (`timeout 540 ... kill -0`) cannot run as documented.\n\nEDIT TARGETS (under `agent-system/extensions/`).\n- `core/context/patterns/bounded-build-waiter.md` (39,157 bytes) and `core/context/patterns/external-process-wait.md` (13,464 bytes): rewrite both around the measured cap and the harness's own background-plus-notification path, and shrink them.\n- The `pid=$!` bullet copied verbatim into 25 agent contracts under `*/agents/`: replace each copy with a pointer to the pattern file.\n- `core/scripts/lint/lint-agent-contracts.sh`: reconcile Checks H, K and M with the pointer form.\n- `core/context/contracts/batch-gate-stage.md`, where it prescribes an output-capture form.\n\nCARRIES (archived constituents).\n- 641: no number in either file that is not measured or flagged as a safety margin; no surviving claim of a 600 s foreground budget. Its chained-bounded-segments prescription is replaced by the ruling above.\n- 561: a bound is sized from the writer's worst case under concurrent load, not its solo runtime; output is captured by a direct file redirect, never a `tail -N` pipe, which also costs the `124` exit status.\n- 454: the result-needed-this-turn criterion for choosing the foreground form is stated; a notification that arrived but was not consumed before the turn ended is named as its own failure shape.\n- 642: no carrying contract holds a divergent copy, met by the pointer; `lint-agent-contracts.sh` passes.\n- 552's own lint extension (`hooks/validate-bounded-waiter.sh` beyond Rule 2) is not built unless a violation recurs after the rewrite.\n\nMEASURED FACTS.\n- Auto-background at about 180 s despite `timeout: 600000` [CARRIED-UNVERIFIED: task 641, citing iss_1794369582063_zvzSyC in BimodalLogic].\n- A 540 s run piped through `tail` gave no output when killed and finished at 900 s [CARRIED-UNVERIFIED: task 561].\n- One dispatched subagent resumed on the harness notification, 2026-12-17, one trial [CARRIED-UNVERIFIED: task 901].\n\nDONE WHEN. Both files state the measured cap and the notification path and are smaller than today; no agent contract carries a literal copy of the bullet; `lint-agent-contracts.sh` and `test-validate-bounded-waiter.sh` pass.",
+  "file_scope": [
+   "agent-system/extensions/core/hooks/validate-bounded-waiter.sh",
+   "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
+   "agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh",
+   "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+   "agent-system/extensions/core/index-entries.json",
+   "agent-system/extensions/core/context/patterns/external-process-wait.md",
+   "agent-system/extensions/books/agents/books-implementation-agent.md",
+   "agent-system/extensions/books/agents/books-research-agent.md",
+   "agent-system/extensions/core/agents/general-implementation-agent.md",
+   "agent-system/extensions/core/agents/general-research-agent.md",
+   "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+   "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
+   "agent-system/extensions/cslib/agents/cslib-research-agent.md",
+   "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
+   "agent-system/extensions/email/agents/email-implementation-agent.md",
+   "agent-system/extensions/latex/agents/latex-implementation-agent.md",
+   "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+   "agent-system/extensions/nix/agents/nix-implementation-agent.md",
+   "agent-system/extensions/nix/agents/nix-research-agent.md",
+   "agent-system/extensions/nvim/agents/neovim-implementation-agent.md",
+   "agent-system/extensions/nvim/agents/neovim-research-agent.md",
+   "agent-system/extensions/python/agents/python-implementation-agent.md",
+   "agent-system/extensions/python/agents/python-research-agent.md",
+   "agent-system/extensions/rust/agents/rust-implementation-agent.md",
+   "agent-system/extensions/rust/agents/rust-research-agent.md",
+   "agent-system/extensions/solver/agents/solver-implementation-agent.md",
+   "agent-system/extensions/solver/agents/solver-research-agent.md",
+   "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+   "agent-system/extensions/typescript/agents/typescript-research-agent.md",
+   "agent-system/extensions/typst/agents/typst-implementation-agent.md",
+   "agent-system/extensions/web/agents/web-implementation-agent.md",
+   "agent-system/extensions/web/agents/web-research-agent.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "Prose rewrite of two named pattern files plus a mechanical pointer swap in 25 named contracts; the content is settled by the consolidation ruling, so no research phase is owed.",
+   "evidence": [
+    "Edit sites are named: bounded-build-waiter.md, external-process-wait.md, 25 agent contracts, lint-agent-contracts.sh",
+    "The 180 s cap and the notification path are recorded in the description as the settled basis",
+    "No lint is built unless a violation recurs"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 593,
+  "members": [
+   594,
+   595,
+   596,
+   824,
+   566
+  ],
+  "title": "Six amendments to plan-format.md and its checkers, in one pass",
+  "description": "Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.\n\nEDIT TARGETS (under `agent-system/extensions/`): `core/context/formats/plan-format.md`, `core/agents/planner-agent.md`, `core/context/guides/hard-mode-routing.md`, `core/scripts/validate-artifact.sh` (only if amendment 5 changes the checker), `lean/rules/plan-compliance.md`, `lean/scripts/lean-plan-compliance-check.sh` and its suite. State each rule's enforcement level (blocking or advisory) in the style of the file's existing enforcement-level subsections.\n\nAMENDMENTS.\n1. 593, measured pins. A pinned Lean Challenge signature is compiled sorry-free at plan time with the evidence recorded, or marked unpinned or gate-dependent. Define \"measured\" operationally (command, evidence, where recorded) and what the compliance checker does with an unmeasured pin. Statement Fidelity stays intact: the point is to surface the disagreement at plan time, not to permit weakening a pin.\n2. 594 (archived), symmetric pairs. A phase claiming both directions of a pair, biconditional or round trip sizes and schedules each direction separately; an iteration or closure obligation on a landed primitive is its own named task item.\n3. 595 (archived), decision gates. Goal Polarity gets a `conditional` value with defined check semantics, or the non-`refutation` workaround is named the sanctioned route. Choose one; the cheaper second may be correct. Existing `refutation` and mixed-polarity behaviour does not change.\n4. 596 (archived), generated files. Generator-written files are a category distinct from hand-edited read-only ones, so a risk table and a phase's regeneration surface cannot disagree; settle how such a file meets the Scope-Hypothesis obligation and a sibling's `file_scope` claim.\n5. 824 (archived), enumerated plans. Survey how often a light-tier plan exceeds the size target and what the overage is, then choose: an enumeration allowance in the guidance, a checker that measures the plan minus its enumerated regions, or no change. Do not raise the number until the observed size fits. If the checker changes, runs show it passing the measured 12,509-byte enumerated plan and still warning on a same-size prose plan; guidance and implementation state the same figure.\n6. 566 (archived), `--deep`. Guidance says a verification criterion citing the dependency-cycle check must name `validate-state.sh --deep`, because Check D5 runs only in the deep block. No change to which checks run in which mode.\n\nMEASURED FACTS [CARRIED-UNVERIFIED: tasks 593, 824]. A pin authored unmeasured was unprovable by exactly one hypothesis and forced a mid-task revision (iss_1794374793101_psy7sY). A light-tier plan for an 8-site edit landed at 12,509 bytes against a target of about 10,240.\n\nDONE WHEN. All six rules are in `plan-format.md` with an enforcement level each; the Lean compliance suite and `validate-artifact.sh`'s existing tests pass.",
+  "file_scope": [
+   "agent-system/extensions/core/context/formats/plan-format.md",
+   "agent-system/extensions/lean/rules/plan-compliance.md",
+   "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh",
+   "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh",
+   "agent-system/extensions/core/context/guides/hard-mode-routing.md",
+   "agent-system/extensions/core/agents/planner-agent.md",
+   "agent-system/extensions/core/scripts/validate-artifact.sh",
+   "agent-system/extensions/core/scripts/validate-state.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "Six prose amendments to one named format file and its checkers, each with a stated change request; two carry a small choice the plan settles, none needs a research phase.",
+   "evidence": [
+    "All six amend plan-format.md; the other edit sites are named",
+    "Each amendment states its change request and acceptance",
+    "Checker changes are bounded to two existing scripts with existing suites"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 640,
+  "members": [],
+  "title": "Add a derived-percentage bug class to the census methodology standard",
+  "description": "Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.\n\nEDIT TARGET. `agent-system/extensions/core/context/standards/census-methodology.md`, one file, prose only.\n\nMEASURED WORKED EXAMPLE [CARRIED-UNVERIFIED: task 640, iss_1791885300710_wlLHuY in the Logos/Verification repository]. A seed report claimed `docs/ci.md` was 94% generated, 1,372 of 1,457 lines inside GENERATED markers. The true figure is 7%, 103 lines. The author measured from the first BEGIN marker to the last END marker, so 1,354 lines of hand-written prose between the generated regions were counted as generated. The false figure was the stated justification for a programme's whole first wave, and it was caught only because research was told to re-derive rather than trust the seed.\n\nWHAT TO ADD. The file already carries a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a \"Three Bug Classes\" catalogue. Add this class in the same shape as the three existing ones, with the 94% against 7% example and both methods named: the wrong one (outer span) and the right one (per-pair sum). Add the authoring and review instruction that a published percentage states its numerator and denominator separately and is cross-checked under part 3 of the existing rule, tied to that rule and not restating it.\n\nSCOPE DISCIPLINE. This instance was already caught and corrected; the record must not be inflated. No new enforcement script, no new `census-count.sh` subcommand, no lint, no hook, no test.\n\nDONE WHEN.\n1. `census-methodology.md` carries the new class in the shape of the existing three, with the measured example and both methods named.\n2. The derived-percentage instruction is stated and tied to the Three-Part Rule.\n3. Nothing but that file changed.\n4. The file stays consistent with its own claim that `census-count.sh` is the shipped tool for the method: since the new class has no subcommand, it says so plainly.",
+  "file_scope": [
+   "agent-system/extensions/core/context/standards/census-methodology.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 670,
+  "members": [
+   671,
+   672,
+   674,
+   686
+  ],
+  "title": "Two-root contract and per-batch worktree isolation (deferred)",
+  "description": "Build the two-root contract and per-batch worktree isolation: the CODE root is the batch worktree, the STATE root is the primary tree holding `specs/`. HELD by operator direction (2026-11-23) while the branch-and-pull-request workflow runs isolation-off.\n\nQUESTION TO ANSWER BEFORE RESUMING, carried from the hold it replaces. A review slice is declared before the work and lands by an ordinary scoped commit from a working tree (`specs/decisions/review-slices-are-declared-tasks.md`, S1, S2, S4). Does a slice task need an isolated tree at all, given S4 needs only a tree clean relative to the review branch? If not, this record may be abandonable rather than resumable.\n\nTHE RULING IT BUILDS. `specs/decisions/batch-worktree-isolation-and-task-squash-landing.md`; the record wins wherever this description differs. Evidence: `01_batch-worktree-squash-amendment.md` and `01_two-root-consumers.tsv` (find by filename under `specs/archive/`), and `specs/decisions/external-worktree-harness-behaviour.md`.\n\nSTANDING CONSTRAINTS. Every behaviour holds with isolation declared off. No prose is added to `skill-orchestrate/SKILL.md` or `commands/orchestrate.md` (both at their byte ceilings). No literal branch name or consumer path in a deliverable.\n\nPARTS, each with the verification line it owns.\n- 670, commit path: the dispatch composer and the commit scripts carry both roots. No script commits from the wrong root, and a wrong-root invocation refuses loudly.\n- 671 (archived), hooks: the write-time and git-guard hooks are two-root aware; `guard-destructive-git.sh` evaluates the tree the command targets, not its own process directory. The hook half of the same wrong-root line.\n- 672 (archived), audit: every remaining project-root consumer in the TSV is classified code-root, state-root or both, and edited to match.\n- 686 (archived), creation: when `worktree_isolation` is `batch`, `git worktree add <dir> -b <batch-branch> <integration-branch>`, idempotent on resume, sparse and excluding `specs/` where tracked. A multi-task batch produces one worktree and one batch branch; a repository with isolation off is unaffected.\n- 674 (archived), cleanup: the worktree and branch are removed only when every task of the batch has a recorded landing proof, never on an inferred or empty verdict; after a partial batch they remain; `/refresh` reports orphans.\n\nDONE WHEN. Each part's line holds on a fixture with isolation on and the existing suites pass unchanged with it off.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+   "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+   "agent-system/extensions/core/scripts/git-commit-phase.sh",
+   "agent-system/extensions/core/scripts/git-snapshot.sh",
+   "agent-system/extensions/core/scripts/verify-touched.sh",
+   "agent-system/extensions/core/scripts/orchestrator-postflight.sh",
+   "agent-system/extensions/core/scripts/skill-base.sh",
+   "agent-system/extensions/core/scripts/lake-build-guard.sh",
+   "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+   "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
+   "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+   "agent-system/extensions/core/scripts/tests/test-git-snapshot.sh",
+   "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
+   "agent-system/extensions/core/context/standards/git-staging-scope.md",
+   "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+   "agent-system/extensions/core/hooks/validate-no-task-references.sh",
+   "agent-system/extensions/core/hooks/validate-no-record-versioning.sh",
+   "agent-system/extensions/core/hooks/validate-meta-write.sh",
+   "agent-system/extensions/core/hooks/validate-state-sync.sh",
+   "agent-system/extensions/core/hooks/validate-plan-write.sh",
+   "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+   "agent-system/extensions/core/scripts/lib/common.sh",
+   "agent-system/extensions/core/scripts/deploy-root-guard.sh",
+   "agent-system/extensions/core/scripts/state-write.sh",
+   "agent-system/extensions/core/scripts/lib/central-log-lib.sh",
+   "agent-system/extensions/core/scripts/batch-worktree.sh",
+   "agent-system/extensions/core/scripts/tests/test-batch-worktree.sh",
+   "agent-system/extensions/core/scripts/claude-refresh.sh",
+   "agent-system/extensions/core/commands/refresh.md",
+   "agent-system/extensions/core/skills/skill-refresh/SKILL.md",
+   "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+   "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+   "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+   "agent-system/extensions/core/manifest.json"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "Worktree isolation and the two-root contract are deferred by operator direction (2026-11-23) while the branch-and-pull-request workflow runs isolation-off. Consolidated 2026-12-18 from five held records.",
+  "keep_description": false
+ },
+ {
+  "survivor": 679,
+  "members": [],
+  "title": "Sapience collaborator setup for plain Claude Code",
+  "description": "Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.",
+  "file_scope": [
+   "agent-system/extensions/sapience/README.md",
+   "agent-system/extensions/sapience/index-entries.json",
+   "__WHOLE_TREE__"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": true
+ },
+ {
+  "survivor": 718,
+  "members": [
+   719,
+   720,
+   721,
+   722,
+   801
+  ],
+  "title": "Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI port, keymaps, tests, docs, deletion",
+  "description": "Replace the Himalaya-CLI-backed local email plugin with `yousefakbar/notmuch.nvim`, keeping and improving the UI built in the himalaya tree. One record from audit through deletion; the audit is its research phase.\n\nWHY. The local plugin is about 46k lines across 128 files built against Himalaya CLI v1.2.0. The CLI has since broken compatibility repeatedly: v2.0.0 removed `account configure`, which this plugin calls, and a 3.0.0 entry renames `--json` keys [CARRIED-UNVERIFIED: task 718, 2026-11-25]. User requirement: preserve and improve the UI; this is not a clean-slate adoption of notmuch.nvim's own buffers.\n\nEDIT TARGETS. Neovim Lua under `lua/neotex/plugins/` in this repository: `tools/himalaya/`, `tools/mail.lua`, `editor/which-key.lua`, and the new notmuch surface. These are ordinary config paths, not an agent-system source store.\n\nSTANDING CONSTRAINT. The `~/.dotfiles` email wrapper binaries and the aerc querymap flow keep working untouched; aerc remains the fallback client; the stack stays mbsync, notmuch and msmtp over `~/Mail` (Gmail and Logos).\n\nSTAGES, in order, each with its done-when.\n1. Audit (718, research). For every module under `himalaya/{ui,data,core,features,utils}`, a preserve-or-drop verdict with evidence; verify, do not assume, that `commands/`, `sync/`, `config/` and `migrations/` are CLI-coupled. Answer five questions from the plugin's source or docs: its Lua API, how it sends mail and whether msmtp is reused unchanged, the two-account maildir split, whether its Telescope integration matters, and nixpkgs versus a lazy.nvim git dependency. Produce a port manifest: per preserved module its path, its CLI call sites and the adapter surface it needs.\n2. Adapter (719, archived). notmuch.nvim loads under the declared spec; the adapter answers every call in the manifest's enumerated surface; no path outside the adapter invokes a mail binary.\n3. UI port (720, archived). Every preserved module (sidebar, envelope list, reader, compose, drafts) runs against the adapter with no residual Himalaya call site; the sync-status display and UI state model behave as before; three improvements are present: thread-aware listing, tag display, multi-account views.\n4. Keymaps (721, archived). No `<leader>m` binding points at a removed surface; `<leader>me`, `<leader>mN` and `<leader>mn` still work; which-key renders one email group; every `vim.keymap.set` carries a `desc`.\n5. Tests and deletion (722, archived). The retained tests pass; the new surface loads headless; the himalaya tree and its plugin entry point are gone with no dangling reference; the wrapper binaries and the aerc flow are shown unaffected.\n6. Docs (801, archived). The 51-file himalaya docs tree, with its draft lineages (`ARCHITECTURE_V2.md`, `ARCHITECTURE_V3.md`, `DRAFT_SYSTEM_V2.md` and others), is reduced to one document per subject stating the current design; a decision worth keeping from a removed draft is carried as a rejected alternative on its merits; the record-versioning check reports zero blocking findings there.\n\nMEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 in 51; data 4,793 in 7; core 3,863 in 13; commands 3,326 in 8.",
+  "file_scope": [
+   "lua/neotex/plugins/tools/himalaya/",
+   "lua/neotex/plugins/tools/mail.lua",
+   "lua/neotex/plugins/tools/notmuch/",
+   "lua/neotex/plugins/tools/himalaya-plugin.lua",
+   "lua/neotex/plugins/editor/which-key.lua"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 775,
+  "members": [],
+  "title": "Quiet sf1-dev presentation: keep only OpenCode's own context row",
+  "description": "Quiet the sf1-dev screen so it shows only OpenCode's own `context used (%) · $` row.\n\nEDIT TARGETS ARE MOSTLY OUTSIDE THIS REPOSITORY. The TUI and launcher live in `~/Projects/Sapience/sf1-engine`, where its own task 200 already specifies `SF1_QUIET_START` and `SF1_FOOTER=off` and is not implemented; the service and environment defaults live in `~/.dotfiles`.\n\nINVENTORY, each with its source and its fix.\n1. Tab-bar text `1: OC | <session title>`: set by the OpenCode TUI as the terminal title. Who draws the bar is unverified: `~/.dotfiles/config/wezterm.lua`'s `format-tab-title` renders `<n> <project>` with no colon. Identify the drawer first, then suppress at the cheapest layer (an OpenCode title switch if v2 has one, else a title override in the sf1-dev wrapper or a WezTerm rule for sf1-dev panes).\n2. Footer row `SF-1 · project main · ... memory 7/200 calls` and `memory DEGRADED (keyword only)`: `opencode-plugin/src/footer.ts`; the `SF1_FOOTER=off` switch is part of sf1-engine 200. OpenCode's own context row must stay.\n3. Right-hand card `SF-1 noticed overnight`: `opencode-plugin/src/brief.ts`. `SF1_BRIEF=off` is already the default in `~/.dotfiles` `packages/sf1-dev.nix` (commit 11d5a67) but takes effect only after `home-manager switch --flake .#benjamin` and a fresh launch. The false \"nightly review has not written a report\" line is sf1-engine 200.\n4. Startup stderr lines: `bin/sf1.ts` around lines 1089 to 1131; the quiet-start switch is sf1-engine 200, shown only when degraded or unknown.\n5. `memory DEGRADED: keyword only (store not readable (LocalStoreError))`: sf1-local-store has no `/v1/changes` route; fixed by `SF1_LOCAL_STORE_URL=off` (same dotfiles commit) and dotfiles task 151, steps 2 to 4.\n6. `1 plugin failed` badge, toast and modal: a separate task, `port_wezterm_hooks_plugin_to_opencode_v2`.\n7. Bottom DevTools strip: already off through `\"debug\":{\"devtools\":false}` in `~/.sf1/opencode/cli.json`; confirm it is gone in a fresh launch.\n\nREQUIREMENTS. Implement or confirm sf1-engine 200 with defaults changed for sf1-dev only and upstream defaults unchanged. Run the home-manager switch only with the owner's go-ahead. Resolve item 1. Verify in a real sf1-dev TUI launch, not headless.\n\nDONE WHEN. A fresh sf1-dev launch from nvim (`<leader>as`) shows no banner lines, no brief card, no SF-1 footer row, no failed-plugin badge and no `OC | ...` title text, and the context-used row is still present.",
+  "file_scope": [],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 798,
+  "members": [],
+  "title": "A task can name a prerequisite in another repository, surfaced but never gating",
+  "description": "Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.\n\nGROUND (measured 2026-12-09). `dependencies` is an array of integers scoped to one `specs/state.json`: an edge between repositories is not expressible, nothing gates on it and no surface warns. Live instance: the offload-transport record here required proof \"on a real control rather than a toy\", and that proof was a record in `~/Projects/Sapience/sapience-hackathon`; admission here reported the transport ready behind its local chain alone. A second instance: the cost-model record here depended on the primary-source cost check there.\n\nNON-GOAL, deliberate. No cross-repository dependency resolver, no read of another store's `state.json` at admission, no gating, deferring or blocking on an external record's status. That design is rejected as large, stateful and failure-prone, and as putting a cross-store read into an admission path whose single source of truth is local.\n\nWORK.\n1. A declared, advisory field on a task record naming, per external prerequisite: the repository, the record by a durable anchor (numbers are renumbered; research chooses project_name, title or a repo-qualified pair), and one sentence of what is waited on. Research decides the field name and placement, and states why the name will not be mistaken for a gating edge.\n2. Surfacing at exactly two sites: the batch-suggestion command, and `scripts/orchestrate-predispatch-review.sh` as a new class row in its advisory, never-blocking posture, charged against nothing.\n3. Schema and writer: `scripts/validate-state.sh` accepts and shape-checks the field; `scripts/update-task-status.sh` sets and clears it; `rules/state-management.md` documents it with the non-gating property in the rule text.\n4. The status question: either establish a cheap, read-only, fail-soft way to read the external record's status, stating what happens when the other repository is absent, unreadable or mid-write, or rule that the surface names the prerequisite without claiming its state. Guessing a status is worse than declining to show one.\n\nCONSTRAINTS. Additive only: no admission verdict, defer gate, cycle charge or exit status changes, and a record carrying the field admits and dispatches as today. No write to another repository; no synchronisation of records between stores. All paths are under `agent-system/extensions/core/`.\n\nDONE WHEN. A record declares a prerequisite in another store and the declaration survives `validate-state.sh`; both surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; an absent or unreadable other repository degrades without failing the surface; the rule text states the non-gating property.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+   "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+   "agent-system/extensions/core/scripts/validate-state.sh",
+   "agent-system/extensions/core/scripts/update-task-status.sh",
+   "agent-system/extensions/core/rules/state-management.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 808,
+  "members": [],
+  "title": "Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier",
+  "description": "Establish why the same SMT solve took 2.7-2.8x longer on the same rented machine shape than it had two days before, because the standing verdict against renting a control sweep currently rests on a figure nobody can account for. THE MEASUREMENT. Two runs, the same target (`ControlsReach`), the same instance shape (Hetzner ccx43, 16 dedicated vCPU, 64 GB, hel1), both with dependencies already built so neither paid cold dependency-tree cost: the first solved in 658 s (inside a 909 s total, measured 2026-12-09); the second took approximately 1800-1860 s of remote solve inside a 2032 s total (measured 2026-12-11). The slowdown is isolated to the solve step itself -- dependency bring-up was skipped entirely on the second run because a warm snapshot was reused, so the usual explanation for a slower run does not apply here. WHY THIS MATTERS MORE THAN IT LOOKS. The per-target cost figure that the consuming repository's `docs/offload.md` now carries, and the sweep verdict resting on it, are both computed from a wall time whose variance is unmeasured. A sweep's arithmetic multiplies that figure by the number of targets, so an unexplained factor of nearly three propagates straight into the decision. Either the 658 s figure or the 1800-1860 s figure is unrepresentative, and which one it is changes the answer. A second consideration: the second run's own wall time had to be BOUNDED by a live SSH process census rather than read off the record, because the run state keeps only the last phase reached and its timestamp -- so even the slower figure is a bracket, not a reading. HYPOTHESES, NONE TESTED. Noisy-neighbour contention on shared infrastructure despite the dedicated-vCPU instance class; a different physical host or CPU generation behind the same instance name; account-level throttling; a difference in what the warm snapshot's prebuilt tree let the solver skip or not skip; or a real change in the target's own solving difficulty between the two dates. The last is checkable locally and cheaply, and should be checked first precisely because it costs nothing. WORK. (1) Rule the cheap hypothesis out or in first: establish whether the target's own local solve time changed between the two dates, from whatever local timing record exists, before renting anything. (2) Record what the provider actually gives for an instance of this shape -- CPU model and flags as the rented machine reports them -- so two runs can be compared on more than the instance name. (3) Take enough repeated measurements of the same target on the same shape to say whether 658 s or ~1800 s is the outlier, and what the spread is. A single further run cannot settle a variance question and should not be presented as if it had. (4) State the per-target cost figure as a range with the spread this establishes, and say plainly whether the sweep verdict changes under the honest range rather than under either endpoint. LEFT OUT: the replay-gate refusal measured on the same run, which has its own task and is the more fundamental blocker -- this task assumes nothing about whether that gate can be made to pass, since the solve cost is paid either way; any change to the controls' encoding; and any change to the cost model's price table. DONE WHEN the local-difficulty hypothesis is settled, the rented machine's own CPU identity is recorded for a run of this shape, the spread across repeated runs is measured rather than assumed, and the per-target figure in the consuming repository's offload write-up is restated as a range whose endpoints are both measurements.",
+  "file_scope": [
+   ".claude-extensions.json",
+   "/home/benjamin/Projects/Sapience/sapience-hackathon/LogosAgentSystems/SF1/costs.tsv",
+   "/home/benjamin/Projects/Sapience/sapience-hackathon/docs/offload.md",
+   "__WHOLE_TREE__",
+   "agent-system/extensions/solver/README.md",
+   "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+   "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md",
+   "agent-system/extensions/solver/index-entries.json",
+   "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+   "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+   "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+   "specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": true
+ },
+ {
+  "survivor": 813,
+  "members": [],
+  "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
+  "description": "Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.\n\nWHY. After a four-file change in a consuming repository the user had to ask for a commit before switching; the extension prompted nothing. Verified gap: `grep -niE \"clean|dirty|uncommitted|git (status|tree)\"` over `nixos-rebuild-guide.md` returns nothing.\n\nGROUNDING, which research must confirm against current Nix and must not ship unverified. For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation. A new `.nix` module that was never `git add`ed is invisible to `nixos-rebuild --flake` and `nix flake check`: evaluation fails confusingly, or the previous configuration evaluates cleanly and the rebuild reports success while omitting the change. A dirty tree also leaves `system.configurationRevision` unrecorded. Check the same reasoning for `home-manager switch`.\n\nEDIT TARGETS (under `agent-system/extensions/nix/`); the plan chooses among them.\n1. `context/project/nix/tools/nixos-rebuild-guide.md`: the documentation home.\n2. `rules/nix.md`: its \"Testing and Verification / The Gate\" section already names `nix flake check`, and its `paths: **/*.nix` frontmatter auto-loads it whenever a `.nix` file is touched, so it reaches an agent mid-edit.\n3. `scripts/nix-preflight.sh`: an existing non-fatal hook that already tests for `.git` and `flake.nix`; a `git status --porcelain` check naming untracked `.nix` files is a cheap mechanical signal. It fires at task start, so it needs pairing with 1 and 2.\n4. `context/project/nix/tools/home-manager-guide.md`: the parallel guidance, so the two guides do not drift.\n`agents/nix-implementation-agent.md` is deliberately out of scope: the bounded-wait record (task 552) rewrites a bullet in every agent contract. If the contract must change, that is a follow-up ordered after 552.\n\nHARD CONSTRAINT. A recommendation or prompt, never an autonomous commit. The agent surfaces the clean-tree step and offers to commit; the user decides. Say so explicitly in the landed content.\n\nALSO. `deploy-headless.sh` regenerates `.claude-extensions.json` in a consuming repository; the guidance must not raise a false alarm on that.\n\nDONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree.",
+  "file_scope": [
+   "agent-system/extensions/nix/context/project/nix/tools/nixos-rebuild-guide.md",
+   "agent-system/extensions/nix/context/project/nix/tools/home-manager-guide.md",
+   "agent-system/extensions/nix/rules/nix.md",
+   "agent-system/extensions/nix/scripts/nix-preflight.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "A small prose and hook change at four named sites in the nix extension; the one claim to verify is stated, and the site choice is a plan-level decision.",
+   "evidence": [
+    "Four edit sites named in the nix extension",
+    "The gap is verified by a grep with zero matches",
+    "The single unverified claim (untracked-file exclusion) is flagged for confirmation"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 815,
+  "members": [
+   817
+  ],
+  "title": "Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted",
+  "description": "Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.\n\nMEASURED (2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED: tasks 815, 817]. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`. The dispatch was halted and its process tree killed; a sibling's coordination message then resumed it, and it relaunched the same detached sweep, which had to be killed again at batch 6.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`, `skills/skill-orchestrate/SKILL.md` (at its byte ceiling: prefer a pointer), `context/patterns/task-lock.md`.\n\nPART 1 (815), memory gate.\n- A pre-build reading of `MemAvailable` and free swap with a refusal threshold, sited in the build guard so every local build inherits it. The refusal is loud and names the figures it read.\n- The threshold is derived, not a round number. The consuming plan's derivation: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB.\n- A refusal is distinguishable in the record from a build that failed on its merits; say whether it stops or routes to rented hardware under a cloud-default policy.\n- Answer the concurrency question against the dead ends recorded in the guard's header (Lake rejects `-j` and `--jobs`); the only lever is how many modules a build covers.\n\nPART 2 (817, archived), halted means unreachable.\n- State the rule where a dispatching lead and a sibling agent both meet it: an agent whose dispatch was halted is unreachable, not resumable for questions. Check liveness before messaging, and route the question to the lead. The stop and message primitives are harness-owned and not editable here.\n- Decide whether the orchestrator can reap a halted dispatch's detached descendants, using a pid or process-group record the build guard keeps. Build the reaper, or record the negative answer with a safe manual recipe.\n- No documented recipe kills by command-line pattern. Use the pidfile or the process group.\n\nDONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/lake-build-guard.sh",
+   "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+   "agent-system/extensions/core/context/patterns/task-lock.md",
+   "agent-system/extensions/core/scripts/dispatch-strand-probe.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 818,
+  "members": [],
+  "title": "Evaluate and narrowly integrate the Jev decision model into the agent harness",
+  "description": "Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.\n\nWHAT JEV IS (verified live against api.typesafe.ai; do not re-derive). `POST /v1/systemone` with one `state` string and a `questions` object returns typed answers with probabilities and never text. Four question types work in one call: `noul` (one probability), `choice` (`criteria` is a label-to-description object), `score` (`criteria` is an array), `box` (needs header `TypeSafe-Danger-Zone-Images: true`). `jev-latest` and `jev-preview` resolve to `jev-1.14.0`; bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported from `/run/secrets/typesafe_api_key`. Small calls measured 282 to 374 input tokens. Jev returns no reasoning, only numbers.\n\nWHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class (network, secret, latency, partial failure). This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.\n\nCANDIDATE SITES.\n1. Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`), a lexical shortlist that never decides duplication. Contested: task 559, now completed, addressed the label miscalibration mechanically (a low-specificity shared path no longer yields `duplicate-of-open`) under a no-suppression guarantee. The sharper question: with that fix landed, does a `noul` per pair add anything? Read 559's archived record and `backlog-reconciliation.md` first.\n2. The creation-time route verdict, a closed three-way `choice`. It must keep the rule that the field is omitted when a description asserts a checkable fact about code.\nNot candidates: anything already mechanical and deterministic, the email classify step, and any site whose output must record why.\n\nRESEARCH QUESTIONS, before design. Current practice on calibration, thresholds, gating versus ranking, abstention and escalation; TypeSafe's own guidance on rate limits, batching against one state and pinning; documented failure classes for near-duplicate detection and routing; what `confidence` means (a `choice` returned 0.37 with probabilities 0.58, 0.42, 0.0). Any threshold is grounded in evidence, never picked.\n\nCONSTRAINTS. One narrow site proven end to end, not a capability layer. Degrade, never block: absent key, no network, timeout, non-2xx or a failed sanity check falls back to today's behaviour. The key never reaches a prompt, artifact, log line or committed file. Cost and latency are stated and bounded.\n\nDONE WHEN. The verdict is recorded with its evidence. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+   "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+   "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
+   "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+   "agent-system/extensions/core/context/contracts/research-route-rubric.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 830,
+  "members": [],
+  "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
+  "description": "Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.\n\nDELIVERABLES.\n- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.\n- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.\n- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.\n- A lint script with a test suite and, if the extension takes its own task type, a verification hook.\n\nRULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.\n\nRESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.\n\nOWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.\n\nDONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.",
+  "file_scope": [
+   "agent-system/extensions/logos/",
+   "agent-system/extensions/README.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 833,
+  "members": [],
+  "title": "Let a phase commit dispose of a path its plan declares uncommittable",
+  "description": "Let a phase commit leave out a path its plan declares uncommittable.\n\nEDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.\n\nTHE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.\n\nWHY EXISTING CHECKS MISS IT. The repository classification answers \"which repository\" and the Containment Self-Check \"declared or not\"; neither answers \"in-repository, touched, and still not to be staged\".\n\nNOT A REVERSAL of the ruling carried by the record `stage_regenerated_derived_files_in_phase_commits`: checked-in derived surfaces whose staleness reddens a gate (inventory blocks, pinned counts) must still be regenerated and staged in the phase that desynchronizes them. The shape here differs in kind: a run-output artifact whose content is a measurement of the run that produced it. The remedy must distinguish the two.\n\nWHAT IS OWED.\n- A declared-uncommittable input the script can read, and a stated rule for where it lives, chosen on its merits: the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive.\n- A classified entry is removed from `files_touched` with wording textually distinct from the \"scope excursion\" and \"source store excursion\" messages.\n- It is not deposited into `proposed_file_scope`: re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever.\n- It is recorded in the issue log under its own class.\n- Fail-soft: with no declaration, behaviour is byte-for-byte today's.\n\nDONE WHEN. On a fixture, a touched path declared uncommittable is left out of the phase commit with the distinct message and its issue-log row, and without a `proposed_file_scope` entry; a regenerated derived surface is still staged; with no declaration the existing suite passes unchanged.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/git-commit-phase.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "One script and its suite, with the defect measured and the owed behaviour itemized; the only choice is where the declaration lives, which a light plan settles.",
+   "evidence": [
+    "Single edit site: git-commit-phase.sh and its suite",
+    "Owed behaviour is listed item by item with a fail-soft default",
+    "One design choice among three named homes for the declaration"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 840,
+  "members": [
+   754,
+   755,
+   851
+  ],
+  "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition",
+  "description": "Replace /please's closed grant grammar with one open class covering any git subcommand, and land the three git-side extensions of the same grant files with it.\n\nWHY. Owner ruling: FULLY OPEN (\"fix /please so I can run any git command needed\"), chosen over a hybrid. A closed grammar made a misread command unauthorizable by construction; an open class moves that whole burden onto the confirmation step, so the verbatim echo is the only remaining check and must show the exact argv that executes.\n\nEDIT TARGETS (git and core extensions under `agent-system/extensions/`): `git/hooks/please-grant.sh`, `git/commands/please.md`, `core/scripts/lib/push-grant-lib.sh`, `core/scripts/git-push-granted.sh`, `core/hooks/guard-destructive-git.sh`, `core/rules/pr-prohibition.md`, and their suites. Paths are from the constituents' `file_scope`; re-derive before editing.\n\nBUILD.\n- 840: an open class minted single-use and HMAC-signed, bound to the exact argv; the never-list is enforced before mint; the authorizable-command list is written down with refusal reasons; the `guard-destructive-git.sh` interaction is settled form by form.\n- 754 (archived): a merge grant bound to pull-request number, head SHA and merge method. `--admin` is grantable only when the sole unmet requirement is an approval the author cannot self-supply, checked at execution time. Four further remote-write operations: base retarget, delete a merged remote branch, close without merging, approve (record whether the existing `gh_review` class already reaches approve). Read the shared `merge`/`pr` mint arm in `please-grant.sh` before editing near it; do not weaken the existing grammar assertions to make a new form pass.\n- 755 (archived): `pr-prohibition.md` names merging among its prohibited operations, with the command spellings and the scoped exception, describing what was built.\n- 851 (archived): `pg_grant_dir()` resolves the grant store from one root, so mint and consume agree from a nested package repository. The `GIT_T` / `git -C` push-targeting mechanism is settled; do not rework it. Add one documentation line: a package-repo push needs a push-only SSH URL (`git remote set-url --push`), never a lakefile URL change.\n\nMEASURED FACTS. A verified-ready pull request could not be merged by an agent because no grant form covers a merge (BimodalLogic pull request 12) [CARRIED-UNVERIFIED: task 754]. A grant minted in one root was not found from a nested package repository [CARRIED-UNVERIFIED: task 851, iss_1797007569283_iLgXGg].\n\nDONE WHEN. The open class mints and consumes an argv-bound grant for a git command no previous form could reach; the echo equals the executed argv; a merge grant refuses after the head moves; mint and consume agree from a nested repository; the never-list and both tamper guards are shown still in force; the prohibition text matches the built forms.",
+  "file_scope": [
+   "agent-system/extensions/git/hooks/please-grant.sh",
+   "agent-system/extensions/git/commands/please.md",
+   "agent-system/extensions/core/scripts/git-push-granted.sh",
+   "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+   "agent-system/extensions/core/hooks/guard-git-push.sh",
+   "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+   "agent-system/extensions/core/hooks/guard-gh-write.sh",
+   "agent-system/extensions/core/rules/pr-prohibition.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "phased_plan",
+   "rationale": "The design is fixed by a recorded owner ruling and the edit sites are named, but four builds share security-bearing grant files and need ordered phases with their own suites.",
+   "evidence": [
+    "Owner ruling: fully open class with verbatim echo and never-list before mint",
+    "Edit sites named across please-grant.sh, push-grant-lib.sh, git-push-granted.sh, guard-destructive-git.sh, pr-prohibition.md",
+    "Four ordered builds on shared files: open class, merge grant, root resolution, rule text"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 845,
+  "members": [
+   867
+  ],
+  "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant",
+  "description": "Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval, and record who approved each grant.\n\nWHY. Owner ruling: ANY privileged agent-system operation, task-status writes first. Two obligations: no capability is withheld from an agent in principle, and approval is required for a great many actions, by one consistent method shared with git.\n\nEDIT TARGETS (git and core extensions under `agent-system/extensions/`): the grant files 840 rewrites (`git/hooks/please-grant.sh`, `git/commands/please.md`, `core/scripts/lib/push-grant-lib.sh`), `core/scripts/update-task-status.sh` and the hatches the inventory names, `core/rules/pr-prohibition.md`, and the grant contract.\n\nRESEARCH OWED FIRST: a hatch inventory naming what each gate protects, and a separation of the stale-deploy cause from the design-gap cause of the measured refusal, with evidence.\n\nBUILD.\n- 845: a grant mints and is consumed for a task-status write no other route could reach, including a planned, dispatched task refused by the landing gate; the echo is the value the execution path acts on; the authorizable-operation list is written down with refusal reasons; the disposition of both existing operator-only hatches is recorded; the mid-dispatch protection (PHASE 0.4) is shown still in force against its own measured case.\n- 867 (archived): every grant records an approver identity, an unresolvable one as a named unknown; the act-class-to-quorum table is declared data and every absent class resolves to any-one; a ladder-amendment act needs a live matching approval from every roster member and is refused when the roster is absent or empty; a one-member roster satisfies unanimity, said in words; the sentence that one approver suffices and consensus is convention lands in both the prohibition rule and the grant contract.\n\nDONE WHEN. The inventory and the cause separation are recorded; the status-write grant works end to end; every existing grant class behaves identically under the existing suite and no previously refused act becomes grantable; the never-list and both tamper guards are unweakened.",
+  "file_scope": [
+   "agent-system/extensions/git/hooks/please-grant.sh",
+   "agent-system/extensions/git/commands/please.md",
+   "agent-system/extensions/core/scripts/update-task-status.sh",
+   "agent-system/extensions/core/scripts/task-landing-verify.sh",
+   "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+   "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+   "agent-system/extensions/core/context/standards/status-markers.md",
+   "agent-system/extensions/core/rules/state-management.md",
+   "agent-system/extensions/core/scripts/git-push-granted.sh",
+   "agent-system/extensions/core/rules/pr-prohibition.md"
+  ],
+  "dependencies": [
+   840
+  ],
+  "dependency_rationale": {
+   "840": {
+    "kind": "semantic",
+    "consumes": "The open class's mint, verbatim echo, confirmation and never-list machinery, which the privileged class reuses on the same four files."
+   }
+  },
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 858,
+  "members": [
+   859,
+   899
+  ],
+  "title": "Task ordering by priority, a file scope that starts empty, /promote, and milestone assignment in /review",
+  "description": "Operator-direction features about where a task sits. HELD: no measured defect stands behind them.\n\nPART ONE, ORDER (858). `priority` is in the schema and unused: `/task` never parses the `--priority` flag `/review` passes, and `generate-task-order.sh` does not read it. Parse `--priority` in `/task`; add one sanctioned way to set or clear it; render Task Order by dependency (default, unchanged) or by priority. Priority never overrides a dependency.\n\nPART TWO, FILE SCOPE (858). Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope; derived paths still feed the backlog audit and overlap edges without being stored. An empty scope never blocks, fails or warns before implementation. Keep the guard against two unknown-scope tasks implemented side by side. A revision may replace a scope, not only widen it, refused while the task is implementing; cover the description-only revision path.\n\nPART THREE, /promote (859, archived). `/promote` places a target with a reason for each task left ahead of it. On a fixture with a blocking predecessor, a task under way and a more urgent milestone, the target lands below them; overruling one candidate changes only its place; a declined proposal leaves state byte-identical; a target in no milestone is handled and explained. Seed design: `specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md`.\n\nPART FOUR, /review placement (899, archived). `/review` places each task it creates in a milestone or records `none`, through the one shared pattern, naming its evidence and asking no more questions than today; the Component 9 compliance cell for `/review` names the landed location.\n\nEDIT TARGETS (core extension): `commands/task.md`, `commands/review.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, `docs/reference/standards/multi-task-creation-standard.md` (Component 4a), `rules/state-management.md`.\n\nSEED. `specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md`; re-measure its 2026-12-14 figures.\n\nDONE WHEN. A task created on each surface has an empty scope and validates without a new warning, then gains its scope from research and plan untouched by hand; a revision that drops a file narrows it; default Task Order output is byte-identical; a priority order is shown where priority and dependency disagree; parts three and four pass their fixtures.",
+  "file_scope": [
+   "agent-system/extensions/core/commands/review.md",
+   "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "Consolidated 2026-12-18 from three records. Task ordering, /promote and review-time milestone assignment are operator-direction features with no measured defect behind them; held until the operator calls for them.",
+  "keep_description": false
+ },
+ {
+  "survivor": 862,
+  "members": [
+   857,
+   863,
+   864,
+   865,
+   882
+  ],
+  "title": "From a finished milestone to an approved slice: candidacy verdict, notification, one approval picker, prep and repair tasks",
+  "description": "Carry a finished milestone to an approved slice in one pipeline: a candidacy verdict, a notice, one approval question, and filed tasks for whatever blocks it. HELD: whether this automation is worth building is the operator's call.\n\nWHY. Operator direction (2026-12-16): work progresses towards milestones, and a complete milestone should prompt a slice. Today nothing says whether a finished milestone's territory can be sliced until `/slice` is run and fails.\n\nEDIT TARGETS (under `agent-system/extensions/`): new `core/scripts/milestone-slice-candidacy.sh` and its suite `core/scripts/tests/test-milestone-slice-candidacy.sh`; `core/scripts/lib/milestone-maturity-lib.sh`, `milestone-review-handoff.sh`, `orchestrate-conclusion-roadmap.sh`, `orchestrate-conclusion-finalize.sh`, `orchestrate-suggest-next-batch.sh`; `git/commands/slice.md`, `git/manifest.json`; `sapience/scripts/postflight-sapience-notes.sh`.\n\nSTAGES, in order, each with its acceptance.\n- 862, verdict: a milestone id resolves to a verdict naming every defect class that applies, each with the paths that produced it, against the live difference at a named pair of commits. An undeclared deletion or rename is reported before any slice is built; a verdict measured off the tip reports stale; a clean partition reports qualifying with its slice count. No invocation captures a worktree, writes a ref, pushes or writes to the forge.\n- 863 (archived), notice: the verdict reaches the conclusion line, the next session's briefing and one tagged Sapience note per achieved milestone written by the existing postflight pass; `/next` and the end-of-run suggestion lead with work that is done and not submitted; a stale verdict is labelled stale everywhere.\n- 864 (archived), picker: one question with four routes; declining leaves `specs/state.json` byte-identical; approving records approver and timestamp and prints a `/slice` line; a deferred verdict stops surfacing until the work ref moves; no route runs `/slice`.\n- 865 (archived), prep tasks: one task per blocking defect class, with its evidence and repair shape, filed and never dispatched; one class spanning 900 paths files one task; two classes sharing an edit target are consolidated.\n- 857 (archived), repair: `pr-repair` is a routable task type; a red CI tracker offers the creation arm, a green, running or stale one does not; nothing is dispatched; `EXTENSION.md` and `README.md` document the type.\n- 882 (archived), limit: a store over a declared limit of started, unfinished milestones prints one line naming the count and the milestone closest to done; a started milestone is preferred over an unstarted one, with the reason printed; an explicit `--goal` behaves as today.\n\nDONE WHEN. Each stage's acceptance holds on a fixture, the suite asserts the closed defect vocabulary and the no-capture property statically, and the candidacy script is registered in the manifest.",
+  "file_scope": [
+   "agent-system/extensions/core/manifest.json",
+   "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+   "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+   "agent-system/extensions/core/scripts/milestone-slice-candidacy.sh",
+   "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+   "agent-system/extensions/core/scripts/roadmap-integration.sh",
+   "agent-system/extensions/core/scripts/tests/test-milestone-slice-candidacy.sh",
+   "agent-system/extensions/core/scripts/validate-state.sh",
+   "agent-system/extensions/git/manifest.json",
+   "agent-system/extensions/git/commands/slice.md",
+   "agent-system/extensions/git/EXTENSION.md",
+   "agent-system/extensions/git/README.md",
+   "agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh",
+   "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+   "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+   "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
+   "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": "Consolidated 2026-12-18 from six records. Whether milestone-to-slice automation is worth building is the operator's call; nothing here is abandoned. Admit for one dispatch through /orchestrate, or lift with update-task-status.sh preflight 862 unhold.",
+  "keep_description": false
+ },
+ {
+  "survivor": 877,
+  "members": [
+   875,
+   876,
+   849
+  ],
+  "title": "A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands",
+  "description": "Make the core suite battery green in the source store and honest in a deploy consumer: one red suite here, and three defects that make a consumer repository report a false red or a false skip.\n\nEDIT TARGETS (under `agent-system/extensions/core/scripts/`): `lib/batch-admission-lib.sh` or `tests/test-batch-admission-lib.sh`, `tests/test-verify-deploy-context-budget.sh`, `lib/specs-ignore-lib.sh`, `check-runtime-file-tracking.sh`, `tests/run-all.sh`, `verify-touched.sh`, `tests/known-failures.txt`, `deploy-headless.sh`.\n\nPARTS.\n1. Red suite (877). `test-batch-admission-lib.sh` reports 140 passed, 1 failed (measured 2026-12-18): case 21e asserts layer 3 issues one git subprocess regardless of dirty-path count, and the measured count scales with the paths. Establish from the library's header and call sites whether the library unbatched a call or the assertion claims a guarantee never made, fix whichever is wrong, and record the verdict with its evidence. `test-verify-deploy-context-budget.sh` passes today, but its baseline fixture consults the live deployed tree: isolate it, verified by the suite passing against a deliberately drifted deployed tree. No assertion is deleted or weakened without a recorded rationale.\n2. Ignore predicate (875, archived). `specs_tree_is_gitignored()` uses index-aware `git check-ignore`, which returns 1 for `specs` when any file under it is tracked. It returns 0 for the mixed posture (tree excluded, tracked files beneath), with a regression fixture covering mixed and pure postures; `path_is_gitignored()` still returns 1 for a tracked path matching an ignore rule; `check-runtime-file-tracking.sh` reports Check C SKIPPED, not FAILED, in the Sapience app repository, and its remediation text stops advising removal of an exclude line where that is wrong. Measured there: `git check-ignore --no-index -v -- specs` returns 0 where the default form returns 1 [CARRIED-UNVERIFIED: task 875].\n3. Skip channel (876, archived). A suite declares source-store-only applicability through a documented channel `run-all.sh` and `verify-touched.sh` honour; the six suites that need a source store (`test-deploy-propagation.sh`, `test-gate-cache-equivalence.sh`, `test-git-commit-scoped.sh`, `test-routing-resolution.sh`, `test-source-store-path-lib.sh`, `test-validate-artifact.sh`, `test-verify-deploy-gate-selection.sh` are the candidates: confirm which six in the archived record) report SKIPPED in a consumer, verified by a run in the Sapience app repository; a zero exit from a skipped suite is never counted as a pass; the `known-failures.txt` row for `test-gate-cache-equivalence.sh` points at the channel.\n4. Orphan prune (849, archived). `deploy-headless.sh` removes deployed files no extension owns. The retire-or-keep question is settled: `implement.md`, `plan.md` and `research.md` are retired, because `/orchestrate` is the only lifecycle entry point; no extension `commands/` directory holds them, and at least ten consumer repositories still carry them (measured 2026-12-18). They are the sole cause of the standing `test-common-lib.sh` single-source failure in consumers.\n\nDONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed here; parts 2 to 4 hold in a consumer after a redeploy.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+   "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh",
+   "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+   "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
+   "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
+   "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
+   "agent-system/extensions/core/scripts/tests/run-all.sh",
+   "agent-system/extensions/core/scripts/tests/known-failures.txt",
+   "agent-system/extensions/core/scripts/verify-touched.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "Four small fixes with named scripts, measured symptoms and stated acceptance; the one open question is a library-versus-assertion verdict the plan can settle by reading the library header.",
+   "evidence": [
+    "Edit sites named in core/scripts and its tests",
+    "Failing case 21e measured 2026-12-18: 140 passed, 1 failed",
+    "Retire-or-keep for the three orphaned commands is settled in the description"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 880,
+  "members": [
+   866,
+   655
+  ],
+  "title": "Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar",
+  "description": "Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.\n\nEDIT TARGETS (under `agent-system/extensions/git/`): `scripts/slice-series.sh`, `commands/slice.md`, `scripts/tests/test-slice-series.sh`, `context/contracts/slice-greenness-check.md`; and `specs/decisions/slice-command-one-path-to-review.md`, which takes an amendment note.\n\nADDITIONS.\n- 880, commit-cut: a slice cut at a milestone's completion commit, for a tree no path partition divides. On a fixture whose shared file defeats every partition, a two-milestone series builds two slices, each tree equal to the named commit's tree less the not-landing set. A branch merged before the cut is an ancestor of the slice; a cut carrying another milestone's unfinished work names it before approval; an off-history or out-of-order commit is refused by name; merging the landed result back leaves `specs/**` intact; every existing path-grain case passes unchanged.\n- 866 (archived), re-cut in place: a pushed slice missing one declared deletion is repaired with its request still open, its head replaced under a user-typed grant with `--force-with-lease` (already grantable: no /please work is owed). Refused when it would move a path between slices, change dependencies or retarget. Exits 29 and 33 are unchanged for existing callers. The CI tracker reports the pre-repair verdict as stale. The supersession is recorded with both commits, the paths added and the reason; no agent writes to the forge; the suite asserts no-forge-write and no-bare-force statically.\n- 655 (archived), generated paths: declared generated paths collapse in review and leave the slice line count, through the existing `not_landing_generated` place. Nothing is committed differently; in a repository that ignores `specs/` the declaration is inert and silent. No literal branch name in any deliverable.\n\nMEASURED FACTS (2026-12-16, sapience-app) [CARRIED-UNVERIFIED: task 880]. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference. The same difference cut at four first-parent commits gave four stacked requests of 130, 950, 262 and 224 files with no merge conflict.\n\nDONE WHEN. All three additions pass their cases in `test-slice-series.sh` and the amendment note is in the decision record.",
+  "file_scope": [
+   "agent-system/extensions/git/commands/slice.md",
+   "agent-system/extensions/git/scripts/slice-series.sh",
+   "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+   "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+   "specs/decisions/slice-command-one-path-to-review.md",
+   "agent-system/extensions/git/hooks/please-grant.sh"
+  ],
+  "dependencies": [
+   862
+  ],
+  "dependency_rationale": {
+   "862": {
+    "kind": "semantic",
+    "consumes": "The recorded completion commit and the candidacy verdict, which the commit-cut mode takes as its inputs."
+   }
+  },
+  "route_verdict": null,
+  "hold_reason": "Consolidated 2026-12-18 from three records on slice-series.sh. Held with the candidacy work it follows; the re-cut constituent is a measured defect and the first to admit if slicing resumes.",
+  "keep_description": false
+ },
+ {
+  "survivor": 883,
+  "members": [
+   874,
+   844,
+   822
+  ],
+  "title": "Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site",
+  "description": "Four changes to how an offload run is declared, gated and cleaned up, in the solver extension's transport scripts and `cloud-offload.md`.\n\nEDIT TARGETS (under `agent-system/extensions/`): `solver/scripts/solver-offload-run.sh`, `solver/scripts/solver-offload-snapshot.sh`, the provider libraries under `solver/scripts/lib/`, `solver/manifest.json`, `solver/context/project/solver/domain/cloud-offload.md` and `offload-authorization.md`, suites under `solver/scripts/tests/`, and `core/context/standards/plan-format.md`. Redeploy to `/home/benjamin/Projects/Sapience/sapience-hackathon` as well.\n\n1. REPLAY GATE FOLLOWS THE BATCH LIST (883). The `verify` step asks `lake build --no-build` about the whole target, so a partial `--batch-list` over a glob target closes as failed with everything it was asked for built. Measured: run `t28-ph13b-1797294383`, 112 modules home, refused on the six left out [CARRIED-UNVERIFIED: task 883, that repository's `docs/costs.md`]. With a list, ask about exactly the listed modules the remote reported built; a listed module that does not replay fails the run by name; modules outside the list are counted in one line and never fail it. `test-solver-offload-replay-gate.sh` shows a listed module with a moved key refused beside a partial list that passes.\n\n2. IMAGE RETENTION (874, archived). `--prune` deletes every image whose fingerprint matches none of the named repositories, says which and why, lifts a protection only on an explicit flag, never deletes the newest matching image, and refuses when no repository is named; `--create` offers the same for images it supersedes. Content by measurement: tabulate the time before the first module from recorded runs and keep in the image only what saves more billed time than it costs, both figures stated. Confirm no image carries a swap file. Preflight names a missing image and its price. Facts [CARRIED-UNVERIFIED: task 874]: storage is 0.0199 USD per GB-month; a rebuild takes about 36 minutes and bills one hour, 0.4431 USD.\n\n3. NON-LAKE TARGET (844, archived). A target shape behind the adapter seam for work that is not a Lean build, with a result-return gate; the `solver_cloud` manifest block is widened to the task types that carry heavy work, and that widening lands last, after the capability exists. When a direct `z3` or `cvc5` call gains a route, add it to `scripts/lib/local-solve-detect.py` with refusing and passing cases. Ceilings and default shape are out of scope.\n\n4. DECLARED SOLVING SITE (822, archived). A per-phase `**Solving Site**` field, `rented machine` or `nothing solves here`, with the shared batch list; the plan validator refuses a phase that sites a solve locally under a cloud policy and a plan whose prose sets a measure-locally-first rule; planner and reviser dispatches receive the policy's resolved site. No local-fallback ledger subcommand is built.\n\nDONE WHEN. Each part's cases pass in the suites with a stub provider where one applies, and `cloud-offload.md` states the batch-mode gate, the retention rule and the adapter seam.",
+  "file_scope": [
+   "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+   "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+   "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+   "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+   "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh",
+   "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh",
+   "agent-system/extensions/solver/scripts/tests/"
+  ],
+  "dependencies": [
+   887
+  ],
+  "dependency_rationale": {
+   "887": {
+    "kind": "semantic",
+    "consumes": "The rebuilt warm image: retention and content measurement presuppose an image a build can start on."
+   }
+  },
+  "route_verdict": {
+   "verdict": "phased_plan",
+   "rationale": "Four changes on shared transport scripts with named sites and suites; the manifest widening must land after the capability, so ordered phases are needed.",
+   "evidence": [
+    "Edit sites named in the solver scripts, manifest, two domain files and plan-format.md",
+    "Part 3 states a load-bearing order: route first, widening last",
+    "Each part has its own done-when and suite"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 887,
+  "members": [],
+  "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting",
+  "description": "Rebuild the stale warm image that stops every offload build in the consuming repository, and make that staleness visible before a machine is rented.\n\nWHY. Paid cloud offload against `/home/benjamin/Projects/Sapience/sapience-hackathon` cannot start a build. The warm image is stale, so Lake re-materializes every dependency, and the cvc5 native binary that `scripts/check-pins.sh` requires is never built for a target that does not itself invoke cvc5. `check-pins.sh` therefore refuses the build for any target.\n\nMEASURED. Four genuine rentals spent 1.7724 USD inside the standing ceiling; each destroyed its machine and leaked nothing; each was blocked before any stage call by this one cause. Because of it, the end-to-end takeover confirmation is a recorded exclusion: `--attach`, `--fetch` and the salvaging deadline pass their suites and have never run against a real machine.\n\nEDIT TARGETS (under `agent-system/extensions/solver/`): `scripts/solver-offload-snapshot.sh`, `scripts/solver-offload-preflight.sh`, `context/project/solver/domain/cloud-offload.md`. Redeploy to the consuming repository as well.\n\nSCOPE.\n1. Rebuild the image with `solver-offload-snapshot.sh --create`. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate: confirm the current price before spending.\n2. Show `check-pins.sh` accepting a build on the rebuilt image for a target that does not invoke cvc5. That is the case that failed.\n3. Make the failure legible before it costs a rental: decide where a missing or stale image is detected (preflight, or the first batch failing fast) and record the choice with its reason.\n4. Run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed through `--attach` and through `--fetch`.\n\nBOUNDARY. Image content and retention by measurement belong to task 883. Rebuild only what makes a build start, measure what item 1 costs, and leave the retention rule there.\n\nDONE WHEN. A rented build starts and reaches its first module on the rebuilt image; `check-pins.sh` is shown accepting a non-cvc5 target there; the detection decided in item 3 is implemented; the takeover confirmation has run on a real machine with its result recorded.",
+  "file_scope": [
+   "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+   "agent-system/extensions/solver/scripts/solver-offload-preflight.sh",
+   "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 888,
+  "members": [
+   889,
+   890
+  ],
+  "title": "Translation extension: the five root files and the twelve context files",
+  "description": "Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.\n\nThe design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section \"The Extension Design\"); read that and its research report before writing a file. A disagreement with it is a finding to record.\n\nFILES.\n- 888, five root files: `manifest.json` (name `translation`, `task_type` \"typescript:port\", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.\n- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.\n- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.\n\nROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for \"typescript:port\" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type \"port\", with keyword overrides and hard contracts moved to the bare key. No third form.\n\nKNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.\n\nDONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+   "agent-system/extensions/translation/EXTENSION.md",
+   "agent-system/extensions/translation/README.md",
+   "agent-system/extensions/translation/index-entries.json",
+   "agent-system/extensions/translation/manifest.json",
+   "agent-system/extensions/translation/opencode-agents.json",
+   "agent-system/extensions/translation/context/project/translation/README.md",
+   "agent-system/extensions/translation/context/project/translation/domain/argument-parsing.md",
+   "agent-system/extensions/translation/context/project/translation/domain/exit-code-conventions.md",
+   "agent-system/extensions/translation/context/project/translation/domain/flock-to-typed-lock.md",
+   "agent-system/extensions/translation/context/project/translation/domain/jq-to-typed-data.md",
+   "agent-system/extensions/translation/context/project/translation/domain/subprocess-policy.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/test-strategy-translation.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/known-failing-ledger.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/port-pipeline-stages.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/shared-registration-census.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/shell-native-seam.md",
+   "agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": {
+   "verdict": "light_plan",
+   "rationale": "Seventeen prose and declaration files at named paths, with the design settled in a closed design record; one light plan orders the files and the routing probe.",
+   "evidence": [
+    "Every file path is named in file_scope",
+    "Design carried by the closed record port_pipeline_and_translation_extension_design",
+    "Only measurement owed is the routing probe, with a pre-authorized fallback"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 891,
+  "members": [
+   892,
+   893,
+   894,
+   895
+  ],
+  "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
+  "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy.",
+  "file_scope": [
+   "agent-system/extensions/translation/README.md",
+   "agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md",
+   "agent-system/extensions/translation/index-entries.json",
+   "agent-system/extensions/translation/manifest.json",
+   "agent-system/extensions/translation/scripts/port-case-list-validate.sh",
+   "agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh",
+   "agent-system/extensions/translation/scripts/port-layering-lint.sh",
+   "agent-system/extensions/translation/scripts/tests/test-port-layering-lint.sh",
+   "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+   "agent-system/extensions/translation/EXTENSION.md",
+   "agent-system/extensions/translation/agents/port-implementation-agent.md",
+   "agent-system/extensions/translation/agents/port-research-agent.md",
+   "agent-system/extensions/translation/opencode-agents.json",
+   "agent-system/extensions/translation/skills/skill-port-implementation/SKILL.md",
+   "agent-system/extensions/translation/skills/skill-port-research/SKILL.md",
+   "agent-system/extensions/translation/context/project/translation/patterns/port-phase-sizing.md",
+   "agent-system/extensions/translation/scripts/tests/test-translation-verify.sh",
+   "agent-system/extensions/translation/scripts/translation-verify.sh",
+   ".claude-extensions.json",
+   "__WHOLE_TREE__"
+  ],
+  "dependencies": [
+   888
+  ],
+  "dependency_rationale": {
+   "888": {
+    "kind": "semantic",
+    "consumes": "The manifest and index-entries.json this record's scripts, agents and hook register in, and module-map-schema.md, which the layering lint implements."
+   }
+  },
+  "route_verdict": {
+   "verdict": "phased_plan",
+   "rationale": "Five ordered builds with their own suites, closing with a load and redeploy that touches the whole deployed tree; the design is settled, so research is not owed.",
+   "evidence": [
+    "Each part names its files and its suite",
+    "The load-and-verify step must run last and regenerates the deployed tree",
+    "Design carried by the closed record port_pipeline_and_translation_extension_design"
+   ]
+  },
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 896,
+  "members": [
+   897
+  ],
+  "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
+  "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/update-task-status.sh",
+   "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+   "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+  ],
+  "dependencies": [],
+  "dependency_rationale": {},
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ },
+ {
+  "survivor": 898,
+  "members": [
+   842
+  ],
+  "title": "Make gate verdicts and cost measurements load-aware",
+  "description": "Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.\n\nWHY. A gate whose pass criterion is fixed (a timeout, a spawn bound, a benchmark band) passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. It reproduced here under a multi-dispatch batch (account: closed record `port_pipeline_and_translation_extension_design`).\n\nEDIT TARGETS (core only, under `agent-system/extensions/core/scripts/`): `verify-deploy.sh`, `orchestrate-cycle-postflight.sh`, `measure-gate-costs.sh` and its two cost artifacts; and `specs/decisions/suite-cost-delete-keep-verdict.md`, which takes a realized-state paragraph.\n\nRESEARCH OWED FIRST. A census of which gates carry fixed timing or spawn-count criteria.\n\nPART 1 (898), gate verdicts. Two admissible shapes: give the gate the load it runs under so its band scales with concurrency, or have it decline to charge a load-induced red and report the measurement as indeterminate. Choose one per gate, recorded and justified against that gate's purpose. Not admissible: widening every band until nothing fails.\n\nPART 2 (842, archived), cost artifacts. Its precondition, sustained idleness, is one this host never offers (one attempt read load 1.49 to 1.77 before and 3.26 to 3.86 after), so it is the same problem as part 1 and is solved with it, not waited for.\n- Regenerate the suite hints (`measure-gate-costs.sh --regen-hints --skip-gate-measure`) and the gate cost model (`measure-gate-costs.sh`); trust a sample by the written file's own `# ALL_VALID=` header.\n- Re-time `test-gate-cache-equivalence.sh`; the earlier 576.6 s reading is void. Its only trustworthy figure is the 543.0 s hint row dated 2026-10-16.\n- Record the realized saving against the 1,406,493 ms baseline, and say whether `gate-cost-model.csv` still covers one gate of about 26.\n- Never: raise the load threshold above 2.0, skip the gate measure while still writing a cost artifact, hand-edit an artifact, or interfere with another session's processes. All figures here [CARRIED-UNVERIFIED: task 842].\n\nORDER. Measure after task 900 moves suites between tiers: the artifacts describe the battery 900 changes.\n\nDONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape; a load-induced red is reported as indeterminate or scaled; both artifacts carry `ALL_VALID=true` figures under the load-aware method, with the realized saving stated.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+   "agent-system/extensions/core/scripts/verify-deploy.sh",
+   "agent-system/extensions/core/scripts/measure-gate-costs.sh",
+   "agent-system/extensions/core/scripts/gate-cost-model.csv",
+   "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+   "specs/decisions/suite-cost-delete-keep-verdict.md"
+  ],
+  "dependencies": [
+   900
+  ],
+  "dependency_rationale": {
+   "900": {
+    "kind": "semantic",
+    "consumes": "The re-tiered default battery: the cost artifacts are re-measured over the suites as 900 leaves them."
+   }
+  },
+  "route_verdict": null,
+  "hold_reason": null,
+  "keep_description": false
+ }
+]

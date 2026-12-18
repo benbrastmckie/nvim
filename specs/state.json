@@ -198,7 +198,7 @@
     {
       "project_number": 900,
       "project_name": "slow_suites_on_demand_tier_default_battery",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
       "description": "Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.\n\nWHY. Implement-phase median wall-clock in this repository rose from 13.5 minutes (2026-07) to 50 minutes (2026-12) while core suites grew from 12 to 337 (specs/events.jsonl; git history of agent-system/). The harness moves a foreground Bash call to the background at 180 s whatever its `timeout` parameter says: probed 2026-12-17 in a dispatched subagent, `sleep 240` with timeout 600000 returned \"moved to the background after running for 180s\". Gate 8 was last measured at 662 s (`scripts/gate-cost-model.csv`, 2026-10-19), so every full battery run crosses that cap; that is where the stranded-waiter incidents behind the bounded-wait tasks come from. One suite sets the floor: `test-gate-cache-equivalence.sh` at 543 s. Nine suites over 30 s account for 1,078 of 1,409 serial seconds in `scripts/tests/suite-cost-hints.txt` (2026-11-30).\n\nWHAT TO BUILD, in the source store under agent-system/extensions/core/ (redeploy after):\n1. One tier declaration that `scripts/tests/run-all.sh` reads, naming the on-demand suites. Start from the nine over 30 s, re-derived from the hints file rather than trusted from this note.\n2. The default run-all.sh and gate-8 invocations skip that tier and say so in one line (how many skipped, which flag includes them). An explicit flag runs everything.\n3. An on-demand suite still runs when the touched-path map selects it for a path the edit touched. The tier changes the default, never the narrowed selection.\n4. Reuse `--skip-slow` if it can carry this. Do not add a second mechanism beside it.\n\nPREFER REMOVAL. For each demoted suite the plan states whether it should instead be deleted or shrunk. `specs/decisions/suite-cost-delete-keep-verdict.md` returned 0 DELETE of 14 under a criterion that cannot return DELETE for a suite with any unique property; a suite costing 543 s per run needs a stronger ground than uniqueness.\n\nDONE WHEN: a default battery run on this host completes under 180 s wall-clock, measured and recorded with the load at the time; the on-demand tier runs green under its flag; the change's net line count is reported and is not positive unless the plan says why.\n\nRELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measure cost artifacts), 876 (run-all consumer-mode skip channel), 898 (load-aware gate verdicts).",
@@ -241,7 +241,7 @@
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T08:15:26Z",
+      "last_updated": "2026-12-18T08:15:53Z",
       "audit_verdict": {
         "proposal": {
           "id": "slow_suites_on_demand_tier_default_battery",
@@ -320,8 +320,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 5
       }
     },
     {
@@ -13152,7 +13152,7 @@
     {
       "project_number": 868,
       "project_name": "delivery_friction_causal_ledger",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): every clash counts as friction to be reduced -- a negative signal, and one to be explained causally. The ledger already records the clashes; nothing turns them into causes, and nothing closes the loop from a cause to a fix.\n\nTHE GROUND, MEASURED 2026-12-16 over specs/central-errors.jsonl (7,964 entries, 686 of them naming a slice, request, push, lock, worktree, contention or scope collision)\n  scope excursion                      2,163 entries, the single largest class\n  repository configuration               219\n  infrastructure/transport unavailable   107\n  design-record defect or ambiguity       92\n  gate collision                          49\nAcross the whole ledger, 6,633 of 7,964 entries carry a null `resolution`, 424 are explicitly `open`, 470 `fixed_inline` and 437 `worked_around`. The delivery-shaped subset splits by month: entries naming a slice or request run 113 in November and 93 in December; lock-shaped entries 90 and 83; concurrency-shaped 222 and 166. The volume is not falling, and almost nothing records what caused it or what was done about it.\n\nTHE DEFECT\n`class` is a free-text field, so one cause appears under many names -- `scope excursion`, `scope-deviation`, `scope-gap`, `scope-widening`, `scope_divergence` and `cross-task ownership/territory` are six spellings on this ledger of what is substantially one story. Aggregation by class therefore measures vocabulary, not causes. And because `resolution` is usually null, an entry's own record cannot say whether the cause was ever addressed. The ledger is an excellent detector and a non-existent feedback loop.\n\nWHAT TO BUILD, on top of issue class normalisation rather than beside it\n\n  1. A DELIVERY CAUSE TAXONOMY, closed and named, over the normalised classes: declaration-vs-difference drift (a declaration authored at creation that no longer matches the difference it is cut over), authority mismatch (a local verdict standing in for the forge's), immutability deadlock (a repair that costs a closed request), gate ordering (a refusal reached before the detection that would have made it irrelevant), territory contention (two runs claiming one path), and transport. Each cause is defined by what would have to be true for it to be false -- a falsifiable statement, not a label.\n\n  2. AGGREGATION PER CAUSE, NOT PER CLASS, reading the normalised class as its input. Per cause: the count, the window, the repositories it occurred in, and the entries that evidence it.\n\n  3. EACH CAUSE IS DISPOSED. A cause is either answered by a task -- named, with its number, so the loop is closed and visible -- or it carries a stated ground for why it is accepted as it stands. A cause with neither is itself reported as the gap. This is the closing half the ledger has never had.\n\n  4. THE REPORT IS READ-ONLY AND FILES NOTHING BY ITSELF. It renders; a human or an existing creation surface files. The /telemetry command's own read-only inquiry posture is the precedent to extend, not to redesign.\n\n  5. HONESTY ABOUT WHAT A COUNT MEANS. An entry is self-reported by the agent that hit the friction, and a null resolution means unknown, never resolved. Every rendered figure says which it is. A cause whose evidence is entirely null-resolution entries is reported as undisposed with that stated, never as fixed.\n\nLEFT OUT: changing issue-record.sh's write-time schema beyond what the normalisation record already settles; any retroactive relabelling of the 7,964 existing entries beyond what normalisation computes at read time; and any gate, refusal or exit status driven by a cause count. Friction is a signal to explain, not a thing to block on.\n\nDONE WHEN\n  - The six causes are defined falsifiably and every normalised delivery-shaped class maps to exactly one of them or to a named residue.\n  - The report renders, per cause, its count, window, repositories and evidencing entries, over the live ledger.\n  - Each cause shows either the task that answers it or the ground on which it stands, and a cause with neither is reported as the gap.\n  - Every figure states whether it rests on a recorded resolution or on silence.\n  - The report writes nothing and files nothing.\n  - verify-deploy.sh passes after the redeploy.",
@@ -13214,7 +13214,7 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-18T07:59:05Z",
+      "last_updated": "2026-12-18T08:16:10Z",
       "session_id": "sess_1797579168_e1b69a",
       "route_verdict": {
         "verdict": "implement",
