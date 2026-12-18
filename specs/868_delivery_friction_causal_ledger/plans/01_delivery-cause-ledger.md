@@ -422,33 +422,33 @@ estimate: gate 20 stood at 80,521 B at plan time; with this phase's growth held 
 
 ---
 
-### Phase 4: Redeploy, Live Render and the Close [PARTIAL]
+### Phase 4: Redeploy, Live Render and the Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The source-store edits reach the deployed tree, the deferred drift gates are
 discharged against a tree that matches, and the report renders over the live ledger from its
 deployed path.
 
 **Tasks**:
-- [ ] Re-read `git status --short` first. The tree is shared: if another dispatch's
+- [x] Re-read `git status --short` first. The tree is shared: if another dispatch's
       source-store edits are present and uncommitted, stop and report it instead of deploying
-      over an in-flight state. *(in progress — handoff: the stop branch was taken; a sibling's uncommitted source-store edit was present)*
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` under the bounded-wait idiom in
+      over an in-flight state. *(completed: dispatch 9 took the stop branch; on resume `git status --short -- agent-system/` printed nothing)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` under the bounded-wait idiom in
       `context/patterns/bounded-build-waiter.md` (detached, hard timeout, liveness by
-      `kill -0` on the captured PID).
-- [ ] Confirm the deployed mirrors exist and match: `diff` each of the three new scripts and
+      `kill -0` on the captured PID). *(deviation: altered — not run by this task: task 900's Phase 4 deploy (09:28Z) and the inter-cycle redeploy (10:11Z) both ran after this task's last source-store commit and carried its files; no source file is newer than the deployed tree, so a third whole-tree deploy would change nothing)*
+- [x] Confirm the deployed mirrors exist and match: `diff` each of the three new scripts and
       the new pattern file against its `.claude/` copy, and confirm
-      `.claude/context/index.json` carries the new pattern row.
-- [ ] If the redeploy or a sibling's landing moved a derived count, reconcile narrowly:
+      `.claude/context/index.json` carries the new pattern row. *(completed: those four plus five edited files byte-identical; one index row)*
+- [x] If the redeploy or a sibling's landing moved a derived count, reconcile narrowly:
       `generate-context-line-counts.sh --write --only` for this task's three context files and
-      `sync-manifest-scripts.sh --write --only` for its three scripts.
-- [ ] Discharge gates 3, 5 and 13, deferred by name from Phases 1 and 3.
+      `sync-manifest-scripts.sh --write --only` for its three scripts. *(completed: contingency not needed — both `--check` forms exit 0; core 194 of 194 line counts exact, 525 of 525 scripts declared)*
+- [x] Discharge gates 3, 5 and 13, deferred by name from Phases 1 and 3. *(completed: gates 3 and 5 PASS; gate 13 reports one finding, `tmp/mail-guard-audit.log`, a path this task did not touch — recorded per this phase's Verification carve-out, see Reasoned Exclusions)*
 - [ ] Run the deployed reader over the live ledger
       (`bash .claude/scripts/delivery-cause-report.sh --format text`) and copy the per-cause
       table (incidents, events, rows, provenance split, disposition) into the implementation
-      summary, with the line count it was computed from.
-- [ ] Run the touched-path pass over this task's full touched set, detached under the same
+      summary, with the line count it was computed from. *(completed: exit 0, 11,612 entries classified from 8,373 + 503 + 4,040 lines; `git status --short` identical before and after)*
+- [x] Run the touched-path pass over this task's full touched set, detached under the same
       bounded-wait idiom: `bash .claude/scripts/verify-touched.sh` followed by every path in
-      Phases 1-3's `Files to modify` blocks as explicit arguments.
+      Phases 1-3's `Files to modify` blocks as explicit arguments. *(completed: ran to its end over 14 paths; 88 of 90 selected suites passed, 2 NEW failures on causes outside this task — see Reasoned Exclusions; the OWED fallback set ran 102 passed, 0 failed)*
 
 **Timing**: 0.75 hours
 
@@ -466,6 +466,18 @@ contingencies that may not be needed; their targets are declared below either wa
 - `.claude-extensions.json` - rewritten by `deploy-headless.sh` as a side effect of regeneration
 - `agent-system/extensions/core/index-entries.json` - contingency: narrowed `line_count` reconciliation
 - `agent-system/extensions/core/manifest.json` - contingency: narrowed `provides.scripts` reconciliation
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Gate 13 exit status inside `verify-deploy.sh --only-gate 3,5,13` (exit 1) | Its one finding names a path this task did not touch; the Verification bullet below makes the criterion absolute only for paths this task touched. No repair is available inside this task's scope: the file is the email extension's audit trail and the exclusion list belongs to the orphan detector. | `[FAIL] whole-tree orphan detection reported 1 finding(s) ... - orphan file: tmp/mail-guard-audit.log`; `agent-system/extensions/email/hooks/mail-guard.sh` line 43 sets `AUDIT_LOG=".claude/tmp/mail-guard-audit.log"`; file mtime 2026-12-18 00:13 local, last commit to the hook 2026-08-07; the same finding is in task 900's `issues.jsonl` at 09:30Z. Gates 3 and 5 print `[PASS]`. |
+| `verify-touched.sh` PASS verdict, as far as it depends on `test-verify-deploy-context-budget.sh` | The suite's baseline fixture reads the live deployed tree, and its one failing case is that same gate 13 finding. No path this task touched appears in the failure. | `[FAIL] baseline fixture is not clean (rc=1, gate20 finding lines=0)` followed by `FINDING gate13 orphan file: tmp/mail-guard-audit.log` and `[verify-deploy] FAIL -- 1 of 41 check(s) failed`; the suite's other cases: `14 passed, 1 failed`. Task 877's description already names isolating this fixture from the live deployed tree. |
+| `verify-touched.sh` PASS verdict, as far as it depends on `test-lint-unit-integration-boundary.sh` | Its live-corpus case fails on sixteen deployed suites that have no classification row, none of them this task's. This task's own suite has its row. Writing rows for other work's suites is outside this plan, which lists it as a follow-up. | `lint-unit-integration-boundary: 16 violation(s) across 271 discovered suite(s)` against the deployed tree; the sixteen are six core suites (`test-check-stranded-research.sh`, `test-conclusion-promotion-candidates.sh`, `test-discharge-blocker.sh`, `test-offload-run-probe-lib.sh`, `test-plan-cloud-target-harvest.sh`, `test-validate-load-generator.sh`), nine solver suites (`test-guard-local-solve.sh` and eight `test-solver-offload-*.sh`) and one git suite (`test-slice-ci-tracker.sh`), each first committed between 2026-12-10 and 2026-12-16 by other work (`git log --diff-filter=A`); `test-delivery-cause-report.sh` is not among the sixteen and `grep -c test-delivery-cause-report .claude/scripts/tests/suite-classification.data` prints 1; the suite's own tally is `14 passed, 1 failed`. |
+
+Both suites stay red for any run that selects them, including the batch-close gate set, until
+their causes are repaired by other work. They are excluded from this phase's criterion, not
+declared green.
 
 **Verification**:
 - `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13 "$(git rev-parse --show-toplevel)"`
@@ -487,23 +499,23 @@ contingencies that may not be needed; their targets are declared below either wa
 
 ## Testing & Validation
 
-- [ ] The fixture suite passes from the source store (Phases 1-2) and from the deployed tree
-      (Phase 4).
-- [ ] The six causes are present in the module with one falsifiable statement each, and the
+- [x] The fixture suite passes from the source store (Phases 1-2) and from the deployed tree
+      (Phase 4). *(completed)*
+- [x] The six causes are present in the module with one falsifiable statement each, and the
       classification is total: cause, residue and `not_delivery_shaped` rows sum to the
-      issue-row total.
-- [ ] Per cause, the live report shows incidents, events, rows, window, repositories and
-      evidencing entry ids.
-- [ ] Each cause shows `answered` with a named task and its live status, `grounded`, or `gap`;
-      an absent dispositions record makes all six the gap.
-- [ ] Every rendered count carries one of the three provenance labels; an all-silent cause
-      reads `undisposed in the ledger's own record`.
-- [ ] The fixture tree's checksums are identical before and after a run, and the reader calls
-      no writer script.
-- [ ] Gate 20 stays at or under 80,700 B; gate 4 finds no task reference under
-      `agent-system/**`.
+      issue-row total. *(completed: 11,612 on the live ledger)*
+- [x] Per cause, the live report shows incidents, events, rows, window, repositories and
+      evidencing entry ids. *(completed)*
+- [x] Each cause shows `answered` with a named task and its live status, `grounded`, or `gap`;
+      an absent dispositions record makes all six the gap. *(completed: five answered, transport the gap)*
+- [x] Every rendered count carries one of the three provenance labels; an all-silent cause
+      reads `undisposed in the ledger's own record`. *(completed)*
+- [x] The fixture tree's checksums are identical before and after a run, and the reader calls
+      no writer script. *(completed)*
+- [x] Gate 20 stays at or under 80,700 B; gate 4 finds no task reference under
+      `agent-system/**`. *(completed: 80,523 B measured in Phase 3 from the source store; in Phase 4 the context-budget suite's live-tree baseline reported zero gate 20 findings)*
 - [ ] Gates 3, 5 and 13 pass after the redeploy; the complete set passes at the orchestration
-      close.
+      close. *(not met: gates 3 and 5 pass; gate 13 is red on `tmp/mail-guard-audit.log`, a path this task did not touch, recorded in Phase 4's Reasoned Exclusions; the complete set has not been run by this task and will carry that finding)*
 
 ## Artifacts & Outputs
 
