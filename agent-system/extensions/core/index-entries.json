@@ -3655,15 +3655,17 @@
       "path": "patterns/todo-archival-reference.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Archival-status definitions, orphan/misplaced-directory categories, roadmap annotation formats, and jq/shell escaping rules for /todo",
-      "line_count": 122,
+      "summary": "Archival-status definitions, orphan/misplaced-directory categories, roadmap annotation formats, jq/shell escaping rules for /todo, and the disposition for correcting an archived task's declaration (fix the consumer, never the archive entry; unarchiving to edit a file_scope is ineffective and unvalidated)",
+      "line_count": 149,
       "keywords": [
         "patterns",
         "todo",
         "archival",
         "orphan",
         "roadmap",
-        "jq"
+        "jq",
+        "file-scope",
+        "archived-declaration"
       ],
       "topics": [
         "archival"
@@ -4279,8 +4281,8 @@
       "path": "standards/repo-level-declarations.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them; also coupled_generated_surfaces (its entry schema, fail-open reader, and promotion to scripts/lib/coupled-surface-lib.sh) and verification_scope (closing_gate, project_gates -- read directly by both scripts/verify-touched.sh and scripts/verify-deploy.sh --gate8-touched via the shared verification_scope_classify_by_project_gates helper, plus the composed Batch Gate Deferral directive, with verify-touched.sh's own zero-real-coverage refusal -- project_suite_roots, and the note on where the two entry points still deliberately differ: a path covered by nothing declared at all)",
-      "line_count": 942,
+      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them; also coupled_generated_surfaces (its entry schema, fail-open reader, and promotion to scripts/lib/coupled-surface-lib.sh) and verification_scope (closing_gate, project_gates -- read directly by both scripts/verify-touched.sh and scripts/verify-deploy.sh --gate8-touched via the shared verification_scope_classify_by_project_gates helper, plus the composed Batch Gate Deferral directive, with verify-touched.sh's own zero-real-coverage refusal -- project_suite_roots, and the note on where the two entry points still deliberately differ: a path covered by nothing declared at all); also the goal-level file_scope union (merge, never order) and the ruling that a task's file_scope is target-independent while a slice's paths is target-relative, so a maturity union is a drafting input a candidate must narrow to the live difference and a glob_empty refusal is fixed at the candidate, never by editing a task's file_scope",
+      "line_count": 971,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
@@ -4292,7 +4294,10 @@
         "predicate-family",
         "forbidden-substitution",
         "coupled-generated-surfaces",
-        "verification-scope"
+        "verification-scope",
+        "file-scope",
+        "slice-paths",
+        "glob-empty"
       ],
       "topics": [
         "orchestration"
