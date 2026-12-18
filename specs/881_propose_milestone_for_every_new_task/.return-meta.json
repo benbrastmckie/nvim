@@ -1,10 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md",
+      "summary": "All 7 phases: the shared milestone-assignment pattern, the recorded none disposition, and its wiring into /task, /meta, /fix, /fix-it and /spawn, redeployed and verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Created context/patterns/milestone-assignment-pattern.md as the one home of creation-time milestone judgment, and wired it into /task (Step 5.8, the one new question, on an ambiguous candidate only), /meta (Interview Stage 4.9 plus a Milestone column in the existing confirmation), /fix-it (Step 8.2d), /spawn (Stage 10.6, inherit) and /fix (inherited via the escape valve), each by path reference with no restated rules. Added the documented-optional milestone_disposition field to the schema, the validator's hardcoded roster and the Project Entry Fields table, recorded Component 9 in the Multi-Task Creation Standard with a per-surface compliance column, and filed task 899 for the /review exclusion -- placing it in M22 through the new pattern itself. Redeployed; verify-deploy.sh passes with 43 checks and 0 failures."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
+    "agent-system/extensions/core/skills/skill-fix/SKILL.md",
+    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "specs/ROADMAP.md",
+    "specs/TODO.md",
+    "specs/state.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "validate-state.sh does not read context/schemas/state-schema.json at runtime: it hardcodes a KNOWN_ENTRY_FIELDS bash array duplicating definitions.projectEntry.properties by hand. Adding a new task-entry property to the schema alone makes Check 4 emit 'Unknown entry field: <name>' on every validation. The pair IS drift-tested by scripts/tests/test-validate-state.sh, which asserts set equality in both directions and fails outright on a one-sided edit, so both sides must be edited in the same phase.",
+      "category": "CONSTRAINT",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["validate-state", "state-schema", "KNOWN_ENTRY_FIELDS", "drift-test", "schema-validator-pair"]
+    },
+    {
+      "content": "A mechanical 'no surface asks more questions than it does today' criterion phrased as grep -c 'AskUserQuestion' being unchanged is falsified by PROSE that merely mentions the token, not only by a new question block. Writing 'in the body of the AskUserQuestion above' as a cross-reference raised the count and failed the criterion; rewording to 'the backlog-audit question above' restored it. When adding prose near a token-counted gate, name the thing descriptively rather than by its literal token.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["AskUserQuestion", "grep-count-criterion", "token-counted-gate", "prose-cross-reference"]
+    },
+    {
+      "content": "generate-context-line-counts.sh --write --only accepts a COMMA-SEPARATED list of paths in one call, reconciling several index-entries.json line_count drifts at once without sweeping in a sibling task's drift. The --check form is never narrowed and always reports the whole corpus, so read only the lines for your own entries. deploy-headless.sh runs the --write pass itself, so a reconciliation already done by hand is a no-op at deploy time.",
+      "category": "CONFIG",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "index-entries", "line_count", "narrowed-reconciliation"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "creation-time milestone assignment",
+      "predicate": "decision is",
+      "value": "The task row records ONLY the negative disposition (milestone_disposition: {disposition: 'none', ...}) and never a positive membership, because the positive answer already has exactly one home in roadmap_milestones[].batches[].task_ids, made unique there by validate-state.sh Check 13(b), and roadmap-agent is explicitly permitted to move a placed task -- so a second copy on the task row would diverge on its first move. Absent means never asked; present means decided, which is the distinction a bare absence cannot express.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md"
+    },
+    {
+      "subject": "validate-state.sh KNOWN_ENTRY_FIELDS and state-schema.json",
+      "predicate": "correction is",
+      "value": "The validator's own inline comment claiming 'there is no drift test for the pair (unlike the status enum)' was stale and is now corrected. A set-equality drift test does exist in scripts/tests/test-validate-state.sh and fails outright on a one-sided edit, because the validator hardcodes its field roster rather than reading the schema it enforces.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "topic as a milestone-ranking signal in this repository",
+      "predicate": "measured fact is",
+      "value": "A task's topic is almost never a decisive milestone signal here: the topic 'agent-system' alone spans eight open milestones. This is why the pattern treats a first non-empty rank resolving to two or more milestones as 'ambiguous' and never 'clear', no matter how strong the signal looks -- a repository with one dominant topic would otherwise place tasks on the strength of nothing.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md"
+    },
+    {
+      "subject": "unplaced open tasks in this repository",
+      "predicate": "measured fact is",
+      "value": "40 of 89 open (non-completed/abandoned/expanded) tasks sat in no non-closed milestone at implement time. The task record said 38 of 79 and the research report 41 of 92; all three measure a moving population rather than a fixed quantity, so the figure should be re-derived rather than carried.",
+      "ko_type": "measurement",
+      "confidence": 0.9,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "atomicity of a creation-time batch-membership write",
+      "predicate": "constraint is",
+      "value": "Milestone membership must be written in the SAME state-write.sh jq filter that creates the task, never by a separate helper script, because validate-state.sh Check 13(a) requires that task_ids never name a not-yet-existing task and only one filter under one mutex can guarantee that. This is why no manage-milestones.sh helper exists; every binding is read through $ARGS.named.* with del-when-absent so the one filter compiles whether or not a milestone was assigned.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md"
+    },
+    {
+      "subject": "verify-deploy.sh --skip-slow coverage gap",
+      "predicate": "finding is",
+      "value": "verify-deploy.sh can report PASS with 43 checks and 0 failures while a shell test suite is genuinely failing, because its slow cost-class gate (gate 31) is SKIPPED under --skip-slow, which deploy-headless.sh passes. A touched-path verify-touched.sh run does select such a suite and will surface the failure. A green verify-deploy is therefore not evidence that every suite passes.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/881_propose_milestone_for_every_new_task/issues.jsonl"
+    },
+    {
+      "subject": "specs/ROADMAP.md as concurrent territory",
+      "predicate": "constraint is",
+      "value": "specs/ROADMAP.md is shared territory between any two concurrently dispatched tasks that place or complete a milestone member, and it is in neither task's declared file_scope, so the overlap gate does not serialize them. A regeneration triggered by one task's completion leaves a delta the other task must leave uncommitted rather than sweep into its own phase commit -- check the committed tree to confirm your own change survived before concluding anything was lost.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "specs/ROADMAP.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 7,
+    "phases_total": 7
   }
 }
