@@ -9,7 +9,7 @@
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 0/2 tasks done
-  - M22: What /slice still owes its operator after the first real series -- active -- 3/6 tasks done
+  - M22: What /slice still owes its operator after the first real series -- active -- 5/6 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
@@ -45,12 +45,6 @@
   - M19: The extension loader trusts its project root -- completed, ready to slice
 
 ## Available now
-
-**M22 batch 1** -- Two large records on one set of grant files: the open git grammar, then privileged operations
-
-```
-/orchestrate 840, 845
-```
 
 **M17 batch 1** -- One record: both wait patterns rewritten on the measured cap, the copied bullet made a pointer
 
@@ -134,14 +128,6 @@ Blocking only themselves (1): 880
 ## M22: What /slice still owes its operator after the first real series
 
 A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.
-
-**Batch 1** -- Two large records on one set of grant files: the open git grammar, then privileged operations
-
-```
-/orchestrate 840, 845
-845 blocked:840     Give /please a privileged-operation grant class, with an approver identity an...
-840 ready           Open /please to any git command behind a verbatim echo, add merge and remote-...
-```
 
 **Batch 2** -- Slice series after the first run: stacking and assignment landed, the cut-mode additions held (3/4 done)
 
