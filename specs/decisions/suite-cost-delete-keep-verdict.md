@@ -117,6 +117,47 @@ A suite-level demotion tier is **not recommended**. The real, measured lever aga
 record's wall-clock objective is per-invocation overhead reduction (see below), not selective
 skipping.
 
+**Amended by task 900, 2026-12-18: an on-demand tier now exists.** The recommendation above
+held while the default battery fit its caller; it stopped holding once a foreground call was
+found to be cut off at 180 s and the default battery measured 377 s without the nine hinted
+slow suites.
+
+- **Where it is declared.** `agent-system/extensions/core/scripts/tests/suite-on-demand.data`,
+  an explicit roster of 48 suites (TAB-separated: basename, verdict, reason), read only by
+  `tests/run-all.sh`. An unfiltered `run-all.sh` leaves the roster out and prints one line with
+  the count and the flag; `--include-slow` (on `run-all.sh` and on `verify-deploy.sh`) runs
+  everything; `--only`, `--class`, `--tag` and `--cost-class` are never narrowed by it, so a
+  touched-path selection still runs a rostered suite. `verify-deploy.sh` no longer chooses
+  suites: its hints-threshold exclusion and gate 31 (the slow-bucket gate) are deleted, and the
+  source-store suite roster lint moved from gate 33 to gate 31 to keep the registry contiguous.
+- **Membership.** Measured 10 s or more at `--jobs 4` under ambient load: the nine suites hinted
+  at 30 s or more, plus 39 more from a timed run of the rest. `JOBS_CAP` is unchanged at 4.
+- **Measurement A, default gate 8** (`verify-deploy.sh --only-gate 8`): 102.1 s wall-clock,
+  1-minute load 6.74 before and 5.59 after; 241 suites run, 48 left out. Verdict FAIL on one
+  suite, `test-lint-unit-integration-boundary.sh`, which was already failing at the starting
+  commit.
+- **Measurement B, literal default battery** (`run-all.sh --quiet`): exit 3, deferred by a live
+  batch-gate-pending marker after printing the 48-suite line; not overridden. The same 241
+  suites run by name took 92.5 s (238 passed, 1 failed, 2 skipped; load 4.10 to 5.01).
+- **Measurement C, everything** (`verify-deploy.sh --include-slow --only-gate 8`): 877.9 s,
+  load 4.12 before, about 11 at peak, 2.44 after. Five suites failed, none from this change:
+  `test-batch-admission-lib.sh`, `test-lint-unit-integration-boundary.sh` and
+  `test-run-all-selection.sh` were failing at the starting commit;
+  `test-verify-deploy-context-budget.sh` fails on a gate 13 orphan finding for
+  `.claude/tmp/mail-guard-audit.log`, a runtime file the email extension's hook writes;
+  `test-gate-lock.sh` fails whenever gate 8 really holds the gate locks, which the starting
+  commit's `verify-deploy.sh` reproduces. The tier is therefore not green in absolute terms.
+- **Per-suite verdicts** (the DELETE question this record's governing test could not answer
+  for a costly suite). `test-gate-cache-equivalence.sh`: SHRINK, done: two per-gate loops
+  removed or reduced to one gate, 765 s to 374 s side by side; it remains the costliest suite.
+  `test-gate-slow-bucket-split.sh`: DELETE, done, with the gate it tested.
+  `test-context-reachability.sh`: KEEP; its cost is one run of the tool over the live tree.
+  `test-solver-offload-run-dryrun.sh`: SHRINK candidate (a fixed 15 s fake-build sleep), not
+  acted on. The other 44: KEEP on demand; no suite was deleted for cost alone, because the tier
+  already removes the routine cost and deletion would lose touched-path coverage.
+- **What nothing runs by default.** No scheduled or batch-stage run covers all 48: the batch
+  gate's cadence sweep runs the default battery. The full run is an operator action.
+
 ## Realized Savings and Residual State
 
 - **Fixed per-invocation corpus-probe overhead** (`verify-deploy.sh`'s standing corpus-size

@@ -312,20 +312,28 @@ Seed roster, 39 added at the 10 s cut (research-measured s; hint s where one exi
 
 ---
 
-### Phase 4: Redeploy, measure, and record [NOT STARTED]
+### Phase 4: Redeploy, measure, and record [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Deploy the change, take the three measurements the task's bar names, and amend the standing decision record.
 
 **Tasks**:
-- [ ] Inspect `git diff -- .claude-extensions.json` (dirty at plan time, not from this task), then run `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm the deployed tree: `.claude/scripts/tests/suite-on-demand.data` exists, `.claude/scripts/tests/test-gate-slow-bucket-split.sh` does not, and the non-suite gates pass: `bash .claude/scripts/verify-deploy.sh --findings --only-gate 1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 <repo_root>` (baseline at the starting commit, over the then-numbered equivalent set: PASS, 43 checks).
-- [ ] Measurement A, the default gate-8 run: record `/proc/loadavg`, launch `bash .claude/scripts/verify-deploy.sh --only-gate 8 <repo_root>` detached, await with bounded waits, record wall-clock from launch to exit, the on-demand notice line, the verdict and `/proc/loadavg` again.
-- [ ] Measurement B, the literal default battery: `bash agent-system/extensions/core/scripts/tests/run-all.sh --quiet --timings FILE`, detached. If it exits 3 (`DEFERRED`, a batch-gate-pending marker is live for this orchestration), record that and do not pass the override; Measurement A is then the recorded default-battery figure.
-- [ ] Measurement C, the full run under the flag: `bash .claude/scripts/verify-deploy.sh --include-slow --only-gate 8 <repo_root>`, detached, bounded waits (expect over ten minutes); record wall-clock, load before and after, and the failing roster.
-- [ ] If Measurement A is at or over 180 s: take per-suite timings with `run-all.sh --only <default roster> --timings FILE`, add the costliest suites to the roster until (serial lane + pool sum / 4) x 1.2 is at or under 150 s, redeploy, and re-measure. At most two rounds; if it still does not fit, return partial with every measurement. Do not raise `JOBS_CAP`.
-- [ ] Net line count: `git diff --numstat 6245cc3b8 -- agent-system/` summed (insertions minus deletions); report the figure and the per-file breakdown.
-- [ ] Amend `specs/decisions/suite-cost-delete-keep-verdict.md`'s "Demotion-Tier Finding: Not Recommended" section with a dated note: the tier exists, where it is declared, the three measurements with their loads, and the per-suite verdicts. If the file is absent, record the same content in the implementation summary instead.
-- [ ] Record in the summary: the three measurements, the net line count, the roster's final size, and the follow-ups (cadence-sweep wiring; the ten suites to re-measure; task 842's stale 543,000 ms hint row).
+- [x] Inspect `git diff -- .claude-extensions.json` (dirty at plan time, not from this task), then run `bash .claude/scripts/deploy-headless.sh`. *(completed: the pre-existing diff was a 993-line reordering not made by this task; the deploy landed (10 extensions) and exited 3 because gate 13 was red on two orphans)*
+- [x] Confirm the deployed tree: `.claude/scripts/tests/suite-on-demand.data` exists, `.claude/scripts/tests/test-gate-slow-bucket-split.sh` does not, and the non-suite gates pass: `bash .claude/scripts/verify-deploy.sh --findings --only-gate 1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 <repo_root>` (baseline at the starting commit, over the then-numbered equivalent set: PASS, 43 checks). *(deviation: altered — the roster file is deployed; the deleted suite's deployed copy remained, byte-identical to the committed source, and was removed by hand as gate 13's remedy; the non-suite run is 42 of 43, red only on gate 13's orphan finding for `tmp/mail-guard-audit.log` (see Reasoned Exclusions))*
+- [x] Measurement A, the default gate-8 run: record `/proc/loadavg`, launch `bash .claude/scripts/verify-deploy.sh --only-gate 8 <repo_root>` detached, await with bounded waits, record wall-clock from launch to exit, the on-demand notice line, the verdict and `/proc/loadavg` again. *(completed: 102.1 s wall-clock, load 6.74 before and 5.59 after; `[ON-DEMAND] gate8: 48 suite(s) not run`; verdict FAIL on `test-lint-unit-integration-boundary.sh` alone, the baseline failure)*
+- [x] Measurement B, the literal default battery: `bash agent-system/extensions/core/scripts/tests/run-all.sh --quiet --timings FILE`, detached. If it exits 3 (`DEFERRED`, a batch-gate-pending marker is live for this orchestration), record that and do not pass the override; Measurement A is then the recorded default-battery figure. *(completed: exit 3 DEFERRED after printing the 48-suite line, not overridden; the same 241 suites by name: 92.5 s, 238 passed, 1 failed, 2 skipped, load 4.10 to 5.01)*
+- [x] Measurement C, the full run under the flag: `bash .claude/scripts/verify-deploy.sh --include-slow --only-gate 8 <repo_root>`, detached, bounded waits (expect over ten minutes); record wall-clock, load before and after, and the failing roster. *(completed: 877.9 s, load 4.12 before, about 11 at peak, 2.44 after; five failing suites, see Reasoned Exclusions)*
+- [x] If Measurement A is at or over 180 s: take per-suite timings with `run-all.sh --only <default roster> --timings FILE`, add the costliest suites to the roster until (serial lane + pool sum / 4) x 1.2 is at or under 150 s, redeploy, and re-measure. At most two rounds; if it still does not fit, return partial with every measurement. Do not raise `JOBS_CAP`. *(completed: not triggered, Measurement A is 78 s under the bound; roster unchanged at 48)*
+- [x] Net line count: `git diff --numstat 6245cc3b8 -- agent-system/` summed (insertions minus deletions); report the figure and the per-file breakdown. *(completed: this task's three source commits sum to +544 -670, net -126; the literal range command gives +2456 -705 because the range also holds sibling tasks' commits)*
+- [x] Amend `specs/decisions/suite-cost-delete-keep-verdict.md`'s "Demotion-Tier Finding: Not Recommended" section with a dated note: the tier exists, where it is declared, the three measurements with their loads, and the per-suite verdicts. If the file is absent, record the same content in the implementation summary instead. *(completed)*
+- [x] Record in the summary: the three measurements, the net line count, the roster's final size, and the follow-ups (cadence-sweep wiring; the ten suites to re-measure; task 842's stale 543,000 ms hint row). *(completed)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Verification: "the non-suite gate run above passes" | Gate 13 is red on one orphan finding for a runtime file this task did not create and whose detector is outside this task's `file_scope`. Gates 3, 5 and every other non-suite gate pass, and gate 13 reports nothing for a path this task touched. Nothing this task can change makes the check pass. | Post-redeploy run: `[verify-deploy] FAIL -- 1 of 43 check(s) failed`, `FINDING gate13 orphan file: tmp/mail-guard-audit.log`. `agent-system/extensions/email/hooks/mail-guard.sh:43`: `AUDIT_LOG=".claude/tmp/mail-guard-audit.log"`; the file's mtime is 2026-12-18 00:13 local. |
+| Verification: Measurement C "no failing suite outside the baseline set", for `test-verify-deploy-context-budget.sh` | Its one failing case is its baseline fixture, which runs the real gate set and inherits the same gate 13 orphan finding. The gate 3 drift it showed before the redeploy is gone. | Run alone after the redeploy: `14 passed, 1 failed`; the failing case prints `FINDING gate13 orphan file: tmp/mail-guard-audit.log` and `[verify-deploy] FAIL -- 1 of 41 check(s) failed`. |
+| Verification: Measurement C "no failing suite outside the baseline set", for `test-gate-lock.sh` | The suite fails whenever gate 8 really holds the gate locks while it runs. That holds at the starting commit too, so it is a failure the plan's baseline table missed (its figure for this suite came from a narrowed run, which takes no lock), not one this change introduced. | `verify-deploy.sh --findings --only-gate 8 --gate8-touched agent-system/extensions/core/scripts/tests/test-gate-lock.sh`: `FINDING gate8 ... test-gate-lock.sh`, 2 of 2 runs at load 2.0 and 1.1. The same command with `verify-deploy.sh` and `gate-registry.data` taken from 6245cc3b8: same finding. Alone, and with the guest lock variables exported but no holder: `27 passed, 0 failed`. |
 
 **Timing**: 1.5 hours
 
@@ -353,12 +361,12 @@ Seed roster, 39 added at the 10 s cut (research-measured s; hint s where one exi
 
 ## Testing & Validation
 
-- [ ] New cases: seven in `test-run-all-selection.sh`, five in `test-gate8-suite-selection.sh`, all passing from the source store and again after redeploy.
-- [ ] `lint-gate-registry.sh` passes on the 32-row registry.
-- [ ] Each phase's selected pass: no failing suite outside the Measured Baselines set.
-- [ ] Non-suite gates pass after redeploy (43 checks at baseline).
-- [ ] Measurements A, B and C taken and recorded with load.
-- [ ] Net line count reported.
+- [x] New cases: seven in `test-run-all-selection.sh`, five in `test-gate8-suite-selection.sh`, all passing from the source store and again after redeploy. *(completed: 43 passed with the four baseline failures, and 44 passed 0 failed; both ran again inside Measurement C)*
+- [x] `lint-gate-registry.sh` passes on the 32-row registry. *(completed)*
+- [x] Each phase's selected pass: no failing suite outside the Measured Baselines set. *(deviation: altered — non-baseline failures in each pass were classified as harness or ambient artifacts; see each phase's progress notes)*
+- [x] Non-suite gates pass after redeploy (43 checks at baseline). *(deviation: altered — 42 of 43; gate 13 red on an ambient orphan, see phase 4's Reasoned Exclusions)*
+- [x] Measurements A, B and C taken and recorded with load. *(completed)*
+- [x] Net line count reported. *(completed: -126)*
 
 ## Artifacts & Outputs
 
