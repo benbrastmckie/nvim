@@ -4138,7 +4138,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Per-task issues.jsonl schema: entry field table, 18-class seed taxonomy, severity scale, CAPTURE-ONLY boundary, the six relation verdicts against existing issue-bearing surfaces, and which site owns class normalisation (group-time only, write time warn-only non-mutating)",
-      "line_count": 420,
+      "line_count": 422,
       "keywords": [
         "issues",
         "jsonl",
@@ -4400,8 +4400,8 @@
       "path": "standards/telemetry-guardrails.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Binding design constraints for /telemetry's telemetry-consuming sub-modes: four-tier source model, evaluator-outside-the-loop rule, six failure modes, gen_ai borrowing rule, and cross-repo invocation discipline",
-      "line_count": 173,
+      "summary": "Binding design constraints for /telemetry's sub-modes: four-tier source model (and the issue ledger's place outside it, read only by --causes), evaluator-outside-the-loop rule, six failure modes, gen_ai borrowing rule, and cross-repo invocation discipline",
+      "line_count": 177,
       "keywords": [
         "telemetry",
         "otel",
@@ -4489,6 +4489,32 @@
       "topics": [
         "telemetry",
         "dream"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [
+          "/telemetry"
+        ],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "patterns/telemetry-causes-submode.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "Complete specification for /telemetry --causes sub-mode (read-only per-cause report over the issue ledger via delivery-cause-report.sh: six delivery causes with incidents, provenance-labelled counts and an answered/grounded/gap disposition; no mutation, no AskUserQuestion gate, no log)",
+      "line_count": 141,
+      "keywords": [
+        "telemetry",
+        "causes-submode",
+        "issue-ledger",
+        "delivery-cause",
+        "disposition"
+      ],
+      "topics": [
+        "telemetry",
+        "observability"
       ],
       "load_when": {
         "agents": [],

@@ -382,9 +382,11 @@ about what belongs in the field at all, never about exact-string matching agains
 
 Normalisation is **group-time (read-time) only**. `scripts/lib/class-fold.jq` is the single
 jq-side home (`fold_class`, `class_aliases`, `canon_class`, `most_frequent_raw`), consumed by
-`scripts/orchestrate-conclusion-aggregate.sh` for cross-task grouping and
-`scripts/conclusion-promotion-candidates.sh` for cross-invocation channel-(b) grouping. A stored
-`class` value is byte-identical before and after any reader folds it.
+`scripts/orchestrate-conclusion-aggregate.sh` for cross-task grouping,
+`scripts/conclusion-promotion-candidates.sh` for cross-invocation channel-(b) grouping, and
+`scripts/delivery-cause-report.sh` (through `scripts/lib/delivery-cause.jq`) for assigning each
+entry to a delivery cause. A stored `class` value is byte-identical before and after any reader
+folds it.
 
 Write time is **non-mutating and warn-only**: `scripts/issue-record.sh`'s `issue_fold_class()`
 folds only to choose which stderr warning to print, then appends the caller's `--class` value

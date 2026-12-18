@@ -1,13 +1,17 @@
 # Telemetry Guardrails
 
 Binding design constraints for every sub-mode that consumes telemetry or event signal across
-`/telemetry` (`--meta`, `--review`, `--dream`). Stated once here and cited by name from each
-sub-mode's own specification rather than restated three times.
+`/telemetry` (`--meta`, `--review`, `--dream`, `--causes`). Stated once here and cited by name
+from each sub-mode's own specification rather than restated in each.
 
 ## The Four-Tier Source Model
 
 Every telemetry-consuming sub-mode draws from up to four independent signal tiers. Each tier has
 a distinct owner and a distinct structural blind spot — no tier can substitute for another.
+
+The issue ledger (`specs/central-errors.jsonl` and the task logs' `issues.jsonl`) is not one of
+the four tiers. It is read only by `--causes`, and only through
+`scripts/delivery-cause-report.sh`; that sub-mode consults none of the four tiers below.
 
 ### Tier 1: Claude Code OTel
 
@@ -169,5 +173,5 @@ it from a transcript parse.
 - [Events Format](../formats/events-format.md) — the OTel ↔ `events.jsonl` seam and field
   ownership contract
 - `skills/skill-telemetry/SKILL.md` — the shared sub-mode skeleton and per-sub-mode
-  specifications for `--meta`, `--review` and `--dream`, the three sub-modes this file was
-  written for
+  specifications for `--meta`, `--review`, `--dream` and `--causes`, the four sub-modes this
+  file binds

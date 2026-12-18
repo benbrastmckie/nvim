@@ -1,15 +1,17 @@
 ---
 name: skill-telemetry
-description: Cross-repo agent-system improvement proposals (--meta), read-only ad hoc telemetry inquiry (--review), and speculative prompt-history direction-finding (--dream). Invoke for /telemetry command operations.
+description: Cross-repo agent-system improvement proposals (--meta), read-only ad hoc telemetry inquiry (--review), speculative prompt-history direction-finding (--dream), and a read-only per-cause report over the issue ledger (--causes). Invoke for /telemetry command operations.
 allowed-tools: Bash, Grep, Read, Write, Edit, AskUserQuestion, Agent
 ---
 
 # Telemetry Skill (Direct Execution)
 
-Direct execution skill for the `/telemetry` command's three sub-modes: `--meta`, `--review`, and
-`--dream`. None of the three touches the memory vault or any other knowledge store; each reads
-`specs/events.jsonl`, `~/.claude/history.jsonl`, session transcripts and Claude Code OTel (when
-enabled), and either reports or proposes.
+Direct execution skill for the `/telemetry` command's four sub-modes: `--meta`, `--review`,
+`--dream`, and `--causes`. None of the four touches the memory vault or any other knowledge
+store. `--meta`, `--review` and `--dream` read `specs/events.jsonl`, `~/.claude/history.jsonl`,
+session transcripts and Claude Code OTel (when enabled), and either report or propose.
+`--causes` reads a different source, the issue ledger (`specs/central-errors.jsonl` and the task
+logs' `issues.jsonl`), through `scripts/delivery-cause-report.sh`, and only reports.
 
 **This is a direct-execution skill, invoked by the session that ran `/telemetry`, never
 dispatched as a subagent.** `AskUserQuestion` is categorically withheld from dispatched subagents
@@ -28,7 +30,7 @@ Reference (do not load eagerly):
 
 ## Shared Sub-Mode Skeleton
 
-All three `/telemetry` sub-modes follow the same six-step shape. This section states that shape
+All four `/telemetry` sub-modes follow the same six-step shape. This section states that shape
 once, with named, generic placeholders; each sub-mode's own specification -- in its extracted
 `telemetry-<submode>-submode.md` file, reached via the stub pointer at that sub-mode's heading
 below -- states only its deltas from this skeleton: its specific candidate logic, prompts,
@@ -51,15 +53,16 @@ execution steps, and log payload, rather than restating the shape itself.
 6. **Log Entry** -- Log the operation to the sub-mode's own file under `specs/telemetry/` per the
    Telemetry Log Schemas below, and update the relevant `summary` counter.
 
-There is no vault-index-regeneration step in this skeleton: all three sub-modes mutate no
+There is no vault-index-regeneration step in this skeleton: all four sub-modes mutate no
 knowledge-store index (each relocated specification states "Not applicable" for Batch Index
 Regeneration in its own body), so that step from the seven-step shape used by store-maintenance
 sub-modes elsewhere in this system does not apply here.
 
-**Two sanctioned exemptions, stated explicitly rather than left as a silent omission**:
-`--review` and `--dream` carry no step-4 mutation gate, because neither mutates anything -- there
-is nothing to confirm before writing, because nothing is written. `--meta` does carry the
-mutation gate: it is the only one of the three whose Execution step creates a task.
+**Three sanctioned exemptions, stated explicitly rather than left as a silent omission**:
+`--review`, `--dream` and `--causes` carry no step-4 mutation gate, because none of them mutates
+anything -- there is nothing to confirm before writing, because nothing is written. `--meta` does
+carry the mutation gate: it is the only one of the four whose Execution step creates a task.
+`--causes` carries a second exemption, from step 6: it writes no log entry of any kind.
 
 ### Sub-Mode: meta
 
@@ -73,6 +76,10 @@ READ .claude/context/patterns/telemetry-review-submode.md now and follow it exac
 
 READ .claude/context/patterns/telemetry-dream-submode.md now and follow it exactly.
 
+### Sub-Mode: causes
+
+READ .claude/context/patterns/telemetry-causes-submode.md now and follow it exactly.
+
 ### Sub-Mode Dispatch
 
 | Sub-Mode | Description | Mutation Gate |
@@ -80,6 +87,7 @@ READ .claude/context/patterns/telemetry-dream-submode.md now and follow it exact
 | `meta` | Cross-repo agent-system improvement proposals, delegated to `meta-builder-agent` | Yes (MANDATORY STOP) |
 | `review` | Read-only ad hoc inquiry over all four telemetry source tiers | No (stated exemption) |
 | `dream` | Speculative direction-finding over `history.jsonl`'s recurring themes | No (stated exemption) |
+| `causes` | Read-only per-cause report over the issue ledger: each delivery cause counted, and shown as answered, grounded or the gap | No (stated exemption) |
 
 ---
 
@@ -152,6 +160,12 @@ for `dream`:
 and `post_metrics` identical (mirroring the general convention for read-only operations),
 recording the question asked and which tiers were consulted, for audit purposes only. This is not
 required for the sub-mode to function.
+
+### Causes Log (None)
+
+`--causes` writes no log. It has no schema here and no file under `specs/telemetry/`; the
+dispositions record it reads, `specs/telemetry/cause-dispositions.json`, is hand-maintained and
+is never written by this skill.
 
 ### Degraded-Path Outcomes Are Normal Results, Not Errors
 

@@ -115,7 +115,7 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/orchestrate` | `/orchestrate N[,N-N] [--lit] [--research] [--plan] [--implement]` | Drive task(s) autonomously through full lifecycle (no confirmation gates). See `.claude/docs/architecture/orchestrate-state-machine.md` for forcing-flag and cycle-budget semantics. |
 | `/next` | `/next [goal]` | Suggest the next batch, optionally scoped to a goal, ending in one approval gate |
 | `/spawn` | `/spawn N [blocker description]` | Spawn new tasks to unblock a blocked task |
-| `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream` | Cross-repo agent-system improvement proposals, read-only ad hoc telemetry inquiry, and speculative prompt-history theme surfacing |
+| `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream\|--causes` | Cross-repo improvement proposals, read-only telemetry inquiry, prompt-history themes, and a per-cause issue-ledger report |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
 | `/recap` | `/recap` | Speak the latest `/orchestrate` run's recap through piper, or print it (user-only) |
 

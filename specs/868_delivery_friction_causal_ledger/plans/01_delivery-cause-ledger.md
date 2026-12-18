@@ -335,13 +335,13 @@ one completed record.
 
 ---
 
-### Phase 3: The Causes Sub-Mode and Companion Surfaces [NOT STARTED]
+### Phase 3: The Causes Sub-Mode and Companion Surfaces [COMPLETED]
 
 **Goal**: `/telemetry --causes` reaches the reader, and every surface that enumerates the
 sub-modes or the consumers of `class-fold.jq` is true again.
 
 **Tasks**:
-- [ ] Write `context/patterns/telemetry-causes-submode.md` as the complete specification,
+- [x] Write `context/patterns/telemetry-causes-submode.md` as the complete specification,
       modelled on `telemetry-review-submode.md`: strictly read-only; the stated exemption from
       the mutation gate; no log entry of any kind (it does not inherit `--review`'s optional
       log); the one invocation (`delivery-cause-report.sh --format text`, in the chained
@@ -350,33 +350,33 @@ sub-modes or the consumers of `class-fold.jq` is true again.
       `/task` or `/telemetry --meta` for a gap, invokes neither); the statement that the issue
       ledger is a source outside the four tiers; how to read incidents, the three provenance
       labels, the thin-evidence note, and the dispositions record's review status. State the
-      current design only: no task numbers, no draft-history phrasing.
-- [ ] Edit `skills/skill-telemetry/SKILL.md`: frontmatter `description`, the opening paragraph
+      current design only: no task numbers, no draft-history phrasing. *(completed)*
+- [x] Edit `skills/skill-telemetry/SKILL.md`: frontmatter `description`, the opening paragraph
       and its source list, the skeleton's sub-mode counts, the stated exemptions (now three
       read-only sub-modes), a `### Sub-Mode: causes` stub in the existing one-line form, the
-      dispatch-table row, and a line under the log schemas that `causes` writes no log.
-- [ ] Edit `commands/telemetry.md`: purpose, the dispatch list and its counts, the parse block,
+      dispatch-table row, and a line under the log schemas that `causes` writes no log. *(completed)*
+- [x] Edit `commands/telemetry.md`: purpose, the dispatch list and its counts, the parse block,
       the section table, the results block, the log step, both error lists (usage string,
       available flags), and the reads list (the issue ledger and the dispositions record);
-      nothing is added to the writes list.
-- [ ] Edit `context/standards/telemetry-guardrails.md`: both sub-mode enumerations, and one
+      nothing is added to the writes list. *(completed)*
+- [x] Edit `context/standards/telemetry-guardrails.md`: both sub-mode enumerations, and one
       short statement that the issue ledger is not one of the four tiers and is read only by
-      `--causes`, through the reader.
-- [ ] Edit `context/formats/issue-log.md`, "Where Normalisation Lives": the sentence naming the
-      consumers of `class-fold.jq` gains the reader.
-- [ ] Add the index entry for the new pattern file to `index-entries.json` (copy the shape of
+      `--causes`, through the reader. *(completed)*
+- [x] Edit `context/formats/issue-log.md`, "Where Normalisation Lives": the sentence naming the
+      consumers of `class-fold.jq` gains the reader. *(completed)*
+- [x] Add the index entry for the new pattern file to `index-entries.json` (copy the shape of
       the `patterns/telemetry-review-submode.md` entry; `load_when.commands` `/telemetry`,
       `on_demand` true) with the `Edit` tool, then reconcile derived counts with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only` naming the new file,
-      `telemetry-guardrails.md` and `issue-log.md`.
-- [ ] Registration-description review: read the `summary` of the `standards/telemetry-guardrails.md`
+      `telemetry-guardrails.md` and `issue-log.md`. *(completed)*
+- [x] Registration-description review: read the `summary` of the `standards/telemetry-guardrails.md`
       and `formats/issue-log.md` entries in `index-entries.json` against the edited content and
       revise each or record why it still holds; confirm by `grep` whether `README.md` carries a
-      row for either context file and reach the same conclusion there.
-- [ ] Edit the `/telemetry` command row in `README.md` and in `merge-sources/claudemd.md`
+      row for either context file and reach the same conclusion there. *(completed: guardrails summary revised to name the ledger's place outside the tiers; issue-log summary still holds, since only a consumer was added; README.md carries no row for either context file)*
+- [x] Edit the `/telemetry` command row in `README.md` and in `merge-sources/claudemd.md`
       (usage gains `--causes`; the description names the per-cause report). Hold the
       `claudemd.md` row to a net growth of at most 20 bytes by tightening its wording, then run
-      gate 20 at once.
+      gate 20 at once. *(completed: claudemd.md row grew 2 bytes; gate 20 at 80,523 B of 80,700 B)*
 
 **Timing**: 1.5 hours
 

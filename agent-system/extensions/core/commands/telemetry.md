@@ -1,15 +1,17 @@
 ---
-description: Surface cross-repo agent-system improvement proposals, speculative themes from prompt history, and ad hoc telemetry inquiries
+description: Surface cross-repo agent-system improvement proposals, speculative themes from prompt history, ad hoc telemetry inquiries, and a per-cause report over the issue ledger
 ---
 
 # Command: /telemetry
 
-**Purpose**: Hosts the three vault-independent telemetry sub-modes -- `--meta` (cross-repo
+**Purpose**: Hosts the four vault-independent telemetry sub-modes -- `--meta` (cross-repo
 agent-system improvement proposals, delegated to `meta-builder-agent`), `--review` (read-only ad
-hoc inquiry over all four telemetry source tiers), and `--dream` (speculative direction-finding
-over the user's own prompt history). None of these three touches the memory vault; each reads
-`specs/events.jsonl`, `~/.claude/history.jsonl`, session transcripts, and Claude Code OTel
-(when enabled), and either reports or proposes.
+hoc inquiry over all four telemetry source tiers), `--dream` (speculative direction-finding
+over the user's own prompt history), and `--causes` (a read-only report that assigns every
+issue-ledger entry to a delivery cause and shows each cause as answered, grounded or the gap).
+None of these four touches the memory vault. The first three read `specs/events.jsonl`,
+`~/.claude/history.jsonl`, session transcripts, and Claude Code OTel (when enabled), and either
+report or propose; `--causes` reads the issue ledger instead, and only reports.
 **Layer**: 2 (Command File - Argument Parsing Agent)
 **Delegates To**: skill-telemetry (direct execution)
 
@@ -23,18 +25,20 @@ over the user's own prompt history). None of these three touches the memory vaul
   <step_1>
     Parse arguments with sub-mode priority:
 
-    **Sub-Mode Dispatch** (first match wins, 3 sub-modes total):
+    **Sub-Mode Dispatch** (first match wins, 4 sub-modes total):
     1. No arguments (bare invocation) -> Error: a sub-mode flag is required (see Error Handling)
     2. `--meta` -> Cross-repo agent-system improvement proposals, delegated to `meta-builder-agent`
     3. `--review "<question>"` -> Read-only ad hoc inquiry over all four telemetry source tiers
     4. `--dream` -> Speculative direction-finding over `history.jsonl`'s recurring themes
+    5. `--causes` -> Read-only per-cause report over the issue ledger
 
-    All 3 sub-modes are available.
+    All 4 sub-modes are available.
 
     **Additional Flags**:
-    - `--dry-run` -> Show what would happen without making changes (no-op for `--review`, which
-      never writes)
-    - `--verbose` -> Show detailed evidence breakdown
+    - `--dry-run` -> Show what would happen without making changes (no-op for `--review` and
+      `--causes`, which never write)
+    - `--verbose` -> Show detailed evidence breakdown (for `--causes`: the class cross-tab and
+      every evidencing entry id)
     - `--local` -> `--meta` only: scope to the invoking repo instead of `$GLOBAL_ROOT`'s
       cross-repo default
 
@@ -48,6 +52,8 @@ over the user's own prompt history). None of these three touches the memory vaul
       question = {text following --review, quoted}
     elif "--dream" in $ARGUMENTS:
       sub_mode = "dream"
+    elif "--causes" in $ARGUMENTS:
+      sub_mode = "causes"
 
     dry_run = "--dry-run" in $ARGUMENTS
     verbose = "--verbose" in $ARGUMENTS
@@ -64,7 +70,7 @@ over the user's own prompt history). None of these three touches the memory vaul
   <step_1>
     <action>Validate Sub-Mode Availability</action>
     <process>
-      Check if the requested sub-mode is implemented. All 3 sub-modes are available; each row's
+      Check if the requested sub-mode is implemented. All 4 sub-modes are available; each row's
       "Section" column is the durable anchor into `skill-telemetry/SKILL.md` -- never a task
       number, which is ephemeral and renumbered by vault operations:
 
@@ -73,6 +79,7 @@ over the user's own prompt history). None of these three touches the memory vaul
       | meta | `### Sub-Mode: meta` |
       | review | `### Sub-Mode: review` |
       | dream | `### Sub-Mode: dream` |
+      | causes | `### Sub-Mode: causes` |
     </process>
   </step_1>
 
@@ -119,6 +126,16 @@ over the user's own prompt history). None of these three touches the memory vaul
         - Funnel any actionable finding to --meta, or to the hosted knowledge store directly
           (`mcp__sapience__sapience_remember`) -- never act directly
         - Log the dream operation to specs/telemetry/dream-log.json (type: "dream")
+
+      Causes mode:
+        - Strictly read-only: display the reader's text rendering verbatim -- six causes in fixed
+          order, each with incidents, events and rows, the provenance split of those rows, its
+          window and repositories, and its disposition (answered, grounded or gap)
+        - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
+        - Never restate a silent row as resolved, or a thin count as a solved cause
+        - For a cause shown as the gap, name /task and /telemetry --meta as the surfaces that
+          can file, and invoke neither
+        - Write no log entry and no file
     </process>
   </step_3>
 
@@ -131,6 +148,9 @@ over the user's own prompt history). None of these three touches the memory vaul
          optional audit log)
       2. Git commit changes, where the sub-mode itself wrote anything (meta/dream log entries;
          `--review` never writes, so there is nothing to commit for a plain inquiry)
+
+      `--causes` skips this step entirely: it has no log and writes nothing, so there is nothing
+      to append and nothing to commit.
     </process>
   </step_4>
 </workflow_execution>
@@ -141,8 +161,8 @@ over the user's own prompt history). None of these three touches the memory vaul
 
 <error_handling>
   <argument_errors>
-    - No sub-mode flag given -> "Usage: /telemetry --meta | --review \"<question>\" | --dream"
-    - Unknown flag -> "Unknown flag: {flag}. Available: --meta, --review, --dream, --dry-run, --verbose, --local"
+    - No sub-mode flag given -> "Usage: /telemetry --meta | --review \"<question>\" | --dream | --causes"
+    - Unknown flag -> "Unknown flag: {flag}. Available: --meta, --review, --dream, --causes, --dry-run, --verbose, --local"
     - `--review` with no question text -> "Usage: /telemetry --review \"<question>\""
   </argument_errors>
 
@@ -158,6 +178,9 @@ over the user's own prompt history). None of these three touches the memory vaul
     - `--review`: a tier is unavailable -> display that tier's own stated degraded-path message
       (see `context/patterns/telemetry-review-submode.md`'s per-tier table) rather than failing
       the whole inquiry
+    - `--causes`: the reader exits non-zero (a usage error, or its rule module could not be
+      loaded) -> display its stderr verbatim. An absent or empty issue ledger is not an error:
+      it renders six causes with zero rows.
     - Skill failure -> Return error details
   </execution_errors>
 </error_handling>
@@ -179,6 +202,12 @@ over the user's own prompt history). None of these three touches the memory vaul
     - specs/telemetry/meta-log.json (meta mode, prior run history)
     - specs/telemetry/dream-log.json (dream mode, prior run history -- this log is dream's sole
       `--since` cursor)
+    - The issue ledger (causes mode only, via delivery-cause-report.sh exclusively):
+      specs/central-errors.jsonl, its rotated generation, and specs/*/issues.jsonl plus
+      specs/archive/*/issues.jsonl
+    - specs/telemetry/cause-dispositions.json (causes mode, the hand-maintained dispositions
+      record), with specs/state.json and specs/archive/state.json to resolve the task numbers it
+      lists
   </reads>
 
   <writes>
