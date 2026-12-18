@@ -1,7 +1,7 @@
 # Implementation Plan: Task #878
 
 - **Task**: 878 - Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None (sibling task 884 declares the same validator in its own file_scope -- shared territory, see Risks)
 - **Research Inputs**: specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md

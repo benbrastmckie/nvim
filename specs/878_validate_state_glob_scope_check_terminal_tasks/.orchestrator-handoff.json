@@ -1,26 +1,24 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier 3-phase plan adopting the research report's recommendation: widen Check 11 to the full active_projects population (option a) while also naming the scanned population on both of its exits (option b's requirement), since widening alone would replace one ambiguity with a subtler archive-shaped one. Phase 1 edits the validator (widened jq population, second WARN text for terminal findings keyed on the consequence that actually applies, log_pass scope statement, three comment-site corrections); Phase 2 adds two gated regression fixtures; Phase 3 redeploys and confirms byte-identity. Re-verified all three cited line anchors live and confirmed both edit-target files are currently byte-identical to their deployed mirrors.",
+  "summary": "All three plan phases are complete and committed. Check 11 of validate-state.sh now scans the full active_projects population instead of the non-terminal subset, so a terminal task's malformed file_scope entries are no longer structurally invisible to it; terminal findings carry a second WARN text naming the consequence that actually applies to a finished task, and the PASS line, a new leading summary line, and the truncation line each name the populations scanned plus the archive arrays no check covers. Two content-gated regression fixtures add four assertions, including one that pins the scope statement to log_pass so --strict still exits 0 on a glob-free store. The deployed tree was regenerated via deploy-headless.sh after the last source-store edit and both edited files are byte-identical to their source-store originals.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/plans/01_glob-scope-check-terminal-tasks.md",
-      "summary": "Light-tier 3-phase plan: widen Check 11 to the full active_projects population with a second terminal-findings WARN text and population-naming PASS, add two gated regression fixtures, redeploy and confirm byte-identity."
+      "type": "summary",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/summaries/01_glob-scope-check-terminal-tasks-summary.md",
+      "summary": "Implementation summary covering the widened population, the two WARN texts, the scope statement, the two fixtures, and the redeploy byte-identity confirmation."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/handoffs/phase-3-handoff-20261218T010232Z.md",
+      "summary": "Phase-end handoff recording completion, the two plan deviations, and the declared-sibling commit observation."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that already settled the (a)-vs-(b) decision by measurement; no further research, revision, or division needed.",
-    "evidence": [
-      "research report reproduced the false PASS and measured the widening cost (5 new findings across 27 stores, +2 ms on a 9.7 MB store)",
-      "all three cited line anchors re-verified live in the source-store validator at plan time",
-      "both edit-target files confirmed byte-identical to their deployed mirrors, so the redeploy phase has a clean byte-identity criterion",
-      "suite selector run once per phase over its declared Files to modify set; both non-final Tier Justification lines name the selector's verbatim output"
-    ]
-  },
-  "dispatch_seq": 8
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh"
+  ]
 }

@@ -1,11 +1,123 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/summaries/01_glob-scope-check-terminal-tasks-summary.md",
+      "summary": "Check 11 widened to the full active_projects population with a second terminal-findings WARN text and a population-naming scope statement on every verdict; two gated regression fixtures; redeploy confirmed byte-identical."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/handoffs/phase-3-handoff-20261218T010232Z.md",
+      "summary": "Phase-end handoff recording all three phases complete, the two plan deviations, and the sibling-commit observation."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "validate-state.sh's Check 11 now scans the full active_projects population instead of the non-terminal subset, so a terminal task's malformed file_scope entries are no longer structurally invisible to it; terminal findings carry their own WARN text naming the consequence that actually applies to a finished task, and every Check 11 verdict now names the populations it scanned plus the archive arrays no check covers. Two content-gated regression fixtures add four assertions, and the deployed tree was regenerated and confirmed byte-identical to the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a shell validator has only log_pass/log_warn/log_fail and no info channel, any purely informational line must ride log_pass. Routing it through log_warn increments the WARNINGS counter, which a --strict mode folds into the exit-blocking total -- so an unconditional informational WARN makes --strict exit 1 against every input forever. Pin this with a fixture asserting exit 0 under --strict on a finding-free input, or the regression is silent.",
+      "category": "PATTERN",
+      "source_artifact": "specs/878_validate_state_glob_scope_check_terminal_tasks/summaries/01_glob-scope-check-terminal-tasks-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "log_pass",
+        "strict-mode",
+        "warning-counter",
+        "informational-output",
+        "shell-validator",
+        "fixture"
+      ]
+    },
+    {
+      "content": "A content gate for a test fixture must grep a string the change actually INTRODUCED, never a label that predates it. Gating on a check's name (e.g. \"Check 11\") lets a stale deployed copy satisfy the gate and the fixture fails spuriously instead of skipping. Prove the gate discriminates rather than assuming it: build a scratch harness outside a git work tree carrying the PRE-change subject at the resolver's source-store path, run the suite there, and confirm the block reports SKIP.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/878_validate_state_glob_scope_check_terminal_tasks/summaries/01_glob-scope-check-terminal-tasks-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "content-gate",
+        "resolve_content_gated",
+        "fixture-skip",
+        "stale-deployed-copy",
+        "false-green",
+        "scratch-harness"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "validate-state.sh Check 11 scan population",
+      "predicate": "decision is",
+      "value": "Widened Check 11 to the full active_projects population AND kept an explicit scope statement on every verdict, rather than treating the two as alternatives as the task framing proposed. Widening alone would have replaced one ambiguity with a subtler one: a PASS would then mean 'none among active_projects', silently excluding an archive store (7,027 entries, 28 glob-shaped in this repository) that a live consumer reads. The scope statement is a property of the widened output, not a substitute for it.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "informational output in a shell validator with a --strict mode",
+      "predicate": "constraint is",
+      "value": "A validator whose only output channels are log_pass/log_warn/log_fail has no info channel, and its --strict mode folds the WARNINGS counter into the exit-blocking total. Any unconditionally-emitted informational line must therefore ride log_pass; routing it through log_warn would make --strict exit 1 against every input on earth. This was the single most consequential implementation constraint on this change, and it is pinned by a fixture asserting exit 0 under --strict on a finding-free store.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "the narrowing in validate-state.sh Check 11",
+      "predicate": "correction is",
+      "value": "The task description assumed the non-terminal narrowing was 'presumably a deliberate cost or noise decision' and cautioned against widening blindly. Measurement disproved it: the comment's only stated rationale was population-consistency with Checks 8/9/10, no cost or noise argument appeared anywhere in the file, and widening produced 5 new findings across 27 deployed stores (every one a legitimate glob) at +2 ms on a 9.7 MB store. The caution was discharged by evidence rather than deferred to.",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md"
+    },
+    {
+      "subject": "WARN text reuse across a widened check population",
+      "predicate": "finding is",
+      "value": "When a check's population is widened, its existing WARN text usually cannot be reused over the new population: the message names a consequence that was true only of the old one. Here the original text named invisibility to dispatch-time collision detection, which is false for a finished task, so emitting it over a terminal entry would have traded a false PASS for a false explanation. The fix is a second message naming the consequence that does still apply, not a widened scan with one message.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "a truncation-line-only scope statement",
+      "predicate": "finding is",
+      "value": "Attaching a scope or population statement only to a PASS line and an '... and N more' truncation line leaves a gap: the truncation line fires only above the display cap, so a findings-present verdict below the cap carries no population statement at all. A leading summary line in the findings branch, modelled on a sibling check's own, closes it so the population travels with every verdict.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "validate-state.sh live caller enumeration",
+      "predicate": "measured fact is",
+      "value": "The header's hand-maintained caller enumeration had drifted: it listed four call sites, the live grep finds seven (four production, three test). The newly surfaced production caller is update-task-status.sh's --depends-on-add write-time cycle check, which runs --deep and never consults the exit status -- it greps a single cycle-verdict line out of the output. The stale list's CONCLUSION (no caller passes --strict) still held, with one precision: the script's own test suite does pass --strict, but only against synthetic fixtures, never a live store.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh:999"
+    },
+    {
+      "subject": "proving a test content gate discriminates",
+      "predicate": "technique is",
+      "value": "To verify that a new resolve_content_gated token actually discriminates rather than merely appearing to pass, build a scratch tree OUTSIDE any git work tree containing the test directory and the PRE-change subject at the resolver's source-store path, with no deployed candidate present. The suite then reports SKIP on that block rather than FAIL, which is the discrimination proof. Expect one unrelated failure in such a harness from any case that itself requires a git work tree.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-validate-state.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
