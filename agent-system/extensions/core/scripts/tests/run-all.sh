@@ -843,6 +843,7 @@ SOURCE_STORE_REQUIRED_BASENAMES=(
   "test-manifest-scripts-sync.sh"
   "test-orchestrate-build-dispatch.sh"
   "test-orchestrate-conclusion-aggregate.sh"
+  "test-pending-decision-lib.sh"
   "test-postflight-deploy-gate.sh"
   "test-reconcile-demote-stranded.sh"
   "test-reconcile-handoff-status.sh"
