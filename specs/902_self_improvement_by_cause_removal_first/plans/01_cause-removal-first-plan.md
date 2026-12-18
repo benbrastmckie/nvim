@@ -112,7 +112,7 @@ Standing cost of this plan's own response, stated as rule 4 asks (estimates unti
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: The standard and the gate in the promotion reader [IN PROGRESS]
+### Phase 1: The standard and the gate in the promotion reader [COMPLETED]
 
 **Goal**: The doctrine exists at its final path, and the reader emits a per-group gate that Phase 2's prose can name.
 
