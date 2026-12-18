@@ -16,9 +16,13 @@
         {
           "number": 880,
           "basis": "Its commit-cut addition cuts a slice at a completion commit for a tree no path partition divides, and its generated-path addition takes declared generated paths out of the bar, so those slices no longer depend on a path declaration matching the difference."
+        },
+        {
+          "number": 896,
+          "basis": "Its subtractive file_scope correction lets a wrong declared entry be removed through a recorded, reviewed path, so a task's declaration stops carrying an entry that matches nothing in its difference."
         }
       ],
-      "note": "All three links answer the slice-declaration form of this cause. Most of the ledger rows are the other form: a task's own file_scope not naming a path its commit touched, written by the scoped-commit scripts. No task is named here for that form."
+      "note": "847, 862 and 880 answer the slice-declaration form of this cause; 896 answers one half of the task file_scope form (a declared entry that matches nothing). Most of the ledger rows are the other half of that form: a task's own file_scope not naming a path its commit touched, written by the scoped-commit scripts each time they drop one. No task is named here for that half."
     },
     "authority-mismatch": {
       "tasks": [
@@ -51,8 +55,8 @@
           "basis": "Lets a validated hand-authored slice plan be cut without a milestone-maturity verdict it does not depend on."
         },
         {
-          "number": 897,
-          "basis": "Passes the dispatch phase into batch collision admission, so a plan-phase dispatch is not deferred over territory it writes nothing in: a deferral reached without the check that would have made it moot."
+          "number": 896,
+          "basis": "Its phase-aware collision part passes the dispatch phase into batch collision admission, so a plan-phase dispatch is not deferred over territory it writes nothing in: a deferral reached without the check that would have made it moot. That part was filed as 897, which the backlog consolidation merged into this record."
         }
       ]
     },
