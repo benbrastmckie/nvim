@@ -90,7 +90,7 @@ next_project_number: 904
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-868 [PLANNING] — Give every delivery clash a cause: aggregate the ledger per...
+868 [PLANNED] — Give every delivery clash a cause: aggregate the ledger per...
   └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
     └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
@@ -98,7 +98,7 @@ next_project_number: 904
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
 900 [PLANNING] — Move the slowest core suites to an on-demand tier so the...
-901 [RESEARCHED] — Consolidate the open backlog in one pass: merge clusters,...
+901 [PLANNING] — Consolidate the open backlog in one pass: merge clusters,...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -184,7 +184,7 @@ DONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs
 
 ### 902. Make the self-improvement loop act on recurring causes and prefer removal to a new guard
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 868
@@ -209,7 +209,7 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -1347,11 +1347,12 @@ DONE WHEN
 ---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 852
 - **Research**: [868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md]
+- **Plan**: [868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

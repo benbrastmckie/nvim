@@ -1,101 +1,64 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md",
-      "summary": "Finds the cause report buildable as a read-only reader beside conclusion-promotion-candidates.sh, but shows against the live ledger that the normalised class alone cannot identify a cause, that row counts and recorded resolutions are dominated by mechanical emitters, and that three of the six causes have almost no ledger evidence; recommends a per-entry rule table, incident counting, three-state provenance and a specs-side dispositions file."
+      "type": "plan",
+      "path": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
+      "summary": "Four-phase plan for a read-only delivery-cause reader, jq rule module and fixture suite, a specs-side dispositions record, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy."
     }
   ],
-  "dispatch_seq": 1,
-  "next_steps": "Run /orchestrate 868 to create implementation plan",
+  "next_steps": "Run /orchestrate 868 to execute the plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "A new reader, rule module and fixture test must land before the sub-mode documents and registry rows that name them, and the redeploy must come last.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and live state, with gate baselines measured at the starting commit; no further research, revision or division is needed.",
     "evidence": [
-      "four new source-store files plus edits to seven existing ones across scripts, context, skill, command and registry surfaces",
-      "shared registration steps: manifest.json, index-entries.json line counts, suite-classification.data",
-      "redeploy and verify-deploy.sh are an ordered final step",
-      "two open design choices for the planner: dispositions store location, and the final jq rule set which must be re-run against the corpus",
-      "declared file_scope names one wrong file and omits the real edit set"
+      "validate-artifact.sh passes with 0 warnings",
+      "28 deploy gates measured green at 374304911; gate 20 headroom of 179 bytes is planned for",
+      "every design choice the report left open is decided in the plan Decisions section"
     ]
   },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/delivery-cause-report.sh",
-    "agent-system/extensions/core/scripts/lib/delivery-cause.jq",
-    "agent-system/extensions/core/scripts/tests/test-delivery-cause-report.sh",
-    "agent-system/extensions/core/context/patterns/telemetry-causes-submode.md",
-    "agent-system/extensions/core/context/formats/issue-log.md",
-    "agent-system/extensions/core/manifest.json",
-    "agent-system/extensions/core/index-entries.json",
-    "agent-system/extensions/core/scripts/tests/suite-classification.data",
-    "agent-system/extensions/core/README.md",
-    "agent-system/extensions/core/merge-sources/claudemd.md",
-    ".claude-extensions.json"
-  ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/core/scripts/delivery-cause-report.sh with scripts/lib/delivery-cause.jq, reached through a /telemetry --causes sub-mode",
-    "obstruction": null
-  },
-  "claim_invalidations": [
-    {
-      "declaration_names": [
-        "issue-grouping.sh"
-      ],
-      "kind": "refutation",
-      "claim": "scripts/issue-grouping.sh is not an aggregation site for the issue ledger: it clusters /review findings, its only caller is commands/review.md, and it reads neither issues.jsonl nor specs/central-errors.jsonl.",
-      "evidence_path": "agent-system/extensions/core/scripts/issue-grouping.sh"
-    },
-    {
-      "declaration_names": [
-        "2,163 entries"
-      ],
-      "kind": "refutation",
-      "claim": "The class counts given as ledger-wide ground (scope excursion 2,163, repository configuration 219, transport 107, design-record 92, gate collision 49) match one repository, sf1-engine, not the whole ledger, whose counts are 2,374, 432, 434, 236 and 380 after normalisation.",
-      "evidence_path": "specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md"
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "specs/central-errors.jsonl row counts are not friction counts. About 38% of issue rows are written by scripts, not agents (scope excursion by the scoped-commit scripts, repository configuration by cycle postflight, infrastructure/transport unavailable by the Sapience note and retrieval paths, roadmap regenerate blocked by the conclusion stage). Those emitters hardcode the resolution field (never set, always fixed_inline, always worked_around, always open respectively), so a non-null resolution on such a row is a constant, not evidence that anything was addressed. One task in one repository wrote 1,895 of 2,374 scope excursion rows. No field marks a mechanical row; it is recognisable only by class plus a what_happened prefix. Count distinct (origin_repo, task_dir) incidents and apply tags.occurrence.count before drawing any trend from this ledger.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "central-errors",
-        "issue ledger",
-        "resolution",
-        "mechanical emitter",
-        "scope excursion",
-        "census"
-      ]
-    },
-    {
-      "content": "The delivery tools do not write to the issue ledger. slice-series.sh has a closed table of named refusals (target_not_ancestor, path_unassigned, glob_empty, locked_slice_paths, abandon_open_request and others) but neither it nor slice-ci-tracker.sh, slice-greenness.sh, please-grant.sh, guard-git-push.sh or git-push-granted.sh calls issue-record.sh or events-append.sh, and /slice runs in the primary session with no task directory, which issue-record.sh requires. A delivery refusal reaches the ledger only when a dispatched agent narrates it in free text, so a low ledger count for a delivery clash means unrecorded, not rare.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md",
-      "confidence": 0.8,
-      "suggested_keywords": [
-        "slice-series",
-        "refusal code",
-        "issue ledger",
-        "delivery",
-        "capture gap"
-      ]
-    }
-  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a_868",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
     "delegation_path": [
       "orchestrator",
-      "research",
-      "general-research-agent"
+      "plan",
+      "planner-agent"
     ],
-    "findings_count": 10,
-    "issue_log_contribution": 5
-  }
+    "phase_count": 4,
+    "estimated_hours": 6.75,
+    "dependency_waves": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ]
+    ],
+    "issue_log_contribution": 3
+  },
+  "memory_candidates": [
+    {
+      "content": "When a plan phase in this agent-system source store touches a registry file (core manifest.json, index-entries.json, suite-classification.data, README.md, merge-sources/claudemd.md), suite_selection_select maps that one file to 50-60 existing suites by basename, including the slowest ones. Before the redeploy those suites run against a deployed tree that lacks the phase own new files, so they prove nothing about the edit. A workable decomposition: non-final phases name the check that owns each edit (sync-manifest-scripts.sh --check, generate-context-line-counts.sh --check, a source-store-reading --only-gate subset, the new suite run with CORE_TEST_SUBJECT_MODE=source-store), and the selector-mapped suites run once in the redeploy phase via verify-touched.sh over the full touched set. Also measure gate 20 at plan time whenever merge-sources/claudemd.md is edited: its eager-context headroom was 179 bytes on 2026-12-17.",
+      "category": "PATTERN",
+      "source_artifact": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
+      "confidence": 0.6,
+      "suggested_keywords": [
+        "tier justification",
+        "suite selection",
+        "registry file",
+        "pre-redeploy",
+        "gate 20",
+        "plan authoring"
+      ]
+    }
+  ],
+  "dispatch_seq": 4
 }

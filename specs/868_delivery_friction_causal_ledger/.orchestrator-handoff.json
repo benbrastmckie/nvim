@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a four-phase, 6.75-hour plan: a read-only delivery-cause reader with a jq rule module and fixture suite, a specs-side dispositions record seeded as unreviewed, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy. Causes are assigned per entry, not per class, because the research measured a per-class map as unworkable. Twenty-eight deploy gates were measured green at the starting commit; gate 20 leaves 179 bytes of eager-context headroom, which the plan budgets for.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
+      "summary": "Four-phase plan for a read-only delivery-cause reader, jq rule module and fixture suite, a specs-side dispositions record, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and live state, with gate baselines measured at the starting commit; no further research, revision or division is needed.",
+    "evidence": [
+      "validate-artifact.sh passes with 0 warnings",
+      "28 deploy gates measured green at 374304911; gate 20 headroom of 179 bytes is planned for",
+      "every design choice the report left open is decided in the plan Decisions section"
+    ]
+  },
+  "dispatch_seq": 4
+}

@@ -106,7 +106,7 @@
     {
       "project_number": 901,
       "project_name": "consolidate_open_backlog_one_pass",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
       "description": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.\n\nWHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.\n\nTHE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.\n- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.\n- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.\n- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.\n- Translation extension: 888-895 -> 2 or 3.\n- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.\n- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.\n- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.\n- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.\nTarget: roughly 25 to 30 open tasks.\n\nRULES OF THE PASS\n1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.\n2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.\n3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.\n4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.\n5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.\n6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.\n\nHOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.\n\nLANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.\n\nDONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.",
@@ -134,7 +134,7 @@
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T07:55:12Z",
+      "last_updated": "2026-12-18T07:55:41Z",
       "audit_verdict": {
         "proposal": {
           "id": "consolidate_open_backlog_one_pass",
@@ -151,7 +151,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797579168_e1b69a",
+      "session_id": "sess_1797579168_e1b69a_901",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The pass is five ordered state operations on a ledger four running tasks also write: rewrite survivors, archive constituents, set holds, repair milestone batches, validate.",
@@ -172,7 +172,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 3
+      }
     },
     {
       "project_number": 900,
@@ -13115,7 +13120,7 @@
     {
       "project_number": 868,
       "project_name": "delivery_friction_causal_ledger",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): every clash counts as friction to be reduced -- a negative signal, and one to be explained causally. The ledger already records the clashes; nothing turns them into causes, and nothing closes the loop from a cause to a fix.\n\nTHE GROUND, MEASURED 2026-12-16 over specs/central-errors.jsonl (7,964 entries, 686 of them naming a slice, request, push, lock, worktree, contention or scope collision)\n  scope excursion                      2,163 entries, the single largest class\n  repository configuration               219\n  infrastructure/transport unavailable   107\n  design-record defect or ambiguity       92\n  gate collision                          49\nAcross the whole ledger, 6,633 of 7,964 entries carry a null `resolution`, 424 are explicitly `open`, 470 `fixed_inline` and 437 `worked_around`. The delivery-shaped subset splits by month: entries naming a slice or request run 113 in November and 93 in December; lock-shaped entries 90 and 83; concurrency-shaped 222 and 166. The volume is not falling, and almost nothing records what caused it or what was done about it.\n\nTHE DEFECT\n`class` is a free-text field, so one cause appears under many names -- `scope excursion`, `scope-deviation`, `scope-gap`, `scope-widening`, `scope_divergence` and `cross-task ownership/territory` are six spellings on this ledger of what is substantially one story. Aggregation by class therefore measures vocabulary, not causes. And because `resolution` is usually null, an entry's own record cannot say whether the cause was ever addressed. The ledger is an excellent detector and a non-existent feedback loop.\n\nWHAT TO BUILD, on top of issue class normalisation rather than beside it\n\n  1. A DELIVERY CAUSE TAXONOMY, closed and named, over the normalised classes: declaration-vs-difference drift (a declaration authored at creation that no longer matches the difference it is cut over), authority mismatch (a local verdict standing in for the forge's), immutability deadlock (a repair that costs a closed request), gate ordering (a refusal reached before the detection that would have made it irrelevant), territory contention (two runs claiming one path), and transport. Each cause is defined by what would have to be true for it to be false -- a falsifiable statement, not a label.\n\n  2. AGGREGATION PER CAUSE, NOT PER CLASS, reading the normalised class as its input. Per cause: the count, the window, the repositories it occurred in, and the entries that evidence it.\n\n  3. EACH CAUSE IS DISPOSED. A cause is either answered by a task -- named, with its number, so the loop is closed and visible -- or it carries a stated ground for why it is accepted as it stands. A cause with neither is itself reported as the gap. This is the closing half the ledger has never had.\n\n  4. THE REPORT IS READ-ONLY AND FILES NOTHING BY ITSELF. It renders; a human or an existing creation surface files. The /telemetry command's own read-only inquiry posture is the precedent to extend, not to redesign.\n\n  5. HONESTY ABOUT WHAT A COUNT MEANS. An entry is self-reported by the agent that hit the friction, and a null resolution means unknown, never resolved. Every rendered figure says which it is. A cause whose evidence is entirely null-resolution entries is reported as undisposed with that stated, never as fixed.\n\nLEFT OUT: changing issue-record.sh's write-time schema beyond what the normalisation record already settles; any retroactive relabelling of the 7,964 existing entries beyond what normalisation computes at read time; and any gate, refusal or exit status driven by a cause count. Friction is a signal to explain, not a thing to block on.\n\nDONE WHEN\n  - The six causes are defined falsifiably and every normalised delivery-shaped class maps to exactly one of them or to a named residue.\n  - The report renders, per cause, its count, window, repositories and evidencing entries, over the live ledger.\n  - Each cause shows either the task that answers it or the ground on which it stands, and a cause with neither is reported as the gap.\n  - Every figure states whether it rests on a recorded resolution or on silence.\n  - The report writes nothing and files nothing.\n  - verify-deploy.sh passes after the redeploy.",
@@ -13125,10 +13130,12 @@
       ],
       "file_scope": [
         ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/README.md",
         "agent-system/extensions/core/commands/telemetry.md",
         "agent-system/extensions/core/context/formats/issue-log.md",
         "agent-system/extensions/core/context/patterns/telemetry-causes-submode.md",
+        "agent-system/extensions/core/context/standards/telemetry-guardrails.md",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/merge-sources/claudemd.md",
@@ -13137,13 +13144,19 @@
         "agent-system/extensions/core/scripts/lib/delivery-cause.jq",
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-delivery-cause-report.sh",
-        "agent-system/extensions/core/skills/skill-telemetry/SKILL.md"
+        "agent-system/extensions/core/skills/skill-telemetry/SKILL.md",
+        "specs/telemetry/cause-dispositions.json"
       ],
       "artifacts": [
         {
           "path": "specs/868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md",
           "type": "report",
           "summary": "Finds the cause report buildable as a read-only reader beside conclusion-promotion-candidates.sh, but shows against the live ledger that the normalised class alone cannot identify a cause, that row counts and recorded resolutions are dominated by mechanical emitters, and that three of the six causes have almost no ledger evidence; recommends a per-entry rule table, incident counting, three-state provenance and a specs-side dispositions file."
+        },
+        {
+          "path": "specs/868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md",
+          "type": "plan",
+          "summary": "Four-phase plan for a read-only delivery-cause reader, jq rule module and fixture suite, a specs-side dispositions record, a /telemetry --causes sub-mode with its companion surfaces, and the redeploy."
         }
       ],
       "dependency_rationale": {
@@ -13169,17 +13182,15 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-18T07:46:46Z",
-      "session_id": "sess_1797579168_e1b69a_868",
+      "last_updated": "2026-12-18T07:59:05Z",
+      "session_id": "sess_1797579168_e1b69a",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "A new reader, rule module and fixture test must land before the sub-mode documents and registry rows that name them, and the redeploy must come last.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against the research report and live state, with gate baselines measured at the starting commit; no further research, revision or division is needed.",
         "evidence": [
-          "four new source-store files plus edits to seven existing ones across scripts, context, skill, command and registry surfaces",
-          "shared registration steps: manifest.json, index-entries.json line counts, suite-classification.data",
-          "redeploy and verify-deploy.sh are an ordered final step",
-          "two open design choices for the planner: dispositions store location, and the final jq rule set which must be re-run against the corpus",
-          "declared file_scope names one wrong file and omits the real edit set"
+          "validate-artifact.sh passes with 0 warnings",
+          "28 deploy gates measured green at 374304911; gate 20 headroom of 179 bytes is planned for",
+          "every design choice the report left open is decided in the plan Decisions section"
         ]
       },
       "route_verdict_history": [
@@ -13188,6 +13199,13 @@
           "phase": "research",
           "dispatch_seq": 1,
           "timestamp": "2026-12-18T07:46:14Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-18T07:59:05Z",
           "disposition": "accepted"
         }
       ],
