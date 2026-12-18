@@ -9685,7 +9685,7 @@
     {
       "project_name": "slice_coherence_governs_amendment",
       "title": "Record that coherence governs slice boundaries and size is descriptive",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -9699,13 +9699,18 @@
         "specs/state.json"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-18T03:38:54Z",
-      "session_id": "sess_1797553079_1796cc_749",
+      "last_updated": "2026-12-18T03:50:41Z",
+      "session_id": "sess_1797553079_1796cc",
       "artifacts": [
         {
           "path": "specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md",
           "type": "report",
           "summary": "Verifies every premise of the task description against live state, locates the three sites in specs/decisions/slice-command-one-path-to-review.md that still frame the size bar as the governing test, specifies the dated amendment note's placement and content, and identifies the two stale sentences in task 655's description that the reconciliation must change."
+        },
+        {
+          "path": "specs/749_slice_coherence_governs_amendment/plans/01_slice-coherence-governs-amendment.md",
+          "type": "plan",
+          "summary": "Two-phase light-tier plan: amendment note plus in-place pointers in the size-bar decision record, then task 655's description reconciled and specs/TODO.md regenerated."
         }
       ],
       "next_artifact_number": 2,
@@ -9775,14 +9780,14 @@
         }
       },
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two prose write targets, both already in the task's declared file_scope, with the exact edit sites located and no open question left for a planner to research.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with every write target located and re-verified at HEAD; no further research, revision, or division needed.",
         "evidence": [
-          "every premise claim confirmed against live state except one stale line-number citation",
-          "exactly two write targets: specs/decisions/slice-command-one-path-to-review.md and task 655's description in specs/state.json",
-          "no agent-system/** or .claude/** edit needed; /slice already implements the criterion",
-          "one open judgment call (amendment note alone vs. note plus two in-place pointers) worth naming explicitly in a plan",
-          "concurrent sibling 884 holds specs/state.json in its file_scope, so staging discipline is worth writing down"
+          "route_verdict light_plan from the research round; plan authored to the light-tier rule",
+          "all three write targets are inside task 749's declared file_scope at HEAD",
+          "every premise re-checked at HEAD 73e6931a0; one stale locator and one stale research claim corrected in the plan",
+          "no agent-system/** or .claude/** edit needed, so no redeploy and no __WHOLE_TREE__ claim",
+          "two phases with a real ordering edge: phase 2's prose cites the amendment phase 1 lands"
         ]
       },
       "route_verdict_history": [
@@ -9791,6 +9796,13 @@
           "phase": "research",
           "dispatch_seq": 16,
           "timestamp": "2026-12-18T01:56:21Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 19,
+          "timestamp": "2026-12-18T03:50:41Z",
           "disposition": "accepted"
         }
       ],
