@@ -133,7 +133,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: Cut the builder files and the interview [IN PROGRESS]
+### Phase 2: Cut the builder files and the interview [COMPLETED]
 
 **Goal**: The agent, the skill and the command hold what a dispatch needs at its point of use, the interview loses its repeated passages, and nothing is moved into a new file.
 
@@ -146,9 +146,9 @@ Phases within the same wave can execute in parallel.
 - [x] In all four files, delete wording that narrates the file's own history ("relocated", "former", "now run in", "(Removed ...)"). *(completed)*
 - [x] `context/patterns/telemetry-meta-submode.md`, "Execution: Delegation Contract": change "What is passed" to the agent's input shape per D5: `collected_answers` with `confirmed: true` set after this sub-mode's own confirmation gate and `task_list` built from the confirmed proposals, with `evidence_issue_citations`, `backlog_audit_result` and `target_root` carried as today. *(completed: the payload also names a batch_topic, which the agent binds into every write, and the What comes back sentence lost its claim that the agent seeds file_scope)*
 - [x] `docs/reference/standards/multi-task-creation-standard.md`, Current Compliance Status: make the Ordering and Visualization cells of the `/meta` row match the agent after the cut. *(completed: Visualization cell and the matching Reference Implementation row; the Ordering cell already matched)*
-- [ ] Keep, verbatim, every pin and every heading cited from another file (lists under Verification). If a cut would remove one, keep the pinned text and cut around it.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`. Rewrite `meta-interview.md`'s `index-entries.json` `summary`, which describes the file as relocated from the agent; read `telemetry-meta-submode.md`'s summary against the new payload and update it if the edit overturned it. No README row exists for either.
-- [ ] Record `wc -l` for the four files at phase end and `git diff --numstat` for the phase.
+- [x] Keep, verbatim, every pin and every heading cited from another file (lists under Verification). If a cut would remove one, keep the pinned text and cut around it. *(completed)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write`, then `--check`. Rewrite `meta-interview.md`'s `index-entries.json` `summary`, which describes the file as relocated from the agent; read `telemetry-meta-submode.md`'s summary against the new payload and update it if the edit overturned it. No README row exists for either. *(completed: 2 line counts regenerated; both summaries rewritten)*
+- [x] Record `wc -l` for the four files at phase end and `git diff --numstat` for the phase. *(completed: agent 362, skill 186, command 68 (three-file total 616 against 1866), interview 748; numstat since the Phase 1 close: +324 -1675 under agent-system)*
 
 **Timing**: 2.5 hours
 
