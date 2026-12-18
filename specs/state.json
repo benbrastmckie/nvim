@@ -106,7 +106,7 @@
     {
       "project_number": 901,
       "project_name": "consolidate_open_backlog_one_pass",
-      "status": "partial",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
       "description": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.\n\nWHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.\n\nTHE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.\n- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.\n- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.\n- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.\n- Translation extension: 888-895 -> 2 or 3.\n- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.\n- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.\n- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.\n- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.\nTarget: roughly 25 to 30 open tasks.\n\nRULES OF THE PASS\n1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.\n2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.\n3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.\n4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.\n5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.\n6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.\n\nHOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.\n\nLANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.\n\nDONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.",
@@ -151,7 +151,7 @@
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T08:49:03Z",
+      "last_updated": "2026-12-18T10:13:16Z",
       "audit_verdict": {
         "proposal": {
           "id": "consolidate_open_backlog_one_pass",
@@ -1291,61 +1291,6 @@
           "disposition": "accepted"
         }
       ]
-    },
-    {
-      "project_number": 876,
-      "project_name": "run_all_consumer_mode_skip_channel",
-      "status": "not_started",
-      "task_type": "meta",
-      "description": "Give run-all.sh a consumer-mode skip channel so source-store-only suites are not counted as failures in a deploy consumer\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel c, follow-up) of an /orchestrate invocation over the Sapience app repository, where a whole-tree redeploy surfaced eight NEW-tagged failing suites.\n\nTHE MEASUREMENT THAT DEFINES THIS TASK. Eight suites were reported NEW-tagged red by verify-touched.sh in the Sapience app consumer repository. Re-running the SAME eight in this source-store repository separates them cleanly:\n  bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-deploy-propagation.sh,test-git-commit-scoped.sh,test-routing-resolution.sh,test-source-store-path-lib.sh,test-validate-artifact.sh,test-verify-deploy-context-budget.sh,test-verify-deploy-gate-selection.sh\n  -> 6 passed, 2 failed (0 expected, 2 NEW), 0 skipped, 8 total\nThe SIX that pass here and failed there are: test-deploy-propagation.sh, test-git-commit-scoped.sh, test-routing-resolution.sh, test-source-store-path-lib.sh, test-validate-artifact.sh, test-verify-deploy-gate-selection.sh. They are green against the source store and red only in a consumer, so they are not defects -- they are structurally unrunnable outside the repository that owns the source store. (The remaining two are genuine source-store failures and are a SEPARATE task; do not fix them here.)\n\nTHIS CLASS IS ALREADY NAMED, JUST NOT MECHANIZED. scripts/tests/known-failures.txt's test-gate-cache-equivalence.sh row documents exactly this failure mode for that one suite: in a consumer repository its `git worktree add --detach HEAD` fixture drives only paths under agent-system/extensions/core, \"which a consumer's committed HEAD does not carry\", and the row states plainly that this \"is not slowness and not a gate defect -- the suite is simply not runnable outside the repository owning the source store, and it stays a failure rather than a zero exit because run-all.sh has no in-suite skip channel and would count a zero as a PASS.\" That missing skip channel is this task's subject. The roster can annotate EXPECTED vs NEW but cannot express \"inapplicable here\", so every consumer repository reports these suites as NEW red forever.\n\nTHE COST. A consumer repository's deploy verification is permanently red for a condition that is correct behaviour, which trains an operator to read red as normal and buries real regressions. This compounds with the separate, already-filed specs-ignore posture defect that makes Check C fail permanently in the same consumer.\n\nWHAT A FIX MUST PROVIDE. A first-class skip channel run-all.sh understands, so a suite can declare \"not applicable in this repository role\" and be counted as SKIPPED rather than FAILED, without a zero exit being silently miscounted as a PASS (the roster's own stated hazard). Decide and record whether the declaration lives in the suite itself (a preamble probe plus a reserved exit code) or in a manifest alongside known-failures.txt, and make verify-touched.sh honour the same channel, since that is the surface that reported these eight. Keep the existing advisory posture of known-failures.txt: a missing or partial manifest must never change WHICH suites run.\n\nDONE WHEN: a suite can declare source-store-only applicability through a documented channel run-all.sh honours; all six suites named above report SKIPPED rather than FAILED when run in a deploy consumer repository, verified by an actual run in the Sapience app repository; a zero exit from a skipped suite is never counted as a PASS, verified by a regression case; verify-touched.sh honours the same channel; test-gate-cache-equivalence.sh's known-failures.txt row is updated to point at the new channel rather than describing the gap as unmechanizable; and the change is redeployed via deploy-headless.sh.",
-      "topic": "agent-system",
-      "created": "2026-12-16T09:14:56Z",
-      "last_updated": "2026-12-16T09:14:56Z",
-      "file_scope": [
-        "agent-system/extensions/core/scripts/tests/run-all.sh",
-        "agent-system/extensions/core/scripts/tests/known-failures.txt",
-        "agent-system/extensions/core/scripts/verify-touched.sh"
-      ],
-      "audit_verdict": {
-        "proposal": {
-          "id": "run_all_consumer_mode_skip_channel",
-          "project_number": null,
-          "title": "Give run-all.sh a consumer-mode skip channel for source-store-only suites"
-        },
-        "verdict_counts": {
-          "covered-by-closed": 51,
-          "overlaps-open": 2,
-          "scope-blind": 49
-        },
-        "verdicts_detail": [
-          {
-            "verdict": "overlaps-open",
-            "project_number": 873,
-            "project_name": "quota_death_and_long_dispatch_classification",
-            "shared_paths": [
-              "agent-system/extensions/core/scripts/tests/known-failures.txt",
-              "agent-system/extensions/core/scripts/tests/run-all.sh"
-            ],
-            "mechanical_class": "overlap",
-            "semantic_score": 0.009965263601850656
-          },
-          {
-            "verdict": "overlaps-open",
-            "project_number": 670,
-            "project_name": "two_root_contract_dispatch_and_commit_scripts",
-            "shared_paths": [
-              "agent-system/extensions/core/scripts/verify-touched.sh"
-            ],
-            "mechanical_class": "overlap",
-            "semantic_score": 0.012081501502866184
-          }
-        ],
-        "passes": {
-          "mechanical": true,
-          "semantic": true
-        },
-        "degradations_count": 49
-      }
     },
     {
       "project_name": "quota_death_and_long_dispatch_classification",
@@ -2642,54 +2587,6 @@
       },
       "abandoned": "2026-12-10T23:17:28Z",
       "completion_summary": "Implemented and deployed V4's content-presence exemption in task-landing-verify.sh (per-path net-added-line presence check, disposition/reason on the proof, positive fixture, docs/index updates). Phases 1-2 complete and verified (17/17 and 98/98 suites green, Gate 5 clean). The original Phase 3 instruction to issue consumer task 586's own finalizing postflight write directly was structurally unexecutable (refused unconditionally by update-task-status.sh's lead-call-gate for any non-lead caller) -- a plan revision replaced it with a read-only precondition audit (Phase 3, closed COMPLETED WITH EXCLUSIONS) plus a two-arm terminating read-back phase (Phase 4, closed COMPLETED WITH EXCLUSIONS under Arm B, since task 586 was still 'implementing' as of this dispatch). Every precondition on task 586's promotion path is independently confirmed clear (reconcile-task-status.sh --dry-run: 'Would promote: implementing -> completed via postflight implement'); its actual completion is correctly deferred to the orchestrator's own ordinary reconcile pass, never forced from a dispatch of this task."
-    },
-    {
-      "project_number": 842,
-      "project_name": "remeasure_cost_artifacts_confirmed_idle_host",
-      "status": "not_started",
-      "task_type": "meta",
-      "description": "Re-measure the two suite/gate cost artifacts under a confirmed-idle host. SINGLE PRECONDITION, and the reason this is its own record: all three /proc/loadavg windows at or below the 2.0 threshold, confirmed sustained by re-reading after a settle, with load sampled DURING the run and not only before it. The predecessor work closed its own re-measurement phase [COMPLETED WITH EXCLUSIONS] because this host carries persistent, un-quiesceable third-party load that no change inside this repository can clear; its one attempt read 1.49-1.77 beforehand and found 3.26-3.86 immediately after. WORK. (1) Regenerate the suite-level hints: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh --regen-hints --skip-gate-measure`. (2) Regenerate the gate cost model: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh`. For each, read the written file own `# ALL_VALID=` header to decide whether the sample is trustworthy, never stderr alone, per that script own header. (3) Re-time `test-gate-cache-equivalence.sh` cleanly, treating the earlier 576.6s reading as VOID rather than as a baseline: a delta computed against it is not a result. Its only trustworthy figure is the stale 543.0s hint row dated 2026-10-16. (4) Record the realized total saving: the regenerated hints file new sum against the 1,406,493 ms baseline, plus the per-suite delta against `test-verify-deploy-gate-selection-crash-net.sh` at 78.68s, which was measured clean and is citable as-is. (5) State in the commit message whether `gate-cost-model.csv` still covers only gate8 or now carries rows for the other registered gates; the current file is a 1-of-~26 model dated 2026-10-19. If the regeneration still produces one row, say so explicitly rather than leaving the reader to infer the model real coverage. NON-REMEDIES, none of which may be used to get past the gate: raising `--load-threshold` or setting `MEASURE_GATE_COSTS_LOAD_THRESHOLD` above 2.0; passing `--skip-gate-measure` to avoid the guard while still writing a cost artifact; hand-editing either artifact or hand-patching a single row in place of a measured run; killing, renicing or otherwise interfering with another session processes to lower the load. If the idleness gate fails, record the three observed figures and STOP for that dispatch -- do not block, poll, or sleep-wait, which burns budget without making the host quieter. A contaminated artifact is worse than a stale one, because `--max-cost` and `run-all.sh` own scheduler both act on these files; staying stale and openly recorded as stale costs nothing new. LANDING TARGET: both regenerated artifacts under `agent-system/extensions/core/scripts/` (the source store, never a deployed `.claude/**` copy), plus an appended realized-state paragraph in `specs/decisions/suite-cost-delete-keep-verdict.md`. DONE WHEN both artifacts carry `ALL_VALID=true` figures taken under confirmed-sustained idleness, the cache-equivalence suite has one clean timing, and the realized saving is stated against the 1,406,493 ms baseline.",
-      "topic": "agent-system",
-      "created": "2026-12-14T20:31:47Z",
-      "last_updated": "2026-12-14T20:31:47Z",
-      "audit_verdict": {
-        "proposal": {
-          "id": "remeasure_cost_artifacts_confirmed_idle_host",
-          "project_number": null,
-          "title": "Re-measure the two suite/gate cost artifacts under a confirmed-idle host"
-        },
-        "verdict_counts": {
-          "covered-by-closed": 31,
-          "scope-blind": 49,
-          "subset-of-open": 1
-        },
-        "verdicts_detail": [
-          {
-            "verdict": "subset-of-open",
-            "project_number": 586,
-            "project_name": "suite_gate_cost_standing_consumer",
-            "shared_paths": [
-              "agent-system/extensions/core/scripts/gate-cost-model.csv",
-              "agent-system/extensions/core/scripts/measure-gate-costs.sh",
-              "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
-              "specs/decisions/suite-cost-delete-keep-verdict.md"
-            ],
-            "mechanical_class": "subset",
-            "semantic_score": 0.11561814763019847
-          }
-        ],
-        "passes": {
-          "mechanical": true,
-          "semantic": true
-        },
-        "degradations_count": 49
-      },
-      "file_scope": [
-        "agent-system/extensions/core/scripts/measure-gate-costs.sh",
-        "agent-system/extensions/core/scripts/gate-cost-model.csv",
-        "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
-        "specs/decisions/suite-cost-delete-keep-verdict.md"
-      ]
     },
     {
       "project_number": 838,
@@ -9074,7 +8971,7 @@
     {
       "project_number": 868,
       "project_name": "delivery_friction_causal_ledger",
-      "status": "partial",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): every clash counts as friction to be reduced -- a negative signal, and one to be explained causally. The ledger already records the clashes; nothing turns them into causes, and nothing closes the loop from a cause to a fix.\n\nTHE GROUND, MEASURED 2026-12-16 over specs/central-errors.jsonl (7,964 entries, 686 of them naming a slice, request, push, lock, worktree, contention or scope collision)\n  scope excursion                      2,163 entries, the single largest class\n  repository configuration               219\n  infrastructure/transport unavailable   107\n  design-record defect or ambiguity       92\n  gate collision                          49\nAcross the whole ledger, 6,633 of 7,964 entries carry a null `resolution`, 424 are explicitly `open`, 470 `fixed_inline` and 437 `worked_around`. The delivery-shaped subset splits by month: entries naming a slice or request run 113 in November and 93 in December; lock-shaped entries 90 and 83; concurrency-shaped 222 and 166. The volume is not falling, and almost nothing records what caused it or what was done about it.\n\nTHE DEFECT\n`class` is a free-text field, so one cause appears under many names -- `scope excursion`, `scope-deviation`, `scope-gap`, `scope-widening`, `scope_divergence` and `cross-task ownership/territory` are six spellings on this ledger of what is substantially one story. Aggregation by class therefore measures vocabulary, not causes. And because `resolution` is usually null, an entry's own record cannot say whether the cause was ever addressed. The ledger is an excellent detector and a non-existent feedback loop.\n\nWHAT TO BUILD, on top of issue class normalisation rather than beside it\n\n  1. A DELIVERY CAUSE TAXONOMY, closed and named, over the normalised classes: declaration-vs-difference drift (a declaration authored at creation that no longer matches the difference it is cut over), authority mismatch (a local verdict standing in for the forge's), immutability deadlock (a repair that costs a closed request), gate ordering (a refusal reached before the detection that would have made it irrelevant), territory contention (two runs claiming one path), and transport. Each cause is defined by what would have to be true for it to be false -- a falsifiable statement, not a label.\n\n  2. AGGREGATION PER CAUSE, NOT PER CLASS, reading the normalised class as its input. Per cause: the count, the window, the repositories it occurred in, and the entries that evidence it.\n\n  3. EACH CAUSE IS DISPOSED. A cause is either answered by a task -- named, with its number, so the loop is closed and visible -- or it carries a stated ground for why it is accepted as it stands. A cause with neither is itself reported as the gap. This is the closing half the ledger has never had.\n\n  4. THE REPORT IS READ-ONLY AND FILES NOTHING BY ITSELF. It renders; a human or an existing creation surface files. The /telemetry command's own read-only inquiry posture is the precedent to extend, not to redesign.\n\n  5. HONESTY ABOUT WHAT A COUNT MEANS. An entry is self-reported by the agent that hit the friction, and a null resolution means unknown, never resolved. Every rendered figure says which it is. A cause whose evidence is entirely null-resolution entries is reported as undisposed with that stated, never as fixed.\n\nLEFT OUT: changing issue-record.sh's write-time schema beyond what the normalisation record already settles; any retroactive relabelling of the 7,964 existing entries beyond what normalisation computes at read time; and any gate, refusal or exit status driven by a cause count. Friction is a signal to explain, not a thing to block on.\n\nDONE WHEN\n  - The six causes are defined falsifiably and every normalised delivery-shaped class maps to exactly one of them or to a named residue.\n  - The report renders, per cause, its count, window, repositories and evidencing entries, over the live ledger.\n  - Each cause shows either the task that answers it or the ground on which it stands, and a cause with neither is reported as the gap.\n  - Every figure states whether it rests on a recorded resolution or on silence.\n  - The report writes nothing and files nothing.\n  - verify-deploy.sh passes after the redeploy.",
@@ -9145,7 +9042,7 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-18T08:43:28Z",
+      "last_updated": "2026-12-18T10:13:06Z",
       "session_id": "sess_1797579168_e1b69a",
       "route_verdict": {
         "verdict": "implement",

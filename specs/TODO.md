@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,868,876,877,887,888,895,896,898,901 | -- | extensions, literature, neovim, ... |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,858,862,868,877,887,888,895,896,898,901 | -- | extensions, literature, neovim, ... |
 | 2 | 540,561,845,880,883,891,902 | 533,552,840,862,868,887,888 | agent-system, agent-system-git-surface, git, ... |
 | 3 | 903 | 902 | agent-system |
 
@@ -58,13 +58,11 @@ next_project_number: 904
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
-868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
+868 [IMPLEMENTING] — Give every delivery clash a cause: aggregate the ledger per...
   └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
     └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
-876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
+901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
 
 ### Sapience
 
@@ -127,7 +125,7 @@ DONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs
 
 ### 902. Make the self-improvement loop act on recurring causes and prefer removal to a new guard
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (partial)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 868
@@ -152,7 +150,7 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 900
@@ -674,33 +672,6 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 
 ---
 
-### 876. Run all consumer mode skip channel
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: agent-system
-- **Dependencies**: None
-
-**Description**: Give run-all.sh a consumer-mode skip channel so source-store-only suites are not counted as failures in a deploy consumer
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
-
-ORIGIN: conclusion stage (channel c, follow-up) of an /orchestrate invocation over the Sapience app repository, where a whole-tree redeploy surfaced eight NEW-tagged failing suites.
-
-THE MEASUREMENT THAT DEFINES THIS TASK. Eight suites were reported NEW-tagged red by verify-touched.sh in the Sapience app consumer repository. Re-running the SAME eight in this source-store repository separates them cleanly:
-  bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-deploy-propagation.sh,test-git-commit-scoped.sh,test-routing-resolution.sh,test-source-store-path-lib.sh,test-validate-artifact.sh,test-verify-deploy-context-budget.sh,test-verify-deploy-gate-selection.sh
-  -> 6 passed, 2 failed (0 expected, 2 NEW), 0 skipped, 8 total
-The SIX that pass here and failed there are: test-deploy-propagation.sh, test-git-commit-scoped.sh, test-routing-resolution.sh, test-source-store-path-lib.sh, test-validate-artifact.sh, test-verify-deploy-gate-selection.sh. They are green against the source store and red only in a consumer, so they are not defects -- they are structurally unrunnable outside the repository that owns the source store. (The remaining two are genuine source-store failures and are a SEPARATE task; do not fix them here.)
-
-THIS CLASS IS ALREADY NAMED, JUST NOT MECHANIZED. scripts/tests/known-failures.txt's test-gate-cache-equivalence.sh row documents exactly this failure mode for that one suite: in a consumer repository its `git worktree add --detach HEAD` fixture drives only paths under agent-system/extensions/core, "which a consumer's committed HEAD does not carry", and the row states plainly that this "is not slowness and not a gate defect -- the suite is simply not runnable outside the repository owning the source store, and it stays a failure rather than a zero exit because run-all.sh has no in-suite skip channel and would count a zero as a PASS." That missing skip channel is this task's subject. The roster can annotate EXPECTED vs NEW but cannot express "inapplicable here", so every consumer repository reports these suites as NEW red forever.
-
-THE COST. A consumer repository's deploy verification is permanently red for a condition that is correct behaviour, which trains an operator to read red as normal and buries real regressions. This compounds with the separate, already-filed specs-ignore posture defect that makes Check C fail permanently in the same consumer.
-
-WHAT A FIX MUST PROVIDE. A first-class skip channel run-all.sh understands, so a suite can declare "not applicable in this repository role" and be counted as SKIPPED rather than FAILED, without a zero exit being silently miscounted as a PASS (the roster's own stated hazard). Decide and record whether the declaration lives in the suite itself (a preamble probe plus a reserved exit code) or in a manifest alongside known-failures.txt, and make verify-touched.sh honour the same channel, since that is the surface that reported these eight. Keep the existing advisory posture of known-failures.txt: a missing or partial manifest must never change WHICH suites run.
-
-DONE WHEN: a suite can declare source-store-only applicability through a documented channel run-all.sh honours; all six suites named above report SKIPPED rather than FAILED when run in a deploy consumer repository, verified by an actual run in the Sapience app repository; a zero exit from a skipped suite is never counted as a PASS, verified by a regression case; verify-touched.sh honours the same channel; test-gate-cache-equivalence.sh's known-failures.txt row is updated to point at the new channel rather than describing the gap as unmechanizable; and the change is redeployed via deploy-headless.sh.
-
----
-
 ### 873. Classify a dispatch that died on a usage limit, or is waiting on a long rented build, for what it is
 - **Effort**: 3 days
 - **Status**: [COMPLETED]
@@ -906,7 +877,7 @@ DONE WHEN
 ---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 852, Task 900
@@ -1436,16 +1407,6 @@ WORK. (1) A Neovim keymap, in terminal mode (`t`) at minimum, that plays the lat
 CONSTRAINTS. Strictly additive: no change to the script's resolution ladder, its exit codes or its `--write` mode; no change to `/recap`'s behaviour; `<leader>vl` keeps reading the buffer aloud unchanged. Nothing may require the Claude Code session to be running, idle or cooperative -- the whole point is that the key works while an orchestration is mid-flight, or with no session attached at all. No new TTS engine and no second player-resolution ladder. Register any leader form in `lua/neotex/plugins/editor/which-key.lua` and extend `lua/neotex/config/keymaps_spec.lua` rather than adding a new harness. Source-store boundary: the script header edit lands in `agent-system/extensions/core/scripts/orchestrate-recap.sh`, never the `.claude/scripts/` deploy mirror; the `lua/` edits are ordinary repository deliverables.
 
 DONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim speaks the current recap with no Claude Code involvement, demonstrated while a Claude Code session is busy; pressing it again stops playback; a repository holding no recap file speaks the script's own generic fallback rather than failing; a directory holding no deployed script produces a named notify; `<leader>vl` still reads the buffer aloud; and the script header no longer names its callers exhaustively in a way the new caller falsifies.
-
----
-
-### 842. Remeasure cost artifacts confirmed idle host
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: agent-system
-- **Dependencies**: None
-
-**Description**: Re-measure the two suite/gate cost artifacts under a confirmed-idle host. SINGLE PRECONDITION, and the reason this is its own record: all three /proc/loadavg windows at or below the 2.0 threshold, confirmed sustained by re-reading after a settle, with load sampled DURING the run and not only before it. The predecessor work closed its own re-measurement phase [COMPLETED WITH EXCLUSIONS] because this host carries persistent, un-quiesceable third-party load that no change inside this repository can clear; its one attempt read 1.49-1.77 beforehand and found 3.26-3.86 immediately after. WORK. (1) Regenerate the suite-level hints: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh --regen-hints --skip-gate-measure`. (2) Regenerate the gate cost model: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh`. For each, read the written file own `# ALL_VALID=` header to decide whether the sample is trustworthy, never stderr alone, per that script own header. (3) Re-time `test-gate-cache-equivalence.sh` cleanly, treating the earlier 576.6s reading as VOID rather than as a baseline: a delta computed against it is not a result. Its only trustworthy figure is the stale 543.0s hint row dated 2026-10-16. (4) Record the realized total saving: the regenerated hints file new sum against the 1,406,493 ms baseline, plus the per-suite delta against `test-verify-deploy-gate-selection-crash-net.sh` at 78.68s, which was measured clean and is citable as-is. (5) State in the commit message whether `gate-cost-model.csv` still covers only gate8 or now carries rows for the other registered gates; the current file is a 1-of-~26 model dated 2026-10-19. If the regeneration still produces one row, say so explicitly rather than leaving the reader to infer the model real coverage. NON-REMEDIES, none of which may be used to get past the gate: raising `--load-threshold` or setting `MEASURE_GATE_COSTS_LOAD_THRESHOLD` above 2.0; passing `--skip-gate-measure` to avoid the guard while still writing a cost artifact; hand-editing either artifact or hand-patching a single row in place of a measured run; killing, renicing or otherwise interfering with another session processes to lower the load. If the idleness gate fails, record the three observed figures and STOP for that dispatch -- do not block, poll, or sleep-wait, which burns budget without making the host quieter. A contaminated artifact is worse than a stale one, because `--max-cost` and `run-all.sh` own scheduler both act on these files; staying stale and openly recorded as stale costs nothing new. LANDING TARGET: both regenerated artifacts under `agent-system/extensions/core/scripts/` (the source store, never a deployed `.claude/**` copy), plus an appended realized-state paragraph in `specs/decisions/suite-cost-delete-keep-verdict.md`. DONE WHEN both artifacts carry `ALL_VALID=true` figures taken under confirmed-sustained idleness, the cache-equivalence suite has one clean timing, and the realized saving is stated against the 1,406,493 ms baseline.
 
 ---
 

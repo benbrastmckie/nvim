@@ -171,7 +171,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 
 ---
 
-### Phase 2: Milestone batch repair, then archive the 53 constituents [PARTIAL]
+### Phase 2: Milestone batch repair, then archive the 53 constituents [IN PROGRESS]
 
 **Goal**: No batch names a record about to be archived, and the 52 merged constituents and 769 are in the archive with a reason.
 
