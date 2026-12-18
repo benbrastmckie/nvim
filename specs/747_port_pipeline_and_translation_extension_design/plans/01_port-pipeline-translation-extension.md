@@ -519,24 +519,24 @@ the covering check, run with the tier's own diff read-through.
 
 ---
 
-### Phase 3: Run the Backlog-Reconciliation Audit [NOT STARTED]
+### Phase 3: Run the Backlog-Reconciliation Audit [COMPLETED]
 
 **Goal**: Produce the audit evidence the creation write's gate requires, plus one reasoned
 disposition per proposal.
 
 **Tasks**:
-- [ ] Re-read `audit-task-proposals.sh`'s usage header immediately before invoking it, and compare
+- [x] Re-read `audit-task-proposals.sh`'s usage header immediately before invoking it, and compare
       its `git log -1` sha against the one Phase 1 recorded; if it moved, record the change and use
       the current header's invocation shape.
-- [ ] Run the audit over the whole set via the proposal-time call shape
+- [x] Run the audit over the whole set via the proposal-time call shape
       (`--proposals-file`), with each proposal's `id` set to the exact slug the creation write will
       use, so `state-write.sh --audit-verdict` finds a covering entry per new entry.
-- [ ] Write the raw verdicts to `records/01_audit-verdicts.ndjson`.
-- [ ] Write one disposition per *proposal* to `records/01_audit-dispositions.md`, with
+- [x] Write the raw verdicts to `records/01_audit-verdicts.ndjson`. *(completed: 11 lines, 1,133 verdicts)*
+- [x] Write one disposition per *proposal* to `records/01_audit-dispositions.md`, with
       `scope-blind` verdicts collapsed to a count rather than expanded per record, and with any
       `duplicate-of-open` / `subset-of-open` / `overlaps-open` verdict against a shared-path
       artifact named as such with its semantic score.
-- [ ] Commit both files.
+- [x] Commit both files. *(completed)*
 
 **Timing**: 1 hour
 
