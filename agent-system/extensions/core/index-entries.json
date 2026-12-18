@@ -1980,7 +1980,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Tool restrictions in postflight phase",
-      "line_count": 352,
+      "line_count": 351,
       "keywords": [
         "standards",
         "postflight",
@@ -2711,8 +2711,8 @@
       "path": "contracts/conclusion-stage.md",
       "domain": "core",
       "subdomain": "contracts",
-      "summary": "Orchestration conclusion stage (Move 5): derives three gated channels (direct fixes, agent-system changes, follow-up tasks) from aggregated per-task issues.jsonl logs, each firing only on its own explicit approval; the coexistence boundary with the skeleton-plan follow-up mechanism; the executable stage body",
-      "line_count": 711,
+      "summary": "Orchestration conclusion stage (Move 5): sorts aggregated per-task issues.jsonl entries into three channels -- direct fixes, which fire only on their own explicit approval, and agent-system changes and follow-up tasks, which are recorded as evidence in one step for /fix and /telemetry --meta to gate later; the coexistence boundary with the skeleton-plan follow-up mechanism; the executable stage body",
+      "line_count": 573,
       "keywords": [
         "conclusion-stage",
         "move-5",

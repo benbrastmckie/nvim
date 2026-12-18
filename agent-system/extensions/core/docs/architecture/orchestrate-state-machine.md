@@ -2414,9 +2414,9 @@ agent-system changes, and (c), follow-up tasks, dispatch nothing and create no t
 instead records its classified proposals as evidence, unconditionally and without a gate, since
 recording has no consequence to approve.
 
-**Commit contract, four scopes**: channel (a)'s approved fix paths; channel (b)'s and channel
-(c)'s recorded proposals, each committing `specs/events.jsonl` alone; the roadmap update's
-`specs/ROADMAP.md` alone. Every invocation goes through `scripts/git-commit-scoped.sh`, never an
+**Commit contract, three scopes**: channel (a)'s approved fix paths; channel (b)'s and channel
+(c)'s recorded proposals, committing `specs/events.jsonl` alone, once for both; the roadmap
+update's `specs/ROADMAP.md` alone. Every invocation goes through `scripts/git-commit-scoped.sh`, never an
 undifferentiated combined commit. Full table:
 `context/standards/postflight-tool-restrictions.md`'s "Conclusion Stage (Move 5) Tool
 Restrictions" section.

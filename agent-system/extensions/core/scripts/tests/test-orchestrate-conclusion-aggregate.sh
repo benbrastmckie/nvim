@@ -481,8 +481,9 @@ SID="sess_test_$$_aggregate"
 # =====================================================================================
 # Case (k) [Phase 9, gate-intactness fixture]: Step 4a in conclusion-stage.md still references
 # --check-approval with channel a and no other letter (the prose half of the invariant case (g)
-# above proves mechanically), AND Steps 4b/4c reference events-append.sh and contain no
-# --check-approval at all (they record evidence unconditionally, never gated).
+# above proves mechanically), AND the one recording step, Step 4b, references events-append.sh
+# for both channels and contains no --check-approval at all (it records evidence
+# unconditionally, never gated). No second recording step, "### Step 4c", exists.
 # =====================================================================================
 {
   concl="$REPO_ROOT/agent-system/extensions/core/context/contracts/conclusion-stage.md"
@@ -492,8 +493,7 @@ SID="sess_test_$$_aggregate"
     # Each step's block spans multiple lines -- check membership across the captured block,
     # never a single-line literal match.
     step_4a=$(awk '/^### Step 4a/{flag=1} /^### Step 4b/{flag=0} flag' "$concl")
-    step_4b=$(awk '/^### Step 4b/{flag=1} /^### Step 4c/{flag=0} flag' "$concl")
-    step_4c=$(awk '/^### Step 4c/{flag=1} /^### Step 5/{flag=0} flag' "$concl")
+    step_4b=$(awk '/^### Step 4b/{flag=1} /^### Step 5/{flag=0} flag' "$concl")
 
     a_ok=false; b_ok=false; c_ok=false
     if echo "$step_4a" | grep -q -- "--check-approval" \
@@ -505,13 +505,15 @@ SID="sess_test_$$_aggregate"
       && ! echo "$step_4b" | grep -q -- "--check-approval"; then
       b_ok=true
     fi
-    if echo "$step_4c" | grep -q -- "events-append.sh" \
-      && ! echo "$step_4c" | grep -q -- "--check-approval"; then
+    # The merged step records both channels with the channel as a variable, and nothing
+    # resembling a second recording heading survives.
+    if echo "$step_4b" | grep -qF -- '--arg channel "$channel"' \
+      && ! grep -q '^### Step 4c' "$concl"; then
       c_ok=true
     fi
 
     if [ "$a_ok" = "true" ] && [ "$b_ok" = "true" ] && [ "$c_ok" = "true" ]; then
-      common_test_pass "(k) gate-intactness: Step 4a references --check-approval with channel a only; Steps 4b/4c reference events-append.sh and contain no --check-approval"
+      common_test_pass "(k) gate-intactness: Step 4a references --check-approval with channel a only; the one recording step references events-append.sh for both channels and contains no --check-approval; no Step 4c heading"
     else
       common_test_fail "(k) gate-intactness: a_ok=$a_ok b_ok=$b_ok c_ok=$c_ok"
     fi

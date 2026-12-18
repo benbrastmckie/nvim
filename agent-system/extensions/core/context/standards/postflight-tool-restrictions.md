@@ -203,14 +203,13 @@ the stage's full derivation contract and executable body.
 
 ### Commit Surface
 
-Four separately-scoped `git-commit-scoped.sh` invocations, each `--session`- and `--task`-tagged,
+Three separately-scoped `git-commit-scoped.sh` invocations, each `--session`- and `--task`-tagged,
 and NEVER swept into one undifferentiated commit:
 
 | Commit | In scope to stage | Message action |
 |--------|--------------------|-----------------|
 | Channel (a) fixes | The approved fix list's own paths (whatever the dispatched implementation agent actually touched) | Describes the fix(es) applied |
-| Channel (b) proposals recorded | `specs/events.jsonl` only | Records the classified proposals as evidence |
-| Channel (c) proposals recorded | `specs/events.jsonl` only | Records the classified proposals as evidence |
+| Channel (b)/(c) proposals recorded | `specs/events.jsonl` only, once for both channels | Records the classified proposals as evidence |
 | Roadmap update | The generated roadmap only (`specs/ROADMAP.md`, or the store's `roadmap_context.output_path`) | Records the regeneration |
 
 A contended-path refusal (exit 3) from any of these invocations means defer and re-sequence that
