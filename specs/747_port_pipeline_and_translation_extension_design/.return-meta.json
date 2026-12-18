@@ -1,13 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 12,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+      "summary": "Completion summary: eleven task records 888-898 created with seven dependency edges, backed by a design baseline, an eleven-proposal packet, 1,133 audit verdicts with per-proposal dispositions, and a committed creation runbook."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Emitted the translation add-on extension's build work as eleven live task records (888-898) in specs/state.json wired by seven dependency edges -- eight forming one orchestrable build chain, three filed as independent core-only findings. Produced and committed a design baseline, an eleven-proposal packet, 1,133 backlog-reconciliation verdicts with one reasoned disposition per proposal, and a foreground-executable creation runbook before any state write. Every record and edge verified by reading specs/state.json back; validate-state.sh --deep measured 23/19/0, byte-identical to the plan's baseline."
+  },
+  "modified_files": [
+    "specs/747_port_pipeline_and_translation_extension_design/records/01_design-baseline.json",
+    "specs/747_port_pipeline_and_translation_extension_design/records/01_task-set-packet.json",
+    "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-verdicts.ndjson",
+    "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-dispositions.md",
+    "specs/747_port_pipeline_and_translation_extension_design/records/01_creation-runbook.md",
+    "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+    "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md",
+    "specs/state.json",
+    "specs/TODO.md",
+    "specs/ROADMAP.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "update-task-status.sh --depends-on-add cannot be dry-run before its endpoints exist: it validates that every listed predecessor is already present in active_projects and refuses by number otherwise (measured exit 1). A plan that requires every creation AND edge command to dry-run green before any write is therefore unsatisfiable by any ordering. The workable shape is: dry-run all creations pre-write, then dry-run each edge inside the creation sequence immediately before its own real call.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["depends-on-add", "edge_only", "dry-run", "task-creation", "dependency-edge", "state-write"]
+    },
+    {
+      "content": "To give a batch's dependency edges correct semantic-vs-serialization rationale, set dependencies and dependency_rationale INLINE in the state-write.sh creation filter, then run the sanctioned --depends-on-add edge calls afterwards. --depends-on-add writes {\"kind\": \"serialization\"} as a constant but PRESERVES an existing dependency_rationale entry rather than overwriting it, so the inline semantic labels survive while the edge primitive still performs its write-time Kahn cycle refusal.",
+      "category": "PATTERN",
+      "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dependency_rationale", "semantic-edge", "serialization-edge", "state-write", "batch-creation"]
+    },
+    {
+      "content": "audit-task-proposals.sh verdict volume is driven by the PROPOSAL's file_scope breadth, not by corpus size. Measured over eleven proposals against a 126-entry open backlog plus the full archive: median 13 non-scope-blind verdicts, mode 3, range 3-340. A proposal declaring __WHOLE_TREE__ drew 340 because that sentinel overlaps every scoped record by construction; narrowly scoped proposals drew single digits. scope-blind is a constant per corpus (49 here, identical for all eleven) and says nothing about any proposal.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-dispositions.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["backlog-reconciliation", "audit-task-proposals", "scope-blind", "whole-tree-sentinel", "verdict-volume"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "update-task-status.sh --depends-on-add",
+      "predicate": "constraint is",
+      "value": "A dependency edge cannot be dry-run before both endpoints exist: the flag validates predecessor existence in active_projects and refuses by number (measured exit 1, 'references nonexistent task number(s): 888'). Any plan requiring all creation and edge commands to dry-run green before the first write is structurally unsatisfiable; relocate the edge dry-runs into the creation sequence instead.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/records/01_creation-runbook.md"
+    },
+    {
+      "subject": "dependency_rationale kind labels in batch creation",
+      "predicate": "decision is",
+      "value": "Set dependencies and dependency_rationale inline in the state-write.sh creation filter, then run --depends-on-add afterwards. The flag writes kind 'serialization' as a constant but preserves an existing entry, so inline semantic labels survive while the edge primitive still runs its write-time Kahn cycle refusal. Verified by read-back: three semantic and four serialization edges landed as intended across eleven records.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md"
+    },
+    {
+      "subject": "audit-task-proposals.sh verdict volume",
+      "predicate": "correction is",
+      "value": "The carried expectation of 200-300 non-scope-blind verdicts per proposal did not reproduce. Measured over eleven proposals against a 126-entry backlog plus full archive: median 13, mode 3, range 3-340, 1,133 total. Volume tracks the proposal's own file_scope breadth, not corpus size -- __WHOLE_TREE__ drew 340, verify-deploy.sh drew 138, narrow scopes drew single digits. scope-blind was a constant 49 for all eleven, a property of the corpus.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-dispositions.md"
+    },
+    {
+      "subject": "lifecycle hook resolution across a manifest dependency edge",
+      "predicate": "constraint is",
+      "value": "Hooks do NOT chain across an extension dependency edge. skill_get_extension_dir() resolves exactly one extension by exact task_type string equality and skill_run_extension_hook() runs exactly that one manifest's script, so a base extension's verification hook is unreachable from a dependent add-on. An add-on layered over a base extension must own its own hook and invoke the base script explicitly as its first action; declaring the dependency is necessary for context and rule reuse but never sufficient for hooks.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md"
+    },
+    {
+      "subject": "cross-domain plan-authoring context loading",
+      "predicate": "constraint is",
+      "value": "A domain's plan-authoring context must reach the SHARED core planner-agent through load_when.task_types plus a 'plan-authoring' keyword, never by adding planner-agent to that entry's load_when.agents[]. The adaptive context query ORs its dimensions, so naming the shared planner would load one domain's planning content into every other domain's plan dispatch. This is why a port-planning capability ships as a task-type-scoped context file rather than as a planning skill or agent.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md"
+    },
+    {
+      "subject": "concurrent dispatch commit scoping on a shared working tree",
+      "predicate": "finding is",
+      "value": "Observed live: a sibling dispatch's phase commit staged specs/state.json (+590 lines) and specs/TODO.md (+393 lines) and swept in eleven task records plus seven dependency edges written by a different, concurrently running task, under a commit message naming neither. Nothing was lost, but state provenance was misattributed. specs/state.json and specs/TODO.md are shared registration surfaces in exactly the sense that serializes a batch -- a commit pathspec reaching them must be narrow enough to exclude a concurrent writer's work.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/issues.jsonl"
+    },
+    {
+      "subject": "engine_written_state_paths() membership",
+      "predicate": "measured fact is",
+      "value": "The function returns 27 members: specs/TODO.md, specs/state.json, specs/events.jsonl, plus 24 per-extension index-entries.json literals. A new extension's index-entries.json is NOT present until added explicitly, and that registration is owed once per new extension by the extension-creation guide's own instruction; until it lands, the new extension's index-entries.json reproduces the pre-widening drop.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "specs/747_port_pipeline_and_translation_extension_design/records/01_design-baseline.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 6,
     "phases_total": 6
   }
 }

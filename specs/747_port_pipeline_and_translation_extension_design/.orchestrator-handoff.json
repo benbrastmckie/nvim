@@ -1,35 +1,30 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote the six-phase implementation plan, which carries the translation add-on extension design in full: manifest.json content, a 28-file per-file inventory with real source-store paths, the three merge-target entries, and the two core registration edits (engine-written-state-paths-lib.sh, lint-agent-contracts.sh). The build work is decomposed into eleven task proposals -- eight chained extension-build records plus three independent core-only findings -- with seven dependency edges expressing shared-registration contention explicitly, since admission is phase-blind. Phases order the packet, audit verdicts and creation runbook ahead of any state write, so the batch survives either reading of the Foreground Requirement. Three premises were re-derived: the three named colliding records are all closed, next_project_number is 888, and validate-state.sh --deep is 23/19/0 at 6b7b7a68d.",
+  "summary": "All six plan phases completed. The translation add-on extension's build work is now eleven live task records in specs/state.json (888-898) wired by seven dependency edges: 888-895 form one orchestrable build chain, 896-898 are the core-only findings filed as independent records with no edge in either direction. A design baseline, an eleven-proposal packet, 1,133 backlog-reconciliation verdicts with one reasoned disposition per proposal, and a foreground-executable creation runbook were all written and committed before the first state write. Every record and edge was verified by reading specs/state.json back, and validate-state.sh --deep measured 23 passed / 19 warnings / 0 failed -- byte-identical to the plan's baseline, so eleven new entries and seven edges added exactly zero warnings. NOTE FOR THE ORCHESTRATOR: a concurrent sibling dispatch (task 879 phase 1, commit f7d421eb0) staged and committed specs/state.json and specs/TODO.md between this task's writes and its own phase-5 commit, sweeping all eleven records in under a commit message naming neither; nothing is lost and the records are verified intact, but state provenance is misattributed to that commit. Recorded in this task's issues.jsonl as a concurrent-write collision.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md",
-      "summary": "Six-phase plan carrying the translation extension design and the eleven-proposal, seven-edge build batch."
+      "type": "summary",
+      "path": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+      "summary": "Completion summary: eleven task records 888-898 with seven dependency edges, the premise re-validation, the scoped verification result and the observed concurrent-write collision."
+    },
+    {
+      "type": "record",
+      "path": "specs/747_port_pipeline_and_translation_extension_design/records/01_task-set-packet.json",
+      "summary": "The eleven proposals with full descriptions, derived file_scope, creation order and seven explicit edges."
+    },
+    {
+      "type": "record",
+      "path": "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-dispositions.md",
+      "summary": "One reasoned backlog-reconciliation disposition per proposal, scope-blind collapsed to a count."
+    },
+    {
+      "type": "record",
+      "path": "specs/747_port_pipeline_and_translation_extension_design/records/01_creation-runbook.md",
+      "summary": "Foreground-executable runbook: every creation and edge command with recorded dry-run status, read-back verification, and abort/rollback."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The design is fully settled against stable research with no decision left to the implementer; the remaining work is mechanical packet authoring, audit, and state writes.",
-    "evidence": [
-      "Per-file inventory names 28 real source-store paths plus the two core registration edits",
-      "Every emitted proposal's file_scope is derived from the inventory with shared registration files named explicitly",
-      "The compound task_type and hook-resolution questions were settled on mechanically verified grounds, with the fallback written into the first build task's description"
-    ]
-  },
-  "user_decision": {
-    "question": "Should the implement dispatch itself file the eleven task records into specs/state.json, or stop after writing the proposal packet, audit verdicts and creation runbook and leave the writes to a foreground invocation?",
-    "options": [
-      "File them in the dispatch, after the runbook is committed -- the description pre-authorizes creation and makes read-back of the edges a verification criterion",
-      "Stop at the runbook and leave creation to a foreground invocation -- the multi-task-creation standard's Foreground Requirement makes confirmed creation foreground-only"
-    ],
-    "recommended": "File them in the dispatch, after the runbook is committed -- the description pre-authorizes creation and makes read-back of the edges a verification criterion",
-    "blocking": false,
-    "obligation": "The description's own VERIFICATION section requires the emitted batch's edges to be present in specs/state.json and verified by reading it back; only the recommended option discharges that, and the standard explicitly leaves the pre-authorized /orchestrate case unsettled rather than forbidden."
-  },
-  "dispatch_seq": 7
+  ]
 }

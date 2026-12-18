@@ -672,21 +672,21 @@ blast radius without a full-battery sweep.
 
 ---
 
-### Phase 6: Close the Record [NOT STARTED]
+### Phase 6: Close the Record [COMPLETED]
 
 **Goal**: Write the summary, record the issue-log entries the standard requires for the three
 core-only candidates, and discharge this task's closing verification.
 
 **Tasks**:
-- [ ] Write the implementation summary: what was created, the eleven numbers actually allocated,
+- [x] Write the implementation summary: what was created, the eleven numbers actually allocated,
       the seven edges, every premise that moved, and the audit's own verdict counts.
-- [ ] Record one `issue-record.sh` entry per core-only finding with
+- [x] Record one `issue-record.sh` entry per core-only finding with
       `suggested_channel: agent_system`, and one per build-chain candidate with
       `suggested_channel: follow_up_task` where the record was not created, so the evidence chain
       the multi-task-creation standard names is complete either way.
-- [ ] Record the dispatch's own issue-log entries for anything that arose during the run, or
+- [x] Record the dispatch's own issue-log entries for anything that arose during the run, or
       attest explicitly in the summary that nothing did.
-- [ ] Run the scoped touched-path check over this task's own paths and record the result.
+- [x] Run the scoped touched-path check over this task's own paths and record the result. *(completed: 1 suite selected, 1 passed, 0 owed, exit 0)*
 
 **Timing**: 0.5 hours
 
