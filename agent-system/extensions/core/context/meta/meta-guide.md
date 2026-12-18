@@ -85,17 +85,15 @@ Extracts key terms, component types, affected areas, and action types from each 
 - Keep as separate tasks (original breakdown)
 - Customize groupings (fine-grained control via multiSelect)
 
-Consolidated tasks use effort scaling: `base_effort + (30 min * (item_count - 1))`.
+### Stages 4.5 to 4.9: Derived Cells
 
-### Stage 4: AssessComplexity
-
-Asks the user to estimate effort for each task: Small (< 1h), Medium (1-3h), Large (3-6h), Very Large (> 6h, consider splitting).
+These stages ask one question, the topic, and derive the rest. The interview assigns a topic (4.5), checks every proposal against the backlog (4.6), names a landing target (4.7), records a creation-time route verdict for a task whose `file_scope` names its edit sites (4.8), and places each task in a milestone (4.9).
 
 ### Stage 5: ReviewAndConfirm
 
-Presents a summary table of all tasks with titles, task types, effort estimates, and dependencies. The user must explicitly select "Yes, create tasks" to proceed. Other options: "Revise" (return to Stage 3) or "Cancel" (exit without creating tasks).
+Presents a summary table of all proposals with titles, description lengths, the removal line of each description, dependencies and the derived cells. A proposal that an open task already covers is shown as an amendment to that task and is not created. The user must explicitly select "Apply as shown" to proceed. Other options: "Revise" (return to Stage 3, also the way to create a covered proposal anyway) or "Cancel" (exit without creating or amending anything).
 
-This confirmation gate is mandatory -- no tasks are created without it.
+This confirmation gate is mandatory -- no task is created or amended without it.
 
 ### Stage 6: CreateTasks
 
@@ -191,7 +189,7 @@ External dependencies are shown above the graph when present.
 | Dependencies | Internal + external dependency interview | 3 |
 | Ordering | Kahn's topological sorting | 6 |
 | Visualization | Linear chain / layered DAG | 7 |
-| Confirmation | Mandatory "Yes, create tasks" gate | 5 |
+| Confirmation | Mandatory "Apply as shown" gate | 5 |
 | State Updates | Batch insertion into TODO.md + state.json | 6 |
 
 ## What You Get

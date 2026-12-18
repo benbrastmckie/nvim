@@ -546,7 +546,15 @@ Backlog Check finding; selecting it branches on that verdict's class per
 section name, not restated here), for the task(s) carrying such a finding, while every other
 task in the batch proceeds to creation as planned.
 
-**Mandatory**: User MUST explicitly select "Yes, create tasks" before any tasks are created.
+**Default disposition**: a surface may render an amend (a fold, or a widening through a carrier
+the surface names) as a covered row's default disposition. Its gate then carries no separate
+fold option, and the gate's first option applies the table as rendered. `/meta` does this: its
+gate has three options (apply as shown, revise, cancel) and is specified in
+`context/workflows/meta-interview.md`'s Stage 5, which also replaces the Task Type and Effort
+columns above with a description length and a removal line.
+
+**Mandatory**: User MUST explicitly select the gate's first option ("Yes, create tasks", or
+"Apply as shown" on a surface that renders dispositions) before any task is created or amended.
 
 **Foreground Requirement**: Confirmation MUST execute in the foreground skill layer (not inside a delegated background agent). `AskUserQuestion` called from background agents (spawned via Task tool) does not reliably surface to users. Skills that delegate to agents for task creation must complete all confirmation steps before spawning the agent. The correct pattern:
 1. Skill performs item discovery, proposal, and confirmation via `AskUserQuestion` (foreground)
@@ -577,8 +585,9 @@ here, so this one is not read as leaving them open:
   (`context/formats/issue-log.md`) — plus the same candidates as a human-readable list in the
   dispatch's own report, plan, or summary. Confirmed creation is left to a separate foreground
   surface.
-- **A fold is foreground-only by the same entailment.** Selecting "Fold into existing" is a
-  Component 7 option, so it inherits the Foreground Requirement without a separate carve-out; an
+- **A fold is foreground-only by the same entailment.** A fold is applied only through a
+  Component 7 gate (its own option, or a rendered default disposition the operator confirms),
+  so it inherits the Foreground Requirement without a separate carve-out; an
   autonomous dispatch records the fold candidate as evidence rather than applying it.
 
 ### Requesting a Proposal Packet, Not Filing, From an Autonomous Dispatch
