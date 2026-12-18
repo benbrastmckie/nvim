@@ -572,39 +572,39 @@ its `line_count` also moves and must be reconciled here with
 
 ---
 
-### Phase 5: `/fix-it` and `/spawn` — Folded Into Confirmations That Already Exist [NOT STARTED]
+### Phase 5: `/fix-it` and `/spawn` — Folded Into Confirmations That Already Exist [COMPLETED]
 
 **Goal**: `/fix-it` folds the milestone into its existing batch confirmation, `/spawn` inherits
 the parent's milestone outright, and both write membership in their existing
 `state-write.sh --allocate-into` calls.
 
 **Tasks**:
-- [ ] `/fix-it` (`agent-system/extensions/core/skills/skill-fix-it/SKILL.md`): add the milestone
+- [x] `/fix-it` (`agent-system/extensions/core/skills/skill-fix-it/SKILL.md`): add the milestone *(completed)*
       derivation to Step 8.2d, where the backlog audit verdicts already land, and render it into
       the EXISTING batch confirmation shown before Step 9 — no new question. Reference the
       pattern by path (Mode A, non-interactive derivation half). `/fix-it` holds `file_scope`
       (Component 4a, from each tag's `file:line`) and audit verdicts, so ranking signals (b) and
       (c) are live; signal (a) is internal-only here.
-- [ ] `/fix-it` Step 9: fold the membership write into the existing
+- [x] `/fix-it` Step 9: fold the membership write into the existing *(completed)*
       `state-write.sh --allocate-into` filter, following the `dependency_rationale`
       omit-when-empty precedent already in that filter. Write `milestone_disposition` on the
       `none` branch instead.
-- [ ] `/fix-it` Step 9.4 / Step 11: run `roadmap-integration.sh --regenerate` after a membership
+- [x] `/fix-it` Step 9.4 / Step 11: run `roadmap-integration.sh --regenerate` after a membership *(completed)*
       write and append `roadmap_entries_output_path`'s result to Step 11's commit pathspec
       (`specs/TODO.md specs/state.json` today; no `--task`, so V10 is disabled).
-- [ ] `/spawn` (`agent-system/extensions/core/skills/skill-spawn/SKILL.md`): add a
+- [x] `/spawn` (`agent-system/extensions/core/skills/skill-spawn/SKILL.md`): add a *(completed)*
       `### Stage 10.6: MilestoneAssignment` beside the existing Stage 10.5 (Creation-Time Route
       Estimate), applying the pattern's **Mode B (Inherit)** — a spawned task takes the blocked
       parent's milestone, because the milestone cannot close without it — with the pattern's own
       Mode C default as the fallback when the parent is itself unplaced. This mirrors Stage 1's
       existing Mode B topic inheritance exactly and adds no question.
-- [ ] `/spawn` Stage 11: fold the membership write into the existing per-task
+- [x] `/spawn` Stage 11: fold the membership write into the existing per-task *(completed)*
       `state-write.sh --allocate-into` filter, following the `route_verdict` /
       `dependency_rationale` precedents in that same filter.
-- [ ] `/spawn` Stage 14b / Stage 15: run `roadmap-integration.sh --regenerate` after a membership
+- [x] `/spawn` Stage 14b / Stage 15: run `roadmap-integration.sh --regenerate` after a membership *(completed)*
       write and append `roadmap_entries_output_path`'s result to Stage 15's `stage_paths` array
       (no `--task`, so V10 is disabled).
-- [ ] For each of the two files, reach and record an explicit conclusion on its
+- [x] For each of the two files, reach and record an explicit conclusion on its *(completed)*
       `index-entries.json` `summary` and any core `README.md` row, read against the new content —
       never recorded as "no registration change required" before the content exists.
 

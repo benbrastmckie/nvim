@@ -499,6 +499,25 @@ done
 
 ---
 
+### Stage 10.6: MilestoneAssignment
+
+A spawned task inherits the blocked parent's milestone, because the milestone cannot close
+without it. Apply **Mode B (Inherit)** of
+`@.claude/context/patterns/milestone-assignment-pattern.md` — that file holds the inheritance
+rule, its canonical read, and the fallback; none of it is restated here. This mirrors Stage 1's
+existing Mode B topic inheritance exactly and **asks no question**.
+
+Probe the store first and skip the whole stage silently on a store with no milestone layer. When
+the parent is itself unplaced, take the pattern's own Mode C deterministic default rather than
+leaving the child unasked.
+
+For each new task (the same `dependency_order` iteration Stage 11 uses), capture the result into
+`milestone_cells[$idx]` — the parent's milestone id plus its evidence line
+(``inherits M{id} from blocked parent #{parent}``), or the recorded `none` disposition when Mode
+C resolves that way.
+
+---
+
 ### Stage 11: Update state.json with New Tasks
 
 Insert new tasks in topological order (foundational first):
@@ -540,6 +559,25 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
         rvc_args=(--route-verdict-creation="${entry_route_verdicts[$idx]}")
     fi
 
+    # Stage 10.6's per-task inherited milestone, passed only when non-empty, following the same
+    # omit-when-empty convention route_verdict and dependency_rationale already use in this
+    # filter. The membership write is fused into the SAME state-write.sh call deliberately: one
+    # jq filter under one mutex means task_ids never names a not-yet-existing task, which is
+    # what validate-state.sh Check 13(a) protects.
+    milestone_args=()
+    if [[ -n "${milestone_cell_ids[$idx]:-}" ]]; then
+        milestone_args+=(--argjson milestone_id "\"${milestone_cell_ids[$idx]}\"")
+        # join the parent's own batch, or form a new one, per the pattern's "Join or form a
+        # batch" subsection, which owns both join conditions and the description bound
+        [[ -n "${milestone_cell_batch_indexes[$idx]:-}" ]] && \
+            milestone_args+=(--argjson milestone_batch_index "${milestone_cell_batch_indexes[$idx]}")
+        [[ -n "${milestone_cell_batch_descriptions[$idx]:-}" ]] && \
+            milestone_args+=(--arg milestone_batch_description "${milestone_cell_batch_descriptions[$idx]}")
+        milestone_membership_written="true"
+    elif [[ -n "${milestone_cell_dispositions[$idx]:-}" ]]; then
+        milestone_args+=(--argjson milestone_disposition "${milestone_cell_dispositions[$idx]}")
+    fi
+
     # Add to state.json (inherit parent topic if available)
     bash .claude/scripts/state-write.sh \
       '.active_projects += [{
@@ -556,11 +594,20 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
         "last_updated": $ts,
         "artifacts": [{"type": "research", "path": $report, "summary": "Spawn analysis from parent task"}],
         "route_verdict": ($ARGS.named.route_verdict // null),
-        "route_verdict_history": (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end)
+        "route_verdict_history": (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end),
+        "milestone_disposition": ($ARGS.named.milestone_disposition // null)
       } + (if ($rationale | length) > 0 then {"dependency_rationale": $rationale} else {} end)
         | if .topic == null then del(.topic) else . end
         | if .route_verdict == null then del(.route_verdict) else . end
-        | if .route_verdict_history == null then del(.route_verdict_history) else . end]' \
+        | if .route_verdict_history == null then del(.route_verdict_history) else . end
+        | if .milestone_disposition == null then del(.milestone_disposition) else . end]
+      | if ($ARGS.named.milestone_id // null) != null then
+          .roadmap_milestones = [.roadmap_milestones[] | if .id == $ARGS.named.milestone_id then
+            .batches = (if ($ARGS.named.milestone_batch_index // null) != null
+                        then (.batches | to_entries | map(if .key == $ARGS.named.milestone_batch_index then (.value | .task_ids += [$num]) else .value end))
+                        else .batches + [{"task_ids": [$num], "description": $ARGS.named.milestone_batch_description}] end)
+          else . end]
+        else . end' \
       --session-id "$session_id" \
       --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       --argjson num "$new_task_num" \
@@ -574,7 +621,8 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
       --arg topic "$parent_topic" \
       --arg report "$report_path" \
       --audit-verdict "$WORKDIR/backlog-audit-${session_id}.json" \
-      "${rvc_args[@]}"
+      "${rvc_args[@]}" \
+      "${milestone_args[@]}"
 done
 
 # Update next_project_number
@@ -660,6 +708,22 @@ bash .claude/scripts/generate-todo.sh \
   2>/dev/null || echo "Note: Failed to regenerate TODO.md (non-fatal)" >&2
 ```
 
+When at least one spawned task inherited a milestone (Stage 11 set
+`milestone_membership_written`), regenerate the rendered roadmap too and resolve its own output
+path for Stage 15's `stage_paths`. Resolve it via `roadmap_entries_output_path`, which honours
+`roadmap_context.output_path`, never a hardcoded `specs/ROADMAP.md`. A spawn whose every child
+took the `none` branch touches `state.json` alone and needs no regeneration:
+
+```bash
+roadmap_out=""
+if [[ "${milestone_membership_written:-false}" == "true" ]]; then
+    bash .claude/scripts/roadmap-integration.sh --regenerate \
+      2>/dev/null || echo "Note: Failed to regenerate the roadmap (non-fatal)" >&2
+    source .claude/scripts/lib/roadmap-entries-lib.sh
+    roadmap_out="$(roadmap_entries_output_path specs/state.json)"
+fi
+```
+
 ---
 
 ### Stage 15: Git Commit
@@ -676,6 +740,10 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
     task_slug=$(echo "$task_title" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | sed 's/[^a-z0-9_]//g')
     stage_paths+=("specs/${new_padded}_${task_slug}/")
 done
+# Stage 14b's resolved roadmap output path, present only when a membership write occurred. This
+# call passes no --task, so git-commit-scoped.sh's V10 containment guard is disabled and the
+# added path cannot be dropped from the pathspec.
+[[ -n "${roadmap_out:-}" ]] && stage_paths+=("$roadmap_out")
 bash .claude/scripts/git-commit-scoped.sh \
   --message "task {N}: spawn {M} tasks to resolve blocker" \
   --session "${session_id}" \

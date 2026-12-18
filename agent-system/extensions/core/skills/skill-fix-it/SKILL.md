@@ -435,6 +435,26 @@ batch", stop here and skip Step 9 entirely for this run. If `prompt_worthy_count
 AskUserQuestion and proceed directly — this check must never add friction when there is nothing
 to report.
 
+**Milestone assignment** rides on this same step, because the audit verdicts it has just
+computed are the pattern's own input. For each pending task draft, derive the assignment per
+`.claude/context/patterns/milestone-assignment-pattern.md` (Mode A, the non-interactive
+derivation half) — that file holds the ranking, the evidence format and the verdict rule; none
+of it is restated here. Probe the store first and skip the derivation silently on a store with
+no milestone layer.
+
+`/fix-it` holds a populated per-proposal `file_scope` (Component 4a, built from each tag's
+`file:line`) and the audit verdicts above, so the pattern's path-overlap and topic signals are
+both live here; the dependency signal is internal to this batch only. On an `ambiguous` verdict
+this surface takes the pattern's Mode C deterministic default rather than asking — **no new
+question is added here**.
+
+Capture `milestone_cells[]`, one per pending task draft, for Step 9.1's write. Render each cell
+— the assigned milestone with its evidence line, or `none (no evidence)` — in the body of the
+backlog-audit question above whenever that question fires, and in Step 10's results display
+always, so an assignment made without a question is never silent. **No question block is added
+to this file**: the count of question blocks here is unchanged from before this step existed,
+which is the mechanical form of "no surface asks more questions than it does today".
+
 #### 8.3: Learn-It Task (when created without dependency)
 
 **Condition**: User selected "learn-it task" AND NOTE: tags exist AND has_note_dependency is FALSE
@@ -623,18 +643,51 @@ safely remove the NOTE: tags that triggered the investigation.
 - **All other tasks** (including the learn-it task itself, which has no dependencies of its
   own): `deps_rationale_json='{}'`.
 
+**Resolve `milestone_args` alongside them**, from this task's own `milestone_cells[]` entry
+(Step 8.2d) — never re-derived here. The flags are omitted entirely rather than passed empty,
+following the same omit-when-empty convention `dependency_rationale` already uses in this
+filter, and every binding is read through `$ARGS.named.*` so the ONE filter compiles whether or
+not a milestone was assigned. The membership write is fused into that same filter deliberately:
+one jq call under one mutex means `task_ids` never names a not-yet-existing task, which is what
+`validate-state.sh` Check 13(a) protects.
+```bash
+milestone_args=()
+if [[ -n "${milestone_cell_id:-}" ]]; then
+  milestone_args+=(--argjson milestone_id "\"$milestone_cell_id\"")
+  # join an existing batch or form a new one per the pattern's "Join or form a batch"
+  # subsection, which owns both join conditions and the <=100-character description bound
+  [[ -n "${milestone_cell_batch_index:-}" ]] && \
+    milestone_args+=(--argjson milestone_batch_index "$milestone_cell_batch_index")
+  [[ -n "${milestone_cell_batch_description:-}" ]] && \
+    milestone_args+=(--arg milestone_batch_description "$milestone_cell_batch_description")
+  milestone_membership_written="true"
+elif [[ -n "${milestone_cell_disposition:-}" ]]; then
+  milestone_args+=(--argjson milestone_disposition "$milestone_cell_disposition")
+fi
+```
+
 **Write the entry**:
 ```bash
 bash .claude/scripts/state-write.sh \
   '.active_projects += [{
      project_number: $new_num, project_name: $ARGS.named.slug, status: "not_started",
      task_type: $ARGS.named.ttype, title: $ARGS.named.title, description: $ARGS.named.desc,
-     topic: $ARGS.named.topic, dependencies: $deps, artifacts: []
-   } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)]' \
+     topic: $ARGS.named.topic, dependencies: $deps, artifacts: [],
+     milestone_disposition: ($ARGS.named.milestone_disposition // null)
+   } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)
+     | if .milestone_disposition == null then del(.milestone_disposition) else . end]
+   | if ($ARGS.named.milestone_id // null) != null then
+       .roadmap_milestones = [.roadmap_milestones[] | if .id == $ARGS.named.milestone_id then
+         .batches = (if ($ARGS.named.milestone_batch_index // null) != null
+                     then (.batches | to_entries | map(if .key == $ARGS.named.milestone_batch_index then (.value | .task_ids += [$new_num]) else .value end))
+                     else .batches + [{"task_ids": [$new_num], "description": $ARGS.named.milestone_batch_description}] end)
+       else . end]
+     else . end' \
   --allocate-into new_num \
   --arg slug "$slug" --arg ttype "$task_type" --arg title "$title" --arg desc "$description" \
   --arg topic "$topic" --argjson deps "$deps_json" --argjson rationale "$deps_rationale_json" \
   --audit-verdict "$WORKDIR/backlog-audit-${SESSION_ID}.json" \
+  "${milestone_args[@]}" \
   --session-id "$SESSION_ID"
 
 # Read back the number this call actually allocated (never assumed), by the slug just written:
@@ -698,6 +751,22 @@ bash .claude/scripts/generate-todo.sh \
   2>/dev/null || echo "Note: Failed to regenerate TODO.md (non-fatal)" >&2
 ```
 
+When at least one task in this batch joined a milestone (Step 9.1 set
+`milestone_membership_written`), regenerate the rendered roadmap too and resolve its own output
+path for Step 11's pathspec. Resolve it via `roadmap_entries_output_path`, which honours
+`roadmap_context.output_path`, never a hardcoded `specs/ROADMAP.md`. A batch whose every task
+took the `none` branch touches `state.json` alone and needs no regeneration:
+
+```bash
+roadmap_out=""
+if [[ "${milestone_membership_written:-false}" == "true" ]]; then
+  bash .claude/scripts/roadmap-integration.sh --regenerate \
+    2>/dev/null || echo "Note: Failed to regenerate the roadmap (non-fatal)" >&2
+  source .claude/scripts/lib/roadmap-entries-lib.sh
+  roadmap_out="$(roadmap_entries_output_path specs/state.json)"
+fi
+```
+
 ### Step 10: Display Results
 
 Show summary of created tasks:
@@ -731,10 +800,15 @@ sanctioned implementation of path-scoped, mutex-serialized committing:
 
 ```bash
 task_count={number of tasks created}
+commit_paths=(specs/TODO.md specs/state.json)
+# Step 9.4's resolved roadmap output path, present only when a membership write occurred. This
+# call passes no --task, so git-commit-scoped.sh's V10 containment guard is disabled and the
+# added path cannot be dropped from the pathspec.
+[[ -n "${roadmap_out:-}" ]] && commit_paths+=("$roadmap_out")
 bash .claude/scripts/git-commit-scoped.sh \
   --message "fix-it: create $task_count tasks from tags" \
   --session "$session_id" \
-  -- specs/TODO.md specs/state.json
+  -- "${commit_paths[@]}"
 ```
 
 ---
