@@ -52,6 +52,7 @@ test-git-commit-phase.sh,2141
 test-git-commit-scoped.sh,65620
 test-git-snapshot.sh,12753
 test-guard-destructive-git.sh,10173
+test-guard-gh-write.sh,4878
 test-guard-git-push.sh,7207
 test-handoff-dispatch-identity.sh,922
 test-handoff-reader-parity.sh,217
