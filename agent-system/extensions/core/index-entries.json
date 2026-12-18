@@ -590,7 +590,7 @@
       "domain": "core",
       "subdomain": "meta",
       "summary": "Comprehensive guide for meta tasks",
-      "line_count": 260,
+      "line_count": 258,
       "keywords": [
         "meta",
         "guide"
@@ -2074,8 +2074,8 @@
       "path": "standards/task-creation-standard.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Defines landing target (four admissible kinds) and the creation-time gate plus research-close contract that reference it",
-      "line_count": 172,
+      "summary": "Defines landing target (four admissible kinds), the creation-time gate plus research-close contract that reference it, and the description budget (what a task description holds, and its character ceiling)",
+      "line_count": 194,
       "keywords": [
         "landing target",
         "task creation",
@@ -2420,7 +2420,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interactive-interview and prompt-mode clarification/confirmation workflow, relocated verbatim from meta-builder-agent.md so it runs in skill-meta's own execution, where AskUserQuestion actually works",
-      "line_count": 885,
+      "line_count": 858,
       "keywords": [
         "workflows",
         "meta",
@@ -3866,8 +3866,8 @@
       "path": "contracts/research-route-rubric.md",
       "domain": "core",
       "subdomain": "contracts",
-      "summary": "Shared calibration rubric every research agent uses to choose its research-round route verdict: five signals, worked examples per verdict value, the two recorded population exclusions, and the canonical agent-facing paragraph the fan-out and lint both read",
-      "line_count": 175,
+      "summary": "Shared calibration rubric every research agent uses to choose its research-round route verdict: five signals, worked examples per verdict value, the two recorded population exclusions, the creation-time estimate with /meta's own rule, and the canonical agent-facing paragraph the fan-out and lint both read",
+      "line_count": 178,
       "keywords": [
         "research-route-rubric",
         "route-verdict",
@@ -4344,7 +4344,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Two-pass (mechanical file-footprint + semantic token-overlap) backlog comparison and verdict vocabulary for task-creation reconciliation against open and closed records",
-      "line_count": 370,
+      "line_count": 372,
       "keywords": [
         "backlog",
         "reconciliation",
