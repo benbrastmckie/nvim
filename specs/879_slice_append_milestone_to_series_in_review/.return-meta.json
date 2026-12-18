@@ -1,34 +1,11 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/879_slice_append_milestone_to_series_in_review/plans/01_append-milestone-to-series.md",
-      "summary": "Three-phase plan for the /slice append path: the append arm in commands/slice.md at both entry points, six suite cases plus static assertions in test-slice-series.sh, then redeploy and the close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against sandbox-executed research, with both left-open dispositions settled as Decisions D-1 and D-2 and every carried figure re-derived at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "suite baseline re-measured at starting commit 6b7b7a68d: 164 passed, 0 failed, exit 0",
-      "drift gates measured at the same commit: gate 3 FAIL (1 issue), gate 5 FAIL (2 findings), gate 13 PASS -- all pre-existing core staleness",
-      "suite_selection_select run once per non-final phase over its whole Files to modify set; both returned real suite lists, no sentinel",
-      "refuted dispatch premise re-confirmed by grep: exactly one slice-series.sh next call, at commands/slice.md:973 inside STEP 5",
-      "plan-file-scope-harvest.sh yields the four intended entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
-      "validate-artifact.sh: plan artifact is valid (0 warnings)"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 879 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 4.5,
-  "dependency_waves": [[1], [2], [3]],
+  "status": "in_progress",
+  "dispatch_seq": 13,
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_879",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 9
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

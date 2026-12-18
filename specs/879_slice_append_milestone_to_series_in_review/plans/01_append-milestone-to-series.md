@@ -1,7 +1,7 @@
 # Implementation Plan: Task #879
 
 - **Task**: 879 - slice: append a milestone to a series while an earlier slice is in review
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md
@@ -201,7 +201,7 @@ single existing caller are left untouched.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: The append arm in commands/slice.md [NOT STARTED]
+### Phase 1: The append arm in commands/slice.md [COMPLETED]
 
 **Goal**: Both entry points offer append when the draft leaves every locked slice
 byte-identical, the candidate is built as a jq add over the durable document, the new slice's
@@ -210,56 +210,56 @@ approval, and today's refusal stands unchanged in every other case.
 
 **Tasks**:
 
-- [ ] **STEP 5 entry point (Decision D8, around `commands/slice.md:953`)**: replace the terminal
+- [x] **STEP 5 entry point (Decision D8, around `commands/slice.md:953`)**: replace the terminal
       STOP with a branch. When the existing durable document's locked slices are each still
       declared with byte-identical `paths` and `old_path_claims` in the fresh draft, and the draft
       adds exactly one id, offer append; otherwise print today's refusal unchanged. Keep the
       existing printed diagnosis on BOTH branches (the durable path, the `status` output, each
       locked slice's `id`/`state`/`request_url`, and the exit-`33` consequence) — on the append
       branch it is the "locked slices as context" the approval prompt is required to show.
-- [ ] **STEP 6 entry point (a new bullet in item 3's "only what is due" list, placed FIRST)**:
+- [x] **STEP 6 entry point (a new bullet in item 3's "only what is due" list, placed FIRST)**:
       compute the undeclared-ready-milestone set directly in the command file — enumerate
       `roadmap_milestones` in array order, skip `closed`, keep the ids
       `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns `ready` for, and
       subtract every id the durable document already declares. Offer append for the first
       remaining id. Do NOT call `slice-series.sh next` on this path and do not alter the single
       existing call at line 973.
-- [ ] **Candidate construction**: read the durable document at
+- [x] **Candidate construction**: read the durable document at
       `specs/.orchestration/slices/<series_id>.json`, jq-add exactly one slice object, write the
       result to a throwaway candidate path, and `check` that. State explicitly in the command text
       that a milestone-derived redraft must never be written over the durable path, with the
       reason: `ss_check_locked_slice_paths` compares only `paths` and `old_path_claims`, so a
       redraft resetting `state` to `proposed` and dropping `request_url` passes `check` with exit
       0 while erasing the open request's tracking.
-- [ ] **Path derivation by subtraction**: the new slice's `paths` are
+- [x] **Path derivation by subtraction**: the new slice's `paths` are
       `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<new milestone id>" <target> ${work_ref}`
       less every path any `pushed` or `open` slice claims, matched with `_ss_path_matches_glob`'s
       own trailing-slash normalization and shell-glob semantics so a directory-shaped locked entry
       subtracts everything beneath it.
-- [ ] **Shared-path disclosure**: add one append-only line below STEP 4's six-line proposal table
+- [x] **Shared-path disclosure**: add one append-only line below STEP 4's six-line proposal table
       and above the approve question, in the same shape as the existing `moved` block, listing
       each shared path with the locked slice that keeps it, plus one sentence stating that its
       later content reaches review through that slice's own rebuild and not through the new slice.
       Name the second-order consequence in the same block: if the shared path drifted, the locked
       slice is `rebuild_due=yes` and pushing that rebuild needs `--force-with-lease` on a branch
       already under review — the operator's call, surfaced before approval rather than after.
-- [ ] **Full-overlap stop (Decision D-1)**: when the subtraction yields an empty `paths` array,
+- [x] **Full-overlap stop (Decision D-1)**: when the subtraction yields an empty `paths` array,
       stop before approval, naming the locked slice(s) that claim every path and stating that the
       new milestone's content reaches review through those slices' rebuilds, so there is nothing
       to append.
-- [ ] **Stacking**: `depends_on` names the series' last unmerged slice **that has a commit**. When
+- [x] **Stacking**: `depends_on` names the series' last unmerged slice **that has a commit**. When
       the last unmerged slice is still `proposed` with no commit, disclose that
       `build --only` will print `SLICE <new> waiting unmerged_depends_on=<id>` and exit 0 without
       building, rather than letting an exit-0 run read as a successful append.
-- [ ] **Build invocation**: the arm names `build --only <new-id>` explicitly, never a bare
+- [x] **Build invocation**: the arm names `build --only <new-id>` explicitly, never a bare
       `build`. State the reason inline: `ss_cmd_build` re-derives every non-`merged` slice each
       invocation, so a bare `build` would rebuild the open slice.
-- [ ] **Work-ref bookkeeping**: advance the recorded `work_ref.commit` to the tip the new slice is
+- [x] **Work-ref bookkeeping**: advance the recorded `work_ref.commit` to the tip the new slice is
       cut from, and say plainly in the command text that this is fallback accuracy and
       self-description — `work_ref.name` already resolves live and `work_ref.commit` is consulted
       only when the name does not resolve. Do not imply the advance is what makes append see the
       new content.
-- [ ] **One approval**: reuse STEP 4's existing proposal table and its single `AskUserQuestion`
+- [x] **One approval**: reuse STEP 4's existing proposal table and its single `AskUserQuestion`
       with its existing four-option array. Add no second question anywhere in the arm.
 
 **Timing**: 2 hours

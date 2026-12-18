@@ -1,5 +1,5 @@
 ---
-next_project_number: 888
+next_project_number: 899
 ---
 
 # TODO
@@ -13,11 +13,14 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,747,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,879,881,883,884,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,824,859,862,866,874 | 530,533,552,566,593,670,718,747,833,840,858,884,887 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,880 | 561,594,719,728,749,754,815,862,879 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,864,882 | 454,595,720,755,863,880 | neovim, orchestrator, agent-system, ... |
-| 5 | 642,722,865 | 641,721,857,864 | neovim, agent-system, agent-system-git-surface |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,747,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,879,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,824,859,862,866,874,889 | 530,533,552,566,593,670,718,747,833,840,858,884,887,888 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,863,867,880,890 | 561,594,719,728,749,754,815,862,879,889 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,864,882,891 | 454,595,720,755,863,880,890 | neovim, orchestrator, agent-system, ... |
+| 5 | 642,722,865,892 | 641,721,857,864,891 | neovim, agent-system, agent-system-git-surface, ... |
+| 6 | 893 | 892 | core-agent-system |
+| 7 | 894 | 893 | core-agent-system |
+| 8 | 895 | 894 | core-agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -140,7 +143,385 @@ next_project_number: 888
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
+### Core Agent System
+
+888 [NOT STARTED] — Create the translation extension skeleton, its manifest and...
+  └─ 889 [NOT STARTED] — Write the shell-to-typed idiom mapping context files for the...
+    └─ 890 [NOT STARTED] — Write the port-pipeline, shell/native seam,...
+      └─ 891 [NOT STARTED] — Write the port equivalence case-list contract and its...
+        └─ 892 [NOT STARTED] — Write the module-layering import-direction lint and its test...
+          └─ 893 [NOT STARTED] — Write the port research and implementation agents and their...
+            └─ 894 [NOT STARTED] — Write the port phase-sizing plan-authoring context file and...
+              └─ 895 [NOT STARTED] — Load the translation extension, redeploy, and verify routing,...
+896 [NOT STARTED] — Add a reviewed subtractive path for correcting a wrong...
+897 [NOT STARTED] — Pass the dispatch phase into batch collision admission so a...
+898 [NOT STARTED] — Make gate verdicts load-aware so fixed timeouts and benchmark...
+
 ## Tasks
+
+### 898. Make gate verdicts load-aware so fixed timeouts and benchmark bands stop acting as load detectors
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Gates whose pass criteria are FIXED -- a fixed timeout, a fixed spawn bound, a fixed benchmark band -- stop being correctness checks under concurrency and become LOAD DETECTORS. The same change passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. Worse, the failure is indistinguishable from a real regression, so it either trains readers to discount gate output or costs a cycle to re-run.
+
+THIS IS A CORE-ONLY FINDING, AND NAMING IT AS SUCH IS THE FINDING -- NOT A DEFERRAL. The surfaces are `agent-system/extensions/core/scripts/verify-deploy.sh` and `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`, neither of which an extension may reach. It is filed as its own record precisely because folding it into an extension's build chain would make an extension record edit core.
+
+== GROUNDS ==
+
+This was the strongest-evidenced of the agent-system failures surfaced while driving a real Bash-to-TypeScript port, and it reproduced in this repository under a multi-dispatch batch. The design record filed under the slug port_pipeline_and_translation_extension_design carries the full account.
+
+== THE TWO ADMISSIBLE SHAPES ==
+
+Either give a gate the load it is running under, so its band can scale with concurrency; or have it DECLINE TO CHARGE a load-induced red at all, reporting the measurement as indeterminate rather than as a failure. What is NOT admissible is widening every band until nothing fails, which removes the detector along with the false positive. Choose one shape, per gate, with the choice recorded and justified against that gate's own purpose.
+
+== SCOPE ==
+
+Research which gates carry fixed timing or spawn-count criteria before proposing a shape; a census is part of this record's own research phase, not an assumption carried into it.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 897. Pass the dispatch phase into batch collision admission so a plan-phase dispatch is not deferred behind a sibling implementation
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Batch collision admission is PHASE-BLIND: it defers a dispatch whose declared file_scope overlaps a concurrently admitted sibling's, without regard to which lifecycle phase the deferred dispatch is in. A PLAN-phase dispatch writes only under `specs/` -- it writes no file in the territory it is being deferred over -- yet it is held behind a sibling IMPLEMENTATION that does. The deferral buys nothing and costs a dispatch slot.
+
+THIS IS A CORE-ONLY FINDING, AND NAMING IT AS SUCH IS THE FINDING -- NOT A DEFERRAL. The surfaces are `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh` and `agent-system/extensions/core/scripts/orchestrate-batch-admit.sh`, neither of which an extension may reach. It is filed as its own record precisely because folding it into an extension's build chain would make an extension record edit core.
+
+== GROUNDS ==
+
+Observed while driving a real Bash-to-TypeScript port through this agent system: missing sibling ordering edges were discovered only at admission time, and phase-blind admission compounded the cost by deferring planners behind implementers. The design record filed under the slug port_pipeline_and_translation_extension_design carries the full account.
+
+== WHAT THE REMEDY MUST ESTABLISH BEFORE CHANGING ANYTHING ==
+
+That a plan-phase dispatch genuinely writes nothing outside `specs/` -- MEASURED against the planner's actual write surface, not assumed from its job description. If any plan-phase write path reaches outside `specs/`, the exemption must be narrowed to the paths that are actually safe, or declined with that measurement as its grounds. A wrong exemption here produces a real concurrent-write collision, which is strictly worse than the deferral it removes.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 896. Add a reviewed subtractive path for correcting a wrong declared file_scope entry
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: A task's declared `file_scope` can name the wrong path -- most commonly a module directory name guessed before research could know it. The feedback mechanism that corrects a declared scope UNIONS the corrected entry alongside the wrong one rather than replacing it, so a corrected scope keeps the wrong entry forever and every downstream consumer of that scope (admission collision detection, commit containment, staging derivation) keeps honouring a path the task never touches.
+
+THIS IS A CORE-ONLY FINDING, AND NAMING IT AS SUCH IS THE FINDING -- NOT A DEFERRAL. The surface is `agent-system/extensions/core/scripts/update-task-status.sh`, which no extension may reach. It is filed as its own record precisely because folding it into an extension's build chain would make an extension record edit core.
+
+== GROUNDS ==
+
+Observed repeatedly in a real Bash-to-TypeScript port driven through this agent system: declared file_scope named the wrong module directory names, so every research round had to emit a corrected scope, and the union semantics meant each correction added rather than replaced. The design record filed under the slug port_pipeline_and_translation_extension_design carries the full account in its research report.
+
+== THE CONSTRAINT THE REMEDY MUST PRESERVE ==
+
+The additive-only design exists to guarantee NO FALSE NEGATIVES: a path a task actually touches can never be silently dropped from its declared scope, because nothing subtracts. A naive subtractive flag reverses that guarantee outright. The remedy must therefore be a REVIEWED subtractive path -- a removal that is recorded, attributable, and visible on the entry itself, in the same spirit as the audit-evidence gate's recorded-override escape hatch -- not an unreviewed `--file-scope-remove`. Design that review surface; do not simply invert the existing flag.
+
+== SCOPE ==
+
+Research the existing union-merge call sites and their consumers before proposing a shape. This record owns the remedy's design and implementation; it owns no extension file.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 895. Load the translation extension, redeploy, and verify routing, docs and hook resolution end to end
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #894 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 894
+
+**Description**: Load the completed `translation` extension into this repository, redeploy, and verify the whole add-on end to end against the live deployed tree rather than against the source store.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== WHAT THIS RECORD OWNS ==
+
+1. Load the extension via the sanctioned path (the extension picker, or `bash .claude/scripts/deploy-headless.sh`), confirming that its declared dependency on the base typescript extension AUTO-LOADS that extension silently, and recording whether it did.
+2. Redeploy, using the bounded-wait idiom -- never an unbounded foreground wait.
+3. Verify end to end, each result recorded as observed:
+   - `check-extension-docs.sh` clean for `translation`.
+   - EXTENSION.md at or under the 60-line Rule U ceiling AFTER merge.
+   - Every index entry's `line_count` matches the deployed file on disk.
+   - The claudemd merge landed under its declared `section_id` and the index merge landed every entry.
+   - The opencode_json merge landed both agent keys.
+   - A LIVE routing resolution for the extension's own task_type through all three phases, and a LIVE hook resolution selecting this extension's verification hook -- measured against the deployed tree, not predicted from the manifest.
+4. Record whether the task_type form adopted by the skeleton record (compound, or the pre-authorized bare fallback) survived the live resolution, and name the measurement.
+
+== SCOPE NOTE ==
+
+This record's file_scope declares `__WHOLE_TREE__` because a redeploy regenerates the whole deployed `.claude/**` tree, plus `.claude-extensions.json`, which the load edits. It authors no new source-store file; every file it verifies was written by a predecessor record.
+
+== VERIFICATION ==
+
+- Every check above is recorded with its observed result, pass or fail -- a check not run is recorded as not run, never as passed.
+- `bash .claude/scripts/verify-deploy.sh` discharges the deployed-vs-source drift gate at or after the redeploy, never before it.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 894. Write the port phase-sizing plan-authoring context file and the verification lifecycle hook that wraps the base verify script
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #893 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 893
+
+**Description**: Write the plan-authoring context file that makes a port's phases survive a dropped dispatch, and the verification lifecycle hook that wraps the base typescript extension's own verify script.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILE 1: THE PHASE-SIZING CONTEXT ENTRY ==
+
+`agent-system/extensions/translation/context/project/translation/patterns/port-phase-sizing.md`. The rules: one commit per phase; a green phase is committed BEFORE the next begins; no phase depends on an uncommitted predecessor; and the closing trio -- benchmark registration, docs plus the equivalence case list, and the gate -- is placed as SEPARATE phases, because those are both the longest-running and the likeliest to be cut short. This is the single transferable sizing rule a real port's record established: seventeen phases across eleven dispatches produced ten `partial` returns and lost nothing.
+
+WHY THIS IS A CONTEXT FILE AND NOT A PLANNING SKILL OR AGENT. The planning obligation is discharged by the SHARED core planner-agent, which already queries the deployed context index for a `project/**` entry whose `load_when.task_types[]` contains the dispatch's own task_type AND whose `keywords[]` name `plan-authoring`, and reads every hit before decomposing phases. This file therefore carries `plan-authoring` in its `keywords` and the extension's own task_type in `load_when.task_types`, and its `load_when.agents[]` names ONLY this extension's two port agents. Adding core's planner-agent to that array is the REJECTED alternative and must not be done: the adaptive query ORs its dimensions, so it would load port-planning content into every other domain's plan dispatch. The lean extension's own plan-authoring entry is the live precedent for this shape -- read it before writing this entry.
+
+== FILE 2: THE VERIFICATION HOOK ==
+
+`agent-system/extensions/translation/scripts/translation-verify.sh`, declared as the `verification` lifecycle hook in the manifest's top-level `hooks` block. ITS FIRST ACTION MUST BE TO INVOKE THE BASE TYPESCRIPT EXTENSION'S `typescript-verify.sh` EXPLICITLY. This is not defensive duplication: hook resolution selects exactly ONE extension by exact task_type string equality and runs exactly that one manifest's script, so hooks do NOT chain across a dependency edge and the base hook is otherwise unreachable. Declaring the dependency is necessary for the reused context and rule files; it is not sufficient for hooks. After that delegation, run both of the extension's own lints. Report per sub-check, and never report a pass when nothing was configured to check.
+
+`agent-system/extensions/translation/scripts/tests/test-translation-verify.sh` -- its suite, which must include an explicit assertion that the delegation to the base verify script actually happened, not merely that the hook exited 0.
+
+== SHARED REGISTRATION FILES ==
+
+Appends to `agent-system/extensions/translation/index-entries.json` (the phase-sizing entry, with its `plan-authoring` keyword); touches `agent-system/extensions/translation/manifest.json` (the hooks block and provides.scripts) and `agent-system/extensions/translation/README.md`.
+
+== VERIFICATION ==
+
+- The hook's suite passes, including the delegation assertion.
+- The phase-sizing entry's index record carries `plan-authoring` in keywords, the extension's task_type in load_when.task_types, and does NOT name core's planner-agent in load_when.agents.
+- check-extension-docs.sh is clean for `translation`.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 893. Write the port research and implementation agents and their two lifecycle skills, and rule on the agent-contract lint arrays
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #892 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 892
+
+**Description**: Write the translation extension's two agents and two skills, register them in routing and OpenCode, and apply the core agent-contract lint's four curated-array classification rules to the new implementation agent.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILES THIS RECORD OWNS (4 new, plus registrations) ==
+
+1. `agent-system/extensions/translation/agents/port-research-agent.md` -- reads the REFERENCE REVISION (`git show <rev>:<path>`), never the live tree, because a port's reference behaviour is the behaviour at the revision the port forked from, not whatever the script says today. Emits the reference-case census as a first-class artifact SECTION with per-suite counts, never as prose.
+2. `agent-system/extensions/translation/agents/port-implementation-agent.md` -- executes the nine-stage order the pipeline context file declares, commits once per phase, and REFUSES to close a module without both its equivalence case list and the removal of the shell-backed side in the same record. A module closed with its shell fallback still live is not ported; it is duplicated.
+3. `agent-system/extensions/translation/skills/skill-port-research/SKILL.md` -- the research lifecycle wrapper: reference-revision resolution, the shell-suite case census, and the layering-map read.
+4. `agent-system/extensions/translation/skills/skill-port-implementation/SKILL.md` -- the implementation lifecycle wrapper: stage-order enforcement, per-phase commit discipline, and both lints run as in-phase checks rather than as a closing afterthought.
+
+Registrations: the `routing_agents` entries in `agent-system/extensions/translation/manifest.json` (research and implement name these two agents; plan names core's planner-agent and is NOT a new agent), the two `opencode-agents.json` keys with `mode` "subagent" and a prompt of `{file:.claude/agents/<agent>.md}` mirroring the base typescript extension's two entries, the EXTENSION.md skill-agent mapping rows (watch the 60-line ceiling), and the README per-asset table.
+
+== THE CORE AGENT-CONTRACT LINT RULING ==
+
+`agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` carries four curated arrays -- IN_SCOPE_RELATIVE_PATHS (30 members), OWNERSHIP_IN_SCOPE_RELATIVE_PATHS (14), BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS (14), MODIFIED_FILES_IN_SCOPE_RELATIVE_PATHS (11). The lint infers scope for NONE of them. Apply each array's own classification rule to `translation/agents/port-implementation-agent.md` and RECORD THE RULING PER ARRAY. A reasoned "out of scope" is as valid a result as an addition. Silence is not: an unclassified new implementation agent is the defect this step exists to prevent.
+
+== VERIFICATION ==
+
+- Both agents and both skills exist with the frontmatter their file classes require; check-extension-docs.sh is clean for `translation`.
+- EXTENSION.md is still at or under 60 lines after the mapping rows are added.
+- The agent-contract lint passes, and the summary records the ruling for each of the four arrays by name, including each reasoned exclusion.
+- opencode-agents.json parses and its two keys mirror the base extension's shape.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 892. Write the module-layering import-direction lint and its test suite
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #891 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 891
+
+**Description**: Write the lint that enforces the module-layering invariant a port's layering map declares, and its test suite.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILES THIS RECORD OWNS (2) ==
+
+1. `agent-system/extensions/translation/scripts/port-layering-lint.sh` -- an import-direction check over a module map conforming to the schema the pipeline-and-seam record landed at `agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md`. The invariant: a module may import any LOWER layer, and a SAME-layer module only when its own `imports` list names it. Any upward import is a violation. Reports every violation with the importing module, the imported module, and both layers; exits non-zero when any violation exists. Refuses, loudly and non-zero, a map that does not conform to the schema -- never treats an unparseable map as a clean result.
+2. `agent-system/extensions/translation/scripts/tests/test-port-layering-lint.sh` -- its suite, with a negative control for each rule: an upward import must fail; a same-layer import NOT named in the importing module's own `imports` list must fail; a malformed map must fail distinguishably from a clean pass.
+
+Read the schema file this record depends on before writing the lint; do not re-derive the invariant from the lint's own convenience.
+
+== SHARED REGISTRATION FILES ==
+
+Touches `agent-system/extensions/translation/manifest.json` (provides.scripts) and `agent-system/extensions/translation/README.md` (the per-asset table). This record adds NO context file and therefore does not touch index-entries.json.
+
+== VERIFICATION ==
+
+- The lint's suite passes, including all three negative controls.
+- The lint run against a deliberately conforming map exits 0 and reports no violation; against a map with one upward import, it exits non-zero and names that exact edge.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 891. Write the port equivalence case-list contract and its validator script with a test suite
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #890 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 890
+
+**Description**: Write the contract that governs how a port establishes and RECORDS equivalence with the script it replaces, plus the script that validates a case list against it.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILES THIS RECORD OWNS (3) ==
+
+1. `agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md` -- the case-list schema. Per suite: a case count, a carried count, a dropped count, and per-row parenthesised counts that MUST sum to the suite subtotal. A mandatory arithmetic self-check over those sums. A dropped reason drawn from a closed eight-kind enum: argument grammar, exit codes, message strings, unused flags, layer reassignment, no owner in this module, suite self-properties, dependency removed. For a CARRIED case, the test that now states it AND which module that test lives in -- a carried case with no named test is not carried, it is asserted.
+2. `agent-system/extensions/translation/scripts/port-case-list-validate.sh` -- validates one case list against that contract: per-row counts sum to the subtotal, every dropped reason is in the enum, every carried row names both a test and a module. Exits non-zero on any violation, naming each. Never passes silently on an empty or unparseable list.
+3. `agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh` -- its suite, including a negative control: a case list with a deliberately wrong subtotal must FAIL the validator, and a list with a reason outside the enum must fail with that reason named.
+
+Also: add the contract to the manifest's `hard_contracts` block under the extension's own task_type key.
+
+== WHY THE ARITHMETIC SELF-CHECK IS MANDATORY ==
+
+A real port's largest module case list ran to 193 cases across seven shell suites, classified 126 carried and 67 dropped. The figure is only trustworthy because every per-suite subtotal and every parenthesised per-row count reconciles against the total. A case list whose counts do not reconcile is not a weaker record; it is not a record at all. The validator exists to make that non-negotiable rather than aspirational.
+
+== SHARED REGISTRATION FILES ==
+
+Appends to `agent-system/extensions/translation/index-entries.json` (the contract's own entry, `domain` "core", path `contracts/port-equivalence-case-list.md`); touches `agent-system/extensions/translation/manifest.json` (hard_contracts and provides.scripts/provides.context) and `agent-system/extensions/translation/README.md`.
+
+== VERIFICATION ==
+
+- The validator's suite passes, including both negative controls.
+- A hand-written conforming case list passes the validator; the same list with one subtotal altered fails it, with the offending suite named.
+- check-extension-docs.sh is clean for `translation`.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 890. Write the port-pipeline, shell/native seam, known-failing-ledger, shared-registration and module-map context files
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #889 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 889
+
+**Description**: Write the translation extension's pipeline and seam context -- the files that tell a port agent what ORDER to do the work in and how the two implementations coexist during cutover -- and register each in the extension's index-entries.json.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILES THIS RECORD OWNS (5) ==
+
+- `agent-system/extensions/translation/context/project/translation/patterns/port-pipeline-stages.md` -- the nine stages, in order: a governing record; a machine-readable layering map; a reference-revision read; the pure core; read/decide/apply; end-to-end against a generated real-size fixture; native wiring plus composition; seam removal; then benchmark, docs and gate. Derive the stage descriptions from what a real port ACTUALLY DID, including what went wrong, not from what a clean methodology would prescribe.
+- `agent-system/extensions/translation/context/project/translation/patterns/shell-native-seam.md` -- the derived-type seam that lets both implementations run side by side during cutover: an `as const` operation tuple from which the shell side's type is Pick-derived, last-part-wins composition, and the five-item checklist an operation must satisfy before its entry may leave the shell-operations list.
+- `agent-system/extensions/translation/context/project/translation/patterns/known-failing-ledger.md` -- the comparison-only verdict discipline: own the comparison, re-derive nothing of the target repository's semantics, fail on a stale entry and on any guard note, and never let a ledger entry legitimize the debt it records. This ships as a pattern document and NOT as a script, because a ledger's corpus is the target repository's own gate output and its verdict script must re-derive nothing of that repository's semantics -- a generic script would either re-derive those semantics or be an empty shell.
+- `agent-system/extensions/translation/context/project/translation/patterns/shared-registration-census.md` -- the CATEGORIES of file every module task must edit: composition site, barrel export, budget registry, benchmark-registration module, package and diagnostics READMEs, and any tracked file the gate itself writes. Instruct the reader to resolve each category against the target tree rather than carry a path from here; undeclared shared files are what serialize a batch to width one.
+- `agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md` -- the layering map's schema: ordered layer names, per-module `imports` and `import_layers`, and the invariant that a module may import any LOWER layer and a SAME-layer module only when its own imports list names it. This schema is what the layering lint consumes, so it must be precise enough to validate against.
+
+== SHARED REGISTRATION FILES ==
+
+Appends to `agent-system/extensions/translation/index-entries.json`; touches `agent-system/extensions/translation/manifest.json` and `agent-system/extensions/translation/README.md`. Same index-entry field discipline as the idiom-mapping record: accurate line_count, task_type-scoped load_when, and load_when.agents naming only this extension's own port agents.
+
+== VERIFICATION ==
+
+- All 5 files exist and are non-empty; index-entries.json parses with one accurate entry per file.
+- module-map-schema.md states the import-direction invariant precisely enough that the layering lint record can implement a checker against it without further design.
+- check-extension-docs.sh is clean for `translation`.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 889. Write the shell-to-typed idiom mapping context files for the translation extension and index them
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 888
+
+**Description**: Write the translation extension's idiom-mapping context tree -- the files that tell a port agent how a shell construct becomes a typed one -- and register each in the extension's index-entries.json.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== FILES THIS RECORD OWNS (7) ==
+
+- `agent-system/extensions/translation/context/project/translation/README.md` -- pointer index for the whole project/translation tree, the loading strategy, and the scope boundary against the base typescript context tree (this tree covers PORTING idioms; the base tree covers the language).
+- `agent-system/extensions/translation/context/project/translation/domain/argument-parsing.md` -- a script's argv grammar becomes a typed parameter. The load-bearing point: argument-grammar cases are EXPECTED drops from an equivalence case list, so a research round does not waste effort trying to carry them.
+- `agent-system/extensions/translation/context/project/translation/domain/exit-code-conventions.md` -- exit statuses become a result union. A member of the union is an outcome the caller decides on; a rejected promise is a programming error. The two must not be conflated.
+- `agent-system/extensions/translation/context/project/translation/domain/jq-to-typed-data.md` -- a jq pipeline's replacement is a MODULE, not a library call: a schema layer, a model layer, and a store owning read-modify-write.
+- `agent-system/extensions/translation/context/project/translation/domain/flock-to-typed-lock.md` -- flock becomes a typed lock module at a low layer, with real-process concurrency tests and a negative control that fails with the lease removed.
+- `agent-system/extensions/translation/context/project/translation/domain/subprocess-policy.md` -- WHICH LAYER MAY START A PROCESS. A per-program, per-module table with conditions, enforced twice: by an import lint over the child-process module, and by a process census at cutover.
+- `agent-system/extensions/translation/context/project/translation/patterns/test-strategy-translation.md` -- behaviour through the module's index.ts only; a GENERATED real-size fixture, never a copy of production data; no write inside the checkout under test; table-driven fault and kill-point matrices; a negative control wherever a wrong check would pass silently.
+
+== SHARED REGISTRATION FILES ==
+
+This record appends to `agent-system/extensions/translation/index-entries.json` (one entry per file above), and touches `agent-system/extensions/translation/manifest.json` (growing `provides.context`) and `agent-system/extensions/translation/README.md` (the per-asset table). Those three are the batch's shared registration surface and are declared in this record's file_scope explicitly so they are never discovered at admission time.
+
+Each index entry carries `path` relative to the context root (`project/translation/...`), an ACCURATE `line_count`, `domain` "project", `subdomain` "translation", a summary, keywords, `load_when.task_types` of exactly the extension's own task_type, and `load_when.agents` naming ONLY this extension's two port agents -- never core's planner-agent, which would load this content into every other domain's plan dispatch because the adaptive query ORs its dimensions.
+
+== VERIFICATION ==
+
+- All 7 files exist and are non-empty; index-entries.json parses and has one entry per file with a line_count matching the file on disk.
+- check-extension-docs.sh is clean for `translation`.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
+
+### 888. Create the translation extension skeleton, its manifest and routing, and register its index-entries.json as engine-written
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Create the five root files of a new add-on extension named `translation` at agent-system/extensions/translation/, register its index-entries.json with the engine's written-state-path list, and PROVE by measurement that the compound task_type the design declares actually resolves.
+
+THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+
+== WHAT THIS RECORD OWNS ==
+
+1. `agent-system/extensions/translation/manifest.json` -- exactly the declaration the design carries: name `translation`, version 1.0.0, `task_type` "typescript:port", `dependencies` ["core", "typescript"], `routing_agents` declaring all three phases explicitly (research -> port-research-agent, plan -> core's planner-agent, implement -> port-implementation-agent), `merge_targets` for claudemd / index / opencode_json mirroring the typescript extension's shape with `section_id` "extension_translation", `keyword_overrides` on the full compound key "typescript:port", `hard_contracts`, and a top-level `hooks` block naming scripts/translation-verify.sh for the `verification` stage. Every `provides` array starts EMPTY except as later records fill it; `provides.rules` and `provides.hooks` stay `[]` permanently and deliberately -- the first because the base extension's rule file is reused unchanged over the same `**/*.ts` glob, the second because it is the file-copy list and is distinct from the top-level `hooks` block.
+2. `agent-system/extensions/translation/README.md` -- the extension index: what the add-on adds, what it reuses from the typescript extension, and the per-asset table.
+3. `agent-system/extensions/translation/EXTENSION.md` -- the claudemd merge source. HARD CEILING 60 LINES, enforced by check-extension-docs.sh Rule U. Carries the language-routing row, the skill-agent mapping, the one-line note that the verification hook wraps the base extension's own verify script, and read-on-demand context pointers.
+4. `agent-system/extensions/translation/index-entries.json` -- created with an EMPTY `entries` array; later records append to it.
+5. `agent-system/extensions/translation/opencode-agents.json` -- created with the two agent keys absent; the agents record fills them.
+6. `agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh` -- add `agent-system/extensions/translation/index-entries.json` as a new literal member of `engine_written_state_paths()`'s array. The array currently holds 27 members (specs/TODO.md, specs/state.json, specs/events.jsonl plus 24 per-extension index-entries.json literals), with no translation member. This edit is owed once per new extension by the extension-creation guide's own instruction; until it lands, this extension's index-entries.json reproduces the pre-widening drop. Keep the array's existing lexicographic ordering.
+
+== THE ROUTING PROBE (THIS RECORD'S OWN CLOSING CRITERION) ==
+
+The compound value "typescript:port" is recommended on a read of two resolution functions in scripts/lib/manifest-routing-lib.sh (step 1 matches a non-core manifest on exact task_type; step 2 falls back to the part before the colon), with NO compound-type extension loaded anywhere in this repository to confirm the behaviour end to end. This record must therefore MEASURE it, not assume it:
+
+- Resolve the research, plan and implement agents for task_type "typescript:port" through the live routing ladder and record each observed value.
+- Resolve the lifecycle hook for the same task_type through skill_get_extension_dir()/skill_run_extension_hook()'s exact-string-equality gate and record whether this manifest's own hook is the one selected.
+- Record each observed result verbatim, pass or fail.
+
+FALLBACK, PRE-AUTHORIZED SO NO NEW DESIGN ROUND IS NEEDED: if the compound value does not resolve through both rungs, change `task_type` to the bare value "port", keep all three `routing_agents` phases declared explicitly (they already are, which is why this fallback costs one string change), move `keyword_overrides` and `hard_contracts` onto the bare key, and re-run the probe. Record which form was adopted and the measurement that decided it. Do NOT invent a third form.
+
+== A KNOWN LIMITATION TO STATE, NOT TO FIGHT ==
+
+detect_task_type()'s strong-anchor step precedes its keyword_overrides scan, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta` BEFORE this extension's keywords are consulted. The keyword list therefore carries no meta strong-anchor literal, and this record asserts override behaviour only for descriptions free of a meta anchor. State the limitation in the README; do not try to defeat the anchor step.
+
+== VERIFICATION ==
+
+- check-extension-docs.sh is clean for `translation`, and EXTENSION.md is at or under 60 lines.
+- manifest.json parses and carries every key named above with the stated values.
+- engine_written_state_paths() returns 28 members and includes the translation literal.
+- The routing probe's observed results are recorded in the summary, with the adopted task_type form named and justified by that measurement.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+
+---
 
 ### 887. Offload warm image stale blocks every build
 - **Status**: [NOT STARTED]

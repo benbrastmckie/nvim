@@ -744,6 +744,22 @@ Omit either line when its count is zero. This block is shown on both a succeedin
 `check` (see the staleness bullets above) — on a refusing `check` it accompanies the refusal
 itself, not the table.
 
+**On an append proposal** (STEP 4c reached this prompt with a durable document in hand): print,
+immediately below the table and above the approve question, a shared-path block naming every
+path the new milestone's own derived territory claims that a locked `pushed` or `open` slice
+already claims — the paths the subtraction in STEP 4c item 2 removed from the new slice:
+```
+ shared     <path>   kept by slice <id> (<state>)
+            <path>   kept by slice <id> (<state>)
+```
+Omit the block entirely when nothing is shared. Beneath it, state both consequences in full:
+- A shared path's later content reaches review through the **locked slice's own rebuild**, not
+  through the new slice. The new slice declares it nowhere, so appending moves none of it.
+- If a shared path has drifted since the locked slice was built, `status` reports that slice
+  `rebuild_due=yes`, and pushing the rebuild needs `--force-with-lease` on a branch already under
+  review. That is the operator's call, surfaced here before approval rather than discovered after
+  it.
+
 **Visibility rule**: the fifth option below (`"create prep task"`) is included in the options
 array only when trigger (A) holds (this loop was entered from a fresh-draft `check` refusal
 above) or trigger (B) holds (`check` succeeded and `defect > 0`); it is omitted otherwise, so a
@@ -945,14 +961,108 @@ handling reached "approve"):
 
 ---
 
+### STEP 4c: The append arm — one more slice on a series already in flight
+
+**EXECUTE NOW** (reached only from STEP 5 item 1's append branch, or from STEP 6 item 3's
+undeclared-ready-milestone bullet — never entered on its own). This arm adds **exactly one**
+slice to an existing series document and changes nothing already in it. It never reorders, never
+inserts below an open slice, and never edits a locked slice's declared `paths` — a changed
+declaration on a `pushed` or `open` slice is the superseding-cut subject, and `check` refuses it
+with exit `29` here exactly as it does anywhere else.
+
+Throughout this arm, **locked slice** means a slice whose `state` is `pushed` or `open` — the
+states Decision D9 freezes the declared `paths` of. A `merged` slice is not locked: it carries no
+blocking request.
+
+1. **Read the durable document and build the candidate as a jq add over its own bytes.** Read
+   `specs/.orchestration/slices/<series_id>.json`, add exactly one slice object to its `slices`
+   array, and write the result to a throwaway candidate path (your own scratch area, or pipe it
+   to `check` on stdin). `check` the candidate before anything else:
+   ```bash
+   jq --argjson new "$new_slice" '.slices += [$new]' \
+     specs/.orchestration/slices/<series_id>.json > <candidate-path>
+   bash .claude/scripts/slice-series.sh check <target> ${work_ref} <candidate-path>
+   ```
+   **Never draft a milestone-derived document and write it over the durable path.**
+   `ss_check_locked_slice_paths` compares a candidate's locked slices against the durable
+   document on `paths` and `old_path_claims` only — never `state`, `commit`, `ref`,
+   `base_commit`, `base_slice`, or `request_url`. A redraft that agrees on paths but resets
+   `state` to `proposed` and drops `request_url` therefore passes `check` with exit `0` while
+   erasing the open request's own tracking, and nothing downstream notices. The jq add is what
+   makes that shape unreachable: every locked slice's full record is carried through byte for
+   byte because it is never re-authored.
+2. **Derive the new slice's `paths` by subtraction.** Start from the new milestone's own derived
+   territory:
+   ```bash
+   milestone_maturity_member_file_scope "$state_file" "$archive_file" "<new milestone id>" <target> ${work_ref}
+   ```
+   Then remove every path any **locked** slice already claims, matching with
+   `_ss_path_matches_glob`'s own semantics rather than string equality: a locked entry ending in
+   `/` matches every path beneath it at any depth (the matcher appends `*` to a trailing-slash
+   pattern), and every entry is a shell glob, not a literal. A path left in both declarations is
+   not a tolerable overlap — `ss_check_assignment_and_globs` refuses it with exit `24
+   path_in_two_slices`, independent of any `depends_on` edge — so the subtraction is mandatory,
+   not a tidiness step.
+3. **Full-overlap stop.** When the subtraction leaves `paths` empty, **STOP before approval**.
+   Print the locked slice(s) whose declarations claim every path of the new milestone's
+   territory, by `id` and `state`, and state the disposition plainly: the new milestone's content
+   reaches review through those slices' own rebuilds, not through a new slice, so there is
+   nothing to append. Write nothing. An empty `paths` array is not refused by `check` — it
+   contributes no glob entry to the zero-hit scan, so `25 glob_empty` can never reach it, and
+   `build --only` would write an empty commit whose tree equals its parent's. The stop lives
+   here, in the command text, rather than in the script, because a script-level refusal for an
+   empty declaration would change `check`'s behaviour for every existing caller.
+4. **Stacking.** `depends_on` on the new slice names the series' **last unmerged slice that has a
+   commit**, so the request opens against that slice's branch through the base resolution that
+   already exists (`ss_resolve_unmerged_base`), and STEP 7's retarget step moves it to the target
+   once its predecessor merges. When the series' last unmerged slice is still `proposed` with no
+   commit, say so before approval: `build --only` will print
+   `SLICE <new-id> waiting unmerged_depends_on=<id>` and exit `0` without building, and an exit-0
+   run that built nothing must never be reported as a successful append.
+5. **Work-ref bookkeeping.** Advance the document's recorded `work_ref.commit` to the tip the new
+   slice is cut from. State what this is and is not: `work_ref.name` resolves live on every read,
+   and `work_ref.commit` is consulted only as the fallback for a name that does not resolve. The
+   advance is fallback accuracy and self-description. It is not what makes the append see the new
+   content — the live name already does that.
+6. **One approval.** Present the candidate through STEP 4's existing proposal table and its
+   single `AskUserQuestion` with its existing four-option array, showing the locked slices as
+   context and the new slice as the only change, with the shared-path disclosure block STEP 4
+   already defines printed below the table and above the question. Add no second question
+   anywhere in this arm.
+7. **On approval, write and build.** Write the approved candidate over
+   `specs/.orchestration/slices/<series_id>.json`, then build the one new slice by name:
+   ```bash
+   bash .claude/scripts/slice-series.sh build --only <new-id> specs/.orchestration/slices/<series_id>.json
+   ```
+   **Name `--only` explicitly; never a bare `build`.** `ss_cmd_build` re-derives every
+   non-`merged` slice on each invocation, so a bare `build` would rebuild the open slice and move
+   its ref out from under its reviewer. `--only` skips every other slice before parent
+   resolution, overlay, and the compare-and-swap, which is also why a locked slice reported by
+   `status` as `own_path_drift=yes rebuild_due=yes` is **reported and never rebuilt** as a side
+   effect of appending: its drift is the operator's to act on, in its own invocation, not this
+   arm's to silently resolve.
+8. Then continue exactly as STEP 5 item 4 onward: the `--local-greenness` branch, the single
+   `<id> built <short sha> /please push <remote> slice/<series_id>/<new-id>` line, and the
+   closing `then: /slice`. **Do not push. Do not invoke the forge CLI here. Do not create a pull
+   request.**
+
+---
+
 ### STEP 5: On approval
 
 **EXECUTE NOW** (reached only when this invocation does **not** carry `--plan`):
 
 1. Allocate a `series_id` (short, stable, derived from the work ref and target — never a task
    number). **Before writing anything** (Decision D8): check whether
-   `specs/.orchestration/slices/<series_id>.json` already exists. If it does, refuse by name —
-   print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
+   `specs/.orchestration/slices/<series_id>.json` already exists.
+
+   **When it does not exist**: write the approved candidate document to that durable path. This
+   is the first durable write of this invocation. Continue to item 2.
+
+   **When it does exist**: print the diagnosis first, then branch. The diagnosis is printed on
+   **both** branches below, identically — on the append branch it is the locked-slice context
+   the approval prompt is required to show, and on the refusal branch it is the refusal itself.
+   Print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
    specs/.orchestration/slices/<series_id>.json`), then, for every slice whose `state` is
    `pushed` or `open` (the states Decision D9 below locks against being dropped — a `merged`
    slice is never printed here, since it carries no blocking request and a re-cut may drop it
@@ -964,10 +1074,20 @@ handling reached "approve"):
    escape. The escape is: close the request on the forge by hand first (merge or close it there —
    this command never does either), then re-run `abandon`, which notices via its own read-only
    forge reconciliation (see "The visible stack and re-derive, never rebase" below) and clears.
-   Direct the operator there. Write nothing; this is a pure read-then-stop, never a deletion —
-   `abandon` remains the only code path that ever deletes a series document. Otherwise, write the
-   approved candidate document to that durable path. This is the first durable write of this
-   invocation.
+
+   Then compare the fresh STEP 4 draft against the durable document, slice by slice:
+   - **Append branch** — reached only when the draft declares **every** id the durable document
+     declares, each with a byte-identical `paths` array and a byte-identical `old_path_claims`
+     array, **and** adds exactly one id beyond them. The milestone that one added id derives from
+     is the milestone to append. **IMMEDIATELY CONTINUE** to STEP 4c, carrying the durable
+     document, the added milestone's id, and the locked-slice diagnosis just printed. Nothing is
+     written before STEP 4c's own approval.
+   - **Refusal branch** — every other case, including a draft that changes a locked slice's
+     `paths` or `old_path_claims`, drops a locked id, or adds more than one id. Direct the
+     operator to the escape above and **STOP**. Write nothing; this is a pure read-then-stop,
+     never a deletion — `abandon` remains the only code path that ever deletes a series document.
+     The refusal is unchanged in this case: `check` on such a candidate refuses with exit `29
+     locked_slice_paths` exactly as it does today, and `abandon` keeps its exit `33` meaning.
 2. Ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
@@ -1066,6 +1186,24 @@ series exists and resolution found it unambiguous):
    recorded `request_url`.
 3. Ask, via `AskUserQuestion`, **only what is due** — omit any bullet below with nothing to act
    on:
+   - **A milestone that is ready and not yet declared in this series** (placed first because it
+     is the only bullet here that can add a slice, and because a completed milestone is the
+     expected next action under the standing direction that work progresses towards milestones
+     and a completed milestone is sliced, submitted, and stacked). Compute the set here, in this
+     command, with no call to `slice-series.sh next` — `next` answers about slices the document
+     already declares and can never report a milestone the document has never heard of, and the
+     single existing `next` invocation in STEP 5 item 2 is left exactly as it stands:
+     - Enumerate `roadmap_milestones` in array order, skipping every entry whose
+       `progress.status` is `closed`.
+     - Keep the ids `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns
+       `ready` for. This predicate answers readiness alone; it does not distinguish a milestone
+       already cut into a slice from one never cut, which is exactly why the next step is needed
+       rather than optional.
+     - Subtract every milestone id the durable document already declares a slice for. What
+       remains is the ready-and-undeclared set.
+     - Offer append for the **first** remaining id, naming it and its title. On acceptance,
+       **IMMEDIATELY CONTINUE** to STEP 4c with that milestone id and this step's own `status`
+       output in hand. Omit this bullet entirely when the set is empty.
    - **A selection over slices eligible to open**: build the eligible set — every slice whose
      remote ref equals its recorded commit (`remote_matches_recorded=yes`, from this step's own
      `status` run above) and that has no `request_url` yet. Print the full eligible set first,
