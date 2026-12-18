@@ -404,7 +404,7 @@ tasks clearing each would really free.
 
 ---
 
-### Phase 4: Re-render on every status change, and retire the redundant callers [NOT STARTED]
+### Phase 4: Re-render on every status change, and retire the redundant callers [COMPLETED]
 
 **Goal**: The roadmap is re-rendered wherever `TODO.md` is, non-fatally, with no second writer
 and no new race; the callers that become redundant are removed; and the false rationale comment
@@ -412,41 +412,41 @@ about `specs/ROADMAP.md` is corrected.
 
 **Tasks**:
 
-- [ ] Measure and report, before editing: `generate-todo.sh`'s wall time and the post-redesign
+- [x] Measure and report, before editing: `generate-todo.sh`'s wall time and the post-redesign *(completed: generate-todo.sh 13.17 s / 12.97 s; post-redesign render 1.66-1.70 s; +12.9% -- the carried 9.60 s / +17% figures are NOT reproduced here)*
       renderer's wall time against this repository's live state. Report both figures. The
       research report's 9.60 s / +17% figures are carried unverified and are not to be repeated
       as measured.
-- [ ] Re-read `scripts/state-write.sh` immediately before editing.
-- [ ] Add the roadmap render to the `--regen-todo` block — after the mutex release in owned-here
+- [x] Re-read `scripts/state-write.sh` immediately before editing. *(completed)*
+- [x] Add the roadmap render to the `--regen-todo` block — after the mutex release in owned-here *(completed: --regen-todo widened, gated on the store having milestones)*
       mode, inside the outer caller's bracket in guest mode — with the same non-fatal posture
       (`||` warning, never a hard failure) and the same refusal against a non-default
       `--state-file`. Decide and record whether this widens `--regen-todo`'s contract or adds a
       sibling flag that the same call sites pass; prefer widening, since every call site that
       wants one wants the other.
-- [ ] Confirm every status-changing path reaches it: `update-task-status.sh`'s call sites,
+- [x] Confirm every status-changing path reaches it: `update-task-status.sh`'s call sites, *(completed: update-task-status.sh, reconcile-task-status.sh and orchestrate-unwind-dispatch.sh all pass --regen-todo; three TODO-only paths reported below)*
       `reconcile-task-status.sh`, `commands/review.md`, `commands/task.md`. Report any path that
       does not.
-- [ ] Pick the `specs/ROADMAP.md` git disposition explicitly and correct
+- [x] Pick the `specs/ROADMAP.md` git disposition explicitly and correct *(completed: admitted to the engine-written path set, rationale rewritten)*
       `lib/engine-written-state-paths-lib.sh`'s rationale comment either way. That comment's
       stated ground ("no dispatched task writes it inside a phase commit") becomes false the
       moment a status change renders the file mid-dispatch; leaving a false rationale in place is
       the defect this task exists to prevent in miniature.
-- [ ] Remove the now-redundant callers. Show each redundant before removing it: whichever of
+- [ ] Remove the now-redundant callers. Show each redundant before removing it: whichever of *(deviation: altered -- none proved removable; /review has no call at all, and the other two pair their render with the commit that lands it)*
       `commands/todo.md`'s call, `commands/review.md`'s call and
       `scripts/orchestrate-conclusion-roadmap.sh` is covered by the automatic render. Keep
       `skill-roadmap`'s own call — it renders after an entry edit, which is not a status change.
-- [ ] Remove `agents/planner-agent.md`'s mandated roadmap-review / roadmap-regeneration phase
+- [x] Remove `agents/planner-agent.md`'s mandated roadmap-review / roadmap-regeneration phase *(completed: Stage 2.6 adds no phase now)*
       pair. Its last phase runs `--regenerate` by hand, which double-writes once the render is
       automatic.
-- [ ] Review `agents/general-research-agent.md`'s read of the rendered file: it must not point at
+- [x] Review `agents/general-research-agent.md`'s read of the rendered file: it must not point at *(completed: rewritten against the four-section set)*
       a section this redesign deletes.
-- [ ] Add `scripts/tests/test-state-write-roadmap-regen.sh` covering: the render fires on a
+- [x] Add `scripts/tests/test-state-write-roadmap-regen.sh` covering: the render fires on a *(completed: 9 cases pass)*
       `--regen-todo` write; a render failure warns and leaves the state write successful; the
       non-default `--state-file` refusal still fires; the render runs after the mutex release in
       owned-here mode. `chmod +x` it and add its row to `scripts/tests/suite-classification.data`.
-- [ ] Update `scripts/tests/test-orchestrate-conclusion-roadmap.sh` for whatever this phase
+- [x] Update `scripts/tests/test-orchestrate-conclusion-roadmap.sh` for whatever this phase *(completed: nothing removed from that script, so no update was needed; suite re-run green)*
       removes from that script.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed)*
       `agent-system/**`.
 
 **Timing**: 3 hours

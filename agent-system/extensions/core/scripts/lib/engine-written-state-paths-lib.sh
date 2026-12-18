@@ -37,14 +37,19 @@
 #        admitted; this carve-out is keyed narrowly to that mechanical-regeneration condition and
 #        does not reach the rejected candidates below.
 #
+# specs/ROADMAP.md satisfies both halves of the bar for the same reason specs/TODO.md does. It is
+# generated in full by roadmap-integration.sh from specs/state.json, and state-write.sh renders
+# it on every --regen-todo write -- the one chokepoint every status-changing path funnels
+# through -- so a dispatch that changes any task's status rewrites it on behalf of whatever the
+# store now holds, not on behalf of that dispatch's own declared territory. Which lines move
+# depends on which OTHER tasks' statuses and milestones have changed, so no single task's
+# file_scope could describe the set in advance: criterion (b)'s sense (ii) carve-out applies
+# exactly as it does to the mechanical line_count correction. A task that also declares the path
+# deliberately -- regenerating it as its own deliverable -- is unaffected, per sense (i).
+#
 # Rejected candidates and why each fails the bar:
 #   - specs/CHANGE_LOG.md   - no live path writes it; fails the "every/many tasks" half outright,
 #                             not merely a narrower writer population.
-#   - specs/ROADMAP.md      - generated in full by roadmap-integration.sh, and written only by
-#                             its named callers (the conclusion-stage script, /roadmap, /todo,
-#                             /review), each committing it alone in its own scoped commit; no
-#                             dispatched task writes it inside a phase commit, so admitting it
-#                             here would widen scope with no task-side writer to protect.
 #   - specs/README.md       - static; not written by the engine on behalf of any task.
 #   - any task-owned specs/{NNN}_*/ path - this is exactly the territory file_scope already
 #                             exists to describe; a task's own directory belongs in that task's
@@ -97,7 +102,7 @@
 # literal via printf, not jq, so this function has no external-tool dependency and always
 # succeeds. Always returns 0.
 engine_written_state_paths() {
-  printf '%s' '["specs/TODO.md","specs/state.json","specs/events.jsonl",'\
+  printf '%s' '["specs/TODO.md","specs/ROADMAP.md","specs/state.json","specs/events.jsonl",'\
 '"agent-system/extensions/approvals/index-entries.json",'\
 '"agent-system/extensions/books/index-entries.json",'\
 '"agent-system/extensions/core/index-entries.json",'\

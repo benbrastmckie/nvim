@@ -159,9 +159,14 @@ If no prior plan exists:
 If `roadmap_path` is provided in the delegation context and the file exists:
 
 1. Use `Read` to load the roadmap file (typically `specs/ROADMAP.md`)
-2. Identify which milestone and batch this task sits under, and what that milestone's gate asks for
-3. Note the current phase priorities and where this task fits
+2. Identify which open milestone's body section names this task, and which batch under it
+3. Read that milestone's aim, the line it carries under its goal (state and tasks done of
+   total), and whether its batch prints a command or a reason it cannot run
 4. Store relevant items for use in phase decomposition and plan metadata
+
+The milestone's `gate` is not rendered: read it from `specs/state.json`'s `roadmap_milestones`
+when a plan needs it. A task the file names nowhere is either completed or in no batch -- the
+body omits a completed task, a finished batch and a completed milestone by construction.
 
 If the file does not exist, skip this stage gracefully and proceed without roadmap context.
 
@@ -169,16 +174,16 @@ If the file does not exist, skip this stage gracefully and proceed without roadm
 
 ### Stage 2.6: Evaluate Roadmap Flag
 
-If `roadmap_flag` is `true` in the delegation context:
+`roadmap_flag` adds NO phase to the plan. The roadmap is re-rendered automatically wherever
+`specs/TODO.md` is -- `state-write.sh`'s `--regen-todo` block, the one chokepoint every
+status-changing path funnels through -- so a plan phase that runs `--regenerate` by hand would
+double-write a file the task's own status changes have already brought up to date.
 
-1. **ROADMAP.md must exist** - If it was not loaded in Stage 2.5 (file missing), log a warning and proceed without roadmap phases. The flag has no effect without an existing ROADMAP.md.
-2. When ROADMAP.md exists, the plan MUST include two additional phases:
-   - **First phase**: "Review and Snapshot ROADMAP.md" - Read current ROADMAP.md state, identify which items this task will advance, record the before-state for comparison
-   - **Last phase**: "Regenerate ROADMAP.md" - The file is generated in full from `specs/state.json` and is never edited by hand. Once this task's state changes have landed, run `bash .claude/scripts/roadmap-integration.sh --regenerate` and compare the result against the first phase's snapshot. Work discovered during implementation that belongs on the roadmap is recorded as a follow-up for `/roadmap`, which owns the entries the file renders from; this phase writes no roadmap entry itself.
-3. These roadmap phases wrap the core implementation phases. The dependency chain is: roadmap-review (Phase 1) -> core phases -> roadmap-update (final phase, depends on all core phases)
-4. All other plan construction proceeds as usual (Stages 3-5)
-
-If `roadmap_flag` is `false` or not present, skip this stage entirely. Plan construction is unchanged.
+When `roadmap_flag` is `true`, the only effect is on Stage 2.5's read-only consultation, which
+already happens whenever `roadmap_path` is provided: note in the plan's own Roadmap Alignment
+section which roadmap items the plan advances. Work discovered during planning that belongs on
+the roadmap is recorded as a follow-up for `/roadmap`, which owns the entries the file renders
+from; a plan never writes a roadmap entry itself.
 
 ### Stage 3: Analyze Task Scope and Complexity
 

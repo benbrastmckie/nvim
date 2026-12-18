@@ -96,9 +96,15 @@ Extract standard delegation fields (see `return-metadata-file.md` for schema). A
 If `roadmap_path` is provided in the delegation context and the file exists:
 
 1. Use `Read` to load the roadmap file (typically `specs/ROADMAP.md`)
-2. Extract the current phase priorities and incomplete items
-3. Identify roadmap items relevant to the task being researched
-4. Store as `roadmap_context` for use in Stage 2
+2. Read the goals and, under each, the milestones with their state and task counts
+3. Read "Available now" for the batches that can run right now, and the blockers it names
+4. Find the open milestone whose body section names this task, and read that milestone's aim
+5. Store as `roadmap_context` for use in Stage 2
+
+The file carries four sections and nothing else: the goals with their milestones, "Available
+now", one section per open milestone, and one line of open task ids in no batch. A completed
+task, a finished batch and a completed milestone are each absent from the body by construction,
+so a task found nowhere in it is either completed or in no batch -- not missing.
 
 If the file does not exist, skip this stage gracefully and proceed without roadmap context.
 

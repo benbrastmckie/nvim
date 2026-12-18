@@ -77,7 +77,9 @@
 #                   flag order). REFUSED (exit 1) together with `--init` (null input has no
 #                   counter to read). `specs/vault/**` is deliberately excluded from the bound --
 #                   see the allocation prefix's own comment, below, for the recycling rationale.
-#   --regen-todo    Optional. When passed, `generate-todo.sh` runs AFTER the mutex is released (in
+#   --regen-todo    Optional. When passed, BOTH generated views of this state are regenerated --
+#                   `generate-todo.sh` for specs/TODO.md and `roadmap-integration.sh
+#                   --regenerate` for the roadmap -- AFTER the mutex is released (in
 #                   owned-here mode) so regeneration's wall time is never charged against the
 #                   specs/.scope-lock critical section; in guest mode (SCOPE_MUTEX_HELD=1
 #                   inherited) it still runs inside the outer caller's own bracket, unchanged. This
@@ -215,7 +217,8 @@
 # is for archive and vault targets only.
 #
 # `--regen-todo` refusal: `generate-todo.sh` regenerates `specs/TODO.md` from
-# `specs/state.json` unconditionally. Running it after an archive or vault write would render a
+# `specs/state.json` unconditionally, and the roadmap render reads the same default path. Running
+# either after an archive or vault write would render a
 # view of a file that was not the one just written, so `--regen-todo` together with a
 # `--state-file` that does not `realpath -m`-normalize to the default path is a hard usage error
 # (exit 1), naming both paths. `--init` combined with `--regen-todo` is likewise a hard usage
@@ -1241,14 +1244,32 @@ STAGE_FILE=""
 # nested under an outer holder's bracket -- see acquire_mutex()'s guest-mode branch above.
 release_mutex
 
-# --- Optional TODO.md regen (outside the critical section in owned-here mode; still inside the
-# outer caller's bracket in guest mode, since release_mutex() above was a no-op there) ---
+# --- Optional regeneration of this state's generated views -- specs/TODO.md and the roadmap
+# (outside the critical section in owned-here mode; still inside the outer caller's bracket in
+# guest mode, since release_mutex() above was a no-op there) ---
 # Reachable only against the default target -- the D4 refusal above exits before this point for
 # any non-default --state-file.
 if [ "$REGEN_TODO" = true ]; then
   "$SCRIPT_DIR/generate-todo.sh" || {
     echo "Warning: generate-todo.sh failed (state.json was updated successfully)" >&2
   }
+  # The roadmap is the OTHER generated view of this same state, and it goes stale on exactly the
+  # same writes TODO.md does. Rendering it here -- the one chokepoint every status-changing path
+  # already funnels through -- is what makes "the roadmap updates automatically when tasks
+  # complete" true for a status change made by any route, not only one made inside an
+  # /orchestrate run. It adds no second writer: roadmap-integration.sh's own write is atomic
+  # (tempfile + mv) and last-writer-wins under concurrency, exactly as TODO.md's already is, and
+  # it runs at the same point outside the critical section.
+  #
+  # Gated on the store having adopted the milestone layer at all. A store with no
+  # roadmap_milestones has nothing to render -- roadmap-integration.sh itself treats that as a
+  # supported no-op -- and skipping it here keeps a status change in such a repository from
+  # paying for a render that would produce nothing.
+  if jq -e '(.roadmap_milestones // []) | length > 0' "$STATE_FILE" >/dev/null 2>&1; then
+    "$SCRIPT_DIR/roadmap-integration.sh" --regenerate >/dev/null || {
+      echo "Warning: roadmap-integration.sh --regenerate failed (state.json was updated successfully)" >&2
+    }
+  fi
 fi
 
 exit 0
