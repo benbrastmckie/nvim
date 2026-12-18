@@ -93,8 +93,8 @@ next_project_number: 888
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
-884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
+881 [RESEARCHING] — Propose a milestone for every new task, with none as an...
+884 [PLANNING] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -107,7 +107,7 @@ next_project_number: 888
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-879 [PLANNED] — Append a finished milestone to a slice series whose requests...
+879 [IMPLEMENTING] — Append a finished milestone to a slice series whose requests...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
@@ -258,7 +258,7 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 878
@@ -356,7 +356,7 @@ DONE WHEN
 ---
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -394,7 +394,7 @@ DONE WHEN
 
 ### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 879, Task 862, Task 749
@@ -436,7 +436,7 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -1078,7 +1078,7 @@ DONE WHEN, additionally:
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (planning)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 884

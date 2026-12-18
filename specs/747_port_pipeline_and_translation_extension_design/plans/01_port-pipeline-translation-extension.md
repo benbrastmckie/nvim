@@ -566,25 +566,25 @@ id-coverage check below is the covering check, run with the tier's own diff read
 
 ---
 
-### Phase 4: Write the Creation Runbook [NOT STARTED]
+### Phase 4: Write the Creation Runbook [COMPLETED]
 
 **Goal**: Leave a complete, foreground-executable runbook on disk and committed *before* anything
 is written to `specs/state.json`, so the batch is recoverable whichever way the creation route is
 decided.
 
 **Tasks**:
-- [ ] Write the exact `state-write.sh` invocation per proposal, with `--allocate-into`, the
+- [x] Write the exact `state-write.sh` invocation per proposal, with `--allocate-into`, the
       `file_scope` set inline in the same write (never a follow-on `--file-scope-add`, which is
       refused outside a postflight), `--audit-verdict records/01_audit-verdicts.ndjson`, the
       session id, and `--regen-todo`.
-- [ ] Write the exact `update-task-status.sh --depends-on-add` invocation per edge, using
+- [x] Write the exact `update-task-status.sh --depends-on-add` invocation per edge, using
       `preflight <N> edge_only` for a `not_started` target as the no-op replay the flag requires.
-- [ ] Write the read-back verification commands and the `validate-state.sh --deep` baseline
+- [x] Write the read-back verification commands and the `validate-state.sh --deep` baseline
       comparison against 23/19/0 at `6b7b7a68d`.
-- [ ] Write the abort and rollback procedure, including what to do if a write partially lands.
-- [ ] Run every creation and edge command under `--dry-run` and record each exit status in the
-      runbook. No real write happens in this phase.
-- [ ] Write `records/01_creation-runbook.md` and commit.
+- [x] Write the abort and rollback procedure, including what to do if a write partially lands. *(completed)*
+- [x] Run every creation and edge command under `--dry-run` and record each exit status in the
+      runbook. No real write happens in this phase. *(deviation: altered -- the 11 creation dry-runs all returned 0 pre-write; the 7 edge dry-runs are structurally impossible pre-creation, since --depends-on-add refuses a nonexistent predecessor by number (measured, exit 1), and were relocated into the creation sequence immediately before each real call)*
+- [x] Write `records/01_creation-runbook.md` and commit. *(completed)*
 
 **Timing**: 0.75 hours
 
