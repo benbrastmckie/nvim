@@ -43,10 +43,19 @@
 # Grant file format (KEY=VALUE, one field per line, extending the .git-snapshot-marker
 # precedent in scripts/git-snapshot.sh): VERSION, TIMESTAMP, ACTION_CLASS, REMOTE, REF, FORCE,
 # HEAD_SHA, REQUEST_TEXT (base64 -- the one field with unconstrained free-text input, so it
-# cannot inject a newline and desynchronize line-based parsing), MINT_SOURCE, then HMAC last.
-# HEAD_SHA holds the named ref's own commit (resolved via refs/heads/<REF>) for ACTION_CLASS
-# push_branch, and HEAD's commit for every other action class -- the field name is retained
-# unchanged across that split; see pg_grant_mint's and pg_grant_find_match's own binding sites.
+# cannot inject a newline and desynchronize line-based parsing), MINT_SOURCE, TARGET_REPO
+# (added for cross-repository --repo-dir binding; see pg_grant_find_match's own header for the
+# sentinel/resolved-toplevel contract), ARGV (added for the open git_command class -- base64,
+# same newline-safety reason as REQUEST_TEXT; empty for every other class, see
+# pg_argv_canonicalize below), then HMAC last. HEAD_SHA holds the named ref's own commit
+# (resolved via refs/heads/<REF>) for ACTION_CLASS push_branch, and HEAD's commit for every
+# other action class -- the field name is retained unchanged across that split; see
+# pg_grant_mint's and pg_grant_find_match's own binding sites. TARGET_REPO and ARGV are both
+# REQUIRED to appear exactly once on every grant, including one for which the field is
+# semantically empty (every non-git_command class's ARGV, every same-repo grant's TARGET_REPO,
+# which instead carries the PG_TARGET_REPO_SAME sentinel) -- a grant minted under an earlier,
+# narrower schema fails pg_grant_verify closed, which is the INTENDED fail-closed consequence
+# of widening the schema (stated once here, not re-derived at each widening).
 # HMAC-SHA256 is computed with the key from pg_key_path() over every PRECEDING line verbatim
 # (the file's own bytes before the HMAC line is appended) -- recomputed at verify time by
 # `grep -v '^HMAC='` against the file directly, never via a command-substitution round trip,
@@ -121,7 +130,17 @@ PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
 # consumed by hooks/guard-gh-write.sh. Its fields are reused, not reinterpreted: REMOTE holds
 # the repo slug (owner/name), REF the pull-request or issue number, FORCE always "0". HEAD_SHA
 # binds the grant to the local HEAD at mint time exactly as every non-push_branch class does.
-PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review"
+# git_command -- the OPEN class: covers any git subcommand, bound to the exact argv that will
+# execute (see pg_argv_canonicalize and pg_grant_consume_argv below), rather than to a fixed
+# (remote, ref, force) tuple the way every push/destructive class above is. REMOTE/REF/FORCE
+# have no meaning for an open command and carry the SAME fixed local-action sentinel the six
+# destructive classes already use (REMOTE="local", REF=<current branch, or "HEAD" if detached>,
+# FORCE="0") -- field reuse, not reinterpretation, matching gh_review's own precedent. HEAD_SHA
+# is still bound at mint time and still required to match at consume time, exactly like every
+# non-push_branch class: it is not a replay check on WHICH command runs (ARGV already pins
+# that), it is a staleness check on WHEN -- a grant whose HEAD moved since mint reflects a repo
+# state the user no longer confirmed against.
+PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command"
 
 # PG_TARGET_REPO_SAME -- the sentinel TARGET_REPO value written whenever no explicit
 # cross-repository target was named at mint or match time. An empty TARGET_REPO value is never
@@ -438,24 +457,30 @@ pg_categorical_excluded() {
 # --- Grant mint / verify / match / consume ---------------------------------------------------
 
 # pg_grant_write <action_class> <remote> <ref> <force> <head_sha> <request_text> <mint_source>
-#   [target_repo]
+#   [target_repo] [argv_text]
 # Low-level: writes exactly one new grant file and echoes its path on success. <force> here is
 # the GRANTED force value, always one of 0|lease (bare force is never mintable -- the caller
 # must have already refused via pg_categorical_excluded before calling this). <target_repo> is
 # an 8th, trailing, OPTIONAL positional: every existing caller that passes only 7 arguments
-# keeps writing the sentinel, byte-identically to before this field existed.
+# keeps writing the sentinel, byte-identically to before this field existed. <argv_text> is a
+# 9th, trailing, OPTIONAL positional -- the ARGV field's raw (pre-base64) content for the open
+# git_command class; every other caller omits it and an empty ARGV= line is written, which still
+# satisfies pg_grant_verify's exactly-once presence check (see that function's header).
 pg_grant_write() {
   local action_class="$1" remote="$2" ref="$3" force="$4" head_sha="$5" request_text="$6" mint_source="$7"
   local target_repo="${8:-}"
+  local argv_text="${9:-}"
   [ -n "$target_repo" ] || target_repo="$PG_TARGET_REPO_SAME"
   pg_dir_ensure || return 1
   pg_key_ensure || return 1
-  local key_path grant_path tmp ts reqb64
+  local key_path grant_path tmp ts reqb64 argvb64
   key_path="$(pg_key_path)"
   grant_path="$(pg_new_grant_path)"
   tmp="$(mktemp "${grant_path}.XXXXXX" 2>/dev/null)" || return 1
   ts="$(date -u +%s)" || { rm -f "$tmp"; return 1; }
   reqb64="$(printf '%s' "$request_text" | base64 2>/dev/null | tr -d '\n')"
+  argvb64=""
+  [ -n "$argv_text" ] && argvb64="$(printf '%s' "$argv_text" | base64 2>/dev/null | tr -d '\n')"
   {
     printf 'VERSION=1\n'
     printf 'TIMESTAMP=%s\n' "$ts"
@@ -467,6 +492,7 @@ pg_grant_write() {
     printf 'REQUEST_TEXT=%s\n' "$reqb64"
     printf 'MINT_SOURCE=%s\n' "$mint_source"
     printf 'TARGET_REPO=%s\n' "$target_repo"
+    printf 'ARGV=%s\n' "$argvb64"
   } > "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; }
   local key_content hmac
   key_content="$(cat "$key_path" 2>/dev/null)" || { rm -f "$tmp"; return 1; }
@@ -480,22 +506,24 @@ pg_grant_write() {
 
 # pg_grant_verify <path> -- verifies one grant file's structure and HMAC, and on success sets
 # the PG_F_* globals (VERSION, TIMESTAMP, ACTION_CLASS, REMOTE, REF, FORCE, HEAD_SHA,
-# REQUEST_TEXT, MINT_SOURCE, TARGET_REPO). Returns non-zero -- "no grant" -- on ANY problem:
-# missing/unreadable file, a required field appearing zero or more-than-one times, a non-0600
-# key, an unreadable key, an HMAC mismatch, an unknown ACTION_CLASS, a VERSION other than 1, a
-# non-numeric TIMESTAMP, or a FORCE value outside {0, lease}. TARGET_REPO is required to appear
-# exactly once, same as every other field -- a grant minted by the pre-TARGET_REPO schema fails
-# here, which is the intended fail-closed consequence of widening the schema (see the plan's
-# Risk table).
+# REQUEST_TEXT, MINT_SOURCE, TARGET_REPO, ARGV). Returns non-zero -- "no grant" -- on ANY
+# problem: missing/unreadable file, a required field appearing zero or more-than-one times, a
+# non-0600 key, an unreadable key, an HMAC mismatch, an unknown ACTION_CLASS, a VERSION other
+# than 1, a non-numeric TIMESTAMP, or a FORCE value outside {0, lease}. TARGET_REPO and ARGV are
+# both required to appear exactly once, same as every other field, EVEN WHEN EMPTY (an empty
+# `ARGV=` line still satisfies the presence check; non-git_command grants always carry one) --
+# a grant minted by an earlier, narrower schema fails here, which is the intended fail-closed
+# consequence of widening the schema (see the plan's Risk table).
 pg_grant_verify() {
   local path="$1"
   PG_F_VERSION="" PG_F_TIMESTAMP="" PG_F_ACTION_CLASS="" PG_F_REMOTE="" PG_F_REF=""
-  PG_F_FORCE="" PG_F_HEAD_SHA="" PG_F_REQUEST_TEXT="" PG_F_MINT_SOURCE="" PG_F_TARGET_REPO="" PG_F_HMAC=""
+  PG_F_FORCE="" PG_F_HEAD_SHA="" PG_F_REQUEST_TEXT="" PG_F_MINT_SOURCE="" PG_F_TARGET_REPO=""
+  PG_F_ARGV="" PG_F_HMAC=""
 
   [ -n "$path" ] && [ -f "$path" ] && [ -r "$path" ] || return 1
 
   local field n
-  for field in VERSION TIMESTAMP ACTION_CLASS REMOTE REF FORCE HEAD_SHA REQUEST_TEXT MINT_SOURCE TARGET_REPO HMAC; do
+  for field in VERSION TIMESTAMP ACTION_CLASS REMOTE REF FORCE HEAD_SHA REQUEST_TEXT MINT_SOURCE TARGET_REPO ARGV HMAC; do
     n="$(grep -c "^${field}=" "$path" 2>/dev/null)" || n="0"
     [ "$n" = "1" ] || return 1
   done
@@ -515,7 +543,7 @@ pg_grant_verify() {
   claimed="$(grep -m1 '^HMAC=' "$path" 2>/dev/null | cut -d= -f2-)"
   [ "$computed" = "$claimed" ] || return 1
 
-  local version ts ac remote ref force sha reqtext mint target_repo
+  local version ts ac remote ref force sha reqtext mint target_repo argv
   version="$(grep -m1 '^VERSION=' "$path" | cut -d= -f2-)"
   ts="$(grep -m1 '^TIMESTAMP=' "$path" | cut -d= -f2-)"
   ac="$(grep -m1 '^ACTION_CLASS=' "$path" | cut -d= -f2-)"
@@ -526,6 +554,7 @@ pg_grant_verify() {
   reqtext="$(grep -m1 '^REQUEST_TEXT=' "$path" | cut -d= -f2-)"
   mint="$(grep -m1 '^MINT_SOURCE=' "$path" | cut -d= -f2-)"
   target_repo="$(grep -m1 '^TARGET_REPO=' "$path" | cut -d= -f2-)"
+  argv="$(grep -m1 '^ARGV=' "$path" | cut -d= -f2-)"
 
   [ "$version" = "1" ] || return 1
   case "$ts" in ''|*[!0-9]*) return 1 ;; esac
@@ -536,8 +565,12 @@ pg_grant_verify() {
   [ -n "$sha" ] || return 1
   [ -n "$mint" ] || return 1
   [ -n "$target_repo" ] || return 1
+  # ARGV is deliberately NOT required to be non-empty here -- only its LINE presence (checked
+  # in the field-presence loop above) is required. Every non-git_command grant carries an empty
+  # ARGV= line; only pg_grant_consume_argv's own caller (always ACTION_CLASS=git_command) needs
+  # it non-empty, and checks that itself.
 
-  # shellcheck disable=SC2034  # PG_F_VERSION is part of the documented 11-field PG_F_* output
+  # shellcheck disable=SC2034  # PG_F_VERSION is part of the documented 12-field PG_F_* output
   # record (see this function's own header) consumed by pg_find_matching_grant below; VERSION
   # and REQUEST_TEXT specifically are not read by today's match predicate but remain part of
   # the public per-grant record every caller can rely on being populated.
@@ -552,6 +585,7 @@ pg_grant_verify() {
   PG_F_REQUEST_TEXT="$reqtext"
   PG_F_MINT_SOURCE="$mint"
   PG_F_TARGET_REPO="$target_repo"
+  PG_F_ARGV="$argv"
   PG_F_HMAC="$claimed"
   return 0
 }
@@ -744,7 +778,7 @@ pg_audit_flush() {
 }
 
 # pg_grant_mint <action_class> <remote> <ref> <force> <head_sha> <request_text> <mint_source>
-#   [target_repo]
+#   [target_repo] [argv_text]
 # Writes a grant and BUFFERS a push_grant_issued audit event (never appends to
 # specs/events.jsonl directly -- see pg_audit_buffer above and this file's header "Audit:"
 # paragraph); echoes the grant path on success. Deliberately buffered rather than appended:
@@ -753,13 +787,16 @@ pg_audit_flush() {
 # specs/events.jsonl ahead of that command's own precondition read -- exactly the ordering
 # hazard this task exists to close. <target_repo> is an 8th, trailing, OPTIONAL positional,
 # forwarded to pg_grant_write unchanged; every existing 7-argument call site keeps minting a
-# PG_TARGET_REPO_SAME-sentinel grant, byte-identically to before this field existed.
+# PG_TARGET_REPO_SAME-sentinel grant, byte-identically to before this field existed. <argv_text>
+# is a 9th, trailing, OPTIONAL positional, forwarded to pg_grant_write unchanged -- see that
+# function's own header.
 pg_grant_mint() {
   local action_class="$1" remote="$2" ref="$3" force="$4" head_sha="$5" request_text="$6" mint_source="$7"
   local target_repo="${8:-}"
+  local argv_text="${9:-}"
   [ -n "$target_repo" ] || target_repo="$PG_TARGET_REPO_SAME"
   local grant_path detail
-  grant_path="$(pg_grant_write "$action_class" "$remote" "$ref" "$force" "$head_sha" "$request_text" "$mint_source" "$target_repo")" || return 1
+  grant_path="$(pg_grant_write "$action_class" "$remote" "$ref" "$force" "$head_sha" "$request_text" "$mint_source" "$target_repo" "$argv_text")" || return 1
   detail="$(jq -c -n --arg remote "$remote" --arg ref "$ref" --arg sha "$head_sha" --arg force "$force" \
     --arg mint_source "$mint_source" --arg action_class "$action_class" --arg request "$request_text" \
     --arg target_repo "$target_repo" \
@@ -795,6 +832,88 @@ pg_grant_consume() {
     '{remote:$remote, ref:$ref, sha:$sha, force:$force, mint_source:$mint_source, action_class:$action_class, consumer:$consumer, target_repo:$target_repo}' 2>/dev/null)" || detail='{}'
   pg_audit_buffer "push_grant_consumed" "success" \
     "push grant consumed: ${action_class} ${remote} ${ref}" "$detail"
+  return 0
+}
+
+# pg_argv_canonicalize <text> -- the ONE normalization the open git_command class ever applies
+# to a command string, run identically at mint time (on the user's free-text request, by
+# please-grant.sh) and at consume time (on the literal Bash tool_input.command a guard hook is
+# about to allow or block), so the two sides are comparing the same deterministic transform of
+# each one's own input rather than one side re-interpreting the other's. Two steps, in order:
+#   1. Strip a single leading "git " token, if present, so "git reset --hard" and
+#      "reset --hard" both canonicalize to the same string -- the mint hook accepts either
+#      spelling (matching every other /please form's own git-prefix tolerance), and the
+#      executed Bash command is conventionally "git <subcommand> ..." either way.
+#   2. Collapse every run of whitespace to a single space and trim leading/trailing whitespace.
+# This is NOT a shell parse and NEVER interprets quoting, globs, or variable expansion -- it is
+# a textual canonicalization applied once, the same way, to both sides, then compared BYTE FOR
+# BYTE (pg_grant_consume_argv below does no further transformation). A command that differs
+# from the bound ARGV by anything this canonicalization does not already erase (added/removed
+# flags, reordered arguments, a different path) is "no grant," not a near-match -- see this
+# file's header "single root" paragraph's sibling precedent (byte-for-byte argv binding) for the
+# same design principle applied to a different field.
+pg_argv_canonicalize() {
+  local text="$1"
+  case "$text" in
+    git\ *) text="${text#git }" ;;
+  esac
+  # shellcheck disable=SC2086  # the unquoted $text is deliberate: word-splitting on IFS
+  # whitespace is exactly the "collapse every whitespace run" step this function documents,
+  # and echo re-joins the resulting words with single spaces.
+  text="$(echo $text)"
+  printf '%s' "$text"
+}
+
+# pg_grant_consume_argv <command_text> <consumer> -- the open class's own consume path,
+# structurally parallel to pg_grant_consume above but matching on CANONICALIZED ARGV equality
+# instead of the (remote, ref, force) tuple. Finds the newest verifying, fresh, unconsumed
+# ACTION_CLASS=git_command grant whose HEAD_SHA equals current HEAD (the same staleness check
+# every non-push_branch class already applies) and whose own ARGV field, base64-decoded and
+# NOT re-canonicalized a second time (it was already canonicalized once, at mint time, by the
+# caller of pg_grant_mint), equals pg_argv_canonicalize(<command_text>) exactly. On match:
+# delete-on-use, record the consumed HMAC, buffer the SAME push_grant_consumed audit shape
+# pg_grant_consume uses (remote/ref/force carry the fixed local-action sentinel the git_command
+# class mints with, not a reparse of <command_text>). Returns non-zero with NO audit event on
+# no match, same "no grant is never observably distinct from grant consumed" contract as
+# pg_grant_consume.
+pg_grant_consume_argv() {
+  local command_text="$1" consumer="$2"
+  local canon dir f best_ts best_path head_sha
+  canon="$(pg_argv_canonicalize "$command_text")"
+  [ -n "$canon" ] || return 1
+  head_sha="$(git rev-parse HEAD 2>/dev/null)" || return 1
+  [ -n "$head_sha" ] || return 1
+  dir="$(pg_grant_dir)"
+  [ -d "$dir" ] || return 1
+  best_ts=-1
+  best_path=""
+  for f in "$dir"/grant-*.kv; do
+    [ -e "$f" ] || continue
+    pg_grant_verify "$f" || continue
+    pg_hmac_already_consumed "$PG_F_HMAC" && continue
+    pg_grant_fresh "$PG_F_TIMESTAMP" || continue
+    [ "$PG_F_ACTION_CLASS" = "git_command" ] || continue
+    [ "$PG_F_HEAD_SHA" = "$head_sha" ] || continue
+    [ -n "$PG_F_ARGV" ] || continue
+    local decoded
+    decoded="$(printf '%s' "$PG_F_ARGV" | base64 -d 2>/dev/null)" || continue
+    [ "$decoded" = "$canon" ] || continue
+    if [ "$PG_F_TIMESTAMP" -gt "$best_ts" ]; then
+      best_ts="$PG_F_TIMESTAMP"
+      best_path="$f"
+    fi
+  done
+  [ -n "$best_path" ] || return 1
+  pg_grant_verify "$best_path" || return 1
+  local consumed_path="$best_path" mint_source="$PG_F_MINT_SOURCE" sha="$PG_F_HEAD_SHA" consumed_hmac="$PG_F_HMAC"
+  pg_hmac_record_consumed "$consumed_hmac" || true
+  rm -f "$consumed_path" 2>/dev/null || true
+  local detail
+  detail="$(jq -c -n --arg argv "$canon" --arg sha "$sha" \
+    --arg mint_source "$mint_source" --arg consumer "$consumer" \
+    '{action_class:"git_command", argv:$argv, sha:$sha, mint_source:$mint_source, consumer:$consumer}' 2>/dev/null)" || detail='{}'
+  pg_audit_buffer "push_grant_consumed" "success" \
+    "push grant consumed: git_command ${canon}" "$detail"
   return 0
 }
 

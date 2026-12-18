@@ -226,7 +226,7 @@ run exercises.
 
 ---
 
-### Phase 2: The Open `git_command` Grant Class [NOT STARTED]
+### Phase 2: The Open `git_command` Grant Class [COMPLETED]
 
 **Goal**: One open class covering any git subcommand, minted single-use and HMAC-signed and bound
 to the exact argv, with the never-list enforced before mint, the authorizable-command list written
@@ -234,35 +234,62 @@ down with refusal reasons, and the `guard-destructive-git.sh` interaction settle
 
 **Tasks**:
 
-- [ ] Add the open class to `PG_ACTION_CLASSES` and widen the grant KV schema with an argv-binding
+- [x] Add the open class to `PG_ACTION_CLASSES` and widen the grant KV schema with an argv-binding
       field (base64-encoded, the same reason `REQUEST_TEXT` is: unconstrained input must not
       inject a newline and desynchronize line-based parsing). Add it to `pg_grant_write`'s body,
       to `pg_grant_verify`'s exactly-once field loop, and to the `PG_F_*` output record.
-- [ ] State the fail-closed consequence in the CONTRACT header beside the existing TARGET_REPO
+      *(completed: `git_command` added; `ARGV` field threaded through write/verify/PG_F_ARGV)*
+- [x] State the fail-closed consequence in the CONTRACT header beside the existing TARGET_REPO
       sentence: a grant minted under the pre-argv schema fails verify, which is intended.
-- [ ] Add an argv-bound match predicate -- the consume path compares the executing command's argv
+      *(completed)*
+- [x] Add an argv-bound match predicate -- the consume path compares the executing command's argv
       against the grant's stored argv, byte for byte, and never re-parses or re-normalizes it.
-      An argv that does not compare equal is "no grant", not a near-match.
-- [ ] Add the open recognition arm to `please-grant.sh`'s grammar, reached only after every
+      An argv that does not compare equal is "no grant", not a near-match. *(completed:
+      `pg_argv_canonicalize` -- the ONE normalization, applied identically at mint and consume --
+      plus `pg_grant_consume_argv`, which compares byte-for-byte after that one shared transform)*
+- [x] Add the open recognition arm to `please-grant.sh`'s grammar, reached only after every
       existing specific form has failed to match, so no existing form's assertions change
-      behaviour. Update the accepted-forms refusal text to name the open form.
-- [ ] Enforce the never-list in `please-grant.sh` **before mint**, as a refusal that prints its
+      behaviour. Update the accepted-forms refusal text to name the open form. *(completed: the
+      open arm requires a literal "git " prefix, deliberately narrower than every other form's
+      bare-form tolerance; zero existing grammar assertion was weakened -- confirmed via
+      `git diff` showing additions only across all three suite files)*
+- [x] Enforce the never-list in `please-grant.sh` **before mint**, as a refusal that prints its
       matched category and mints nothing: credential/secret access, deletion outside the
       invocation repository's working tree (the settled reading in `please.md`'s never-list
       already defines "outside"), `.git` internals, and any write to hooks, hook settings, or the
       grant store/key path. The command body keeps its own copy; this adds the mechanical one.
-- [ ] Settle the `guard-destructive-git.sh` interaction form by form and record each verdict in
+      *(completed: `please_never_list_reason()`, with 4 passing refusal test cases)*
+- [x] Settle the `guard-destructive-git.sh` interaction form by form and record each verdict in
       that file's own predicate-composition header: for each of the six existing destructive
       classes, the over-staging detectors, the concurrency-gated history-rewrite predicate, and
       the session-identity foreign-stash predicate, state whether an open-class grant reaches it
       and why. The owner ruling is fully open, so a form being destructive is not itself a reason
-      to exclude it; the never-list and the two tamper guards are.
-- [ ] Confirm `guard-git-push.sh` Responsibility B is not routed around: an open-class grant must
+      to exclude it; the never-list and the two tamper guards are. *(completed: REACHES for the
+      six destructive classes and stash_pop_foreign, via `pg_grant_consume_argv` fallback added
+      at both grant-check sites; NEVER REACHES for over-staging (unreachable by construction,
+      unchanged) and the history-rewrite predicate (deliberate -- a grant represents the
+      requesting user's own intent, not the absence of a live concurrent writer); verdicts
+      recorded in the hook's own predicate-composition comment. Demonstrated by 4 new test
+      cases: reach, byte-for-byte mismatch-still-blocked, over-staging no-reach, history-rewrite
+      no-reach under a live lock)*
+- [x] Confirm `guard-git-push.sh` Responsibility B is not routed around: an open-class grant must
       not authorize a Bash command whose scanned text references the grant store or the key path.
-      Add the negative case to the suite rather than reasoning about it in a comment.
-- [ ] Write the authorizable-command list into `commands/please.md` -- each authorizable form, and
+      Add the negative case to the suite rather than reasoning about it in a comment. *(completed:
+      "open-class tamper" case mints a live git_command grant, confirms Write/Edit and Bash
+      redirect into the grant dir both still block)*
+- [x] Write the authorizable-command list into `commands/please.md` -- each authorizable form, and
       for each refused category the reason it is refused -- and make STEP 2's echo show the exact
-      argv that will execute, since it is now the only remaining check.
+      argv that will execute, since it is now the only remaining check. *(completed: "### Authorizable
+      Commands" table plus a new "### Open-Class and Destructive Forms" STEP 2/3/4 subsection)*
+- [x] *(deviation: altered -- not a declared Phase 2 task)* Fixed `test-orchestrate-build-dispatch.sh`'s
+      `MINT_HOOK` resolution (hardcoded deployed-first, ignoring `CORE_TEST_SUBJECT_MODE`) to use
+      `common_test_resolve_subject`'s "deploy-tree-first" mode, matching `GUARD_HOOK`'s own
+      self-locating resolution: the schema widening above made a stale-deployed-mint-vs-fresh-
+      source-store-consume cross-version mismatch surface as a false "non-vacuity check failed"
+      in that suite's own G16 case, blocking Phase 2's own stated verification command. Confirmed
+      via a clean git worktree at the starting commit that the pre-fix file passes 382/382 (no
+      pre-existing defect); after the fix it again passes 382/382 under
+      `CORE_TEST_SUBJECT_MODE=source-store`.
 
 **Timing**: 5 hours
 

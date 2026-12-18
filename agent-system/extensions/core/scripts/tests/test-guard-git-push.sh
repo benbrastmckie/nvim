@@ -710,6 +710,21 @@ code="$( ( cd "$repo" && jq -n --arg fp "$PUSH_GRANT_KEY_PATH" '{tool_name:"Writ
 code="$(run_hook_in "$repo" "echo fake > specs/.push-grant/grant-fake.kv")"
 [ "$code" -eq 2 ] && common_test_pass "tamper: Bash redirect into grant dir blocked" || common_test_fail "tamper: Bash redirect into grant dir expected exit 2, got $code"
 
+# --- Open-class tamper negative case (Phase 2): Responsibility B stays unconditionally
+#     unreachable by a live git_command grant, exactly as it already is for every named class --
+#     this check runs structurally before Responsibility A's grant lookup (named-class or the
+#     new argv fallback) is ever reached. ---
+open_tamper_repo="$(make_push_fixture)"
+mint_grant_in "$open_tamper_repo" git_command local feature-x 0 "test grant" please
+open_tamper_write_code="$(run_hook_write_in "$open_tamper_repo" "specs/.push-grant/grant-fake.kv")"
+open_tamper_bash_code="$(run_hook_in "$open_tamper_repo" "echo fake > specs/.push-grant/grant-fake.kv")"
+rm -rf "$open_tamper_repo"
+if [ "$open_tamper_write_code" -eq 2 ] && [ "$open_tamper_bash_code" -eq 2 ]; then
+  common_test_pass "open-class tamper: Responsibility B (Write and Bash redirect into the grant dir) stays blocked with a live git_command grant present"
+else
+  common_test_fail "open-class tamper: expected write=2 bash=2, got write=$open_tamper_write_code bash=$open_tamper_bash_code"
+fi
+
 code="$(run_hook_write_in "$repo" "unrelated-file.txt")"
 [ "$code" -eq 0 ] && common_test_pass "tamper: Write to an unrelated file passes through" || common_test_fail "tamper: Write to unrelated file expected exit 0, got $code"
 rm -rf "$repo"

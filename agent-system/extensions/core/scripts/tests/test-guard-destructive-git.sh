@@ -966,6 +966,90 @@ else
   common_test_fail "grant: expected exit=2 on second attempt, got $grant_escape_second_code"
 fi
 
+# =====================================================================
+# Open git_command class (Phase 2): the predicate-composition verdicts stated in
+# guard-destructive-git.sh's own grant-check header -- REACHES the six destructive classes
+# (represented here by reset_hard), NEVER REACHES the over-staging detectors or the
+# concurrency-gated history-rewrite predicate. stash_pop_foreign's own fallback shares the
+# identical pg_grant_consume_argv call already exercised by the reset_hard case below and is not
+# independently re-tested here.
+# =====================================================================
+
+# mint_open_grant_in <repo> <argv_text> -- mints a git_command-class grant bound to <repo>'s
+# current HEAD/branch, with ARGV = pg_argv_canonicalize(<argv_text>) -- the SAME canonicalization
+# please-grant.sh applies at mint time, so the stored value is exactly what
+# pg_grant_consume_argv's own canonicalize-then-compare of the executed $COMMAND must match.
+mint_open_grant_in() {
+  local repo="$1" argv_text="$2" ref sha canon
+  (
+    cd "$repo" || exit 1
+    # shellcheck source=../lib/push-grant-lib.sh
+    source "$PG_LIB"
+    pg_grant_revoke
+    ref="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || ref="HEAD"
+    [ -n "$ref" ] && [ "$ref" != "HEAD" ] || ref="HEAD"
+    sha="$(git rev-parse HEAD)"
+    canon="$(pg_argv_canonicalize "$argv_text")"
+    pg_grant_mint "git_command" "local" "$ref" "0" "$sha" "test grant" "please" "" "$canon" >/dev/null 2>&1
+  )
+}
+
+# --- REACHES: a git_command grant bound to a command no closed destructive form could literally
+#     produce (the old grammar's case statement only matches the bare "git reset --hard" / "reset
+#     --hard" / "reset hard" strings, never one carrying a trailing commit-ish) is consumed by
+#     the reset_hard detector's own fallback, and is single-use exactly like a named-class grant.
+open_reach_repo="$(make_dirty_repo)"
+mint_open_grant_in "$open_reach_repo" "git reset --hard HEAD~1"
+open_reach_code="$(run_hook_in "$open_reach_repo" "git reset --hard HEAD~1")"
+open_reach_remaining="$(grant_count_in "$open_reach_repo")"
+rm -rf "$open_reach_repo"
+if [ "$open_reach_code" -eq 0 ] && [ "$open_reach_remaining" -eq 0 ]; then
+  common_test_pass "open-class reach: git_command grant for 'git reset --hard HEAD~1' (unreachable by the closed grammar's literal-string case) is consumed by the reset_hard fallback"
+else
+  common_test_fail "open-class reach: expected exit=0 and grant consumed, got exit=$open_reach_code remaining=$open_reach_remaining"
+fi
+
+# --- REACHES but byte-for-byte only: a DIFFERENT command text (even a semantically similar one)
+#     does not match the bound ARGV and is refused, leaving the grant live. ---
+open_mismatch_repo="$(make_dirty_repo)"
+mint_open_grant_in "$open_mismatch_repo" "git reset --hard HEAD~1"
+open_mismatch_code="$(run_hook_in "$open_mismatch_repo" "git reset --hard HEAD~2")"
+open_mismatch_remaining="$(grant_count_in "$open_mismatch_repo")"
+rm -rf "$open_mismatch_repo"
+if [ "$open_mismatch_code" -eq 2 ] && [ "$open_mismatch_remaining" -eq 1 ]; then
+  common_test_pass "open-class byte-for-byte: a grant bound to 'reset --hard HEAD~1' does not authorize 'reset --hard HEAD~2'; still blocked, grant left live"
+else
+  common_test_fail "open-class byte-for-byte: expected exit=2 and grant still live, got exit=$open_mismatch_code remaining=$open_mismatch_remaining"
+fi
+
+# --- NEVER REACHES: the over-staging detectors stay blocked even with a live, exactly-matching
+#     open-class grant -- unreachable by construction (the over-staging block exits 2 before any
+#     grant lookup, named-class or open). ---
+open_overstage_repo="$(make_dirty_repo)"
+mint_open_grant_in "$open_overstage_repo" "git add -A"
+open_overstage_code="$(run_hook_in "$open_overstage_repo" "git add -A")"
+open_overstage_remaining="$(grant_count_in "$open_overstage_repo")"
+rm -rf "$open_overstage_repo"
+if [ "$open_overstage_code" -eq 2 ] && [ "$open_overstage_remaining" -eq 1 ]; then
+  common_test_pass "open-class no-reach: 'git add -A' stays blocked despite a live, exactly-matching open-class grant; grant left unconsumed"
+else
+  common_test_fail "open-class no-reach (over-staging): expected exit=2 and grant left live, got exit=$open_overstage_code remaining=$open_overstage_remaining"
+fi
+
+# --- NEVER REACHES: the concurrency-gated history-rewrite predicate stays blocked under a live
+#     writer even with a live, exactly-matching open-class grant -- a grant represents the
+#     requesting user's own intent and says nothing about a concurrently live writer. ---
+open_history_repo="$(make_concurrency_repo add_live_lock 139)"
+mint_open_grant_in "$open_history_repo" "git commit --amend"
+open_history_code="$(run_hook_in "$open_history_repo" "git commit --amend")"
+open_history_remaining="$(grant_count_in "$open_history_repo")"
+rm -rf "$open_history_repo"
+if [ "$open_history_code" -eq 2 ] && [ "$open_history_remaining" -eq 1 ]; then
+  common_test_pass "open-class no-reach: 'git commit --amend' under a live concurrent writer stays blocked despite a live, exactly-matching open-class grant; grant left unconsumed"
+else
+  common_test_fail "open-class no-reach (history-rewrite): expected exit=2 and grant left live, got exit=$open_history_code remaining=$open_history_remaining"
+fi
+
 rm -rf "$GRANT_TEST_WORKDIR"
 
 # =====================================================================

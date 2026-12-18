@@ -417,6 +417,11 @@ if [ "$STASH_POP_MATCHED" = "1" ]; then
       [ -n "$SPOP_GRANT_REF" ] && [ "$SPOP_GRANT_REF" != "HEAD" ] || SPOP_GRANT_REF="HEAD"
       if pg_grant_consume "stash_pop_foreign" "local" "$SPOP_GRANT_REF" "0" "guard-destructive-git.sh"; then
         SPOP_GRANTED=1
+      elif pg_grant_consume_argv "$COMMAND" "guard-destructive-git.sh"; then
+        # Open-class fallback, same as the downstream destructive-class grant check's own
+        # fallback further below in this file -- see that block's predicate-composition
+        # comment for the full verdict table this is one row of.
+        SPOP_GRANTED=1
       fi
     fi
   fi
@@ -715,6 +720,33 @@ fi
 # second schema. This check is UNREACHABLE from the over-staging block above (which already
 # exited 2 unconditionally, with no snapshot-marker OR grant exemption of any kind) -- so a
 # destructive grant can never exempt over-staging by construction, not merely by convention.
+#
+# Open-class fallback (PREDICATE-COMPOSITION VERDICT, settled form by form; see the task's Phase
+# 2 "guard-destructive-git.sh interaction" obligation): a live git_command grant whose
+# canonicalized ARGV equals this exact $COMMAND ALSO authorizes it, tried only AFTER the
+# class-specific lookup above fails -- the open class reaching exactly the six classes below
+# (reset_hard, clean_fd, checkout_discard, restore_discard, stash_drop, stash_revert), plus the
+# separate stash_pop_foreign check further up, by construction, never by widening what MATCHED
+# already decided. Verdicts for the hook's remaining refusal surfaces, stated once here rather
+# than re-derived at each:
+#   - The six destructive classes above: REACHES. A matching open-class grant consumes exactly
+#     like a matching named-class one; see pg_grant_consume_argv's own header.
+#   - stash_pop_foreign (the tree-state-blind foreign-pop predicate, further up this file):
+#     REACHES, via the identical fallback added at that predicate's own grant-check site.
+#   - The over-staging detectors (git add -A/./dir/glob, git commit -a/-am/--all): NEVER
+#     REACHES. Those detectors exit 2 unconditionally, before MATCHED is even set and before any
+#     grant of any kind is looked up -- this fallback sits structurally AFTER that point and is
+#     unreachable from it by construction, not merely by convention (same property the
+#     pre-existing comment above already states for the named-class check).
+#   - The concurrency-gated history-rewrite predicate (bare `git commit --amend`, a HEAD-moving
+#     `git reset`): NEVER REACHES, deliberately. A grant of any class -- named or open --
+#     represents the REQUESTING USER's own intent; it says nothing about whether a DIFFERENT
+#     dispatched writer is live in this same repository right now. Wiring either grant check
+#     into that predicate would let a correctly-authorized solo action silently rewrite a commit
+#     a concurrent session just made. The owner ruling is fully open on WHICH commands are
+#     mintable, not on whether a grant substitutes for the concurrency check this predicate
+#     performs -- the sole override for that predicate stays the existing operator-only
+#     GUARD_ALLOW_HISTORY_REWRITE=1 prefix, never a grant.
 if [ -n "${DESTRUCTIVE_ACTION_CLASS:-}" ]; then
   PG_LIB_CANDIDATE="$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/push-grant-lib.sh"
   if [ -r "$PG_LIB_CANDIDATE" ]; then
@@ -723,6 +755,9 @@ if [ -n "${DESTRUCTIVE_ACTION_CLASS:-}" ]; then
       GRANT_REF="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || GRANT_REF=""
       [ -n "$GRANT_REF" ] && [ "$GRANT_REF" != "HEAD" ] || GRANT_REF="HEAD"
       if pg_grant_consume "$DESTRUCTIVE_ACTION_CLASS" "local" "$GRANT_REF" "0" "guard-destructive-git.sh"; then
+        exit 0
+      fi
+      if pg_grant_consume_argv "$COMMAND" "guard-destructive-git.sh"; then
         exit 0
       fi
     fi

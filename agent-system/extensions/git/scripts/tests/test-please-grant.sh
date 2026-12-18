@@ -521,6 +521,113 @@ else
 fi
 
 # =====================================================================
+# Open git_command class (Phase 2): reached only after every specific push/review/destructive
+# form above has failed to match; requires the literal "git " prefix (narrower than every other
+# form's bare-form tolerance, deliberately, since the open class is scoped to git subcommands
+# only); the never-list is enforced mechanically before mint; ARGV is bound to the
+# canonicalized request text.
+# =====================================================================
+
+# (1) an arbitrary git subcommand no other form recognises mints exactly one git_command grant,
+#     with ARGV decoding to the canonicalized request text.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please git branch -D some-branch" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+open_action_class="$(field_in "$grant_file" ACTION_CLASS)"
+open_argv_b64="$(field_in "$grant_file" ARGV)"
+open_argv_decoded="$(printf '%s' "$open_argv_b64" | base64 -d 2>/dev/null)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$open_action_class" = "git_command" ] && [ "$open_argv_decoded" = "branch -D some-branch" ]; then
+  common_test_pass "open class: an arbitrary git subcommand mints one git_command grant with ARGV bound to the canonicalized text"
+else
+  common_test_fail "open class: expected n=1 ACTION_CLASS=git_command ARGV='branch -D some-branch', got n=$n ACTION_CLASS=$open_action_class ARGV='$open_argv_decoded'"
+fi
+
+# (2) the same request WITHOUT the literal "git " prefix does NOT match the open arm -- it falls
+#     through to the unparseable refusal, deliberately narrower than every other form.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please branch -D some-branch")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -q "could not parse"; then
+  common_test_pass "open class: omitting the literal 'git ' prefix does not match the open arm (mints nothing, unparseable refusal)"
+else
+  common_test_fail "open class: expected 0 grants and an unparseable refusal, got n=$n out='$out'"
+fi
+
+# (3) never-list: credential/secret access mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please git show HEAD:.env")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "credential or secret"; then
+  common_test_pass "open class never-list: credential/secret access ('.env') mints nothing"
+else
+  common_test_fail "open class never-list: expected 0 grants and a credential/secret refusal, got n=$n out='$out'"
+fi
+
+# (4) never-list: .git internals mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please git log .git/hooks/pre-commit")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "\.git internals"; then
+  common_test_pass "open class never-list: a .git/ internals reference mints nothing"
+else
+  common_test_fail "open class never-list: expected 0 grants and a .git-internals refusal, got n=$n out='$out'"
+fi
+
+# (5) never-list: a reference to the push-grant store itself mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please git show HEAD:specs/.push-grant/foo")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "push-grant store"; then
+  common_test_pass "open class never-list: a reference to the push-grant store mints nothing"
+else
+  common_test_fail "open class never-list: expected 0 grants and a push-grant-store refusal, got n=$n out='$out'"
+fi
+
+# (6) never-list: an absolute path outside this repository's working tree mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please git add /etc/passwd")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "outside this repository"; then
+  common_test_pass "open class never-list: an absolute path outside this repository's working tree mints nothing"
+else
+  common_test_fail "open class never-list: expected 0 grants and an outside-repository refusal, got n=$n out='$out'"
+fi
+
+# (7) --repo-dir has no meaning for the open class and is refused, same as every destructive
+#     form -- ACTION_CLASS=git_command is never push_branch.
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+out="$(run_mint_in "$repo" "/please git log --repo-dir ${inner}")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -q -- "--repo-dir is only meaningful for a push_branch request"; then
+  common_test_pass "open class: --repo-dir is refused (no target-repository meaning for git_command)"
+else
+  common_test_fail "open class: expected 0 grants and the --repo-dir refusal, got n=$n out='$out'"
+fi
+
+# (8) the never-list runs BEFORE the open-class ARGV-canonicalization match would even occur --
+#     a never-listed command whose canonicalized form would otherwise collide with case (1)'s
+#     own bound ARGV still mints nothing (no accidental grant reuse across cases; each case
+#     above uses its own fresh fixture, this case only re-confirms the ordering within one call).
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please git branch -D some-branch --repo-dir /not/contained")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ]; then
+  common_test_pass "open class: --repo-dir clause on an open-class request is stripped by the shared --repo-dir parser and still refused for not being push_branch"
+else
+  common_test_fail "open class: expected 0 grants, got n=$n out='$out'"
+fi
+
+# =====================================================================
 # Single-root grant-store resolution (Phase 1): pg_grant_dir()'s DEFAULT now anchors on a
 # single root (push-grant-lib.sh's pg_project_root, resolved from the library's own file
 # location, never CWD). deployify_hook_fixture copies please-grant.sh + guard-git-push.sh +

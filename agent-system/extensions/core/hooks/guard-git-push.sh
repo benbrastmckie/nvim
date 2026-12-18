@@ -219,9 +219,22 @@ if pg_grant_consume "$ACTION_CLASS" "$REMOTE" "$MATCH_REF" "$FORCE" "guard-git-p
   exit 0
 fi
 
+# Open-class fallback: a live git_command grant whose canonicalized ARGV equals this exact
+# command also authorizes it -- the open class's whole point is to reach a push form the closed
+# push_branch/push_tag grammar above could not produce a matching grant for. Tried only AFTER
+# the class-specific lookup fails, so no existing push_branch/push_tag grant's own matching
+# behaviour changes. The categorical-exclusion check above already ran unconditionally before
+# either lookup, so an excluded form (bare force, --mirror, --all, ...) is refused before this
+# point is ever reached, open-class grant or not.
+if pg_grant_consume_argv "$COMMAND" "guard-git-push.sh"; then
+  exit 0
+fi
+
 echo "BLOCKED: git push (remote='$REMOTE' ref='$REF' force='$FORCE') has no matching grant." >&2
 echo "No grant, an expired grant, a wrong branch/remote/force, or a HEAD moved since the mint" >&2
 echo "all produce this same refusal (fail-closed)." >&2
 echo "To authorize this push, a human must type: /please push ${REMOTE} ${REF}" >&2
+echo "(or, for a push form the closed grammar above cannot produce, '/please git push ...'" >&2
+echo "verbatim, consumed via the same canonicalized-argv match this hook just tried)," >&2
 echo "then run: bash .claude/scripts/git-push-granted.sh --remote ${REMOTE} --ref ${REF}" >&2
 exit 2

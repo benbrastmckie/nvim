@@ -53,6 +53,58 @@ exit_ok() {
 # shellcheck source=../scripts/lib/push-grant-lib.sh
 source "$LIB" || exit_ok
 
+# please_never_list_reason <text> -- the MECHANICAL copy of commands/please.md's own Never-List
+# (that copy is agent-followed instructions, not hook-enforced; this one runs unconditionally
+# for every mint, not only the open class's, because the open class is what removed the closed
+# grammar's "unauthorizable by construction" property for the categories below). Heuristic
+# substring/pattern matching, not a parser -- this is belt-and-suspenders; the real backstop is
+# the verbatim-argv echo plus mandatory AskUserQuestion confirmation in please.md's own command
+# body, stated honestly rather than oversold. Echoes the matched refusal reason and returns 0 on
+# a match; echoes nothing and returns 1 otherwise.
+please_never_list_reason() {
+  local t="$1" tok invocation_toplevel
+  case "$t" in
+    *.env*|*credential*|*secret*|*password*|*id_rsa*|*.netrc*|*.git-credentials*|*.ssh/*)
+      echo "credential or secret access is never grant-authorizable"
+      return 0
+      ;;
+  esac
+  case "$t" in
+    *.git/*)
+      echo ".git internals are never grant-authorizable -- use an ordinary git command instead"
+      return 0
+      ;;
+  esac
+  case "$t" in
+    *.claude/hooks*|*.claude/settings.json*|*push-grant*)
+      echo "a write to hooks, hook settings, or the push-grant store/key path is never grant-authorizable"
+      return 0
+      ;;
+  esac
+  # Deletion outside this repository: any absolute-path token not contained in (or equal to)
+  # the invocation repository's own working tree. Read against the SAME settled reading
+  # commands/please.md's own never-list note uses: a git repository nested inside this tree is
+  # INSIDE it, but the open class has no --repo-dir clause of its own (refused unconditionally
+  # for ACTION_CLASS != push_branch further below), so this check never needs pg_repo_contained's
+  # nested-repository exception in practice -- it is reused here only for the equality/strict-
+  # descendant test itself, not for a --repo-dir allowance.
+  invocation_toplevel="$(git rev-parse --show-toplevel 2>/dev/null)" || invocation_toplevel=""
+  if [ -n "$invocation_toplevel" ]; then
+    for tok in $t; do
+      case "$tok" in
+        /*)
+          if [ "$tok" != "$invocation_toplevel" ] && ! pg_repo_contained "$tok" "$invocation_toplevel"; then
+            echo "an absolute path outside this repository's working tree is never grant-authorizable"
+            return 0
+          fi
+          ;;
+      esac
+    done
+  fi
+  echo ""
+  return 1
+}
+
 INPUT="$(cat 2>/dev/null)" || INPUT=""
 PROMPT="$(printf '%s' "$INPUT" | jq -r '.prompt // ""' 2>/dev/null)" || PROMPT=""
 [ -n "$PROMPT" ] || exit_ok
@@ -247,6 +299,39 @@ if [ "$MINT_SOURCE" = "please" ]; then
     fi
   fi
 
+  # --- Open class: any other git subcommand (git_command) --------------------------------------
+  # Reached ONLY after every specific form above has failed to match -- no existing form's own
+  # assertions change behaviour because of this arm's presence. Deliberately NARROWER than every
+  # other form's bare-form tolerance: TEXT must literally start with "git " (at least one more
+  # token after it), never a bare subcommand -- the open class is scoped to git subcommands only
+  # (see the task's Non-Goals: "Opening a non-git channel"), and requiring the literal prefix is
+  # what keeps arbitrary free text ("/please do the dishes") from ever being mistaken for one.
+  # pg_argv_canonicalize (push-grant-lib.sh) is the ONE normalization applied, identically here
+  # (mint) and in guard-destructive-git.sh/guard-git-push.sh's consume paths -- see that
+  # function's own header for why this keeps the eventual argv comparison byte-for-byte rather
+  # than a re-parse. The never-list is enforced HERE, before mint, mechanically -- see
+  # please_never_list_reason's own header for why this is additional to (not a replacement for)
+  # commands/please.md's own agent-followed copy.
+  OPEN_MATCHED=0
+  OPEN_ARGV=""
+  if [ "$MATCHED" -ne 1 ] && [ "$IS_BARE_FORCE" -eq 0 ] && [[ "$TEXT" =~ ^git[[:space:]]+.+$ ]]; then
+    OPEN_ARGV="$(pg_argv_canonicalize "$TEXT")"
+    if [ -n "$OPEN_ARGV" ]; then
+      NEVER_REASON="$(please_never_list_reason "$TEXT")"
+      if [ -n "$NEVER_REASON" ]; then
+        echo "please-grant: refused -- $NEVER_REASON. No grant minted."
+        exit_ok
+      fi
+      OPEN_MATCHED=1
+      MATCHED=1
+      ACTION_CLASS="git_command"
+      REMOTE="local"
+      REF="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || REF=""
+      [ -n "$REF" ] && [ "$REF" != "HEAD" ] || REF="HEAD"
+      FORCE="0"
+    fi
+  fi
+
   if [ "$MATCHED" -ne 1 ]; then
     echo "please-grant: could not parse exactly one request from \"$TEXT\". Accepted push forms:" \
       "'push <remote> <branch>', 'push <branch> to <remote>', 'push tag <name> to <remote>'" \
@@ -258,7 +343,9 @@ if [ "$MINT_SOURCE" = "please" ]; then
       "'git stash pop'/'git stash apply' (stash_pop_foreign)," \
       "'git checkout -f'/'git switch -f'. Accepted GitHub form:" \
       "'review <owner/repo> <number>' (one review or comment submission; editing an" \
-      "already-published one is never grant-authorizable). No grant minted."
+      "already-published one is never grant-authorizable). Open form: 'git <any subcommand and" \
+      "args>' (the literal 'git ' prefix is required; bound to the exact argv, refused if it" \
+      "matches the never-list). No grant minted."
     exit_ok
   fi
 
@@ -269,9 +356,10 @@ if [ "$MINT_SOURCE" = "please" ]; then
     exit_ok
   fi
 
-  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ] || [ "${GH_MATCHED:-0}" -eq 1 ]; then
-    : # FORCE/REMOTE/REF already set above (destructive sentinels, or the gh_review repo/number);
-      # skip the push FORCE logic, which has no meaning for either family.
+  if [ "$DESTRUCTIVE_MATCHED" -eq 1 ] || [ "${GH_MATCHED:-0}" -eq 1 ] || [ "${OPEN_MATCHED:-0}" -eq 1 ]; then
+    : # FORCE/REMOTE/REF already set above (destructive sentinels, the gh_review repo/number, or
+      # the open class's own local-action sentinel); skip the push FORCE logic, which has no
+      # meaning for any of the three families.
   elif [ "$IS_BARE_FORCE" -eq 1 ]; then
     FORCE="bare"
   elif [ "$IS_LEASE" -eq 1 ]; then
@@ -338,7 +426,9 @@ fi
 # At most one grant is ever live.
 pg_grant_revoke || true
 
-if [ -n "$TARGET_REPO_RESOLVED" ]; then
+if [ "${OPEN_MATCHED:-0}" -eq 1 ]; then
+  GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "" "$OPEN_ARGV")"
+elif [ -n "$TARGET_REPO_RESOLVED" ]; then
   GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "$TARGET_REPO_RESOLVED")"
 else
   GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE")"
@@ -368,6 +458,15 @@ case "$ACTION_CLASS" in
       "the post (gh pr view ${REF} --repo ${REMOTE} --json reviews,reviewDecision) -- a list" \
       "read minutes ago can already be stale. Editing an already-published review or comment" \
       "is refused whatever grant is live."
+    ;;
+  git_command)
+    echo "please-grant: granted git_command (${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s." \
+      "Run EXACTLY: git ${OPEN_ARGV}" \
+      "-- the echo above is the whole remaining check: guard-destructive-git.sh or" \
+      "guard-git-push.sh consume this grant the one time a command that canonicalizes to the" \
+      "exact same argv runs (never-list categories and both tamper guards stay unconditionally" \
+      "unreachable by this or any grant); any other command text leaves it live, unconsumed," \
+      "and expiring in ${PG_EXPIRY_WINDOW}s."
     ;;
   *)
     echo "please-grant: granted ${ACTION_CLASS} on branch ${REF} (${SHORT_SHA})," \
