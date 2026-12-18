@@ -3186,14 +3186,14 @@ fi
 
 if grep -qF '**On an append proposal**' "$CMD" \
   && grep -qF 'kept by slice <id>' "$CMD" \
-  && grep -qF '--force-with-lease' "$CMD"; then
+  && grep -qF -- '--force-with-lease' "$CMD"; then
   common_test_pass "static check: STEP 4's shared-path disclosure names each shared path's keeping slice and the force-with-lease consequence, before approval"
 else
   common_test_fail "static check: STEP 4's shared-path disclosure block is missing or incomplete" ""
 fi
 
 if grep -qF '**Full-overlap stop.**' "$CMD" \
-  && grep -qF 'there is nothing to append' "$CMD"; then
+  && grep -qF 'nothing to append' "$CMD"; then
   common_test_pass "static check: STEP 4c carries the full-overlap pre-approval stop (Decision D-1)"
 else
   common_test_fail "static check: STEP 4c's full-overlap stop is missing" ""

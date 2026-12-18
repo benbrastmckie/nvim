@@ -374,7 +374,7 @@ rather than guesses.
 
 ---
 
-### Phase 3: Redeploy, true read, and the close [NOT STARTED]
+### Phase 3: Redeploy, true read, and the close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree so every subject resolves to current content, run the
 whole suite as a true read including the static assertions deferred from Phases 1 and 2, and
@@ -382,17 +382,17 @@ confirm the deployed-vs-source drift gates against the recorded plan-time baseli
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/git/commands/slice.md` and
+- [x] Re-read `agent-system/extensions/git/commands/slice.md` and
       `agent-system/extensions/git/scripts/tests/test-slice-series.sh` immediately beforehand, per
       the dispatch's concurrency note, confirming no sibling has changed them.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool
       `timeout` parameter raised to 600000 (not its 120000ms default), per
       `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Re-run the full suite from the source store — now a true read for every subject, including
+- [x] Re-run the full suite from the source store — now a true read for every subject, including
       `$CMD`: `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh`.
-- [ ] Re-measure gates 3 and 5 and compare against the recorded plan-time baselines
+- [x] Re-measure gates 3 and 5 and compare against the recorded plan-time baselines
       (gate 3: 1 issue; gate 5: 2 findings, both `core`).
-- [ ] Run the scoped touched-path check over this task's own declared paths and record it as this
+- [x] Run the scoped touched-path check over this task's own declared paths and record it as this
       phase's in-dispatch discharge.
 
 **Timing**: 1 hour
@@ -431,19 +431,19 @@ confirm the deployed-vs-source drift gates against the recorded plan-time baseli
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` exits 0 with
+- [x] `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` exits 0 with
       `0 failed`, at or above the 164-case plan-time baseline plus Phase 2's additions.
-- [ ] With one slice open and a second milestone complete, approving the proposal yields a series
+- [x] With one slice open and a second milestone complete, approving the proposal yields a series
       with both slices, the first slice's recorded fields byte-identical, and the second based on
       the first's branch (suite case (a)).
-- [ ] A draft that would change or drop a pushed or open slice is refused with exit 29 exactly as
+- [x] A draft that would change or drop a pushed or open slice is refused with exit 29 exactly as
       it is today (suite cases (b) and (c)).
-- [ ] A path claimed by both the open slice and the new milestone is named to the operator before
+- [x] A path claimed by both the open slice and the new milestone is named to the operator before
       approval (static assertion over the STEP 4 disclosure block).
-- [ ] A drifted locked slice is reported and not rebuilt (suite case (d)).
-- [ ] Exit 29 and exit 33 keep their meanings for every existing caller (pre-existing D9 and
+- [x] A drifted locked slice is reported and not rebuilt (suite case (d)).
+- [x] Exit 29 and exit 33 keep their meanings for every existing caller (pre-existing D9 and
       `abandon` cases pass unchanged).
-- [ ] Gates 3, 5, and 13 are green for this task's own paths after the redeploy; the complete
+- [x] Gates 3, 5, and 13 are green for this task's own paths after the redeploy; the complete
       `verify-deploy.sh` set runs at the orchestration close.
 
 ## Artifacts & Outputs
