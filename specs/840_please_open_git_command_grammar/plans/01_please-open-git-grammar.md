@@ -340,7 +340,7 @@ cross-cutting effect no single-module or one-hop-dependent build observes.
 
 ---
 
-### Phase 3: Merge and Remote-Write Grant Classes [NOT STARTED]
+### Phase 3: Merge and Remote-Write Grant Classes [COMPLETED]
 
 **Goal**: A merge grant bound to pull-request number, head SHA and merge method, plus the four
 further remote-write operations, on the `gh` side -- deliberately named classes rather than
@@ -348,28 +348,49 @@ anything the open git class reaches.
 
 **Tasks**:
 
-- [ ] First, determine and record whether the existing `gh_review` class already reaches
+- [x] First, determine and record whether the existing `gh_review` class already reaches
       `approve`. Record the answer in `guard-gh-write.sh`'s header either way; add an `approve`
-      form only if it does not.
-- [ ] Read the shared `merge`/`pr` mint arm in `please-grant.sh` before editing near it. Do not
-      weaken the existing grammar assertions to make a new form pass.
-- [ ] Add the merge class, bound to pull-request number, head SHA and merge method. The head-SHA
+      form only if it does not. *(completed: `gh_review` already reaches `approve` --
+      `gh pr review <n> --approve` matches Responsibility A's existing `gh pr review` detector
+      regardless of the state flag; recorded in the hook's own header and demonstrated by a
+      passing suite case. No separate `approve` class was added.)*
+- [x] Read the shared `merge`/`pr` mint arm in `please-grant.sh` before editing near it. Do not
+      weaken the existing grammar assertions to make a new form pass. *(completed: read; the new
+      arms were added as a new block after the existing `gh_review` arm, zero existing assertion
+      touched -- confirmed via `git diff` showing additions only)*
+- [x] Add the merge class, bound to pull-request number, head SHA and merge method. The head-SHA
       binding is what makes the grant refuse after the head moves; reuse the existing
-      `HEAD_SHA`-binding convention rather than inventing a second one.
-- [ ] Make `--admin` grantable only when the sole unmet requirement is an approval the author
+      `HEAD_SHA`-binding convention rather than inventing a second one. *(completed: HEAD_SHA
+      binds to the LOCAL repository's HEAD at mint time, the SAME uniform non-push_branch
+      convention `gh_review` already used -- deliberately NOT a GitHub-API-resolved PR head, so
+      the "head moved" demonstration is hermetic, no network call. FORCE carries the merge
+      method, widened to accept squash\|merge\|rebase)*
+- [x] Make `--admin` grantable only when the sole unmet requirement is an approval the author
       cannot self-supply, checked at **execution time** against live state, failing closed on any
       requirement the check cannot resolve. A mint-time check is not sufficient and must not be
-      substituted.
-- [ ] Add the remaining remote-write forms: base retarget, delete a merged remote branch, close
+      substituted. *(completed: `--admin` is NOT part of the mint grammar at all -- it is purely
+      an execution-time decision. `_guard_gh_write_admin_eligible()` in `guard-gh-write.sh`
+      performs the live check (`gh pr view` -- mergeable/mergeStateStatus/reviewDecision) at
+      CONSUME time, refusing closed on `gh` absent, any unresolved field, or a state the
+      conservative heuristic cannot characterize; the grant itself is left unconsumed on refusal
+      so a retry without `--admin` can still succeed)*
+- [x] Add the remaining remote-write forms: base retarget, delete a merged remote branch, close
       without merging, and `approve` if the first task determined `gh_review` does not reach it.
-- [ ] Add the matching mint arms to `please-grant.sh` and the matching consume sites to
+      *(completed: `base_retarget` (composite REF `"<number>:<base-branch>"`),
+      `delete_merged_branch` (REF = branch name, no PR number), `close_without_merging` --
+      `approve` not added, per the first task's finding)*
+- [x] Add the matching mint arms to `please-grant.sh` and the matching consume sites to
       `guard-gh-write.sh`, keeping Responsibility B (mutating an already-published review or
       comment) checked first and with no grant lookup at all, so no new class can be spent on an
-      edit.
-- [ ] Create `test-guard-gh-write.sh` -- `guard-gh-write.sh` has no mapped suite today -- covering
+      edit. *(completed: new Responsibility C dispatch, reached only from Responsibility A's own
+      SUBMIT=0 branch, structurally after Responsibility B's unconditional check)*
+- [x] Create `test-guard-gh-write.sh` -- `guard-gh-write.sh` has no mapped suite today -- covering
       each new form, the head-moved refusal, the `--admin` execution-time condition, and the
-      Responsibility B negative case.
-- [ ] Document the new forms in `commands/please.md`'s usage block and authorizable-command list.
+      Responsibility B negative case. *(completed: 17 cases, all passing)*
+- [x] Document the new forms in `commands/please.md`'s usage block and authorizable-command list.
+      *(completed: Usage block, Authorizable Commands table, a new paragraph, the shared STEP
+      2/3/4 simplified-flow subsection widened to cover `gh`-side forms, and `allowed-tools`
+      widened to permit `Bash(gh:*)`)*
 
 **Timing**: 4 hours
 

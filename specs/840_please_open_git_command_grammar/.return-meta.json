@@ -12,6 +12,7 @@
   },
   "dispatch_seq": 2,
   "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt"
   ]
 }

@@ -140,7 +140,22 @@ PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
 # non-push_branch class: it is not a replay check on WHICH command runs (ARGV already pins
 # that), it is a staleness check on WHEN -- a grant whose HEAD moved since mint reflects a repo
 # state the user no longer confirmed against.
-PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command"
+# merge, base_retarget, delete_merged_branch, close_without_merging -- four further gh-side
+# remote-write operations (Phase 3), consumed by guard-gh-write.sh exactly like gh_review.
+# Field reuse, not a second schema: REMOTE=repo slug; REF=pull-request number for merge and
+# close_without_merging, the composite "<number>:<new-base-branch>" for base_retarget (a single
+# exact-match string -- no new matching logic needed), and the branch name itself for
+# delete_merged_branch (which has no PR number at all). HEAD_SHA is the LOCAL repository's HEAD
+# at mint time, same uniform non-push_branch staleness binding gh_review already uses -- NOT a
+# GitHub-API-resolved PR head; this is deliberate (see push-grant-lib.sh's pg_grant_find_match:
+# every non-push_branch class binds HEAD_SHA to local `git rev-parse HEAD`), and it is what lets
+# the "head moved" DONE WHEN demonstration be exercised hermetically, by a local commit, with no
+# network call. FORCE carries the merge method for `merge` only (widened below to accept
+# squash|merge|rebase alongside push's 0|lease; every other new class writes FORCE="0", unused).
+# `approve` is deliberately NOT a fifth class here: the existing gh_review class already reaches
+# it (`gh pr review <n> --approve` matches Responsibility A's existing `gh pr review` detector
+# regardless of which state flag is given, recorded in guard-gh-write.sh's own header).
+PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging"
 
 # PG_TARGET_REPO_SAME -- the sentinel TARGET_REPO value written whenever no explicit
 # cross-repository target was named at mint or match time. An empty TARGET_REPO value is never
@@ -561,7 +576,9 @@ pg_grant_verify() {
   case " ${PG_ACTION_CLASSES} " in *" ${ac} "*) ;; *) return 1 ;; esac
   [ -n "$remote" ] || return 1
   [ -n "$ref" ] || return 1
-  case "$force" in 0|lease) ;; *) return 1 ;; esac
+  # Widened for the merge class (Phase 3): FORCE carries the merge method there (squash|merge|
+  # rebase), alongside push's own 0|lease. Every other class still writes "0".
+  case "$force" in 0|lease|squash|merge|rebase) ;; *) return 1 ;; esac
   [ -n "$sha" ] || return 1
   [ -n "$mint" ] || return 1
   [ -n "$target_repo" ] || return 1

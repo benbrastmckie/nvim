@@ -7277,6 +7277,7 @@
         "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-gh-write.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
         "agent-system/extensions/git/commands/please.md",
         "agent-system/extensions/git/hooks/please-grant.sh",
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh"

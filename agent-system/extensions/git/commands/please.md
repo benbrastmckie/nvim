@@ -1,6 +1,6 @@
 ---
 description: Authorize one otherwise-blocked git action for this single invocation (user-only)
-allowed-tools: Bash(git:*), Bash(.claude/scripts/git-push-granted.sh:*), AskUserQuestion
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(.claude/scripts/git-push-granted.sh:*), AskUserQuestion
 argument-hint: "<push request, e.g. 'push origin feature-x' or 'push tag v1.0.0 to origin'>"
 ---
 
@@ -53,6 +53,10 @@ is no grant to consume and the action below will fail closed with a clear error.
 /please push <remote> <branch> --repo-dir <path>
 /please push <branch> to <remote> --repo-dir <path>
 /please git <any subcommand and arguments>
+/please merge <number> [--repo <owner/repo>] [--method squash|merge|rebase]
+/please retarget <number> to <base-branch> [--repo <owner/repo>]
+/please delete remote branch <name> [--repo <owner/repo>]
+/please close <number> [--repo <owner/repo>]
 ```
 
 `--repo-dir <path>` (either order relative to `--force-with-lease`) names a git repository
@@ -85,12 +89,26 @@ re-interpreted beyond that). See "### Open-Class and Destructive Forms" below fo
 command's own STEP 2/STEP 4 differ for this form: the verbatim-argv echo is now the **only**
 remaining check, since the grammar no longer narrows what can be requested by construction.
 
+**Merge and further remote-write forms**: `merge`, `retarget`, `delete remote branch`, and
+`close` are the `gh`-side counterparts to the destructive forms — no local/remote diff to show,
+so they follow the SAME simplified STEP 2/STEP 4 flow described below, substituting the exact
+`gh` command for the literal `git` one. `--repo` defaults to `origin`'s own resolved slug when
+omitted. `--admin` (on a merge) is never typed at mint time — if the execution needs it,
+`hooks/guard-gh-write.sh` itself performs a live eligibility check against the PR's current
+state right before consuming the grant, refusing closed on anything it cannot resolve; a human
+asking for `--admin` here is asking the EXECUTION step to request it, not minting a different
+kind of grant.
+
 ### Authorizable Commands
 
 | Form | Grant class | Refusal reasons that apply |
 |------|-------------|------------------------------|
 | `push <remote> <branch>` / `push <branch> to <remote>` / `push tag <name> to <remote>` | `push_branch` / `push_tag` | Never-list (below); categorical exclusions (bare `--force`, `--force-with-lease` on the default branch, `--mirror`, `--all`, `--tags`, `--prune`, a deletion refspec, more than one refspec) |
-| `review <owner/repo> <number>` | `gh_review` | Never-list; editing an already-published review/comment is refused unconditionally, by no grant, ever |
+| `review <owner/repo> <number>` | `gh_review` | Never-list; editing an already-published review/comment is refused unconditionally, by no grant, ever. Also reaches `gh pr review <n> --approve` -- no separate `approve` class exists |
+| `merge <number> [--repo <owner/repo>] [--method squash\|merge\|rebase]` | `merge` | Refuses once the local HEAD moves since mint; `--admin` is never part of this grammar -- `guard-gh-write.sh` decides, live, whether the execution may add it (see below) |
+| `retarget <number> to <base-branch> [--repo <owner/repo>]` | `base_retarget` | Bound to the exact target base branch; a different branch on the same PR number does not match |
+| `delete remote branch <name> [--repo <owner/repo>]` | `delete_merged_branch` | Bound to the exact branch name; this grant does not itself verify the branch was actually merged |
+| `close <number> [--repo <owner/repo>]` | `close_without_merging` | -- |
 | `git reset --hard` / `git clean -fd` / `git checkout -- <path>` / `git restore <path>` / `git stash drop`/`clear` / `git stash pop`/`apply` | `reset_hard` / `clean_fd` / `checkout_discard` / `restore_discard` / `stash_drop` / `stash_pop_foreign` | Never-list; `guard-destructive-git.sh`'s own concurrency-gated history-rewrite predicate and over-staging detectors are never reachable by any grant, this class included |
 | `git <any subcommand and arguments>` (open form, literal `git ` prefix required) | `git_command` | Never-list, mechanically enforced in `hooks/please-grant.sh` **before mint** (credential/secret access, `.git` internals, a write to hooks/hook-settings/the push-grant store or key path, an absolute path outside this repository's working tree); the two tamper guards (`guard-git-push.sh` Responsibility B, `guard-gh-write.sh` Responsibility B) stay unconditionally unreachable by this or any grant |
 
@@ -296,49 +314,57 @@ event via `scripts/events-append.sh`.
 
 ---
 
-### Open-Class and Destructive Forms: Simplified STEP 2 / STEP 4
+### Open-Class, Destructive, and Remote-Write Forms: Simplified STEP 2 / STEP 4
 
-A destructive form or the open form has no remote/local diff to compute, so skip STEP 2's push
-diff block entirely for either — the local/remote SHA, tracking, and ahead-count fields have no
-meaning for a local action. Use this narrower flow instead:
+A destructive form, the open form, or a merge/remote-write form has no remote/local diff to
+compute, so skip STEP 2's push diff block entirely — the local/remote SHA, tracking, and
+ahead-count fields have no meaning for any of these. Use this narrower flow instead:
 
-**STEP 2 (destructive or open form)**: compute `argv` as `$ARGUMENTS` with the `/please` prefix
-already removed by the harness, the leading `git ` stripped if present, and internal whitespace
-collapsed to single spaces — the IDENTICAL, deterministic normalization `hooks/please-grant.sh`
-applied at mint time (see that file's `pg_argv_canonicalize`-based open arm). Display:
-```
-Please Summary
-==============
+**STEP 2**:
+- **destructive or open form**: compute `argv` as `$ARGUMENTS` with the `/please` prefix
+  already removed by the harness, the leading `git ` stripped if present, and internal
+  whitespace collapsed to single spaces — the IDENTICAL, deterministic normalization
+  `hooks/please-grant.sh` applied at mint time (see that file's `pg_argv_canonicalize`-based
+  open arm). Display `Action: run exactly: git {argv}`.
+- **merge/retarget/delete-remote-branch/close**: construct `cmd` as the literal `gh` command
+  the grant was minted for (`gh pr merge {number} --repo {repo} [--method {method}]`,
+  `gh pr edit {number} --base {base} --repo {repo}`,
+  `gh api -X DELETE repos/{repo}/git/refs/heads/{branch}`, or `gh pr close {number} --repo
+  {repo}`). Display `Action: run exactly: {cmd}`. Re-read the pull request's CURRENT state in
+  the same breath, exactly as the `review` form already requires — `gh pr view {number} --repo
+  {repo} --json mergeable,reviewDecision,mergeStateStatus`.
 
-Action:       run exactly: git {argv}
-```
-This line **is** the whole remaining check for the open form — the grammar no longer narrows
-what can be requested by construction, so a confirmation that does not show the EXACT argv that
-will execute cannot discharge this command's own provenance-not-intent caveat above. If `argv`
-does not look like what the user actually asked for, STOP here and ask them to retype the
-request rather than guessing a correction — a guessed correction would itself be unminted and
-would fail closed at consume time regardless.
+Either way this line **is** the whole remaining check for these forms — the grammar no longer
+narrows what can be requested by construction, so a confirmation that does not show the EXACT
+command that will execute cannot discharge this command's own provenance-not-intent caveat
+above. If the command does not look like what the user actually asked for, STOP here and ask
+them to retype the request rather than guessing a correction — a guessed correction would
+itself be unminted and would fail closed at consume time regardless.
 
-**STEP 3 (destructive or open form)**: ask via `AskUserQuestion` exactly as before, with the
-"Yes" option's label reading `"Yes, run git {argv}"`.
+**STEP 3**: ask via `AskUserQuestion` exactly as before, with the "Yes" option's label reading
+`"Yes, run {cmd}"` (or `"Yes, run git {argv}"` for the destructive/open forms).
 
-**STEP 4 (destructive or open form)**: run the literal command directly — never through
-`git-push-granted.sh`, which only ever consumes a `push_branch`/`push_tag` grant:
+**STEP 4**: run the literal command directly — never through `git-push-granted.sh`, which only
+ever consumes a `push_branch`/`push_tag` grant:
 ```bash
-git ${argv}
+{cmd}   # or: git ${argv}
 ```
-`guard-destructive-git.sh` (for every destructive class, or for the open class whenever `argv`
-happens to match one of its recognized destructive shapes) or `guard-git-push.sh` (for the open
-class whenever `argv` happens to be a push form the closed push grammar could not otherwise
-produce a matching grant for) consumes the grant the one time a command that canonicalizes to
-this exact `argv` runs. If neither hook's own pattern recognizes `argv` at all, no grant lookup
-of any kind occurs and the command simply runs unconditionally — the open class was never a new
-restriction on commands nothing already gated; it only widened which commands `/please` itself
-can MINT a grant for.
+`guard-destructive-git.sh` (every destructive class, or the open class whenever `argv` happens
+to match one of its recognized destructive shapes), `guard-git-push.sh` (the open class
+whenever `argv` happens to be a push form the closed push grammar could not otherwise produce a
+matching grant for), or `guard-gh-write.sh` (`merge`/`base_retarget`/`delete_merged_branch`/
+`close_without_merging`, and `--admin` on a merge specifically via its own live eligibility
+check, never a mint-time flag) consumes the grant the one time a command that canonicalizes to
+or exactly matches the bound value runs. If no hook's own pattern recognizes the command at
+all, no grant lookup of any kind occurs and the command simply runs unconditionally — the open
+class was never a new restriction on commands nothing already gated; it only widened which
+commands `/please` itself can MINT a grant for.
 
-**If the command fails** (git itself refuses, or a hook blocks it): display the error verbatim
-and **STOP** — do not retry with a different spelling, which would not match the bound `argv`
-and would fail closed for an unrelated reason (byte-for-byte mismatch, not "no grant at all").
+**If the command fails** (git/gh itself refuses, or a hook blocks it): display the error
+verbatim and **STOP** — do not retry with a different spelling, which would not match the bound
+value and would fail closed for an unrelated reason (byte-for-byte mismatch, not "no grant at
+all"). If a `--admin` merge is refused by the live eligibility check specifically, retry without
+`--admin` only if the user confirms that is still wanted — the grant itself is still live.
 
 ---
 

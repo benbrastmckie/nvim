@@ -105,6 +105,25 @@ please_never_list_reason() {
   return 1
 }
 
+# please_resolve_repo_slug <explicit_repo_or_empty> -- echoes <explicit_repo_or_empty> verbatim
+# if non-empty, else resolves origin's remote URL to an owner/name slug (mirroring
+# guard-gh-write.sh's own REPO-resolution fallback exactly, so mint and consume agree when no
+# --repo clause is given). Echoes empty string on total failure.
+please_resolve_repo_slug() {
+  local explicit="$1" origin
+  if [ -n "$explicit" ]; then
+    printf '%s' "$explicit"
+    return 0
+  fi
+  origin="$(git remote get-url origin 2>/dev/null)" || origin=""
+  if [[ "$origin" =~ ([A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(\.git)?$ ]]; then
+    printf '%s' "${BASH_REMATCH[1]%.git}"
+    return 0
+  fi
+  printf ''
+  return 1
+}
+
 INPUT="$(cat 2>/dev/null)" || INPUT=""
 PROMPT="$(printf '%s' "$INPUT" | jq -r '.prompt // ""' 2>/dev/null)" || PROMPT=""
 [ -n "$PROMPT" ] || exit_ok
@@ -248,6 +267,102 @@ if [ "$MINT_SOURCE" = "please" ]; then
     fi
   fi
 
+  # Merge and further remote-write forms (Phase 3): consumed by hooks/guard-gh-write.sh exactly
+  # like gh_review above -- see push-grant-lib.sh's PG_ACTION_CLASSES comment for the full field-
+  # reuse account. `--admin` is deliberately NOT part of this grammar: whether the eventual
+  # execution may add --admin is an EXECUTION-TIME live-state decision guard-gh-write.sh itself
+  # makes when it observes the command, never a mint-time request -- a mint-time flag here would
+  # be exactly the "mint-time check is not sufficient" substitution the plan's Goals forbid.
+  if [ "$MATCHED" -ne 1 ] && [ "$IS_BARE_FORCE" -eq 0 ]; then
+    if [[ "$TEXT" =~ ^merge[[:space:]]+\#?([0-9]+)[[:space:]]*(.*)$ ]]; then
+      MERGE_NUM="${BASH_REMATCH[1]}"
+      MERGE_REST="${BASH_REMATCH[2]}"
+      MERGE_REPO=""
+      MERGE_METHOD="merge"
+      if [[ "$MERGE_REST" =~ (^|[[:space:]])--repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+        MERGE_REPO="${BASH_REMATCH[2]}"
+        MERGE_REST="${MERGE_REST/${BASH_REMATCH[0]}/ }"
+      fi
+      if [[ "$MERGE_REST" =~ (^|[[:space:]])--method[[:space:]]+(squash|merge|rebase)([[:space:]]|$) ]]; then
+        MERGE_METHOD="${BASH_REMATCH[2]}"
+        MERGE_REST="${MERGE_REST/${BASH_REMATCH[0]}/ }"
+      fi
+      MERGE_REST_TRIMMED="$(echo $MERGE_REST)"
+      if [ -z "$MERGE_REST_TRIMMED" ]; then
+        MERGE_REPO_RESOLVED="$(please_resolve_repo_slug "$MERGE_REPO")"
+        if [ -n "$MERGE_REPO_RESOLVED" ]; then
+          MATCHED=1
+          GH_MATCHED=1
+          ACTION_CLASS="merge"
+          REMOTE="$MERGE_REPO_RESOLVED"
+          REF="$MERGE_NUM"
+          FORCE="$MERGE_METHOD"
+        fi
+      fi
+    elif [[ "$TEXT" =~ ^retarget[[:space:]]+\#?([0-9]+)[[:space:]]+to[[:space:]]+([^[:space:]]+)[[:space:]]*(.*)$ ]]; then
+      RETARGET_NUM="${BASH_REMATCH[1]}"
+      RETARGET_BASE="${BASH_REMATCH[2]}"
+      RETARGET_REST="${BASH_REMATCH[3]}"
+      RETARGET_REPO=""
+      if [[ "$RETARGET_REST" =~ (^|[[:space:]])--repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+        RETARGET_REPO="${BASH_REMATCH[2]}"
+        RETARGET_REST="${RETARGET_REST/${BASH_REMATCH[0]}/ }"
+      fi
+      RETARGET_REST_TRIMMED="$(echo $RETARGET_REST)"
+      if [ -z "$RETARGET_REST_TRIMMED" ]; then
+        RETARGET_REPO_RESOLVED="$(please_resolve_repo_slug "$RETARGET_REPO")"
+        if [ -n "$RETARGET_REPO_RESOLVED" ]; then
+          MATCHED=1
+          GH_MATCHED=1
+          ACTION_CLASS="base_retarget"
+          REMOTE="$RETARGET_REPO_RESOLVED"
+          REF="${RETARGET_NUM}:${RETARGET_BASE}"
+          FORCE="0"
+        fi
+      fi
+    elif [[ "$TEXT" =~ ^delete[[:space:]]+remote[[:space:]]+branch[[:space:]]+([^[:space:]]+)[[:space:]]*(.*)$ ]]; then
+      DELBR_NAME="${BASH_REMATCH[1]}"
+      DELBR_REST="${BASH_REMATCH[2]}"
+      DELBR_REPO=""
+      if [[ "$DELBR_REST" =~ (^|[[:space:]])--repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+        DELBR_REPO="${BASH_REMATCH[2]}"
+        DELBR_REST="${DELBR_REST/${BASH_REMATCH[0]}/ }"
+      fi
+      DELBR_REST_TRIMMED="$(echo $DELBR_REST)"
+      if [ -z "$DELBR_REST_TRIMMED" ]; then
+        DELBR_REPO_RESOLVED="$(please_resolve_repo_slug "$DELBR_REPO")"
+        if [ -n "$DELBR_REPO_RESOLVED" ]; then
+          MATCHED=1
+          GH_MATCHED=1
+          ACTION_CLASS="delete_merged_branch"
+          REMOTE="$DELBR_REPO_RESOLVED"
+          REF="$DELBR_NAME"
+          FORCE="0"
+        fi
+      fi
+    elif [[ "$TEXT" =~ ^close[[:space:]]+\#?([0-9]+)[[:space:]]*(.*)$ ]]; then
+      CLOSE_NUM="${BASH_REMATCH[1]}"
+      CLOSE_REST="${BASH_REMATCH[2]}"
+      CLOSE_REPO=""
+      if [[ "$CLOSE_REST" =~ (^|[[:space:]])--repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+        CLOSE_REPO="${BASH_REMATCH[2]}"
+        CLOSE_REST="${CLOSE_REST/${BASH_REMATCH[0]}/ }"
+      fi
+      CLOSE_REST_TRIMMED="$(echo $CLOSE_REST)"
+      if [ -z "$CLOSE_REST_TRIMMED" ]; then
+        CLOSE_REPO_RESOLVED="$(please_resolve_repo_slug "$CLOSE_REPO")"
+        if [ -n "$CLOSE_REPO_RESOLVED" ]; then
+          MATCHED=1
+          GH_MATCHED=1
+          ACTION_CLASS="close_without_merging"
+          REMOTE="$CLOSE_REPO_RESOLVED"
+          REF="$CLOSE_NUM"
+          FORCE="0"
+        fi
+      fi
+    fi
+  fi
+
   # Destructive-action forms (the six classes guard-destructive-git.sh's grant check
   # recognises; see push-grant-lib.sh's PG_ACTION_CLASSES). These have no remote/force concept
   # -- REMOTE/REF/FORCE are the fixed sentinels guard-destructive-git.sh's own grant check uses
@@ -341,9 +456,12 @@ if [ "$MINT_SOURCE" = "please" ]; then
       "'git reset --hard', 'git clean -fd', 'git checkout -- <path>', 'git restore <path>'," \
       "'git stash drop', 'git stash clear', 'git stash'/'git stash push' (stash_revert)," \
       "'git stash pop'/'git stash apply' (stash_pop_foreign)," \
-      "'git checkout -f'/'git switch -f'. Accepted GitHub form:" \
+      "'git checkout -f'/'git switch -f'. Accepted GitHub forms:" \
       "'review <owner/repo> <number>' (one review or comment submission; editing an" \
-      "already-published one is never grant-authorizable). Open form: 'git <any subcommand and" \
+      "already-published one is never grant-authorizable), 'merge <number> [--repo <slug>]" \
+      "[--method squash|merge|rebase]', 'retarget <number> to <base-branch> [--repo <slug>]'," \
+      "'delete remote branch <name> [--repo <slug>]', 'close <number> [--repo <slug>]'" \
+      "(--repo defaults to origin's own slug when omitted). Open form: 'git <any subcommand and" \
       "args>' (the literal 'git ' prefix is required; bound to the exact argv, refused if it" \
       "matches the never-list). No grant minted."
     exit_ok
@@ -467,6 +585,26 @@ case "$ACTION_CLASS" in
       "exact same argv runs (never-list categories and both tamper guards stay unconditionally" \
       "unreachable by this or any grant); any other command text leaves it live, unconsumed," \
       "and expiring in ${PG_EXPIRY_WINDOW}s."
+    ;;
+  merge)
+    echo "please-grant: granted merge of ${REMOTE}#${REF} via --${FORCE} (local HEAD ${SHORT_SHA})," \
+      "expires in ${PG_EXPIRY_WINDOW}s. Re-read the pull request's CURRENT state in the same" \
+      "breath as the merge (gh pr view ${REF} --repo ${REMOTE} --json mergeable,reviewDecision)" \
+      "-- a check read minutes ago can already be stale. --admin is never requested at mint" \
+      "time: guard-gh-write.sh itself decides, live, whether the execution may add it."
+    ;;
+  base_retarget)
+    echo "please-grant: granted base retarget of ${REMOTE}#${REF%%:*} to ${REF#*:}" \
+      "(local HEAD ${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s."
+    ;;
+  delete_merged_branch)
+    echo "please-grant: granted deletion of remote branch ${REMOTE}:${REF} (local HEAD" \
+      "${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s. Confirm it is already merged before" \
+      "running the delete -- this grant does not check that for you."
+    ;;
+  close_without_merging)
+    echo "please-grant: granted close-without-merging of ${REMOTE}#${REF} (local HEAD" \
+      "${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s."
     ;;
   *)
     echo "please-grant: granted ${ACTION_CLASS} on branch ${REF} (${SHORT_SHA})," \

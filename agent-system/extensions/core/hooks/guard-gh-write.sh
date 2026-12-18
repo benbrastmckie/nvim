@@ -19,6 +19,16 @@
 #      human reviewer's stated position, and the overwrite is invisible to everyone but the
 #      edit-history reader. Mutating one is a human action taken knowingly, never an agent's.
 #
+#   C. Four further remote-write operations (Phase 3), each its own grant class (merge,
+#      base_retarget, delete_merged_branch, close_without_merging) and each matched BEFORE
+#      Responsibility A's SUBMIT=0 early exit would otherwise let it through unconditionally:
+#      `gh pr merge`, `gh pr edit --base <branch>`, `gh api DELETE .../git/refs/heads/<branch>`,
+#      `gh pr close`. `approve` is deliberately not a fifth class: `gh pr review --approve`
+#      already matches Responsibility A's own `gh pr review` detector and is reached by the
+#      existing gh_review class. `--admin` on a merge gets its own live eligibility check
+#      (_guard_gh_write_admin_eligible), run at CONSUME time against current PR state, never
+#      accepted as a mint-time request -- see that function's own header.
+#
 # Blocks via exit code 2 + stderr (NOT permissionDecision: deny, which is documented-buggy for
 # allow-listed Bash commands -- see guard-destructive-git.sh's header for the issue list).
 #
@@ -77,6 +87,157 @@ if [ -n "$MUTATION_REASON" ]; then
   exit 2
 fi
 
+# --- Responsibility C: merge and further remote-write operations (Phase 3) --------------------
+# gh pr merge | gh pr edit --base <branch> | gh api DELETE .../git/refs/heads/<branch> |
+# gh pr close -- four classes consumed exactly like gh_review (pg_grant_consume), distinct
+# grant classes so the open git_command class (scoped to git subcommands only, never gh) never
+# becomes a route to any of these. Dispatched from Responsibility A's own SUBMIT=0 branch below
+# (defined here, ahead of that call site, since this is a flat script).
+
+# _guard_gh_write_admin_eligible <repo> <number> -- 0 (eligible) iff a live `gh pr view` shows
+# the PR mergeable with no conflicts AND the ONLY reason mergeStateStatus is not clean is a
+# review decision short of approval -- the conservative reading of "the sole unmet requirement
+# is an approval the author cannot self-supply." FAILS CLOSED (returns 1, never a crash) on any
+# missing field, a non-zero `gh`/`jq` exit, or a PR state this heuristic cannot characterize
+# (e.g. mergeStateStatus=DIRTY/BEHIND/DRAFT/UNSTABLE) -- a live check that cannot resolve the
+# requirement set is refused, never approximated into a yes. This is deliberately conservative,
+# not exhaustive: it is the ONE execution-time gate standing between --admin and a merge, and an
+# over-eager "yes" here is the failure mode that actually matters.
+_guard_gh_write_admin_eligible() {
+  local repo="$1" number="$2" json mergeable status decision
+  command -v gh >/dev/null 2>&1 || return 1
+  json="$(gh pr view "$number" --repo "$repo" --json mergeable,mergeStateStatus,reviewDecision 2>/dev/null)" || return 1
+  [ -n "$json" ] || return 1
+  mergeable="$(printf '%s' "$json" | jq -r '.mergeable // empty' 2>/dev/null)" || return 1
+  status="$(printf '%s' "$json" | jq -r '.mergeStateStatus // empty' 2>/dev/null)" || return 1
+  decision="$(printf '%s' "$json" | jq -r '.reviewDecision // empty' 2>/dev/null)" || return 1
+  [ "$mergeable" = "MERGEABLE" ] || return 1
+  [ "$status" = "BLOCKED" ] || return 1
+  [ "$decision" != "APPROVED" ] || return 1
+  [ -n "$decision" ] || return 1
+  return 0
+}
+
+_guard_gh_write_remote_write_dispatch() {
+  local repo number method base branch admin_requested
+
+  if printf '%s' "$COMMAND_SCAN" | grep -qE 'gh[[:space:]]+pr[[:space:]]+merge\b'; then
+    number=""
+    if [[ "$COMMAND_SCAN" =~ gh[[:space:]]+pr[[:space:]]+merge[[:space:]]+\#?([0-9]+) ]]; then
+      number="${BASH_REMATCH[1]}"
+    fi
+    repo=""
+    if [[ "$COMMAND_SCAN" =~ --repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+      repo="${BASH_REMATCH[1]}"
+    else
+      local origin
+      origin="$(git remote get-url origin 2>/dev/null)" || origin=""
+      [[ "$origin" =~ ([A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(\.git)?$ ]] && repo="${BASH_REMATCH[1]%.git}"
+    fi
+    method="merge"
+    printf '%s' "$COMMAND_SCAN" | grep -qE -- '--squash\b' && method="squash"
+    printf '%s' "$COMMAND_SCAN" | grep -qE -- '--rebase\b' && method="rebase"
+    if [[ "$COMMAND_SCAN" =~ --method[[:space:]]+(squash|merge|rebase) ]]; then
+      method="${BASH_REMATCH[1]}"
+    fi
+    admin_requested=0
+    printf '%s' "$COMMAND_SCAN" | grep -qE -- '(^|[[:space:]])--admin([[:space:]]|$)' && admin_requested=1
+
+    if [ -z "$repo" ] || [ -z "$number" ]; then
+      echo "BLOCKED: this looks like a pull-request merge, but the hook could not resolve both" >&2
+      echo "the repository ('${repo:-unresolved}') and the number ('${number:-unresolved}')." >&2
+      echo "Re-issue with an explicit --repo <owner/name>." >&2
+      return 2
+    fi
+
+    if [ "$admin_requested" = "1" ] && ! _guard_gh_write_admin_eligible "$repo" "$number"; then
+      echo "BLOCKED: --admin requested for ${repo}#${number}, but the live eligibility check" >&2
+      echo "could not confirm the SOLE unmet requirement is a review approval the author cannot" >&2
+      echo "self-supply (mergeable=MERGEABLE, mergeStateStatus=BLOCKED, reviewDecision!=APPROVED)." >&2
+      echo "A mint-time request for --admin is never sufficient -- this check always runs live," >&2
+      echo "against current state, and fails closed on anything it cannot resolve. Retry without" >&2
+      echo "--admin, or have a human merge directly if admin override is genuinely warranted." >&2
+      return 2
+    fi
+
+    if pg_grant_consume "merge" "$repo" "$number" "$method" "guard-gh-write.sh"; then
+      return 0
+    fi
+    echo "BLOCKED: merging ${repo}#${number} (method=${method}) has no matching grant." >&2
+    echo "No grant, an expired grant, a different repo/number/method, or the local HEAD moved" >&2
+    echo "since the mint all produce this same refusal (fail-closed)." >&2
+    echo "To authorize this merge, a human must type: /please merge ${number} --repo ${repo}" >&2
+    echo "$( [ "$method" != "merge" ] && echo "--method ${method} " )first." >&2
+    return 2
+  fi
+
+  if printf '%s' "$COMMAND_SCAN" | grep -qE 'gh[[:space:]]+pr[[:space:]]+edit\b' \
+    && [[ "$COMMAND_SCAN" =~ --base[[:space:]]+([^[:space:]]+) ]]; then
+    base="${BASH_REMATCH[1]}"
+    number=""
+    [[ "$COMMAND_SCAN" =~ gh[[:space:]]+pr[[:space:]]+edit[[:space:]]+\#?([0-9]+) ]] && number="${BASH_REMATCH[1]}"
+    repo=""
+    if [[ "$COMMAND_SCAN" =~ --repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+      repo="${BASH_REMATCH[1]}"
+    else
+      local origin2
+      origin2="$(git remote get-url origin 2>/dev/null)" || origin2=""
+      [[ "$origin2" =~ ([A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(\.git)?$ ]] && repo="${BASH_REMATCH[1]%.git}"
+    fi
+    if [ -z "$repo" ] || [ -z "$number" ]; then
+      echo "BLOCKED: this looks like a pull-request base retarget, but the hook could not resolve" >&2
+      echo "both the repository and the number. Re-issue with an explicit --repo <owner/name>." >&2
+      return 2
+    fi
+    if pg_grant_consume "base_retarget" "$repo" "${number}:${base}" "0" "guard-gh-write.sh"; then
+      return 0
+    fi
+    echo "BLOCKED: retargeting ${repo}#${number} to ${base} has no matching grant." >&2
+    echo "To authorize it, a human must type: /please retarget ${number} to ${base} --repo ${repo} first." >&2
+    return 2
+  fi
+
+  if printf '%s' "$COMMAND_SCAN" | grep -qE 'gh[[:space:]]+api\b' \
+    && printf '%s' "$COMMAND_SCAN" | grep -qE '(-X|--method)[[:space:]]+DELETE' \
+    && [[ "$COMMAND_SCAN" =~ repos/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/git/refs/heads/([^[:space:]]+) ]]; then
+    repo="${BASH_REMATCH[1]}"
+    branch="${BASH_REMATCH[2]}"
+    if pg_grant_consume "delete_merged_branch" "$repo" "$branch" "0" "guard-gh-write.sh"; then
+      return 0
+    fi
+    echo "BLOCKED: deleting remote branch ${repo}:${branch} has no matching grant." >&2
+    echo "To authorize it, a human must type: /please delete remote branch ${branch} --repo ${repo} first." >&2
+    return 2
+  fi
+
+  if printf '%s' "$COMMAND_SCAN" | grep -qE 'gh[[:space:]]+pr[[:space:]]+close\b'; then
+    number=""
+    [[ "$COMMAND_SCAN" =~ gh[[:space:]]+pr[[:space:]]+close[[:space:]]+\#?([0-9]+) ]] && number="${BASH_REMATCH[1]}"
+    repo=""
+    if [[ "$COMMAND_SCAN" =~ --repo[[:space:]]+([A-Za-z0-9._-]+/[A-Za-z0-9._-]+) ]]; then
+      repo="${BASH_REMATCH[1]}"
+    else
+      local origin3
+      origin3="$(git remote get-url origin 2>/dev/null)" || origin3=""
+      [[ "$origin3" =~ ([A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(\.git)?$ ]] && repo="${BASH_REMATCH[1]%.git}"
+    fi
+    if [ -z "$repo" ] || [ -z "$number" ]; then
+      echo "BLOCKED: this looks like a pull-request close, but the hook could not resolve both" >&2
+      echo "the repository and the number. Re-issue with an explicit --repo <owner/name>." >&2
+      return 2
+    fi
+    if pg_grant_consume "close_without_merging" "$repo" "$number" "0" "guard-gh-write.sh"; then
+      return 0
+    fi
+    echo "BLOCKED: closing ${repo}#${number} has no matching grant." >&2
+    echo "To authorize it, a human must type: /please close ${number} --repo ${repo} first." >&2
+    return 2
+  fi
+
+  # Not one of the four remote-write shapes either -- not ours.
+  return 0
+}
+
 # --- Responsibility A: submitting a new review or comment -------------------------------------
 SUBMIT=0
 printf '%s' "$COMMAND_SCAN" | grep -qE 'gh[[:space:]]+pr[[:space:]]+review\b' && SUBMIT=1
@@ -85,7 +246,10 @@ if printf '%s' "$COMMAND_SCAN" | grep -qE '(-X|--method)[[:space:]]+POST' \
   && printf '%s' "$COMMAND_SCAN" | grep -qE '(pulls/[0-9]+/(reviews|comments)|issues/[0-9]+/comments)'; then
   SUBMIT=1
 fi
-[ "$SUBMIT" = "1" ] || exit 0
+if [ "$SUBMIT" != "1" ]; then
+  _guard_gh_write_remote_write_dispatch
+  exit $?
+fi
 
 # Resolve the repo slug: an explicit --repo wins; else the gh api path's own owner/name; else
 # origin's URL. Unresolvable => refused (fail-closed), never allowed.

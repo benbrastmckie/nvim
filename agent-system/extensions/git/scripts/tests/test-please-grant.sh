@@ -521,6 +521,90 @@ else
 fi
 
 # =====================================================================
+# Merge and remote-write forms: mint cases. --admin is deliberately NOT part of this grammar
+# (an execution-time decision guard-gh-write.sh itself makes live, never a mint-time request).
+# =====================================================================
+
+# (1) merge: number + --repo mints exactly one merge grant, FORCE defaulting to "merge".
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please merge 42 --repo acme/widgets" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+merge_class="$(field_in "$grant_file" ACTION_CLASS)"
+merge_remote="$(field_in "$grant_file" REMOTE)"
+merge_ref="$(field_in "$grant_file" REF)"
+merge_force="$(field_in "$grant_file" FORCE)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$merge_class" = "merge" ] && [ "$merge_remote" = "acme/widgets" ] && [ "$merge_ref" = "42" ] && [ "$merge_force" = "merge" ]; then
+  common_test_pass "merge mint: 'merge <n> --repo <slug>' mints one merge grant, method defaulting to 'merge'"
+else
+  common_test_fail "merge mint: expected n=1 class=merge remote=acme/widgets ref=42 force=merge, got n=$n class=$merge_class remote=$merge_remote ref=$merge_ref force=$merge_force"
+fi
+
+# (2) merge: --method is honored.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please merge 42 --repo acme/widgets --method squash" >/dev/null
+grant_file="$(grant_files_in "$repo" | head -n1)"
+merge_force="$(field_in "$grant_file" FORCE)"
+rm -rf "$repo"
+[ "$merge_force" = "squash" ] && common_test_pass "merge mint: --method squash is honored in the grant's FORCE field" \
+  || common_test_fail "merge mint: expected FORCE=squash, got $merge_force"
+
+# (3) merge: --admin is not part of the grammar -- present or absent, the mint result is
+#     unaffected (the grant carries no admin bit at all).
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please merge 42 --repo acme/widgets --admin")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ]; then
+  common_test_pass "merge mint: an unrecognized trailing token ('--admin') is not part of this grammar and mints nothing"
+else
+  common_test_fail "merge mint: expected 0 grants for an unrecognized trailing token, got n=$n"
+fi
+
+# (4) base_retarget: composite REF encodes "<number>:<base-branch>".
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please retarget 42 to develop --repo acme/widgets" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+retarget_class="$(field_in "$grant_file" ACTION_CLASS)"
+retarget_ref="$(field_in "$grant_file" REF)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$retarget_class" = "base_retarget" ] && [ "$retarget_ref" = "42:develop" ]; then
+  common_test_pass "base_retarget mint: 'retarget <n> to <base> --repo <slug>' mints one grant with composite REF"
+else
+  common_test_fail "base_retarget mint: expected n=1 class=base_retarget ref=42:develop, got n=$n class=$retarget_class ref=$retarget_ref"
+fi
+
+# (5) delete_merged_branch: REF is the branch name itself, no PR number involved.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please delete remote branch feature-old --repo acme/widgets" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+delbr_class="$(field_in "$grant_file" ACTION_CLASS)"
+delbr_ref="$(field_in "$grant_file" REF)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$delbr_class" = "delete_merged_branch" ] && [ "$delbr_ref" = "feature-old" ]; then
+  common_test_pass "delete_merged_branch mint: 'delete remote branch <name> --repo <slug>' mints one grant"
+else
+  common_test_fail "delete_merged_branch mint: expected n=1 class=delete_merged_branch ref=feature-old, got n=$n class=$delbr_class ref=$delbr_ref"
+fi
+
+# (6) close_without_merging.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please close 99 --repo acme/widgets" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+close_class="$(field_in "$grant_file" ACTION_CLASS)"
+close_ref="$(field_in "$grant_file" REF)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$close_class" = "close_without_merging" ] && [ "$close_ref" = "99" ]; then
+  common_test_pass "close_without_merging mint: 'close <n> --repo <slug>' mints one grant"
+else
+  common_test_fail "close_without_merging mint: expected n=1 class=close_without_merging ref=99, got n=$n class=$close_class ref=$close_ref"
+fi
+
+# =====================================================================
 # Open git_command class (Phase 2): reached only after every specific push/review/destructive
 # form above has failed to match; requires the literal "git " prefix (narrower than every other
 # form's bare-form tolerance, deliberately, since the open class is scoped to git subcommands
