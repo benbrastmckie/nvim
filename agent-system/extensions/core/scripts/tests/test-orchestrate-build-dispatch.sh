@@ -1327,6 +1327,7 @@ G16_EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || G16_EXT_ROOT="$REPO_ROOT/
 MINT_HOOK="$(common_test_resolve_subject "hooks/please-grant.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/hooks/please-grant.sh" \
   "$G16_EXT_ROOT/git/hooks/please-grant.sh" 2>/dev/null)" || MINT_HOOK=""
+[ -n "$MINT_HOOK" ] && common_test_declare_subject "$MINT_HOOK"
 if [ -z "$MINT_HOOK" ]; then
   common_test_info "two-cycle: non-vacuity check SKIPPED -- please-grant.sh not found at the deployed path or under the git extension's source-store tree (the git extension appears absent)"
 else

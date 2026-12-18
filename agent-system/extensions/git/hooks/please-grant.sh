@@ -64,7 +64,7 @@ source "$LIB" || exit_ok
 please_never_list_reason() {
   local t="$1" tok invocation_toplevel
   case "$t" in
-    *.env*|*credential*|*secret*|*password*|*id_rsa*|*.netrc*|*.git-credentials*|*.ssh/*)
+    *.env*|*credential*|*secret*|*password*|*id_rsa*|*.netrc*|*.ssh/*)
       echo "credential or secret access is never grant-authorizable"
       return 0
       ;;

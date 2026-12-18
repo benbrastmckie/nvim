@@ -96,6 +96,9 @@ run_hook_in() {
 
 run_hook_in_err() {
   local repo="$1" cmd="$2"
+  # shellcheck disable=SC2069  # deliberate stdout/stderr swap idiom: 2>&1 duplicates stderr
+  # onto the ORIGINAL stdout (this function's own command-substitution capture) before the
+  # following >/dev/null redirects stdout itself away -- the intentional order, not a mistake.
   ( cd "$repo" && jq -n --arg c "$cmd" '{tool_name:"Bash", tool_input: {command: $c}}' | bash "$HOOK" ) \
     2>&1 >/dev/null
 }

@@ -111,6 +111,7 @@ test-git-commit-scoped.sh	unit	-
 test-git-corpus-enum-lib.sh	unit	-
 test-git-snapshot.sh	unit	-
 test-guard-destructive-git.sh	unit	-
+test-guard-gh-write.sh	unit	-
 test-guard-git-push.sh	unit	-
 test-handoff-dispatch-identity.sh	unit	-
 test-handoff-reader-parity.sh	unit	-

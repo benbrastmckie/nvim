@@ -39,11 +39,10 @@ it without merging, via any method:
 **Scoped exception**: user-invoked `/please merge <number>`, `/please retarget <number> to
 <base-branch>`, `/please delete remote branch <name>`, or `/please close <number>` authorizes
 exactly one such action via a single-use grant (`guard-gh-write.sh`, grant classes `merge`,
-`base_retarget`, `delete_merged_branch`, `close_without_merging` respectively). `--admin` on a
-merge is never grantable at mint time — it is authorized only by a live eligibility check,
-performed at the moment of execution against the pull request's current state, that confirms
-the sole unmet requirement is a review approval the author cannot self-supply; a request that
-check cannot resolve is refused, not approximated into a yes.
+`base_retarget`, `delete_merged_branch`, `close_without_merging`). `--admin` on a merge is never
+grantable at mint time — only a live execution-time eligibility check (`guard-gh-write.sh`,
+requiring a non-self-suppliable approval as the sole unmet requirement) can authorize it, failing
+closed on anything it cannot resolve.
 
 ### 3. Pushing to Remote Repositories
 
@@ -56,9 +55,8 @@ Agents MUST NOT push commits or branches to remote repositories:
 single-use grant (`guard-git-push.sh`); default-branch force stays barred. The exception needs
 the `git` extension loaded; the block itself (`guard-git-push.sh`, core-provided, always
 registered) holds in every load state. `/please git <any subcommand>` (the open `git_command`
-grant class) is the SAME scoped exception reached a second way: it mints and consumes a push
-grant, bound to the exact argv, for a push form the closed grammar above could not otherwise
-produce a matching grant for — it is not a separate or wider exception.
+class) reaches the SAME exception a second way, bound to the exact argv — not a wider one; see
+`commands/please.md`.
 
 ### 4. Submitting or Altering a Review or Comment
 
