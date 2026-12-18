@@ -13,9 +13,9 @@ next_project_number: 899
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,879,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
 | 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,862,866,874,889 | 530,533,552,566,593,670,718,833,840,858,884,887,888 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,880,890 | 561,594,719,728,749,754,815,862,879,889 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,863,867,880,890 | 561,594,719,728,749,754,815,862,889 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882,891 | 454,595,720,755,863,880,890 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865,892 | 641,721,857,864,891 | neovim, agent-system, agent-system-git-surface, ... |
 | 6 | 893 | 892 | core-agent-system |
@@ -109,16 +109,14 @@ next_project_number: 899
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-879 [IMPLEMENTING] — Append a finished milestone to a slice series whose requests...
-  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
-    └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
-      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
   └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
   └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
-  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees... (see above)
+  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
+    └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
+      └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
 
 ### Solver Extension
@@ -776,7 +774,7 @@ DONE WHEN
 
 ### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #879 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 879, Task 862, Task 749
@@ -818,12 +816,13 @@ DONE WHEN
 ---
 
 ### 879. Append a finished milestone to a slice series whose requests are still in review
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md]
 - **Plan**: [879_slice_append_milestone_to_series_in_review/plans/01_append-milestone-to-series.md]
+- **Summary**: [879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

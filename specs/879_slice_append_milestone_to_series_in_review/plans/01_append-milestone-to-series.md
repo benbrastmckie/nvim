@@ -1,7 +1,7 @@
 # Implementation Plan: Task #879
 
 - **Task**: 879 - slice: append a milestone to a series while an earlier slice is in review
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/879_slice_append_milestone_to_series_in_review/reports/01_append-milestone-to-series.md

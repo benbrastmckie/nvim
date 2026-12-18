@@ -1,28 +1,15 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 13,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase plan for the /slice append path. Phase 1 adds the append arm to commands/slice.md at both entry points (STEP 5's Decision D8 branch and a new first bullet in STEP 6's what-is-due list), with jq-add candidate construction over the durable document, path subtraction, shared-path disclosure, a full-overlap stop, and build --only stacking. Phase 2 adds six behavioural suite cases plus static assertions over the new arms. Phase 3 redeploys, takes the deferred true reads, and defers the complete gate set to the orchestration close. Two dispositions research left open were settled as Decisions D-1 (command-file stop for full overlap) and D-2 (exit 29 not widened); the dispatch's continue-path premise was re-confirmed refuted and the STEP 6 entry point redesigned accordingly.",
+  "summary": "All three plan phases completed. The /slice append path is in place: a new STEP 4c arm in agent-system/extensions/git/commands/slice.md, reached from STEP 5's Decision D8 site and from a new first bullet in STEP 6, builds the candidate as a jq add over the durable series document, subtracts every path a locked slice claims, stops before approval on a full overlap, stacks on the last unmerged slice with a commit, and names build --only explicitly. Twelve new cases in test-slice-series.sh cover append, both exit-29 refusals at the append call shape, drift, directory-shaped overlap, full overlap, and the new arms' static shape; the suite reads 176 passed, 0 failed, exit 0 as a true read after the redeploy, against a plan-time baseline of 164. deploy-headless.sh reported landed_verify_clean, and gates 3, 5 and 13 are all PASS, clearing the pre-existing core drift the plan's baseline table recorded.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/879_slice_append_milestone_to_series_in_review/plans/01_append-milestone-to-series.md",
-      "summary": "Three-phase plan for the /slice append path: command-file arm, suite cases, redeploy and close."
+      "type": "summary",
+      "path": "specs/879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md",
+      "summary": "Implementation summary for the /slice append path: the STEP 4c arm plus both entry points, twelve new suite cases, and the redeploy with gates 3/5/13 green."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against sandbox-executed research, with both left-open dispositions settled as Decisions D-1 and D-2 and every carried figure re-derived at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "suite baseline re-measured at starting commit 6b7b7a68d: 164 passed, 0 failed, exit 0",
-      "drift gates measured at the same commit: gate 3 FAIL (1 issue), gate 5 FAIL (2 findings), gate 13 PASS -- all pre-existing core staleness",
-      "suite_selection_select run once per non-final phase over its whole Files to modify set; both returned real suite lists, no sentinel",
-      "refuted dispatch premise re-confirmed by grep: exactly one slice-series.sh next call, at commands/slice.md:973 inside STEP 5",
-      "plan-file-scope-harvest.sh yields the four intended entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
-      "validate-artifact.sh: plan artifact is valid (0 warnings)"
-    ]
-  },
-  "dispatch_seq": 9
+  ]
 }

@@ -1,11 +1,109 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 13,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md",
+      "summary": "Implementation summary for the /slice append path: the STEP 4c arm plus both entry points, twelve new suite cases, and the redeploy with gates 3/5/13 green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added an APPEND path to /slice so a completed milestone can be stacked on a series with a request already in review: a new STEP 4c arm in agent-system/extensions/git/commands/slice.md reached from STEP 5's Decision D8 site and a new first STEP 6 bullet, with the candidate built as a jq add over the durable document's own bytes, paths derived by subtraction, a full-overlap pre-approval stop, and a mandatory build --only. Twelve new cases in test-slice-series.sh cover append, both exit-29 refusals, drift, overlap and full overlap plus static assertions over the new arms; the suite is 176 passed, 0 failed after the redeploy, with gates 3, 5 and 13 all green."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A static assertion in a shell test suite that greps a command file for a flag-shaped literal must pass it after `--` (grep -qF -- '--force-with-lease'), or grep parses it as an option and the assertion fails regardless of the file's content. The same class of silent failure comes from choosing a search phrase that straddles a line wrap in the subject file: pick a fragment known to sit on one line.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "grep",
+        "shell-test",
+        "static-assertion",
+        "flag-literal",
+        "line-wrap"
+      ]
+    },
+    {
+      "content": "When a plan's phases edit the source store and a later phase redeploys, a suite whose subjects resolve deploy-tree-first will show its static assertions red at the earlier phases' own commits. Phrasing those assertions as deferred BY NAME to the redeploy phase (and asserting only the behavioural half earlier) keeps each phase's declared criteria honest without a temporary overwrite of the deployed copy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "true-read",
+        "phase-deferral",
+        "source-store",
+        "static-assertion"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh ss_check_locked_slice_paths",
+      "predicate": "constraint is",
+      "value": "It compares a candidate's locked (pushed/open) slices against the durable document on `paths` and `old_path_claims` only -- never `state`, `commit`, `ref`, `base_commit`, `base_slice`, or `request_url`. A re-drafted document that agrees on paths but resets `state` to `proposed` and drops `request_url` therefore passes `check` with exit 0 while silently erasing an open request's tracking. The structural defence is to build an append candidate as a jq add over the durable document's own bytes rather than re-deriving it.",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "appending a slice to a series already in review",
+      "predicate": "finding is",
+      "value": "No script change was needed. slice-series.sh already admits a candidate that keeps every locked slice unchanged and declares one more, stacks the new slice on the locked slice's own commit through the existing depends_on edge and ss_resolve_unmerged_base, and reports a drifted locked slice via own_path_drift/rebuild_due without rebuilding it under `build --only`. The whole gap was in the command file's refusal text, not in the script's behaviour.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/879_slice_append_milestone_to_series_in_review/summaries/01_append-milestone-to-series-summary.md"
+    },
+    {
+      "subject": "slice-series.sh build without --only",
+      "predicate": "constraint is",
+      "value": "ss_cmd_build re-derives every non-`merged` slice on each invocation. A bare `build` on a series with an open request therefore rebuilds that slice and moves its ref out from under its reviewer. Any arm that adds a slice to an in-flight series must name `build --only <new-id>` explicitly; `--only` skips every other slice before parent resolution, overlay, and the compare-and-swap.",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "an empty `paths` array on a declared slice",
+      "predicate": "measured fact is",
+      "value": "slice-series.sh `check` passes it with files=0 lines=0, and `build --only` then writes an empty commit whose tree equals its parent's. Exit 25 glob_empty cannot reach it, because an empty array contributes no glob entry to the zero-hit scan. A full-overlap disposition therefore has to be a command-file pre-approval stop; a script-level refusal would change `check`'s behaviour for every existing caller.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "_ss_path_matches_glob trailing-slash semantics",
+      "predicate": "constraint is",
+      "value": "A declared path entry ending in `/` has `*` appended before matching, so it covers every path beneath it at any depth, and every entry is a shell glob rather than a literal. Any path-set subtraction against declared slice paths must mirror this or it leaves a path in two slices, which ss_check_assignment_and_globs refuses with exit 24 independently of any depends_on edge.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "the milestone-maturity predicate family",
+      "predicate": "correction is",
+      "value": "It answers readiness alone and does not distinguish a milestone already cut into a slice from one never cut -- an already-open milestone keeps resolving as milestone_maturity_candidate's answer. A caller wanting 'ready and not yet declared' must subtract the series document's own declared slice ids itself; there is no predicate that does it.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
