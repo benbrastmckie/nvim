@@ -1,0 +1,75 @@
+{
+  "status": "researched",
+  "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md",
+      "summary": "Locates each of the five /meta changes in the live tree, measures the description corpus and the route-estimate firing rate, proposes a 3,000-character ceiling, and lists what to delete and what a shrink must keep."
+    }
+  ],
+  "next_steps": "Run /orchestrate 903 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Four builder files and two contract lines with a real order: rule changes in the interview, then deletions, then redeploy and lints, then the reported dry run.",
+    "evidence": [
+      "items 1-4 land in context/workflows/meta-interview.md, outside the declared file_scope",
+      "no new script or field needed: matcher, Fold procedure, --route-verdict-creation and the description object-merge all exist",
+      "seven by-name text pins across five suites and lints constrain the cuts",
+      "one shared territory across all phases, so no division",
+      "premise claims checked: line counts hold; 'nothing tests against the open backlog' is false as stated"
+    ]
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+    "agent-system/extensions/core/context/standards/task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "document-or-manual-section",
+    "target": "agent-system/extensions/core/context/workflows/meta-interview.md (Stages 3, 4.6, 4.8, 5) plus commands/meta.md, skills/skill-meta/SKILL.md and agents/meta-builder-agent.md",
+    "obstruction": null
+  },
+  "state_claim_reads": [
+    {
+      "path": "specs/state.json",
+      "read_mtime": 1797594129,
+      "read_at": "2026-12-18T11:52:17Z",
+      "claim": "35 non-terminal tasks have a median description of 2,489 characters and a maximum of 3,561, and 12 open tasks carry a creation-phase route verdict, all stamped on 2026-12-18 between 08:17:59Z and 08:18:12Z."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "A change to /meta's behaviour lands in agent-system/extensions/core/context/workflows/meta-interview.md, not in the three files named after the command. skill-meta reads that file and runs the interview inline (backlog check, landing target, route estimate, milestone, confirmation table); meta-builder-agent only writes already-confirmed answers through state-write.sh. Two tasks have declared a /meta file_scope without it. The agent also has a second caller, context/patterns/telemetry-meta-submode.md.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["meta", "meta-interview", "file_scope", "skill-meta", "meta-builder-agent"]
+    },
+    {
+      "content": "Before proposing new plumbing for a rule, measure how often the existing rule fires on the historical corpus. A mechanism can be wired end to end and never fire because the condition that selects its default is true for every real input: the creation-time route estimate recorded nothing on 13 of 13 /meta-filed tasks because every agent-system description asserts a fact about current code. The fix is then a one-sentence rule change, not a build.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["firing rate", "route verdict", "creation-time", "default rule", "corpus measurement"]
+    },
+    {
+      "content": "To measure what a task-creation path wrote at creation time, walk `git log --grep` for that path's commit subject, read specs/state.json at each commit and at its parent, and keep the active_projects entries absent from the parent. Key rows by commit, not task number: numbers are reused across vault resets, so a pickaxe search on a number returns an unrelated older task. 221 commits and 578 entries took about 8 seconds.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["corpus", "git log", "state.json", "creation-time", "vault reset", "task number reuse"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797579168_e1b69a_903",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 840,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  }
+}

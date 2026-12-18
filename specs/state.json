@@ -5,7 +5,7 @@
     {
       "project_number": 903,
       "project_name": "meta_amend_before_create_smaller_builder",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
       "description": "Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.\n\nWHY. `agents/meta-builder-agent.md` is 1,227 lines, `skills/skill-meta/SKILL.md` 355, `commands/meta.md` 284, and the creation standard they apply (`docs/reference/standards/multi-task-creation-standard.md`) 813. The tasks this path writes have a 4.4k-character median description and reach 20k, most of it restated rules and provenance. Task-Count Reasoning already defaults to consolidation within one creation call; nothing applies the same test against what the open backlog already intends, and nothing asks what a proposed change removes.\n\nWHAT TO BUILD (source store under agent-system/extensions/core/, redeploy after), citing the simplicity standard that task 902 creates and restating none of it:\n1. Amend before create. When a proposal's cause or edit target is already covered by an open task, /meta revises that task. A new task needs a stated reason the open one cannot carry it.\n2. Every proposed task states what it removes or simplifies and its expected net size. A task that only adds says why no removal or simplification answers the same need.\n3. A description budget: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. Rules that auto-load are not restated. Propose the character ceiling from the existing corpus.\n4. A creation-set route verdict on every task /meta files whose edit sites are named, so small changes skip phases they do not need.\n5. Shrink the builder: cut `meta-builder-agent.md`, `skills/skill-meta/SKILL.md` and `commands/meta.md` to what a dispatch needs at its point of use, moving nothing into a new file that could simply be deleted.\n\nOUT OF SCOPE: the single-create path in `commands/task.md` beyond what /meta delegates to; the backlog itself (task 901).\n\nDONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs/events.jsonl is reported, showing which would now amend, which create, and each description's length; the three builder files total materially fewer lines, with before and after figures reported.",
@@ -20,13 +20,24 @@
         }
       },
       "file_scope": [
+        "agent-system/extensions/core/agents/meta-builder-agent.md",
         "agent-system/extensions/core/commands/meta.md",
-        "agent-system/extensions/core/skills/skill-meta/SKILL.md",
-        "agent-system/extensions/core/agents/meta-builder-agent.md"
+        "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+        "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+        "agent-system/extensions/core/context/standards/task-creation-standard.md",
+        "agent-system/extensions/core/context/workflows/meta-interview.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/skills/skill-meta/SKILL.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md",
+          "type": "report",
+          "summary": "Locates each of the five /meta changes in the live tree, measures the description corpus and the route-estimate firing rate, proposes a 3,000-character ceiling, and lists what to delete and what a shrink must keep."
+        }
+      ],
       "created": "2026-12-18T07:15:23Z",
-      "last_updated": "2026-12-18T07:15:23Z",
+      "last_updated": "2026-12-18T11:56:27Z",
       "audit_verdict": {
         "proposal": {
           "id": "meta_amend_before_create_smaller_builder",
@@ -43,7 +54,29 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "session_id": "sess_1797579168_e1b69a",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Four builder files and two contract lines with a real order: rule changes in the interview, then deletions, then redeploy and lints, then the reported dry run.",
+        "evidence": [
+          "items 1-4 land in context/workflows/meta-interview.md, outside the declared file_scope",
+          "no new script or field needed: matcher, Fold procedure, --route-verdict-creation and the description object-merge all exist",
+          "seven by-name text pins across five suites and lints constrain the cuts",
+          "one shared territory across all phases, so no division",
+          "premise claims checked: line counts hold; 'nothing tests against the open backlog' is false as stated"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 21,
+          "timestamp": "2026-12-18T11:56:27Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 902,
