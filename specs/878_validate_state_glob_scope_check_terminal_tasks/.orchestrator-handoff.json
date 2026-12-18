@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier 3-phase plan adopting the research report's recommendation: widen Check 11 to the full active_projects population (option a) while also naming the scanned population on both of its exits (option b's requirement), since widening alone would replace one ambiguity with a subtler archive-shaped one. Phase 1 edits the validator (widened jq population, second WARN text for terminal findings keyed on the consequence that actually applies, log_pass scope statement, three comment-site corrections); Phase 2 adds two gated regression fixtures; Phase 3 redeploys and confirms byte-identity. Re-verified all three cited line anchors live and confirmed both edit-target files are currently byte-identical to their deployed mirrors.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/plans/01_glob-scope-check-terminal-tasks.md",
+      "summary": "Light-tier 3-phase plan: widen Check 11 to the full active_projects population with a second terminal-findings WARN text and population-naming PASS, add two gated regression fixtures, redeploy and confirm byte-identity."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that already settled the (a)-vs-(b) decision by measurement; no further research, revision, or division needed.",
+    "evidence": [
+      "research report reproduced the false PASS and measured the widening cost (5 new findings across 27 stores, +2 ms on a 9.7 MB store)",
+      "all three cited line anchors re-verified live in the source-store validator at plan time",
+      "both edit-target files confirmed byte-identical to their deployed mirrors, so the redeploy phase has a clean byte-identity criterion",
+      "suite selector run once per phase over its declared Files to modify set; both non-final Tier Justification lines name the selector's verbatim output"
+    ]
+  },
+  "dispatch_seq": 8
+}

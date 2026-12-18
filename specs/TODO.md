@@ -96,7 +96,7 @@ next_project_number: 888
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-878 [PLANNING] — Extend validate-state.sh's glob-shaped file\_scope check so...
+878 [PLANNED] — Extend validate-state.sh's glob-shaped file\_scope check so...
   └─ 884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
@@ -262,7 +262,7 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is RESEARCHED, held by task #878 (planning)
+- **Dependency-blocked**: resting status is RESEARCHED, held by task #878 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 878
@@ -478,11 +478,12 @@ DONE WHEN
 ---
 
 ### 878. Validate state glob scope check terminal tasks
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md]
+- **Plan**: [878_validate_state_glob_scope_check_terminal_tasks/plans/01_glob-scope-check-terminal-tasks.md]
 
 **Description**: Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it
 

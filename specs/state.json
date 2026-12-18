@@ -754,13 +754,16 @@
     {
       "project_number": 878,
       "project_name": "validate_state_glob_scope_check_terminal_tasks",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Extend validate-state.sh's glob-shaped file_scope check so terminal tasks are not structurally invisible to it\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: conclusion stage (channel b, agent-system change) of an /orchestrate invocation over the Sapience app repository.\n\nTHE DEFECT. validate-state.sh's Check 11 (glob-shaped file_scope entries containing `*`, `?`, or `[`; WARN-only in base mode, exit-blocking under --strict) scans NON-TERMINAL tasks only. A task that has reached a terminal status keeps whatever file_scope it carried, and that scope is still read by downstream consumers -- but Check 11 can no longer see it. The check is declared at scripts/validate-state.sh:1155, with its summary at :173 and the --strict interaction at :1101.\n\nMEASURED CONSEQUENCE, a silent wrong answer rather than a missed warning. In the Sapience app repository, a completed task carried 306 file_scope entries each ending in a literal trailing asterisk -- an `ls -F` executable-marker artifact, not a glob. Check 11 reported PASS both before and after those 306 entries were corrected, because the task's terminal status put every one of them outside its scan. The cost was not hypothetical: those malformed entries defeated slice-series.sh's rename-resolution helper, which never matched them against its rename map and so never rewrote them to their post-rename names, and that is what refused a milestone slice candidate outright. A check whose whole purpose is to catch malformed scope entries returned PASS over 306 of them.\n\nTHE GENERAL SHAPE. This is the verification hazard where a gate consults a narrower population than the one that can actually carry the fault, and reports PASS over the gap rather than reporting that it did not look. The scan-scope narrowing is presumably a deliberate cost or noise decision, so do not simply widen it blindly.\n\nWHAT A FIX MUST DECIDE AND RECORD. Either (a) widen Check 11 to terminal tasks, and state what that costs on a large state.json and whether it stays WARN-only there, or (b) keep the narrowing and make the check REPORT its own scope explicitly, so a PASS can never be read as \"no glob-shaped entries exist\" when it means \"none among non-terminal tasks\". Option (b) is acceptable only if the reported scope is surfaced wherever Check 11's verdict is surfaced, not merely in a comment. Whichever is chosen, a PASS must stop being silently ambiguous about which population it covered.\n\nDONE WHEN: Check 11 either covers terminal tasks or states its own population wherever its verdict is surfaced; a regression fixture carries a TERMINAL task with a trailing-asterisk file_scope entry and asserts the chosen behaviour (a finding under (a), an explicit scope statement under (b)); the decision between (a) and (b) is recorded with the cost evidence it rests on; the --strict interaction documented at scripts/validate-state.sh:1101 is re-stated correctly for whichever option lands; and the change is redeployed via deploy-headless.sh with the deployed copy confirmed byte-identical to the source store.",
       "topic": "agent-system",
       "created": "2026-12-16T09:17:23Z",
-      "last_updated": "2026-12-18T00:18:42Z",
+      "last_updated": "2026-12-18T00:27:10Z",
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/validate-state.sh"
       ],
       "audit_verdict": {
@@ -802,16 +805,15 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797553079_1796cc_878",
+      "session_id": "sess_1797553079_1796cc",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two files (one script's check block plus comment sites, one matching test file with two new fixtures) and a trailing redeploy; the edit sites need naming but carry no multi-phase dependency waves.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a research report that already settled the (a)-vs-(b) decision by measurement; no further research, revision, or division needed.",
         "evidence": [
-          "edit target is scripts/validate-state.sh plus scripts/tests/test-validate-state.sh only",
-          "no context/ or docs/ file mentions Check 11, so no documentation surface needs coordinated edits",
-          "manifest.json suite roster already lists the test file; no registry entry to add",
-          "one trailing verification step (deploy-headless.sh then byte-identity diff), not an ordered wave structure",
-          "the only ordering constraint is within one file: the widened check must precede the --strict fixture assertion"
+          "research report reproduced the false PASS and measured the widening cost (5 new findings across 27 stores, +2 ms on a 9.7 MB store)",
+          "all three cited line anchors re-verified live in the source-store validator at plan time",
+          "both edit-target files confirmed byte-identical to their deployed mirrors, so the redeploy phase has a clean byte-identity criterion",
+          "suite selector run once per phase over its declared Files to modify set; both non-final Tier Justification lines name the selector's verbatim output"
         ]
       },
       "route_verdict_history": [
@@ -821,6 +823,13 @@
           "dispatch_seq": 3,
           "timestamp": "2026-12-17T23:55:15Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 8,
+          "timestamp": "2026-12-18T00:27:10Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -828,6 +837,11 @@
           "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/reports/01_glob-scope-check-terminal-tasks.md",
           "type": "report",
           "summary": "Reproduces Check 11's false PASS over 306 terminal-task entries, establishes the non-terminal narrowing as inherited rather than a cost decision, measures the widening cost across 27 deployed stores (5 new findings, +2ms), names the live downstream consumer of terminal file_scope, and recommends widening with the population named on every verdict surface."
+        },
+        {
+          "path": "specs/878_validate_state_glob_scope_check_terminal_tasks/plans/01_glob-scope-check-terminal-tasks.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: widen Check 11 to the full active_projects population with a second terminal-findings WARN text and population-naming PASS, add two gated regression fixtures, redeploy and confirm byte-identity."
         }
       ],
       "next_artifact_number": 2,
