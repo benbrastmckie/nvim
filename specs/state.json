@@ -10305,68 +10305,46 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797553079_1796cc",
-    "recorded_at": "2026-12-18T04:51:05Z",
+    "session_id": "sess_1797579168_e1b69a",
+    "recorded_at": "2026-12-18T12:56:27Z",
     "tasks": [
       {
-        "number": 559,
-        "title": "Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate",
-        "outcome": "completed",
-        "milestone": "M18"
-      },
-      {
-        "number": 747,
-        "title": "Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch",
-        "outcome": "completed",
-        "milestone": "M21"
-      },
-      {
-        "number": 749,
-        "title": "Record that coherence governs slice boundaries and size is descriptive",
-        "outcome": "completed",
-        "milestone": "M22"
-      },
-      {
-        "number": 878,
-        "title": "validate_state_glob_scope_check_terminal_tasks",
+        "number": 868,
+        "title": "Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap",
         "outcome": "completed",
         "milestone": null
       },
       {
-        "number": 879,
-        "title": "Append a finished milestone to a slice series whose requests are still in review",
+        "number": 900,
+        "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
         "outcome": "completed",
-        "milestone": "M22"
+        "milestone": "M8"
       },
       {
-        "number": 881,
-        "title": "Propose a milestone for every new task, with none as an explicit choice",
+        "number": 901,
+        "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
         "outcome": "completed",
-        "milestone": "M22"
+        "milestone": "M8"
       },
       {
-        "number": 884,
-        "title": "Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else",
+        "number": 902,
+        "title": "Make the self-improvement loop act on recurring causes and prefer removal to a new guard",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M8"
+      },
+      {
+        "number": 903,
+        "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
+        "outcome": "completed",
+        "milestone": "M8"
       }
     ],
     "milestones": [
-      "M18",
-      "M21",
-      "M22"
+      "M8"
     ],
     "route_verdicts": [
       {
-        "task": 559,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 747,
+        "task": 868,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10374,15 +10352,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 878,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 879,
+        "task": 900,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10390,39 +10360,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 559,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 878,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 747,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 879,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 884,
+        "task": 901,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10430,7 +10368,31 @@
         "disposition": "accepted"
       },
       {
-        "task": 881,
+        "task": 868,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 901,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 900,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 902,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10438,7 +10400,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 884,
+        "task": 902,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -10446,23 +10408,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 749,
-        "verdict": "light_plan",
+        "task": 903,
+        "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 881,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 749,
+        "task": 903,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
