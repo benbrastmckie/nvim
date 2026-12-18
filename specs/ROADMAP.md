@@ -9,9 +9,9 @@
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 0/2 tasks done
-  - M22: What /slice still owes its operator after the first real series -- active -- 3/8 tasks done
+  - M22: What /slice still owes its operator after the first real series -- active -- 5/8 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
-  - M33: The email preference harvest leaves the retired memory substrate -- planned -- 0/1 tasks done
+  - M33: The email preference harvest leaves the retired memory substrate -- completed, ready to slice -- 1/1 tasks done -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
@@ -34,7 +34,7 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 0/5 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 1/5 tasks done
 
 - No goal
   - M2: Sapience linked projects, capture activation and collaborator access -- active -- 1/2 tasks done
@@ -42,7 +42,7 @@
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
   - M20: Literature retrieval reports what actually happened -- planned -- 0/2 tasks done
-  - M14: Extension-owned gates and hooks: promote cslib, rule the books hook -- planned -- 0/2 tasks done
+  - M14: Extension-owned gates and hooks: promote cslib, rule the books hook -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
   - M19: The extension loader trusts its project root -- completed, ready to slice
 
@@ -130,7 +130,7 @@
 
 Clearing any one of these frees nothing on its own.
 
-Blocking only themselves (8): 342, 498, 529, 530, 670, 858, 862, 880
+Blocking only themselves (1): 880
 
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
@@ -145,21 +145,12 @@ Work moves towards milestones by default, and a finished milestone is announced,
 840 ready           Open /please to any git command behind a verbatim echo, add merge and remote-...
 ```
 
-**Batch 2** -- Candidacy pipeline, then the slice cut modes and generated paths; both open members held (3/5 done)
+**Batch 2** -- Candidacy pipeline, then the slice cut modes and generated paths; both open members held (4/5 done)
 
-No command: on hold -- 862, 880 are held
+No command: on hold -- 880 is held
 
 ```
-862 HOLD            From a finished milestone to an approved slice: candidacy verdict, notificati...
 880 HOLD            Three additions to slice-series.sh: cut at a completion commit, re-cut a push...
-```
-
-**Batch 3** -- Task ordering, /promote and review-time milestone assignment; held
-
-No command: on hold -- 858 is held
-
-```
-858 HOLD            Task ordering by priority, a file scope that starts empty, /promote, and mile...
 ```
 
 <a id="milestone-m17"></a>
@@ -254,14 +245,6 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 593 ready           Six amendments to plan-format.md and its checkers, in one pass
 ```
 
-**Batch 3** -- The formal:logic routing ruling alone; held while the formal extension is not loaded
-
-No command: on hold -- 529 is held
-
-```
-529 HOLD            Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
-```
-
 <a id="milestone-m18"></a>
 ## M18: What the system says about its own backlog and its own docs is true
 
@@ -326,33 +309,6 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 546 ready           Diagnose the zero-result literature retrieval and settle the degraded-signal ...
 ```
 
-<a id="milestone-m14"></a>
-## M14: Extension-owned gates and hooks: promote cslib, rule the books hook
-
-Move the lint, CI and standards gates proved out in cslib up into the lean extension and core so every repository those extensions deploy into gets them without a per-repo copy, and rule whether a books reconciliation postflight hook is warranted.
-
-**Batch 1** -- Two held records: cslib promotion, and the books refactor with its hook ruling
-
-No command: on hold -- 530, 342 are held
-
-```
-342 HOLD            Books extension: context corpus refactor and the reconciliation-hook ruling
-530 HOLD            Cslib extension: land the survey's context, promote the lint toolchain into l...
-```
-
-<a id="milestone-m33"></a>
-## M33: The email preference harvest leaves the retired memory substrate
-
-Port skill-email-cleanup's Stage 7 sender and domain preference harvest off the local vault the memory extension owned, the last residue of that extension's deletion.
-
-**Batch 1** -- One held record: the harvest's tally substrate, paused until email joins Sapience
-
-No command: on hold -- 498 is held
-
-```
-498 HOLD            Replace the email preference harvest tally substrate
-```
-
 ## Open tasks in no batch
 
-670, 775, 818
+818

@@ -13,15 +13,13 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,718,775,798,808,813,815,818,830,833,840,858,862,877,887,888,896,898 | -- | extensions, literature, neovim, ... |
-| 2 | 540,845,880,883,891 | 533,840,862,887,888 | agent-system, agent-system-git-surface, git, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,840,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,845,883,891 | 533,840,887,888 | orchestrator, agent-system, git, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
 ### Extensions
 
-342 [HOLD] — Books extension: context corpus refactor and the...
-498 [HOLD] — Replace the email preference harvest tally substrate
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 
 ### Literature
@@ -32,20 +30,13 @@ next_project_number: 904
 
 718 [NOT STARTED] — Move local email from the Himalaya CLI to notmuch.nvim:...
 
-### File Scope Lifecycle
-
-858 [HOLD] — Task ordering by priority, a file scope that starts empty,...
-
 ### Orchestrator
 
-670 [HOLD] — Two-root contract and per-batch worktree isolation (deferred)
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
 
 ### Agent System
 
-529 [HOLD] — Evaluate whether formal:logic implement routing should...
-530 [HOLD] — Cslib extension: land the survey's context, promote the lint...
 533 [NOT STARTED] — Three Lean guard repairs: the stale env-lean replay, a...
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
@@ -59,12 +50,10 @@ next_project_number: 904
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-775 [NOT STARTED] — Quiet sf1-dev presentation: keep only OpenCode's own context row
 
 ### Agent System Git Surface
 
-862 [HOLD] — From a finished milestone to an approved slice: candidacy...
-  └─ 880 [HOLD] — Three additions to slice-series.sh: cut at a completion...
+880 [HOLD] — Three additions to slice-series.sh: cut at a completion...
 
 ### Git
 
@@ -524,12 +513,11 @@ DONE WHEN
 ---
 
 ### 880. Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is HOLD, held by task #862 (hold)
+- **Status**: [HOLD]
 - **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 862
+- **Dependencies**: None
 
 **Description**: Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.
 
@@ -885,31 +873,6 @@ DONE WHEN
 
 ---
 
-### 862. From a finished milestone to an approved slice: candidacy verdict, notification, one approval picker, prep and repair tasks
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: agent-system-git-surface
-- **Dependencies**: None
-
-**Description**: Carry a finished milestone to an approved slice in one pipeline: a candidacy verdict, a notice, one approval question, and filed tasks for whatever blocks it. HELD: whether this automation is worth building is the operator's call.
-
-WHY. Operator direction (2026-12-16): work progresses towards milestones, and a complete milestone should prompt a slice. Today nothing says whether a finished milestone's territory can be sliced until `/slice` is run and fails.
-
-EDIT TARGETS (under `agent-system/extensions/`): new `core/scripts/milestone-slice-candidacy.sh` and its suite `core/scripts/tests/test-milestone-slice-candidacy.sh`; `core/scripts/lib/milestone-maturity-lib.sh`, `milestone-review-handoff.sh`, `orchestrate-conclusion-roadmap.sh`, `orchestrate-conclusion-finalize.sh`, `orchestrate-suggest-next-batch.sh`; `git/commands/slice.md`, `git/manifest.json`; `sapience/scripts/postflight-sapience-notes.sh`.
-
-STAGES, in order, each with its acceptance.
-- 862, verdict: a milestone id resolves to a verdict naming every defect class that applies, each with the paths that produced it, against the live difference at a named pair of commits. An undeclared deletion or rename is reported before any slice is built; a verdict measured off the tip reports stale; a clean partition reports qualifying with its slice count. No invocation captures a worktree, writes a ref, pushes or writes to the forge.
-- 863 (archived), notice: the verdict reaches the conclusion line, the next session's briefing and one tagged Sapience note per achieved milestone written by the existing postflight pass; `/next` and the end-of-run suggestion lead with work that is done and not submitted; a stale verdict is labelled stale everywhere.
-- 864 (archived), picker: one question with four routes; declining leaves `specs/state.json` byte-identical; approving records approver and timestamp and prints a `/slice` line; a deferred verdict stops surfacing until the work ref moves; no route runs `/slice`.
-- 865 (archived), prep tasks: one task per blocking defect class, with its evidence and repair shape, filed and never dispatched; one class spanning 900 paths files one task; two classes sharing an edit target are consolidated.
-- 857 (archived), repair: `pr-repair` is a routable task type; a red CI tracker offers the creation arm, a green, running or stale one does not; nothing is dispatched; `EXTENSION.md` and `README.md` document the type.
-- 882 (archived), limit: a store over a declared limit of started, unfinished milestones prints one line naming the count and the milestone closest to done; a started milestone is preferred over an unstarted one, with the reason printed; an explicit `--goal` behaves as today.
-
-DONE WHEN. Each stage's acceptance holds on a fixture, the suite asserts the closed defect vocabulary and the no-capture property statically, and the candidacy script is registered in the manifest.
-
----
-
 ### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
 - **Status**: [COMPLETED]
 - **Task Type**: meta
@@ -1010,31 +973,6 @@ DONE WHEN: a run declaring a predicate stops before provisioning further billed 
 A completed task in this repository's own backlog already changed solver-offload-run.sh so that a failed module is NON-FATAL to a run: the run stages what built and names what did not (its scope was the same solver-offload-run.sh, cloud-offload.md, README.md, index-entries.json and the dry-run test). Find it by project_name `offload_failed_module_non_fatal_stage_what_built` in specs/state.json or under specs/archive/.
 
 That behaviour and this gate meet, and the meeting point must be decided rather than discovered. A first-batch refusal stops the run EARLY, by design, while that work's whole purpose is that an incomplete run still brings its built artifacts home. So state explicitly: does a predicate-refused run stage what batch 1 built before stopping, or does it stage nothing? Both are defensible -- staging preserves a paid hour's output, staging nothing avoids importing artifacts from a target just judged broken -- and the run observed in the measurement above staged NOTHING when stopped at batch 12, which is evidence about what happens today, not a ruling about what should.
-
----
-
-### 858. Task ordering by priority, a file scope that starts empty, /promote, and milestone assignment in /review
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: file-scope-lifecycle
-- **Dependencies**: None
-
-**Description**: Operator-direction features about where a task sits. HELD: no measured defect stands behind them.
-
-PART ONE, ORDER (858). `priority` is in the schema and unused: `/task` never parses the `--priority` flag `/review` passes, and `generate-task-order.sh` does not read it. Parse `--priority` in `/task`; add one sanctioned way to set or clear it; render Task Order by dependency (default, unchanged) or by priority. Priority never overrides a dependency.
-
-PART TWO, FILE SCOPE (858). Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope; derived paths still feed the backlog audit and overlap edges without being stored. An empty scope never blocks, fails or warns before implementation. Keep the guard against two unknown-scope tasks implemented side by side. A revision may replace a scope, not only widen it, refused while the task is implementing; cover the description-only revision path.
-
-PART THREE, /promote (859, archived). `/promote` places a target with a reason for each task left ahead of it. On a fixture with a blocking predecessor, a task under way and a more urgent milestone, the target lands below them; overruling one candidate changes only its place; a declined proposal leaves state byte-identical; a target in no milestone is handled and explained. Seed design: `specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md`.
-
-PART FOUR, /review placement (899, archived). `/review` places each task it creates in a milestone or records `none`, through the one shared pattern, naming its evidence and asking no more questions than today; the Component 9 compliance cell for `/review` names the landed location.
-
-EDIT TARGETS (core extension): `commands/task.md`, `commands/review.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, `docs/reference/standards/multi-task-creation-standard.md` (Component 4a), `rules/state-management.md`.
-
-SEED. `specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md`; re-measure its 2026-12-14 figures.
-
-DONE WHEN. A task created on each surface has an empty scope and validates without a new warning, then gains its scope from research and plan untouched by hand; a revision that drops a file narrows it; default Task Order output is byte-identical; a priority order is shown where priority and dependency disagree; parts three and four pass their fixtures.
 
 ---
 
@@ -1909,10 +1847,11 @@ DONE WHEN return metadata can express the freshness of a state claim, postflight
 ---
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: None
+- **Dependencies**: Task 533
 
 **Description**: Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.
 
@@ -2151,31 +2090,6 @@ NON-GOALS: do not weaken the postflight boundary, the context flatness guarantee
 LANDING TARGET: edits under `agent-system/extensions/core/` -- the phase-sizing guidance the planner reads, the implement dispatch's own artifact requirements, and if the investigation supports it the single-phase-per-dispatch convention -- plus a record stating per investigation target whether it was changed, narrowed or kept, and why.
 
 DONE WHEN: each investigation target above has a stated disposition backed by evidence; every artifact or phase-boundary requirement removed is shown not to be read by crash recovery; and the projected per-phase cost reduction is stated against the measured figures recorded above.
-
----
-
-### 775. Quiet sf1-dev presentation: keep only OpenCode's own context row
-- **Status**: [NOT STARTED]
-- **Task Type**: general
-- **Topic**: sapience
-- **Dependencies**: None
-
-**Description**: Quiet the sf1-dev screen so it shows only OpenCode's own `context used (%) · $` row.
-
-EDIT TARGETS ARE MOSTLY OUTSIDE THIS REPOSITORY. The TUI and launcher live in `~/Projects/Sapience/sf1-engine`, where its own task 200 already specifies `SF1_QUIET_START` and `SF1_FOOTER=off` and is not implemented; the service and environment defaults live in `~/.dotfiles`.
-
-INVENTORY, each with its source and its fix.
-1. Tab-bar text `1: OC | <session title>`: set by the OpenCode TUI as the terminal title. Who draws the bar is unverified: `~/.dotfiles/config/wezterm.lua`'s `format-tab-title` renders `<n> <project>` with no colon. Identify the drawer first, then suppress at the cheapest layer (an OpenCode title switch if v2 has one, else a title override in the sf1-dev wrapper or a WezTerm rule for sf1-dev panes).
-2. Footer row `SF-1 · project main · ... memory 7/200 calls` and `memory DEGRADED (keyword only)`: `opencode-plugin/src/footer.ts`; the `SF1_FOOTER=off` switch is part of sf1-engine 200. OpenCode's own context row must stay.
-3. Right-hand card `SF-1 noticed overnight`: `opencode-plugin/src/brief.ts`. `SF1_BRIEF=off` is already the default in `~/.dotfiles` `packages/sf1-dev.nix` (commit 11d5a67) but takes effect only after `home-manager switch --flake .#benjamin` and a fresh launch. The false "nightly review has not written a report" line is sf1-engine 200.
-4. Startup stderr lines: `bin/sf1.ts` around lines 1089 to 1131; the quiet-start switch is sf1-engine 200, shown only when degraded or unknown.
-5. `memory DEGRADED: keyword only (store not readable (LocalStoreError))`: sf1-local-store has no `/v1/changes` route; fixed by `SF1_LOCAL_STORE_URL=off` (same dotfiles commit) and dotfiles task 151, steps 2 to 4.
-6. `1 plugin failed` badge, toast and modal: a separate task, `port_wezterm_hooks_plugin_to_opencode_v2`.
-7. Bottom DevTools strip: already off through `"debug":{"devtools":false}` in `~/.sf1/opencode/cli.json`; confirm it is gone in a fresh launch.
-
-REQUIREMENTS. Implement or confirm sf1-engine 200 with defaults changed for sf1-dev only and upstream defaults unchanged. Run the home-manager switch only with the owner's go-ahead. Resolve item 1. Verify in a real sf1-dev TUI launch, not headless.
-
-DONE WHEN. A fresh sf1-dev launch from nvim (`<leader>as`) shows no banner lines, no brief card, no SF-1 footer row, no failed-plugin badge and no `OC | ...` title text, and the context-used row is still present.
 
 ---
 
@@ -2497,32 +2411,6 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 - **Research**: [679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md]
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
-
----
-
-### 670. Two-root contract and per-batch worktree isolation (deferred)
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: orchestrator
-- **Dependencies**: None
-
-**Description**: Build the two-root contract and per-batch worktree isolation: the CODE root is the batch worktree, the STATE root is the primary tree holding `specs/`. HELD by operator direction (2026-11-23) while the branch-and-pull-request workflow runs isolation-off.
-
-QUESTION TO ANSWER BEFORE RESUMING, carried from the hold it replaces. A review slice is declared before the work and lands by an ordinary scoped commit from a working tree (`specs/decisions/review-slices-are-declared-tasks.md`, S1, S2, S4). Does a slice task need an isolated tree at all, given S4 needs only a tree clean relative to the review branch? If not, this record may be abandonable rather than resumable.
-
-THE RULING IT BUILDS. `specs/decisions/batch-worktree-isolation-and-task-squash-landing.md`; the record wins wherever this description differs. Evidence: `01_batch-worktree-squash-amendment.md` and `01_two-root-consumers.tsv` (find by filename under `specs/archive/`), and `specs/decisions/external-worktree-harness-behaviour.md`.
-
-STANDING CONSTRAINTS. Every behaviour holds with isolation declared off. No prose is added to `skill-orchestrate/SKILL.md` or `commands/orchestrate.md` (both at their byte ceilings). No literal branch name or consumer path in a deliverable.
-
-PARTS, each with the verification line it owns.
-- 670, commit path: the dispatch composer and the commit scripts carry both roots. No script commits from the wrong root, and a wrong-root invocation refuses loudly.
-- 671 (archived), hooks: the write-time and git-guard hooks are two-root aware; `guard-destructive-git.sh` evaluates the tree the command targets, not its own process directory. The hook half of the same wrong-root line.
-- 672 (archived), audit: every remaining project-root consumer in the TSV is classified code-root, state-root or both, and edited to match.
-- 686 (archived), creation: when `worktree_isolation` is `batch`, `git worktree add <dir> -b <batch-branch> <integration-branch>`, idempotent on resume, sparse and excluding `specs/` where tracked. A multi-task batch produces one worktree and one batch branch; a repository with isolation off is unaffected.
-- 674 (archived), cleanup: the worktree and branch are removed only when every task of the batch has a recorded landing proof, never on an inferred or empty verdict; after a partial batch they remain; `/refresh` reports orphans.
-
-DONE WHEN. Each part's line holds on a fixture with isolation on and the existing suites pass unchanged with it off.
 
 ---
 
@@ -3062,76 +2950,6 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 
 ---
 
-### 530. Cslib extension: land the survey's context, promote the lint toolchain into lean, generalize /vet into core
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: agent-system
-- **Dependencies**: None
-
-**Description**: Three pieces of cslib-derived work, held as one record because the cslib extension is not loaded in this repository.
-
-PART 1 (530), survey context. Three additions recorded by the cslib omega-automata survey; each lands or is declined with a recorded reason, and mixed outcomes are expected.
-(a) `proof_wanted` as a trust surface distinct from `sorry`, in `agent-system/extensions/lean/context/project/lean4/domain/metadata-trust-surfaces.md`: `proof_wanted` emits no declaration, so a `sorry` grep and `#print axioms` both read clean; the method that works is a per-file `proof_wanted` census. Measured: 0 `sorry` hits across 54 files with 8 main theorems unproved [CARRIED-UNVERIFIED: task 530].
-(b) An external-library port-assessment pattern under `lean/context/project/lean4/patterns/`. Check first whether `external-library-dependency-assessment.md`, which now exists there, already covers it.
-(c) A stem-collision pass in one of the literature audit scripts: ids are matched whole against the global index, never by author-year stem. Do not weaken the identity-hazard convention to mechanize it; if whole-id matching cannot be mechanized, record that and stop.
-
-PART 2 (728, archived), lint toolchain. Promote the Mathlib lint and CI toolchain cluster from cslib into the lean extension, which has no coverage of `lake lint`, `lake shake`, `lint-style` or the environment linters. Done when four files, and the partial fifth, are live under `lean/` with each stated correction applied (the corrections are listed in the archived record); `lean/manifest.json` and `lean/index-entries.json` list them; cslib's copies are gone or re-pointed with no dangling reference; the two duplicated sections are out of `cslib/rules/cslib.md`.
-
-PART 3 (729, archived), /vet in core. Generalize cslib's `/vet` (command, skill and agent) into a repo-agnostic standards-conformance gate in core: given task numbers, it resolves changed files from git history, runs the repository's CI pipeline, checks the files against the repository's declared standards, and files scoped fix tasks behind one approval. Done when the gate has no hardcoded repository path and no literally named standards document; its pipeline and changed-file sources are declared or discovered with grounds recorded; cslib's three files are reduced to its own overrides; the four open design questions are each settled with grounds.
-
-DONE WHEN. Each part's condition holds or its decline is recorded.
-
----
-
-### 529. Evaluate whether formal:logic implement routing should resolve to a Lean-capable agent
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: agent-system
-- **Dependencies**: None
-
-**Description**: Evaluate whether `formal:logic` implement-phase routing should resolve to a Lean-capable agent when the plan touches `.lean` files. HELD: the formal extension is not loaded in this repository, so the ruling has no live consumer here.
-
-EVIDENCE. The formal extension's manifest declares `routing_agents.implement["formal:logic"] = "general-implementation-agent"` explicitly, not as a fallback (confirmed 2026-12-18). A `formal:logic` task whose work is substantially Lean therefore runs without the lean-lsp MCP path, the Lean implementation contracts and the lake build guidance. Observed case [CARRIED-UNVERIFIED: task 529]: a completed `formal:logic` task implemented across seven files, four needing new Lean theorems plus scoped and full `lake build` runs, under the general agent. It succeeded, so this is a possible improvement and not a defect.
-
-FRAME IT AS AN EVALUATION. `formal:logic` also covers modal-logic research, proof theory and Kripke-semantics work that touches no Lean; a blanket reroute would be wrong for that part of the population.
-
-SCOPE.
-1. Size the population: how many non-terminal and recently completed `formal`, `formal:logic`, `formal:math` and `formal:physics` tasks declare or harvest `.lean` paths in `file_scope`.
-2. Decide among: leave as is and document the rationale; reroute `formal:logic` wholesale; or make routing conditional on the harvested `file_scope` containing `.lean` paths. For the conditional, say where it belongs: the manifest schema (which maps task type to agent with no predicate today), `command-route-agent.sh`, or the orchestrator's dispatch composition.
-
-EDIT TARGETS, only if the ruling changes routing: `agent-system/extensions/formal/manifest.json` or the routing library.
-
-NON-GOALS. No change to research-phase or plan-phase routing, to the lean extension's own `lean4*` routing, or to the set of agent definitions.
-
-DONE WHEN. The population is measured and the ruling is recorded with its reason; if routing changes, a `formal:logic` plan with `.lean` paths resolves to the Lean-capable agent and one without them resolves as today.
-
----
-
-### 498. Replace the email preference harvest tally substrate
-- **Status**: [HOLD]
-- **Held**: 2026-11-10
-- **Task Type**: meta
-- **Topic**: extensions
-- **Dependencies**: None
-
-**Description**: Port `skill-email-cleanup`'s Stage 7 sender and domain preference harvest off the local knowledge vault, so the memory extension can be retired without breaking email triage. It is the hardest break in that migration and blocks the retirement.
-
-EDIT TARGETS. `agent-system/extensions/email/`: `skills/skill-email-cleanup/SKILL.md` (Stage 7) and `scripts/email-preference-harvest.sh` (the `dedup` substrate only).
-
-WHAT DEPENDS ON THE LOCAL VAULT. Stage 7 calls `email-preference-harvest.sh dedup .memory/memory-index.json "email/preferences/${ACCOUNT}/${KEY}"` to choose create, extend or update, then applies `tally-op`, gates on `threshold` and resolves mixed senders with `dominant`. It needs four things the hosted store lacks: namespace-scoped tally arithmetic (one accumulating record per sender, never one per message); exact-key dedup on the reserved namespace, not a fuzzy match; archive-scope tallies isolated from inbox ones; and a readable index, since the tally is read back before each update. The hosted store's write is a freeform note with no delete API, so a mis-accumulated tally cannot be removed.
-
-THE RULING, first thing at plan time, argued both ways and recorded with its reason: (a) a small local state file owned by the email extension, with the hosted store receiving only the settled preference as a durable note; or (b) a fully hosted representation read back through repo-filtered search. For (a): tally accumulation is high-frequency intermediate state, which should not go to a store whose writes are permanent and unreviewed. For (b): a second local store is what the migration exists to remove.
-
-PRESERVE, whichever is chosen: exact-key dedup; the archive accumulator as a separate first-class one; the evidentiary threshold (uniform batch this round, or rolling N of at least 3 at 80% or more against the post-update tally); the mixed-sender branch that splits or declines and never averages; the single consolidated never-silent approval gate.
-
-CONSTRAINTS. Stage 7 fires only after Stage 6 and reads only the Stage 6 executed diff. `.memory/` is read-only throughout: existing tallies are read to carry them forward and never written. The pure subcommands (`normalize`, `freemail`, `identity`, `tally-op`, `dominant`, `threshold`) are reused unchanged; do not fork the tally arithmetic.
-
-DONE WHEN, on fixtures: a uniform-batch pass produces a create and a second pass over the same sender an extend or update with a correctly accumulated count, never a second record; an archive-scope delta lands in the archive accumulator and leaves the inbox tally alone; a mixed-sender group with no uniform majority splits by token or declines; a sender below both evidentiary bars is tallied and not presented as a strong preference; the existing `.memory/` tallies are carried forward without loss and `.memory/` is not written.
-
----
-
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
 - **Status**: [COMPLETED]
@@ -3203,32 +3021,3 @@ DEFECT 3, silent fallback. With no Zotero process running the local API probe re
 NOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].
 
 DONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for "Handbook of Modal Logic" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.
-
----
-
-### 342. Books extension: context corpus refactor and the reconciliation-hook ruling
-- **Effort**: 2-3 days
-- **Status**: [HOLD]
-- **Held**: 2026-12-18
-- **Task Type**: meta
-- **Topic**: extensions
-- **Dependencies**: None
-- **Research**: [342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md]
-
-**Description**: Refactor the books extension's context corpus so each books agent loads exactly the context its job needs, and rule on a reconciliation postflight hook. HELD: the books extension is not loaded in this repository, and the refactor waits on the consuming repository (`~/Projects/Logos/Verification`) landing its alpha review with the convention version stamped 0.1.0 (measured at 0.1.0-pre). Refactoring against a record still being revised buys a second refactor.
-
-MEASURED STARTING POINT [CARRIED-UNVERIFIED: task 342, 2026-10]. The corpus is 21 files, about 4,450 lines, under `agent-system/extensions/books/context/project/books/`. Two index entries load by task type `books`, a type no real consuming task carries; the other 19 are on demand; nothing is keyed by role. Five domain files restate Decisions 2, 3, 7, 8, 9, 11 and 12, each now a short file with stable anchors. Four agents split by lifecycle phase, not by job. Five jobs: author a book, certify or diagnose, document a book, maintain the record, review or revise the convention.
-
-DELIVERABLES (342).
-1. A per-file review table for all 21 files: what each restates, what it adds beyond the decision file measured in lines, which job needs it, and a disposition (keep, trim to the delta, merge, retire into the record, split by role).
-2. A loading matrix for the five jobs: an eager and an on-demand set per agent and skill, in `index-entries.json` `load_when` keys, with per-dispatch eager budgets before and after. The owner sees the matrix during planning, before the rewrite.
-3. The agent-set ruling: which jobs need their own agent and which an existing agent serves with a role-specific slice.
-4. A `Reviewed against convention version` header on every corpus file, and the rule that a bump obliges re-review of every file below the pin.
-5. Registration, the gate suite green, and a stated measurement that no dispatch kind's eager context grew.
-Prefer trimming to the delta over retiring; prefer a slice over a new agent. Four files carry measured failure modes the record lacks and must survive: `gate-collision-ledger`, `forgery-probe-discipline`, `warning-driven-convergence`, `certify-guide`. No change to the record or to `/books` sub-mode semantics.
-
-HOOK RULING (384, archived). Rule on whether a lifecycle postflight hook is warranted for books reconciliation; a reasoned no is a complete outcome. Facts: `books/manifest.json` has no top-level `hooks` block (confirmed 2026-12-18), only a file-copy `provides.hooks` entry and the `books-observe` observer; the probes are `docs-stage.sh --json` and `book-health.sh --json`, read-only. The question is whether a hook adds signal the observation record cannot carry. If yes, the hook fires at books postflight without blocking on pre-existing drift.
-
-SEED. `specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md`.
-
-DONE WHEN. The five deliverables hold, the four protected files survive, the hook ruling is written, and `check-extension-docs.sh` and the books suites pass.
