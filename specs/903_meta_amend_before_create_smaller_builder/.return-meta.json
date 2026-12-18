@@ -1,16 +1,131 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 23,
-  "started_at": "2026-12-18T12:20:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, parsing delegation context"
+  "started_at": "2026-12-18T12:15:16Z",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md",
+      "summary": "What changed in /meta, the before/after line table, the three-row dry run, decisions, deviations, verification and six observations for the operator."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Revised /meta so a covered proposal amends the open task, every description states what it removes within a 3,000-character budget, and a task naming its edit files gets a creation-time route verdict. Cut meta-builder-agent.md, skill-meta/SKILL.md and commands/meta.md from 1,866 lines to 619 and reported a three-proposal dry run (one amend, two creates)."
   },
+  "summary": "All three phases closed. /meta now amends an open task when the backlog matcher shows one covers a proposal, requires a removal line and a 3,000-character description budget, and records a creation-time route verdict when file_scope names a file. The three builder files went from 1,866 lines to 619 (agent 1,227 to 365, skill 355 to 186, command 284 to 68) and the interview from 885 to 750, with nothing moved into a new file. A dry run over three channel (b) proposals gives one amend (task 877) and two creates, descriptions 888 to 997 characters. Scoped verification is green apart from two suites red at the starting commit; the complete gate set was not run here and is deferred to the batch close.",
+  "modified_files": [
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+    "agent-system/extensions/core/commands/meta.md",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/context/standards/task-creation-standard.md",
+    "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+    "agent-system/extensions/core/context/meta/meta-guide.md",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json",
+    "specs/903_meta_amend_before_create_smaller_builder/probes/dry-run-proposals.json",
+    "specs/903_meta_amend_before_create_smaller_builder/probes/dry-run.sh",
+    "specs/903_meta_amend_before_create_smaller_builder/probes/dry-run.json",
+    "specs/903_meta_amend_before_create_smaller_builder/records/full-sweep-owed.jsonl"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When cutting a long agent or skill file, first build the list of text that suites and lints read in it: grep the scripts tree for the file's name and for its distinctive tokens, then keep each pinned string verbatim and cut around it. After the cut, compare the documented write call against a real commit the agent produced; a call copied verbatim can still omit a field the agent has been adding on its own (here, file_scope on every meta: create commit).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "shrink",
+        "agent file",
+        "pins",
+        "lint",
+        "verbatim",
+        "file_scope"
+      ]
+    },
+    {
+      "content": "A rule of the form 'the first verdict decides' over a matcher's output is order-dependent unless the output order is specified. A dry run with a row carrying several verdicts from both sides (one open-side subset, five closed-side) exposed it; the fix was to name the verdict classes that decide, wherever they sit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "verdict order",
+        "backlog reconciliation",
+        "disposition",
+        "dry run"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "/meta amend-before-create rule",
+      "predicate": "decision is",
+      "value": "At the /meta confirmation, a full-row duplicate-of-open or subset-of-open verdict attaches the proposal to the open task as a report artifact, and superset-of-open widens that task's description through state-write.sh; narrow-open, overlaps-open and covered-by-closed still create. The operator overrides through Revise, and a create-anyway reason becomes the first sentence of the new description. Rationale: one standing record per cause, with the default doing the work the operator previously had to choose.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/workflows/meta-interview.md (Interview Stage 5)"
+    },
+    {
+      "subject": "task description budget",
+      "predicate": "decision is",
+      "value": "A task description holds what and why, the edit targets, the done-when and measured facts that cannot be re-derived, under a 3,000-character ceiling stated once in task-creation-standard.md and cited by path elsewhere. No check enforces it. Rules that auto-load from rules/ are never pasted into a description.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/standards/task-creation-standard.md (Description Budget)"
+    },
+    {
+      "subject": "/meta creation-time route verdict",
+      "predicate": "decision is",
+      "value": "/meta records a creation-set route verdict for every task whose file_scope holds at least one file path and leaves the field off only when file_scope is empty or directories only. /task and /spawn keep the older rule, which omits the field whenever the description asserts a fact about current code; that rule had never produced a verdict from /meta because every agent-system description asserts such facts.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/contracts/research-route-rubric.md (Creation-Time Estimate)"
+    },
+    {
+      "subject": "meta-builder-agent input contract",
+      "predicate": "finding is",
+      "value": "meta-builder-agent takes one input shape, collected_answers with confirmed: true, from both skill-meta and /telemetry --meta, and refuses to create anything without it. Its documented state-write.sh call had never written file_scope although real meta: create commits carry the field; the call now passes it.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/agents/meta-builder-agent.md (Stage 1; Interview Stage 6)"
+    },
+    {
+      "subject": "builder file sizes after the cut",
+      "predicate": "measured value is",
+      "value": "meta-builder-agent.md 1,227 to 365 lines, skill-meta/SKILL.md 355 to 186, commands/meta.md 284 to 68 (1,866 to 619), and meta-interview.md 885 to 750, all by deletion with no file added. Largest single cut: the dependency-graph drawing code and worked summary examples in the agent.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md"
+    },
+    {
+      "subject": "deploy-headless.sh exit status in the nvim config repo",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh exits 3 with RESULT=landed_verify_red on every run while the deployed tree holds tmp/mail-guard-audit.log, which verify-deploy gate 13 reports as an orphan. The deploy itself lands; the same orphan keeps test-verify-deploy-context-budget.sh red. An exit 3 here does not mean the deploy failed.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/903_meta_amend_before_create_smaller_builder/issues.jsonl"
+    }
+  ],
+  "state_claim_reads": [
+    {
+      "path": "specs/state.json",
+      "read_at": "2026-12-18T12:40:00Z",
+      "claim": "Tasks 877 and 818 are not_started; task 903 is implementing."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

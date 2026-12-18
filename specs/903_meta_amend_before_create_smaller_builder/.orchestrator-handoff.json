@@ -1,26 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 22,
-  "summary": "Three-phase plan for task 903: Phase 1 changes the /meta interview's defaults (amend a covered proposal, a removal and net-lines line per task, a 3,000-character description budget stated once, a creation-set route verdict when edit sites are named) with the contract lines they touch; Phase 2 cuts the agent, skill, command and interview by deletion to at most half the three builder files' 1,866 lines; Phase 3 runs the dry run over three channel (b) proposals, redeploys and reports. Every gate named in a criterion was measured at e5cda95a6 and non-green ones are phrased baseline-relative.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 23,
+  "summary": "All three phases closed. /meta now amends an open task when the backlog matcher shows one covers a proposal, requires a removal line and a 3,000-character description budget, and records a creation-time route verdict when file_scope names a file. The three builder files went from 1,866 lines to 619 (agent 1,227 to 365, skill 355 to 186, command 284 to 68) and the interview from 885 to 750, with nothing moved into a new file. A dry run over three channel (b) proposals gives one amend (task 877) and two creates, descriptions 888 to 997 characters. Scoped verification is green apart from two suites red at the starting commit; the complete gate set was not run here and is deferred to the batch close.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/903_meta_amend_before_create_smaller_builder/plans/01_meta-amend-smaller-builder.md",
-      "summary": "Three phases, 6 hours: interview rule changes with their contract lines, deletion-only cuts to the agent, skill, command and interview, then dry run, redeploy and report."
+      "type": "summary",
+      "path": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md",
+      "summary": "Implementation summary with the before/after line table and the three-row dry run."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 3,
   "phases_total": 3,
   "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against research checked at e5cda95a6; every edit site is named and every gate baseline is measured, so no further research, revision or division is needed.",
-    "evidence": [
-      "validate-artifact.sh --strict passes with 0 warnings",
-      "four builder files re-measured: 1,227 / 355 / 284 / 885 lines",
-      "baselines measured at e5cda95a6: 43 selector suites (41 pass, 1 red on gate 13 orphan, 1 skipped non-executable), four lints, gates 3 and 4, line counts, context budgets (11 violations)",
-      "two research findings not adopted as written: narrow-open stays a create; both commits stay"
-    ]
-  }
+  "plan_markers_verified": true
 }

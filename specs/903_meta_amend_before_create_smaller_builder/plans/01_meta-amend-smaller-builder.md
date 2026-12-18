@@ -182,7 +182,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 3: Dry run, redeploy and report [IN PROGRESS]
+### Phase 3: Dry run, redeploy and report [COMPLETED]
 
 **Goal**: The revised text is shown to decide three real proposals, the deployed tree carries the revision, and the summary reports the dry run and the before/after figures.
 
@@ -191,9 +191,9 @@ Phases within the same wave can execute in parallel.
 - [x] Write `probes/dry-run.sh`, read-only apart from a scratch directory and its output file: run `timeout 500 bash .claude/scripts/audit-task-proposals.sh --proposals-file` over the proposals, then the `jq` join and `backlog-prompt-filter.sh` exactly as Stage 4.6 gives them, and write `probes/dry-run.json` with, per proposal, its description length in characters (`jq` `length`) and its corroborated verdict and matched task. Run it with the Bash tool's timeout raised to 600000. Both scripts are unedited by this task and equal their source copies (`cmp` at plan time), so the deployed copies give a true read. *(completed: audit exit 0 in 51 seconds; specs/state.json byte-identical before and after)*
 - [x] Apply the revised Stages 4.8 and 5, read from the source-store interview, to each row by hand and record: amend (and which task, attach or widen) or create; the Entry Route cell; the sentence in the interview that decides each. Stop before the confirmation; write nothing to `specs/state.json`. *(completed: one amend (attach to task 877), two creates; entry route light_plan on all three)*
 - [x] If a row cannot be decided from the text as written, fix the sentence in the interview, rerun `generate-context-line-counts.sh --write`, and repeat the row. Record the fix as a deviation. *(deviation: altered — every row was decidable, but row 1 was decided by verdict order; the Stage 5 sentence now names the first open-side duplicate, subset or superset verdict wherever it sits)*
-- [ ] Read `git diff -- .claude-extensions.json`, then run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's timeout raised to 600000. Confirm with `cmp` that the deployed copy of every file edited in Phases 1 to 3 equals its source.
-- [ ] Run the post-redeploy checks listed under Verification.
-- [ ] Write the implementation summary: the dry-run table (event, class, description length, verdict, disposition, entry route); the before/after line table for the three builder files, their total, and the interview, plus the net across every file the task touched from `git diff --numstat e5cda95a6..HEAD -- agent-system/`; the ceiling with the corpus evidence it rests on, marked as carried from the research; the decisions above; and four observations for the operator, none filed as a task: the two commits (D6), `meta-guide.md` loading nowhere, the non-executable `test-check-stranded-research.sh`, and the index context loaded for `meta-builder-agent`.
+- [x] Read `git diff -- .claude-extensions.json`, then run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's timeout raised to 600000. Confirm with `cmp` that the deployed copy of every file edited in Phases 1 to 3 equals its source. *(completed: run twice, the second after a late agent edit; both exit 3 landed_verify_red on the baseline gate 13 orphan alone; cmp clean on all ten edited files)*
+- [x] Run the post-redeploy checks listed under Verification. *(completed: verify-touched 75 pass, 1 skip, 2 baseline reds; gates 3 and 4 exit 0; lints green; context budgets at baseline)*
+- [x] Write the implementation summary: the dry-run table (event, class, description length, verdict, disposition, entry route); the before/after line table for the three builder files, their total, and the interview, plus the net across every file the task touched from `git diff --numstat e5cda95a6..HEAD -- agent-system/`; the ceiling with the corpus evidence it rests on, marked as carried from the research; the decisions above; and four observations for the operator, none filed as a task: the two commits (D6), `meta-guide.md` loading nowhere, the non-executable `test-check-stranded-research.sh`, and the index context loaded for `meta-builder-agent`. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -224,13 +224,13 @@ Phases within the same wave can execute in parallel.
 
 ## Testing & Validation
 
-- [ ] DONE WHEN 1: a dry run over three recent channel (b) proposals is reported, showing which amend, which create, and each description's length (Phase 3).
-- [ ] DONE WHEN 2: the three builder files total at most 933 lines against a starting 1,866, each individually shorter, with before and after figures reported alongside the interview's (Phases 2 and 3).
-- [ ] Items 1 to 4 each cite their owning file by path, and the ceiling figure appears in one file (Phase 1).
-- [ ] No file is added under `agent-system/` (Phase 2).
-- [ ] Every by-name pin and cited heading is present after the cuts (Phase 2).
-- [ ] Suites: Phase 1's 12 pass with the one skip unchanged; Phase 2's 39 pass with `test-verify-deploy-context-budget.sh` held at its measured baseline; `verify-touched.sh` after the redeploy with the two measured reds unchanged (Phase 3).
-- [ ] `check-task-references.sh` and `check-record-versioning.sh` exit 0 on every edited file; gates 3 and 4 pass after the redeploy; the complete gate set runs at the orchestration close.
+- [x] DONE WHEN 1: a dry run over three recent channel (b) proposals is reported, showing which amend, which create, and each description's length (Phase 3). *(completed)*
+- [x] DONE WHEN 2: the three builder files total at most 933 lines against a starting 1,866, each individually shorter, with before and after figures reported alongside the interview's (Phases 2 and 3). *(completed: 619 lines against 1,866)*
+- [x] Items 1 to 4 each cite their owning file by path, and the ceiling figure appears in one file (Phase 1). *(completed)*
+- [x] No file is added under `agent-system/` (Phase 2). *(completed)*
+- [x] Every by-name pin and cited heading is present after the cuts (Phase 2). *(completed)*
+- [x] Suites: Phase 1's 12 pass with the one skip unchanged; Phase 2's 39 pass with `test-verify-deploy-context-budget.sh` held at its measured baseline; `verify-touched.sh` after the redeploy with the two measured reds unchanged (Phase 3). *(completed)*
+- [x] `check-task-references.sh` and `check-record-versioning.sh` exit 0 on every edited file; gates 3 and 4 pass after the redeploy; the complete gate set runs at the orchestration close. *(completed: the complete gate set is deferred to the orchestration close)*
 
 ## Artifacts & Outputs
 
