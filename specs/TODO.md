@@ -1,5 +1,5 @@
 ---
-next_project_number: 900
+next_project_number: 904
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 900
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,883,887,888,896,897,898,899 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889 | 530,533,552,566,593,670,718,833,840,858,862,887,888 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,864,867,882,890 | 561,594,719,728,754,815,863,880,889 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,883,887,888,896,897,898,899,900,901 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,902 | 530,533,552,566,593,670,718,833,840,858,862,868,887,888 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,864,867,882,890,903 | 561,594,719,728,754,815,863,880,889,902 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
 | 6 | 893 | 892 | core-agent-system |
@@ -91,10 +91,14 @@ next_project_number: 900
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 868 [NOT STARTED] — Give every delivery clash a cause: aggregate the ledger per...
+  └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
+    └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
+900 [NOT STARTED] — Move the slowest core suites to an on-demand tier so the...
+901 [NOT STARTED] — Consolidate the open backlog in one pass: merge clusters,...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -153,6 +157,117 @@ next_project_number: 900
 898 [NOT STARTED] — Make gate verdicts load-aware so fixed timeouts and benchmark...
 
 ## Tasks
+
+### 903. Revise /meta to amend before it creates, state what each change removes, and shrink the builder
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #902 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 902
+
+**Description**: Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.
+
+WHY. `agents/meta-builder-agent.md` is 1,227 lines, `skills/skill-meta/SKILL.md` 355, `commands/meta.md` 284, and the creation standard they apply (`docs/reference/standards/multi-task-creation-standard.md`) 813. The tasks this path writes have a 4.4k-character median description and reach 20k, most of it restated rules and provenance. Task-Count Reasoning already defaults to consolidation within one creation call; nothing applies the same test against what the open backlog already intends, and nothing asks what a proposed change removes.
+
+WHAT TO BUILD (source store under agent-system/extensions/core/, redeploy after), citing the simplicity standard that task 902 creates and restating none of it:
+1. Amend before create. When a proposal's cause or edit target is already covered by an open task, /meta revises that task. A new task needs a stated reason the open one cannot carry it.
+2. Every proposed task states what it removes or simplifies and its expected net size. A task that only adds says why no removal or simplification answers the same need.
+3. A description budget: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. Rules that auto-load are not restated. Propose the character ceiling from the existing corpus.
+4. A creation-set route verdict on every task /meta files whose edit sites are named, so small changes skip phases they do not need.
+5. Shrink the builder: cut `meta-builder-agent.md`, `skills/skill-meta/SKILL.md` and `commands/meta.md` to what a dispatch needs at its point of use, moving nothing into a new file that could simply be deleted.
+
+OUT OF SCOPE: the single-create path in `commands/task.md` beyond what /meta delegates to; the backlog itself (task 901).
+
+DONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs/events.jsonl is reported, showing which would now amend, which create, and each description's length; the three builder files total materially fewer lines, with before and after figures reported.
+
+---
+
+### 902. Make the self-improvement loop act on recurring causes and prefer removal to a new guard
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #868 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 868
+
+**Description**: Revise the mechanisms that turn a run's friction into agent-system work, so the system keeps learning from every run but answers what it learns with the smallest change that works, and often with a deletion.
+
+WHY. 102 /orchestrate runs since 2026-11 recorded 913 channel (b) agent-system proposals and 289 channel (c) follow-ups in specs/events.jsonl, about twelve per run. Over the same months the source store grew from 1,075 to 1,902 files and its lint scripts from 16 to 106, while implement-phase median wall-clock went from 13.5 to 50 minutes. An incident tends to be answered with a new guard, lint or paragraph; nothing in the loop weighs the standing cost of that answer or asks whether removing the cause is cheaper. `context/contracts/conclusion-stage.md` is itself 711 lines.
+
+THE DOCTRINE, stated once in one short standard under agent-system/extensions/core/context/standards/ that every surface below cites by path and none restates:
+1. Learn from everything, act on causes. Every finding is still recorded. A minor finding becomes agent-system work only when its cause recurs or its severity is major. Propose the recurrence threshold from the ledger; three is the starting guess.
+2. One standing record per cause. A new instance of a cause that already has an open task attaches to that task as evidence. It never becomes a sibling task.
+3. Removal first. A proposed response answers, in order: can the thing that failed be deleted, can it be simplified, can the harness's own mechanism replace it, and only then what would be added. The first workable rung wins.
+4. A response states its standing cost (lines, suites, per-run seconds, context loaded) beside its benefit, and names what it removes.
+5. Measured harness behaviour is probed where it is needed, not transcribed into prose as constants.
+
+SURFACES TO REVISE (source store, redeploy after): the conclusion stage's classification and its channel (b)/(c) recording in `context/contracts/conclusion-stage.md`; /fix (`commands/fix.md`, `skills/skill-fix/SKILL.md`); /telemetry --meta (`commands/telemetry.md`, `skills/skill-telemetry/SKILL.md`). Apply the doctrine to these files themselves: each should come out shorter.
+
+RELATED: task 868 builds the read-only per-cause aggregation this doctrine reads from. Build on its cause taxonomy and do not duplicate it.
+
+DONE WHEN: a replay of the last ten recorded conclusion stages under the revised rules is reported, with proposals before and after; the standard exists and is cited, never copied; the total line count across the revised surfaces is lower than before, with both figures reported.
+
+---
+
+### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.
+
+WHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.
+
+THE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.
+- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.
+- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.
+- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.
+- Translation extension: 888-895 -> 2 or 3.
+- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.
+- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.
+- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.
+- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.
+Target: roughly 25 to 30 open tasks.
+
+RULES OF THE PASS
+1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.
+2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.
+3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.
+4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.
+5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.
+6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.
+
+HOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.
+
+LANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.
+
+DONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.
+
+---
+
+### 900. Move the slowest core suites to an on-demand tier so the default battery fits one foreground call
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.
+
+WHY. Implement-phase median wall-clock in this repository rose from 13.5 minutes (2026-07) to 50 minutes (2026-12) while core suites grew from 12 to 337 (specs/events.jsonl; git history of agent-system/). The harness moves a foreground Bash call to the background at 180 s whatever its `timeout` parameter says: probed 2026-12-17 in a dispatched subagent, `sleep 240` with timeout 600000 returned "moved to the background after running for 180s". Gate 8 was last measured at 662 s (`scripts/gate-cost-model.csv`, 2026-10-19), so every full battery run crosses that cap; that is where the stranded-waiter incidents behind the bounded-wait tasks come from. One suite sets the floor: `test-gate-cache-equivalence.sh` at 543 s. Nine suites over 30 s account for 1,078 of 1,409 serial seconds in `scripts/tests/suite-cost-hints.txt` (2026-11-30).
+
+WHAT TO BUILD, in the source store under agent-system/extensions/core/ (redeploy after):
+1. One tier declaration that `scripts/tests/run-all.sh` reads, naming the on-demand suites. Start from the nine over 30 s, re-derived from the hints file rather than trusted from this note.
+2. The default run-all.sh and gate-8 invocations skip that tier and say so in one line (how many skipped, which flag includes them). An explicit flag runs everything.
+3. An on-demand suite still runs when the touched-path map selects it for a path the edit touched. The tier changes the default, never the narrowed selection.
+4. Reuse `--skip-slow` if it can carry this. Do not add a second mechanism beside it.
+
+PREFER REMOVAL. For each demoted suite the plan states whether it should instead be deleted or shrunk. `specs/decisions/suite-cost-delete-keep-verdict.md` returned 0 DELETE of 14 under a criterion that cannot return DELETE for a suite with any unique property; a suite costing 543 s per run needs a stronger ground than uniqueness.
+
+DONE WHEN: a default battery run on this host completes under 180 s wall-clock, measured and recorded with the load at the time; the on-demand tier runs green under its flag; the change's net line count is reported and is not positive unless the plan says why.
+
+RELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measure cost artifacts), 876 (run-all consumer-mode skip channel), 898 (load-aware gate verdicts).
+
+---
 
 ### 899. Wire milestone assignment into /review's task-creation path
 - **Status**: [NOT STARTED]

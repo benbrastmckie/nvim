@@ -1,7 +1,205 @@
 {
   "version": "1.1.0",
-  "next_project_number": 900,
+  "next_project_number": 904,
   "active_projects": [
+    {
+      "project_number": 903,
+      "project_name": "meta_amend_before_create_smaller_builder",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
+      "description": "Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.\n\nWHY. `agents/meta-builder-agent.md` is 1,227 lines, `skills/skill-meta/SKILL.md` 355, `commands/meta.md` 284, and the creation standard they apply (`docs/reference/standards/multi-task-creation-standard.md`) 813. The tasks this path writes have a 4.4k-character median description and reach 20k, most of it restated rules and provenance. Task-Count Reasoning already defaults to consolidation within one creation call; nothing applies the same test against what the open backlog already intends, and nothing asks what a proposed change removes.\n\nWHAT TO BUILD (source store under agent-system/extensions/core/, redeploy after), citing the simplicity standard that task 902 creates and restating none of it:\n1. Amend before create. When a proposal's cause or edit target is already covered by an open task, /meta revises that task. A new task needs a stated reason the open one cannot carry it.\n2. Every proposed task states what it removes or simplifies and its expected net size. A task that only adds says why no removal or simplification answers the same need.\n3. A description budget: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. Rules that auto-load are not restated. Propose the character ceiling from the existing corpus.\n4. A creation-set route verdict on every task /meta files whose edit sites are named, so small changes skip phases they do not need.\n5. Shrink the builder: cut `meta-builder-agent.md`, `skills/skill-meta/SKILL.md` and `commands/meta.md` to what a dispatch needs at its point of use, moving nothing into a new file that could simply be deleted.\n\nOUT OF SCOPE: the single-create path in `commands/task.md` beyond what /meta delegates to; the backlog itself (task 901).\n\nDONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs/events.jsonl is reported, showing which would now amend, which create, and each description's length; the three builder files total materially fewer lines, with before and after figures reported.",
+      "topic": "agent-system",
+      "dependencies": [
+        902
+      ],
+      "dependency_rationale": {
+        "902": {
+          "kind": "semantic",
+          "consumes": "the simplicity standard that task creates under context/standards/, which /meta cites by path"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/commands/meta.md",
+        "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+        "agent-system/extensions/core/agents/meta-builder-agent.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-18T07:15:23Z",
+      "last_updated": "2026-12-18T07:15:23Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "meta_amend_before_create_smaller_builder",
+          "project_number": null,
+          "title": "Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 20,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 902,
+      "project_name": "self_improvement_by_cause_removal_first",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Make the self-improvement loop act on recurring causes and prefer removal to a new guard",
+      "description": "Revise the mechanisms that turn a run's friction into agent-system work, so the system keeps learning from every run but answers what it learns with the smallest change that works, and often with a deletion.\n\nWHY. 102 /orchestrate runs since 2026-11 recorded 913 channel (b) agent-system proposals and 289 channel (c) follow-ups in specs/events.jsonl, about twelve per run. Over the same months the source store grew from 1,075 to 1,902 files and its lint scripts from 16 to 106, while implement-phase median wall-clock went from 13.5 to 50 minutes. An incident tends to be answered with a new guard, lint or paragraph; nothing in the loop weighs the standing cost of that answer or asks whether removing the cause is cheaper. `context/contracts/conclusion-stage.md` is itself 711 lines.\n\nTHE DOCTRINE, stated once in one short standard under agent-system/extensions/core/context/standards/ that every surface below cites by path and none restates:\n1. Learn from everything, act on causes. Every finding is still recorded. A minor finding becomes agent-system work only when its cause recurs or its severity is major. Propose the recurrence threshold from the ledger; three is the starting guess.\n2. One standing record per cause. A new instance of a cause that already has an open task attaches to that task as evidence. It never becomes a sibling task.\n3. Removal first. A proposed response answers, in order: can the thing that failed be deleted, can it be simplified, can the harness's own mechanism replace it, and only then what would be added. The first workable rung wins.\n4. A response states its standing cost (lines, suites, per-run seconds, context loaded) beside its benefit, and names what it removes.\n5. Measured harness behaviour is probed where it is needed, not transcribed into prose as constants.\n\nSURFACES TO REVISE (source store, redeploy after): the conclusion stage's classification and its channel (b)/(c) recording in `context/contracts/conclusion-stage.md`; /fix (`commands/fix.md`, `skills/skill-fix/SKILL.md`); /telemetry --meta (`commands/telemetry.md`, `skills/skill-telemetry/SKILL.md`). Apply the doctrine to these files themselves: each should come out shorter.\n\nRELATED: task 868 builds the read-only per-cause aggregation this doctrine reads from. Build on its cause taxonomy and do not duplicate it.\n\nDONE WHEN: a replay of the last ten recorded conclusion stages under the revised rules is reported, with proposals before and after; the standard exists and is cited, never copied; the total line count across the revised surfaces is lower than before, with both figures reported.",
+      "topic": "agent-system",
+      "dependencies": [
+        868
+      ],
+      "dependency_rationale": {
+        "868": {
+          "kind": "semantic",
+          "consumes": "the per-cause aggregation and cause taxonomy that task builds in issue-grouping.sh and the /telemetry surfaces, which the recurrence rule counts against"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/commands/fix.md",
+        "agent-system/extensions/core/skills/skill-fix/SKILL.md",
+        "agent-system/extensions/core/commands/telemetry.md",
+        "agent-system/extensions/core/skills/skill-telemetry/SKILL.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-18T07:15:23Z",
+      "last_updated": "2026-12-18T07:15:23Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "self_improvement_by_cause_removal_first",
+          "project_number": null,
+          "title": "Revise the mechanisms that turn a run's friction into agent-system work, so the system keeps learning from every run but answers what it learns with the smallest change that works, and often with a deletion."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 44,
+          "overlaps-open": 1,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 868,
+            "project_name": "delivery_friction_causal_ledger",
+            "shared_paths": [
+              "agent-system/extensions/core/commands/telemetry.md",
+              "agent-system/extensions/core/skills/skill-telemetry/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08337395263059579
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 901,
+      "project_name": "consolidate_open_backlog_one_pass",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
+      "description": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.\n\nWHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.\n\nTHE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.\n- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.\n- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.\n- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.\n- Translation extension: 888-895 -> 2 or 3.\n- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.\n- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.\n- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.\n- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.\nTarget: roughly 25 to 30 open tasks.\n\nRULES OF THE PASS\n1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.\n2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.\n3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.\n4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.\n5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.\n6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.\n\nHOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.\n\nLANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.\n\nDONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [],
+      "artifacts": [],
+      "created": "2026-12-18T07:15:22Z",
+      "last_updated": "2026-12-18T07:15:22Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "consolidate_open_backlog_one_pass",
+          "project_number": null,
+          "title": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason."
+        },
+        "verdict_counts": {
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 900,
+      "project_name": "slow_suites_on_demand_tier_default_battery",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
+      "description": "Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.\n\nWHY. Implement-phase median wall-clock in this repository rose from 13.5 minutes (2026-07) to 50 minutes (2026-12) while core suites grew from 12 to 337 (specs/events.jsonl; git history of agent-system/). The harness moves a foreground Bash call to the background at 180 s whatever its `timeout` parameter says: probed 2026-12-17 in a dispatched subagent, `sleep 240` with timeout 600000 returned \"moved to the background after running for 180s\". Gate 8 was last measured at 662 s (`scripts/gate-cost-model.csv`, 2026-10-19), so every full battery run crosses that cap; that is where the stranded-waiter incidents behind the bounded-wait tasks come from. One suite sets the floor: `test-gate-cache-equivalence.sh` at 543 s. Nine suites over 30 s account for 1,078 of 1,409 serial seconds in `scripts/tests/suite-cost-hints.txt` (2026-11-30).\n\nWHAT TO BUILD, in the source store under agent-system/extensions/core/ (redeploy after):\n1. One tier declaration that `scripts/tests/run-all.sh` reads, naming the on-demand suites. Start from the nine over 30 s, re-derived from the hints file rather than trusted from this note.\n2. The default run-all.sh and gate-8 invocations skip that tier and say so in one line (how many skipped, which flag includes them). An explicit flag runs everything.\n3. An on-demand suite still runs when the touched-path map selects it for a path the edit touched. The tier changes the default, never the narrowed selection.\n4. Reuse `--skip-slow` if it can carry this. Do not add a second mechanism beside it.\n\nPREFER REMOVAL. For each demoted suite the plan states whether it should instead be deleted or shrunk. `specs/decisions/suite-cost-delete-keep-verdict.md` returned 0 DELETE of 14 under a criterion that cannot return DELETE for a suite with any unique property; a suite costing 543 s per run needs a stronger ground than uniqueness.\n\nDONE WHEN: a default battery run on this host completes under 180 s wall-clock, measured and recorded with the load at the time; the on-demand tier runs green under its flag; the change's net line count is reported and is not positive unless the plan says why.\n\nRELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measure cost artifacts), 876 (run-all consumer-mode skip channel), 898 (load-aware gate verdicts).",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+        "agent-system/extensions/core/scripts/verify-deploy.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-18T07:15:22Z",
+      "last_updated": "2026-12-18T07:15:22Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "slow_suites_on_demand_tier_default_battery",
+          "project_number": null,
+          "title": "Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 86,
+          "overlaps-open": 3,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 876,
+            "project_name": "run_all_consumer_mode_skip_channel",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/tests/run-all.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.0907967711514536
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 842,
+            "project_name": "remeasure_cost_artifacts_confirmed_idle_host",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.10298247073730624
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 898,
+            "project_name": "load_aware_gate_verdicts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/verify-deploy.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07953821364992184
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_number": 887,
       "project_name": "offload_warm_image_stale_blocks_every_build",
@@ -14592,7 +14790,17 @@
         "state": "prepared",
         "updated": "2026-12-02"
       },
-      "batches": []
+      "batches": [
+        {
+          "task_ids": [
+            900,
+            901,
+            902,
+            903
+          ],
+          "description": "Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta"
+        }
+      ]
     },
     {
       "id": "M16",
