@@ -531,6 +531,18 @@ directory structure of the changed paths. The drafting source branches on `slice
   pre-rename location emits its current location instead of a dead path nothing matches), and
   `depends_on` naming only the slice immediately before it in this series order (none for the
   first included slice).
+- **Narrow that union to the live difference before it becomes `paths`.** The
+  `milestone_maturity_member_file_scope` output is a drafting **input**, never the answer:
+  intersect it with the live
+  `git diff --find-renames --name-only <target> ${work_ref}` path set and declare only the
+  surviving entries as the slice's `paths`. A union entry matching no difference path means this
+  target already contains that work — drop it from this cut's `paths`, and **never** remove it
+  from the member task's own `file_scope`, which records what that task touched and is
+  target-independent (see `context/standards/repo-level-declarations.md`'s
+  `file_scope`-vs-`paths` subsection). Skipping this intersection is what makes `25 glob_empty`
+  fire on a milestone whose declarations are entirely accurate: a milestone already contained in
+  one target still differs against another, so its union is correct for both cuts while its
+  `paths` can only ever be correct for the cut in hand.
 - Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
 
 The grouping is declared by the milestone, not judged at draft time: no directory-structure
@@ -547,7 +559,10 @@ heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well 
   here, unlike the milestone branch's `ready`-run scan above).
 - Declare exactly **one slice per returned group**: `id` and `title` derived from the group's
   `members` (e.g. the joined member ids, or the first member's own title when a single-member
-  group), `paths` from the group's already-unioned, deduplicated `paths` array verbatim (this is
+  group), `paths` from the group's already-unioned, deduplicated `paths` array **narrowed to the
+  live difference exactly as the milestone branch above requires** — the group's array is the
+  same kind of drafting input, carrying the same per-cut staleness, and the two branches must not
+  diverge on this (this is
   the goal-level `file_scope` union — MERGE, never order — ruled on in
   `context/standards/repo-level-declarations.md`'s union/overlap subsection: an overlapping
   path is never split across two slices, because `ss_check_assignment_and_globs`'s
@@ -583,6 +598,18 @@ enumerated into `not_landing` by this draft step nor reported as a defect; the s
 land a `specs/` path in a slice regardless is to declare it in that slice's own `paths`, which
 always wins over the standing holdback.
 
+**Placement rule for a declared path the narrowing cannot keep in `paths`** (both branches
+alike). While intersecting a union against the live difference above, a declared entry whose
+difference status is `D`, or that is absent from both refs entirely, goes into that slice's own
+`old_path_claims` — a literal, never-glob array — rather than its `paths`. That field is
+compared on the same footing as `paths` by `ss_check_no_unclaimed_deletions` (exit `36`), so the
+claim is honored where it matters, and is deliberately exempt from
+`ss_check_assignment_and_globs`'s zero-hit scan (exit `25`), so claiming a path that this cut's
+difference does not carry cannot itself refuse. That exemption is the whole reason the field
+exists: it is the only shape satisfying a target that deletes the path and a target that already
+shares it alike, which is exactly what a milestone re-cut against a second target needs.
+Entries there are matched by exact string equality, so declare the real old path, never a glob.
+
 Validate the candidate document:
 ```bash
 bash .claude/scripts/slice-series.sh check <candidate-path-or- "-" with the document piped>
@@ -591,8 +618,15 @@ This is the validation-only run the schema's candidate-document input exists for
 nothing durable and produces exactly the counts this prompt needs. If `check` refuses, the
 reason tells you what to fix before a table can even be shown:
 - `path_unassigned` / `path_in_two_slices` — regroup the paths.
-- `glob_empty` — now names a declared **slice** glob only: a zero-hit `not_landing` glob no
-  longer refuses here, it prints a `not_landing_degraded=` note and the run continues.
+- `glob_empty` — a declared **slice** glob matches zero paths of the difference. Narrow that
+  slice's `paths` to the live difference, exactly as the drafting step above requires: the named
+  glob is a declaration this target already contains, so it belongs out of this cut's `paths`.
+  Never "fix" it by editing the member task's `file_scope`, and never by dropping the one named
+  glob by hand — the refusal reports only the first zero-hit entry it finds, so each remaining
+  one refuses in turn until the whole set is narrowed at its source. A `D`-status or
+  absent-from-both entry moves to the slice's `old_path_claims` instead (placement rule above).
+  This code names slice globs only: a zero-hit `not_landing` glob prints a
+  `not_landing_degraded=` note and the run continues.
 - `unclaimed_deletion_or_rename` — a deletion, or the old half of a rename, in the live diff is
   claimed by no slice's own `paths`. Declare it there — never in `not_landing` — so it lands
   with the content it belongs to.
