@@ -236,6 +236,10 @@ Stage 6 expects them. `entry_route_cells` is index-keyed exactly like `dependenc
 -> an entry-route verdict JSON object, or absent/empty for "start at research") and was derived
 once at Interview Stage 4.8 (or Prompt Mode's mirror), confirmed by the user in Stage 5's `Entry
 Route` column — this agent never re-derives it independently of what that table showed.
+`.milestone_cells` is index-keyed the same way (task_idx -> the milestone id to join plus its
+evidence line, or the recorded `none` disposition object, or absent for a store with no
+milestone layer), was derived once at Interview Stage 4.9 (or Prompt Mode's Step 4.7), and was
+confirmed by the user in Stage 5's `Milestone` column; this agent likewise never re-derives it.
 If `collected_answers.confirmed` is not `true`, this agent MUST NOT create any tasks — return a
 `failed` status noting the missing confirmation instead.
 
@@ -390,6 +394,31 @@ for position, task_idx in enumerate(sorted_indices); do
     rvc_args=(--route-verdict-creation="$entry_route_verdict")
   fi
 
+  # 2.6. Milestone Assignment: read THIS task's cell from
+  #    collected_answers.milestone_cells[task_idx] -- already derived at Interview Stage 4.9 (or
+  #    Prompt Mode's Step 4.7) per `context/patterns/milestone-assignment-pattern.md`, and
+  #    already confirmed by the user in Stage 5's `Milestone` column. This agent performs NO
+  #    derivation and NO judgment of its own here -- same Foreground Requirement as step 2.5
+  #    above and as the forwarded $BACKLOG_AUDIT_VERDICT_FILE. Absent cell (including every task
+  #    in a store with no milestone layer) means no milestone flag is passed at all.
+  milestone_cell="${milestone_cells[task_idx]:-}"
+  milestone_args=()
+  if [[ -n "$milestone_cell" ]]; then
+    # The cell carries either the milestone id to join (plus the batch index when the pattern's
+    # own join conditions were met) or the recorded `none` disposition object -- never both.
+    [[ -n "${milestone_cell_id:-}" ]] && \
+      milestone_args+=(--argjson milestone_id "\"$milestone_cell_id\"")
+    [[ -n "${milestone_cell_batch_index:-}" ]] && \
+      milestone_args+=(--argjson milestone_batch_index "$milestone_cell_batch_index")
+    [[ -n "${milestone_cell_batch_description:-}" ]] && \
+      milestone_args+=(--arg milestone_batch_description "$milestone_cell_batch_description")
+    [[ -n "${milestone_cell_disposition:-}" ]] && \
+      milestone_args+=(--argjson milestone_disposition "$milestone_cell_disposition")
+    # Records whether ANY task in this batch joined a milestone, which is what step 5's commit
+    # pathspec branches on below.
+    [[ -n "${milestone_cell_id:-}" ]] && milestone_membership_written="true"
+  fi
+
   # 3. Allocate the number and write the entry in one call. $task_title/$task_description come
   #    from task_list[].title/.description populated during the interview (Stage 3A);
   #    $batch_topic is non-empty by construction (Mode A has no Skip option).
@@ -402,15 +431,25 @@ for position, task_idx in enumerate(sorted_indices); do
        task_type: "meta", title: $ARGS.named.title, description: $ARGS.named.desc,
        topic: $ARGS.named.topic, dependencies: $deps, artifacts: [],
        route_verdict: ($ARGS.named.route_verdict // null),
-       route_verdict_history: (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end)
+       route_verdict_history: (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end),
+       milestone_disposition: ($ARGS.named.milestone_disposition // null)
      } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)
        | if .route_verdict == null then del(.route_verdict) else . end
-       | if .route_verdict_history == null then del(.route_verdict_history) else . end]' \
+       | if .route_verdict_history == null then del(.route_verdict_history) else . end
+       | if .milestone_disposition == null then del(.milestone_disposition) else . end]
+     | if ($ARGS.named.milestone_id // null) != null then
+         .roadmap_milestones = [.roadmap_milestones[] | if .id == $ARGS.named.milestone_id then
+           .batches = (if ($ARGS.named.milestone_batch_index // null) != null
+                       then (.batches | to_entries | map(if .key == $ARGS.named.milestone_batch_index then (.value | .task_ids += [$new_num]) else .value end))
+                       else .batches + [{"task_ids": [$new_num], "description": $ARGS.named.milestone_batch_description}] end)
+         else . end]
+       else . end' \
     --allocate-into new_num \
     --arg slug "$slug" --arg title "$task_title" --arg desc "$task_description" \
     --arg topic "$batch_topic" --argjson deps "$final_deps_json" --argjson rationale "$final_rationale_json" \
     --audit-verdict "$BACKLOG_AUDIT_VERDICT_FILE" \
     "${rvc_args[@]}" \
+    "${milestone_args[@]}" \
     --session-id "$SESSION_ID"
 
   # 4. Read back the number this call actually allocated (never assumed), by the slug just
@@ -1110,11 +1149,24 @@ determine unambiguously where artifacts landed.
    to key on. `--task` is inapplicable for the same reason, including in the N=1 case: the batch
    code path has no per-task branch, so even a single created task is committed through the same
    no-single-owning-task-number call.
+   When at least one task in the batch took step 2.6's membership branch, the rendered roadmap is
+   regenerated and its own resolved output path joins the pathspec, resolved via
+   `roadmap_entries_output_path` (which honours `roadmap_context.output_path`), never a hardcoded
+   `specs/ROADMAP.md`. This call passes no `--task`, as the paragraph above explains, so
+   `git-commit-scoped.sh`'s V10 containment guard is disabled and the added path cannot be
+   dropped from the pathspec. A batch whose every task took the `none` branch touches
+   `state.json` alone and needs no regeneration.
 ```bash
+commit_paths=(specs/TODO.md specs/state.json)
+if [[ "${milestone_membership_written:-false}" == "true" ]]; then
+  bash "${TARGET_ROOT}/.claude/scripts/roadmap-integration.sh" --regenerate
+  source "${TARGET_ROOT}/.claude/scripts/lib/roadmap-entries-lib.sh"
+  commit_paths+=("$(roadmap_entries_output_path "${TARGET_ROOT}/specs/state.json")")
+fi
 bash "${TARGET_ROOT}/.claude/scripts/git-commit-scoped.sh" \
   --message "meta: create {N} tasks for {domain}" \
   --session "${session_id}" \
-  -- specs/TODO.md specs/state.json
+  -- "${commit_paths[@]}"
 ```
 
 Note: skill-meta's postflight also issues a commit at `target_root` after this agent returns; if

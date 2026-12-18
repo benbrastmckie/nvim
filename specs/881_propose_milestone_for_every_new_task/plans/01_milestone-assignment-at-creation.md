@@ -487,14 +487,14 @@ three-option question only when the evidence is ambiguous, and writes membership
 
 ---
 
-### Phase 4: `/meta` — A Stage 4.9 That Asks Nothing [NOT STARTED]
+### Phase 4: `/meta` — A Stage 4.9 That Asks Nothing [COMPLETED]
 
 **Goal**: `/meta` renders a Milestone cell into its existing Stage 5 confirmation table and
 writes membership in `meta-builder-agent`'s existing per-task `state-write.sh` call, adding no
 interactive gate of its own.
 
 **Tasks**:
-- [ ] Add `### Interview Stage 4.9: MilestoneAssignment` to
+- [x] Add `### Interview Stage 4.9: MilestoneAssignment` to *(completed)*
       `agent-system/extensions/core/context/workflows/meta-interview.md`, immediately after Stage
       4.8 (CreationTimeRouteEstimate), copying Stages 4.6/4.7/4.8's shape verbatim: it runs
       automatically, has **no separate `AskUserQuestion` gate of its own**, references
@@ -503,28 +503,28 @@ interactive gate of its own.
       table and Stage 6's write loop. `/meta` holds `dependencies` (Stage 3 + 4a), `file_scope`
       (Stage 3 / Component 4a) and audit verdicts (Stage 4.6), so all three ranking signals are
       live here.
-- [ ] Add a `Milestone` column to Stage 5's `## Task Summary` table and a `**Milestone column**`
+- [x] Add a `Milestone` column to Stage 5's `## Task Summary` table and a `**Milestone column**` *(completed)*
       explanatory paragraph beneath it, in the same shape as the existing `Backlog Check`,
       `Landing Target` and `Entry Route` paragraphs: the cell renders the assigned milestone plus
       its evidence, or `none (no evidence)`, and the user objects via the EXISTING "Revise"
       option — adding no fifth option to a question already at the four-option ceiling.
-- [ ] Add the same stage to Prompt Mode, mirroring the existing Step 4.5/4.6 pair's precedent
+- [x] Add the same stage to Prompt Mode, mirroring the existing Step 4.5/4.6 pair's precedent *(completed)*
       (`### Step 4.7: MilestoneAssignment`), over the same now-settled task breakdown.
-- [ ] In `agent-system/extensions/core/skills/skill-meta/SKILL.md`, thread `milestone_cells[]`
+- [x] In `agent-system/extensions/core/skills/skill-meta/SKILL.md`, thread `milestone_cells[]` *(completed)*
       through `collected_answers` into the delegation context exactly as `entry_route_cells` is
       threaded, so the foreground collects the decision and the agent writes it without asking.
-- [ ] In `agent-system/extensions/core/agents/meta-builder-agent.md` Stage 6 (CreateTasks), add a
+- [x] In `agent-system/extensions/core/agents/meta-builder-agent.md` Stage 6 (CreateTasks), add a *(completed)*
       step `2.6` beside the existing `2.5` that reads `milestone_cells[task_idx]` with **no
       derivation or judgment of its own** (the Foreground Requirement pattern this agent already
       follows), and fold the membership write into the existing per-task `state-write.sh` filter
       — the same `--allocate-into` call — following the `route_verdict` precedent's
       `$ARGS.named.*` + `del`-when-absent shape. On the `none` branch write
       `milestone_disposition` in that same filter.
-- [ ] Add the roadmap regeneration and the resolved output path to Stage 6 step 5's commit
+- [x] Add the roadmap regeneration and the resolved output path to Stage 6 step 5's commit *(completed)*
       pathspec (`specs/TODO.md specs/state.json` today), conditional on at least one membership
       write having occurred. That call passes no `--task`, so V10 is disabled and the path cannot
       be dropped.
-- [ ] Reach and record an explicit conclusion on the registration descriptions for the one
+- [x] Reach and record an explicit conclusion on the registration descriptions for the one *(completed)*
       registered context note whose CONTENT this phase rewrites (`patterns/meta-interview.md`'s
       index entry, if the file is indexed): read its `index-entries.json` `summary` against the
       new content and either update it or record "no registration change required" as a

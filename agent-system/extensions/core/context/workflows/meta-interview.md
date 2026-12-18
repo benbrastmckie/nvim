@@ -648,6 +648,33 @@ re-derivation).
 
 ---
 
+### Interview Stage 4.9: MilestoneAssignment
+
+Place each task in `task_list[]` in a milestone, or record `none` as a deliberate disposition,
+per `context/patterns/milestone-assignment-pattern.md` (Mode A, the non-interactive derivation
+half). That file holds the ranking, the evidence format, the verdict rule and the write's
+bounds; none of it is restated here.
+
+**Probe the store first**: on a store with no milestone layer the whole stage is skipped
+silently, no cell is rendered, and Stage 5's Milestone column is omitted from the table.
+
+All three of the pattern's ranking inputs are live on this surface — `/meta` holds
+`dependencies` (Stage 3 plus Component 4a), `file_scope` (Stage 3 / Component 4a) and the
+backlog audit verdicts (Stage 4.6) — so the derivation runs here with no new scan and no
+weaker signal than `/task` has.
+
+**No new interactive question is asked here** — this is a derivation from already-finalized task
+text and already-collected audit output, not a prompt, exactly as Stages 4.6, 4.7 and 4.8 run
+automatically with no gate of their own. The user objects through Stage 5's EXISTING "Revise"
+option, which adds no fifth option to a question already at the four-option ceiling.
+
+**Capture**: `milestone_cells[]` (one entry per task — the assigned milestone plus its evidence
+line, or the recorded `none` disposition) for Stage 5's table AND for Stage 6's write loop,
+which passes it straight through to `meta-builder-agent`'s per-task `state-write.sh` call with
+no re-derivation.
+
+---
+
 ### Interview Stage 5: ReviewAndConfirm (CRITICAL)
 
 **MANDATORY**: User MUST confirm before any task creation.
@@ -662,10 +689,10 @@ re-derivation).
 
 **Tasks to Create** ({N} total):
 
-| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target | Entry Route |
-|---|-------|----------|-------|--------|--------------|---------------|----------------|-------------|
-| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} | (start at research) |
-| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} | light_plan |
+| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target | Entry Route | Milestone |
+|---|-------|----------|-------|--------|--------------|---------------|----------------|-------------|-----------|
+| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} | (start at research) | {milestone id} ({evidence}) |
+| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} | light_plan | none (no evidence) |
 
 **Dependencies Legend**:
 - "Task {M}" = internal dependency on another new task in this batch
@@ -704,6 +731,17 @@ creation-time route verdict from the description's own self-contained structure;
 objects via "Revise" before any task is created, exactly as for the other two derived columns.
 See `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section for the full
 decision rule.
+
+**Milestone column** (Stage 4.9 `milestone_cells[]`, one per task): `{milestone id}
+({evidence})` means Stage 4.9 placed the task in that milestone and names the evidence the
+placement rests on — a dependency, a shared path, or a uniquely-resolving topic, never wording.
+`none (no evidence)` means no milestone applied and the task will carry a recorded `none`
+disposition rather than an unasked silence. The user objects via "Revise" before any task is
+created, exactly as for the other three derived columns; the column is omitted entirely in a
+store with no milestone layer. See
+`context/patterns/milestone-assignment-pattern.md` for the full decision rule, and note that
+`/roadmap` keeps the judgment over order, batch shape and descriptions and may move any task
+placed here.
 
 **Total Estimated Effort**: {sum} hours
 ```
@@ -829,10 +867,19 @@ For each task, apply the decision rule to its finalized description and capture
 for a description asserting a checkable fact about current code, or a chosen creation-set
 verdict object otherwise. This is a derivation, not a new interactive question.
 
+### Step 4.7: MilestoneAssignment
+
+For each task in the now-settled breakdown, derive the milestone assignment and capture
+`milestone_cells[]` exactly as Interview Stage 4.9 does, over the same inputs and by the same
+reference to `context/patterns/milestone-assignment-pattern.md` (Mode A, non-interactive
+derivation half). Probe the store first and skip the step silently on a store with no milestone
+layer. This is a derivation, not a new interactive question; the user objects through Step 5's
+existing confirmation.
+
 ### Step 5: Confirm
 
 Present summary and get confirmation (same as Interview Stage 5, using AskUserQuestion with
-`options`), including the Backlog Check column populated from Step 4.5 and the Entry Route
-column populated from Step 4.6. Task creation itself
+`options`), including the Backlog Check column populated from Step 4.5, the Entry Route
+column populated from Step 4.6, and the Milestone column populated from Step 4.7. Task creation itself
 ("same as Interview Stage 6") is the dispatched agent's work,
 carried out against this confirmed breakdown.

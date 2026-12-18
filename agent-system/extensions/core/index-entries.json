@@ -1524,7 +1524,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 977,
+      "line_count": 978,
       "keywords": [
         "reference",
         "state",
@@ -1655,7 +1655,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 1065,
+      "line_count": 1091,
       "keywords": [
         "state",
         "schema",
@@ -2420,7 +2420,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interactive-interview and prompt-mode clarification/confirmation workflow, relocated verbatim from meta-builder-agent.md so it runs in skill-meta's own execution, where AskUserQuestion actually works",
-      "line_count": 838,
+      "line_count": 885,
       "keywords": [
         "workflows",
         "meta",
