@@ -1,33 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/749_slice_coherence_governs_amendment/plans/01_slice-coherence-governs-amendment.md",
-      "summary": "Two-phase light-tier plan: a dated operator amendment note plus two in-place pointers in the size-bar decision record, then task 655's description reconciled in specs/state.json with specs/TODO.md regenerated."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every write target located and re-verified at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict light_plan from the research round; plan authored to the light-tier rule",
-      "all three write targets are inside task 749's declared file_scope at HEAD",
-      "every premise re-checked at HEAD 73e6931a0; one stale locator and one stale research claim corrected in the plan",
-      "no agent-system/** or .claude/** edit needed, so no redeploy and no __WHOLE_TREE__ claim",
-      "two phases with a real ordering edge: phase 2's prose cites the amendment phase 1 lands"
-    ]
-  },
-  "next_steps": "Run /orchestrate 749 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_749",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 19
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

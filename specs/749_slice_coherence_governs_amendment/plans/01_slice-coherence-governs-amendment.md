@@ -1,7 +1,7 @@
 # Implementation Plan: Task #749
 
 - **Task**: 749 - slice_coherence_governs_amendment
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1 hour
 - **Dependencies**: 747 (`port_pipeline_and_translation_extension_design`) — status `completed`, discharged
 - **Research Inputs**: specs/749_slice_coherence_governs_amendment/reports/01_slice-coherence-governs-amendment.md
@@ -104,17 +104,17 @@ territory.
 
 ---
 
-### Phase 1: Amend the size-bar decision with the coherence-governs criterion [NOT STARTED]
+### Phase 1: Amend the size-bar decision with the coherence-governs criterion [COMPLETED]
 
 **Goal**: The decision record that owns the size-bar decision states the coherence-governs
 criterion in a dated operator amendment note, and the two other sites that state the superseded
 criterion point to it.
 
 **Tasks**:
-- [ ] Re-read `specs/decisions/slice-command-one-path-to-review.md` immediately before editing
+- [x] Re-read `specs/decisions/slice-command-one-path-to-review.md` immediately before editing
       and re-confirm the section bounds and the three framing sites (`grep -n '^## '`, then
-      `sed -n '27p;351p;520p'`). Record the observed line numbers; do not trust this plan's.
-- [ ] Append a dated amendment note at the END of `## The size bar`, after the 2026-11-24
+      `sed -n '27p;351p;520p'`). Record the observed line numbers; do not trust this plan's. *(completed)*
+- [x] Append a dated amendment note at the END of `## The size bar`, after the 2026-11-24
       operator amendment that closes the section ("...the sign-off is owned by
       `slice_size_signoff_at_proposal_prompt`."), so the section reads in amendment order. Use
       the section's own house form for an operator ruling: `**Amended** 2026-12-01, by the
@@ -128,21 +128,21 @@ criterion point to it.
       (5) the requirement that no slice absorb unrelated work is untouched and binds in full —
       relaxing size is not a licence to fuse — and the mechanical guards against fusing
       (`path_in_two_slices`, `unclaimed_deletion_or_rename`, the standing `specs/**` exclusion)
-      stand unchanged.
-- [ ] In the same note, state explicitly that it changes **no mechanism**: the over-bar
+      stand unchanged. *(completed)*
+- [x] In the same note, state explicitly that it changes **no mechanism**: the over-bar
       condition is already advisory, the figures are already reported per row, and the
       proposal-prompt sign-off is already built — none of that is revisited. Name what IS
       amended: the criterion stated by the first bullet of this section and summarised by item 4
-      of "The ruling in six lines".
-- [ ] In the same note, name the two other framing sites by their content (item 4 of "The ruling
+      of "The ruling in six lines". *(completed)*
+- [x] In the same note, name the two other framing sites by their content (item 4 of "The ruling
       in six lines"; prompt 5's `d  not built: over the bar with no reason` example) so a reader
       arriving at either is directed here. Cite **no line number in any file this record does not
-      own** — in particular no `agent-system/extensions/git/commands/slice.md` line number.
-- [ ] Append the one-clause pointer `(amended; see "The size bar")` to item 4 of "The ruling in
-      six lines" (observed at line 27), preserving the original sentence verbatim.
-- [ ] Append an equivalent one-clause pointer to the prose surrounding prompt 5's worked output
+      own** — in particular no `agent-system/extensions/git/commands/slice.md` line number. *(completed)*
+- [x] Append the one-clause pointer `(amended; see "The size bar")` to item 4 of "The ruling in
+      six lines" (observed at line 27), preserving the original sentence verbatim. *(completed)*
+- [x] Append an equivalent one-clause pointer to the prose surrounding prompt 5's worked output
       block (observed at line 351), preserving the rendered `d  not built: over the bar with no
-      reason` line itself verbatim — it is an example of output, not a claim to be rewritten.
+      reason` line itself verbatim — it is an example of output, not a claim to be rewritten. *(completed: pointer placed on the "5. On approval." prose lead-in, preserving the rendered output block verbatim)*
 - [ ] Commit: `task 749 phase 1: amend the size-bar decision with the coherence-governs
       criterion`, staging only `specs/decisions/slice-command-one-path-to-review.md` by explicit
       file list.

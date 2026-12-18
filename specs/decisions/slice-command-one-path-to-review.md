@@ -25,7 +25,7 @@ runs to apply its verdicts.
 3. There is no review base. Two roles exist: the work ref and the target. The target is chosen at
    the prompt, never declared.
 4. The size bar is a refusal with a recorded-reason escape. Its method is portable and its numbers
-   are not.
+   are not. (Amended; see "The size bar".)
 5. `/merge` is removed, not fixed. `/merge --stack` is never built.
 6. Of the ten listed open records, one survives unchanged, three survive revised, and six are to
    be abandoned: `merge_command_stack_mode` and the five held worktree and two-root records. An
@@ -339,7 +339,9 @@ takes free text ("split d by directory", "move the hook files into a", "bar 1,50
 "nothing under specs/ lands") and re-proposes. The bar itself is revisable here; see below.
 Nothing is written before "approve".
 
-**5. On approval.** The series file is written. Every slice that can be built is built, by
+**5. On approval.** (The `not built: over the bar with no reason` line in the block below is an
+example of output from the pre-amendment mechanism; see "The size bar".) The series file is
+written. Every slice that can be built is built, by
 plumbing, without touching `HEAD`, the index or the working tree. The union is verified: the
 target's tree overlaid with every slice equals the work ref's tree on every assigned path. Then,
 per built slice, the one line the user types:
@@ -581,6 +583,35 @@ measured opening offer the operator must immediately override serves E5 worse th
 `context/standards/repo-level-declarations.md` is therefore not edited, and the series schema's
 `declared` and `measured` source values remain defined but unused. The successor that owned the
 measurement is abandoned; the sign-off is owned by `slice_size_signoff_at_proposal_prompt`.
+
+**Amended** 2026-12-01, by the operator: **coherence governs the partition; the bar reports.**
+Slice boundaries are governed by natural coherence boundaries — the declared milestone or goal
+the partition is cut from — and coherence is the governing criterion. The bar is descriptive
+reporting subordinate to that criterion, never a gate. A coherent unit is never split to get
+under the bar. An over-bar slice is not a defect and needs no recorded reason to be legitimate:
+`over_bar_reason`'s values survive as annotations on a report, never as escapes from a test. The
+requirement that no slice absorb unrelated work is untouched and binds in full — relaxing size is
+not a licence to fuse — and the mechanical guards against fusing (`path_in_two_slices`,
+`unclaimed_deletion_or_rename`, and the standing `specs/**` exclusion) stand unchanged.
+
+This changes **no mechanism**. The over-bar-without-reason condition is already advisory (the
+2026-11-25 amendment above); the figures are already reported per row by both `check` and
+`build`; and the interactive sign-off at the proposal prompt — `approve`, `adjust bar`, `revise`,
+`cancel`, recording a replaced bar as `chosen at prompt` — is already built. None of that is
+revisited here, and this note must not be read as a second demotion of an already-advisory
+condition. What is amended is the **criterion**: the sentence that opens this section ("It is a
+refusal") and item 4 of "The ruling in six lines" both frame the bar as the governing test with a
+recorded-reason escape. That framing is superseded. The bar is a report the operator approves
+from — still measured, still printed per row, still visible with the `lines / bar` column at the
+proposal prompt, and still adjustable there. It is a report, not a silence; it is simply not the
+test by which a partition is judged correct.
+
+Two other sites in this record still state the superseded criterion and are to be read against
+this note. Item 4 of "The ruling in six lines" names the bar as "a refusal with a recorded-reason
+escape". Prompt 5's worked output block, under "The command surface", shows a slice rendered as
+`d  not built: over the bar with no reason` — that line is an example of output from the
+pre-amendment mechanism, retained as written; no slice is withheld from a build for being over
+the bar.
 
 ## One survivor, and what is deleted
 
