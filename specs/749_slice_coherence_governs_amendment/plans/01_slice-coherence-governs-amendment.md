@@ -175,7 +175,7 @@ criterion point to it.
 
 ---
 
-### Phase 2: Reconcile task 655 with the amended criterion [NOT STARTED]
+### Phase 2: Reconcile task 655 with the amended criterion [IN PROGRESS]
 
 **Goal**: Task 655's description no longer derives its urgency from a refusal the command does
 not perform and the criterion no longer states, no longer points at an abandoned predecessor for
