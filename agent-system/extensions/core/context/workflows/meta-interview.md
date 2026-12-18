@@ -1,30 +1,17 @@
 # /meta Interview Workflow
 
-**Runs in the invoking skill's own execution — never in a dispatched subagent.**
-`AskUserQuestion` is measured categorically withheld from every `Agent`-tool dispatch of a named
-`subagent_type`, independent of frontmatter configuration — see
-`agent-system/extensions/core/docs/reference/standards/agent-frontmatter-standard.md`'s "Tool
-Withholding from Dispatched Subagents" section for the full measured probe matrix; this file does
-not duplicate that measurement. `skill-meta/SKILL.md`'s pre-delegation stage reads this file and
-executes it inline, in the skill's own (non-subagent) execution context, collecting every answer
-*before* dispatching `meta-builder-agent` for the terminal, non-interactive task-writing work
-(Interview Stage 6 `CreateTasks` and Stage 7 `DeliverSummary`, which remain `meta-builder-agent`'s
-own responsibility and are not relocated here).
-
-This text is relocated **verbatim**, cut-and-paste, from `meta-builder-agent.md`'s former
-Interview Stages 0-5 (interactive mode) and Stage 3B Steps 1-5 (prompt mode) — it is not a
-summary or a rewrite. Every load-bearing constraint in the original prose is preserved exactly,
-including Interview Stage 4.5's topic-picker having no Skip option, the mandatory Stage 5
-`ReviewAndConfirm` confirmation gate, and the Stage 3 dependency-validation re-prompt.
+The interview `/meta` runs before any task is written: the breakdown, the checks derived from
+it, and the confirmation. `skills/skill-meta/SKILL.md` reads this file and executes it inline,
+in its own execution and never in a dispatched subagent, because `AskUserQuestion` is withheld
+from every dispatched subagent (see `docs/reference/standards/agent-frontmatter-standard.md`'s
+"Tool Withholding from Dispatched Subagents" section). The answers go to `meta-builder-agent`,
+which writes the confirmed tasks (Interview Stages 6 `CreateTasks` and 7 `DeliverSummary`).
 
 ---
 
 ## Interactive Mode: Interview Stages 0-5
 
-Execute these stages using `AskUserQuestion` for every user-choice point. This is Interview
-Stages 0 (`DetectExistingSystem`) through 5 (`ReviewAndConfirm`) of the original 7-stage
-interview; Stages 6 (`CreateTasks`) and 7 (`DeliverSummary`) are non-interactive and run inside
-the dispatched `meta-builder-agent` against the answers this workflow collects.
+Execute these stages using `AskUserQuestion` for every user-choice point.
 
 ### Interview Stage 0: DetectExistingSystem
 
@@ -194,43 +181,8 @@ is what is recorded).
   dependency_rationale from the same answer's "(consumes: ...)" clauses, one per listed
   dependency.
 
-**Dependency Validation** (immediate, before proceeding):
-
-1. **Self-Reference Check**: Task cannot depend on itself
-   ```
-   for task_idx, deps in dependency_map:
-     if task_idx in deps:
-       ERROR: "Task {task_idx} cannot depend on itself"
-   ```
-
-2. **Valid Index Check**: All referenced tasks must exist
-   ```
-   for task_idx, deps in dependency_map:
-     for dep in deps:
-       if dep < 1 or dep > len(task_list):
-         ERROR: "Task {dep} does not exist in task list"
-   ```
-
-3. **Circular Dependency Check**: No cycles allowed
-   ```
-   # Build dependency graph and detect cycles via DFS
-   visited = set()
-   in_progress = set()
-
-   function has_cycle(node):
-     if node in in_progress: return True  # Cycle detected
-     if node in visited: return False
-     in_progress.add(node)
-     for dep in dependency_map.get(node, []):
-       if has_cycle(dep): return True
-     in_progress.remove(node)
-     visited.add(node)
-     return False
-
-   for task_idx in range(1, len(task_list) + 1):
-     if has_cycle(task_idx):
-       ERROR: "Circular dependency detected involving Task {task_idx}"
-   ```
+**Dependency Validation** (immediate, before proceeding): no task depends on itself, every
+referenced index exists in `task_list`, and the map has no cycle.
 
 **On Validation Failure**: Present error message via AskUserQuestion and return to dependency input.
 
@@ -263,15 +215,8 @@ is what is recorded).
 dependency_rationale{task_idx: {existing_task_num: {"kind": "semantic", "consumes": "..."}}} —
 every external edge declared here is semantic, same rule as Question 5 above.
 
-**External Dependency Validation**:
-```
-# Validate against state.json
-for task_idx, ext_deps in external_dependencies:
-  for task_num in ext_deps:
-    exists = jq --arg num "$task_num" '.active_projects[] | select(.project_number == ($num | tonumber))' "${TARGET_ROOT}/specs/state.json"
-    if not exists:
-      WARNING: "Task #{task_num} not found in active projects (may be archived)"
-```
+**External Dependency Validation**: look each number up in `active_projects` of
+`${TARGET_ROOT}/specs/state.json`, and warn for one that is absent (it may be archived).
 
 **Note**: External dependency warnings are non-blocking. Validation occurs at Stage 6 (CreateTasks) with full state.json access.
 
@@ -683,53 +628,22 @@ A dependency that another row declared on an amended row becomes an external dep
 
 **Removes / Net column**: the description's closing line (Stage 3's Description Form).
 
-**Dependencies Legend**:
-- "Task {M}" = internal dependency on another new task in this batch
-- "#{ext_task}" = external dependency on existing task in TODO
-- "Task {M} (auto: file overlap)" = dependency auto-added by Component 4a (Stage 3 File Footprint
-  Capture and Overlap Detection) because the two tasks' `file_scope` entries overlap; never
-  silent, can be overridden via "Revise"
-- Topic assigned via Stage 4.5 picker; applies to all tasks in this batch. User can revise by selecting "Revise".
+**Dependencies column**: "Task {M}" is another row of this batch, "#{N}" an existing task, and
+"(auto: file overlap)" an edge Component 4a added (Stage 3).
 
-**Backlog Check column** (Stage 4.6 `backlog_check_cells[]`, one per task): `genuinely-new` needs
-no further action. `overlaps-N (auto: edge added)` mirrors Component 4a's own auto-edge
-annotation. Every other FULL-ROW verdict (`duplicate-of-open #N`, `subset-of-open #N`,
-`superset-of-open #N`, `narrow-open #N`, `covered-by-closed (project_name, artifact path)`) is a
-Corroborated finding — or an Uncorroborated one promoted above `PROMPT_SEMANTIC_THRESHOLD` — per
-`context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section; it names its
-target and is never applied before the confirmation. A weakly-corroborated or uncorroborated
-finding does not get a full row — it collapses into a compact count cell instead (generalizing the existing
-`scope-blind`-collapses-to-a-count convention), distinguishing **"appears in the summary"**
-(every verdict, via either a full row or the count cell) from **"drives an operator action"**
-(the full-row set only). A full-row finding is applied only by the confirmation below, as the
-disposition its row shows. See the pattern doc for the full vocabulary and the "## Fold Into
-Existing" procedure.
+**Backlog Check column**: Stage 4.6's cell, per
+`context/patterns/backlog-reconciliation.md` ("Verdict Vocabulary", "The Corroboration Bar").
 
-**Landing Target column** (Stage 4.7 `landing_target_cells[]`, one per task): `{kind}: {target}`
-means the task's own description already names a landing target in one of the four admissible
-kinds. `inferred: {candidate target}` means Stage 4.7 proposed a target the description did not
-state; accept it as written, correct it, or mark the task for declared abandonment via
-"Revise" before confirming. See
-`.claude/context/standards/task-creation-standard.md`'s Creation-Time Gate and Escape Hatch
-sections for the three admissible resolutions and the full definition.
+**Landing Target column**: Stage 4.7's cell, per
+`context/standards/task-creation-standard.md` ("Creation-Time Gate").
 
-**Entry Route column** (Stage 4.8 `entry_route_cells[]`, one per task): `(start at research)`
-means the task's `file_scope` names no edit site and no field is written. `implement_direct` /
-`light_plan` / `phased_plan` is the creation-time route verdict Stage 4.8 chose; the user
-objects via "Revise" before any task is created, exactly as for the other two derived columns.
-See `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section for the
-decision rule.
+**Entry Route column**: Stage 4.8's cell, per `context/contracts/research-route-rubric.md`
+("Creation-Time Estimate").
 
-**Milestone column** (Stage 4.9 `milestone_cells[]`, one per task): `{milestone id}
-({evidence})` means Stage 4.9 placed the task in that milestone and names the evidence the
-placement rests on — a dependency, a shared path, or a uniquely-resolving topic, never wording.
-`none (no evidence)` means no milestone applied and the task will carry a recorded `none`
-disposition rather than an unasked silence. The user objects via "Revise" before any task is
-created, exactly as for the other three derived columns; the column is omitted entirely in a
-store with no milestone layer. See
-`context/patterns/milestone-assignment-pattern.md` for the full decision rule, and note that
-`/roadmap` keeps the judgment over order, batch shape and descriptions and may move any task
-placed here.
+**Milestone column**: Stage 4.9's cell, per `context/patterns/milestone-assignment-pattern.md`;
+omitted on a store with no milestone layer.
+
+Every derived cell is changed through "Revise".
 ```
 
 **Use AskUserQuestion**:
@@ -764,11 +678,8 @@ report-artifact amend uses the same call with the message `task {N}: attach find
 
 ## Prompt Mode: Clarification and Confirmation
 
-When mode is "prompt", run this analysis-and-clarification workflow (Stage 3B Steps 1-5 of the
-original agent) in the skill's own execution, the same way the interactive-mode stages above run
-here rather than in a dispatched subagent. Only the final task-creation work (Interview Stage 6,
-"same as Interview Stage 6") is delegated to `meta-builder-agent`, carrying the resolved
-breakdown as the already-collected answer.
+When mode is "prompt", run these steps in place of Interview Stages 0-5. Task creation is
+`meta-builder-agent`'s work, as in interactive mode.
 
 ### Step 1: Parse Prompt for Keywords
 
@@ -815,25 +726,9 @@ Example for ambiguous prompt:
 
 ### Step 4.5: BacklogReconciliation (Component 4b)
 
-Run the same backlog-reconciliation audit Interactive Mode's Stage 4.6 runs, over the now-settled
-proposed task breakdown from Step 3 (as clarified by Step 4), before Step 5's confirmation:
-```bash
-proposals_json=$(jq -nc --argjson tasks "$task_list_json" \
-  '[$tasks[] | {id: .project_name_candidate, title: .title, description: .description, file_scope: .file_scope}]')
-echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposals-file - \
-  > "$WORKDIR/backlog-audit-${SESSION_ID}.json"
-backlog_filtered=$(jq -c --argjson props "$proposals_json" '
-  . as $line |
-  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
-  ($line | .proposal.file_scope = $fs)
-' "$WORKDIR/backlog-audit-${SESSION_ID}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
-```
-Capture as `backlog_audit_result` and `backlog_filtered`, and render into Step 5's summary the
-same way Interactive Mode's Stage 5 table does (see that stage's "Backlog Check column" note,
-and its Two-part Non-Silence Obligation) — Step 2's cheap keyword-substring probe above is a
-fast, early-shaping heuristic; this step is the full, non-silent mechanical-plus-semantic audit
-against the entire backlog corpus, filtered through the Corroboration Bar, and its result is
-what actually reaches the confirmation the user sees.
+Run Interview Stage 4.6 over the breakdown Steps 3 and 4 settled, capturing
+`backlog_audit_result` and `backlog_filtered` the same way. Step 2's keyword probe only shapes
+the breakdown early; this audit is what reaches the confirmation.
 
 ### Step 4.6: CreationTimeRouteEstimate
 
@@ -842,12 +737,7 @@ This is a derivation, not a new interactive question.
 
 ### Step 4.7: MilestoneAssignment
 
-For each task in the now-settled breakdown, derive the milestone assignment and capture
-`milestone_cells[]` exactly as Interview Stage 4.9 does, over the same inputs and by the same
-reference to `context/patterns/milestone-assignment-pattern.md` (Mode A, non-interactive
-derivation half). Probe the store first and skip the step silently on a store with no milestone
-layer. This is a derivation, not a new interactive question; the user objects through Step 5's
-existing confirmation.
+Derive `milestone_cells[]` for the settled breakdown as Interview Stage 4.9 does.
 
 ### Step 5: Confirm
 
