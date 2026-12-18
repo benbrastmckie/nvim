@@ -9741,70 +9741,36 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797579168_e1b69a",
-    "recorded_at": "2026-12-18T12:56:27Z",
+    "session_id": "sess_1797619043_e31304",
+    "recorded_at": "2026-12-18T22:56:11Z",
     "tasks": [
       {
-        "number": 868,
-        "title": "Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap",
+        "number": 840,
+        "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M22"
       },
       {
-        "number": 900,
-        "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
+        "number": 845,
+        "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant",
         "outcome": "completed",
-        "milestone": "M8"
-      },
-      {
-        "number": 901,
-        "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
-        "outcome": "completed",
-        "milestone": "M8"
-      },
-      {
-        "number": 902,
-        "title": "Make the self-improvement loop act on recurring causes and prefer removal to a new guard",
-        "outcome": "completed",
-        "milestone": "M8"
-      },
-      {
-        "number": 903,
-        "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
-        "outcome": "completed",
-        "milestone": "M8"
+        "milestone": "M22"
       }
     ],
     "milestones": [
-      "M8"
+      "M22"
     ],
     "route_verdicts": [
       {
-        "task": 868,
+        "task": 840,
         "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 900,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 901,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 868,
+        "task": 840,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -9812,47 +9778,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 901,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 900,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 902,
-        "verdict": "phased_plan",
+        "task": 845,
+        "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 902,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 903,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 903,
+        "task": 845,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
