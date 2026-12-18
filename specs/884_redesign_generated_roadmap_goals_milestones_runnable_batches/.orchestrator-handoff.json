@@ -1,26 +1,32 @@
 {
   "task_number": 884,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 8,
   "phases_total": 8,
-  "summary": "Authored an eight-phase plan for the roadmap redesign. The plan extends the already-shared readiness predicate by one field (roadmap_ext_blocked) rather than writing a second one, rewrites MS_RENDER_JQ around four sections with honest per-batch runnability verdicts, hangs automatic re-render off state-write.sh's --regen-todo seam, bounds every surviving authored string in validate-state.sh Check 13, and retires the authored repository-context arrays after archiving their text. Every carried figure from the research report was re-derived at the starting commit; two premises changed (the validate-state.sh territory risk is gone, and ROADMAP.md has grown from 519 to 532 lines) and two new load-bearing facts were measured (gate 3 is RED at 1 FAIL on a sibling-owned path, and roadmap-integration.sh refuses to run outside a deployed scripts/ tree).",
+  "dispatch_seq": 17,
+  "summary": "All eight phases landed. specs/ROADMAP.md now holds four sections rendered wholly from state -- goals with their milestones, Available now with runnable batches and honestly ranked blockers, one section per open milestone, one line of unscheduled ids -- and went from 532 to 326 lines. Readiness is computed once by the shared predicate (extended by roadmap_ext_blocked) and consumed by the renderer rather than re-derived; a new pending-decision library reads a blocking decision from the task directory's own return-meta; the file re-renders on every status change through state-write.sh's --regen-todo seam; batch flags gained the one missing bound; and the authored roadmap_context arrays are retired after their text was archived. Verified: deploy landed_verify_clean at 43 checks 0 failures, gate 3 now CLEAN against a recorded 1-FAIL baseline, gate 4 PASS, byte-identical renders, 10 code mutations across three suites all caught, and all four other repositories render at exit 0 with nothing written. Three deployed-mode regressions and a zero-score blocker pile-up were found by inspection and repaired in phase 8.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md",
-      "summary": "Eight-phase plan: shared readiness inputs, render-plan rewrite, Available now, automatic re-render, field bounds, context retirement, goal links, redeploy and proof."
+      "type": "summary",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md",
+      "summary": "Eight-phase implementation summary: the four sections, the shared readiness seam, honest per-batch verdicts, derived completion, automatic re-render, bounded authored strings, and the retired context arrays."
+    },
+    {
+      "type": "record",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md",
+      "summary": "This repository's eight goal-to-milestone assignments with grounds, the seven deliberately unassigned milestones, and the per-repository instruction for the four string-shaped stores."
+    },
+    {
+      "type": "record",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/followups.md",
+      "summary": "Six follow-ups this work deliberately did not do, each with its own ruling."
+    },
+    {
+      "type": "record",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/retired-roadmap-context.md",
+      "summary": "The retired repository-context items that still describe something in force, with the document each would belong in."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a thorough research report whose every carried figure was re-derived at the starting commit; no further research, revision, or division is needed.",
-    "evidence": [
-      "Gate 3 measured RED (1 FAIL, sibling-owned path) at ef212127c856ed8cc33b82d042cc868209ed3f77; every pre-redeploy phase defers the drift gate by name to Phase 8",
-      "roadmap-integration.sh measured to refuse execution outside a deployed scripts/ tree",
-      "The research report's validate-state.sh territory risk is resolved: that sibling task is completed in state.json"
-    ]
-  },
-  "dispatch_seq": 14
+  ]
 }

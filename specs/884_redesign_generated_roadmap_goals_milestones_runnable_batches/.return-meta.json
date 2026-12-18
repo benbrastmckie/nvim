@@ -1,7 +1,157 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 17,
-  "artifacts": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md",
+      "summary": "Eight-phase implementation of the roadmap redesign: four sections, the shared readiness seam, honest per-batch verdicts, derived completion, automatic re-render, bounded authored strings, and the retired context arrays."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Redesigned the generated roadmap around four sections rendered wholly from state: the goals with their milestones, Available now with runnable batches and honestly ranked blockers, one section per open milestone, and one line of unscheduled task ids. Readiness is computed once by the shared predicate (extended by roadmap_ext_blocked) and consumed by the renderer rather than re-derived; the file re-renders on every status change through state-write.sh's --regen-todo seam; and the authored repository-context arrays are retired after archiving their text. The file went from 532 to 326 lines, two consecutive renders are byte-identical, and all four other repositories render at exit 0."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/lib/pending-decision-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-pending-decision-lib.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/state-write.sh",
+    "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/agents/general-research-agent.md",
+    "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/archive/roadmap-retained-prose-20261217.md",
+    "specs/state.json",
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/context/patterns/roadmap-update.md",
+    "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/skills/skill-roadmap/SKILL.md",
+    "agent-system/extensions/core/commands/roadmap.md",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/README.md",
+    "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/retired-roadmap-context.md",
+    "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md",
+    "specs/ROADMAP.md",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/followups.md",
+    "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-migrate-roadmap-to-milestones.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A test suite that resolves a dependency deploy-tree-first is testing the PRE-deploy copy of that dependency, so a green source-store run is not evidence for an edit to that dependency. In this repository the symptom was three suites passing from agent-system/extensions/core/scripts/tests/ and failing from .claude/scripts/tests/ after the deploy landed. Before trusting a scoped suite run as evidence for a library edit, check how the suite resolves that library.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "source-store",
+        "true read",
+        "subject resolution",
+        "test fixture",
+        "false green"
+      ]
+    },
+    {
+      "content": "Adding a sourced dependency to a script breaks every fixture that copies that script's dependency set into a scratch tree by hand. In this repository roadmap-integration.sh gained three libs and two suites (test-migrate-roadmap-to-milestones.sh's DEP_LIBS array, test-orchestrate-conclusion-roadmap.sh's per-lib resolve+cp pair) silently failed the RENDER rather than the thing they test. After adding a `source` line, grep for every fixture that copies that script and extend its dependency list.",
+      "category": "PATTERN",
+      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "sourced dependency",
+        "scratch tree",
+        "DEP_LIBS",
+        "fixture",
+        "build_scratch",
+        "regression"
+      ]
+    },
+    {
+      "content": "An apostrophe inside a comment in a single-quoted bash heredoc-free string terminates the string. roadmap-integration.sh holds its whole jq program in a single-quoted string, so a comment reading \"the section's own title\" silently ended the program and produced `own: command not found` at a line far from the edit. Every comment inside that block avoids apostrophes by convention (\"the batchs own ids\"); follow it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "single-quoted string",
+        "apostrophe",
+        "jq program",
+        "bash quoting",
+        "comment"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Derived milestone completion in a generated roadmap",
+      "predicate": "requires",
+      "value": "A zero-member fallback to the authored progress.status. Measured in the nvim agent-system repository: all 15 closed milestones carried zero members, because the roadmap-closing convention drops a closed milestone's member ids. A purely derived 'at least one member AND every member done' rule therefore classifies every historically-closed milestone as not-completed and renders it in the body as an empty open section -- relocating the pile-up the redesign existed to end. A milestone WITH members ignores progress.status entirely.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/roadmap-integration.sh"
+    },
+    {
+      "subject": "A pending user decision blocking a task's dispatch",
+      "predicate": "is durably recorded in",
+      "value": "specs/{NNN}_{SLUG}/.return-meta.json's user_decision.blocking, cross-checked against the same directory's .decisions.json for an answering entry. specs/state.json carries nothing for it, and the .orchestrator-handoff.json mirror is written by a different writer on a different schedule and is deliberately not read. Verified on real data: sf1-engine task 10's unanswered blocking decision was detected this way and correctly suppressed its batch's command.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/pending-decision-lib.sh"
+    },
+    {
+      "subject": "sync-manifest-scripts.sh's on-disk script inventory",
+      "predicate": "is built from",
+      "value": "GIT-TRACKED files only. A newly written, not-yet-committed test suite is therefore invisible to its --check, and the resulting provides.scripts gap only surfaces on the sweep AFTER that suite's own commit lands. A pre-commit pass is not evidence that the manifest is complete; re-run the check after committing a new script.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": ".claude/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "A mutation sweep phrased as 'remove each fixture's own check and confirm the suite fails'",
+      "predicate": "is",
+      "value": "Unsatisfiable as literally written. Deleting an assertion never makes a suite fail; it makes the run one case smaller and still green -- measured at 100 passed/0 failed dropping to 99 passed/0 failed for each of four cases. The intent behind such a step is the code-mutation test: break the behaviour the check guards and confirm that check fires. Phrase the criterion that way when authoring a plan.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md"
+    },
+    {
+      "subject": "Cost of rendering a generated roadmap on every state write",
+      "predicate": "measured as",
+      "value": "About +13% on the regeneration seam. On the nvim agent-system repository's live state: generate-todo.sh 13.17 s and 12.97 s across two runs, the post-redesign roadmap render 1.66-1.70 s across three. A carried figure of 9.60 s for generate-todo.sh and a derived +17% did NOT reproduce -- the base is 13.0 s on this machine, not 9.6 s.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    },
+    {
+      "subject": "A blocker list ranked by what clearing each would free",
+      "predicate": "needs",
+      "value": "A cap on zero-score entries, or it becomes the pile-up it replaced. Measured on sf1-engine: 33 held tasks produced 33 lines, 30 of them freeing nothing, inside a section titled 'Worth clearing'. The fix is to give a ranked line only to a blocker that frees at least one open task and reduce the rest to one line of numbers -- the same treatment an unscheduled task gets.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/roadmap-integration.sh"
+    },
+    {
+      "subject": "The honest blocker-freed count's two correctness clauses",
+      "predicate": "require",
+      "value": "The dependent's FULL open-predecessor set, not the readiness predicate's own reason string. READY_REASON's waiting:<n>(<status>) names only the FIRST unsatisfied predecessor, so the clause 'the dependent names no second unsatisfied predecessor' -- which is what keeps a task behind two holds from being counted as freed by clearing either -- cannot be decided from it and must be computed separately.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/roadmap-integration.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
@@ -11,7 +161,7 @@
       "implement",
       "general-implementation-agent"
     ],
-    "phases_completed": 0,
+    "phases_completed": 8,
     "phases_total": 8
   },
   "proposed_file_scope": [
