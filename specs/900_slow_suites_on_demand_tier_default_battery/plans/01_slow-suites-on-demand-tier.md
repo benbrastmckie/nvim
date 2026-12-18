@@ -123,7 +123,7 @@ Rules that hold in Phases 1 to 3 (before the redeploy):
 - Re-run `suite_selection_select` once over the phase's whole `Files to modify` set at `HEAD` before the phase-end pass; the list in each Tier Justification is the plan-time output.
 - Gates 3, 5 and 13 compare the deployed tree against the source store and are deferred by name to Phase 4. This is the planned shape, not a deviation.
 
-### Phase 1: Shrink test-gate-cache-equivalence.sh [IN PROGRESS]
+### Phase 1: Shrink test-gate-cache-equivalence.sh [COMPLETED]
 
 **Goal**: Cut the costliest suite's run time before any later phase has to pay it, and settle the two SHRINK verdicts.
 
