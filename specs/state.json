@@ -447,7 +447,7 @@
       "project_number": 881,
       "project_name": "propose_milestone_for_every_new_task",
       "title": "Propose a milestone for every new task, with none as an explicit choice",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "agent-system",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT, MEASURED 2026-12-16\nNo task-creation surface mentions a milestone. Batch membership is written only by roadmap-agent, in a separate /roadmap pass, so a new task sits outside every milestone until someone runs one. 38 of 79 open tasks in this repository are in no milestone, and 22 of 55 in /home/benjamin/Projects/Sapience/sf1-engine. An unplaced task counts towards no milestone's completion, is reached by the next-batch walk only through its mechanical fallback, and belongs to no slice: when the difference is cut, its paths are the ones no milestone claims.\n\nWHAT TO BUILD\nOne shared pattern, context/patterns/milestone-assignment-pattern.md, that every creation surface follows, in the manner of the topic-assignment pattern beside it.\n\n  1. PROPOSE ONE. Rank the non-closed milestones for the new task by evidence that can be shown: a dependency on a member, file_scope shared with members, then the same topic. Name the evidence with the proposal. A milestone is never proposed on wording alone.\n  2. NONE IS AN ANSWER, AND IT IS RECORDED. The choices are the proposed milestone, another open one, and none. None is written to the task as a deliberate disposition, so later counts can tell \"decided\" from \"never asked\".\n  3. NO EXTRA QUESTION WHERE ONE IS ALREADY ASKED. A surface that already renders a confirmation adds the milestone to it. /task asks only when the evidence is ambiguous; on a single clear candidate it states the assignment in its output with the way to change it.\n  4. A TASK SPAWNED OR FILED FROM A MEMBER INHERITS that member's milestone, because the milestone cannot close without it.\n  5. THE WRITE. Membership goes through state-write.sh in the creation call, joining an existing batch or forming a new one under the entry-shape bounds in context/formats/roadmap-entry-template.md. roadmap-agent keeps the judgment over order, batch shape and descriptions, and may move the task later. Creating or reordering a milestone stays with it.\n  6. NON-INTERACTIVE CALLERS never block: they take the clear candidate, or record the task as unplaced.\n\nA repository with no milestone layer behaves exactly as it does today.\n\nLEFT OUT: placing the tasks that already exist, which is a /roadmap pass; any gate that refuses a task for having no milestone.\n\nDONE WHEN\n  - /task, /meta, /fix, /fix-it and /spawn each place a new task in a milestone or record none, through the one shared pattern and with no restated copy of it.\n  - The proposal names the evidence it rests on, and a task with no evidence for any milestone is offered none first.\n  - A spawned task carries its parent's milestone.\n  - No surface asks more questions than it does today, except /task on an ambiguous candidate.\n  - A non-interactive creation completes without a prompt, and a store with no milestones is unchanged.\n  - verify-deploy.sh passes after the redeploy.",
@@ -455,6 +455,8 @@
         559
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/agents/meta-builder-agent.md",
         "agent-system/extensions/core/commands/task.md",
         "agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md",
@@ -463,6 +465,7 @@
         "agent-system/extensions/core/context/workflows/meta-interview.md",
         "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/validate-state.sh",
         "agent-system/extensions/core/skills/skill-fix-it/SKILL.md",
         "agent-system/extensions/core/skills/skill-fix/SKILL.md",
         "agent-system/extensions/core/skills/skill-meta/SKILL.md",
@@ -473,10 +476,15 @@
           "path": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
           "type": "report",
           "summary": "Where each of the five creation surfaces can propose and write a milestone, what evidence each holds at creation time, where membership and a deliberate none can be stored, and the measured yield of the proposed ranking cascade."
+        },
+        {
+          "path": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
+          "type": "plan",
+          "summary": "Seven-phase plan landing one shared milestone-assignment pattern plus a negative-only disposition field across five task-creation surfaces, closing with a redeploy."
         }
       ],
       "created": "2026-12-16T23:07:20Z",
-      "last_updated": "2026-12-18T01:44:11Z",
+      "last_updated": "2026-12-18T02:08:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "propose_milestone_for_every_new_task",
@@ -521,16 +529,16 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797553079_1796cc_881",
+      "session_id": "sess_1797553079_1796cc",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Five creation surfaces plus a new shared pattern, a schema addition, and a generated-roadmap regeneration step, with an unordered territory overlap against a concurrent task on the two schema files.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every surface's insertion point, the schema/validator pair, and the gate-deferral chain are identified and measured, with no further research, revision, or division needed.",
         "evidence": [
-          "one new pattern file plus edits to task.md, meta-interview.md, skill-meta, skill-fix-it, skill-spawn, multi-task-creation-standard.md, index-entries.json",
-          "state-schema.json sets additionalProperties:false on projectEntry, so a none-disposition field forces a schema edit",
-          "state-schema.json and state-management-schema.md are both in concurrent task 884's declared file_scope with no ordering edge",
-          "creation-time membership writes make specs/ROADMAP.md stale; no surface regenerates it today",
-          "batch writes are bounded by validate-state.sh Check 13 (one batch per task, <=100-char description) and lint finding (c) MAX_TASKS=8"
+          "all five creation surfaces' exact insertion points read and named (task.md Step 5.8, meta-interview Stage 4.9, skill-fix-it Step 8.2d, skill-spawn Stage 10.6, skill-fix inheritance paragraph)",
+          "research's schema-only claim corrected at plan time: validate-state.sh hardcodes KNOWN_ENTRY_FIELDS and a live set-equality drift test at test-validate-state.sh:2423-2467 fails on a one-sided edit, so scripts/validate-state.sh joins Phase 2's file set",
+          "gate baseline measured at starting commit 96c6d99ba via --only-gate 3,4,5,10,13,32: gates 3 and 5 FAIL with 5 and 3 findings, all attributable to concurrent task 884's uncommitted edits; gates 4, 10, 13, 32 PASS",
+          "V10 containment-guard risk resolved as a non-issue: no write surface passes --task for a task carrying a non-empty file_scope, so the roadmap output path cannot be dropped from any pathspec",
+          "territory overlap with task 884 on three files declared in Phase 2's Files to modify, so plan-file-scope-harvest.sh widens file_scope and orchestrate-batch-admit.sh serializes the pair mechanically"
         ]
       },
       "route_verdict_history": [
@@ -539,6 +547,13 @@
           "phase": "research",
           "dispatch_seq": 15,
           "timestamp": "2026-12-18T01:30:15Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 18,
+          "timestamp": "2026-12-18T02:08:14Z",
           "disposition": "accepted"
         }
       ],

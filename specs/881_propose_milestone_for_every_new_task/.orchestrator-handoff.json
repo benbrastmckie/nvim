@@ -1,0 +1,29 @@
+{
+  "task_number": 881,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797553079_1796cc_881",
+  "dispatch_seq": 18,
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Authored a seven-phase plan for creation-time milestone assignment: one shared context/patterns/milestone-assignment-pattern.md carrying the ranking, evidence, inheritance and non-interactive default, plus a negative-only milestone_disposition field, threaded into /task, /meta, /fix-it, /spawn and (by inheritance) /fix, closing with a redeploy phase. Corrected the research report on one load-bearing point: validate-state.sh hardcodes KNOWN_ENTRY_FIELDS rather than reading the schema, and a live set-equality drift test fails on a one-sided edit, so scripts/validate-state.sh joins the schema phase's file set. Measured the gate baseline at starting commit 96c6d99ba and recorded it in the plan; gates 3 and 5 are FAIL there with 5 and 3 findings, every one attributable to concurrent task 884's uncommitted edits on the shared tree.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
+      "summary": "Seven-phase plan landing one shared milestone-assignment pattern plus a negative-only disposition field across five task-creation surfaces, closing with a redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every surface's insertion point, the schema/validator pair, and the gate-deferral chain are identified and measured, with no further research, revision, or division needed.",
+    "evidence": [
+      "all five creation surfaces' exact insertion points read and named",
+      "research's schema-only claim corrected: validate-state.sh hardcodes KNOWN_ENTRY_FIELDS and a live drift test fails on a one-sided edit",
+      "gate baseline measured at starting commit 96c6d99ba and recorded in the plan",
+      "V10 containment-guard risk resolved as a non-issue across all four write surfaces",
+      "territory overlap with task 884 declared in Phase 2's Files to modify so admission serializes the pair"
+    ]
+  }
+}

@@ -1,82 +1,41 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
-      "summary": "Where each of the five creation surfaces can propose and write a milestone, what evidence each holds at creation time, where membership and a deliberate none can be stored, and the measured yield of the proposed ranking cascade."
+      "type": "plan",
+      "path": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
+      "summary": "Seven-phase plan landing one shared milestone-assignment pattern plus a negative-only disposition field across five task-creation surfaces, closing with a redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 881 to create implementation plan",
-  "dispatch_seq": 15,
-  "metadata": {
-    "session_id": "sess_1797553079_1796cc_881",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "research",
-      "general-research-agent"
-    ],
-    "phase": "research",
-    "findings_count": 14
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/context/workflows/meta-interview.md",
-    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
-    "agent-system/extensions/core/context/schemas/state-schema.json",
-    "agent-system/extensions/core/context/reference/state-management-schema.md"
-  ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Five creation surfaces plus a new shared pattern, a schema addition, and a generated-roadmap regeneration step, with an unordered territory overlap against a concurrent task on the two schema files.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every surface's insertion point, the schema/validator pair, and the gate-deferral chain are identified and measured, with no further research, revision, or division needed.",
     "evidence": [
-      "one new pattern file plus edits to task.md, meta-interview.md, skill-meta, skill-fix-it, skill-spawn, multi-task-creation-standard.md, index-entries.json",
-      "state-schema.json sets additionalProperties:false on projectEntry, so a none-disposition field forces a schema edit",
-      "state-schema.json and state-management-schema.md are both in concurrent task 884's declared file_scope with no ordering edge",
-      "creation-time membership writes make specs/ROADMAP.md stale; no surface regenerates it today",
-      "batch writes are bounded by validate-state.sh Check 13 (one batch per task, <=100-char description) and lint finding (c) MAX_TASKS=8"
+      "all five creation surfaces' exact insertion points read and named (task.md Step 5.8, meta-interview Stage 4.9, skill-fix-it Step 8.2d, skill-spawn Stage 10.6, skill-fix inheritance paragraph)",
+      "research's schema-only claim corrected at plan time: validate-state.sh hardcodes KNOWN_ENTRY_FIELDS and a live set-equality drift test at test-validate-state.sh:2423-2467 fails on a one-sided edit, so scripts/validate-state.sh joins Phase 2's file set",
+      "gate baseline measured at starting commit 96c6d99ba via --only-gate 3,4,5,10,13,32: gates 3 and 5 FAIL with 5 and 3 findings, all attributable to concurrent task 884's uncommitted edits; gates 4, 10, 13, 32 PASS",
+      "V10 containment-guard risk resolved as a non-issue: no write surface passes --task for a task carrying a non-empty file_scope, so the roadmap output path cannot be dropped from any pathspec",
+      "territory overlap with task 884 on three files declared in Phase 2's Files to modify, so plan-file-scope-harvest.sh widens file_scope and orchestrate-batch-admit.sh serializes the pair mechanically"
     ]
   },
   "memory_candidates": [
     {
-      "content": "Every task-creation surface in this agent system already runs scripts/audit-task-proposals.sh (Multi-Task Creation Standard Component 4b, Required). Its open-side verdicts carry project_number AND shared_paths, so any feature needing a file-overlap signal against existing open tasks at creation time can read that output instead of computing its own -- including single-create /task, which declares no file_scope but derives an audit-only one by extracting path-shaped tokens from the description and keeping those that exist on disk.",
+      "content": "state-schema.json's definitions.projectEntry.properties and validate-state.sh's KNOWN_ENTRY_FIELDS array are a hand-maintained pair: the validator does NOT read the schema at runtime, it hardcodes the field roster. Adding an active_projects[] field to only one side makes Check 4 emit 'Unknown entry field:' on every validation. A set-equality drift test DOES exist, in both directions, at scripts/tests/test-validate-state.sh (the schema resolves source-store-first via common_test_resolve_subject and the validator via resolve_content_gated, so the test true-reads source-store edits without a redeploy) -- but validate-state.sh's own inline comment above the array still claims 'there is no drift test for the pair', which is stale and will mislead a planner who trusts it. Any task adding a project-entry field must edit both sides in the same phase.",
       "category": "PATTERN",
-      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
       "confidence": 0.9,
-      "suggested_keywords": [
-        "task-creation",
-        "backlog-audit",
-        "file-overlap",
-        "shared-paths",
-        "component-4b"
-      ]
-    },
-    {
-      "content": "Roadmap milestone membership lives only in roadmap_milestones[].batches[].task_ids; there is no per-task milestone field, and validate-state.sh Check 13(b) forbids a task id appearing in more than one batch. A batch description is required and bounded at 100 characters, and lint-roadmap-batch-proposals.sh finding (c) caps a batch at MAX_TASKS=8. roadmap-entries-lib.sh's roadmap_entries_shape is the cheap probe for whether a store has the milestone layer at all (milestones / flat / none).",
-      "category": "INSIGHT",
-      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "roadmap-milestones",
-        "batch-membership",
-        "validate-state",
-        "max-tasks",
-        "roadmap-entries-lib"
-      ]
-    },
-    {
-      "content": "In this repository the task topic is a weak milestone-discriminating signal: agent-system spans 8 open milestones, extensions 4, orchestrator 3, while nine other topics map to exactly one. Any feature that routes work by topic alone will be non-discriminating for the dominant topic. Nine of 29 milestones are reachable by a unique topic; the rest need dependency or file_scope evidence.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
-      "confidence": 0.7,
-      "suggested_keywords": [
-        "topic",
-        "milestone",
-        "ranking",
-        "discriminating-signal",
-        "agent-system"
-      ]
+      "suggested_keywords": ["state-schema", "validate-state", "KNOWN_ENTRY_FIELDS", "drift-test", "project-entry-field", "source-store-resolution"]
     }
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1797553079_1796cc_881",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 6,
+    "dependency_waves": [[1, 2], [3, 4, 5], [6], [7]]
+  },
+  "next_steps": "Run /orchestrate 881 to execute the plan",
+  "dispatch_seq": 18
 }
