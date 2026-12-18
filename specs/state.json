@@ -2458,7 +2458,7 @@
       "project_number": 845,
       "project_name": "please_grant_privileged_agent_system_operations",
       "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -2473,7 +2473,9 @@
         }
       },
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/push-consent-relay.md",
         "agent-system/extensions/core/context/standards/status-markers.md",
         "agent-system/extensions/core/hooks/guard-destructive-git.sh",
@@ -2490,7 +2492,7 @@
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-15T03:10:00Z",
-      "last_updated": "2026-12-18T22:00:28Z",
+      "last_updated": "2026-12-18T22:55:20Z",
       "session_id": "sess_1797619043_e31304",
       "artifacts": [
         {
@@ -2502,6 +2504,11 @@
           "path": "specs/845_please_grant_privileged_agent_system_operations/plans/01_privileged-operation-grant-class.md",
           "type": "plan",
           "summary": "Four-phase light-tier plan for the task_status_write grant class, its two consume points, suite coverage, and the redeploy/live-demonstration close."
+        },
+        {
+          "path": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed across all 4 phases, decisions, deviations, verification, and the live demonstration."
         }
       ],
       "next_artifact_number": 2,
@@ -2537,7 +2544,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Added /please's first non-git grant class, task_status_write, bound byte-for-byte to an exact update-task-status.sh invocation and consumed only at PHASE 0.4 (an additional alternative to the existing cooperative signal/operator hatch) and PHASE 0.6 (previously doorless). Extended suite coverage for the new class, recorded the disposition of all three operator-only hatches, and demonstrated the full mint-refuse-authorize-spend cycle live against the redeployed tree."
     },
     {
       "project_number": 843,

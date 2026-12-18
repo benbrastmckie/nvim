@@ -1,6 +1,117 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+      "summary": "Added the task_status_write grant class end-to-end (mint, consume at PHASE 0.4/0.6, suite coverage, hatch dispositions, redeploy, live demonstration); all four plan phases COMPLETED."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added /please's first non-git grant class, task_status_write, bound byte-for-byte to an exact update-task-status.sh invocation and consumed only at PHASE 0.4 (an additional alternative to the existing cooperative signal/operator hatch) and PHASE 0.6 (previously doorless). Extended suite coverage for the new class, recorded the disposition of all three operator-only hatches, and demonstrated the full mint-refuse-authorize-spend cycle live against the redeployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/rules/state-management.md",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    ".claude-extensions.json"
+  ],
+  "proposed_file_scope": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a necessary, non-duplicative eager-loaded rule-file addition pushes verify-deploy.sh's orchestrator-context-budget gate (eager_load.baseline_bytes) over its recorded baseline, this repository's own established, repeatedly-used resolution is: (1) trim the new content to a compact pointer form, relocating full mechanics to a non-eager companion doc (a context/standards/*.md file), (2) re-measure, and only if a residual overage remains with no further redistributable bloat, (3) move baseline_bytes with a reviewed, dated note appended to eager_load.note (never silently re-derived), rounded up to the next 100 B. The note field is append-only and chronological-newest-first (prepend, don't append at the string's end).",
+      "category": "PATTERN",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "eager-load-budget",
+        "orchestrator-context-budget",
+        "verify-deploy",
+        "baseline-move",
+        "deploy-headless"
+      ]
+    },
+    {
+      "content": "To extend an argv-exact grant-consume function (like pg_grant_consume_argv, hardcoded to one ACTION_CLASS) to serve a second class without duplicating the function: add the class as an OPTIONAL TRAILING parameter defaulting to the original hardcoded value, and replace every internal hardcoded literal (the match filter, audit detail, audit message) with that parameter. Every existing fixed-arity call site stays byte-identical (defaults apply), while a new caller passes the extra argument explicitly. Verify byte-identical behavior for old call sites with a direct negative test (wrong-default-class does NOT match a grant of the new class) rather than trusting the refactor by inspection alone.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "optional-trailing-parameter",
+        "backward-compatible-generalization",
+        "grant-consume",
+        "argv-exact-binding"
+      ]
+    },
+    {
+      "content": "test-deploy-propagation.sh's own internal scratch-deploy harness (a disposable, minimal 1-extension-deep fixture, distinct from the real repo) can fail 'lint-source-store-suite-roster.sh reported a violation' as an environment-dependent false positive unrelated to any touching task's own edits -- reproduced identically on this suite at the very start of a dispatch, before any source edit existed. This is one more instance of an already-repeatedly-documented standing-red pattern for this exact suite (8+ prior cross-repo central-errors.jsonl entries, each citing a different proximate cause). When this suite fails, check first whether the SAME failure reproduces on an unmodified source tree before attributing it to the current task's diff; a direct deploy-headless.sh run against the REAL repo (not this suite's own scratch fixture) with its 'declared-vs-deployed parity and content-hash equality' check is the more reliable signal for whether source-store edits actually landed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "test-deploy-propagation",
+        "standing-red-suite",
+        "false-positive",
+        "deploy-drift-gate",
+        "lint-source-store-suite-roster"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh line_count auto-repair",
+      "value": "deploy-headless.sh's own run automatically corrects a stale index-entries.json line_count field (via wc -l) for any file whose content changed since the last deploy -- a separate manual generate-context-line-counts.sh --write call is unnecessary when a redeploy already happens afterward; that script also structurally refuses to run from the source-store tree at all (deployed-scripts-tree-only), so this auto-repair is the only path available before a redeploy.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "pg_grant_consume_argv action-class generalization",
+      "value": "Generalizing push-grant-lib.sh's pg_grant_consume_argv to accept an optional third action_class parameter (default git_command) let a genuinely new, non-git grant class (task_status_write) reuse the entire argv-exact mint/consume mechanism with zero duplicated matching logic, and every existing 2-argument call site (guard-git-push.sh, guard-destructive-git.sh x2) stayed behaviorally byte-identical by construction (the default applies). guard-gh-write.sh's own pg_grant_consume calls, by contrast, always pass a literal, non-defaulted action_class string per call site, so that function family structurally cannot cross-consume a grant of an unrelated class -- no additional guard was needed there.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+    },
+    {
+      "subject": "update-task-status.sh PHASE 0.4/0.5/0.6 gate family",
+      "value": "Of this script's three unconditional postflight/implement gates, PHASE 0.5 (completion-deploy) was deliberately excluded from ever gaining a grant-consume point: its own remedy (running the deploy/regeneration step) is already agent-reachable without any grant, and adding one there would blur the stale-deploy/design-gap distinction the task_status_write grant class exists to draw. Only PHASE 0.4 (agent-prohibited hatch) and PHASE 0.6 (doorless, no hatch at all) gained consume points.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "operator-only hatch inventory sweep (core hooks/scripts)",
+      "value": "A case-insensitive grep -rlin 'operator.only' over core/hooks and core/scripts returns 6 files tree-wide; of these exactly 3 are genuine operator-only knobs (UPDATE_TASK_STATUS_ALLOW_DIRECT in update-task-status.sh, GUARD_ALLOW_HISTORY_REWRITE in guard-destructive-git.sh, SELF_ATTRIBUTION_GATE_MODE in deploy-baseline-lib.sh:190), while the other 3 are a prose false positive (subagent-postflight.sh's jq-alternative-operator comment), a self-referential echo in push-grant-lib.sh's own comment, and a test-file echo in test-guard-destructive-git.sh. A case-sensitive sweep for the literal 'OPERATOR-ONLY' marker alone undercounts to 1.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-baseline-lib.sh:190"
+    },
+    {
+      "subject": "a non-executing /please grant class (task_status_write)",
+      "value": "Unlike every prior /please grant class (git_command, merge, push, etc.), which the please.md command body itself executes at STEP 4 once confirmed, task_status_write is purely a gate-authorization grant: nothing is exec'd from the grant by /please itself. commands/please.md's allowed-tools frontmatter was deliberately NOT widened for this class; the grant's eventual consumer is whatever LATER invocation (almost always the previously-refused dispatched agent's own retried call) happens to run update-task-status.sh with the exact bound argv.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/git/commands/please.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797619043_e31304",
     "agent_type": "general-implementation-agent",
@@ -9,10 +120,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    ".claude-extensions.json",
-    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
-  ]
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

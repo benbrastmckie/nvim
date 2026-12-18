@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,845,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -54,10 +54,6 @@ next_project_number: 904
 ### Agent System Git Surface
 
 880 [HOLD] — Three additions to slice-series.sh: cut at a completion...
-
-### Git
-
-845 [IMPLEMENTING] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
 
@@ -1265,12 +1261,13 @@ amend it explicitly; do not contradict it silently.
 ---
 
 ### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 840
 - **Research**: [845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md]
 - **Plan**: [845_please_grant_privileged_agent_system_operations/plans/01_privileged-operation-grant-class.md]
+- **Summary**: [845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md]
 
 **Description**: Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval, and record who approved each grant.
 

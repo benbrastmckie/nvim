@@ -1,7 +1,7 @@
 # Implementation Plan: Task #845
 
 - **Task**: 845 - Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: Task 840 (completed) -- supplies the grant mint/consume primitives this task extends
 - **Research Inputs**: specs/845_please_grant_privileged_agent_system_operations/reports/01_privileged-operation-grant-class.md

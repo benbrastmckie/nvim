@@ -1,26 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase light-tier plan for the non-git task_status_write grant class: register the class and generalize pg_grant_consume_argv plus the /please mint grammar (Phase 1), consume at update-task-status.sh PHASE 0.4 and PHASE 0.6 only (Phase 2), suite coverage plus the recorded hatch dispositions and grant contract (Phase 3), redeploy and live end-to-end demonstration (Phase 4). Plan-time premise re-validation confirmed both gates live and found one correction to the research report: a genuine third operator-only hatch (SELF_ATTRIBUTION_GATE_MODE in deploy-baseline-lib.sh) the report's case-sensitive marker grep had missed, recorded via issue-record.sh and folded into Phase 3's disposition scope. Also caught at plan time that pre-redeploy suite runs must be prefixed CORE_TEST_SUBJECT_MODE=source-store or they resolve the stale deployed copy and report a false green.",
+  "summary": "Implemented the task_status_write grant class across all four plan phases: registered the class and generalized pg_grant_consume_argv plus the /please mint grammar; wired consume points at update-task-status.sh PHASE 0.4 and PHASE 0.6 only (PHASE 0.5 and both tamper guards stay unreachable); extended suite coverage (test-please-grant.sh, test-update-task-status.sh, test-postflight-landing-gate.sh) and recorded the disposition of all three operator-only hatches in push-consent-relay.md; redeployed (after a reviewed eager-load baseline move) and demonstrated the full refuse-mint-authorize-spend cycle live against the real deployed tree on a disposable fixture.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/845_please_grant_privileged_agent_system_operations/summaries/01_privileged-operation-grant-class-summary.md",
+      "summary": "Full implementation summary: what changed across all 4 phases, decisions, deviations, verification, and the live demonstration."
+    },
+    {
       "type": "plan",
       "path": "specs/845_please_grant_privileged_agent_system_operations/plans/01_privileged-operation-grant-class.md",
-      "summary": "Four-phase light-tier plan for the task_status_write grant class, its two consume points, suite coverage, and the redeploy/live-demonstration close."
+      "summary": "Four-phase plan, all phases now [COMPLETED]."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one premise discrepancy found at plan time was resolved in-dispatch by direct code reads, leaving no open research question.",
-    "evidence": [
-      "route_verdict light_plan read from specs/state.json; plan authored to the light tier",
-      "PHASE 0.4 (:1223) and PHASE 0.6 (:1431) re-confirmed live in update-task-status.sh; task-landing-verify.sh confirmed to carry no bypass env",
-      "Tier Justification selector run once per phase over each whole Files-to-modify set (9, 26, 14 real suites; phase 1 mixed-output sentinel correctly not claimed)",
-      "validate-artifact.sh exits 0; plan-file-scope-harvest.sh harvests all 11 paths including __WHOLE_TREE__ with no refusal"
-    ]
-  },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }
