@@ -751,7 +751,7 @@ else
 fi
 
 ms_sections="$(grep -E '^## ' "$scratch_ms/print.md" | tr '\n' ';')"
-if [[ "$ms_sections" == "## Goals;## M1: Workflow;## M2: Later;## M5: Empty;## Open tasks in no batch;" ]]; then
+if [[ "$ms_sections" == "## Goals;## Available now;## M1: Workflow;## M2: Later;## M5: Empty;## Open tasks in no batch;" ]]; then
   common_test_pass "milestone render: exactly the four kinds of section, and nothing else"
 else
   common_test_fail "milestone render: unexpected section set ($ms_sections)"
@@ -1041,6 +1041,206 @@ if grep -qE '^<!-- roadmap-generation mode=print tasks=10 topics=0 runs=10 prune
   common_test_pass "milestone render: the stderr marker keeps its six fields and real counts"
 else
   common_test_fail "milestone render: marker wrong ($(cat "$scratch_ms/stderr-print.txt"))"
+fi
+
+# ─── Case group: "Available now" and the honestly ranked blockers ───────────────────────────
+#
+# The section sits directly under the goals and above the body. It names the batches that can
+# really run, in milestone order and then by the number of runnable tasks; says so explicitly
+# when nothing is runnable; and names the blockers worth clearing in either case, each ranked by
+# how many open tasks clearing it would really free.
+
+avail_l="$(line_of "$scratch_ms/print.md" "## Available now")"
+if [[ -n "$avail_l" && -n "$ms_l_goals" && -n "$ms_l_m1" \
+      && "$ms_l_goals" -lt "$avail_l" && "$avail_l" -lt "$ms_l_m1" ]]; then
+  common_test_pass "available now: the section sits directly under the goals and above the body"
+else
+  common_test_fail "available now: section position wrong (goals=$ms_l_goals avail=$avail_l m1=$ms_l_m1)"
+fi
+
+# The fixture's two runnable batches are M1 batch 1 and M2 batch 1; every other batch is
+# suppressed by the runnability verdict and must not appear here.
+avail_block="$(sed -n "${avail_l},$((ms_l_m1 - 1))p" "$scratch_ms/print.md")"
+if grep -qxF '**M1 batch 1** -- Foundations' <<<"$avail_block" \
+    && grep -qxF '/orchestrate 1, 2 --hard' <<<"$avail_block" \
+    && grep -qxF '**M2 batch 1** -- Solo runnable' <<<"$avail_block" \
+    && grep -qxF '/orchestrate 3' <<<"$avail_block"; then
+  common_test_pass "available now: each runnable batch renders with its description and its own command"
+else
+  common_test_fail "available now: runnable batches wrong ($(tr '\n' ';' <<<"$avail_block"))"
+fi
+
+if [[ "$(grep -cE '^\*\*M[0-9]+ batch ' <<<"$avail_block")" -eq 2 ]] \
+    && ! grep -qF '** -- In flight pair' <<<"$avail_block" \
+    && ! grep -qF '** -- Out-of-batch dependent' <<<"$avail_block" \
+    && ! grep -qF '** -- Decision owed' <<<"$avail_block" \
+    && ! grep -qF '** -- Externally blocked' <<<"$avail_block" \
+    && ! grep -qF '** -- Blocked member' <<<"$avail_block"; then
+  common_test_pass "available now: a batch that cannot really run never appears, whatever stops it"
+else
+  common_test_fail "available now: an unrunnable batch was promoted ($(tr '\n' ';' <<<"$avail_block"))"
+fi
+
+# Milestone order is the primary key: M1's batch precedes M2's even though both are runnable.
+avail_order="$(grep -oE '^\*\*M[0-9]+ batch [0-9]+' <<<"$avail_block" | tr '\n' ';')"
+if [[ "$avail_order" == "**M1 batch 1;**M2 batch 1;" ]]; then
+  common_test_pass "available now: ordered by milestone order first"
+else
+  common_test_fail "available now: expected M1 then M2, got '$avail_order'"
+fi
+
+# Within one milestone, the batch with more runnable tasks leads. Two runnable batches under M2:
+# one with two runnable members, one with a single member -- the two-member batch must lead even
+# though it comes second in the stored array.
+scratch_width="$(build_scratch)"
+write_state_fixture_milestones "$scratch_width"
+jq '(.roadmap_milestones[] | select(.id == "M2")).batches =
+      [ {"task_ids": [3], "description": "Narrow batch"},
+        {"task_ids": [14, 15], "description": "Wide batch"} ]
+    | .active_projects += [
+        {"project_number": 14, "status": "not_started", "title": "Item fourteen", "dependencies": []},
+        {"project_number": 15, "status": "not_started", "title": "Item fifteen", "dependencies": []} ]' \
+  "$scratch_width/specs/state.json" >"$scratch_width/specs/state.json.new" \
+  && mv "$scratch_width/specs/state.json.new" "$scratch_width/specs/state.json"
+run_ri "$scratch_width" --print >"$scratch_width/print.md" 2>/dev/null
+width_order="$(grep -oE '^\*\*M2 batch [0-9]+' "$scratch_width/print.md" | head -2 | tr '\n' ';')"
+if [[ "$width_order" == "**M2 batch 2;**M2 batch 1;" ]]; then
+  common_test_pass "available now: within one milestone, the batch with more runnable tasks leads"
+else
+  common_test_fail "available now: expected the wide batch first, got '$width_order'"
+fi
+
+# ── The empty case: nothing runnable, and the blockers still named ──────────────────────────
+#
+# Every open task in this fixture is held, blocked or waiting, so no batch can run. Items 20 and
+# 21 are held. Item 22 names 20 alone, so clearing 20 frees it. Item 23 names BOTH 20 and 21, so
+# it is freed by neither -- the task behind a second hold. Item 24 names 20 but is itself held,
+# so it is not freed either.
+scratch_empty="$(build_scratch)"
+mkdir -p "$scratch_empty/specs/archive"
+cat >"$scratch_empty/specs/state.json" <<'EOF'
+{
+  "primary_goals": [{"title": "Stuck", "aim": "Nothing can run.", "milestone_ids": ["N1"]}],
+  "roadmap_milestones": [
+    {"id": "N1", "title": "Stalled", "aim": "Waiting on holds.",
+     "progress": {"status": "active"},
+     "batches": [
+       {"task_ids": [20, 22], "description": "Behind the first hold"},
+       {"task_ids": [21, 23, 24], "description": "Behind both holds"}
+     ]}
+  ],
+  "active_projects": [
+    {"project_number": 20, "status": "hold", "title": "Held twenty", "dependencies": []},
+    {"project_number": 21, "status": "hold", "title": "Held twenty-one", "dependencies": []},
+    {"project_number": 22, "status": "not_started", "title": "Freed by twenty", "dependencies": [20]},
+    {"project_number": 23, "status": "not_started", "title": "Behind two holds", "dependencies": [20, 21]},
+    {"project_number": 24, "status": "hold", "title": "Held dependent", "dependencies": [20]}
+  ]
+}
+EOF
+run_ri "$scratch_empty" --print >"$scratch_empty/print.md" 2>/dev/null
+
+if grep -qxF 'Nothing is runnable right now.' "$scratch_empty/print.md" \
+    && ! grep -qE '^/orchestrate ' "$scratch_empty/print.md"; then
+  common_test_pass "available now: an empty section says so explicitly and prints no command anywhere"
+else
+  common_test_fail "available now: expected an explicit empty line and no command ($(grep -E '^(Nothing|/orchestrate)' "$scratch_empty/print.md" | tr '\n' ';'))"
+fi
+
+if grep -qxF '### Worth clearing' "$scratch_empty/print.md"; then
+  common_test_pass "blockers: the blockers worth clearing are named when nothing is runnable"
+else
+  common_test_fail "blockers: expected a 'Worth clearing' list ($(cat "$scratch_empty/print.md" | tr '\n' ';'))"
+fi
+
+# Item 20 frees exactly one open task (22). Item 23 is behind a second hold and is counted for
+# neither blocker; item 24 is itself held and is counted for neither.
+if grep -qxF -- '- On hold: 20 (Held twenty) -- clearing it frees 1 open task' "$scratch_empty/print.md"; then
+  common_test_pass "blockers: a task behind a second hold, and a dependent that is itself held, are not counted as freed"
+else
+  common_test_fail "blockers: expected 20 to free exactly 1 open task ($(grep -F '- On hold' "$scratch_empty/print.md" | tr '\n' ';'))"
+fi
+
+if grep -qxF -- '- On hold: 21 (Held twenty-one) -- clearing it frees 0 open tasks' "$scratch_empty/print.md"; then
+  common_test_pass "blockers: a blocker that frees nothing on its own is reported with a zero count, never inflated"
+else
+  common_test_fail "blockers: expected 21 to free 0 open tasks ($(grep -F '- On hold' "$scratch_empty/print.md" | tr '\n' ';'))"
+fi
+
+blocker_order="$(grep -oE '^- On hold: [0-9]+' "$scratch_empty/print.md" | tr '\n' ';')"
+# 20 frees one task; 21 and 24 free none, so they follow it and tie-break by number.
+if [[ "$blocker_order" == "- On hold: 20;- On hold: 21;- On hold: 24;" ]]; then
+  common_test_pass "blockers: ranked by how many open tasks clearing each would free, descending, then by number"
+else
+  common_test_fail "blockers: expected 20, then 21 and 24 by number, got '$blocker_order'"
+fi
+
+# Removing the second hold makes item 23 freed by 20 alone: the count rises from 1 to 2. This is
+# the isolating mutation for the second-predecessor clause -- nothing else about the fixture
+# changes.
+scratch_onehold="$(build_scratch)"
+cp "$scratch_empty/specs/state.json" "$scratch_onehold/specs/state.json"
+mkdir -p "$scratch_onehold/specs/archive"
+jq '(.active_projects[] | select(.project_number == 21)).status = "completed"' \
+  "$scratch_onehold/specs/state.json" >"$scratch_onehold/specs/state.json.new" \
+  && mv "$scratch_onehold/specs/state.json.new" "$scratch_onehold/specs/state.json"
+run_ri "$scratch_onehold" --print >"$scratch_onehold/print.md" 2>/dev/null
+if grep -qxF -- '- On hold: 20 (Held twenty) -- clearing it frees 2 open tasks' "$scratch_onehold/print.md"; then
+  common_test_pass "blockers: with the second hold gone, the task behind it counts as freed (1 -> 2)"
+else
+  common_test_fail "blockers: expected 20 to free 2 open tasks once 21 is completed ($(grep -F '- On hold' "$scratch_onehold/print.md" | tr '\n' ';'))"
+fi
+
+# ── Blockers are named in EITHER case: a store with a runnable batch AND a hold ──────────────
+if grep -qxF '### Worth clearing' "$scratch_ms/print.md" \
+    && grep -qxF -- '- On hold: 5 (Item five) -- clearing it frees 0 open tasks' "$scratch_ms/print.md" \
+    && grep -qF '/orchestrate 1, 2 --hard' "$scratch_ms/print.md"; then
+  common_test_pass "blockers: named even when a batch IS runnable -- the section reports them in either case"
+else
+  common_test_fail "blockers: expected the hold on 5 listed alongside a runnable batch ($(grep -F '- On hold' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# ── The three blocker kinds, each recognised ────────────────────────────────────────────────
+if grep -qxF -- '- Externally blocked: 11 (Item eleven) -- clearing it frees 0 open tasks' "$scratch_ms/print.md" \
+    && grep -qxF -- '- Decision owed: 10 (Item ten) -- clearing it frees 0 open tasks' "$scratch_ms/print.md"; then
+  common_test_pass "blockers: a hold, an external block and an owed decision are each recognised as a blocker kind"
+else
+  common_test_fail "blockers: expected all three kinds ($(grep -E '^- (On hold|Externally blocked|Decision owed)' "$scratch_ms/print.md" | tr '\n' ';'))"
+fi
+
+# A partial task whose decision has been answered stops being a blocker at all.
+if ! grep -qF -- '- Decision owed: 10' "$scratch_answered/print.md"; then
+  common_test_pass "blockers: an answered decision stops the task being listed as a blocker"
+else
+  common_test_fail "blockers: 10 should not be listed once its decision is answered"
+fi
+
+# The handoff mirror is never read: the same unanswered decision recorded ONLY in
+# .orchestrator-handoff.json produces no blocker, because that mirror is written by a different
+# writer on a different schedule.
+scratch_mirror="$(build_scratch)"
+write_state_fixture_milestones "$scratch_mirror"
+rm -f "$scratch_mirror/specs/010_decision_owed/.return-meta.json"
+cat >"$scratch_mirror/specs/010_decision_owed/.orchestrator-handoff.json" <<'EOF'
+{
+  "task_number": 10,
+  "status": "partial",
+  "user_decision": {"question": "Which backend should the fixture use?", "blocking": true}
+}
+EOF
+run_ri "$scratch_mirror" --print >"$scratch_mirror/print.md" 2>/dev/null
+if ! grep -qF -- '- Decision owed: 10' "$scratch_mirror/print.md"; then
+  common_test_pass "blockers: a decision recorded only in the handoff mirror is never read"
+else
+  common_test_fail "blockers: the handoff mirror must not produce a blocker"
+fi
+
+# ── Determinism: the section derives from stored state alone ────────────────────────────────
+run_ri "$scratch_empty" --print >"$scratch_empty/print2.md" 2>/dev/null
+if cmp -s "$scratch_empty/print.md" "$scratch_empty/print2.md"; then
+  common_test_pass "available now: two consecutive renders of the blocker ranking are byte-identical"
+else
+  common_test_fail "available now: the blocker ranking diverged between renders"
 fi
 
 # ─── Case group: primary_goals shapes ───────────────────────────────────────────────────────

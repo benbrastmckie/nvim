@@ -192,8 +192,10 @@ topic_count="$(jq -r '.[] | .topic' <<<"$active_tasks_json" 2>/dev/null | sort -
 #      renders under a plain "No goal" bullet rather than being dropped. A milestone that is
 #      completed appears ONLY here, marked completed and ready to slice, and leaves the file
 #      entirely once its review state is merged.
-#   2. Available now -- the batches that can really run, each with its own command, plus the
-#      blockers worth clearing.
+#   2. Available now -- the batches that can really run, in milestone order and then by the
+#      number of runnable tasks, each with its own command; an explicit line when nothing is
+#      runnable; and, in either case, the blockers worth clearing, each ranked by how many open
+#      tasks clearing it would really free.
 #   3. One section per open milestone: its aim in one line, then its batches. A batch shows its
 #      description and its open members, and prints a command only when the batch can really
 #      run; otherwise one line gives the reason.
@@ -294,6 +296,37 @@ def msection($titles):
     | if ($live | length) == 0
       then L("No open batch."), L("")
       else ($live[] | bsection($titles)) end );
+
+# ─── "Available now" -----------------------------------------------------------------------
+# blocker_score: how many OPEN tasks clearing ONE blocker would really free. A dependent counts
+# only when BOTH correctness clauses hold:
+#   (1) the dependent is not itself held, blocked, partial, in flight or externally blocked --
+#       clearing this blocker would not make a task runnable that its own state already stops;
+#   (2) the dependent names NO second unsatisfied predecessor -- a task behind a second hold is
+#       not freed by clearing the first one.
+# The full open-predecessor set is computed here rather than read from the readiness reason:
+# `waiting:<n>(<status>)` names only the FIRST unsatisfied predecessor, so clause (2) cannot be
+# decided from it.
+def blocker_score($b; $ap; $open; $readiness):
+  [ $ap[]
+    | select((.project_number | IN($open[])) and .project_number != $b)
+    | . as $t
+    | select(( $readiness[$t.project_number | tostring] // "" )
+             | IN("status:hold", "status:blocked", "status:partial",
+                  "status:implementing", "status:ext_blocked") | not)
+    | ( [ ($t.dependencies // [])[] | select(IN($open[])) ] | unique ) as $unsat
+    | select($unsat == [$b]) ]
+  | length;
+
+# trunc: cut a rendered string to $n characters, ending in an ellipsis -- the same 100-column
+# discipline the member rows keep, applied to the one other place a stored title reaches a line.
+def trunc($n):
+  clean as $t | if ($t | length) > $n then ($t[0:($n - 3)] + "...") else $t end;
+
+def blocker_kind_label($kind):
+  if $kind == "hold" then "On hold"
+  elif $kind == "ext" then "Externally blocked"
+  else "Decision owed" end;
 
 # milestone_line: one line under a goal -- title, state, tasks done of total.
 def milestone_line($indent):
@@ -412,6 +445,30 @@ def milestone_line($indent):
 | ( [ $goals[] | select(type == "object") | (.milestone_ids // [])[] ] | unique ) as $claimed
 | ( [ $ms[] | select((.id | IN($claimed[])) | not) ] ) as $orphans
 | ( $open - [$ms_open[].batches[].ids[]] | sort ) as $unscheduled
+# runnable: every batch that can really run, in milestone order first and then by the number of
+# its runnable members, descending -- so the biggest available batch leads within its milestone.
+| ( [ $ms_open | to_entries[]
+      | .key as $mi | .value as $m
+      | $m.batches[]
+      | select(.runnable)
+      | . + { m_index: $mi, m_id: $m.id, m_title: $m.title } ]
+    | sort_by(.m_index, - (.ready_open | length), .n) ) as $runnable_batches
+# blockers: every hold, external block and owed decision among the OPEN tasks, each scored by
+# what clearing it would really free, ranked by that score and then by task number. Rendered
+# whether or not anything is runnable.
+| ( [ $open[]
+      | . as $b
+      | ( $readiness[$b | tostring] // "" ) as $r
+      | ( if $r == "status:hold" then "hold"
+          elif $r == "status:ext_blocked" then "ext"
+          elif $r == "status:partial" and (($decisions[$b | tostring] // false) == true) then "decision"
+          else null end ) as $kind
+      | select($kind != null)
+      | { num: $b,
+          kind: $kind,
+          title: ($titles[$b | tostring] // ""),
+          score: blocker_score($b; $ap; $open; $readiness) } ]
+    | sort_by(- .score, .num) ) as $blockers
 | ( L($sentinel), L("# Roadmap"), L(""),
     L("## Goals"), L(""),
     ( if ($goals | length) == 0 then L("_No goal recorded._"), L("")
@@ -439,6 +496,27 @@ def milestone_line($indent):
         ( $orphans[] | milestone_line("  ") ),
         L("")
       else empty end ),
+    L("## Available now"), L(""),
+    ( if ($runnable_batches | length) == 0 then
+        L("Nothing is runnable right now."), L("")
+      else
+        ( $runnable_batches[]
+          | L("**" + .m_id + " batch " + (.n | tostring) + "** -- " + (.description | clean)),
+            L(""), L("```"),
+            L("/orchestrate " + (.open | map(tostring) | join(", "))
+              + (if .flags == "" then "" else " " + (.flags | clean) end)),
+            L("```"), L("") )
+      end ),
+    ( if ($blockers | length) == 0 then empty
+      else
+        L("### Worth clearing"), L(""),
+        ( $blockers[]
+          | L("- " + blocker_kind_label(.kind) + ": " + (.num | tostring)
+              + (if .title == "" then "" else " (" + (.title | trunc(60)) + ")" end)
+              + " -- clearing it frees " + (.score | tostring)
+              + (if .score == 1 then " open task" else " open tasks" end)) ),
+        L("")
+      end ),
     ( $ms_open[] | msection($titles) ),
     ( if ($unscheduled | length) > 0 then
         L("## Open tasks in no batch"), L(""),

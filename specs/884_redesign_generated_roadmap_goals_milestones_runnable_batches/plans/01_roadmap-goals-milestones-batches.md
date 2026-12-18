@@ -344,7 +344,7 @@ lands the structure it slots into.
 
 ---
 
-### Phase 3: "Available now" and the honestly ranked blockers [NOT STARTED]
+### Phase 3: "Available now" and the honestly ranked blockers [COMPLETED]
 
 **Goal**: Directly under the goals, the file names the batches that can really run, ordered by
 milestone order and then by the number of runnable tasks, each with its `/orchestrate` line. When
@@ -353,31 +353,31 @@ tasks clearing each would really free.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/roadmap-integration.sh` immediately before editing.
-- [ ] Compute the runnable-batch list from the Phase 2 verdict, ordered by milestone order first
+- [x] Re-read `scripts/roadmap-integration.sh` immediately before editing. *(completed)*
+- [x] Compute the runnable-batch list from the Phase 2 verdict, ordered by milestone order first *(completed)*
       and then by the count of runnable members descending. Render each with its `/orchestrate`
       line and its description.
-- [ ] Render an explicit "nothing is runnable" line when the list is empty.
-- [ ] Compute the blocker ranking in the same jq pass, with both correctness clauses: a blocker's
+- [x] Render an explicit "nothing is runnable" line when the list is empty. *(completed)*
+- [x] Compute the blocker ranking in the same jq pass, with both correctness clauses: a blocker's *(completed: full open-predecessor set computed, not read from the reason field)*
       score counts an open task that would become ready if this one blocker cleared, EXCLUDING
       any dependent that is itself held, blocked, partial, in flight or externally blocked, and
       EXCLUDING any dependent carrying a second unsatisfied predecessor. The ranking needs each
       dependent's full predecessor set, not `READY_REASON`'s `waiting:<first unsatisfied>` value,
       which names only the first — compute it rather than reading that field.
-- [ ] Recognize two blocker kinds: a hold (or an external block), and a decision owed. Source
+- [x] Recognize two blocker kinds: a hold (or an external block), and a decision owed. Source *(completed: three recognised -- hold, external block, decision owed)*
       `lib/pending-decision-lib.sh`, evaluate it once per open partial task in the shell
       pre-pass, and pass the result into `MS_RENDER_JQ` with `--argjson` alongside the readiness
       map. Do not read `.orchestrator-handoff.json` as a mirror.
-- [ ] Render the blockers whether or not any batch is runnable — the task description requires
+- [x] Render the blockers whether or not any batch is runnable — the task description requires *(completed)*
       them named "in either case".
-- [ ] Keep the section clock-free.
-- [ ] Add fixtures to `scripts/tests/test-roadmap-generation.sh`: an empty "Available now" naming
+- [x] Keep the section clock-free. *(completed: byte-identity asserted on the ranking)*
+- [x] Add fixtures to `scripts/tests/test-roadmap-generation.sh`: an empty "Available now" naming *(completed: 100 cases pass; each clause shown to catch its own mutation)*
       its ranked blockers; a task behind two holds counted for neither blocker; a dependent that
       is itself held excluded from a blocker's freed count; ordering by milestone order then by
       runnable-task count; a partial task with an unanswered blocking `user_decision` listed as a
       decision owed, and the same task listed as no longer owing one once `.decisions.json`
       answers it.
-- [ ] No task-number reference and no record-versioning language in any file landing under
+- [x] No task-number reference and no record-versioning language in any file landing under *(completed)*
       `agent-system/**`.
 
 **Timing**: 3 hours
