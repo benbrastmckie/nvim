@@ -133,13 +133,13 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: Cut the builder files and the interview [NOT STARTED]
+### Phase 2: Cut the builder files and the interview [IN PROGRESS]
 
 **Goal**: The agent, the skill and the command hold what a dispatch needs at its point of use, the interview loses its repeated passages, and nothing is moved into a new file.
 
 **Tasks**:
-- [ ] Record `wc -l` for the four files at phase start.
-- [ ] `agents/meta-builder-agent.md`: apply the dispositions in the report's "Item 5" table for this file. Delete the graph-drawing code and the three worked summary examples (print the task table and the order instead); delete Context References, the Mode-Context Matrix and Stage 2 down to the files the agent reads; keep one return JSON block; cut Evidence Issue Citations to the sentence the agent acts on, keeping the heading; turn the ordering and dependency-merge pseudo-code into prose; delete the embedded rubric paragraph (the agent forwards the cell); cut Status Updates to its script calls, keeping both topic calls, the TODO regeneration and the commit; delete Allowed Tools, Output Generation, Cleanup and the error handling for an interview it does not run. State the one input shape (`collected_answers`, already confirmed) once.
+- [x] Record `wc -l` for the four files at phase start. *(completed: agent 1227, skill 355, command 284, interview 858)*
+- [x] `agents/meta-builder-agent.md`: apply the dispositions in the report's "Item 5" table for this file. Delete the graph-drawing code and the three worked summary examples (print the task table and the order instead); delete Context References, the Mode-Context Matrix and Stage 2 down to the files the agent reads; keep one return JSON block; cut Evidence Issue Citations to the sentence the agent acts on, keeping the heading; turn the ordering and dependency-merge pseudo-code into prose; delete the embedded rubric paragraph (the agent forwards the cell); cut Status Updates to its script calls, keeping both topic calls, the TODO regeneration and the commit; delete Allowed Tools, Output Generation, Cleanup and the error handling for an interview it does not run. State the one input shape (`collected_answers`, already confirmed) once. *(completed: 1227 to 361 lines; the init-specs.sh call became one chained cd call because that script works on its CWD)*
 - [ ] `skills/skill-meta/SKILL.md`: delete Trigger Conditions, the Expected Return blocks other than the cancel shape the skill itself returns, Return Validation and Return Propagation, and the prose around the Agent call. Cut the commentary inside Postflight Git Commit, keeping the call.
 - [ ] `commands/meta.md`: delete Reference Templates, the Output templates, Modes Summary, Mode Detection and the Standards Reference table. Shorten Target Resolution, the source-store note and the anti-bypass text to one statement each; the source-store statement cites `rules/source-store-deploy-boundary.md` and says a task description does not paste it.
 - [ ] `context/workflows/meta-interview.md`: reduce prompt-mode Steps 4.5 and 4.7 to what differs from Stages 4.6 and 4.9, keeping each step heading; cut each Stage 5 column legend to one line citing its owning file; turn the dependency-validation pseudo-code into prose; rewrite the opening to say what the file is and who runs it.
