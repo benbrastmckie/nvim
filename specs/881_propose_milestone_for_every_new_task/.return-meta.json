@@ -1,0 +1,82 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
+      "summary": "Where each of the five creation surfaces can propose and write a milestone, what evidence each holds at creation time, where membership and a deliberate none can be stored, and the measured yield of the proposed ranking cascade."
+    }
+  ],
+  "next_steps": "Run /orchestrate 881 to create implementation plan",
+  "dispatch_seq": 15,
+  "metadata": {
+    "session_id": "sess_1797553079_1796cc_881",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ],
+    "phase": "research",
+    "findings_count": 14
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/skills/skill-meta/SKILL.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/reference/state-management-schema.md"
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Five creation surfaces plus a new shared pattern, a schema addition, and a generated-roadmap regeneration step, with an unordered territory overlap against a concurrent task on the two schema files.",
+    "evidence": [
+      "one new pattern file plus edits to task.md, meta-interview.md, skill-meta, skill-fix-it, skill-spawn, multi-task-creation-standard.md, index-entries.json",
+      "state-schema.json sets additionalProperties:false on projectEntry, so a none-disposition field forces a schema edit",
+      "state-schema.json and state-management-schema.md are both in concurrent task 884's declared file_scope with no ordering edge",
+      "creation-time membership writes make specs/ROADMAP.md stale; no surface regenerates it today",
+      "batch writes are bounded by validate-state.sh Check 13 (one batch per task, <=100-char description) and lint finding (c) MAX_TASKS=8"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "Every task-creation surface in this agent system already runs scripts/audit-task-proposals.sh (Multi-Task Creation Standard Component 4b, Required). Its open-side verdicts carry project_number AND shared_paths, so any feature needing a file-overlap signal against existing open tasks at creation time can read that output instead of computing its own -- including single-create /task, which declares no file_scope but derives an audit-only one by extracting path-shaped tokens from the description and keeping those that exist on disk.",
+      "category": "PATTERN",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "task-creation",
+        "backlog-audit",
+        "file-overlap",
+        "shared-paths",
+        "component-4b"
+      ]
+    },
+    {
+      "content": "Roadmap milestone membership lives only in roadmap_milestones[].batches[].task_ids; there is no per-task milestone field, and validate-state.sh Check 13(b) forbids a task id appearing in more than one batch. A batch description is required and bounded at 100 characters, and lint-roadmap-batch-proposals.sh finding (c) caps a batch at MAX_TASKS=8. roadmap-entries-lib.sh's roadmap_entries_shape is the cheap probe for whether a store has the milestone layer at all (milestones / flat / none).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "roadmap-milestones",
+        "batch-membership",
+        "validate-state",
+        "max-tasks",
+        "roadmap-entries-lib"
+      ]
+    },
+    {
+      "content": "In this repository the task topic is a weak milestone-discriminating signal: agent-system spans 8 open milestones, extensions 4, orchestrator 3, while nine other topics map to exactly one. Any feature that routes work by topic alone will be non-discriminating for the dominant topic. Nine of 29 milestones are reachable by a unique topic; the rest need dependency or file_scope evidence.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "topic",
+        "milestone",
+        "ranking",
+        "discriminating-signal",
+        "agent-system"
+      ]
+    }
+  ]
+}
