@@ -212,18 +212,18 @@ copy cannot satisfy the gate. Verify that this is what happened rather than assu
 
 ---
 
-### Phase 3: Redeploy and confirm byte-identity [NOT STARTED]
+### Phase 3: Redeploy and confirm byte-identity [COMPLETED]
 
 **Goal**: The deployed tree carries the change and is byte-identical to the source store.
 
 **Tasks**:
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's `timeout`
-      parameter raised to 600000, per the bounded-wait idiom.
-- [ ] `diff` the source-store and deployed copies of both `scripts/validate-state.sh` and
-      `scripts/tests/test-validate-state.sh`; confirm zero output on each.
-- [ ] Re-run `bash .claude/scripts/tests/run-all.sh --only test-validate-state.sh` against the
-      now-current deployed mirror and confirm the fixtures pass there too.
-- [ ] Confirm the deployed-vs-source drift gate deferred from Phases 1 and 2 is now green.
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's `timeout`
+      parameter raised to 600000, per the bounded-wait idiom. *(completed: RESULT=landed_verify_clean)*
+- [x] `diff` the source-store and deployed copies of both `scripts/validate-state.sh` and
+      `scripts/tests/test-validate-state.sh`; confirm zero output on each. *(completed: both diffs produced zero output)*
+- [x] Re-run `bash .claude/scripts/tests/run-all.sh --only test-validate-state.sh` against the
+      now-current deployed mirror and confirm the fixtures pass there too. *(completed: run-all.sh mode=deployed, 1 passed 0 failed)*
+- [x] Confirm the deployed-vs-source drift gate deferred from Phases 1 and 2 is now green. *(completed: green inside deploy-headless.sh's own verification pass; scoped discharge via verify-touched.sh, 11 suites, 0 owed)*
 
 **Timing**: 0.5 hours
 
@@ -247,14 +247,14 @@ copy cannot satisfy the gate. Verify that this is what happened rather than assu
 
 ## Testing & Validation
 
-- [ ] The terminal-glob fixture fires the terminal WARN, draws the non-terminal message verbatim
-      on its control, exits 0 in base mode and 1 under `--strict`.
-- [ ] The glob-free fixture's PASS names the non-terminal count, the terminal count, and the
-      archive exclusion, and exits 0 under `--strict`.
-- [ ] Both new fixtures skip (not pass) when gated against a pre-change validator.
-- [ ] `bash .claude/scripts/validate-state.sh specs/state.json` exits 0 against this repo's live
-      store (re-measure the glob count at HEAD rather than carrying the report's figure).
-- [ ] Source-store and deployed copies of both files are byte-identical after redeploy.
+- [x] The terminal-glob fixture fires the terminal WARN, draws the non-terminal message verbatim
+      on its control, exits 0 in base mode and 1 under `--strict`. *(verified)*
+- [x] The glob-free fixture's PASS names the non-terminal count, the terminal count, and the
+      archive exclusion, and exits 0 under `--strict`. *(verified: PASS reads "scanned 1 non-terminal and 2 terminal ... covered by no check", exit 0 under --strict)*
+- [x] Both new fixtures skip (not pass) when gated against a pre-change validator. *(verified: a scratch harness carrying the pre-change validator SKIPS both blocks on the gate)*
+- [x] `bash .claude/scripts/validate-state.sh specs/state.json` exits 0 against this repo's live
+      store (re-measure the glob count at HEAD rather than carrying the report's figure). *(verified: exit 0; re-measured at HEAD -- 0 glob entries across 353 non-terminal and 486 terminal file_scope entries)*
+- [x] Source-store and deployed copies of both files are byte-identical after redeploy. *(verified: both diffs produced zero output after the redeploy)*
 
 ## Artifacts & Outputs
 
