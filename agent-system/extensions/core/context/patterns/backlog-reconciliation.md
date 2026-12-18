@@ -84,6 +84,19 @@ classification is asked to repair. The Corroboration Bar (below) is the caller-s
 it narrows which of these classifications is PROMPT-worthy without changing what this pass
 DETECTS or how it classifies.
 
+**Measured outcome of the low-specificity case**: a proposal sharing exactly ONE low-specificity
+path with an open record, at a semantic score below the Pass 2 threshold, yields `overlaps-open`
+— never `duplicate-of-open`. The strong label is reserved for a SPECIFIC mechanical class
+(`exact`/`subset`/`superset`) or for a cleared semantic threshold; a lone catch-all path reaches
+neither, so the weak `overlap` classification carries through to the correspondingly weaker
+verdict. The Corroboration Bar then renders that uncorroborated verdict as a per-proposal count
+rather than a full prompt row. Nothing is dropped at either step — the record still appears
+with its own verdict, per `## Non-Goals`'s No-suppression posture; the demotion weakens the
+label, never the caller's view of the pair. Both sides of this boundary are pinned by hermetic
+fixtures in `scripts/tests/test-audit-task-proposals.sh`: Fixture I (one catch-all shared path,
+sub-threshold semantics → `overlaps-open`) and Fixture A's 310-analog case (one shared path,
+cleared semantics → `duplicate-of-open`).
+
 ### Pass 2 — Semantic (recall-biased token-overlap shortlist)
 
 Pass 1 alone is insufficient: two records can be near-total duplicates in intent while sharing
@@ -286,11 +299,13 @@ option-count ceiling this keeps every gate under):
 - **Never automatic.** The existing "a redundancy verdict is never auto-applied" posture is
   preserved exactly; this section adds an option the operator can CHOOSE, never a default or a
   silent action.
-- **Foreground-only today.** This procedure is reachable only from an interactive confirmation
+- **Foreground-only.** This procedure is reachable only from an interactive confirmation
   surface with a human operator present. The non-foreground case (an `/orchestrate` dispatch with
-  no operator to select a fold) is deferred to the Component 7 pre-authorization question in
+  no operator to select a fold) is settled by the Component 7 section of
   `docs/reference/standards/multi-task-creation-standard.md` (cited by component name, never by
-  a task number) — this document does not pre-empt what that clause settles.
+  a task number): a dispatch's own description cannot pre-authorize a fold, because the
+  constraint is tool-level rather than contextual, so an autonomous dispatch records the fold
+  candidate as issue-log evidence and renders it in its own artifacts instead of applying it.
 
 ## Non-Goals
 

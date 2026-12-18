@@ -4309,7 +4309,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Two-pass (mechanical file-footprint + semantic token-overlap) backlog comparison and verdict vocabulary for task-creation reconciliation against open and closed records",
-      "line_count": 355,
+      "line_count": 370,
       "keywords": [
         "backlog",
         "reconciliation",

@@ -553,15 +553,33 @@ task in the batch proceeds to creation as planned.
 2. On user confirmation, skill passes `mode=confirmed` + `confirmed_tasks=[...]` to the agent
 3. Agent creates tasks without any interactive prompts
 
-Reference implementation: `skill-meta` Stage 2.5 (Pre-Confirmation) + `meta-builder-agent` Stage 3D (Confirmed Task Creation).
+Reference implementation: `skill-meta`'s "Run the Interview (Pre-Delegation — `AskUserQuestion` Runs Here)" section, which performs the whole interview and confirmation in the foreground before any dispatch, then `meta-builder-agent`'s Stages 5-6 (Return Structured JSON / Status Updates), which act on the already-confirmed set without prompting.
 
-**Open question, not settled here**: the Fold option above requires a foreground operator to
-select it, same as every other Component 7 option — the Foreground Requirement governs it
-identically. What this standard does NOT settle is what Component 7 means inside a dispatch with
-no foreground operator present at all (an `/orchestrate` dispatch whose own description
-pre-authorizes task filing). That collision, and whatever resolution it settles on, belongs to
-the backlog-audit duplicate-predicate record that owns Component 7's non-foreground case — this
-standard is consistent with whatever it decides rather than pre-empting it here.
+**Component 7 inside an autonomous dispatch**: the Fold option above requires a foreground
+operator to select it, same as every other Component 7 option — the Foreground Requirement
+governs it identically. What Component 7 means inside a dispatch with no foreground operator
+present at all (an `/orchestrate` dispatch whose own description appears to pre-authorize task
+filing) is answered categorically by the `Requesting a Proposal Packet, Not Filing, From an
+Autonomous Dispatch` section immediately below. Three points that section entails are stated
+here, so this one is not read as leaving them open:
+
+- **Who may pre-authorize: nobody.** A dispatched task description's own wording pre-authorizing
+  task filing is **never** sufficient, and the `/orchestrate` context alone is likewise never
+  sufficient. The constraint is tool-level and categorical rather than contextual:
+  `AskUserQuestion` is withheld from dispatched subagents outright, so neither description
+  wording nor ambient context can make a confirmation reachable from inside the dispatch. A
+  pre-authorization does not relocate the confirmation — it only misdescribes where the
+  confirmation has to happen.
+- **Where the confirmation table goes when it is not prompted: nowhere as a confirmation.** The
+  Component 7 confirmation table is never rendered into an artifact as a confirmation surrogate;
+  rendering it does not discharge the gate. The dispatch's candidate evidence goes to the issue
+  log instead — one `issue-record.sh` entry per candidate carrying `suggested_channel`
+  (`context/formats/issue-log.md`) — plus the same candidates as a human-readable list in the
+  dispatch's own report, plan, or summary. Confirmed creation is left to a separate foreground
+  surface.
+- **A fold is foreground-only by the same entailment.** Selecting "Fold into existing" is a
+  Component 7 option, so it inherits the Foreground Requirement without a separate carve-out; an
+  autonomous dispatch records the fold candidate as evidence rather than applying it.
 
 ### Requesting a Proposal Packet, Not Filing, From an Autonomous Dispatch
 

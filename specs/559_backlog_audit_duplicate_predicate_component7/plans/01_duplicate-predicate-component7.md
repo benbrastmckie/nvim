@@ -123,14 +123,14 @@ measured figure rather than this hypothesis.
 
 ---
 
-### Phase 2: Close the deferral loop and record the supersession [NOT STARTED]
+### Phase 2: Close the deferral loop and record the supersession [COMPLETED]
 
 **Goal**: Reconcile the two documents that defer to this record, state the measured supersession
 alongside the vocabulary it constrains, and regenerate the one coupled generated surface.
 
 **Tasks**:
-- [ ] Re-read all three target files immediately before editing (sibling-concurrency rule).
-- [ ] `multi-task-creation-standard.md`, Component 7 (near line 472): replace the
+- [x] Re-read all three target files immediately before editing (sibling-concurrency rule). *(completed)*
+- [x] `multi-task-creation-standard.md`, Component 7 (near line 472): replace the
       `**Open question, not settled here**` paragraph with a pointer to the
       `Requesting a Proposal Packet, Not Filing, From an Autonomous Dispatch` section (near line
       566) that answers it, and state its three implicit points: (i) a task description's own
@@ -138,33 +138,33 @@ alongside the vocabulary it constrains, and regenerate the one coupled generated
       insufficient, the constraint being tool-level and categorical rather than contextual;
       (ii) the Component 7 confirmation table is never rendered as a confirmation surrogate —
       candidate evidence goes to the issue log (`suggested_channel`) plus the dispatch's own
-      report/plan/summary; (iii) a fold is foreground-only by the same entailment.
-- [ ] Same section: fix the stale reference-implementation pointer. Replace "`skill-meta`
+      report/plan/summary; (iii) a fold is foreground-only by the same entailment. *(completed)*
+- [x] Same section: fix the stale reference-implementation pointer. Replace "`skill-meta`
       Stage 2.5 (Pre-Confirmation)" with `skill-meta`'s actual Stage 2, "Run the Interview
       (Pre-Delegation — `AskUserQuestion` Runs Here)", and drop the non-existent
       `meta-builder-agent` "Stage 3D (Confirmed Task Creation)" citation — confirm at HEAD that no
-      such heading exists before dropping it, and substitute a real heading if one has appeared.
-- [ ] `backlog-reconciliation.md`, Pass 1 Disclosed Residual (near lines 72-85, which already
+      such heading exists before dropping it, and substitute a real heading if one has appeared. *(deviation: altered — Stage 3D confirmed absent; substituted meta-builder-agent's real Stages 5-6, labelled "Task Creation/Status Updates", rather than bare-dropping the citation)*
+- [x] `backlog-reconciliation.md`, Pass 1 Disclosed Residual (near lines 72-85, which already
       discusses the catch-all-path case): add one short passage stating the measured outcome — a
       lone low-specificity shared path at a sub-threshold semantic score yields `overlaps-open`,
       not `duplicate-of-open`, and the Corroboration Bar demotes the uncorroborated case to a
       count. Cite the Phase 1 fixture and the section names; cite **no task number**
-      (`rules/no-task-references-in-deliverables.md`).
-- [ ] Same file, `Fold Into Existing` -> "Foreground-only today" bullet (near lines 289-293):
-      retire the matching deferral, pointing at the now-settled Component 7 clause.
-- [ ] Review this note's registration descriptions against the new content and state a conclusion
+      (`rules/no-task-references-in-deliverables.md`). *(completed: cites Fixture I and Fixture A's 310-analog; check-task-references.sh PASS, 0 occurrences)*
+- [x] Same file, `Fold Into Existing` -> "Foreground-only today" bullet (near lines 289-293):
+      retire the matching deferral, pointing at the now-settled Component 7 clause. *(completed)*
+- [x] Review this note's registration descriptions against the new content and state a conclusion
       for each: (1) the `index-entries.json` `summary` for the entry keyed
       `patterns/backlog-reconciliation.md` (currently "Two-pass (mechanical file-footprint +
       semantic token-overlap) backlog comparison and verdict vocabulary for task-creation
       reconciliation against open and closed records"); (2) an extension `README.md` row —
       confirmed at plan time that `agent-system/extensions/core/README.md` carries **no** per-note
       table or row for this file, so the index `summary` is the sole registration description.
-      Re-confirm at HEAD and record "no README row exists" rather than assuming it.
-- [ ] Regenerate the coupled `line_count` (currently `355`, exact at plan time) with the narrowed
+      Re-confirm at HEAD and record "no README row exists" rather than assuming it. *(completed: (1) index summary remains accurate, NO EDIT MADE; (2) re-confirmed at HEAD — no README row exists)*
+- [x] Regenerate the coupled `line_count` (currently `355`, exact at plan time) with the narrowed
       write form: `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh
       --write --only context/patterns/backlog-reconciliation.md`. Do **not** regenerate the entry
       wholesale — its `summary`, `keywords`, `topics`, `load_when` and `on_demand` fields are
-      hand-authored and the generator rewrites `line_count` only.
+      hand-authored and the generator rewrites `line_count` only. *(deviation: altered — the named command is unrunnable twice over (source-store copy refused; `--only` takes a repo-root-relative path); ran the byte-identical deployed copy, which changed exactly 1 of 621 entries, 355 → 370)*
 
 **Timing**: 2 hours
 
@@ -203,14 +203,14 @@ this hypothesis.
 
 ## Testing & Validation
 
-- [ ] `REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh`
-      green, new fixture included.
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-audit-task-proposals.sh,test-backlog-prompt-filter.sh`
-      green.
-- [ ] `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` reports
-      zero mismatch for core.
-- [ ] `audit-task-proposals.sh` is unmodified (`git diff --stat` shows it absent).
-- [ ] No `task N` reference appears in any edited file outside `specs/**`.
+- [x] `REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh`
+      green, new fixture included. *(completed: 37 passed, 0 failed)*
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-audit-task-proposals.sh,test-backlog-prompt-filter.sh`
+      green. *(completed: 2 passed, 0 failed)*
+- [x] `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` reports
+      zero mismatch for core. *(completed via the deployed copy: 621 entries, 0 mismatch, CHECK PASSED)*
+- [x] `audit-task-proposals.sh` is unmodified (`git diff --stat` shows it absent). *(completed: confirmed absent)*
+- [x] No `task N` reference appears in any edited file outside `specs/**`. *(completed: check-task-references.sh PASS on all three edited files)*
 
 ## Artifacts & Outputs
 
