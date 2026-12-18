@@ -4429,8 +4429,8 @@
       "path": "patterns/telemetry-meta-submode.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Complete specification for /telemetry --meta sub-mode (cross-repo agent-system improvement proposals: candidate discovery from recurring deviations/blockers and reflection phrases, PLUS cross-invocation conclusion-stage channel (b) promotion candidates ranked by recurrence; backlog-reconciliation audit evidence and issue-log citations threaded into the delegation payload; delegated to meta-builder-agent for task creation) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
-      "line_count": 320,
+      "summary": "Complete specification for /telemetry --meta sub-mode (cross-repo agent-system improvement proposals: candidates from deviation/blocker events recurring to the cause-first threshold, PLUS the conclusion-stage channel (b) causes the promotion reader marks actionable, with the rest counted and not itemised; a candidate an open task covers attaches to it instead of becoming a sibling; backlog-reconciliation audit evidence and issue-log citations threaded into the delegation payload; delegated to meta-builder-agent for task creation) -- extracted from skill-telemetry/SKILL.md per the mode-gated section loading convention",
+      "line_count": 293,
       "keywords": [
         "telemetry",
         "meta-submode",

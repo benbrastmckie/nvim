@@ -25,14 +25,12 @@ report or propose; `--causes` reads the issue ledger instead, and only reports.
   <step_1>
     Parse arguments with sub-mode priority:
 
-    **Sub-Mode Dispatch** (first match wins, 4 sub-modes total):
+    **Sub-Mode Dispatch** (first match wins):
     1. No arguments (bare invocation) -> Error: a sub-mode flag is required (see Error Handling)
     2. `--meta` -> Cross-repo agent-system improvement proposals, delegated to `meta-builder-agent`
     3. `--review "<question>"` -> Read-only ad hoc inquiry over all four telemetry source tiers
     4. `--dream` -> Speculative direction-finding over `history.jsonl`'s recurring themes
     5. `--causes` -> Read-only per-cause report over the issue ledger
-
-    All 4 sub-modes are available.
 
     **Additional Flags**:
     - `--dry-run` -> Show what would happen without making changes (no-op for `--review` and
@@ -68,22 +66,6 @@ report or propose; `--causes` reads the issue ledger instead, and only reports.
 
 <workflow_execution>
   <step_1>
-    <action>Validate Sub-Mode Availability</action>
-    <process>
-      Check if the requested sub-mode is implemented. All 4 sub-modes are available; each row's
-      "Section" column is the durable anchor into `skill-telemetry/SKILL.md` -- never a task
-      number, which is ephemeral and renumbered by vault operations:
-
-      | Sub-Mode | Section |
-      |----------|---------|
-      | meta | `### Sub-Mode: meta` |
-      | review | `### Sub-Mode: review` |
-      | dream | `### Sub-Mode: dream` |
-      | causes | `### Sub-Mode: causes` |
-    </process>
-  </step_1>
-
-  <step_2>
     <action>Delegate to Telemetry Skill</action>
     <input>
       - skill: "skill-telemetry"
@@ -97,62 +79,22 @@ report or propose; `--causes` reads the issue ledger instead, and only reports.
         "task_numbers_created": [ ... ]
       }
     </expected_return>
+  </step_1>
+
+  <step_2>
+    <action>Present Results and Update Log</action>
+    <process>
+      Present what the skill returns. What each sub-mode displays, gates and logs is stated once,
+      in its own specification, `context/patterns/telemetry-<sub_mode>-submode.md`, which
+      `skill-telemetry/SKILL.md`'s `### Sub-Mode: <sub_mode>` pointer loads. `--meta` itemises
+      only the causes that pass the gate of `context/standards/cause-first-response.md`, and is
+      the only sub-mode that can create a task. `--review`, `--dream` and `--causes` mutate
+      nothing and say so in their output.
+
+      Commit the log entry where the sub-mode wrote one (`--meta`, `--dream`, and `--review` only
+      when it opts into its audit log). `--causes` writes nothing.
+    </process>
   </step_2>
-
-  <step_3>
-    <action>Present Results</action>
-    <process>
-      Meta mode:
-        - Resolve target_root via $GLOBAL_ROOT (or --local for the invoking repo only)
-        - Surface recurring agent-system improvement candidates via AskUserQuestion (Create as
-          task / Note in report only / Skip), delegating any task creation to meta-builder-agent
-        - State the single-repo signal limitation in the output
-        - Log the meta operation to specs/telemetry/meta-log.json (type: "meta")
-
-      Review mode:
-        - Strictly read-only: answer the user's free-text question by querying whichever of the
-          four source tiers are relevant, with evidence citations naming the tier
-        - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
-        - When Tier 1 (OTel) is unavailable, announce the degraded path explicitly: "OTel not
-          enabled for this session/repo -- outcome evidence unavailable for this question."
-        - Funnel any actionable finding to --meta, or to the hosted knowledge store directly
-          (`mcp__sapience__sapience_remember`, or the postflight note mechanism in
-          `scripts/postflight-sapience-notes.sh`) -- never act directly
-
-      Dream mode:
-        - Read history.jsonl (global), sliced to this repo via each line's `project` field
-        - Surface recurring themes/interests with no existing memory or task coverage
-        - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
-        - Funnel any actionable finding to --meta, or to the hosted knowledge store directly
-          (`mcp__sapience__sapience_remember`) -- never act directly
-        - Log the dream operation to specs/telemetry/dream-log.json (type: "dream")
-
-      Causes mode:
-        - Strictly read-only: display the reader's text rendering verbatim -- six causes in fixed
-          order, each with incidents, events and rows, the provenance split of those rows, its
-          window and repositories, and its disposition (answered, grounded or gap)
-        - No AskUserQuestion mutation gate (nothing mutates) -- state this exemption in output
-        - Never restate a silent row as resolved, or a thin count as a solved cause
-        - For a cause shown as the gap, name /task and /telemetry --meta as the surfaces that
-          can file, and invoke neither
-        - Write no log entry and no file
-    </process>
-  </step_3>
-
-  <step_4>
-    <action>Update Log</action>
-    <process>
-      After any telemetry operation:
-      1. Append the operation entry to the sub-mode's own log file under `specs/telemetry/`
-         (`meta-log.json`, `dream-log.json`; `review-log.json` only when `--review` opts into its
-         optional audit log)
-      2. Git commit changes, where the sub-mode itself wrote anything (meta/dream log entries;
-         `--review` never writes, so there is nothing to commit for a plain inquiry)
-
-      `--causes` skips this step entirely: it has no log and writes nothing, so there is nothing
-      to append and nothing to commit.
-    </process>
-  </step_4>
 </workflow_execution>
 
 ---
@@ -167,12 +109,8 @@ report or propose; `--causes` reads the issue ledger instead, and only reports.
   </argument_errors>
 
   <execution_errors>
-    - `--meta`: BOTH discovery sources empty at target_root (zero deviation/blocker/reflection
-      signal, AND zero channel (b) promotion candidates) -> "No agent-system improvement signal
-      found in this repo's specs/events.jsonl or reflections (deviation/blocker/reflection
-      signal), and no channel (b) promotion candidates recorded. Nothing to propose this run."
-      -- either source alone being empty is not the early-return condition (see
-      `context/patterns/telemetry-meta-submode.md`'s Edge Case Checks).
+    - `--meta`: both discovery sources empty at target_root -> the early-return message of
+      `context/patterns/telemetry-meta-submode.md`'s Edge Case Checks
     - `--dream`: zero prompts for this repo -> "No prompt history found for this repo in
       history.jsonl. Nothing to dream over yet."
     - `--review`: a tier is unavailable -> display that tier's own stated degraded-path message

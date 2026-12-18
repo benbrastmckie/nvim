@@ -24,7 +24,8 @@ a dispatched subagent would silently disable that stop -- never do it.
 Reference (do not load eagerly):
 - Path: `@.claude/context/standards/telemetry-guardrails.md` - Binding design constraints (four-tier source model, evaluator-outside-the-loop rule, six failure modes, `gen_ai.*` borrowing rule, cross-repo invocation discipline)
 - Path: `@.claude/scripts/events-query.sh` - the mandated, exclusive access path to `specs/events.jsonl` (Tier 2); hand-rolled `jq` against the file is prohibited per the script's own header contract
-- Path: `@.claude/context/contracts/convergence.md` - the canonical `## Three-Strikes Rule` definition (`target_churn_count[target]` reaching 3) that `--meta` and `--dream` both cite by name
+- Path: `@.claude/context/contracts/convergence.md` - the canonical `## Three-Strikes Rule` definition that `--dream` cites by name
+- Path: `@.claude/context/standards/cause-first-response.md` - the gate, the ladder, the cost statement and the attach rule `--meta` proposes under
 
 ---
 
@@ -39,8 +40,8 @@ execution steps, and log payload, rather than restating the shape itself.
 1. **Edge Case Checks** -- Validate preconditions before identifying candidates. If a
    precondition fails, display a specific message and return early without further action.
 2. **Candidate Identification** -- Compute the sub-mode's specific candidate set from the
-   relevant telemetry source tier(s). If a shared dependency (e.g. the three-strikes threshold)
-   is used, cite it by name rather than re-deriving it.
+   relevant telemetry source tier(s). If a shared dependency (e.g. a recurrence threshold) is
+   used, cite its owner by name rather than re-deriving it.
 3. **Dry-Run** -- When `--dry-run` is active, display what the sub-mode would do (the specific
    candidate list, with sub-mode-relevant fields) and return early. No file is modified.
 4. **Interactive Selection (MANDATORY STOP)** -- Present candidates via `AskUserQuestion`
@@ -51,7 +52,7 @@ execution steps, and log payload, rather than restating the shape itself.
    `meta-builder-agent`). This step's actual content is the most sub-mode-specific of the six and
    is stated in full in each sub-mode's own section.
 6. **Log Entry** -- Log the operation to the sub-mode's own file under `specs/telemetry/` per the
-   Telemetry Log Schemas below, and update the relevant `summary` counter.
+   log schema in that sub-mode's own specification, and update the relevant `summary` counter.
 
 There is no vault-index-regeneration step in this skeleton: all four sub-modes mutate no
 knowledge-store index (each relocated specification states "Not applicable" for Batch Index
@@ -93,79 +94,14 @@ READ .claude/context/patterns/telemetry-causes-submode.md now and follow it exac
 
 ## Telemetry Log Schemas
 
-### Meta Log Schema
+Each log's schema lives in its sub-mode's own specification and nowhere else:
 
-Operations are logged to `specs/telemetry/meta-log.json`:
-
-```json
-{
-  "version": "1.0.0",
-  "operations": [
-    {
-      "id": "meta_{timestamp}",
-      "timestamp": "ISO8601",
-      "type": "meta",
-      "session_id": "sess_...",
-      "target_root": "/home/user/.config/nvim",
-      "proposals": {
-        "surfaced": 0,
-        "created_as_task": 0,
-        "noted_only": 0,
-        "skipped": 0,
-        "task_numbers_created": []
-      },
-      "notes": ""
-    }
-  ],
-  "summary": {
-    "total_meta_runs": 0,
-    "total_proposals_created": 0,
-    "last_operation": null
-  }
-}
-```
-
-### Dream Log Schema
-
-Operations are logged to `specs/telemetry/dream-log.json`. This log is the sole `--since` cursor
-for `dream`:
-
-```json
-{
-  "version": "1.0.0",
-  "operations": [
-    {
-      "id": "dream_{timestamp}",
-      "timestamp": "ISO8601",
-      "type": "dream",
-      "session_id": "sess_...",
-      "since": "ISO8601 or null (first run)",
-      "prompts_scanned": 0,
-      "themes_surfaced": 0,
-      "themes_with_existing_coverage_skipped": 0,
-      "notes": ""
-    }
-  ],
-  "summary": {
-    "total_dreamed": 0,
-    "total_themes_surfaced": 0,
-    "last_operation": null
-  }
-}
-```
-
-### Review Log (Optional)
-
-`--review` MAY log a `review` operation to `specs/telemetry/review-log.json`, with `pre_metrics`
-and `post_metrics` identical (mirroring the general convention for read-only operations),
-recording the question asked and which tiers were consulted, for audit purposes only. This is not
-required for the sub-mode to function.
-
-### Causes Log (None)
-
-`--causes` writes no log. It has no schema here and no file under `specs/telemetry/`; the
-dispositions record it reads, `specs/telemetry/cause-dispositions.json`, is hand-maintained and
-is never written by this skill.
+| Sub-mode | Log under `specs/telemetry/` | Schema |
+|----------|------------------------------|--------|
+| `meta` | `meta-log.json` | `telemetry-meta-submode.md`'s "Meta Log Schema" |
+| `dream` | `dream-log.json` (the sole `--since` cursor for `dream`) | `telemetry-dream-submode.md`'s "Dream Log Schema" |
+| `review` | `review-log.json`, optional, audit only | `telemetry-review-submode.md` |
+| `causes` | none; `cause-dispositions.json`, which it reads, is hand-maintained and never written by this skill | -- |
 
 ### Degraded-Path Outcomes Are Normal Results, Not Errors
 
