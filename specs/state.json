@@ -7275,6 +7275,7 @@
         "agent-system/extensions/core/scripts/gh-merge-granted.sh",
         "agent-system/extensions/core/scripts/git-push-granted.sh",
         "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
         "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-gh-write.sh",
