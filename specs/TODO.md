@@ -13,8 +13,8 @@ next_project_number: 888
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,775,808,813,822,830,833,840,842,844,849,857,858,868,875,876,877,878,879,883,887 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,859,866,874,881,884 | 530,533,552,559,566,593,670,718,747,833,840,858,878,887 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,747,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,878,879,881,883,887 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,824,859,866,874,884 | 530,533,552,566,593,670,718,747,833,840,858,878,887 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,862,867 | 561,594,719,728,754,815,884 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,863,880 | 454,595,720,749,755,862,879 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,864,882 | 641,721,863,880 | neovim, orchestrator, agent-system, ... |
@@ -79,9 +79,6 @@ next_project_number: 888
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-559 [IMPLEMENTING] — Stop one low-specificity shared path from producing...
-  └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
-  └─ 881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -89,6 +86,7 @@ next_project_number: 888
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
+818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
@@ -98,6 +96,7 @@ next_project_number: 888
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 878 [IMPLEMENTING] — Extend validate-state.sh's glob-shaped file\_scope check so...
   └─ 884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
+881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -360,8 +359,7 @@ DONE WHEN
 ---
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -2274,8 +2272,7 @@ A held record (`two_root_classification_of_remaining_consumers`) also declares `
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -5086,12 +5083,13 @@ surface, and that rationale does not survive into this repository.
 ---
 
 ### 559. Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 492
 - **Research**: [559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md]
 - **Plan**: [559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md]
+- **Summary**: [559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md]
 
 **Description**: META TASK. TWO changes to the task-creation pipeline, ONE record, because both are consumed by
 the same Component 4b/Component 7 confirmation surface and both edit the same two source files:

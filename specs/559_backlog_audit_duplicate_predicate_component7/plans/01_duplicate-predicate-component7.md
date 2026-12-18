@@ -1,7 +1,7 @@
 # Implementation Plan: Task #559
 
 - **Task**: 559 - Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: `corroboration_gated_backlog_prompt` (the `--audit-verdict` argv-overflow record) — measured discharged: completed and archived, and the argv ceiling landed at `959ad3db1` (2026-12-15)
 - **Research Inputs**: specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md

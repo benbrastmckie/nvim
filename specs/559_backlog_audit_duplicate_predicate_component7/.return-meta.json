@@ -1,10 +1,130 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md",
+      "summary": "Implementation summary: Fixture I pins the low-specificity-overlap branch; Component 7's non-foreground case and the Fold deferral are settled in prose."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/handoffs/phase-2-handoff-20261218T003919Z.md",
+      "summary": "Phase-end handoff: both phases complete, verification figures, the declined redeploy decision, and three Observation-Duty reports."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added Fixture I to test-audit-task-proposals.sh, pinning that one low-specificity shared path at a sub-threshold semantic score yields overlaps-open and never duplicate-of-open (suite 30/30 before, 37/37 after). Settled multi-task-creation-standard.md's Component 7 non-foreground case with all three sub-questions answered explicitly and its stale reference-implementation pointer corrected, retired backlog-reconciliation.md's matching Fold deferral and recorded the measured outcome alongside the vocabulary it constrains, and regenerated the coupled index-entries.json line_count (355 to 370, exactly one of 621 entries changed). audit-task-proposals.sh is unmodified, per the plan's Non-Goals."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "generate-context-line-counts.sh must be invoked from a DEPLOYED scripts/ tree (.claude/scripts/), never from the agent-system source store, because '../..' from the source store resolves to a bogus repo root and the script refuses outright. This is not a staleness hazard: the script reads and rewrites ONLY the source agent-system/extensions/*/index-entries.json files, so running the deployed copy still edits the source store. Its --only tokens are validated as REPO-ROOT-relative source paths (matched as $REPO_ROOT/$tok against $EXT_DIR/<ext>/context/<entry.path>), so the working value is the full agent-system/extensions/<ext>/context/<path>, not the entry-relative or extension-relative form.",
+      "category": "CONFIG",
+      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries",
+        "line_count",
+        "source-store",
+        "deployed-tree",
+        "only-flag"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's OWED fallback is a normal green outcome, not a failure: a touched path with no suite map row and no class row causes it to run the --cost-class free fallback set as substitute coverage, write a durable owed record to <task-dir>/records/full-sweep-owed.jsonl, and still exit 0. Measured here: 3 touched paths, 10 suites selected, 102 passed, 0 failed, 1 owed. Passing --task-dir is what makes the owed record durable; without it the owed path is reported but nothing is written. A narrowed run deliberately does not take specs/.gate-lock, so it never queues behind a sibling's full battery.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed",
+        "batch-gate-deferral",
+        "gate-lock",
+        "cost-class",
+        "task-dir"
+      ]
+    },
+    {
+      "content": "When a hermetic fixture needs a corpus in state.json shape, name the file something other than *state.json (e.g. hermetic_corpus.json): hooks/validate-task-creation-audit.sh refuses a heredoc writing an active_projects-bearing document to a state.json-shaped path. The audit script's --state-file argument accepts any filename, so the rename costs nothing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "hermetic-fixture",
+        "validate-task-creation-audit",
+        "state.json",
+        "heredoc",
+        "test-corpus"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "audit-task-proposals.sh duplicate-of-open predicate",
+      "predicate": "finding is",
+      "value": "The miscalibration this record was filed against is already repaired in the live code: record_verdict's open-side branch chain reserves duplicate-of-open for a SPECIFIC mechanical class (exact/subset/superset) or a cleared semantic threshold, so one low-specificity shared path at a sub-threshold score falls through to the weaker overlaps-open verdict. Measured directly with a hermetic fixture: semantic_score 0, mechanical_class overlap, verdict overlaps-open. The correct remedy for a record whose premise research has refuted is a regression fixture plus a prose record, not a code change.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/audit-task-proposals.sh:461-469"
+    },
+    {
+      "subject": "Component 7 confirmation inside an autonomous dispatch",
+      "predicate": "decision is",
+      "value": "A dispatched task description's own wording pre-authorizing task filing is never sufficient, and the /orchestrate context alone is likewise never sufficient. The constraint is tool-level and categorical rather than contextual: AskUserQuestion is withheld from dispatched subagents outright, so no description wording or ambient context can make a confirmation reachable from inside a dispatch. A pre-authorization does not relocate the confirmation; it only misdescribes where the confirmation has to happen. The confirmation table is correspondingly never rendered into an artifact as a confirmation surrogate.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+    },
+    {
+      "subject": "generate-context-line-counts.sh invocation surface",
+      "predicate": "finding is",
+      "value": "The script refuses to run from the agent-system source store (its '../..' resolves to a bogus repo root) and must be invoked from a deployed .claude/scripts/ tree, yet it reads and rewrites ONLY the SOURCE index-entries.json files. Deployed-entry-point and source-store-edit-target are therefore not in conflict here. Its --only tokens validate as repo-root-relative source paths, so the entry-relative and extension-relative forms both fail with 'does not resolve to any known index-entries.json entry'.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh:125-157"
+    },
+    {
+      "subject": "Redeploy inside a concurrent multi-task orchestrate batch",
+      "predicate": "decision is",
+      "value": "A dispatch should not run deploy-headless.sh when a concurrent sibling declares __WHOLE_TREE__ in its own file_scope and holds in-flight uncommitted source-store edits: the redeploy would ship that sibling's half-finished, unverified work into the deployed tree. The cost of declining is bounded and known (one cycle's deferral via the Inter-Cycle Redeploy Checkpoint); the cost of proceeding is unbounded. Declining must be reported explicitly to the orchestration layer rather than silently skipped, since the completion-deploy gate will otherwise look like an unexplained refusal.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md"
+    },
+    {
+      "subject": "git-commit-phase.sh staging scope under concurrency",
+      "predicate": "finding is",
+      "value": "The wrapper unconditionally stages specs/state.json and specs/TODO.md as part of its fixed task-directory scope, so a phase commit in a multi-task batch will sweep in concurrent siblings' orchestrator preflight state writes (measured: a sibling's planned-to-implementing transition landed inside this task's phase-1 commit). This is by design, named in the Containment Self-Check's own carve-out, and is NOT an over-stage the agent chose. Source-store paths outside the task's declared file_scope are correctly excluded: a sibling's in-flight validate-state.sh edit was never staged by this task's commits.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "Scope hypotheses that count assertions versus fixtures",
+      "predicate": "correction is",
+      "value": "A plan's Scope Hypothesis predicting a test-suite pass count must distinguish the number of new FIXTURES from the number of new ASSERTIONS. This plan predicted 31/31 from '30 pre-existing + 1 new'; the single new fixture contributed seven assertions, so the measured result was 37/37. The pre-existing figure was exact, so the hypothesis's verification value was real and only its arithmetic basis was wrong -- the fix is to predict the fixture count and state the assertion count as unbounded, not to drop the hypothesis.",
+      "ko_type": "correction",
+      "confidence": 0.8,
+      "source_loc": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

@@ -1,26 +1,26 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a two-phase light-tier plan for task 559. Research had already refuted the record's own premise, so audit-task-proposals.sh drops out of the file scope entirely: Phase 1 adds the one uncovered regression fixture pinning overlaps-open for a lone low-specificity shared path, and Phase 2 (final, full tier) reconciles backlog-reconciliation.md and multi-task-creation-standard.md to close the two-document Component 7 / Fold deferral loop, fixes the stale skill-meta pointer, and regenerates the coupled index-entries.json line_count. The declared dependency is confirmed completed and archived, so the sequencing constraint is discharged. Two issue-log entries were recorded this dispatch (one win, one minor artifact-format issue).",
+  "summary": "Both plan phases complete and committed (4952b9519, eb67d40d0). Phase 1 added Fixture I to test-audit-task-proposals.sh, pinning that one low-specificity shared path at a sub-threshold semantic score yields overlaps-open and never duplicate-of-open; the suite measured 30/30 before the edit and 37/37 after. Phase 2 settled multi-task-creation-standard.md's Component 7 non-foreground case with all three sub-questions answered, corrected its stale reference-implementation pointer, retired backlog-reconciliation.md's matching Fold deferral, recorded the measured outcome alongside the vocabulary it constrains, and regenerated the coupled index-entries.json line_count (355 to 370, exactly one of 621 entries changed). audit-task-proposals.sh is unmodified, per the plan's Non-Goals. ONE DECISION IS OWED AT THE ORCHESTRATION LAYER: this dispatch deliberately DECLINED the Deploy Ordering section's final deploy-headless.sh run, because the plan's Non-Goals exclude it, __WHOLE_TREE__ is concurrent sibling 878's declared territory this cycle, and 878 held an in-flight uncommitted validate-state.sh edit that a redeploy would have shipped unverified. That sibling has since committed its own work (836801245), so the reason for declining has weakened and a redeploy at the batch close would no longer ship half-finished foreign work. The core extension's deployed tree was already stale before this dispatch began.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md",
-      "summary": "Two-phase light plan over three documentation/test files plus one line_count regeneration."
+      "type": "summary",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/summaries/01_duplicate-predicate-component7-summary.md",
+      "summary": "Implementation summary: Fixture I pins the low-specificity-overlap branch; Component 7's non-foreground case and the Fold deferral are settled in prose."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/559_backlog_audit_duplicate_predicate_component7/handoffs/phase-2-handoff-20261218T003919Z.md",
+      "summary": "Phase-end handoff: both phases complete, verification figures, the declined redeploy decision, and three Observation-Duty reports."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the declared dependency is discharged and no further research, revision, or division is needed.",
-    "evidence": [
-      "Dependency corroboration_gated_backlog_prompt is completed and archived; the argv ceiling landed at 959ad3db1",
-      "Research refuted Item 1's premise (IDF-weighted Jaccard scorer, 345ee91db) and answered Item 2 from an existing standard section, so no predicate change is planned",
-      "Suite selector run once over Phase 1's declared path set returned test-audit-task-proposals.sh and test-backlog-prompt-filter.sh with no __FULL_SWEEP__ member",
-      "validate-artifact.sh PASS with one size WARN only"
-    ]
-  },
-  "dispatch_seq": 6
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
+    "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md",
+    "agent-system/extensions/core/context/patterns/backlog-reconciliation.md",
+    "agent-system/extensions/core/index-entries.json"
+  ]
 }
