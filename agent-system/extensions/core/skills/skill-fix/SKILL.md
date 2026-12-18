@@ -212,8 +212,22 @@ For each `task` item (after Step 3's own possible demotions):
    `$backlog_audit` is already set and non-empty, using the pre-set value as-is for its Step 6
    `--audit-verdict` write. This is the one documented path that keeps task creation
    non-interactive from a programmatic caller; run the rest of `commands/task.md`'s steps
-   (slug, topic, Step 5.6's landing-target gate, Step 5.7's route estimate, Step 6's
-   `state-write.sh` call) exactly as that command specifies, with `$backlog_audit` pre-set.
+   (slug, topic, Step 5.6's landing-target gate, Step 5.7's route estimate, Step 5.8's milestone
+   assignment, Step 6's `state-write.sh` call) exactly as that command specifies, with
+   `$backlog_audit` pre-set.
+
+   **Milestone assignment is inherited, not re-implemented.** Step 5.8 carries the same
+   non-interactive caller escape valve Steps 5.5 and 5.6 already carry — a pre-set
+   `$milestone_choice` or `$milestone_disposition_json` binding skips its judgment and its
+   question outright — so a `/fix`-driven creation resolves the milestone through that one step
+   and completes without a prompt; this skill carries no second copy of it. The judgment lives at
+   `.claude/context/patterns/milestone-assignment-pattern.md`.
+
+   **The one caveat the inheritance does not cover**: when Rule 4 below sites the task in a
+   DIFFERENT repository, Step 5.8 must read THAT repository's own `roadmap_milestones` and
+   resolve ITS own `roadmap_entries_output_path` — never this one's. A milestone id from the
+   executing repository is meaningless in the target repository, and a roadmap regenerated here
+   would render the wrong store.
 3. **Never `meta-builder-agent`** for this step — it hardcodes `task_type: "meta"`, which would
    mis-type a non-meta follow-up. `/task`'s own generic procedure has no such hardcoding.
 4. Per Rule 4, site the task in the repository that holds its own edit target — if the fix's

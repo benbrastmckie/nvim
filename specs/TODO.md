@@ -1,5 +1,5 @@
 ---
-next_project_number: 899
+next_project_number: 900
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 899
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,881,883,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889 | 530,533,552,566,593,670,718,749,833,840,858,862,887,888 | extensions, neovim, orchestrator, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,899 | 530,533,552,566,593,670,718,749,833,840,858,862,881,887,888 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,864,867,882,890 | 561,594,719,728,754,815,863,880,889 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
@@ -96,6 +96,7 @@ next_project_number: 899
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 881 [IMPLEMENTING] — Propose a milestone for every new task, with none as an...
+  └─ 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -154,6 +155,30 @@ next_project_number: 899
 898 [NOT STARTED] — Make gate verdicts load-aware so fixed timeouts and benchmark...
 
 ## Tasks
+
+### 899. Wire milestone assignment into /review's task-creation path
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #881 (implementing)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 881
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key.
+
+THE GAP. /review creates tasks and is the one creation surface that does not place them in a milestone. The Multi-Task Creation Standard's Component 9 (Milestone Assignment) records it as the sole `No (out of scope; see follow-up)` cell in the Current Compliance Status table, beside /task, /meta, /fix, /fix-it and /spawn, which all place a new task or record `none` through context/patterns/milestone-assignment-pattern.md. /review is already the least Component-compliant surface in that table's own account: it satisfies neither Task-Count Reasoning (0), nor Footprint Overlap (4a), nor the Landing Target Gate, and its Backlog Reconciliation is a per-task question rather than the shared filter.
+
+WHAT TO BUILD. Wire Component 9 into /review's own task-creation path, by reference to the shared pattern and with no restated copy of its ranking rules, following the precedent /fix-it sets: derive the assignment where the backlog audit verdicts already land, render the result into the confirmation /review already shows rather than adding a question, and fuse the membership write into the same state-write.sh call that creates the task so task_ids never names a not-yet-existing task. Record `none` as a deliberate disposition on the none branch. Probe roadmap_entries_shape first and skip the whole step silently in a store with no milestone layer.
+
+DONE WHEN
+  - /review places each task it creates in a milestone or records `none`, through the one shared pattern.
+  - The proposal names the evidence it rests on.
+  - /review asks no more questions than it does today.
+  - The Component 9 compliance cell for /review stops reading `No (out of scope; see follow-up)` and names the real landed location.
+  - verify-deploy.sh passes after the redeploy.
+
+LEFT OUT: /review's three other open Component gaps (0, 4a, Landing Target Gate), which are separate wiring tasks; placing the tasks /review has already created, which is a /roadmap pass.
+
+---
 
 ### 898. Make gate verdicts load-aware so fixed timeouts and benchmark bands stop acting as load detectors
 - **Status**: [NOT STARTED]

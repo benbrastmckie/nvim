@@ -642,35 +642,35 @@ entry does exist, its `summary` and derived `line_count` are owed here, and the 
 
 ---
 
-### Phase 6: `/fix`'s Inheritance and the Standard's Compliance Record [NOT STARTED]
+### Phase 6: `/fix`'s Inheritance and the Standard's Compliance Record [COMPLETED]
 
 **Goal**: `/fix` is covered by `/task`'s step with one caveat sentence and no copy of anything,
 and the Multi-Task Creation Standard records milestone assignment as a Component with a
 per-surface compliance column.
 
 **Tasks**:
-- [ ] `agent-system/extensions/core/skills/skill-fix/SKILL.md`: add one short paragraph stating
+- [x] `agent-system/extensions/core/skills/skill-fix/SKILL.md`: add one short paragraph stating *(completed)*
       that `/fix` runs `commands/task.md`'s steps verbatim with `$backlog_audit` pre-set and
       therefore inherits Step 5.8's milestone assignment through the same non-interactive escape
       valve Steps 5.5/5.6 already use — no second copy of the step. Add the one caveat the
       inheritance does not cover: `/fix` can create a task in a DIFFERENT repository, and that
       path must read THAT repository's own `roadmap_milestones` (and resolve ITS own
       `roadmap_entries_output_path`), never this one's. Reference the pattern by path only.
-- [ ] `agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md`:
+- [x] `agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md`: *(completed)*
       add `### 9. Milestone Assignment (Required)` after Component 8 (State Updates),
       referencing `context/patterns/milestone-assignment-pattern.md` by path and stating what
       the Component requires — a proposal from showable evidence, `none` recorded as a
       disposition, no new question outside `/task` on an ambiguous candidate, and the fused
       write — without restating the ranking rules.
-- [ ] Add a `Milestone Assignment (9)` column to the `## Current Compliance Status` table, with
+- [x] Add a `Milestone Assignment (9)` column to the `## Current Compliance Status` table, with *(completed)*
       an honest per-surface cell: `/meta` (meta-interview.md Stage 4.9), `/fix-it`
       (skill-fix-it Step 8.2d), `/spawn` (skill-spawn Stage 10.6 — inherit), `/task`
       (commands/task.md Step 5.8), `/fix` (inherits `/task`), and `/review`
       `No (out of scope; see follow-up)`.
-- [ ] Add the Component to the `### Required Components` implementation checklist, and the
+- [x] Add the Component to the `### Required Components` implementation checklist, and the *(completed)*
       corresponding row to the `## Reference Implementation` table
       (`Milestone Assignment | Interview Stage 4.9`).
-- [ ] Re-grep every surface for a restated copy of the pattern's rules, which DONE WHEN forbids:
+- [x] Re-grep every surface for a restated copy of the pattern's rules, which DONE WHEN forbids: *(completed)*
       `grep -n -iE 'dependency on a member|shared_paths|exactly one open milestone|MAX_TASKS'`
       over `commands/task.md`, `context/workflows/meta-interview.md`,
       `skills/skill-meta/SKILL.md`, `agents/meta-builder-agent.md`,
@@ -678,7 +678,7 @@ per-surface compliance column.
       and `docs/reference/standards/multi-task-creation-standard.md`. Every hit must be inside
       the pattern file itself or an explicit by-path reference to it; a restated rule in a
       surface is a defect to fix here.
-- [ ] File the `/review` follow-up as a task so the exclusion is recorded rather than forgotten.
+- [x] File the `/review` follow-up as a task so the exclusion is recorded rather than forgotten. *(completed)*
 
 **Timing**: 0.75 hours
 

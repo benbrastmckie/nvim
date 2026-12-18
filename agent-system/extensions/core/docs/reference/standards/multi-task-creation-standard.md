@@ -653,6 +653,32 @@ insert_after_heading("## Tasks", batch_markdown)
 
 **Why Batch Insertion**: Individual prepends reverse the order (last task at top). Batch insertion preserves topological order.
 
+### 9. Milestone Assignment (Required)
+
+Place every newly created task in a milestone, or record `none` as a deliberate disposition, in
+the same `state-write.sh` call that creates the task. The judgment — the ranking, the evidence
+format, the verdict rule, the inheritance case, the non-interactive default and the bounds on
+the write — lives once at `context/patterns/milestone-assignment-pattern.md`, referenced by path
+and never restated by a surface.
+
+What this Component requires of a surface:
+
+- **A proposal from showable evidence.** The surface names the evidence beside the candidate; a
+  milestone is never proposed on wording alone.
+- **`none` recorded as a disposition.** Absent means the question was never asked; present means
+  it was asked and answered. A positive assignment is never duplicated onto the task row — its
+  one home is `roadmap_milestones[].batches[].task_ids`.
+- **No new question outside `/task` on an ambiguous candidate.** A surface that already renders a
+  confirmation adds the assignment to it. Every other verdict resolves without asking.
+- **Inheritance from a member.** A task spawned or filed from a member of a milestone takes that
+  member's milestone, because the milestone cannot close without it.
+- **The fused write.** Membership goes into the same jq filter, under the same mutex, as the task
+  creation itself, so `task_ids` never names a not-yet-existing task.
+- **A non-interactive caller never blocks**, and a store with no milestone layer is unchanged.
+
+Creating, reordering, or re-describing a milestone is not this Component's business — that
+judgment stays with `roadmap-agent`, which may also move a task placed here.
+
 ## Implementation Checklist
 
 For any command/skill/agent that creates multiple tasks:
@@ -671,6 +697,11 @@ For any command/skill/agent that creates multiple tasks:
 - [ ] **Confirmation**: Summary table (including the Backlog Check column) + explicit "Yes,
       create tasks" selection
 - [ ] **State Updates**: Update both state.json and TODO.md atomically
+- [ ] **Milestone Assignment (9)**: Place each new task in a milestone or record `none`, through
+      `context/patterns/milestone-assignment-pattern.md` and in the same `state-write.sh` call
+      that creates the task; name the evidence, add no question to a surface that already
+      confirms, inherit from a parent member, and leave a store with no milestone layer
+      unchanged
 
 ### Optional Components (Recommended for 3+ Tasks)
 - [ ] **Grouping**: Semantic clustering when 2+ items selected
@@ -700,6 +731,7 @@ The `/meta` command and `meta-builder-agent` implement all 8 components plus enh
 | Visualization | Interview Stage 7 (DeliverSummary with graph) |
 | Confirmation | Interview Stage 5 (mandatory confirmation) |
 | State Updates | Interview Stage 6 (batch insertion with NOT STARTED status) |
+| Milestone Assignment | Interview Stage 4.9 (derivation) + Stage 5 Milestone column + Stage 6 fused write |
 
 **Enhanced Stages** (added for Task Minimization Principle):
 - **Stage 3.5 (AnalyzeConsolidation)**: Extracts topic indicators, clusters by shared terms/components, presents consolidation picker
@@ -708,19 +740,20 @@ See `.claude/agents/meta-builder-agent.md` for complete implementation details.
 
 ## Current Compliance Status
 
-| Command | Task-Count Reasoning (0) | Required | Grouping | Footprint Overlap (4a) | Backlog Reconciliation (4b) | Dependencies | Ordering | Visualization | Landing Target Gate |
-|---------|---------------------------|----------|----------|-------------------------|------------------------------|--------------|----------|---------------|----------------------|
-| `/meta` | Yes (primary-match criterion) | Yes | **Automatic** | Yes (meta-builder-agent) | Yes (meta-interview.md Stage 4.6 / Step 4.5) | Full DAG | Kahn's | Linear/Layered | Yes (meta-interview.md Stage 4.7) |
-| `/fix-it` | Yes (primary-match criterion) | Yes | Yes | Yes (skill-fix-it) | Yes (skill-fix-it Step 8.2d) | Internal only | No | No | No (not yet wired) |
-| `/review` | No (not yet wired) | Yes | Yes | No | Yes (Step 3.5, per-task AskUserQuestion on a finding); still does not satisfy 4a | No | No | No | No (not yet wired) |
-| `/task --review` | No (not yet wired) | Yes | No | No | No (not yet wired) | parent_task | No | No | No (not yet wired) |
+| Command | Task-Count Reasoning (0) | Required | Grouping | Footprint Overlap (4a) | Backlog Reconciliation (4b) | Dependencies | Ordering | Visualization | Landing Target Gate | Milestone Assignment (9) |
+|---------|---------------------------|----------|----------|-------------------------|------------------------------|--------------|----------|---------------|----------------------|--------------------------|
+| `/meta` | Yes (primary-match criterion) | Yes | **Automatic** | Yes (meta-builder-agent) | Yes (meta-interview.md Stage 4.6 / Step 4.5) | Full DAG | Kahn's | Linear/Layered | Yes (meta-interview.md Stage 4.7) | Yes (meta-interview.md Stage 4.9) |
+| `/fix-it` | Yes (primary-match criterion) | Yes | Yes | Yes (skill-fix-it) | Yes (skill-fix-it Step 8.2d) | Internal only | No | No | No (not yet wired) | Yes (skill-fix-it Step 8.2d) |
+| `/review` | No (not yet wired) | Yes | Yes | No | Yes (Step 3.5, per-task AskUserQuestion on a finding); still does not satisfy 4a | No | No | No | No (not yet wired) | No (out of scope; see follow-up) |
+| `/task --review` | No (not yet wired) | Yes | No | No | No (not yet wired) | parent_task | No | No | No (not yet wired) | No (not yet wired) |
 
 `/spawn` (single-task-follow-up creator, `spawn-agent` + `skill-spawn`) also implements
 Footprint Overlap (4a) even though it is not a multi-task *creation* command in the strict
 Component-1-8 sense; see `.claude/agents/spawn-agent.md` and `.claude/skills/skill-spawn/SKILL.md`.
 Backlog Reconciliation (4b): **Yes** (Stage 9.6; non-interactive, rendered in the Stage 17 return
 summary -- this skill has no confirmation gate of its own to extend). Landing Target Gate: **No**
-(not yet wired).
+(not yet wired). Milestone Assignment (9): **Yes** (Stage 10.6 -- inherit, applying the pattern's
+Mode B from the blocked parent; asks no question).
 
 `/task` Create Task Mode and Expand Mode (single/few-task creators, not strict Component-1-8
 multi-task creators) also implement Task-Count Reasoning (0): **Yes** for both, applied at the
@@ -730,7 +763,16 @@ Step 5.5; Expand Mode inherits it via Step 3's explicit reuse of Create Task Mod
 Landing Target Gate (`.claude/context/standards/task-creation-standard.md`'s Creation-Time
 Gate): **Yes** for Create Task Mode (Step 5.6); Expand Mode does **not** yet wire it (not yet
 wired) — its generated subtasks inherit the parent's own declared landing target or abandonment
-posture rather than being judged individually.
+posture rather than being judged individually. Milestone Assignment (9): **Yes** for Create Task
+Mode (Step 5.8 — the one surface that asks, and only on an ambiguous candidate); Expand Mode
+does **not** yet wire it (not yet wired).
+
+`/fix` creates tasks by entering `commands/task.md`'s own procedure with `$backlog_audit`
+pre-set, so it inherits Create Task Mode's compliance wholesale rather than implementing any
+Component itself. Milestone Assignment (9): **Yes** (inherits `/task` Step 5.8 through its
+non-interactive caller escape valve), with one caveat that inheritance does not cover: a task
+`/fix` sites in a different repository must read THAT repository's own `roadmap_milestones`.
+See `.claude/skills/skill-fix/SKILL.md`.
 
 **Enhanced `/meta` Features**:
 - **Automatic Task Consolidation** (Stage 3.5): Proactively analyzes user-provided task breakdown and suggests consolidation opportunities

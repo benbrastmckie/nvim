@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 899,
+  "next_project_number": 900,
   "active_projects": [
     {
       "project_number": 887,
@@ -13838,6 +13838,60 @@
         },
         "degradations_count": 49
       }
+    },
+    {
+      "project_number": 899,
+      "project_name": "review_milestone_assignment",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Wire milestone assignment into /review's task-creation path",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key.\n\nTHE GAP. /review creates tasks and is the one creation surface that does not place them in a milestone. The Multi-Task Creation Standard's Component 9 (Milestone Assignment) records it as the sole `No (out of scope; see follow-up)` cell in the Current Compliance Status table, beside /task, /meta, /fix, /fix-it and /spawn, which all place a new task or record `none` through context/patterns/milestone-assignment-pattern.md. /review is already the least Component-compliant surface in that table's own account: it satisfies neither Task-Count Reasoning (0), nor Footprint Overlap (4a), nor the Landing Target Gate, and its Backlog Reconciliation is a per-task question rather than the shared filter.\n\nWHAT TO BUILD. Wire Component 9 into /review's own task-creation path, by reference to the shared pattern and with no restated copy of its ranking rules, following the precedent /fix-it sets: derive the assignment where the backlog audit verdicts already land, render the result into the confirmation /review already shows rather than adding a question, and fuse the membership write into the same state-write.sh call that creates the task so task_ids never names a not-yet-existing task. Record `none` as a deliberate disposition on the none branch. Probe roadmap_entries_shape first and skip the whole step silently in a store with no milestone layer.\n\nDONE WHEN\n  - /review places each task it creates in a milestone or records `none`, through the one shared pattern.\n  - The proposal names the evidence it rests on.\n  - /review asks no more questions than it does today.\n  - The Component 9 compliance cell for /review stops reading `No (out of scope; see follow-up)` and names the real landed location.\n  - verify-deploy.sh passes after the redeploy.\n\nLEFT OUT: /review's three other open Component gaps (0, 4a, Landing Target Gate), which are separate wiring tasks; placing the tasks /review has already created, which is a /roadmap pass.",
+      "topic": "agent-system",
+      "dependencies": [
+        881
+      ],
+      "dependency_rationale": {
+        "881": {
+          "kind": "serialization",
+          "consumes": "the shared milestone-assignment pattern and the Component 9 compliance table row that task edits in docs/reference/standards/multi-task-creation-standard.md"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/commands/review.md",
+        "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-18T04:21:05Z",
+      "last_updated": "2026-12-18T04:21:05Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "review_milestone_assignment",
+          "project_number": null,
+          "title": "Wire milestone assignment into /review's task-creation path"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 23,
+          "overlaps-open": 1,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 881,
+            "project_name": "propose_milestone_for_every_new_task",
+            "shared_paths": [
+              "agent-system/extensions/core/docs/reference/standards/multi-task-creation-standard.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.2287464457107208
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
     }
   ],
   "completed_projects": [],
@@ -13984,6 +14038,13 @@
           ],
           "description": "Give a red request and a blocked milestone a repair that keeps the request open",
           "rationale": "865 consumes the approval picker 864 builds and the arm shape 857 adds; 866 edits the same two git files, so it runs with them in sequence rather than beside them."
+        },
+        {
+          "task_ids": [
+            899
+          ],
+          "description": "Close the one creation surface that still files tasks into no milestone",
+          "rationale": "Filed at creation by the milestone-assignment pattern itself. Evidence: shares docs/reference/standards/multi-task-creation-standard.md with #881, a member of M22 -- the task that authors Component 9 and records this surface as its one open gap. Appended as a new batch rather than joined to M22's first batch because that batch already holds 8 task ids, the MAX_TASKS bound. roadmap-agent owns replacing this description and rationale, reordering the batch, and moving the task."
         }
       ]
     },
