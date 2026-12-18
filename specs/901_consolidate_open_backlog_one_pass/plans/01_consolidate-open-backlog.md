@@ -3,8 +3,9 @@
 - **Task**: 901 - Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
 - **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
-- **Dependencies**: None. Runs alongside 868, 900, 902 and 903, which this pass never writes.
-- **Research Inputs**: specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md; specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json
+- **Dependencies**: None in `dependencies`. Runs alongside 868, 900, 902 and 903, which this pass never writes. Runtime precondition for the rest of Phase 2 only: task 900's implement lock is released (see Decision 7).
+- **Research Inputs**: specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md; specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json; revision input: specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md
+- **Reports Integrated**: 01_consolidate-open-backlog.md, 01_consolidation-map.json
 - **Artifacts**: plans/01_consolidate-open-backlog.md (this file)
 - **Standards**: plan-format.md, status-markers.md, artifact-management.md, tasks.md
 - **Type**: meta
@@ -21,9 +22,19 @@ The report's proposal is adopted whole: 34 groups in `reports/01_consolidation-m
 
 Figures re-derived at plan time against live state (all match the report): 92 open, 81 meta, median 4,394 (middle pair 4,380 and 4,408), longest 20,415, 84 over 2,500, 506,699 characters in total, 136 edges, 7 held (342, 498, 670, 671, 672, 674, 686). The map covers all 92 ids with none missing, extra or duplicated. None of the 12 records due a creation verdict has `route_verdict` or `route_verdict_usage`. 18 constituent directories exist and 5 hold a tracked file.
 
+### Revision (blocker, dispatch 12)
+
+Phase 2 stopped with six constituents still open: 561, 769, 895, 876, 842 (not_started) and 686 (held). The abandon path's gate-in sources `command-gate-in.sh`, which mints a fresh session id per call, so `task-lock.sh acquire` treats the orchestrate session's implement locks as foreign and refuses any `file_scope` overlap; the same-session bypass never applies. The condition is temporary: a sibling's implement lock is released at that sibling's implement postflight. This revision changes only the unfinished part of Phase 2 and the start of Phase 3:
+
+- Phase 2's two unfinished archive bullets become one lock-gated step for the six, with a per-task `task-lock.sh check` precondition, a fixed order (686 last), and a stop rule that returns partial without forcing.
+- Measured at revision time (`task-lock.sh check N`, 2026-12-18T08:45Z): task 868's lock is gone (868 is `partial`); all six are now refused only by task 900's lock, each on a different overlap path (561 `core/context/contracts/batch-gate-stage.md`, 769 `__WHOLE_TREE__`, 895 `.claude-extensions.json`, 876 `core/scripts/tests/run-all.sh`, 842 `core/scripts/tests/suite-cost-hints.txt`, 686 `core/manifest.json`). Nothing of the six can move until 900's lock releases.
+- Phase 3 gains the handoff's regeneration steps (`build-table.py`, `row-notes.json` cleanup) and its discharge command set.
+
+Phase 1 and every completed Phase 2 item are unchanged.
+
 ### Prior Plan Reference
 
-No prior plan.
+This file, revised in place. No earlier plan for this task.
 
 ### Roadmap Alignment
 
@@ -56,6 +67,7 @@ Task 901 sits in M8, Batch 1 ("Filed together: slow-suite tier, backlog consolid
 | The abandon gate-in refuses a held constituent | M | Certain (read from `command-gate-in.sh`'s hold arm) | Unhold and abandon in the same Bash call for 671, 672, 674, 686. On any failure after the unhold, re-hold at once with the original reason. |
 | A sibling writes `specs/state.json` between two writes | L | H | Every write goes through `state-write.sh`, which re-reads under the mutex. Filters select by `project_number` and never assign `.active_projects` wholesale. |
 | 53 abandon iterations exceed one foreground call | M | M | Chunks of at most 6 per Bash call, no backgrounding. |
+| A sibling's implement lock refuses the abandon gate-in on a `file_scope` overlap | M | Certain while 900 implements (measured: all six remaining refused) | Lock-gated step in Phase 2: check each id first, archive only the clean ones, stop partial on the rest (Decisions 7, 8). |
 | The backstop hook blocks a command | L | M | It refuses any Bash command that writes a `state.json`-shaped path while mentioning `active_projects` [CARRIED-UNVERIFIED: research report, "Three mechanical limits"]. Read state with `jq`; write only through the sanctioned scripts. |
 | Rewrites run long and the median target is missed | M | M | Lengths are checked in the drafts file, where shortening is free. |
 | Held records now lead M22's roster | L | Certain | Directed by rule 2 of the task description. Stated in the summary so the operator sees it. |
@@ -68,6 +80,8 @@ Task 901 sits in M8, Batch 1 ("Filed together: slow-suite tier, backlog consolid
 4. **The as-executed table is `reports/01_verdict-table-as-executed.md`.** It shares round 01 with the research report and its map, so `next_artifact_number` does not move.
 5. **808 keeps its description.** It is partial with a live plan written against that text. Only its dead edges are dropped; it is listed among the records over 2,500 characters with that reason.
 6. **No topic changes.** See Non-Goals.
+7. **Wait for the sibling lock; no workaround.** The six are archived only once `task-lock.sh check N` prints no "acquire would ABORT" note for them. Rejected: clearing or narrowing a constituent's `file_scope` to slip past the overlap check (it rewrites the record that goes to the archive and loses its scope); skipping `command-gate-in.sh` (the abandon mode's own contract); passing the orchestrate session id into the abandon path to obtain the same-session bypass (impersonates another dispatch's lock ownership); `task-lock.sh` override or reap of a fresh foreign lock. Each trades a recoverable wait for a lock-safety breach.
+8. **A still-locked constituent ends the dispatch, not the pass.** If the precondition fails for any of the six, archive the ones that pass, leave the rest untouched, and return `partial` with a blocker naming task 900's implement lock and the failing ids. The orchestrator re-dispatches after 900's postflight. 686 is never unheld unless its own check is clean, so no unhold and re-hold is spent on a refusal.
 
 ## Implementation Phases
 
@@ -166,9 +180,15 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 - [x] Compare the result with the expected table: M22 {749, 879, 862, 881, 880} {840} {858}; M17 {552}; M4 {833}; M27 {812, 883}; M7 {533, 540, 529} {593}; M18 {745, 559, 480, 640, 757}; M14 {530, 342}; M13 {718}. No other milestone changes. *(completed: all eight milestones equal the expected table)*
 - [x] Before moving a directory with a tracked file (544, 655, 754, 769, 859), search tracked files for its directory name. A hit outside `specs/state.json`, `specs/TODO.md` and the directory itself is listed in the table as a follow-up and not edited here. *(completed: one outside hit, six files under specs/archive/772_* citing the 769 directory; listed as a follow-up)*
 - [x] Canary: archive one directory-less constituent alone (561) by `task-abandon-mode.md`, exactly: source `command-gate-in.sh N abandon`; read the task JSON and set `abandon_reason` on it ("Merged into 552: ..."); archive write through `--state-file specs/archive/state.json`; live delete with `--regen-todo`; directory move. Then release what gate-in took: `task-lock.sh release N "$SESSION_ID"` and `task-lock.sh session-release "$SESSION_ID"`, both non-fatal. Inspect: the archive entry has `status: "abandoned"`, `abandoned`, `abandon_reason`; the id is gone from `active_projects`; no `specs/561_*` directory remains; time the iteration. *(deviation: altered — canary ran on 454; 561 is refused at gate-in by task 900's lock)*
-- [ ] Archive the remaining 47 non-held constituents and 769 the same way, at most 6 per foreground Bash call. `abandon_reason` is "Merged into N: <the table's ground>" or, for 769, the gate-20 measurement from the map's `abandon_on_premise`. *(in progress: 44 archived; 561, 769, 895, 876, 842 refused at gate-in by sibling locks on 868 and 900)*
-- [ ] Archive 671, 672, 674, 686: for each, `update-task-status.sh preflight N unhold "$SID"` and then the abandon steps in the same Bash call. Confirm the JSON being archived carries none of `hold_reason`, `held_at`, `prior_status`; delete any that remains before the archive write. If a step fails after the unhold, re-hold that record at once with its original reason and stop. *(in progress: 671, 672, 674 archived; 686 refused at gate-in after its unhold and re-held at once with its original reason)*
-- [ ] Read back: none of the 53 ids is in `active_projects`; all 53 are in the archive's `completed_projects` as abandoned with a non-empty `abandon_reason`; no top-level `specs/<NNN>_*` directory remains for any of them; the five tracked files exist at their archive paths.
+- [x] Archive the remaining 47 non-held constituents and 769 the same way, at most 6 per foreground Bash call. `abandon_reason` is "Merged into N: <the table's ground>" or, for 769, the gate-20 measurement from the map's `abandon_on_premise`. *(partial: 44 archived; 561, 769, 895, 876, 842 refused at gate-in by sibling locks and moved to the lock-gated step below)*
+- [x] Archive 671, 672, 674, 686: for each, `update-task-status.sh preflight N unhold "$SID"` and then the abandon steps in the same Bash call. Confirm the JSON being archived carries none of `hold_reason`, `held_at`, `prior_status`; delete any that remains before the archive write. If a step fails after the unhold, re-hold that record at once with its original reason and stop. *(partial: 671, 672, 674 archived; 686 refused at gate-in after its unhold and re-held with its original reason, moved to the lock-gated step below)*
+- [ ] **Lock-gated: archive the six remaining constituents (561, 769, 895, 876, 842, 686).** *(in progress — handoff: dispatch 13 re-checked at 2026-12-18T08:47:12Z; all six still print the ABORT note on task 900's implement lock, nothing run, 686 not unheld)*
+  - Precondition, per id: `bash .claude/scripts/task-lock.sh check N` prints no "acquire would ABORT" note. At revision time every one of the six fails it on task 900's implement lock; 868's lock is already released. Also confirm each id is still open and that 686 is still held.
+  - For each of 561, 769, 895, 876, 842 whose check is clean: `bash specs/901_consolidate_open_backlog_one_pass/drafts/tools/abandon.sh N`. It runs `task-abandon-mode.md` exactly (gate-in, `abandon_reason` from the map, archive write, live delete with `--regen-todo`, directory move, lock and session release) and prints `OK N -> archive` or `FAIL N: <step>`. About 14 s each; all six fit one foreground call.
+  - Last, only if its check is clean: `bash specs/901_consolidate_open_backlog_one_pass/drafts/tools/abandon.sh 686 --unhold`. The script unholds, archives without the hold fields, and re-holds with the original reason on any later failure.
+  - Any id whose check is not clean, or that prints `FAIL`: leave it, do not retry inside the dispatch, and apply Decision 8 (return `partial`, blocker names task 900's implement lock and the ids). Never use the workarounds Decision 7 rejects.
+  - 769's directory holds a tracked `.return-meta.json`: put its old path `specs/769_gate20_eager_load_budget_over_baseline/.return-meta.json` and new path under `specs/archive/` in the phase commit's `files_touched`.
+- [ ] Read back all 53: none is in `active_projects`; all 53 are in the archive's `completed_projects` as abandoned with a non-empty `abandon_reason` and no `hold_reason`, `held_at` or `prior_status`; no top-level `specs/<NNN>_*` directory remains for any of them; the five tracked files exist at their archive paths. *(47 read back at the stop; the six above remain)*
 
 **Timing**: 1 hour
 
@@ -176,7 +196,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 
 **Verification Tier**: local
 
-**Scope Hypothesis**: 53 archive moves; 18 constituent directories exist, 13 empty and 5 with one tracked file each (measured at plan time); 8 milestones change. Each iteration takes about 12 to 15 s [CARRIED-UNVERIFIED: research report measured about 12 s per `--regen-todo`; gate-in adds a lock acquire and a freshness check]: the canary's timing sets the chunk size, never above 6. Gate-in creates a `.lock/` under the task directory and one session-registry entry per call (read from `command-gate-in.sh`): the canary confirms both are released.
+**Scope Hypothesis**: 53 archive moves, 47 done at the stop and 6 left behind task 900's lock; 18 constituent directories exist, 13 empty and 5 with one tracked file each (measured at plan time); 8 milestones change. Each iteration takes about 12 to 15 s [CARRIED-UNVERIFIED: research report measured about 12 s per `--regen-todo`; gate-in adds a lock acquire and a freshness check]: the canary's timing sets the chunk size, never above 6. Gate-in creates a `.lock/` under the task directory and one session-registry entry per call (read from `command-gate-in.sh`): the canary confirms both are released.
 
 **Tier Justification**: `bash .claude/scripts/validate-state.sh --deep specs/state.json` and `bash .claude/scripts/validate-state.sh --archive specs/archive/state.json` (each exit 0, `Failed: 0`) read both edited files; the suite selector, run once over this phase's paths, returns only script suites that run against fixtures, and this phase edits no script, so no suite is claimed.
 
@@ -209,6 +229,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 **Goal**: The pass is shown complete against the task's done-when, with before and after figures and a disposition for every task open at the start.
 
 **Tasks**:
+- [ ] Regenerate the table from live state: `python3 specs/901_consolidate_open_backlog_one_pass/drafts/tools/build-table.py`. Expect "rows: 92 equals baseline set: True", 39 open, median 2,491, 8 held, 9 edges, no pending rows. Then delete the "Refused at gate-in" notes for the six in `drafts/tools/row-notes.json` (keys under `rows`, and `_pending`), re-run the script, and correct the tense of the gate-collision follow-up bullet.
 - [ ] Run `validate-state.sh`, `validate-state.sh --deep` and `validate-state.sh --archive`; record exit status, failures and warnings for each beside the plan-time baseline.
 - [ ] Check for dangling edges: every `dependencies` entry on an open task names a task that is open. List the edges; the expected set is 845 to 840, 880 to 862, 891 to 888, 540 to 533, 883 to 887, 898 to 900, 902 to 868, 903 to 902, 868 to 852 (the last is on a task left alone and is not this pass's to change).
 - [ ] Measure the "After" figures with the same query as the baseline: open count, meta count, median, longest, the list of records over 2,500 with a reason each, total characters, edge count, held ids.
@@ -223,7 +244,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 
 **Verification Tier**: full
 
-**Scope Hypothesis**: 39 open with 901 still counted, 8 held, 9 edges, 11 `--deep` warnings [CARRIED-UNVERIFIED: research report, rehearsal on sandbox copies]. These are expectations, not criteria: report what is measured, and explain any difference from them in the table.
+**Scope Hypothesis**: Entered only after Phase 2's read-back passes for all 53. 39 open with 901 still counted, 8 held, 9 edges, 11 `--deep` warnings [CARRIED-UNVERIFIED: research report, rehearsal on sandbox copies]. These are expectations, not criteria: report what is measured, and explain any difference from them in the table.
 
 **Files to modify**:
 - `specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md` - completed
@@ -236,7 +257,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 - The table's id set equals the Phase 1 baseline id set.
 - Open count and median description length are stated before and after. The median is under 2,500, or the table names the records that prevent it.
 - `test-specs-artifact-corpus.sh` passes (it reads the live `specs/` tree and passed at plan time).
-- Under `/orchestrate`, this phase's own obligation is the scoped touched-path check: the three `validate-state.sh` runs above over the touched state files, plus whatever narrowing invocation the dispatch's Batch Gate Deferral section names. The complete gate set is deferred to the orchestration close and is not run here. In a standalone run with no orchestration close, run `bash .claude/scripts/verify-deploy.sh` directly; `test-batch-admission-lib.sh` was red at plan time (140 passed, 1 failed) and is held at that baseline, and any other red suite is a finding.
+- Under `/orchestrate`, discharge with `bash .claude/scripts/verify-touched.sh --task-dir specs/901_consolidate_open_backlog_one_pass specs/state.json specs/archive/state.json specs/TODO.md specs/ROADMAP.md` together with the checks below. This phase's own obligation is the scoped touched-path check: the three `validate-state.sh` runs above over the touched state files, plus whatever narrowing invocation the dispatch's Batch Gate Deferral section names. The complete gate set is deferred to the orchestration close and is not run here. In a standalone run with no orchestration close, run `bash .claude/scripts/verify-deploy.sh` directly; `test-batch-admission-lib.sh` was red at plan time (140 passed, 1 failed) and is held at that baseline, and any other red suite is a finding.
 
 ## Testing & Validation
 

@@ -13,9 +13,10 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,868,876,877,887,888,895,896,900,901 | -- | extensions, literature, neovim, ... |
-| 2 | 540,561,845,880,883,891,898,902 | 533,552,840,862,868,887,888,900 | agent-system, agent-system-git-surface, git, ... |
-| 3 | 903 | 902 | agent-system |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,876,877,887,888,895,896,900,901 | -- | extensions, literature, neovim, ... |
+| 2 | 540,561,845,868,880,883,891,898 | 533,552,840,862,887,888,900 | agent-system, agent-system-git-surface, git, ... |
+| 3 | 902 | 868 | agent-system |
+| 4 | 903 | 902 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -59,13 +60,13 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
-868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
-  └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
-    └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
 900 [IMPLEMENTING] — Move the slowest core suites to an on-demand tier so the...
-901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
+  └─ 868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
+    └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
+      └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
+901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
 
 ### Sapience
 
@@ -153,7 +154,7 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -907,10 +908,11 @@ DONE WHEN
 ---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [PARTIAL]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PARTIAL, held by task #900 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 852
+- **Dependencies**: Task 852, Task 900
 - **Research**: [868_delivery_friction_causal_ledger/reports/01_delivery-cause-ledger-research.md]
 - **Plan**: [868_delivery_friction_causal_ledger/plans/01_delivery-cause-ledger.md]
 - **Handoff**: [868_delivery_friction_causal_ledger/handoffs/phase-4-handoff-20261218T084213Z.md]
