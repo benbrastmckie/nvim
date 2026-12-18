@@ -12941,7 +12941,7 @@
       "project_number": 884,
       "project_name": "redesign_generated_roadmap_goals_milestones_runnable_batches",
       "title": "Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "agent-system",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nRedesign the generated specs/ROADMAP.md so that it holds only what the operator reads: the goals ahead with the milestones under each, then each open milestone with its batches. Everything is derived from state, and nothing in it can pile up.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): exclude all the noise they never read; no tables, which look terrible; at the top, just the goals ahead and which milestones fall under each; in the body, each milestone and the batches of tasks towards its completion; all generated, with no cruft that keeps stacking up; updated automatically when tasks complete; completed tasks do not appear in the body; a completed milestone appears only at the top, marked completed, so they know to slice a PR. And from the same conversation: a roadmap should promote the next milestones and the biggest batches of tasks that are actually available to be worked on.\n\nMEASURED 2026-12-16 in /home/benjamin/Projects/Sapience/sf1-engine\n- A maintenance pass told to remove all cruft still left 394 lines, 52 of them rules, conventions and repository-context items. roadmap_context is an authored, unbounded list that roadmap-agent adds to on each pass. Counts elsewhere: sapience-app 115 items and 37 milestones, BimodalLogic 44 items, this repository 34 items and 29 milestones.\n- The first milestone rendered `/orchestrate 10` for a partial task whose latest handoff says not to dispatch its next phase before an operator decision. Held tasks 213, 64 and 239 rendered commands too. Cause: bsection in roadmap-integration.sh suppresses a command only when a member has an open predecessor outside the batch; a member's own hold, partial or blocked state is never tested.\n- The derived \"Dispatch order\" list shows held tasks in its first wave.\n- Only one SF-1 task was ready to run, and the file nowhere computed that. An authored line said it, and the first authored version of that line was wrong.\n- The file is re-rendered by orchestrate-conclusion-roadmap.sh at the end of an /orchestrate run, by /todo, /review and /roadmap. update-task-status.sh regenerates TODO.md on every status change but never the roadmap, so a status change made any other way leaves it stale.\n\nTHE RENDERED FILE\n(1) Top: each goal as a heading or bullet with one short statement, and under it one line per milestone: title, state, and tasks done of total. A goal's milestones come from its milestone_ids. Goals stored as plain strings (BimodalLogic, Verification, sapience-app, sf1-engine, .dotfiles) have no such link and must gain one; a milestone under no goal is shown under a plain \"no goal\" line, never dropped.\n(2) A completed milestone appears only here, marked completed and ready to slice. It leaves the file once its review state is merged, so completed lines do not pile up either.\n(3) Directly under the goals, \"Available now\": the runnable batches, computed at render time, ordered by milestone order and then by the number of runnable tasks, each with its /orchestrate line. When nothing is runnable it says so. In either case it names the blockers worth clearing (a hold, a decision owed), ranked by how many open tasks clearing each one would really free: a task behind a second hold is not counted as freed.\n(4) Body: one section per open milestone, with its aim in one line and its batches. A batch shows its description and its open members. Completed tasks and finished batches do not appear. A command is printed only when the batch can really run; otherwise one line gives the reason.\n(5) Nothing else. No tables. No rules, conventions, repository context, previous work, review line, gate paragraph, annotation paragraphs, or dispatch-order wave list. Open tasks in no batch are reduced to one line of numbers, so none is lost from view.\n(6) Every authored string that still renders has a hard length bound the generator or validate-state.sh enforces, so the file cannot grow with prose.\n\nREADINESS\nOne predicate decides \"can really run\", shared with lib/task-readiness-lib.sh and the next-batch suggester and not written a second time. It must cover hold, blocked, in flight, roadmap_ext_blocked, an open predecessor outside the batch, and a partial task waiting on a decision. Research settles the last one: where a pending user decision is recorded durably enough to read (.return-meta.json user_decision, .decisions.json or a task field), since state.json carried nothing for task 10.\n\nAUTOMATIC UPDATE\nThe roadmap is re-rendered whenever a task's status changes, at the same point that regenerates TODO.md, non-fatally, and without adding a second writer race. The existing callers stay correct or are removed as redundant. Research settles the cost per status change, and what happens where the file is tracked by git, since a render outside a run's commit leaves it modified.\n\nCOMPLETION\nA milestone is completed when it has at least one member and every member is completed; abandoned and expanded members are ruled on in the plan. This is derived and never waits for an authored progress.status. A milestone whose gate evidence fails is still shown completed, with \"gate not met\" beside it. Reuse lib/milestone-maturity-lib.sh. Whether the branch can actually be sliced is the separate slice-candidacy verdict (milestone_slice_candidacy_verdict_at_completion), which later renders on this same line.\n\nWHAT HAPPENS TO THE EXISTING CONTENT\nroadmap_context overview, rules and conventions stop being rendered and stop being written by roadmap-agent; output_path stays. Before they are dropped from a store, their text is written once to that repository's specs/archive/ and the operator is told where, because specs/ is gitignored in some repositories and git cannot restore it. Rules still in force belong in the repository's own documents; moving them is each repository's call and is listed, not done, here. Check every reader first: general-research-agent and planner-agent read ROADMAP.md for context, lint-roadmap-batch-proposals.sh and validate-state.sh check these fields, and sf1-engine's kernel (sf1-v2/kernel/src/dashboard-export/derive.ts, src/check/roadmap.ts) reads the same state fields from another repository. roadmap-agent is cut back to goals, milestones, batches, order and edges, and orders batches by what can run.\n\nDONE WHEN\nA second render is byte-identical. Fixtures show: no table and no context section; a completed task, a finished batch and a completed milestone each absent from the body; the completed milestone at the top and gone once merged; a held, blocked, partial-with-decision and externally blocked task each printing no command; an empty \"Available now\" naming its ranked blockers, with a task behind two holds not counted; a status change re-rendering the file with no /orchestrate run. Each negative case fails when its check is removed. The full render for sf1-engine's state is shown to the operator before rollout, and every repository with a generated roadmap regenerates without error.\n\nOPERATOR RULINGS AT CREATION (2026-12-16): a completed milestone leaves the top of the file once its pull request is merged, not when it is sliced; and this task runs before milestone_slice_candidacy_verdict_at_completion, which waits on it.\n",
@@ -12950,6 +12950,9 @@
         878
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/README.md",
         "agent-system/extensions/core/agents/general-research-agent.md",
         "agent-system/extensions/core/agents/planner-agent.md",
         "agent-system/extensions/core/agents/roadmap-agent.md",
@@ -12961,28 +12964,47 @@
         "agent-system/extensions/core/context/patterns/roadmap-update.md",
         "agent-system/extensions/core/context/reference/state-management-schema.md",
         "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/merge-sources/claudemd.md",
+        "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
         "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/lib/pending-decision-lib.sh",
         "agent-system/extensions/core/scripts/lib/roadmap-entries-lib.sh",
         "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
         "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
         "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
         "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
         "agent-system/extensions/core/scripts/roadmap-integration.sh",
-        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/test-pending-decision-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+        "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
+        "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/update-task-status.sh",
         "agent-system/extensions/core/scripts/validate-state.sh",
-        "agent-system/extensions/core/skills/skill-roadmap/SKILL.md"
+        "agent-system/extensions/core/skills/skill-roadmap/SKILL.md",
+        "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/records/goal-link-migration.md",
+        "specs/ROADMAP.md",
+        "specs/archive/roadmap-retained-prose-20261217.md",
+        "specs/state.json"
       ],
       "artifacts": [
         {
           "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md",
           "type": "report",
           "summary": "Re-derives every measured premise live, characterizes the generator and the shared readiness predicate's one missing field, settles where a pending user decision is durably recorded, measures the automatic-render cost and its git consequence, and names two coupled surfaces the task description did not."
+        },
+        {
+          "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md",
+          "type": "plan",
+          "summary": "Eight-phase plan: shared readiness inputs, render-plan rewrite, Available now, automatic re-render, field bounds, context retirement, goal links, redeploy and proof."
         }
       ],
       "created": "2026-12-17T06:55:17Z",
-      "last_updated": "2026-12-18T01:18:47Z",
+      "last_updated": "2026-12-18T01:43:08Z",
       "audit_verdict": {
         "proposal": {
           "id": "redesign_generated_roadmap_goals_milestones_runnable_batches",
@@ -13111,16 +13133,15 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797553079_1796cc_884",
+      "session_id": "sess_1797553079_1796cc",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Multi-file renderer rewrite plus a shared-library change with a declared behaviour change in a second consumer, a contract-document rewrite, new validator clauses in a file a concurrent sibling owns, and an authored state migration across five repositories.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a thorough research report whose every carried figure was re-derived at the starting commit; no further research, revision, or division is needed.",
         "evidence": [
-          "edits span roadmap-integration.sh, lib/task-readiness-lib.sh, validate-state.sh, state-write.sh, two context contract documents and three callers",
-          "adding roadmap_ext_blocked to task-readiness-lib.sh changes orchestrate-suggest-next-batch.sh output in three repositories",
-          "validate-state.sh is the declared sole file_scope of concurrent sibling task 878 this same cycle",
-          "goal->milestone link exists in 1 of 5 repositories; migration is authored /roadmap work, not a script",
-          "requirement (2)'s exit condition has no writer: 0 of 15 closed milestones reach review.state merged"
+          "Gate 3 measured RED (1 FAIL, sibling-owned path) at ef212127c856ed8cc33b82d042cc868209ed3f77; every pre-redeploy phase defers the drift gate by name to Phase 8",
+          "roadmap-integration.sh measured to refuse execution outside a deployed scripts/ tree, so every pre-redeploy renderer check routes through test-roadmap-generation.sh's scratch deployed tree",
+          "The research report's validate-state.sh territory risk is resolved: that sibling task is completed in state.json",
+          "suite_selection_select run once over each non-final phase's whole declared Files to modify set at authoring time"
         ]
       },
       "route_verdict_history": [
@@ -13129,6 +13150,13 @@
           "phase": "research",
           "dispatch_seq": 5,
           "timestamp": "2026-12-17T23:55:59Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 14,
+          "timestamp": "2026-12-18T01:43:08Z",
           "disposition": "accepted"
         }
       ],

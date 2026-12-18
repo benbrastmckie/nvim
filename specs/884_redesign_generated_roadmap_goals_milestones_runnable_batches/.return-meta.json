@@ -1,77 +1,32 @@
 {
-  "status": "researched",
-  "dispatch_seq": 5,
-  "findings_count": 14,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md",
-      "summary": "Re-derives every measured premise live, characterizes the generator and the shared readiness predicate's one missing field, settles where a pending user decision is durably recorded, measures the automatic-render cost and its git consequence, and names two coupled surfaces the task description did not."
+      "type": "plan",
+      "path": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md",
+      "summary": "Eight-phase plan to redesign the generated roadmap around four sections, extend the shared readiness predicate by one field, render on every status change, bound every surviving authored string, and retire the authored repository-context arrays."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Multi-file renderer rewrite plus a shared-library change with a declared behaviour change in a second consumer, a contract-document rewrite, new validator clauses in a file a concurrent sibling owns, and an authored state migration across five repositories.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a thorough research report whose every carried figure was re-derived at the starting commit; no further research, revision, or division is needed.",
     "evidence": [
-      "edits span roadmap-integration.sh, lib/task-readiness-lib.sh, validate-state.sh, state-write.sh, two context contract documents and three callers",
-      "adding roadmap_ext_blocked to task-readiness-lib.sh changes orchestrate-suggest-next-batch.sh output in three repositories",
-      "validate-state.sh is the declared sole file_scope of concurrent sibling task 878 this same cycle",
-      "goal->milestone link exists in 1 of 5 repositories; migration is authored /roadmap work, not a script",
-      "requirement (2)'s exit condition has no writer: 0 of 15 closed milestones reach review.state merged"
+      "Gate 3 measured RED (1 FAIL, sibling-owned path) at ef212127c856ed8cc33b82d042cc868209ed3f77; every pre-redeploy phase defers the drift gate by name to Phase 8",
+      "roadmap-integration.sh measured to refuse execution outside a deployed scripts/ tree, so every pre-redeploy renderer check routes through test-roadmap-generation.sh's scratch deployed tree",
+      "The research report's validate-state.sh territory risk is resolved: that sibling task is completed in state.json",
+      "suite_selection_select run once over each non-final phase's whole declared Files to modify set at authoring time"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "specs/ROADMAP.md is deliberately REJECTED from lib/engine-written-state-paths-lib.sh's engine-written-state allowlist, on the stated ground that no dispatched task writes it inside a phase commit. Separately, lib/batch-admission-lib.sh's BATCH_ADMISSION_STATE_TERRITORY excludes the whole specs directory from the dirty-path warning, and check-working-tree-residue.sh allowlists ROADMAP.md as durable-tracked. Net effect: a roadmap render performed mid-dispatch leaves the file modified-and-unstaged, breaking no gate and firing no warning, but falsifying the allowlist library's own rationale comment.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "roadmap",
-        "engine-written-state",
-        "containment",
-        "dirty-tree",
-        "git-commit-scoped"
-      ]
-    },
-    {
-      "content": "A pending (unanswered) user decision is durable ONLY in specs/{NNN}_{SLUG}/.return-meta.json's user_decision object with blocking:true. Measured on a real occurrence: .orchestrator-handoff.json carried no user_decision mirror at all, and state.json carried nothing. .decisions.json records only ANSWERED decisions, so it is the cross-check for pending-ness, not the source. The field self-clears because each new dispatch's Stage 0 overwrites .return-meta.json.",
-      "category": "PATTERN",
-      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "user_decision",
-        "return-meta",
-        "decisions.json",
-        "pending-decision",
-        "orchestrate"
-      ]
-    },
-    {
-      "content": "scripts/state-write.sh's --regen-todo block (which runs generate-todo.sh after releasing the specs/.scope-lock mutex) is the single mechanical chokepoint every status-changing path funnels through: update-task-status.sh's five call sites, reconcile-task-status.sh, commands/review.md and commands/task.md. Any derived view that must refresh on every status change belongs there, with the same non-fatal, last-writer-wins posture TODO.md already carries. Measured: generate-todo.sh 9.60s, roadmap-integration.sh --print 1.67s against an 83-task, 29-milestone state.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "state-write",
-        "regen-todo",
-        "derived-view",
-        "status-change",
-        "mutex"
-      ]
-    }
-  ],
-  "next_steps": "Run /orchestrate 884 to create implementation plan",
+  "next_steps": "Run /orchestrate 884 to execute the plan",
+  "memory_candidates": [],
   "metadata": {
-    "session_id": "sess_1797550719_eb4850_884",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "research",
-      "general-research-agent"
-    ],
-    "task_number": 884,
-    "phase": "research"
-  }
+    "session_id": "sess_1797553079_1796cc_884",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 8,
+    "estimated_hours": 22,
+    "dependency_waves": [[1], [2], [3], [4, 5, 7], [6], [8]]
+  },
+  "dispatch_seq": 14
 }
