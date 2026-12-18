@@ -1,7 +1,7 @@
 # Implementation Plan: Task #881
 
 - **Task**: 881 - Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: 559 (serialization, shares `multi-task-creation-standard.md`)
 - **Research Inputs**: `specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md`

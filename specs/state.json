@@ -447,7 +447,7 @@
       "project_number": 881,
       "project_name": "propose_milestone_for_every_new_task",
       "title": "Propose a milestone for every new task, with none as an explicit choice",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.\n\nTHE DEFECT, MEASURED 2026-12-16\nNo task-creation surface mentions a milestone. Batch membership is written only by roadmap-agent, in a separate /roadmap pass, so a new task sits outside every milestone until someone runs one. 38 of 79 open tasks in this repository are in no milestone, and 22 of 55 in /home/benjamin/Projects/Sapience/sf1-engine. An unplaced task counts towards no milestone's completion, is reached by the next-batch walk only through its mechanical fallback, and belongs to no slice: when the difference is cut, its paths are the ones no milestone claims.\n\nWHAT TO BUILD\nOne shared pattern, context/patterns/milestone-assignment-pattern.md, that every creation surface follows, in the manner of the topic-assignment pattern beside it.\n\n  1. PROPOSE ONE. Rank the non-closed milestones for the new task by evidence that can be shown: a dependency on a member, file_scope shared with members, then the same topic. Name the evidence with the proposal. A milestone is never proposed on wording alone.\n  2. NONE IS AN ANSWER, AND IT IS RECORDED. The choices are the proposed milestone, another open one, and none. None is written to the task as a deliberate disposition, so later counts can tell \"decided\" from \"never asked\".\n  3. NO EXTRA QUESTION WHERE ONE IS ALREADY ASKED. A surface that already renders a confirmation adds the milestone to it. /task asks only when the evidence is ambiguous; on a single clear candidate it states the assignment in its output with the way to change it.\n  4. A TASK SPAWNED OR FILED FROM A MEMBER INHERITS that member's milestone, because the milestone cannot close without it.\n  5. THE WRITE. Membership goes through state-write.sh in the creation call, joining an existing batch or forming a new one under the entry-shape bounds in context/formats/roadmap-entry-template.md. roadmap-agent keeps the judgment over order, batch shape and descriptions, and may move the task later. Creating or reordering a milestone stays with it.\n  6. NON-INTERACTIVE CALLERS never block: they take the clear candidate, or record the task as unplaced.\n\nA repository with no milestone layer behaves exactly as it does today.\n\nLEFT OUT: placing the tasks that already exist, which is a /roadmap pass; any gate that refuses a task for having no milestone.\n\nDONE WHEN\n  - /task, /meta, /fix, /fix-it and /spawn each place a new task in a milestone or record none, through the one shared pattern and with no restated copy of it.\n  - The proposal names the evidence it rests on, and a task with no evidence for any milestone is offered none first.\n  - A spawned task carries its parent's milestone.\n  - No surface asks more questions than it does today, except /task on an ambiguous candidate.\n  - A non-interactive creation completes without a prompt, and a store with no milestones is unchanged.\n  - verify-deploy.sh passes after the redeploy.",
@@ -481,10 +481,15 @@
           "path": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
           "type": "plan",
           "summary": "Seven-phase plan landing one shared milestone-assignment pattern plus a negative-only disposition field across five task-creation surfaces, closing with a redeploy."
+        },
+        {
+          "path": "specs/881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for all 7 phases, with per-phase verification results, the premise re-validation, three recorded plan deviations, and the pre-existing out-of-scope suite failure."
         }
       ],
       "created": "2026-12-16T23:07:20Z",
-      "last_updated": "2026-12-18T03:39:13Z",
+      "last_updated": "2026-12-18T04:49:55Z",
       "audit_verdict": {
         "proposal": {
           "id": "propose_milestone_for_every_new_task",
@@ -562,7 +567,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 18
-      }
+      },
+      "completion_summary": "Created context/patterns/milestone-assignment-pattern.md as the one home of creation-time milestone judgment, and wired it into /task (Step 5.8, the one new question, on an ambiguous candidate only), /meta (Interview Stage 4.9 plus a Milestone column in the existing confirmation), /fix-it (Step 8.2d), /spawn (Stage 10.6, inherit) and /fix (inherited via the escape valve), each by path reference with no restated rules. Added the documented-optional milestone_disposition field to the schema, the validator's hardcoded roster and the Project Entry Fields table, recorded Component 9 in the Multi-Task Creation Standard with a per-surface compliance column, and filed task 899 for the /review exclusion -- placing it in M22 through the new pattern itself. Redeployed; verify-deploy.sh passes with 43 checks and 0 failures."
     },
     {
       "project_number": 880,

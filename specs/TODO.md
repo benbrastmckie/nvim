@@ -13,8 +13,8 @@ next_project_number: 900
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,881,883,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,899 | 530,533,552,566,593,670,718,833,840,858,862,881,887,888 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,883,887,888,896,897,898,899 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889 | 530,533,552,566,593,670,718,833,840,858,862,887,888 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,864,867,882,890 | 561,594,719,728,754,815,863,880,889 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
 | 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
@@ -94,8 +94,7 @@ next_project_number: 900
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-881 [IMPLEMENTING] — Propose a milestone for every new task, with none as an...
-  └─ 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
+899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -156,8 +155,7 @@ next_project_number: 900
 ## Tasks
 
 ### 899. Wire milestone assignment into /review's task-creation path
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #881 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 881
@@ -759,12 +757,13 @@ DONE WHEN
 ---
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
 - **Research**: [881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md]
 - **Plan**: [881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md]
+- **Summary**: [881_propose_milestone_for_every_new_task/summaries/01_milestone-assignment-at-creation-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

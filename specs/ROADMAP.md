@@ -9,7 +9,7 @@
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer and detector chain the slice size bar waits on -- active -- 0/2 tasks done
-  - M22: What /slice still owes its operator after the first real series -- active -- 1/16 tasks done
+  - M22: What /slice still owes its operator after the first real series -- active -- 3/16 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
@@ -49,13 +49,19 @@
 **M22 batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
 
 ```
-/orchestrate 749, 862, 881, 863, 880, 882, 864
+/orchestrate 862, 863, 880, 882, 864
 ```
 
 **M22 batch 2** -- The grant grammar the merge extends, then the merge, then the prohibition text and its budget
 
 ```
 /orchestrate 840, 754, 755, 769
+```
+
+**M22 batch 4** -- Close the one creation surface that still files tasks into no milestone
+
+```
+/orchestrate 899
 ```
 
 **M17 batch 1** -- The bounded-wait chain in one dispatch: the lint, the load-sized bound, then the propagation
@@ -135,15 +141,13 @@ Blocking only themselves (7): 342, 498, 670, 671, 672, 674, 686
 
 Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge grant and the size criterion it depends on settled.
 
-**Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one (1/8 done)
+**Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one (3/8 done)
 
 ```
-/orchestrate 749, 862, 881, 863, 880, 882, 864
-749 IN FLIGHT       Record that coherence governs slice boundaries and size is descriptive
-881 IN FLIGHT       Propose a milestone for every new task, with none as an explicit choice
+/orchestrate 862, 863, 880, 882, 864
 863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
 864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
-880 blocked:749,862 Cut a slice at a milestone's completion commit, for trees that path sets cann...
+880 blocked:862     Cut a slice at a milestone's completion commit, for trees that path sets cann...
 882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
 862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
 ```
@@ -170,10 +174,9 @@ No command: waiting on 840, 864 outside this batch
 
 **Batch 4** -- Close the one creation surface that still files tasks into no milestone
 
-No command: waiting on 881 outside this batch
-
 ```
-899 blocked:881     Wire milestone assignment into /review's task-creation path
+/orchestrate 899
+899 ready           Wire milestone assignment into /review's task-creation path
 ```
 
 <a id="milestone-m17"></a>
@@ -206,10 +209,10 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 2** -- The generated-path declaration alone: waits on 833 and the in-flight writer of cycle-plan.sh
 
-No command: waiting on 749, 833 outside this batch
+No command: waiting on 833 outside this batch
 
 ```
-655 blocked:749,833 Declare generated paths so they collapse in review
+655 blocked:833     Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m27"></a>
