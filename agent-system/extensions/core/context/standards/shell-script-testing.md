@@ -780,11 +780,9 @@ mutating the destination never mutates the source (the hardlink-sharing hazard
 - `run-all.sh --jobs N` (or `--jobs auto`, capped at 4) runs suites in parallel by file, using
   longest-first scheduling from the advisory `tests/suite-cost-hints.txt` file (regenerate it from
   a `--timings` run; a missing, stale, or partial hints file never skips, duplicates, or
-  reorders-away a suite). **Default stays `1`** (today's sequential behavior) — a 3-run
-  flakiness gate (211.9s / 219.3s / 211.9s at `--jobs 4` vs. 507.9s at `--jobs 1`, a 58% battery
-  reduction on a dedicated, quiet host) found two load-sensitive suites did not reliably benefit
-  from parallelism under heavy ambient host load, so the flip to a parallel default was declined;
-  `--jobs` remains a correct, verified opt-in. A nested-invocation guard (`RUN_ALL_NESTED=1`) forces `--jobs 1`
+  reorders-away a suite). **The default is `auto`** (`nproc`, capped at 4); `--jobs 1` is the
+  explicit sequential opt-out. Measured on a dedicated, quiet host: 211.9s / 219.3s / 211.9s at
+  `--jobs 4` against 507.9s at `--jobs 1`, a 58% battery reduction. A nested-invocation guard (`RUN_ALL_NESTED=1`) forces `--jobs 1`
   whenever `run-all.sh` runs inside another `run-all.sh` invocation (e.g. `verify-deploy.sh`
   gate 8 calling a suite that itself shells out to `verify-deploy.sh`), so job counts never
   multiply. A fixed `LOAD_SENSITIVE_BASENAMES` set (below) always runs serially, outside the
@@ -794,9 +792,28 @@ mutating the destination never mutates the source (the hardlink-sharing hazard
   suite exercise one gate's logic cheaply (`test-verify-deploy-gate-selection.sh` is the reference
   example). **At least one full-battery `verify-deploy.sh` invocation must remain in the suite**
   (currently `test-verify-deploy-context-budget.sh`'s baseline case) so the "every gate runs
-  together" contract stays covered somewhere.
-- `verify-deploy.sh --skip-slow` defers Gate 8 (`run-all.sh` itself, the 105-suite shell battery)
-  only — every other gate still runs. The orchestrator's own redeploy checkpoints
+  together" contract stays covered somewhere. That suite is on the on-demand tier (below), so
+  the contract is exercised by a touched-path selection or an `--include-slow` run, not by the
+  default battery.
+- **The on-demand tier.** `tests/suite-on-demand.data` rosters the suites an unfiltered
+  `run-all.sh` leaves out (one TAB-separated row each: basename, a `keep`/`shrink`/`delete`
+  verdict, and the measurement behind it; the file's own header states the membership rule and
+  how a row leaves). The predicate is exact: the roster applies only when none of `--only`,
+  `--class`, `--tag`, `--cost-class` or `--include-slow` is given. Such a run prints one line
+  that `--quiet` does not suppress —
+  `[run-all] On-demand tier: N suite(s) not run (tests/suite-on-demand.data); pass --include-slow to run them.`
+  — and its tally, `--timings` rows and scheduling cover only what ran. A selection flag is
+  never narrowed by the roster, so a touched-path selection still runs an on-demand suite whose
+  subject was edited. `run-all.sh --include-slow` runs every discovered suite;
+  `verify-deploy.sh --include-slow` passes that flag to Gate 8's own `run-all.sh` call, and
+  Gate 8 relays the tier line as `[ON-DEMAND] gate8: ...` on a default run. `verify-deploy.sh`
+  refuses `--include-slow` with `--skip-slow` (contradictory) and with `--skip-unchanged` (a
+  cached default-tier Gate 8 pass must never stand in for the full run), each with exit 2. A
+  missing roster file means every discovered suite runs. The roster is explicit rather than a
+  threshold over `tests/suite-cost-hints.txt` because the hints file is advisory and covers only
+  part of the discovered set.
+- `verify-deploy.sh --skip-slow` defers Gate 8 (`run-all.sh` itself) wholesale — every other
+  gate still runs. The orchestrator's own redeploy checkpoints
   (`orchestrate-cycle-plan.sh`'s three `deploy_findings_snapshot` calls and
   `command-gate-out.sh`'s two) now pass this flag, because those checkpoints were found to
   re-run the full shell-test battery 2-3 times per cycle on top of every dispatched
@@ -836,8 +853,9 @@ mutating the destination never mutates the source (the hardlink-sharing hazard
   that doc-sync pins hold -- the same already-accepted trade-off this doc already records for
   `--skip-slow` two bullets up. Selection is also a strictly separate axis from
   `known-failures.txt` (that manifest is advisory and never changes which suites run, only how a
-  failure is annotated) -- the two mechanisms must never be conflated. Gate 8's own invocation
-  (`verify-deploy.sh`, two bullets up) keeps running the full, unselected sweep unchanged; `--only`
+  failure is annotated) -- the two mechanisms must never be conflated. Gate 8's own unnarrowed
+  invocation (`verify-deploy.sh`, above) passes no `--only` and so runs `run-all.sh`'s default,
+  unselected set; `--only`
   is for a cheaper mid-task phase gate that needs real (not skipped) coverage of what the phase
   actually touched, which `--skip-slow` cannot provide.
 - `--class CLASS[,...]` / `--tag TAG[,...]` / `--cost-class CLASS[,...]`: three further opt-in
@@ -1007,7 +1025,10 @@ fixture) lives in `tests/test-run-all-selection.sh`.
 `verify-deploy.sh`'s Gate 8 (the shell test suite runner) accepts an opt-in
 `--gate8-touched PATH[,PATH...]` input that resolves the given path(s) through
 `suite_selection_select` (the exact mapping library documented above) and narrows Gate 8's OWN
-internal `run-all.sh` invocation to `--only <that set>` when a real suite set comes back. This
+internal `run-all.sh` invocation to `--only <that set>` when a real suite set comes back. The
+selection is passed whole: Gate 8 has no suite filter of its own, and `run-all.sh` never applies
+its on-demand roster to a selection, so a suite on the on-demand tier runs in a narrowed Gate 8
+whenever a touched path maps to it. This
 changes WHAT Gate 8 runs; it never changes WHICH gates run (`--only-gate` remains the only way to
 select gates), and the flag's absence leaves every caller's output byte-identical to a build with
 no narrowing capability at all -- `GATE8_TOUCHED` is read nowhere on that path. Before falling

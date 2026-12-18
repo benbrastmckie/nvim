@@ -3,7 +3,10 @@
 # narrowing (--gate8-touched / GATE8_TOUCHED): pins the narrowing itself, the full-sweep
 # sentinel fallback, the absent-flag byte-identity guarantee, and the forced cache-ineligibility
 # invariant (a narrowed run, pass or fail, must never become the basis for a --skip-unchanged
-# cache write) -- the hazard D4 in the implementation plan closes.
+# cache write) -- the hazard D4 in the implementation plan closes. Also pins gate 8's side of
+# the on-demand suite tier: an unnarrowed run passes no --only (run-all.sh applies its own
+# roster), --include-slow is passed through, the tier line is relayed, a touched selection is
+# passed whole, and the two refused flag combinations exit 2.
 #
 # Structural model: test-gate8-expected-new-distinction.sh's minimal hand-built fixture
 # directory (no git worktree, no deploy-headless.sh -- gate8_run() only ever reads
@@ -81,6 +84,9 @@ build_fixture() {
 set -uo pipefail
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 printf '%s\n' "$@" > "$SELF_DIR/.stub-received-args"
+# Optional: echo a caller-seeded line (the real run-all.sh's on-demand-tier line) so the test
+# can assert gate8_run() relays it.
+[ -f "$SELF_DIR/.stub-on-demand-line" ] && cat "$SELF_DIR/.stub-on-demand-line"
 if [ -f "$SELF_DIR/.stub-force-fail" ]; then
   echo "[run-all] Failing suites (1):"
   echo "    stub-seeded-suite"
@@ -377,13 +383,10 @@ fi
 # coverage unresolved. This is the exact hazard the implementation plan's Risk table names for
 # this phase's edit.
 #
-# A BYSTANDER suite (test-bystander.sh, never named in --gate8-touched) is added alongside the
-# mapped test-foo.sh specifically so this case can distinguish "correctly fell back to full
-# discovery" from "incorrectly narrowed to only the mapped path's suite" -- Gate 8's own
-# slow-bucket-relocation filter (Decision 2) always builds an explicit --only list from whichever
-# base suite set it ends up with (narrowed or not; see this file's own "GATE8_FINAL_SUITES is
-# non-empty whenever any suite exists at all" comment), so "--only was passed" alone, unlike
-# Case D's genuinely suite-less fixture, cannot distinguish the two outcomes here.
+# A BYSTANDER suite (test-bystander.sh, never named in --gate8-touched) sits alongside the
+# mapped test-foo.sh. Gate 8 has no suite filter of its own: an unnarrowed run passes no --only
+# at all and leaves discovery to run-all.sh, so the fallback is proven by the ABSENCE of --only
+# in the stub's argv -- a --only carrying test-foo.sh alone would be the incorrect narrowing.
 # =====================================================================
 FX_G="$WORKDIR/case-g"
 build_fixture "$FX_G"
@@ -406,11 +409,10 @@ if printf '%s\n' "$case_g_out" | grep -qF '[PASS] run-all.sh: all discovered sui
 else
   common_test_fail "case G (mixed mapped+unmapped path): expected the unnarrowed pass string on mixed-set fallback" "$case_g_out"
 fi
-case_g_only="$(stub_only_value "$FX_G")"
-if [ "$case_g_only" = "test-bystander.sh,test-foo.sh" ] || [ "$case_g_only" = "test-foo.sh,test-bystander.sh" ]; then
-  common_test_pass "case G (mixed mapped+unmapped path): --only (when Gate 8's own slow-exclusion filter builds one) carries BOTH discovered suites, not just the mapped path's own -- proving full discovery was used, never the narrowed GATE8_SUITES"
+if ! printf '%s\n' "$(stub_args "$FX_G")" | grep -qxF -- '--only'; then
+  common_test_pass "case G (mixed mapped+unmapped path): stub received no --only argument -- discovery was left whole to run-all.sh, never narrowed to the mapped path's suite"
 else
-  common_test_fail "case G (mixed mapped+unmapped path): expected --only to carry the full discovered set (test-foo.sh AND test-bystander.sh), not a subset" "stub argv: $(stub_args "$FX_G")"
+  common_test_fail "case G (mixed mapped+unmapped path): expected no --only on the mixed-set fallback" "stub argv: $(stub_args "$FX_G")"
 fi
 
 # =====================================================================
@@ -514,6 +516,96 @@ if [ -f "$FX_J/nix-gate-ran.marker" ]; then
   common_test_fail "case J (mixed remainder, all-or-nothing): the declared gate must never run when the remainder is not exclusively its own" "(unexpectedly found: $FX_J/nix-gate-ran.marker)"
 else
   common_test_pass "case J (mixed remainder, all-or-nothing): the declared gate did not run"
+fi
+
+# =====================================================================
+# Case K (unnarrowed default, on-demand tier): gate 8 passes no --only and no --include-slow,
+# passes --override-batch-gate-deferral (this script's own entry guard has already ruled on
+# deferral), and relays the tier line the stub prints, once, with the same count and flag.
+# =====================================================================
+FX_K="$WORKDIR/case-k"
+build_fixture "$FX_K"
+ON_DEMAND_TEXT="3 suite(s) not run (tests/suite-on-demand.data); pass --include-slow to run them."
+printf '[run-all] On-demand tier: %s\n' "$ON_DEMAND_TEXT" > "$(fixture_tests_dir "$FX_K")/.stub-on-demand-line"
+
+case_k_out="$(run_gate8 "$FX_K")"
+case_k_rc=$?
+case_k_args="$(stub_args "$FX_K")"
+if [ "$case_k_rc" -eq 0 ] \
+   && ! printf '%s\n' "$case_k_args" | grep -qxF -- '--only' \
+   && ! printf '%s\n' "$case_k_args" | grep -qxF -- '--include-slow' \
+   && printf '%s\n' "$case_k_args" | grep -qxF -- '--override-batch-gate-deferral'; then
+  common_test_pass "case K (unnarrowed default): stub received no --only and no --include-slow, and did receive --override-batch-gate-deferral"
+else
+  common_test_fail "case K (unnarrowed default): unexpected stub argv (rc=$case_k_rc)" "$case_k_args"
+fi
+case_k_relayed="$(printf '%s\n' "$case_k_out" | grep -cxF "  [ON-DEMAND] gate8: $ON_DEMAND_TEXT")"
+if [ "$case_k_relayed" -eq 1 ]; then
+  common_test_pass "case K (unnarrowed default): gate 8 relays the on-demand tier line once, with the same count and flag"
+else
+  common_test_fail "case K (unnarrowed default): expected exactly one relayed [ON-DEMAND] line, got $case_k_relayed" "$case_k_out"
+fi
+
+# =====================================================================
+# Case L (--include-slow): the flag reaches the stub, still with no --only.
+# =====================================================================
+FX_L="$WORKDIR/case-l"
+build_fixture "$FX_L"
+case_l_out="$(run_gate8 "$FX_L" --include-slow)"
+case_l_rc=$?
+case_l_args="$(stub_args "$FX_L")"
+if [ "$case_l_rc" -eq 0 ] \
+   && printf '%s\n' "$case_l_args" | grep -qxF -- '--include-slow' \
+   && ! printf '%s\n' "$case_l_args" | grep -qxF -- '--only' \
+   && ! printf '%s\n' "$case_l_out" | grep -qF '[ON-DEMAND]'; then
+  common_test_pass "case L (--include-slow): the flag reaches run-all.sh, with no --only and no relayed tier line"
+else
+  common_test_fail "case L (--include-slow): unexpected stub argv or output (rc=$case_l_rc)" "argv: $case_l_args
+out: $case_l_out"
+fi
+
+# =====================================================================
+# Case M (touched selection containing an on-demand suite): test-foo.sh is rostered in the
+# fixture's own tests/suite-on-demand.data, and a --gate8-touched path maps to it. --only must
+# carry it: gate 8 passes the selection whole and never consults the roster.
+# =====================================================================
+FX_M="$WORKDIR/case-m"
+build_fixture "$FX_M"
+touch "$(fixture_tests_dir "$FX_M")/test-foo.sh"
+printf 'test-foo.sh\tkeep\tfixture\n' > "$(fixture_tests_dir "$FX_M")/suite-on-demand.data"
+case_m_out="$(run_gate8 "$FX_M" --gate8-touched foo.sh)"
+case_m_rc=$?
+case_m_only="$(stub_only_value "$FX_M")"
+if [ "$case_m_rc" -eq 0 ] && [ "$case_m_only" = "test-foo.sh" ] \
+   && printf '%s\n' "$case_m_out" | grep -qF '1 selected suite(s) passed (narrowed by --gate8-touched'; then
+  common_test_pass "case M (touched on-demand suite): --only carries the rostered suite the touched path maps to"
+else
+  common_test_fail "case M (touched on-demand suite): expected --only test-foo.sh (rc=$case_m_rc, --only='$case_m_only')" "$case_m_out"
+fi
+
+# =====================================================================
+# Cases N and O (refused combinations): --include-slow with --skip-slow, and --include-slow with
+# --skip-unchanged, each exit 2 with a message naming both flags, before any gate runs.
+# =====================================================================
+FX_N="$WORKDIR/case-n"
+build_fixture "$FX_N"
+case_n_out="$(run_gate8 "$FX_N" --include-slow --skip-slow)"
+case_n_rc=$?
+if [ "$case_n_rc" -eq 2 ] \
+   && printf '%s\n' "$case_n_out" | grep -q 'ERROR: --include-slow and --skip-slow contradict' \
+   && [ -z "$(stub_args "$FX_N")" ]; then
+  common_test_pass "case N (--include-slow --skip-slow): exits 2 with a named error and runs nothing"
+else
+  common_test_fail "case N (--include-slow --skip-slow): expected exit 2 and a named error (rc=$case_n_rc)" "$case_n_out"
+fi
+case_o_out="$(run_gate8 "$FX_N" --skip-unchanged --include-slow)"
+case_o_rc=$?
+if [ "$case_o_rc" -eq 2 ] \
+   && printf '%s\n' "$case_o_out" | grep -q 'ERROR: --include-slow cannot be combined with --skip-unchanged' \
+   && [ -z "$(stub_args "$FX_N")" ]; then
+  common_test_pass "case O (--include-slow --skip-unchanged): exits 2 with a named error and runs nothing"
+else
+  common_test_fail "case O (--include-slow --skip-unchanged): expected exit 2 and a named error (rc=$case_o_rc)" "$case_o_out"
 fi
 
 echo ""

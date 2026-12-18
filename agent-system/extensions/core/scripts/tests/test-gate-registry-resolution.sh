@@ -714,13 +714,12 @@ fi
 # and VERIFY_DEPLOY are defined once, near the top of this file (used by case1-NC too). ─────────
 
 # Case 32: --only-gate <REGISTRY_MAX> (the current live max, independently derived above) is
-# accepted and selects exactly that gate. --skip-slow: the live max is gate 31 (the slow-bucket
-# gate the gate-ceiling-fit work relocated there), genuinely expensive to run for real (the
-# slow-bucket battery can run multiple minutes under load) -- this case's own job is only to
-# confirm ACCEPTANCE and SELECTION (the header line appears, and the id was never rejected as
-# out-of-range), not that gate's functional correctness, so --skip-slow keeps this case's own
-# cost independent of which gate happens to be the live max. Deliberately NOT asserting
-# `rc32 -eq 0` any more: a --skip-slow selection whose only selected gate defers entirely trips
+# accepted and selects exactly that gate. The live max is a lint gate, cheap to run for real;
+# --skip-slow is passed anyway so this case's own cost stays independent of which gate happens
+# to be the live max. This case's own job is only to confirm ACCEPTANCE and SELECTION (the
+# header line appears, and the id was never rejected as out-of-range), not that gate's
+# functional correctness. Deliberately NOT asserting `rc32 -eq 0`: a --skip-slow selection
+# whose only selected gate defers entirely (true only when the live max is gate 8) trips
 # verify-deploy.sh's own, unrelated "cannot attest: ... 0 check(s) ran" zero-check-under-filter
 # guard (exit 2) -- a correct, pre-existing refusal to certify a run that verified nothing, NOT
 # an out-of-range rejection. The two exit-2 causes are told apart by their own message text

@@ -58,8 +58,8 @@
 #   - Determinism: identical verdicts/summary lines at --jobs 1 and --jobs 4, skip path.
 #   - Corpus-violation re-run and REPORT (one gate per corpus-declaration grammar shape --
 #     literal list, @extensions, @repo, glob, JSON content): gates 1, 2, 4, 6, 10, 22 each get a
-#     genuine, gate-specific violation and are asserted to newly FAIL/finding where they
-#     previously passed clean, which a still-cached gate could not do. The corpus component is
+#     genuine, gate-specific violation and are asserted to newly FAIL/finding where the clean
+#     baseline run passed, which a still-cached gate could not do. The corpus component is
 #     not looped over every gate: the consult/write wiring is one gate-independent code path,
 #     and test-gate-cache-lib.sh proves digest sensitivity for arbitrary declarations.
 #   - Other-four-component sensitivity (registry row, invoke-function body, invoked script, and

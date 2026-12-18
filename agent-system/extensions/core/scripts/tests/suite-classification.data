@@ -102,7 +102,6 @@ test-gate-out-derived-staleness.sh	unit	-
 test-gate-out-repair-reporting.sh	unit	-
 test-gate-out-self-attribution.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh
 test-gate-registry-resolution.sh	integration	invokes:verify-deploy.sh,run-all.sh
-test-gate-slow-bucket-split.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-gate8-expected-new-distinction.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-gate8-suite-selection.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-generate-context-line-counts.sh	integration	references:deploy-headless.sh (pass-message string naming the consumer of a summary line, not a spawn)

@@ -65,7 +65,7 @@ concurrency, where every sibling's in-flight edits pollute every other sibling's
 ## Suite-Level Narrowing Convergence (Gate 8)
 
 Mechanism A's scoped `verify-deploy.sh --only-gate 8` directive selects GATES, not suites — it
-still runs Gate 8's complete shell-test battery, only skipping every OTHER gate. `verify-deploy.sh`
+still runs Gate 8's whole default shell-test battery, only skipping every OTHER gate. `verify-deploy.sh`
 separately carries an opt-in, caller-supplied `--gate8-touched PATH[,PATH...]` input
 (`context/standards/shell-script-testing.md`'s "Gate 8's own touched-paths narrowing" section) that
 narrows Gate 8's OWN internal `run-all.sh` invocation to the covering suite(s) for the given
@@ -75,7 +75,7 @@ can reach a result genuinely narrower than "all of Gate 8," not just "only Gate 
 **This stage's own Move 4 run carries `--gate8-touched`, gated on the periodic full-sweep
 cadence** (`scripts/lib/full-sweep-cadence-lib.sh`): Full-depth Capture (no `--skip-slow`) is the
 one point in an `/orchestrate` run where every non-batch-gate snapshot has already deferred Gate
-8 entirely; it establishes, once per invocation, that the complete shell-test battery ran against
+8 entirely; it establishes, once per invocation, that the default shell-test battery ran against
 the fully-merged post-redeploy state of every task in the batch. That property holds regardless
 of narrowing: `--gate8-touched` narrows WHICH SUITES Gate 8 runs, never whether Gate 8 runs at
 all, and the narrowing applies only while the cadence's own staleness predicate
@@ -90,6 +90,13 @@ unmapped-fallback set. A source-store batch narrows far more sharply still (meas
 task's own files select 16 of 211 discovered suites, a 92% narrowing). See `## Decisions Carried
 as Contract` below for the full per-call-site ruling and `## Full-Sweep Cadence` for the
 compensating mechanism's own contract.
+
+**The cadence-due unnarrowed sweep runs the default battery, not every suite.** An unnarrowed
+Gate 8 calls `run-all.sh` with no `--only`, and `run-all.sh` leaves out the suites rostered in
+`tests/suite-on-demand.data` (`context/standards/shell-script-testing.md`'s "Suite runtime"
+section). A rostered suite reaches this stage only through `--gate8-touched`, when a touched path
+maps to it; the selection is passed whole and is never narrowed by the roster. Running every
+suite is `verify-deploy.sh --include-slow`, an operator action this stage does not take.
 
 **This is a DIFFERENT axis from "The Narrowed Tier" below.** The narrowed tier (see that section)
 narrows by GATE selection — `--only-gate 10`, skipping every other gate including Gate 8 entirely
@@ -227,15 +234,15 @@ unconditional source-store-only SKIP in a deploy consumer: it must scan
 change that. This is recorded here as a deliberate, permanent limit, not pursued as a fix.
 
 The suite-level class Gate 29 was once (incorrectly) thought to cover is closed by a separate,
-newly-added mechanism instead: `lint-source-store-suite-roster.sh`, wired as gate 33. The two
+newly-added mechanism instead: `lint-source-store-suite-roster.sh`, wired as gate 31. The two
 detection models are NOT the same thing sharing a label -- they are genuinely distinct, and
 conflating them was itself a real mis-attribution this repository's own history already made
 once (two suites were originally attributed to Gate 29's class and found, on closer
 measurement, to already use the sanctioned `common_test_resolve_subject` helper correctly, which
 Gate 29 could never have flagged). Gate 29 detects the ABSENCE of the sanctioned helper (a
-suite not yet migrated); gate 33 detects a suite that already uses the sanctioned helper in
+suite not yet migrated); gate 31 detects a suite that already uses the sanctioned helper in
 literal `"source-store"` mode without a corresponding `run-all.sh` roster entry (a suite that
-fails unconditionally in a consumer despite being correctly written). Gate 33 is deliberately
+fails unconditionally in a consumer despite being correctly written). Gate 31 is deliberately
 built consumer-reachable, resolving both its scan corpus and its roster source deploy-tree-first
 with a source-store fallback, because both of its own inputs -- a suite's resolution mode, and
 `run-all.sh`'s roster -- are deployed artifacts, unlike Gate 29's and Gate 27's
