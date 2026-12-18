@@ -1,7 +1,7 @@
 # Implementation Plan: Task #884
 
 - **Task**: 884 - Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 22 hours
 - **Dependencies**: None open (task 878, named as a dependency in `state.json`, is `completed`)
 - **Research Inputs**: `specs/884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md`

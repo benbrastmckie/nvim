@@ -13,11 +13,11 @@ next_project_number: 899
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,862,866,874,889 | 530,533,552,566,593,670,718,833,840,858,884,887,888 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,863,867,880,890 | 561,594,719,728,749,754,815,862,889 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,864,882,891 | 454,595,720,755,863,880,890 | neovim, orchestrator, agent-system, ... |
-| 5 | 642,722,865,892 | 641,721,857,864,891 | neovim, agent-system, agent-system-git-surface, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,881,883,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889 | 530,533,552,566,593,670,718,749,833,840,858,862,887,888 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817,845,851,864,867,882,890 | 561,594,719,728,754,815,863,880,889 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
+| 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
 | 6 | 893 | 892 | core-agent-system |
 | 7 | 894 | 893 | core-agent-system |
 | 8 | 895 | 894 | core-agent-system |
@@ -96,7 +96,6 @@ next_project_number: 899
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 881 [PLANNED] — Propose a milestone for every new task, with none as an...
-884 [IMPLEMENTING] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -109,14 +108,14 @@ next_project_number: 899
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
-  └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
-  └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-  └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
 862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
   └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
+754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
+  └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
+  └─ 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
+  └─ 867 [NOT STARTED] — Give a grant an approver identity and a quorum class, with...
 866 [NOT STARTED] — Let a pushed or open slice be re-cut in place, so repairing...
 
 ### Solver Extension
@@ -636,12 +635,13 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 878
 - **Research**: [884_redesign_generated_roadmap_goals_milestones_runnable_batches/reports/01_roadmap-goals-milestones-batches.md]
 - **Plan**: [884_redesign_generated_roadmap_goals_milestones_runnable_batches/plans/01_roadmap-goals-milestones-batches.md]
+- **Summary**: [884_redesign_generated_roadmap_goals_milestones_runnable_batches/summaries/01_roadmap-goals-milestones-batches-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target is a path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -1459,8 +1459,7 @@ DONE WHEN, additionally:
 ---
 
 ### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #884 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 884

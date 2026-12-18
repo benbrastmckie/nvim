@@ -46,6 +46,12 @@
 
 ## Available now
 
+**M22 batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
+
+```
+/orchestrate 749, 862, 881, 863, 880, 882, 864
+```
+
 **M22 batch 2** -- The grant grammar the merge extends, then the merge, then the prohibition text and its budget
 
 ```
@@ -131,15 +137,14 @@ Work moves towards milestones by default, and a finished milestone is announced,
 
 **Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one (1/8 done)
 
-No command: waiting on 884 outside this batch
-
 ```
-862 blocked:884     Derive a slice-candidacy verdict against the live difference when a milestone...
+/orchestrate 749, 862, 881, 863, 880, 882, 864
 863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
 864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
 880 blocked:749,862 Cut a slice at a milestone's completion commit, for trees that path sets cann...
 882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
 749 ready           Record that coherence governs slice boundaries and size is descriptive
+862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
 881 ready           Propose a milestone for every new task, with none as an explicit choice
 ```
 
@@ -323,4 +328,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-342, 498, 670, 671, 672, 674, 686, 775, 798, 808, 815, 817, 818, 824, 842, 844, 845, 849, 851, 858, 859, 867, 868, 874, 875, 876, 877, 883, 884, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898
+342, 498, 670, 671, 672, 674, 686, 775, 798, 808, 815, 817, 818, 824, 842, 844, 845, 849, 851, 858, 859, 867, 868, 874, 875, 876, 877, 883, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898
