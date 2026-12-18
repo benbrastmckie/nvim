@@ -13,8 +13,8 @@ next_project_number: 899
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,747,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,879,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,824,859,862,866,874,889 | 530,533,552,566,593,670,718,747,833,840,858,884,887,888 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,749,775,808,813,818,822,830,833,840,842,844,849,857,858,868,875,876,877,879,881,883,884,887,888,896,897,898 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,862,866,874,889 | 530,533,552,566,593,670,718,833,840,858,884,887,888 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,817,845,851,863,867,880,890 | 561,594,719,728,749,754,815,862,879,889 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769,864,882,891 | 454,595,720,755,863,880,890 | neovim, orchestrator, agent-system, ... |
 | 5 | 642,722,865,892 | 641,721,857,864,891 | neovim, agent-system, agent-system-git-surface, ... |
@@ -29,8 +29,7 @@ next_project_number: 899
 342 [HOLD] — Refactor the books extension's context corpus against the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
-747 [IMPLEMENTING] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
-  └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
+749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -3291,8 +3290,7 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747
@@ -3304,12 +3302,13 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 747. Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [747_port_pipeline_and_translation_extension_design/reports/01_port-pipeline-translation-extension.md]
 - **Plan**: [747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md]
+- **Summary**: [747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md]
 
 **Description**: Bash-to-TypeScript port pipeline: study the sf1-engine port, design the translation extension, emit the work as a task batch
 

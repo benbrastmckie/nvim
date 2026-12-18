@@ -29,21 +29,40 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["depends-on-add", "edge_only", "dry-run", "task-creation", "dependency-edge", "state-write"]
+      "suggested_keywords": [
+        "depends-on-add",
+        "edge_only",
+        "dry-run",
+        "task-creation",
+        "dependency-edge",
+        "state-write"
+      ]
     },
     {
       "content": "To give a batch's dependency edges correct semantic-vs-serialization rationale, set dependencies and dependency_rationale INLINE in the state-write.sh creation filter, then run the sanctioned --depends-on-add edge calls afterwards. --depends-on-add writes {\"kind\": \"serialization\"} as a constant but PRESERVES an existing dependency_rationale entry rather than overwriting it, so the inline semantic labels survive while the edge primitive still performs its write-time Kahn cycle refusal.",
       "category": "PATTERN",
       "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["dependency_rationale", "semantic-edge", "serialization-edge", "state-write", "batch-creation"]
+      "suggested_keywords": [
+        "dependency_rationale",
+        "semantic-edge",
+        "serialization-edge",
+        "state-write",
+        "batch-creation"
+      ]
     },
     {
       "content": "audit-task-proposals.sh verdict volume is driven by the PROPOSAL's file_scope breadth, not by corpus size. Measured over eleven proposals against a 126-entry open backlog plus the full archive: median 13 non-scope-blind verdicts, mode 3, range 3-340. A proposal declaring __WHOLE_TREE__ drew 340 because that sentinel overlaps every scoped record by construction; narrowly scoped proposals drew single digits. scope-blind is a constant per corpus (49 here, identical for all eleven) and says nothing about any proposal.",
       "category": "INSIGHT",
       "source_artifact": "specs/747_port_pipeline_and_translation_extension_design/records/01_audit-dispositions.md",
       "confidence": 0.9,
-      "suggested_keywords": ["backlog-reconciliation", "audit-task-proposals", "scope-blind", "whole-tree-sentinel", "verdict-volume"]
+      "suggested_keywords": [
+        "backlog-reconciliation",
+        "audit-task-proposals",
+        "scope-blind",
+        "whole-tree-sentinel",
+        "verdict-volume"
+      ]
     }
   ],
   "sapience_notes": [
@@ -108,7 +127,11 @@
     "session_id": "sess_1797553079_1796cc",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

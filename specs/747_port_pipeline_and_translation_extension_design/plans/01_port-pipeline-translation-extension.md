@@ -1,7 +1,7 @@
 # Implementation Plan: Task #747
 
 - **Task**: 747 - port_pipeline_and_translation_extension_design
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/747_port_pipeline_and_translation_extension_design/reports/01_port-pipeline-translation-extension.md

@@ -9568,6 +9568,11 @@
           "path": "specs/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md",
           "type": "plan",
           "summary": "Six-phase plan carrying the translation extension design and the eleven-proposal, seven-edge build batch."
+        },
+        {
+          "path": "specs/747_port_pipeline_and_translation_extension_design/summaries/01_port-pipeline-translation-extension-summary.md",
+          "type": "summary",
+          "summary": "Completion summary: eleven task records 888-898 with seven dependency edges, the premise re-validation, the scoped verification result and the observed concurrent-write collision."
         }
       ],
       "next_artifact_number": 2,
@@ -9653,7 +9658,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 7
-      }
+      },
+      "completion_summary": "Emitted the translation add-on extension's build work as eleven live task records (888-898) in specs/state.json wired by seven dependency edges -- eight forming one orchestrable build chain, three filed as independent core-only findings. Produced and committed a design baseline, an eleven-proposal packet, 1,133 backlog-reconciliation verdicts with one reasoned disposition per proposal, and a foreground-executable creation runbook before any state write. Every record and edge verified by reading specs/state.json back; validate-state.sh --deep measured 23/19/0, byte-identical to the plan's baseline."
     },
     {
       "project_name": "slice_coherence_governs_amendment",
