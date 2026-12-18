@@ -527,7 +527,7 @@ tier's own diff read-through confirming each changed hunk lies in prose.
 
 ---
 
-### Phase 5: Redeploy and Live Demonstration [IN PROGRESS]
+### Phase 5: Redeploy and Live Demonstration [COMPLETED]
 
 **Goal**: Make every edit live in the deployed tree and discharge the DONE WHEN bar against the
 running system rather than against the source store.
