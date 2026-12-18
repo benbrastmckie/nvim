@@ -473,25 +473,25 @@ check, run together with the diff read-through the tier's row prescribes.
 
 ---
 
-### Phase 2: Author the Proposal Packet [NOT STARTED]
+### Phase 2: Author the Proposal Packet [COMPLETED]
 
 **Goal**: Turn `## The Emitted Batch` into a machine-readable packet with a full description per
 proposal, so the creation write and the runbook both read from one source.
 
 **Tasks**:
-- [ ] For each of the eleven slugs, write `title`, the full `description`, `task_type`, `topic`,
+- [x] For each of the eleven slugs, write `title`, the full `description`, `task_type`, `topic`,
       `file_scope` (copied from the table above, with every path re-checked against the baseline
       and the inventory), and `depends_on_slugs`.
-- [ ] Give each description the source-store/deploy-boundary paragraph, the redeploy instruction
+- [x] Give each description the source-store/deploy-boundary paragraph, the redeploy instruction
       with the bounded-wait idiom, and the no-task-number / no-record-versioning constraint, since
       every T-record's deliverable lands under `agent-system/**`.
-- [ ] Write T1's description to carry the routing-probe criterion and the bare-`port` fallback in
+- [x] Write T1's description to carry the routing-probe criterion and the bare-`port` fallback in
       full, so no later record needs a new design round if the compound type does not resolve.
-- [ ] Write C1-C3's descriptions to state the finding, its grounds, and the named core surface,
+- [x] Write C1-C3's descriptions to state the finding, its grounds, and the named core surface,
       and to state explicitly that a core-only ruling is a finding and not a deferral.
-- [ ] Record the intended creation order and the seven edges as explicit `(from_slug, to_slug)`
+- [x] Record the intended creation order and the seven edges as explicit `(from_slug, to_slug)`
       pairs.
-- [ ] Write `records/01_task-set-packet.json` and commit.
+- [x] Write `records/01_task-set-packet.json` and commit. *(completed)*
 
 **Timing**: 1.25 hours
 
