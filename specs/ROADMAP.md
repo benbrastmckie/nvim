@@ -7,7 +7,7 @@
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
-  - M8: Delete what the agent system no longer needs -- closed -- 1/4 tasks done
+  - M8: Delete what the agent system no longer needs -- closed -- 2/4 tasks done
   - M4: Close the commit-layer and detector chain the slice size bar waits on -- active -- 0/1 tasks done
   - M22: What /slice still owes its operator after the first real series -- active -- 3/7 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
@@ -109,7 +109,7 @@
 **M8 batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta
 
 ```
-/orchestrate 901, 902, 903
+/orchestrate 902, 903
 ```
 
 ### Worth clearing
@@ -286,11 +286,10 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 Remove what the operator has ruled out and the residue the system leaves behind: the memory extension and its command, untracked litter and dead scratchpad sessions, and task records sited in a repository that does not own them.
 
-**Batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta (1/4 done)
+**Batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta (2/4 done)
 
 ```
-/orchestrate 901, 902, 903
-901 IN FLIGHT       Consolidate the open backlog in one pass: merge clusters, hold dormant work, ...
+/orchestrate 902, 903
 903 blocked:902     Revise /meta to amend before it creates, state what each change removes, and ...
 902 ready           Make the self-improvement loop act on recurring causes and prefer removal to ...
 ```

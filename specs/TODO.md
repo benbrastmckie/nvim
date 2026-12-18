@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,718,775,798,808,813,815,818,830,833,840,858,862,877,887,888,896,898,901,902 | -- | extensions, literature, neovim, ... |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,718,775,798,808,813,815,818,830,833,840,858,862,877,887,888,896,898,902 | -- | extensions, literature, neovim, ... |
 | 2 | 540,845,880,883,891,903 | 533,840,862,887,888,902 | agent-system, agent-system-git-surface, git, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -55,7 +55,6 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
 902 [RESEARCHING] — Make the self-improvement loop act on recurring causes and...
   └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 
@@ -143,13 +142,14 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 900
 - **Research**: [901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md]
 - **Plan**: [901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md]
 - **Handoff**: [901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md]
+- **Summary**: [901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md]
 
 **Description**: Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.
 

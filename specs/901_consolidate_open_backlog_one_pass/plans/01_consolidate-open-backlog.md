@@ -1,7 +1,7 @@
 # Implementation Plan: Task #901
 
 - **Task**: 901 - Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None in `dependencies`. Runs alongside 868, 900, 902 and 903, which this pass never writes. Runtime precondition for the rest of Phase 2 only: task 900's implement lock is released (see Decision 7).
 - **Research Inputs**: specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md; specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json; revision input: specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md
