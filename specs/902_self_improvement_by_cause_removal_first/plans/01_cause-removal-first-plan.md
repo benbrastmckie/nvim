@@ -152,7 +152,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: Revise the conclusion stage, /fix and /telemetry --meta [IN PROGRESS]
+### Phase 2: Revise the conclusion stage, /fix and /telemetry --meta [COMPLETED]
 
 **Goal**: Every surface cites the standard by path, reads the gate from the reader, and comes out shorter.
 
