@@ -55,6 +55,58 @@ verbatim, since that argv is now the only remaining check regardless of which ch
 it. Nothing below this section is push-specific language that happens to also cover these
 classes — it is restated here once, generically, rather than duplicated per class.
 
+## The First Non-Git Grant Class: `task_status_write`
+
+`task_status_write` is the first grant class that is not a git or GitHub action at all — it
+authorizes one gate inside `core/scripts/update-task-status.sh` (PHASE 0.4's lead-call gate, or
+PHASE 0.6's landing gate), bound to the exact invocation argv, the same byte-for-byte mechanism
+`git_command` already uses. It is the pattern-generalization claim above exercised for real,
+rather than only asserted: the result of actually doing so, recorded here rather than left as a
+claim, is that **no mechanism change was needed** — the same `user_decision` shape, the same
+relay, the same `/please` mint path, with only the `question`/`options[]` text naming a different
+kind of action.
+
+A dispatched agent refused by either gate (exit 8 at PHASE 0.4, exit 7 at PHASE 0.6) emits:
+
+```json
+{
+  "user_decision": {
+    "question": "This task's finalizing status write was refused (update-task-status.sh postflight 845 implement sess_1797619043_e31304, exit 8 -- the lead-call gate). May I request authorization for exactly this invocation?",
+    "options": [
+      "Grant via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
+      "Do not authorize; the task stays at its current status"
+    ],
+    "recommended": "Grant via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
+    "blocking": true
+  }
+}
+```
+
+The human types the `/please task-status ...` line; nothing mints until they do, exactly as for
+every other class. `hooks/please-grant.sh`'s own echo at mint time states the invariant plainly:
+the echo IS the whole remaining check — `update-task-status.sh`'s own PHASE 0.4/0.6 code consumes
+the grant the one time an invocation that canonicalizes to the exact same argv runs, and any other
+invocation text leaves it live, unconsumed, and expiring on its own.
+
+### Disposition of Every Operator-Only Hatch
+
+Three operator-only hatches exist tree-wide at this writing (confirmed by a case-insensitive
+sweep for "operator-only" over `core/hooks` and `core/scripts`, discarding prose false positives
+and test/doc echoes — a case-SENSITIVE sweep for the literal `OPERATOR-ONLY` marker undercounts,
+returning only one of the three):
+
+| Hatch | Gate it sits beside | Disposition |
+|-------|---------------------|-------------|
+| `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` | PHASE 0.4 (lead-call gate) | Unchanged. Still operator-only, still loud, still never agent-settable. `task_status_write` is a SEPARATE, additional, approval-gated route into this one gate only — never a widening of this hatch, never a replacement for it. |
+| `GUARD_ALLOW_HISTORY_REWRITE=1` | `guard-destructive-git.sh`'s history-rewrite predicate (`rules/git-workflow.md`'s "No History Rewrites While Another Writer Is Live") | Unchanged. `task_status_write` has no consume point inside this guard at all — it is one of the two tamper guards this grant class, and no grant class, is ever wired into (see `rules/pr-prohibition.md`'s cross-reference). |
+| `SELF_ATTRIBUTION_GATE_MODE` (`hard\|warn\|off`) | `deploy-baseline-lib.sh`'s self-attribution gate | Unchanged. Out of scope for this grant class entirely — it sits in the deploy/landing family this task's own research separated from the design-gap class `task_status_write` addresses, but it is a different gate with its own, unrelated mode knob, not a consume point this task touches. |
+
+No capability is withheld from an agent in principle — a grant route now exists for the one
+PHASE 0.4 case that previously had an agent-prohibited hatch and nothing else — and approval is
+still required for all three hatches above: the grant is still a single human `/please`
+confirmation, never a silent env var an agent can set itself. Both obligations hold at once, which
+is the owner ruling this task exists to satisfy.
+
 ## The Request: a `user_decision` Naming the Exact Push
 
 The qualifying shape is `context/standards/user-decision-contract.md`'s enumerated shape 2,

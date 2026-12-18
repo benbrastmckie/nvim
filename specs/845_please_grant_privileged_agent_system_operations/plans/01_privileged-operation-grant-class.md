@@ -186,28 +186,31 @@ everything else about both gates is unchanged.
 
 ---
 
-### Phase 3: Suite Coverage for the New Class, and the Recorded Dispositions [NOT STARTED]
+### Phase 3: Suite Coverage for the New Class, and the Recorded Dispositions [COMPLETED]
 
 **Goal**: The new class's end-to-end behaviour, the unweakened never-list and tamper guards, and
 the mid-dispatch protection are asserted by suite; the hatch dispositions and the grant contract's
 first non-git worked example are written down.
 
 **Tasks**:
-- [ ] Extend `test-please-grant.sh`: the new form mints with the right class and `ARGV`; a
+- [x] Extend `test-please-grant.sh`: the new form mints with the right class and `ARGV`; a
       never-list category is still refused before mint; neither tamper guard becomes reachable.
-- [ ] Extend `test-update-task-status.sh` / `test-postflight-landing-gate.sh`: mint-then-consume
+      *(completed: 6 new cases, 62 total passing)*
+- [x] Extend `test-update-task-status.sh` / `test-postflight-landing-gate.sh`: mint-then-consume
       lands the status write for a landing-gate-refused, planned-and-dispatched task; the grant is
       spent exactly once; a grant for a different task number or target status does not match;
       `--dry-run` spends nothing; and a dispatched implementer with neither grant nor `LEAD_CALL`
-      is still refused exit 8 (the mid-dispatch protection case).
-- [ ] Record in `push-consent-relay.md` the first non-git worked example (agent emits a
+      is still refused exit 8 (the mid-dispatch protection case). *(completed: Case 25 added to
+      test-update-task-status.sh (167 total passing); a grant-alternative-at-PHASE-0.6 block
+      added to test-postflight-landing-gate.sh (40 total passing))*
+- [x] Record in `push-consent-relay.md` the first non-git worked example (agent emits a
       `user_decision` naming the exact invocation; the human types the `/please` line; nothing mints
       until they do) and the disposition of every operator-only hatch: all stay exactly as they
       are, operator-only and never agent-settable, the new grant being an additional
-      approval-gated route for PHASE 0.4 only, never a replacement for any of them.
-- [ ] Add the one-sentence cross-reference to `pr-prohibition.md` (per Decisions).
-- [ ] Add a pointer in `state-management.md` naming the grant route available to an agent whose
-      status write is refused.
+      approval-gated route for PHASE 0.4 only, never a replacement for any of them. *(completed)*
+- [x] Add the one-sentence cross-reference to `pr-prohibition.md` (per Decisions). *(completed)*
+- [x] Add a pointer in `state-management.md` naming the grant route available to an agent whose
+      status write is refused. *(completed)*
 
 **Timing**: 2 hours
 

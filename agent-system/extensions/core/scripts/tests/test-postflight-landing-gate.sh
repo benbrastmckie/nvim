@@ -133,6 +133,30 @@ uts() { # <root> [args...] -- run the fixture's status script; output in $OUT, s
 }
 status_of() { jq -r '.active_projects[0].status' "$1/specs/state.json"; }
 proofs() { jq -r '.landing_proofs | length' "$1/specs/.orchestration/batch/${SESSION}.json"; }
+
+# mint_task_status_grant <fixture_root> <argv_text> -- mints a task_status_write grant into
+# <fixture_root>'s own grant store, bound to <argv_text> and to that FIXTURE's own current HEAD
+# (git -C <fixture_root> rev-parse HEAD) -- uts() above `cd`s into the fixture before running
+# update-task-status.sh, so its own un-prefixed `git rev-parse HEAD` call at consume time
+# resolves against the fixture, not this real checkout; the two must agree for the staleness
+# check inside pg_grant_find_match/pg_grant_consume_argv to pass. pg_project_root's tier-2
+# git-based resolution (`git -C "$PG_LIB_DIR" rev-parse --show-toplevel`) already resolves to
+# <fixture_root> on its own, since the fixture is a real git repo and PG_LIB_DIR sits inside it
+# -- no PUSH_GRANT_DIR override or subshell cd is needed here, unlike the sibling suite whose
+# WORKDIR carries no .git ancestor at all.
+mint_task_status_grant() {
+  local fixture_root="$1" argv_text="$2" head_sha
+  head_sha="$(git -C "$fixture_root" rev-parse HEAD 2>/dev/null)"
+  (
+    # shellcheck disable=SC1091
+    source "$fixture_root/.claude/scripts/lib/push-grant-lib.sh" 2>/dev/null
+    pg_grant_mint "task_status_write" "local" "HEAD" "0" "$head_sha" \
+      "/please task-status $argv_text" "please" "" "$argv_text" >/dev/null
+  )
+}
+grant_count_in() {
+  find "$1/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' -type f 2>/dev/null | wc -l | tr -d ' '
+}
 plan_of() { echo "$1/specs/001_fixture_task/plans/01_fixture-plan.md"; }
 bytes() { cksum < "$1/specs/state.json"; cksum < "$(plan_of "$1")"; }
 
@@ -216,6 +240,35 @@ expect_rc "committing the work under the task's subject clears the refusal" 0
 [ "$(status_of "$d")" = "completed" ] \
   && common_test_pass "the retry writes completed" \
   || common_test_fail "the retry writes completed"
+
+# =====================================================================
+echo ""
+echo "--- the task_status_write grant alternative at PHASE 0.6 (the landing gate) ---"
+# A fresh fixture, refused exit 7 exactly like the earlier case, but this time a matching
+# task_status_write grant is minted first. The grant is attempted ONLY AFTER the predicate has
+# already run and returned its conclusive refusal code -- its own refusal line must still appear
+# in the output, unsuppressed -- and the write proceeds anyway (grant-authorized bypass of this
+# doorless gate, the first one it has ever had). Because the predicate itself still refused, its
+# own pass-path side effect (appending a landing proof) never runs: the proof count stays 0 even
+# though the status write succeeded.
+d="$(mkfixture)"
+echo more >> "$d/src/work.txt"
+mint_task_status_grant "$d" "update-task-status.sh postflight 1 implement ${SESSION}"
+grants_before="$(grant_count_in "$d")"
+uts "$d" postflight 1 implement "$SESSION"
+expect_rc "a matching task_status_write grant authorizes the write despite the landing refusal" 0
+[ "$(status_of "$d")" = "completed" ] \
+  && common_test_pass "the status is written completed via the grant" \
+  || common_test_fail "the status is written completed via the grant" "  got $(status_of "$d")"
+expect_out "the predicate's own refusal line is NOT suppressed by the grant" "src/work.txt"
+expect_out "a loud NOTE names the class, the gate, and the sha on consumption" "grant-consumed"
+[ "$(proofs "$d")" = "0" ] \
+  && common_test_pass "no landing proof is recorded -- the predicate's own pass path never ran" \
+  || common_test_fail "no landing proof is recorded -- the predicate's own pass path never ran" "  got $(proofs "$d")"
+grants_after="$(grant_count_in "$d")"
+[ "$grants_before" = "1" ] && [ "$grants_after" = "0" ] \
+  && common_test_pass "the grant is spent exactly once (delete-on-use; 1 before, 0 after)" \
+  || common_test_fail "the grant is spent exactly once (delete-on-use; 1 before, 0 after)" "  before=$grants_before after=$grants_after"
 
 echo ""
 echo "--- negative: no commit attributable to the task ---"

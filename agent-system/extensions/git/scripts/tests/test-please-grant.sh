@@ -712,6 +712,109 @@ else
 fi
 
 # =====================================================================
+# Non-git open class: task_status_write (the privileged-operation grant class). The FIRST
+# non-git PG_ACTION_CLASSES member: reached only after every specific push/review/destructive
+# form AND the open git_command arm above have already failed to match (disjoint "task-status "
+# prefix); bound to the exact update-task-status.sh invocation argv via the SAME
+# pg_argv_canonicalize + base64 ARGV mechanism git_command already uses; the never-list is
+# enforced mechanically before mint, identically to the open git_command arm.
+# =====================================================================
+
+# (1) a task-status invocation mints exactly one task_status_write grant, with ARGV decoding to
+#     the canonicalized request text (no leading "git " strip applies here -- there is none).
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please task-status update-task-status.sh postflight 845 implement sess_test123" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+tsw_action_class="$(field_in "$grant_file" ACTION_CLASS)"
+tsw_argv_b64="$(field_in "$grant_file" ARGV)"
+tsw_argv_decoded="$(printf '%s' "$tsw_argv_b64" | base64 -d 2>/dev/null)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$tsw_action_class" = "task_status_write" ] && [ "$tsw_argv_decoded" = "update-task-status.sh postflight 845 implement sess_test123" ]; then
+  common_test_pass "task_status_write: a task-status invocation mints one task_status_write grant with ARGV bound to the canonicalized text"
+else
+  common_test_fail "task_status_write: expected n=1 ACTION_CLASS=task_status_write ARGV='update-task-status.sh postflight 845 implement sess_test123', got n=$n ACTION_CLASS=$tsw_action_class ARGV='$tsw_argv_decoded'"
+fi
+
+# (2) the same request WITHOUT the literal "task-status " prefix does NOT match this arm (and
+#     does not match the git_command arm either, since it has no "git " prefix) -- falls through
+#     to the unparseable refusal.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please update-task-status.sh postflight 845 implement sess_test123")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -q "could not parse"; then
+  common_test_pass "task_status_write: omitting the literal 'task-status ' prefix does not match this arm (mints nothing, unparseable refusal)"
+else
+  common_test_fail "task_status_write: expected 0 grants and an unparseable refusal, got n=$n out='$out'"
+fi
+
+# (3) never-list: credential/secret access mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please task-status cat .env")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "credential or secret"; then
+  common_test_pass "task_status_write never-list: credential/secret access ('.env') mints nothing"
+else
+  common_test_fail "task_status_write never-list: expected 0 grants and a credential/secret refusal, got n=$n out='$out'"
+fi
+
+# (4) never-list: a reference to the push-grant store itself mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please task-status cat specs/.push-grant/foo")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "push-grant store"; then
+  common_test_pass "task_status_write never-list: a reference to the push-grant store mints nothing"
+else
+  common_test_fail "task_status_write never-list: expected 0 grants and a push-grant-store refusal, got n=$n out='$out'"
+fi
+
+# (5) never-list: an absolute path outside this repository's working tree mints nothing.
+repo="$(make_fixture)"
+out="$(run_mint_in "$repo" "/please task-status cat /etc/passwd")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qi "outside this repository"; then
+  common_test_pass "task_status_write never-list: an absolute path outside this repository's working tree mints nothing"
+else
+  common_test_fail "task_status_write never-list: expected 0 grants and an outside-repository refusal, got n=$n out='$out'"
+fi
+
+# (6) --repo-dir has no meaning for this class either and is refused, same as the open
+#     git_command class -- ACTION_CLASS=task_status_write is never push_branch.
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+out="$(run_mint_in "$repo" "/please task-status update-task-status.sh postflight 845 implement sess_test123 --repo-dir ${inner}")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -q -- "--repo-dir is only meaningful for a push_branch request"; then
+  common_test_pass "task_status_write: --repo-dir is refused (no target-repository meaning for task_status_write)"
+else
+  common_test_fail "task_status_write: expected 0 grants and the --repo-dir refusal, got n=$n out='$out'"
+fi
+
+# (7) tamper guard unreachable: a minted task_status_write grant is never consumed by
+#     guard-git-push.sh's own git_command check (which defaults pg_grant_consume_argv's action
+#     class to "git_command") even when the executed text happens to equal the bound ARGV
+#     byte-for-byte -- ACTION_CLASS mismatch, no cross-class consumption. guard-git-push.sh exits
+#     0 regardless (the command has no push-shaped segments, so it short-circuits before any
+#     grant lookup at all -- see its own `[ -n "$PUSH_SEGMENTS" ] || exit 0` line); the real
+#     assertion is that the grant count is UNCHANGED (still 1, not deleted-on-use) afterward.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please task-status update-task-status.sh postflight 845 implement sess_test123" >/dev/null
+tg_before="$(grant_count_in "$repo")"
+( cd "$repo" && jq -n --arg c "update-task-status.sh postflight 845 implement sess_test123" '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$GHOOK" ) >/dev/null 2>&1
+tg_after="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$tg_before" -eq 1 ] && [ "$tg_after" -eq 1 ]; then
+  common_test_pass "task_status_write: guard-git-push.sh's own git_command-default consume path never cross-consumes a task_status_write grant (grant count unchanged)"
+else
+  common_test_fail "task_status_write: expected before=1 after=1 (grant count unchanged), got before=$tg_before after=$tg_after"
+fi
+
+# =====================================================================
 # Single-root grant-store resolution (Phase 1): pg_grant_dir()'s DEFAULT now anchors on a
 # single root (push-grant-lib.sh's pg_project_root, resolved from the library's own file
 # location, never CWD). deployify_hook_fixture copies please-grant.sh + guard-git-push.sh +

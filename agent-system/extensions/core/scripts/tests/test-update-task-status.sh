@@ -93,6 +93,17 @@ if [[ ! -f "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" ]]; then
   exit 2
 fi
 
+# push-grant-lib.sh: the privileged-operation grant class's library (task_status_write), sourced
+# DEFENSIVELY by update-task-status.sh itself (see that file's own "Push-grant library" comment).
+# The deployed tree's copy predates this class entirely (no PG_ACTION_CLASSES entry, no
+# action-class parameter on pg_grant_consume_argv) -- override it from the source store into
+# every fixture, exactly like the two vocab libraries above, or the Case 25 grant cases below
+# would silently exercise stale library code.
+if [[ ! -f "$SOURCE_STORE_SCRIPTS/lib/push-grant-lib.sh" ]]; then
+  echo "ERROR: source-store override file missing: $SOURCE_STORE_SCRIPTS/lib/push-grant-lib.sh" >&2
+  exit 2
+fi
+
 PASSED=0
 FAILED=0
 
@@ -123,6 +134,10 @@ build_fixture_repo() {
   # work) -- the deploy-tree lib/*.sh copy above predates its existence, so override from the
   # source store, same as the two vocab libs immediately above.
   cp "$SOURCE_STORE_SCRIPTS/lib/dependency-liveness-lib.sh" "$root/.claude/scripts/lib/dependency-liveness-lib.sh"
+  # push-grant-lib.sh: see this file's own existence-check comment above -- override from the
+  # source store so the Case 25 grant cases exercise current library code, not the deploy
+  # tree's pre-task_status_write copy.
+  cp "$SOURCE_STORE_SCRIPTS/lib/push-grant-lib.sh" "$root/.claude/scripts/lib/push-grant-lib.sh"
   cat > "$root/specs/state.json" << 'EOF'
 {
   "next_project_number": 2,
@@ -163,6 +178,10 @@ build_multi_task_fixture_repo() {
   # work) -- the deploy-tree lib/*.sh copy above predates its existence, so override from the
   # source store, same as the two vocab libs immediately above.
   cp "$SOURCE_STORE_SCRIPTS/lib/dependency-liveness-lib.sh" "$root/.claude/scripts/lib/dependency-liveness-lib.sh"
+  # push-grant-lib.sh: see this file's own existence-check comment above -- override from the
+  # source store so the Case 25 grant cases exercise current library code, not the deploy
+  # tree's pre-task_status_write copy.
+  cp "$SOURCE_STORE_SCRIPTS/lib/push-grant-lib.sh" "$root/.claude/scripts/lib/push-grant-lib.sh"
   # project_number 1 carries dependencies=[4] (not []) so Case 18's cycle-refusal sub-case has a
   # real pre-existing reverse edge to close against without disturbing entries 2/3's shape --
   # entry 1 depending on entry 4 is otherwise inert for every pre-existing Case 17 sub-case,
@@ -211,6 +230,30 @@ EOF
 
 UTS() { "$FIXTURE_ROOT/.claude/scripts/update-task-status.sh" "$@"; }
 task_status() { jq -r '.active_projects[0].status' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
+
+# mint_task_status_grant <fixture_root> <argv_text> -- mints a task_status_write grant into
+# <fixture_root>'s own grant store, bound to <argv_text>. The grant store location MUST agree
+# with what UTS itself will resolve: pg_project_root's non-git fallback tier (3 levels up from
+# .claude/scripts/lib) resolves to <fixture_root> itself, since this suite's WORKDIR (a bare
+# mktemp -d tree, per the ISOLATION CONTRACT header) carries no .git ancestor -- sourcing the
+# FIXTURE's own push-grant-lib.sh copy (not the real repo's) is what makes PG_LIB_DIR resolve
+# inside the fixture rather than inside this real checkout. HEAD_SHA binds to the REAL
+# repository's current HEAD (git rev-parse HEAD, no -C) because this suite never `cd`s into the
+# fixture (see UTS() above) -- update-task-status.sh's own `git rev-parse HEAD` call at consume
+# time runs against that SAME un-cd'd CWD, so the two must agree for the staleness check to pass.
+mint_task_status_grant() {
+  local fixture_root="$1" argv_text="$2" head_sha
+  head_sha="$(git rev-parse HEAD 2>/dev/null)"
+  (
+    # shellcheck disable=SC1091
+    source "$fixture_root/.claude/scripts/lib/push-grant-lib.sh" 2>/dev/null
+    pg_grant_mint "task_status_write" "local" "HEAD" "0" "$head_sha" \
+      "/please task-status $argv_text" "please" "" "$argv_text" >/dev/null
+  )
+}
+grant_count_in_fixture() {
+  find "$1/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' -type f 2>/dev/null | wc -l | tr -d ' '
+}
 
 # =====================================================================
 # Case 1: preflight transition (not_started -> researching)
@@ -2154,6 +2197,107 @@ if [[ "$BEFORE_24" == "$AFTER_24" ]]; then
   common_test_pass "24: state.json is byte-identical after the refusal (nothing written, no transform ran)"
 else
   common_test_fail "24: state.json changed despite the refusal, before='$BEFORE_24' after='$AFTER_24'"
+fi
+
+# =====================================================================
+# Case 25: the task_status_write grant alternative at PHASE 0.4 (the lead-call gate) -- a THIRD
+# alternative alongside UPDATE_TASK_STATUS_LEAD_CALL=1 and UPDATE_TASK_STATUS_ALLOW_DIRECT=1,
+# never a replacement for either. Covers (a) mint-then-consume lands the write for an otherwise-
+# unsignalled call, (b) the grant is spent exactly once (delete-on-use), (c) a grant minted for a
+# different project number does not match (still refused exit 8), (d) --dry-run spends nothing,
+# and (e) the pre-existing mid-dispatch protection (no grant, no signal) is unaffected by this
+# library now being sourced at all.
+# =====================================================================
+common_test_info "=== Case 25: task_status_write grant alternative at PHASE 0.4 ==="
+
+# --- 25a/25b: mint a grant bound to the exact invocation, then call UNSIGNALLED (no LEAD_CALL,
+# no ALLOW_DIRECT) -- the write proceeds (grant consumed), and the grant file is gone afterward
+# (single-use). ---
+FIXTURE_ROOT="$WORKDIR/case25ab"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25setup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
+# Implementation Plan: Fixture Task
+
+- **Status**: [IMPLEMENTING]
+
+## Implementation Phases
+
+### Phase 1: First phase [COMPLETED]
+PLANEOF
+mint_task_status_grant "$FIXTURE_ROOT" "update-task-status.sh postflight 1 implement sess_test_c25a"
+GRANTS_BEFORE_25A="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+UTS postflight 1 implement sess_test_c25a >"$WORKDIR/c25a.out" 2>"$WORKDIR/c25a.err"
+rc25a=$?
+if [[ "$rc25a" -eq 0 ]]; then
+  st25a="$(task_status)"
+  if [[ "$st25a" == "completed" ]]; then
+    common_test_pass "25a: an unsignalled call succeeds when a matching task_status_write grant is live"
+  else
+    common_test_fail "25a: expected status 'completed', got '$st25a'"
+  fi
+else
+  common_test_fail "25a: expected exit 0 with a matching grant, got $rc25a (see $WORKDIR/c25a.err)"
+fi
+if grep -q "grant-consumed.*task_status_write grant consumed at PHASE 0.4" "$WORKDIR/c25a.err"; then
+  common_test_pass "25a: a loud NOTE names the class, the gate, and the sha on consumption"
+else
+  common_test_fail "25a: expected a [grant-consumed] NOTE naming PHASE 0.4, got: $(tr '\n' ' ' < "$WORKDIR/c25a.err")"
+fi
+GRANTS_AFTER_25A="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+if [[ "$GRANTS_BEFORE_25A" -eq 1 && "$GRANTS_AFTER_25A" -eq 0 ]]; then
+  common_test_pass "25b: the grant is spent exactly once (delete-on-use; 1 grant before, 0 after)"
+else
+  common_test_fail "25b: expected 1 grant before and 0 after, got before=$GRANTS_BEFORE_25A after=$GRANTS_AFTER_25A"
+fi
+
+# --- 25c: a grant minted for a DIFFERENT project number's invocation text does not match -- an
+# unsignalled call for this fixture's own project_number (1) stays refused exit 8, and the
+# mismatched grant is left live and unconsumed (argv-exact binding, not a looser
+# "authorize this task's status change" tuple). ---
+FIXTURE_ROOT="$WORKDIR/case25c"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25csetup >/dev/null 2>&1 || true
+mint_task_status_grant "$FIXTURE_ROOT" "update-task-status.sh postflight 999 implement sess_test_c25c"
+UTS postflight 1 implement sess_test_c25c >"$WORKDIR/c25c.out" 2>"$WORKDIR/c25c.err"
+rc25c=$?
+GRANTS_AFTER_25C="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+if [[ "$rc25c" -eq 8 && "$GRANTS_AFTER_25C" -eq 1 ]]; then
+  common_test_pass "25c: a grant minted for a different project number does not match -- still refused exit 8, grant left live"
+else
+  common_test_fail "25c: expected exit 8 and 1 grant remaining, got rc=$rc25c grants=$GRANTS_AFTER_25C (see $WORKDIR/c25c.err)"
+fi
+
+# --- 25d: --dry-run spends nothing -- a live, matching grant is NOT consumed under --dry-run,
+# and the unconditional refusal still fires (exit 8), since dry-run carries no exemption from
+# PHASE 0.4's own refusal logic. ---
+FIXTURE_ROOT="$WORKDIR/case25d"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25dsetup >/dev/null 2>&1 || true
+mint_task_status_grant "$FIXTURE_ROOT" "update-task-status.sh postflight 1 implement sess_test_c25d --dry-run"
+GRANTS_BEFORE_25D="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+UTS postflight 1 implement sess_test_c25d --dry-run >"$WORKDIR/c25d.out" 2>"$WORKDIR/c25d.err"
+rc25d=$?
+GRANTS_AFTER_25D="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+if [[ "$rc25d" -eq 8 && "$GRANTS_BEFORE_25D" -eq 1 && "$GRANTS_AFTER_25D" -eq 1 ]]; then
+  common_test_pass "25d: --dry-run never consumes a live, matching grant (still refused exit 8, grant count unchanged)"
+else
+  common_test_fail "25d: expected exit 8 and grant count unchanged (1 -> 1), got rc=$rc25d before=$GRANTS_BEFORE_25D after=$GRANTS_AFTER_25D"
+fi
+
+# --- 25e: the pre-existing mid-dispatch protection is unaffected -- a dispatched implementer
+# with NEITHER a grant NOR LEAD_CALL is still refused exit 8, now that push-grant-lib.sh is
+# sourced unconditionally (defensive sourcing must never itself grant anything). ---
+FIXTURE_ROOT="$WORKDIR/case25e"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25esetup >/dev/null 2>&1 || true
+UTS postflight 1 implement sess_test_c25e >"$WORKDIR/c25e.out" 2>"$WORKDIR/c25e.err"
+rc25e=$?
+if [[ "$rc25e" -eq 8 ]]; then
+  common_test_pass "25e: mid-dispatch protection unaffected -- no grant and no signal still refuses exit 8"
+else
+  common_test_fail "25e: expected exit 8 with no grant and no signal, got $rc25e (see $WORKDIR/c25e.err)"
 fi
 
 # =====================================================================
