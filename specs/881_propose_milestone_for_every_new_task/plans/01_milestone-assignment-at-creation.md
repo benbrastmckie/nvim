@@ -708,28 +708,28 @@ per-surface compliance column.
 
 ---
 
-### Phase 7: Redeploy, True Read, and the Close [NOT STARTED]
+### Phase 7: Redeploy, True Read, and the Close [COMPLETED]
 
 **Goal**: The source store's edits reach the deployed tree, every deferred drift gate is
 discharged against a tree that now matches, and the whole in-phase deferral chain closes.
 
 **Tasks**:
-- [ ] Re-read `git status --short` first. Concurrent task 884 shares this working tree and
+- [x] Re-read `git status --short` first. Concurrent task 884 shares this working tree and *(completed)*
       regenerating the whole deployed tree will pick up whatever is in the source store at that
       moment; if a sibling's source-store edits are present and uncommitted, STOP and report it
       rather than deploying over an in-flight state.
-- [ ] Run the redeploy with the bounded-wait idiom the doc-lint advisory itself prescribes:
+- [x] Run the redeploy with the bounded-wait idiom the doc-lint advisory itself prescribes: *(completed)*
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool `timeout`
       parameter raised to 600000 (NOT its 120000 ms default) — see
       `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Reconcile `index-entries.json`'s derived `line_count` for every context file this task
+- [x] Reconcile `index-entries.json`'s derived `line_count` for every context file this task *(completed)*
       edited, narrowed so a sibling's drift cannot be swept in:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only <comma-separated paths>`.
-- [ ] Verify the deployed mirror of the new pattern file now exists and matches its source
+- [x] Verify the deployed mirror of the new pattern file now exists and matches its source *(completed)*
       (`diff agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md
       .claude/context/patterns/milestone-assignment-pattern.md`), and that
       `.claude/context/index.json` now carries its row.
-- [ ] Discharge the drift gates Phases 1-6 deferred by name, now that a true read is possible.
+- [x] Discharge the drift gates Phases 1-6 deferred by name, now that a true read is possible. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -768,23 +768,23 @@ discharged against a tree that now matches, and the whole in-phase deferral chai
 
 ## Testing & Validation
 
-- [ ] The pattern file exists and carries every section enumerated in Phase 1.
-- [ ] `test-validate-state.sh`'s two set-equality drift assertions pass from the source store.
-- [ ] Every one of `/task`, `/meta`, `/fix`, `/fix-it`, `/spawn` reaches the pattern by path, and
+- [x] The pattern file exists and carries every section enumerated in Phase 1.
+- [x] `test-validate-state.sh`'s two set-equality drift assertions pass from the source store.
+- [x] Every one of `/task`, `/meta`, `/fix`, `/fix-it`, `/spawn` reaches the pattern by path, and
       the restated-rule grep in Phase 6 finds no copy of its rules in any surface.
-- [ ] `/spawn`'s step applies Mode B (inherit) and names the parent.
-- [ ] `grep -c 'AskUserQuestion'` is unchanged in `skill-fix-it/SKILL.md`, `skill-spawn/SKILL.md`,
+- [x] `/spawn`'s step applies Mode B (inherit) and names the parent.
+- [x] `grep -c 'AskUserQuestion'` is unchanged in `skill-fix-it/SKILL.md`, `skill-spawn/SKILL.md`,
       `skill-meta/SKILL.md` and `meta-interview.md`; `commands/task.md` gains exactly one, on the
       ambiguous branch only.
-- [ ] Every surface carries the non-interactive escape valve, so a programmatic caller completes
+- [x] Every surface carries the non-interactive escape valve, so a programmatic caller completes
       without a prompt.
-- [ ] Every surface probes `roadmap_entries_shape` and skips silently on `none`, so a store with
+- [x] Every surface probes `roadmap_entries_shape` and skips silently on `none`, so a store with
       no milestone layer behaves exactly as today.
-- [ ] `lint-option-rendering.sh` exits 0.
-- [ ] `check-task-references.sh` exits 0 over every path this task touched.
-- [ ] Gates 3, 5 and 13 carry no finding naming a path this task touched, measured after the
+- [x] `lint-option-rendering.sh` exits 0.
+- [x] `check-task-references.sh` exits 0 over every path this task touched.
+- [x] Gates 3, 5 and 13 carry no finding naming a path this task touched, measured after the
       Phase 7 redeploy against the recorded baseline.
-- [ ] `generate-context-line-counts.sh --check` reports no mismatch for any entry this task
+- [x] `generate-context-line-counts.sh --check` reports no mismatch for any entry this task
       added or moved.
 
 ## Artifacts & Outputs

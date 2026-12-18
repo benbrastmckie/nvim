@@ -1,12 +1,13 @@
 {
-  "version": "1.0.0",
   "integration_branch": "master",
   "extensions": {
     "solver": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:22Z",
       "installed_dirs": [],
       "source_content_digest": "v1:9bc4d20337d49f927b24f0c0c4582f5aab4d1f8184f7065ffba16a715aaf66f3",
-      "source_git_head": "061ee21aea0aebb1a771ccecd79b957b793cdc49",
+      "status": "active",
       "version": "1.0.0",
       "installed_files": [
         ".claude/agents/solver-research-agent.md",
@@ -83,44 +84,7 @@
         ".claude/systemd/solver-offload-sweep.timer",
         ".claude/extensions/solver/manifest.json"
       ],
-      "loaded_at": "2026-12-18T03:26:43Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
       "merged_sections": {
-        "settings": {
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "PreToolUse": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "Bash|mcp__lean-lsp__.*",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-local-solve.sh"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "UserPromptSubmit": {
-                "type": "hook_merged",
-                "items": [],
-                "hook_items": [
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/solve-local-grant.sh"
-                    },
-                    "matcher": "*"
-                  }
-                ]
-              }
-            }
-          }
-        },
         "index": {
           "paths": [
             "project/solver/domain/solver-apis.md",
@@ -137,15 +101,243 @@
             "project/solver/domain/warm-queue-collection-decision.md",
             "project/solver/README.md"
           ]
+        },
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "PreToolUse": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "Bash|mcp__lean-lsp__.*",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-local-solve.sh"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "UserPromptSubmit": {
+                "hook_items": [
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/solve-local-grant.sh"
+                    },
+                    "matcher": "*"
+                  }
+                ],
+                "items": [],
+                "type": "hook_merged"
+              }
+            }
+          }
         }
       },
-      "data_skeleton_files": []
+      "source_git_head": "061ee21aea0aebb1a771ccecd79b957b793cdc49"
+    },
+    "lean": {
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:22Z",
+      "installed_dirs": [],
+      "source_content_digest": "v1:bb1d232cc7e79b7fb097ff307521f020c090cff4ba815e2261bc12fb465dfa1b",
+      "status": "active",
+      "source_git_head": "b89b95271cfe4e542ff788f5da150165fbbd6918",
+      "version": "1.0.0",
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/lean4/domain/mathlib-overview.md",
+            "project/lean4/domain/dependent-types.md",
+            "project/lean4/domain/key-mathematical-concepts.md",
+            "project/lean4/domain/lean4-syntax.md",
+            "project/lean4/patterns/tactic-patterns.md",
+            "project/lean4/patterns/dependency-tracing.md",
+            "project/lean4/patterns/external-library-dependency-assessment.md",
+            "project/lean4/patterns/measurement-harness-strictness.md",
+            "project/lean4/patterns/plan-authoring-gate-collisions.md",
+            "project/lean4/patterns/half-line-test.md",
+            "project/lean4/standards/lean4-style-guide.md",
+            "project/lean4/standards/proof-conventions-lean.md",
+            "project/lean4/standards/proof-debt-policy.md",
+            "project/lean4/standards/proof-readability-criteria.md",
+            "project/lean4/standards/literature-fidelity-policy.md",
+            "project/lean4/tools/mcp-tools-guide.md",
+            "project/lean4/tools/aesop-integration.md",
+            "project/lean4/tools/leansearch-api.md",
+            "project/lean4/tools/loogle-api.md",
+            "project/lean4/tools/lsp-integration.md",
+            "project/lean4/agents/lean-implementation-flow.md",
+            "project/lean4/agents/lean-research-flow.md",
+            "project/lean4/operations/multi-instance-optimization.md",
+            "project/lean4/operations/long-builds.md",
+            "project/lean4/processes/end-to-end-proof-workflow.md",
+            "project/lean4/processes/project-structure-best-practices.md",
+            "project/lean4/templates/definition-template.md",
+            "project/lean4/templates/new-file-template.md",
+            "project/lean4/templates/proof-structure-templates.md",
+            "project/lean4/README.md",
+            "project/lean4/standards/proof-conventions.md",
+            "project/lean4/tools/blocked-mcp-tools.md",
+            "project/lean4/patterns/mcp-fallback-table.md",
+            "contracts/lean4-reference-grounding.md",
+            "contracts/lean4-anti-analysis.md",
+            "contracts/lean4-adversarial-verification.md",
+            "contracts/lean4-context-hygiene.md",
+            "contracts/lean4-sorry-discipline.md",
+            "project/lean4/domain/hard-mode.md",
+            "project/lean4/domain/comparator-integration.md",
+            "project/lean4/tools/comparator-guide.md",
+            "project/lean4/domain/decidability-provenance.md",
+            "project/lean4/domain/metadata-trust-surfaces.md",
+            "project/lean4/domain/challenge-snapshot.md",
+            "project/lean4/domain/sentence-translation-contract.md",
+            "project/lean4/domain/ladder-counter-observables.md"
+          ]
+        },
+        "settings": {
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__lean-lsp__*"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "installed_files": [
+        ".claude/agents/lean-research-agent.md",
+        ".claude/agents/lean-implementation-agent.md",
+        ".claude/commands/lake.md",
+        ".claude/commands/lean.md",
+        ".claude/rules/lean4.md",
+        ".claude/rules/plan-compliance.md",
+        ".claude/rules/authorship-attribution.md",
+        ".claude/skills/skill-lean-research/SKILL.md",
+        ".claude/skills/skill-lean-implementation/SKILL.md",
+        ".claude/skills/skill-lake-repair/SKILL.md",
+        ".claude/skills/skill-lean-version/SKILL.md",
+        ".claude/context/project/lean4/README.md",
+        ".claude/context/project/lean4/agents/lean-implementation-flow.md",
+        ".claude/context/project/lean4/agents/lean-research-flow.md",
+        ".claude/context/project/lean4/domain/challenge-snapshot.md",
+        ".claude/context/project/lean4/domain/comparator-integration.md",
+        ".claude/context/project/lean4/domain/decidability-provenance.md",
+        ".claude/context/project/lean4/domain/dependent-types.md",
+        ".claude/context/project/lean4/domain/hard-mode.md",
+        ".claude/context/project/lean4/domain/key-mathematical-concepts.md",
+        ".claude/context/project/lean4/domain/ladder-counter-observables.md",
+        ".claude/context/project/lean4/domain/lean4-syntax.md",
+        ".claude/context/project/lean4/domain/mathlib-overview.md",
+        ".claude/context/project/lean4/domain/metadata-trust-surfaces.md",
+        ".claude/context/project/lean4/domain/sentence-translation-contract.md",
+        ".claude/context/project/lean4/operations/long-builds.md",
+        ".claude/context/project/lean4/operations/multi-instance-optimization.md",
+        ".claude/context/project/lean4/patterns/dependency-tracing.md",
+        ".claude/context/project/lean4/patterns/external-library-dependency-assessment.md",
+        ".claude/context/project/lean4/patterns/half-line-test.md",
+        ".claude/context/project/lean4/patterns/mcp-fallback-table.md",
+        ".claude/context/project/lean4/patterns/measurement-harness-strictness.md",
+        ".claude/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
+        ".claude/context/project/lean4/patterns/tactic-patterns.md",
+        ".claude/context/project/lean4/processes/end-to-end-proof-workflow.md",
+        ".claude/context/project/lean4/processes/project-structure-best-practices.md",
+        ".claude/context/project/lean4/standards/lean4-style-guide.md",
+        ".claude/context/project/lean4/standards/literature-fidelity-policy.md",
+        ".claude/context/project/lean4/standards/proof-conventions-lean.md",
+        ".claude/context/project/lean4/standards/proof-conventions.md",
+        ".claude/context/project/lean4/standards/proof-debt-policy.md",
+        ".claude/context/project/lean4/standards/proof-readability-criteria.md",
+        ".claude/context/project/lean4/templates/definition-template.md",
+        ".claude/context/project/lean4/templates/new-file-template.md",
+        ".claude/context/project/lean4/templates/proof-structure-templates.md",
+        ".claude/context/project/lean4/tools/aesop-integration.md",
+        ".claude/context/project/lean4/tools/blocked-mcp-tools.md",
+        ".claude/context/project/lean4/tools/comparator-guide.md",
+        ".claude/context/project/lean4/tools/leansearch-api.md",
+        ".claude/context/project/lean4/tools/loogle-api.md",
+        ".claude/context/project/lean4/tools/lsp-integration.md",
+        ".claude/context/project/lean4/tools/mcp-tools-guide.md",
+        ".claude/context/contracts/lean4-adversarial-verification.md",
+        ".claude/context/contracts/lean4-anti-analysis.md",
+        ".claude/context/contracts/lean4-context-hygiene.md",
+        ".claude/context/contracts/lean4-reference-grounding.md",
+        ".claude/context/contracts/lean4-sorry-discipline.md",
+        ".claude/scripts/lean-challenge-observe.sh",
+        ".claude/scripts/lean-sorry-census.sh",
+        ".claude/scripts/tests/fixtures/challenge/plan_keyword_noise.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_list_item_goals.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_goals_preamble.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r9_unicode.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r10_truncation.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r11_abbrev_between.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r12_anon_instance.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r14_trailing_prose.md",
+        ".claude/scripts/tests/test-lean-challenge-observe.sh",
+        ".claude/scripts/tests/test-lean-sorry-census.sh",
+        ".claude/scripts/lean-src-roots.sh",
+        ".claude/scripts/tests/test-lean-src-roots.sh",
+        ".claude/scripts/lean-comparator-run.sh",
+        ".claude/scripts/lean-comparator-landrun-shim.sh",
+        ".claude/scripts/tests/test-lean-comparator-run.sh",
+        ".claude/scripts/tests/fixtures/comparator/README.md",
+        ".claude/scripts/tests/fixtures/comparator/fake-landrun.sh",
+        ".claude/scripts/tests/fixtures/comparator/simple_match/Challenge.lean",
+        ".claude/scripts/tests/fixtures/comparator/simple_match/Solution.lean",
+        ".claude/scripts/tests/fixtures/comparator/simple_match/config.json",
+        ".claude/scripts/tests/fixtures/comparator/simple_match/test.json",
+        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Challenge.lean",
+        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Solution.lean",
+        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/config.json",
+        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/test.json",
+        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Challenge.lean",
+        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Solution.lean",
+        ".claude/scripts/tests/fixtures/comparator/statement_weakened/config.json",
+        ".claude/scripts/tests/fixtures/comparator/statement_weakened/test.json",
+        ".claude/scripts/lean-challenge-snapshot.sh",
+        ".claude/scripts/tests/test-lean-challenge-snapshot.sh",
+        ".claude/scripts/tests/fixtures/challenge/plan_r1.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_legacy.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_mismatched.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_mixed_case.md",
+        ".claude/scripts/tests/fixtures/challenge/solution_honest.lean",
+        ".claude/scripts/tests/fixtures/challenge/solution_weakened.lean",
+        ".claude/scripts/tests/fixtures/challenge/solution_cosmetic.lean",
+        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker_with_goals.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_empty_section_no_marker.md",
+        ".claude/scripts/lean-mcp-preflight-check.sh",
+        ".claude/scripts/tests/test-lean-mcp-preflight-check.sh",
+        ".claude/scripts/setup-lean-mcp.sh",
+        ".claude/scripts/verify-lean-mcp.sh",
+        ".claude/scripts/install-lean-lsp-session-hook.sh",
+        ".claude/scripts/tests/test-lean-mcp-registration.sh",
+        ".claude/scripts/lean-plan-compliance-check.sh",
+        ".claude/scripts/tests/test-lean-plan-compliance-check.sh",
+        ".claude/scripts/tests/fixtures/challenge/plan_r18_paren_goals.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r19_multiline_paren_goals.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r20_non_goals_only.md",
+        ".claude/scripts/tests/fixtures/challenge/plan_r21_empty_goals.md",
+        ".claude/hooks/lean-lsp-register-project.sh",
+        ".claude/extensions/lean/manifest.json"
+      ]
     },
     "nix": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:22Z",
       "installed_dirs": [],
       "source_content_digest": "v1:6ccf46cb3d461bf197e6812ee0fbf76b4b1a9fdf80445630442a8bad18208ccb",
-      "source_git_head": "7253d44a98816b09b2b4a39dd7a2a153ee767ff4",
+      "status": "active",
       "version": "1.0.0",
       "installed_files": [
         ".claude/agents/nix-research-agent.md",
@@ -169,23 +361,7 @@
         ".claude/scripts/nix-context.sh",
         ".claude/extensions/nix/manifest.json"
       ],
-      "loaded_at": "2026-12-18T03:26:42Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
       "merged_sections": {
-        "settings": {
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "allow": {
-                "type": "appended",
-                "items": [
-                  "mcp__nixos__nix",
-                  "mcp__nixos__nix_versions"
-                ]
-              }
-            }
-          }
-        },
         "index": {
           "paths": [
             "project/nix/README.md",
@@ -201,102 +377,31 @@
             "project/nix/tools/home-manager-guide.md",
             "project/nix/tools/mcp-nixos-integration.md"
           ]
-        }
-      },
-      "data_skeleton_files": []
-    },
-    "email": {
-      "status": "active",
-      "installed_dirs": [],
-      "source_content_digest": "v1:91d4ce8c4095080c757be95f60016dbf85d70aefb22728e168cd37a930711fd7",
-      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d",
-      "version": "1.0.0",
-      "installed_files": [
-        ".claude/agents/email-implementation-agent.md",
-        ".claude/commands/email.md",
-        ".claude/skills/skill-email-implementation/SKILL.md",
-        ".claude/skills/skill-email-cleanup/SKILL.md",
-        ".claude/skills/skill-email-sync/SKILL.md",
-        ".claude/context/project/email/design/email-to-memory-preferences.md",
-        ".claude/context/project/email/domain/archive-mode-risk.md",
-        ".claude/context/project/email/domain/index-architecture.md",
-        ".claude/context/project/email/domain/safety-invariants.md",
-        ".claude/context/project/email/domain/staleness-detection.md",
-        ".claude/context/project/email/domain/wrapper-contracts.md",
-        ".claude/context/project/email/email-preferences.md",
-        ".claude/context/project/email/patterns/bulk-bucket-review.md",
-        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
-        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
-        ".claude/context/project/email/standards/recall-on-keep-bias.md",
-        ".claude/scripts/email-preference-harvest.sh",
-        ".claude/hooks/mail-guard.sh",
-        ".claude/extensions/email/manifest.json"
-      ],
-      "loaded_at": "2026-12-18T03:26:42Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
-      "merged_sections": {
+        },
         "settings": {
           "permissions": {
             "type": "merged",
             "children": {
-              "deny": {
+              "allow": {
                 "type": "appended",
                 "items": [
-                  "Bash(himalaya message delete*)",
-                  "Bash(himalaya message move*)",
-                  "Bash(himalaya * send*)",
-                  "Bash(himalaya folder expunge*)",
-                  "Bash(msmtp*)",
-                  "Bash(secret-tool*)",
-                  "Bash(rm *Mail*)"
+                  "mcp__nixos__nix",
+                  "mcp__nixos__nix_versions"
                 ]
               }
             }
-          },
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "PreToolUse": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              }
-            }
           }
-        },
-        "index": {
-          "paths": [
-            "project/email/email-preferences.md",
-            "project/email/domain/wrapper-contracts.md",
-            "project/email/domain/safety-invariants.md",
-            "project/email/domain/index-architecture.md",
-            "project/email/domain/staleness-detection.md",
-            "project/email/domain/archive-mode-risk.md",
-            "project/email/patterns/bulk-bucket-review.md",
-            "project/email/patterns/propose-review-confirm-execute.md",
-            "project/email/standards/recall-on-keep-bias.md",
-            "project/email/design/email-to-memory-preferences.md",
-            "project/email/patterns/email-cleanup-all-mode.md"
-          ]
         }
       },
-      "data_skeleton_files": []
+      "source_git_head": "7253d44a98816b09b2b4a39dd7a2a153ee767ff4"
     },
     "approvals": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:21Z",
       "installed_dirs": [],
       "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97",
-      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
+      "status": "active",
       "installed_files": [
         ".claude/commands/approve.md",
         ".claude/skills/skill-approve/SKILL.md",
@@ -313,6 +418,7 @@
         ".claude/scripts/tests/test-approve-structural.sh",
         ".claude/extensions/approvals/manifest.json"
       ],
+      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
       "merged_sections": {
         "index": {
           "paths": [
@@ -323,237 +429,18 @@
           ]
         }
       },
-      "loaded_at": "2026-12-18T03:26:42Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
-      "version": "1.0.0",
-      "data_skeleton_files": []
+      "version": "1.0.0"
     },
     "core": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:20Z",
       "installed_dirs": [],
-      "source_content_digest": "v1:020980f36f26a4e1c3392b81f35638874eb03974c76b0858cebe9bea7188ba14",
-      "source_git_head": "6084ded931da1086f58d45cfc24c673f7fa9b9e0",
+      "source_content_digest": "v1:e2be107db54004c1af385651c7e1504bf3310b9474f773074c8faeee9bff251a",
+      "status": "active",
+      "source_git_head": "61f5ef2f8995c075ddfd699130f1be08dfef1c8b",
+      "version": "1.0.0",
       "merged_sections": {
-        "settings": {
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "Notification": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "SessionStart": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "startup",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "Stop": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
-                        "timeout": 30000
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "UserPromptSubmit": {
-                "type": "hook_merged",
-                "items": [],
-                "hook_items": [
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
-                    },
-                    "matcher": "*"
-                  },
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
-                    },
-                    "matcher": "*"
-                  }
-                ]
-              },
-              "SubagentStop": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
-                        "timeout": 30000
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "PreToolUse": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "Write|Edit",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Bash|Write|Edit",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              },
-              "PostToolUse": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "matcher": "Write",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Write|Edit",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
-                      }
-                    ]
-                  }
-                ],
-                "hook_items": []
-              }
-            }
-          }
-        },
         "index": {
           "paths": [
             "architecture/component-checklist.md",
@@ -702,6 +589,7 @@
             "patterns/skill-self-execution-fallback.md",
             "patterns/subagent-continuation-loop.md",
             "patterns/task-lock.md",
+            "patterns/milestone-assignment-pattern.md",
             "patterns/topic-assignment-pattern.md",
             "standards/git-staging-scope.md",
             "standards/absent-specs-git-history.md",
@@ -749,11 +637,228 @@
             "standards/working-tree-residue-disposition.md",
             "contracts/state-claim-freshness.md"
           ]
+        },
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "SubagentStop": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "*",
+                    "hooks": [
+                      {
+                        "timeout": 30000,
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "Stop": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "*",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "timeout": 30000,
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "PreToolUse": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "Write|Edit",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": "Bash",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": "Bash|Write|Edit",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "Notification": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "UserPromptSubmit": {
+                "hook_items": [
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
+                    },
+                    "matcher": "*"
+                  },
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
+                    },
+                    "matcher": "*"
+                  }
+                ],
+                "items": [],
+                "type": "hook_merged"
+              },
+              "PostToolUse": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "Write",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": "Write|Edit",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": "Bash",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              },
+              "SessionStart": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "*",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": "startup",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              }
+            }
+          }
         }
       },
-      "version": "1.0.0",
-      "loaded_at": "2026-12-18T03:26:41Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
       "installed_files": [
         ".claude/agents/code-reviewer-agent.md",
         ".claude/agents/general-implementation-agent.md",
@@ -907,6 +1012,7 @@
         ".claude/context/patterns/mcp-server-ownership.md",
         ".claude/context/patterns/mcp-tool-recovery.md",
         ".claude/context/patterns/metadata-file-return.md",
+        ".claude/context/patterns/milestone-assignment-pattern.md",
         ".claude/context/patterns/mode-gated-section-loading.md",
         ".claude/context/patterns/multi-task-operations.md",
         ".claude/context/patterns/orchestrate-batch-results-template.md",
@@ -1588,22 +1694,29 @@
         ".claude/systemd/claude-refresh.timer",
         ".claude/.gitignore",
         ".claude/extensions/core/manifest.json"
-      ],
-      "data_skeleton_files": []
+      ]
     },
     "git": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:21Z",
       "installed_dirs": [],
       "source_content_digest": "v1:26ef1901282303649939f106eb912c4f9c1dc3fda6518360db3a5029414f2c83",
+      "status": "active",
       "source_git_head": "d3dfe7c19004e381560d8af18c177ed36f1040c8",
+      "version": "1.0.0",
       "merged_sections": {
+        "index": {
+          "paths": [
+            "contracts/slice-greenness-check.md",
+            "contracts/slice-ci-tracker.md"
+          ]
+        },
         "settings": {
           "hooks": {
             "type": "merged",
             "children": {
               "UserPromptSubmit": {
-                "type": "hook_merged",
-                "items": [],
                 "hook_items": [
                   {
                     "hook": {
@@ -1612,21 +1725,14 @@
                     },
                     "matcher": "*"
                   }
-                ]
+                ],
+                "items": [],
+                "type": "hook_merged"
               }
             }
           }
-        },
-        "index": {
-          "paths": [
-            "contracts/slice-greenness-check.md",
-            "contracts/slice-ci-tracker.md"
-          ]
         }
       },
-      "version": "1.0.0",
-      "loaded_at": "2026-12-18T03:26:42Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
       "installed_files": [
         ".claude/commands/slice.md",
         ".claude/commands/please.md",
@@ -1645,205 +1751,102 @@
         ".claude/scripts/tests/test-please-grant.sh",
         ".claude/hooks/please-grant.sh",
         ".claude/extensions/git/manifest.json"
-      ],
-      "data_skeleton_files": []
+      ]
     },
-    "lean": {
-      "status": "active",
+    "email": {
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:21Z",
       "installed_dirs": [],
-      "source_content_digest": "v1:bb1d232cc7e79b7fb097ff307521f020c090cff4ba815e2261bc12fb465dfa1b",
-      "source_git_head": "b89b95271cfe4e542ff788f5da150165fbbd6918",
+      "source_content_digest": "v1:91d4ce8c4095080c757be95f60016dbf85d70aefb22728e168cd37a930711fd7",
+      "status": "active",
+      "version": "1.0.0",
+      "installed_files": [
+        ".claude/agents/email-implementation-agent.md",
+        ".claude/commands/email.md",
+        ".claude/skills/skill-email-implementation/SKILL.md",
+        ".claude/skills/skill-email-cleanup/SKILL.md",
+        ".claude/skills/skill-email-sync/SKILL.md",
+        ".claude/context/project/email/design/email-to-memory-preferences.md",
+        ".claude/context/project/email/domain/archive-mode-risk.md",
+        ".claude/context/project/email/domain/index-architecture.md",
+        ".claude/context/project/email/domain/safety-invariants.md",
+        ".claude/context/project/email/domain/staleness-detection.md",
+        ".claude/context/project/email/domain/wrapper-contracts.md",
+        ".claude/context/project/email/email-preferences.md",
+        ".claude/context/project/email/patterns/bulk-bucket-review.md",
+        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
+        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
+        ".claude/context/project/email/standards/recall-on-keep-bias.md",
+        ".claude/scripts/email-preference-harvest.sh",
+        ".claude/hooks/mail-guard.sh",
+        ".claude/extensions/email/manifest.json"
+      ],
       "merged_sections": {
+        "index": {
+          "paths": [
+            "project/email/email-preferences.md",
+            "project/email/domain/wrapper-contracts.md",
+            "project/email/domain/safety-invariants.md",
+            "project/email/domain/index-architecture.md",
+            "project/email/domain/staleness-detection.md",
+            "project/email/domain/archive-mode-risk.md",
+            "project/email/patterns/bulk-bucket-review.md",
+            "project/email/patterns/propose-review-confirm-execute.md",
+            "project/email/standards/recall-on-keep-bias.md",
+            "project/email/design/email-to-memory-preferences.md",
+            "project/email/patterns/email-cleanup-all-mode.md"
+          ]
+        },
         "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "PreToolUse": {
+                "hook_items": [],
+                "items": [
+                  {
+                    "matcher": "Bash",
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'"
+                      }
+                    ]
+                  }
+                ],
+                "type": "hook_merged"
+              }
+            }
+          },
           "permissions": {
             "type": "merged",
             "children": {
-              "allow": {
+              "deny": {
                 "type": "appended",
                 "items": [
-                  "mcp__lean-lsp__*"
+                  "Bash(himalaya message delete*)",
+                  "Bash(himalaya message move*)",
+                  "Bash(himalaya * send*)",
+                  "Bash(himalaya folder expunge*)",
+                  "Bash(msmtp*)",
+                  "Bash(secret-tool*)",
+                  "Bash(rm *Mail*)"
                 ]
               }
             }
           }
-        },
-        "index": {
-          "paths": [
-            "project/lean4/domain/mathlib-overview.md",
-            "project/lean4/domain/dependent-types.md",
-            "project/lean4/domain/key-mathematical-concepts.md",
-            "project/lean4/domain/lean4-syntax.md",
-            "project/lean4/patterns/tactic-patterns.md",
-            "project/lean4/patterns/dependency-tracing.md",
-            "project/lean4/patterns/external-library-dependency-assessment.md",
-            "project/lean4/patterns/measurement-harness-strictness.md",
-            "project/lean4/patterns/plan-authoring-gate-collisions.md",
-            "project/lean4/patterns/half-line-test.md",
-            "project/lean4/standards/lean4-style-guide.md",
-            "project/lean4/standards/proof-conventions-lean.md",
-            "project/lean4/standards/proof-debt-policy.md",
-            "project/lean4/standards/proof-readability-criteria.md",
-            "project/lean4/standards/literature-fidelity-policy.md",
-            "project/lean4/tools/mcp-tools-guide.md",
-            "project/lean4/tools/aesop-integration.md",
-            "project/lean4/tools/leansearch-api.md",
-            "project/lean4/tools/loogle-api.md",
-            "project/lean4/tools/lsp-integration.md",
-            "project/lean4/agents/lean-implementation-flow.md",
-            "project/lean4/agents/lean-research-flow.md",
-            "project/lean4/operations/multi-instance-optimization.md",
-            "project/lean4/operations/long-builds.md",
-            "project/lean4/processes/end-to-end-proof-workflow.md",
-            "project/lean4/processes/project-structure-best-practices.md",
-            "project/lean4/templates/definition-template.md",
-            "project/lean4/templates/new-file-template.md",
-            "project/lean4/templates/proof-structure-templates.md",
-            "project/lean4/README.md",
-            "project/lean4/standards/proof-conventions.md",
-            "project/lean4/tools/blocked-mcp-tools.md",
-            "project/lean4/patterns/mcp-fallback-table.md",
-            "contracts/lean4-reference-grounding.md",
-            "contracts/lean4-anti-analysis.md",
-            "contracts/lean4-adversarial-verification.md",
-            "contracts/lean4-context-hygiene.md",
-            "contracts/lean4-sorry-discipline.md",
-            "project/lean4/domain/hard-mode.md",
-            "project/lean4/domain/comparator-integration.md",
-            "project/lean4/tools/comparator-guide.md",
-            "project/lean4/domain/decidability-provenance.md",
-            "project/lean4/domain/metadata-trust-surfaces.md",
-            "project/lean4/domain/challenge-snapshot.md",
-            "project/lean4/domain/sentence-translation-contract.md",
-            "project/lean4/domain/ladder-counter-observables.md"
-          ]
         }
       },
-      "version": "1.0.0",
-      "loaded_at": "2026-12-18T03:26:43Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
-      "installed_files": [
-        ".claude/agents/lean-research-agent.md",
-        ".claude/agents/lean-implementation-agent.md",
-        ".claude/commands/lake.md",
-        ".claude/commands/lean.md",
-        ".claude/rules/lean4.md",
-        ".claude/rules/plan-compliance.md",
-        ".claude/rules/authorship-attribution.md",
-        ".claude/skills/skill-lean-research/SKILL.md",
-        ".claude/skills/skill-lean-implementation/SKILL.md",
-        ".claude/skills/skill-lake-repair/SKILL.md",
-        ".claude/skills/skill-lean-version/SKILL.md",
-        ".claude/context/project/lean4/README.md",
-        ".claude/context/project/lean4/agents/lean-implementation-flow.md",
-        ".claude/context/project/lean4/agents/lean-research-flow.md",
-        ".claude/context/project/lean4/domain/challenge-snapshot.md",
-        ".claude/context/project/lean4/domain/comparator-integration.md",
-        ".claude/context/project/lean4/domain/decidability-provenance.md",
-        ".claude/context/project/lean4/domain/dependent-types.md",
-        ".claude/context/project/lean4/domain/hard-mode.md",
-        ".claude/context/project/lean4/domain/key-mathematical-concepts.md",
-        ".claude/context/project/lean4/domain/ladder-counter-observables.md",
-        ".claude/context/project/lean4/domain/lean4-syntax.md",
-        ".claude/context/project/lean4/domain/mathlib-overview.md",
-        ".claude/context/project/lean4/domain/metadata-trust-surfaces.md",
-        ".claude/context/project/lean4/domain/sentence-translation-contract.md",
-        ".claude/context/project/lean4/operations/long-builds.md",
-        ".claude/context/project/lean4/operations/multi-instance-optimization.md",
-        ".claude/context/project/lean4/patterns/dependency-tracing.md",
-        ".claude/context/project/lean4/patterns/external-library-dependency-assessment.md",
-        ".claude/context/project/lean4/patterns/half-line-test.md",
-        ".claude/context/project/lean4/patterns/mcp-fallback-table.md",
-        ".claude/context/project/lean4/patterns/measurement-harness-strictness.md",
-        ".claude/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
-        ".claude/context/project/lean4/patterns/tactic-patterns.md",
-        ".claude/context/project/lean4/processes/end-to-end-proof-workflow.md",
-        ".claude/context/project/lean4/processes/project-structure-best-practices.md",
-        ".claude/context/project/lean4/standards/lean4-style-guide.md",
-        ".claude/context/project/lean4/standards/literature-fidelity-policy.md",
-        ".claude/context/project/lean4/standards/proof-conventions-lean.md",
-        ".claude/context/project/lean4/standards/proof-conventions.md",
-        ".claude/context/project/lean4/standards/proof-debt-policy.md",
-        ".claude/context/project/lean4/standards/proof-readability-criteria.md",
-        ".claude/context/project/lean4/templates/definition-template.md",
-        ".claude/context/project/lean4/templates/new-file-template.md",
-        ".claude/context/project/lean4/templates/proof-structure-templates.md",
-        ".claude/context/project/lean4/tools/aesop-integration.md",
-        ".claude/context/project/lean4/tools/blocked-mcp-tools.md",
-        ".claude/context/project/lean4/tools/comparator-guide.md",
-        ".claude/context/project/lean4/tools/leansearch-api.md",
-        ".claude/context/project/lean4/tools/loogle-api.md",
-        ".claude/context/project/lean4/tools/lsp-integration.md",
-        ".claude/context/project/lean4/tools/mcp-tools-guide.md",
-        ".claude/context/contracts/lean4-adversarial-verification.md",
-        ".claude/context/contracts/lean4-anti-analysis.md",
-        ".claude/context/contracts/lean4-context-hygiene.md",
-        ".claude/context/contracts/lean4-reference-grounding.md",
-        ".claude/context/contracts/lean4-sorry-discipline.md",
-        ".claude/scripts/lean-challenge-observe.sh",
-        ".claude/scripts/lean-sorry-census.sh",
-        ".claude/scripts/tests/fixtures/challenge/plan_keyword_noise.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_list_item_goals.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_goals_preamble.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r9_unicode.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r10_truncation.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r11_abbrev_between.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r12_anon_instance.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r14_trailing_prose.md",
-        ".claude/scripts/tests/test-lean-challenge-observe.sh",
-        ".claude/scripts/tests/test-lean-sorry-census.sh",
-        ".claude/scripts/lean-src-roots.sh",
-        ".claude/scripts/tests/test-lean-src-roots.sh",
-        ".claude/scripts/lean-comparator-run.sh",
-        ".claude/scripts/lean-comparator-landrun-shim.sh",
-        ".claude/scripts/tests/test-lean-comparator-run.sh",
-        ".claude/scripts/tests/fixtures/comparator/README.md",
-        ".claude/scripts/tests/fixtures/comparator/fake-landrun.sh",
-        ".claude/scripts/tests/fixtures/comparator/simple_match/Challenge.lean",
-        ".claude/scripts/tests/fixtures/comparator/simple_match/Solution.lean",
-        ".claude/scripts/tests/fixtures/comparator/simple_match/config.json",
-        ".claude/scripts/tests/fixtures/comparator/simple_match/test.json",
-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Challenge.lean",
-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/Solution.lean",
-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/config.json",
-        ".claude/scripts/tests/fixtures/comparator/def_hole_axiom_issue/test.json",
-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Challenge.lean",
-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/Solution.lean",
-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/config.json",
-        ".claude/scripts/tests/fixtures/comparator/statement_weakened/test.json",
-        ".claude/scripts/lean-challenge-snapshot.sh",
-        ".claude/scripts/tests/test-lean-challenge-snapshot.sh",
-        ".claude/scripts/tests/fixtures/challenge/plan_r1.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_legacy.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_mismatched.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_mixed_case.md",
-        ".claude/scripts/tests/fixtures/challenge/solution_honest.lean",
-        ".claude/scripts/tests/fixtures/challenge/solution_weakened.lean",
-        ".claude/scripts/tests/fixtures/challenge/solution_cosmetic.lean",
-        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_zero_goal_marker_with_goals.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_empty_section_no_marker.md",
-        ".claude/scripts/lean-mcp-preflight-check.sh",
-        ".claude/scripts/tests/test-lean-mcp-preflight-check.sh",
-        ".claude/scripts/setup-lean-mcp.sh",
-        ".claude/scripts/verify-lean-mcp.sh",
-        ".claude/scripts/install-lean-lsp-session-hook.sh",
-        ".claude/scripts/tests/test-lean-mcp-registration.sh",
-        ".claude/scripts/lean-plan-compliance-check.sh",
-        ".claude/scripts/tests/test-lean-plan-compliance-check.sh",
-        ".claude/scripts/tests/fixtures/challenge/plan_r18_paren_goals.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r19_multiline_paren_goals.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r20_non_goals_only.md",
-        ".claude/scripts/tests/fixtures/challenge/plan_r21_empty_goals.md",
-        ".claude/hooks/lean-lsp-register-project.sh",
-        ".claude/extensions/lean/manifest.json"
-      ],
-      "data_skeleton_files": []
+      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d"
     },
     "literature": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:21Z",
       "installed_dirs": [],
       "source_content_digest": "v1:81a73b350d3ff8bb1bc68b6f7fb7780f9cf279fddd00b9eeb0954283fa991e98",
-      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc",
+      "status": "active",
       "installed_files": [
         ".claude/agents/literature-agent.md",
         ".claude/commands/literature.md",
@@ -1936,6 +1939,7 @@
         ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
         ".claude/extensions/literature/manifest.json"
       ],
+      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc",
       "merged_sections": {
         "index": {
           "paths": [
@@ -1970,91 +1974,15 @@
           ]
         }
       },
-      "loaded_at": "2026-12-18T03:26:42Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
-      "version": "2.0.0",
-      "data_skeleton_files": []
-    },
-    "nvim": {
-      "status": "active",
-      "installed_dirs": [],
-      "source_content_digest": "v1:221ffd29655dbb7e9b935328caa52bb3701d88248e8da1f7241946ee11be08ab",
-      "source_git_head": "5275bf6d7e1fc2cbd261ef482e9d8ce98a672059",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/neovim/README.md",
-            "project/neovim/domain/lua-patterns.md",
-            "project/neovim/domain/neovim-api.md",
-            "project/neovim/domain/plugin-ecosystem.md",
-            "project/neovim/domain/lsp-overview.md",
-            "project/neovim/patterns/autocommand-patterns.md",
-            "project/neovim/patterns/ftplugin-patterns.md",
-            "project/neovim/patterns/keymap-patterns.md",
-            "project/neovim/patterns/plugin-spec.md",
-            "project/neovim/patterns/merge-tracking-contract.md",
-            "project/neovim/standards/lua-style-guide.md",
-            "project/neovim/standards/testing-patterns.md",
-            "project/neovim/templates/ftplugin-template.md",
-            "project/neovim/templates/plugin-template.md",
-            "project/neovim/tools/lazy-nvim-guide.md",
-            "project/neovim/tools/telescope-guide.md",
-            "project/neovim/tools/treesitter-guide.md",
-            "project/neovim/standards/box-drawing-guide.md",
-            "project/neovim/standards/documentation-policy.md",
-            "project/neovim/standards/emoji-policy.md",
-            "project/neovim/standards/lua-assertion-patterns.md",
-            "project/neovim/hooks/wezterm-integration.md",
-            "project/neovim/guides/neovim-integration.md",
-            "project/neovim/guides/tts-stt-integration.md",
-            "project/neovim/domain/extension-deploy-modes.md"
-          ]
-        }
-      },
-      "version": "1.0.0",
-      "loaded_at": "2026-12-18T03:26:43Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
-      "installed_files": [
-        ".claude/agents/neovim-research-agent.md",
-        ".claude/agents/neovim-implementation-agent.md",
-        ".claude/rules/neovim-lua.md",
-        ".claude/skills/skill-neovim-research/SKILL.md",
-        ".claude/skills/skill-neovim-implementation/SKILL.md",
-        ".claude/context/project/neovim/README.md",
-        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
-        ".claude/context/project/neovim/domain/lsp-overview.md",
-        ".claude/context/project/neovim/domain/lua-patterns.md",
-        ".claude/context/project/neovim/domain/neovim-api.md",
-        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
-        ".claude/context/project/neovim/guides/neovim-integration.md",
-        ".claude/context/project/neovim/guides/tts-stt-integration.md",
-        ".claude/context/project/neovim/hooks/wezterm-integration.md",
-        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
-        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
-        ".claude/context/project/neovim/patterns/keymap-patterns.md",
-        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
-        ".claude/context/project/neovim/patterns/plugin-spec.md",
-        ".claude/context/project/neovim/standards/box-drawing-guide.md",
-        ".claude/context/project/neovim/standards/documentation-policy.md",
-        ".claude/context/project/neovim/standards/emoji-policy.md",
-        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
-        ".claude/context/project/neovim/standards/lua-style-guide.md",
-        ".claude/context/project/neovim/standards/testing-patterns.md",
-        ".claude/context/project/neovim/templates/ftplugin-template.md",
-        ".claude/context/project/neovim/templates/plugin-template.md",
-        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
-        ".claude/context/project/neovim/tools/telescope-guide.md",
-        ".claude/context/project/neovim/tools/treesitter-guide.md",
-        ".claude/scripts/nvim-context.sh",
-        ".claude/extensions/nvim/manifest.json"
-      ],
-      "data_skeleton_files": []
+      "version": "2.0.0"
     },
     "sapience": {
-      "status": "active",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:22Z",
       "installed_dirs": [],
       "source_content_digest": "v1:b8b27acec79af9f08a57886067cc3f7d5db721bb480943a6e043780547391fba",
-      "source_git_head": "6a2990f944ef6651fc85dde5adcc9c7f9f40914d",
+      "status": "active",
       "installed_files": [
         ".claude/commands/sapience.md",
         ".claude/rules/sapience-write-path.md",
@@ -2092,7 +2020,21 @@
         ".claude/hooks/sapience-mcp-register-project.sh",
         ".claude/extensions/sapience/manifest.json"
       ],
+      "source_git_head": "6a2990f944ef6651fc85dde5adcc9c7f9f40914d",
       "merged_sections": {
+        "index": {
+          "paths": [
+            "project/sapience/README.md",
+            "project/sapience/domain/vault-model.md",
+            "project/sapience/domain/review-gate-boundary.md",
+            "project/sapience/domain/per-repo-scoping.md",
+            "project/sapience/domain/injection-site-scoping.md",
+            "project/sapience/domain/transcript-filter-ceiling.md",
+            "project/sapience/domain/command-draft-and-picker.md",
+            "project/sapience/domain/subagent-orientation.md",
+            "project/sapience/domain/linked-repo-write-policy.md"
+          ]
+        },
         "settings": {
           "permissions": {
             "type": "merged",
@@ -2114,6 +2056,53 @@
           "hooks": {
             "type": "merged",
             "children": {
+              "Stop": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "timeout": 10,
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "SessionEnd": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "async": true,
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "UserPromptSubmit": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "timeout": 3,
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "PreToolUse": {
+                "hook_items": [],
+                "items": [],
+                "type": "hook_merged"
+              },
               "SessionStart": {
                 "type": "appended",
                 "items": [
@@ -2126,75 +2115,88 @@
                     ]
                   }
                 ]
-              },
-              "Stop": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
-                        "timeout": 10
-                      }
-                    ]
-                  }
-                ]
-              },
-              "SessionEnd": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
-                        "async": true
-                      }
-                    ]
-                  }
-                ]
-              },
-              "PreToolUse": {
-                "type": "hook_merged",
-                "items": [],
-                "hook_items": []
-              },
-              "UserPromptSubmit": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
-                        "timeout": 3
-                      }
-                    ]
-                  }
-                ]
               }
             }
           }
-        },
+        }
+      },
+      "version": "1.0.0"
+    },
+    "nvim": {
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
+      "data_skeleton_files": [],
+      "loaded_at": "2026-12-18T04:22:22Z",
+      "installed_dirs": [],
+      "source_content_digest": "v1:221ffd29655dbb7e9b935328caa52bb3701d88248e8da1f7241946ee11be08ab",
+      "status": "active",
+      "source_git_head": "5275bf6d7e1fc2cbd261ef482e9d8ce98a672059",
+      "version": "1.0.0",
+      "merged_sections": {
         "index": {
           "paths": [
-            "project/sapience/README.md",
-            "project/sapience/domain/vault-model.md",
-            "project/sapience/domain/review-gate-boundary.md",
-            "project/sapience/domain/per-repo-scoping.md",
-            "project/sapience/domain/injection-site-scoping.md",
-            "project/sapience/domain/transcript-filter-ceiling.md",
-            "project/sapience/domain/command-draft-and-picker.md",
-            "project/sapience/domain/subagent-orientation.md",
-            "project/sapience/domain/linked-repo-write-policy.md"
+            "project/neovim/README.md",
+            "project/neovim/domain/lua-patterns.md",
+            "project/neovim/domain/neovim-api.md",
+            "project/neovim/domain/plugin-ecosystem.md",
+            "project/neovim/domain/lsp-overview.md",
+            "project/neovim/patterns/autocommand-patterns.md",
+            "project/neovim/patterns/ftplugin-patterns.md",
+            "project/neovim/patterns/keymap-patterns.md",
+            "project/neovim/patterns/plugin-spec.md",
+            "project/neovim/patterns/merge-tracking-contract.md",
+            "project/neovim/standards/lua-style-guide.md",
+            "project/neovim/standards/testing-patterns.md",
+            "project/neovim/templates/ftplugin-template.md",
+            "project/neovim/templates/plugin-template.md",
+            "project/neovim/tools/lazy-nvim-guide.md",
+            "project/neovim/tools/telescope-guide.md",
+            "project/neovim/tools/treesitter-guide.md",
+            "project/neovim/standards/box-drawing-guide.md",
+            "project/neovim/standards/documentation-policy.md",
+            "project/neovim/standards/emoji-policy.md",
+            "project/neovim/standards/lua-assertion-patterns.md",
+            "project/neovim/hooks/wezterm-integration.md",
+            "project/neovim/guides/neovim-integration.md",
+            "project/neovim/guides/tts-stt-integration.md",
+            "project/neovim/domain/extension-deploy-modes.md"
           ]
         }
       },
-      "loaded_at": "2026-12-18T03:26:43Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
-      "version": "1.0.0",
-      "data_skeleton_files": []
+      "installed_files": [
+        ".claude/agents/neovim-research-agent.md",
+        ".claude/agents/neovim-implementation-agent.md",
+        ".claude/rules/neovim-lua.md",
+        ".claude/skills/skill-neovim-research/SKILL.md",
+        ".claude/skills/skill-neovim-implementation/SKILL.md",
+        ".claude/context/project/neovim/README.md",
+        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
+        ".claude/context/project/neovim/domain/lsp-overview.md",
+        ".claude/context/project/neovim/domain/lua-patterns.md",
+        ".claude/context/project/neovim/domain/neovim-api.md",
+        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
+        ".claude/context/project/neovim/guides/neovim-integration.md",
+        ".claude/context/project/neovim/guides/tts-stt-integration.md",
+        ".claude/context/project/neovim/hooks/wezterm-integration.md",
+        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
+        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
+        ".claude/context/project/neovim/patterns/keymap-patterns.md",
+        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
+        ".claude/context/project/neovim/patterns/plugin-spec.md",
+        ".claude/context/project/neovim/standards/box-drawing-guide.md",
+        ".claude/context/project/neovim/standards/documentation-policy.md",
+        ".claude/context/project/neovim/standards/emoji-policy.md",
+        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
+        ".claude/context/project/neovim/standards/lua-style-guide.md",
+        ".claude/context/project/neovim/standards/testing-patterns.md",
+        ".claude/context/project/neovim/templates/ftplugin-template.md",
+        ".claude/context/project/neovim/templates/plugin-template.md",
+        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
+        ".claude/context/project/neovim/tools/telescope-guide.md",
+        ".claude/context/project/neovim/tools/treesitter-guide.md",
+        ".claude/scripts/nvim-context.sh",
+        ".claude/extensions/nvim/manifest.json"
+      ]
     }
-  }
+  },
+  "version": "1.0.0"
 }
