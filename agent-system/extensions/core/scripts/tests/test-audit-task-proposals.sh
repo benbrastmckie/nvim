@@ -548,6 +548,122 @@ else
 fi
 
 # =====================================================================
+# Fixture I: ONE low-specificity shared path, sub-threshold semantics -- the lone catch-all
+# README overlap must yield `overlaps-open`, NEVER `duplicate-of-open`. This is the inverse of
+# Fixture A's 310-analog case, which clears the semantic threshold on exactly one shared path and
+# so is correctly labelled `duplicate-of-open`; the pair pins both sides of record_verdict's
+# open-side `$sem_score >= $threshold` / `$mc == "overlap"` branch boundary. Modelled on the
+# measured `oriented_forest_saturation`-vs-`open_modal_invariance_ray_agreement_lifting` pair,
+# whose entire mechanical overlap was a single directory-level README.
+#
+# The proposal must remain VISIBLE with a weaker verdict, never suppressed: the Corroboration Bar
+# demotes an uncorroborated pair to a count, it does not silence it (backlog-reconciliation.md's
+# no-suppression guarantee).
+#
+# Corpus file deliberately named hermetic_corpus.json, NOT `*state.json`:
+# hooks/validate-task-creation-audit.sh refuses a heredoc writing an `active_projects`-bearing
+# document to a state.json-shaped path, and this fixture's corpus is exactly that shape.
+# =====================================================================
+common_test_info "=== Fixture I: one low-specificity shared path, sub-threshold semantics ==="
+
+FXI_DIR="$WORKDIR/fixture-i"
+mkdir -p "$FXI_DIR"
+
+# Distinct synthetic filler on each side keeps the subject-matter overlap exactly zero by
+# construction rather than by assumption (Fixture F's convention). Four extra records with
+# pairwise-disjoint declared scopes give document-frequency weighting a real N>1 corpus to
+# suppress on, and each is itself correctly suppressed (mechanical_class "none", sub-threshold,
+# scope declared) -- so the proposal's verdict list isolates the 869-analog pair alone.
+FXI_RECORD_FILLER="$(printf 'fxi869w%03d ' $(seq 1 40))"
+FXI_PROP_FILLER="$(printf 'fxiprop%03d ' $(seq 1 40))"
+
+FXI_OTHERS_JSON="$(jq -n '
+  [range(1;5) | (900 + .) as $n |
+    { project_number: $n, project_name: ("fxi_unrelated_record_" + ($n|tostring)),
+      status: "not_started",
+      title: ("Unrelated corpus filler record " + ($n|tostring)),
+      description: ([range(1;41) | "fxi\($n)f" + (if . < 10 then "00" + (.|tostring) else "0" + (.|tostring) end)] | join(" ")),
+      file_scope: ["src/fxi-unrelated/module-" + ($n|tostring) + ".ext"] } ]')"
+
+jq -n --arg filler "$FXI_RECORD_FILLER" --argjson others "$FXI_OTHERS_JSON" '
+  {active_projects: ([
+    {project_number: 869, project_name: "open_modal_invariance_ray_agreement_lifting",
+     status: "not_started",
+     title: "Open-future and open-past modal invariance along ray agreement, and its lifting",
+     description: ("Modal invariance of the open-future and open-past operators under ray agreement, plus the lifting of that invariance through the agreement relation. " + $filler),
+     file_scope: ["FormalSystem/Semantics/README.md", "FormalSystem/Semantics/ModalInvariance.lean", "FormalSystem/Semantics/RayAgreement.lean"]}
+  ] + $others)}' > "$FXI_DIR/hermetic_corpus.json"
+echo '{}' > "$FXI_DIR/hermetic_archive.json"
+
+# shared_paths is exactly {README.md}: the proposal carries TaskFrame.lean (absent from the
+# record) and the record carries two Lean files (absent from the proposal), so the mechanical
+# class is the WEAK "overlap", never subset/superset/exact.
+jq -n --arg filler "$FXI_PROP_FILLER" '
+  [{id: "oriented-forest-analog",
+    title: "Saturation lemma for oriented forests",
+    description: ("Prove the Saturation lemma for oriented forests over the task frame construction. " + $filler),
+    file_scope: ["FormalSystem/Semantics/README.md", "FormalSystem/Semantics/TaskFrame.lean"]}]' \
+  > "$FXI_DIR/proposals.json"
+
+FXI_OUT="$WORKDIR/fixture-i-out.ndjson"
+if run_audit "$FXI_DIR/proposals.json" "$FXI_DIR/hermetic_corpus.json" "$FXI_DIR/hermetic_archive.json" \
+    > "$FXI_OUT" 2>"$WORKDIR/fixture-i-err.txt"; then
+  common_test_pass "Fixture I: audit ran to completion (exit 0)"
+else
+  common_test_fail "Fixture I: audit exited non-zero: $(cat "$WORKDIR/fixture-i-err.txt")"
+fi
+
+# (a) The verdict is overlaps-open naming the 869-analog -- the demoted label, not the strong one.
+if jq -e '.verdicts[] | select(.project_number == 869 and .verdict == "overlaps-open")' "$FXI_OUT" >/dev/null 2>&1; then
+  common_test_pass "Fixture I(a): the lone low-specificity shared path yields overlaps-open naming the 869-analog"
+else
+  common_test_fail "Fixture I(a): expected overlaps-open naming 869, got:
+$(cat "$FXI_OUT")"
+fi
+
+# (b) duplicate-of-open is NOT emitted for the pair -- the defect this fixture exists to pin.
+if jq -e '.verdicts[] | select(.verdict == "duplicate-of-open")' "$FXI_OUT" >/dev/null 2>&1; then
+  common_test_fail "Fixture I(b): duplicate-of-open was emitted for a pair sharing only one catch-all README at a sub-threshold semantic score:
+$(cat "$FXI_OUT")"
+else
+  common_test_pass "Fixture I(b): duplicate-of-open is NOT emitted for the one-catch-all-path, sub-threshold pair"
+fi
+
+# (c) mechanical_class is the weak "overlap" with exactly one shared path -- proving the demotion
+# is driven by the uncorroborated-overlap branch, not by an accidental disjoint scope.
+FXI_MC="$(jq -r '.verdicts[] | select(.project_number == 869) | .mechanical_class' "$FXI_OUT")"
+if [[ "$FXI_MC" == "overlap" ]]; then
+  common_test_pass "Fixture I(c): mechanical_class is the weak 'overlap' (not exact/subset/superset, not 'none')"
+else
+  common_test_fail "Fixture I(c): mechanical_class was '$FXI_MC', expected 'overlap'"
+fi
+
+if jq -e '.verdicts[] | select(.project_number == 869) | (.shared_paths // []) == ["FormalSystem/Semantics/README.md"]' "$FXI_OUT" >/dev/null 2>&1; then
+  common_test_pass "Fixture I(c): shared_paths is exactly the one catch-all README"
+else
+  common_test_fail "Fixture I(c): shared_paths was not exactly [FormalSystem/Semantics/README.md]:
+$(jq -c '.verdicts[] | select(.project_number == 869) | .shared_paths' "$FXI_OUT")"
+fi
+
+# (d) The semantic score really is below the 0.4 threshold -- without this the case would pass
+# vacuously for the wrong reason (a cleared threshold reaching a different branch).
+FXI_SCORE="$(jq -r '.verdicts[] | select(.project_number == 869) | .semantic_score' "$FXI_OUT")"
+if [[ "$(num_lt "${FXI_SCORE:-1}" 0.4)" == "true" ]]; then
+  common_test_pass "Fixture I(d): semantic_score ($FXI_SCORE) is numerically below the 0.4 threshold -- the overlap is genuinely uncorroborated"
+else
+  common_test_fail "Fixture I(d): semantic_score ($FXI_SCORE) is NOT below 0.4 -- this case reaches the semantic branch and pins nothing"
+fi
+
+# (e) No-suppression: the record still appears in the output. The demotion weakens the label, it
+# never removes the pair from the caller's view.
+if jq -e '[.verdicts[] | select(.project_number == 869)] | length == 1' "$FXI_OUT" >/dev/null 2>&1; then
+  common_test_pass "Fixture I(e): the 869-analog still appears with exactly one verdict -- demoted, never suppressed"
+else
+  common_test_fail "Fixture I(e): the 869-analog did not appear with exactly one verdict:
+$(cat "$FXI_OUT")"
+fi
+
+# =====================================================================
 # Closed-record durable-anchor assertion: no verdict anywhere identifies a closed record by a
 # bare number alone -- every covered-by-closed / closed-side scope-blind verdict carries
 # project_name (and covered-by-closed also carries discharging_artifact).

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #559
 
 - **Task**: 559 - Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: `corroboration_gated_backlog_prompt` (the `--audit-verdict` argv-overflow record) — measured discharged: completed and archived, and the argv ceiling landed at `959ad3db1` (2026-12-15)
 - **Research Inputs**: specs/559_backlog_audit_duplicate_predicate_component7/reports/01_duplicate-predicate-component7.md
@@ -81,7 +81,7 @@ The dispatch flagged two description lines. Result, stated explicitly:
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Pin the low-specificity-overlap branch with a regression fixture [NOT STARTED]
+### Phase 1: Pin the low-specificity-overlap branch with a regression fixture [COMPLETED]
 
 **Goal**: Add the one fixture no existing case covers — a proposal sharing exactly one
 low-specificity path with an open record at a sub-threshold semantic score must yield
@@ -89,15 +89,15 @@ low-specificity path with an open record at a sub-threshold semantic score must 
 inverse, so the pair pins both sides of the `audit-task-proposals.sh:461-469` branch.
 
 **Tasks**:
-- [ ] Re-read the suite file immediately before editing (sibling-concurrency rule); locate
-      Fixtures A, F and G to match their shape.
-- [ ] Add one hermetic fixture modelled on the `oriented_forest_saturation`-vs-869 pair: a
+- [x] Re-read the suite file immediately before editing (sibling-concurrency rule); locate
+      Fixtures A, F and G to match their shape. *(completed)*
+- [x] Add one hermetic fixture modelled on the `oriented_forest_saturation`-vs-869 pair: a
       proposal whose `file_scope` shares exactly one catch-all path (a `README.md`-shaped entry)
-      with the corpus record and nothing else, with unrelated subject-matter text.
-- [ ] Name the fixture's corpus file **not** `*state.json` (e.g. `hermetic_corpus.json`) — see Risks.
-- [ ] Assert `verdict == overlaps-open`, `mechanical_class == overlap`, `semantic_score < 0.4`,
-      and that `duplicate-of-open` is NOT emitted for the pair.
-- [ ] Run the suite; confirm the pre-existing cases still pass alongside the new one.
+      with the corpus record and nothing else, with unrelated subject-matter text. *(completed: Fixture I)*
+- [x] Name the fixture's corpus file **not** `*state.json` (e.g. `hermetic_corpus.json`) — see Risks. *(completed: hermetic_corpus.json / hermetic_archive.json)*
+- [x] Assert `verdict == overlaps-open`, `mechanical_class == overlap`, `semantic_score < 0.4`,
+      and that `duplicate-of-open` is NOT emitted for the pair. *(completed: measured semantic_score 0)*
+- [x] Run the suite; confirm the pre-existing cases still pass alongside the new one. *(deviation: altered — measured 37/37, not 31/31: one new fixture contributing seven assertions; pre-existing 30 confirmed exact)*
 
 **Timing**: 1 hour
 

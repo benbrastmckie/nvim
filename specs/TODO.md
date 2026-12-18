@@ -79,7 +79,7 @@ next_project_number: 888
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
-559 [PLANNED] — Stop one low-specificity shared path from producing...
+559 [IMPLEMENTING] — Stop one low-specificity shared path from producing...
   └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
   └─ 881 [NOT STARTED] — Propose a milestone for every new task, with none as an...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
@@ -96,7 +96,7 @@ next_project_number: 888
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
-878 [PLANNED] — Extend validate-state.sh's glob-shaped file\_scope check so...
+878 [IMPLEMENTING] — Extend validate-state.sh's glob-shaped file\_scope check so...
   └─ 884 [RESEARCHED] — Redesign the generated roadmap: goals and their milestones at...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
@@ -262,7 +262,7 @@ DONE WHEN an off-set route verdict is refused at write time with the writing sur
 ### 884. Redesign the generated roadmap: goals and their milestones at the top, runnable batches in the body, nothing else
 - **Effort**: 4 days
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is RESEARCHED, held by task #878 (planned)
+- **Dependency-blocked**: resting status is RESEARCHED, held by task #878 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 878
@@ -361,7 +361,7 @@ DONE WHEN
 
 ### 881. Propose a milestone for every new task, with none as an explicit choice
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -478,7 +478,7 @@ DONE WHEN
 ---
 
 ### 878. Validate state glob scope check terminal tasks
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -2274,7 +2274,7 @@ A held record (`two_root_classification_of_remaining_consumers`) also declares `
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -5084,7 +5084,7 @@ surface, and that rationale does not survive into this repository.
 ---
 
 ### 559. Stop one low-specificity shared path from producing duplicate-of-open, and settle Component 7 under /orchestrate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 492

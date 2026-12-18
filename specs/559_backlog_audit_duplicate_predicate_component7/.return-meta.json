@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/559_backlog_audit_duplicate_predicate_component7/plans/01_duplicate-predicate-component7.md",
-      "summary": "Two-phase light plan: one regression fixture pinning the low-specificity-overlap branch, then a three-file documentation reconciliation closing the Component 7 / Fold deferral loop plus one line_count regeneration. audit-task-proposals.sh dropped from scope."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the declared dependency is discharged and no further research, revision, or division is needed.",
-    "evidence": [
-      "Dependency corroboration_gated_backlog_prompt is completed and archived; the argv ceiling landed at 959ad3db1",
-      "Research refuted Item 1's premise (IDF-weighted Jaccard scorer, 345ee91db) and answered Item 2 from an existing standard section, so no predicate change is planned",
-      "Suite selector run once over Phase 1's declared path set returned test-audit-task-proposals.sh and test-backlog-prompt-filter.sh with no __FULL_SWEEP__ member",
-      "validate-artifact.sh PASS with one size WARN only"
-    ]
-  },
-  "next_steps": "Run /orchestrate 559 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 3,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 10,
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_559",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 6
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
