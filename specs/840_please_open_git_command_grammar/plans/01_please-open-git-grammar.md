@@ -442,7 +442,7 @@ with no change to the grant schema Phase 2 already widened.
 
 ---
 
-### Phase 4: Prohibition and Relay Text [NOT STARTED]
+### Phase 4: Prohibition and Relay Text [COMPLETED]
 
 **Goal**: `pr-prohibition.md` names merging among its prohibited operations, with the command
 spellings and the scoped exception, describing what Phase 3 actually built; and the registered
@@ -450,23 +450,39 @@ relay note that describes the grant mechanism is brought into agreement with it.
 
 **Tasks**:
 
-- [ ] Add merging to `pr-prohibition.md`'s Prohibited Operations with the command spellings
+- [x] Add merging to `pr-prohibition.md`'s Prohibited Operations with the command spellings
       (`gh pr merge` and its `gh api` equivalents) and the scoped exception naming the grant class
       Phase 3 built -- transcribed from the built forms, not from this plan's description of them.
-- [ ] Extend the same file's coverage of the other remote-write operations Phase 3 made grantable,
-      matching the exception wording to the forms that exist.
-- [ ] Read `context/standards/push-consent-relay.md` (247 lines at the starting commit) against
+      *(completed: new "### 2. Merging, Retargeting, or Closing a Pull Request" item, command
+      spellings transcribed from `guard-gh-write.sh`'s own matchers)*
+- [x] Extend the same file's coverage of the other remote-write operations Phase 3 made grantable,
+      matching the exception wording to the forms that exist. *(completed: same new item covers
+      `base_retarget`, `delete_merged_branch`, `close_without_merging` alongside `merge`, each
+      naming its grant class and `/please` spelling; the push item cross-references the open
+      class's push-reaching path too; subsequent items renumbered 3-5)*
+- [x] Read `context/standards/push-consent-relay.md` (247 lines at the starting commit) against
       the built forms and reach a stated conclusion: either update its content to cover the open
       class and the merge/remote-write classes, or record explicitly why no change is required.
-- [ ] If that note's content changed: review its registration descriptions and reach a stated
+      *(completed -- conclusion: UPDATE. The relay mechanism itself is class-agnostic by
+      construction (the same user_decision shape, the same please-grant.sh mint path, for every
+      grant class), so no new mechanism was needed, but the document's own language and its one
+      worked example were push-only; added a new "## Generalizes to Every Grant Class, Not Only
+      Push" section with a second worked example (merge) rather than leaving the document
+      implying a scope narrower than the mechanism actually has)*
+- [x] If that note's content changed: review its registration descriptions and reach a stated
       conclusion about each rather than assuming either is stable. Its `index-entries.json`
       `summary` is the entry at `standards/push-consent-relay.md`; it has **no** row in
       `agent-system/extensions/core/README.md` (verified at the starting commit), so the README
       half of this obligation is discharged by that absence, stated here, not by silence.
-- [ ] If that note's line count moved, regenerate the coupled `line_count` in the same phase via
+      *(completed: content changed, so the `summary` field was reviewed and updated to name the
+      merge/remote-write/open classes alongside push rather than describing push only; README.md
+      re-checked at this phase's own HEAD -- still no row, confirming the prior verification was
+      not stale)*
+- [x] If that note's line count moved, regenerate the coupled `line_count` in the same phase via
       `bash .claude/scripts/generate-context-line-counts.sh --write`, which writes to the source
       store and needs only the already-deployed `scripts/` tree, not a redeploy of this phase's
-      own edits.
+      own edits. *(completed: 247 -> 283 lines; `generate-context-line-counts.sh --write` run,
+      reporting "0 changed" against the value already set, confirming agreement)*
 
 **Timing**: 1.5 hours
 

@@ -3512,8 +3512,8 @@
       "path": "standards/push-consent-relay.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "How a dispatched agent (which cannot call AskUserQuestion) requests a git push via a blocking user_decision, why a YES never mints a grant, and why the .decisions.json replay hazard is closed by construction -- including the cross-repository --repo-dir form that binds a TARGET_REPO field into the grant and its store-siting decision",
-      "line_count": 247,
+      "summary": "How a dispatched agent (which cannot call AskUserQuestion) requests any /please-grantable action -- a push, a merge or other remote-write form, the open git_command class -- via a blocking user_decision, why a YES never mints a grant, and why the .decisions.json replay hazard is closed by construction -- including the cross-repository --repo-dir form that binds a TARGET_REPO field into the grant and its store-siting decision",
+      "line_count": 283,
       "keywords": [
         "push-consent",
         "please-grant",

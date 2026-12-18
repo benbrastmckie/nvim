@@ -19,6 +19,42 @@ with — it lives only in a single-use, SHA-bound grant token that is consumed o
 600 seconds. See "The `.decisions.json` Replay Hazard" below for why this had to be verified, not
 assumed.
 
+## Generalizes to Every Grant Class, Not Only Push
+
+Nothing in this mechanism is push-specific in its mechanics: a dispatched agent's inability to
+call `AskUserQuestion` or mint a grant itself holds identically whatever class the sanctioned
+endpoint needs, and `/please`'s own mint path (`hooks/please-grant.sh`) is the same single
+literal-human-prompt-submission channel for every grant class it recognizes — `push_branch`/
+`push_tag`, the six destructive classes, `gh_review`, the open `git_command` class, and the
+`merge`/`base_retarget`/`delete_merged_branch`/`close_without_merging` remote-write classes
+alike. This document is titled and exemplified around push only because push was the first,
+motivating case; the pattern generalizes with **no mechanism change** — the same `user_decision`
+shape, the same `blocking: true` requirement, the same "a YES tells the human the exact
+`/please` line, nothing mints until they type it themselves" return leg, and the same
+`.decisions.json` replay-hazard closure (authorization never lives in the relayed text, only in
+the single-use grant token). A task whose sanctioned endpoint is, say, a merge rather than a
+push emits the identical shape with the `/please` line adjusted:
+
+```json
+{
+  "user_decision": {
+    "question": "This task's sanctioned endpoint is merging pull request 42 in acme/widgets (squash). May I request authorization?",
+    "options": [
+      "Grant via /please merge 42 --repo acme/widgets --method squash",
+      "Do not authorize; the task stops without merging"
+    ],
+    "recommended": "Grant via /please merge 42 --repo acme/widgets --method squash",
+    "blocking": true
+  }
+}
+```
+
+The open `git_command` class needs no special treatment either: its `question`/`options[]` would
+simply name the exact `git` command the way the push example above names the exact push,
+verbatim, since that argv is now the only remaining check regardless of which channel confirms
+it. Nothing below this section is push-specific language that happens to also cover these
+classes — it is restated here once, generically, rather than duplicated per class.
+
 ## The Request: a `user_decision` Naming the Exact Push
 
 The qualifying shape is `context/standards/user-decision-contract.md`'s enumerated shape 2,

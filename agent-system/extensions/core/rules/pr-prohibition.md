@@ -25,7 +25,27 @@ Agents MUST NOT create pull requests or merge requests via any method:
 - Any API call that creates a PR or MR
 - Any wrapper script that invokes these commands
 
-### 2. Pushing to Remote Repositories
+### 2. Merging, Retargeting, or Closing a Pull Request
+
+Agents MUST NOT merge a pull request, change its base branch, delete a remote branch, or close
+it without merging, via any method:
+
+- `gh pr merge` (any method: `--squash`, `--merge`, `--rebase`; with or without `--admin`)
+- `gh pr edit --base <branch>` (changing which branch a pull request targets)
+- `gh api -X DELETE .../git/refs/heads/<branch>` (deleting a remote branch)
+- `gh pr close` (closing without merging)
+- Any `gh api` equivalent of the above, or any wrapper script that invokes them
+
+**Scoped exception**: user-invoked `/please merge <number>`, `/please retarget <number> to
+<base-branch>`, `/please delete remote branch <name>`, or `/please close <number>` authorizes
+exactly one such action via a single-use grant (`guard-gh-write.sh`, grant classes `merge`,
+`base_retarget`, `delete_merged_branch`, `close_without_merging` respectively). `--admin` on a
+merge is never grantable at mint time — it is authorized only by a live eligibility check,
+performed at the moment of execution against the pull request's current state, that confirms
+the sole unmet requirement is a review approval the author cannot self-supply; a request that
+check cannot resolve is refused, not approximated into a yes.
+
+### 3. Pushing to Remote Repositories
 
 Agents MUST NOT push commits or branches to remote repositories:
 
@@ -35,9 +55,12 @@ Agents MUST NOT push commits or branches to remote repositories:
 **Scoped exception**: user-invoked `/please <push request>` authorizes that push via a
 single-use grant (`guard-git-push.sh`); default-branch force stays barred. The exception needs
 the `git` extension loaded; the block itself (`guard-git-push.sh`, core-provided, always
-registered) holds in every load state.
+registered) holds in every load state. `/please git <any subcommand>` (the open `git_command`
+grant class) is the SAME scoped exception reached a second way: it mints and consumes a push
+grant, bound to the exact argv, for a push form the closed grammar above could not otherwise
+produce a matching grant for — it is not a separate or wider exception.
 
-### 3. Submitting or Altering a Review or Comment
+### 4. Submitting or Altering a Review or Comment
 
 Agents MUST NOT submit a pull-request review, a pull-request comment, or an issue comment:
 
@@ -67,7 +90,7 @@ contradict, or soften. The current state of the thread MUST be re-read in the sa
 submission, never carried over from an earlier turn's snapshot. The grant's own expiry window
 bounds the staleness; it does not eliminate it.
 
-### 4. Autonomous /slice Invocation
+### 5. Autonomous /slice Invocation
 
 Agents MUST NOT invoke the `/slice` command. The `/slice` command may only be invoked directly by the user after explicit approval of the changes.
 
