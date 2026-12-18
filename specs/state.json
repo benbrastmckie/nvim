@@ -8924,8 +8924,8 @@
     {
       "id": "G1",
       "title": "/slice is the only review path, and dead surfaces are deleted",
-      "aim": "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.",
-      "gate": "Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.",
+      "aim": "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.",
+      "gate": "Every route from a work branch to review except /slice is deleted, and the containment and commit-layer chain the open backlog waits behind is closed.",
       "milestone_ids": [
         "M5",
         "M9",
@@ -8933,8 +8933,7 @@
         "M8",
         "M4",
         "M22",
-        "M11",
-        "M33"
+        "M11"
       ]
     },
     {
@@ -8991,11 +8990,11 @@
     {
       "id": "M22",
       "title": "What /slice still owes its operator after the first real series",
-      "aim": "Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge and privileged-operation grants and the size criterion it depends on settled.",
-      "gate": "A finished milestone says whether it can be sliced and is offered for one approval; it stacks on a series in review without closing a request; a slice can be cut at a completion commit with declared generated paths off the size bar; every new task is offered a milestone; merging and privileged operations are grantable, each grant naming its approver; size is subordinate to coherence.",
+      "aim": "A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.",
+      "gate": "A completed milestone stacks on a series in review without closing a request; a slice can be cut at a completion commit and a pushed slice re-cut in place, with declared generated paths off the size bar; size is subordinate to coherence; a task created by /task, /meta, /fix-it, /spawn or /fix is offered a milestone; merging and privileged operations are grantable, each grant naming its approver.",
       "progress": {
         "status": "active",
-        "note": "840 is ready and leads, with 845 behind it on the same grant files; the candidacy pipeline and the slice cut modes wait on the operator."
+        "note": "840 is ready and leads, with 845 behind it on the same grant files; 880's slice-series.sh additions stay held by the operator."
       },
       "review": {
         "state": "none"
@@ -9007,24 +9006,17 @@
             845
           ],
           "description": "Two large records on one set of grant files: the open git grammar, then privileged operations",
-          "rationale": "840 and 845 share please-grant.sh, please.md, push-grant-lib.sh, git-push-granted.sh and pr-prohibition.md, and 845 depends on 840; 867 (approver and quorum) was merged into 845. Width 2 because both are large consolidated records on the same files. First in M22 because it is the milestone's only runnable work; the held candidacy batch suppresses its own command. 845 sits in M22 rather than a new milestone because a batch elsewhere could not be dependency-closed until 840 lands; M22's gate and aim were widened to name the privileged-operation grant."
+          "rationale": "840 and 845 share please-grant.sh, please.md, push-grant-lib.sh, git-push-granted.sh and pr-prohibition.md, and 845 depends on 840; 867 (approver and quorum) was merged into 845. Width 2 because both are large consolidated records on the same files. First in M22 because it is the milestone's only runnable work; the held slice-series batch suppresses its own command. 845 sits in M22 rather than a new milestone because a batch elsewhere could not be dependency-closed until 840 lands; M22's gate and aim name the privileged-operation grant."
         },
         {
           "task_ids": [
             749,
             879,
-            862,
             881,
             880
           ],
-          "description": "Candidacy pipeline, then the slice cut modes and generated paths; both open members held",
-          "rationale": "Completed 749, 879 and 881 stay so the done-count means something. 880 now also carries 655's generated-path declaration (the clause moved here from M4's gate) and 866's re-cut. 880 depends on 862, so it cannot be admitted ahead of it even though its hold note names the re-cut as first to admit. The eager-load clause was dropped from M22's gate: 769 was abandoned on a measurement showing gate 20 passes (80,521 B against an 80,700 B baseline)."
-        },
-        {
-          "task_ids": [
-            858
-          ],
-          "description": "Task ordering, /promote and review-time milestone assignment; held"
+          "description": "Slice series after the first run: stacking and assignment landed, the cut-mode additions held",
+          "rationale": "Completed 749, 879 and 881 stay so the done-count means something. 880 carries 655's generated-path declaration (the clause moved here from M4's gate) and 866's re-cut; its edge on 862 was removed when 862 was abandoned on 2026-12-18, so it waits only on its own hold. 862 (candidacy verdict, notice, one approval) and 858 (priority ordering, file-scope lifecycle, /promote, /review placement) were both abandoned that day: the announce-and-approve clause left M22's aim and gate, 858's own batch was retired, and the milestone-offer clause was narrowed to the five creation surfaces 881 wired, since /review placement was 858's part four. The eager-load clause was dropped earlier: 769 was abandoned on a measurement showing gate 20 passes (80,521 B against an 80,700 B baseline)."
         }
       ]
     },
@@ -9101,7 +9093,7 @@
             896
           ],
           "description": "Only two open records: which paths a phase commit drops and which paths admission honours",
-          "rationale": "833 (git-commit-phase.sh) and 896 (update-task-status.sh, batch-admission-lib.sh, orchestrate-batch-admit.sh) are disjoint. 896 overlaps 877 (M12) on batch-admission-lib.sh, conditional on 877's diagnosis landing in the library rather than its test; admission serializes them if both are dispatched together, so no edge was added. Held 670 also lists git-commit-phase.sh and is deliberately left unplaced. The generated-path clause left M4's gate for M22, where 880 carries it."
+          "rationale": "833 (git-commit-phase.sh) and 896 (update-task-status.sh, batch-admission-lib.sh, orchestrate-batch-admit.sh) are disjoint. 896 overlaps 877 (M12) on batch-admission-lib.sh, conditional on 877's diagnosis landing in the library rather than its test; admission serializes them if both are dispatched together, so no edge was added. The generated-path clause left M4's gate for M22, where 880 carries it."
         }
       ]
     },
@@ -9163,10 +9155,10 @@
       "id": "M7",
       "title": "The plan contract, Lean compliance checks and the build guard's refusals",
       "aim": "Stop the compliance check failing on end-state deliverables it cannot yet see, make lake-build-guard refuse a stale replay and a build the machine cannot afford, and land the plan-format amendments, a checkable Lean Challenge block first.",
-      "gate": "The compliance check passes a plan whose end-state deliverables are unreached; LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points and a start under its memory threshold, and never resumes a halted build; plan-format.md carries its six amendments, checkable Challenge pins and the --deep rule among them; formal:logic routing is ruled on.",
+      "gate": "The compliance check passes a plan whose end-state deliverables are unreached; LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points and a start under its memory threshold, and never resumes a halted build; plan-format.md carries its six amendments, checkable Challenge pins and the --deep rule among them.",
       "progress": {
         "status": "active",
-        "note": "533 leads 815 on lake-build-guard.sh, then 540; 593 carries the six plan-format amendments; 529 is held while formal is not loaded."
+        "note": "533 leads 815 on lake-build-guard.sh, then 540; 593 carries the six plan-format amendments."
       },
       "batches": [
         {
@@ -9176,20 +9168,13 @@
             540
           ],
           "description": "Build-guard repairs in sequence on one script, then the measured Lean facts they inform",
-          "rationale": "Edge 815 -> 533 restored as serialization on lake-build-guard.sh (the consolidation cut an edge M31's rationale had recorded); 815 absorbs 817. 540 depends on 533. 529 moved to its own held batch so an unrelated hold no longer sits in this batch."
+          "rationale": "Edge 815 -> 533 restored as serialization on lake-build-guard.sh (the consolidation cut an edge M31's rationale had recorded); 815 absorbs 817. 540 depends on 533. The formal:logic routing ruling (529) was abandoned on 2026-12-18, so its held batch and the gate clause naming it were removed."
         },
         {
           "task_ids": [
             593
           ],
           "description": "Six plan-format amendments in one record, the Challenge measurement rule first"
-        },
-        {
-          "task_ids": [
-            529
-          ],
-          "description": "The formal:logic routing ruling alone; held while the formal extension is not loaded",
-          "rationale": "529 is held while the formal extension is not loaded here. It stays in M7 because M7's gate names the routing ruling."
         }
       ]
     },
@@ -9259,7 +9244,7 @@
             813
           ],
           "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
-          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: 775 was considered and left in no batch, because quieting a presentation surface is neither extension-owned convention work nor a measured cost of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
+          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: no other open record is extension-owned convention work of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
         }
       ]
     },
@@ -9301,44 +9286,6 @@
           ],
           "description": "The zero-result degraded-signal contract and the Zotero export",
           "rationale": "Two members, dependency-closed and both ready. The retrieval-contract member absorbed an earlier diagnosis record, which is why this batch is two wide rather than three; the Zotero export remains disjoint from it in both subject and declared paths."
-        }
-      ]
-    },
-    {
-      "id": "M14",
-      "title": "Extension-owned gates and hooks: promote cslib, rule the books hook",
-      "aim": "Move the lint, CI and standards gates proved out in cslib up into the lean extension and core so every repository those extensions deploy into gets them without a per-repo copy, and rule whether a books reconciliation postflight hook is warranted.",
-      "gate": "The Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; /vet is a repo-agnostic standards-conformance gate in core driven by repo-level declarations; and the books reconciliation postflight lifecycle hook carries a ruling, implemented only if the ruling is yes.",
-      "progress": {
-        "status": "planned",
-        "note": "Both records held: cslib and books are not loaded here, and each waits on work outside this repository."
-      },
-      "batches": [
-        {
-          "task_ids": [
-            530,
-            342
-          ],
-          "description": "Two held records: cslib promotion, and the books refactor with its hook ruling"
-        }
-      ]
-    },
-    {
-      "id": "M33",
-      "title": "The email preference harvest leaves the retired memory substrate",
-      "aim": "Port skill-email-cleanup's Stage 7 sender and domain preference harvest off the local vault the memory extension owned, the last residue of that extension's deletion.",
-      "gate": "skill-email-cleanup's Stage 7 harvest reads no substrate the memory extension owned, and keeps one accumulating tally per sender, exact-key dedup on its namespace, and its threshold and dominant-sender rules.",
-      "progress": {
-        "status": "planned",
-        "note": "Held by the operator until email joins Sapience; its own milestone because G1's gate names this residue."
-      },
-      "batches": [
-        {
-          "task_ids": [
-            498
-          ],
-          "description": "One held record: the harvest's tally substrate, paused until email joins Sapience",
-          "rationale": "498 is held by the operator. G1's gate names this residue explicitly, so it has its own milestone rather than leaving G1 reporting maturity it does not have."
         }
       ]
     },

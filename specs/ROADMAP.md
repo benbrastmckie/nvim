@@ -3,15 +3,14 @@
 
 ## Goals
 
-- **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.
+- **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 0/2 tasks done
-  - M22: What /slice still owes its operator after the first real series -- active -- 5/8 tasks done
+  - M22: What /slice still owes its operator after the first real series -- active -- 3/6 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
-  - M33: The email preference harvest leaves the retired memory substrate -- completed, ready to slice -- 1/1 tasks done -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
@@ -34,7 +33,7 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 1/5 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 0/4 tasks done
 
 - No goal
   - M2: Sapience linked projects, capture activation and collaborator access -- active -- 1/2 tasks done
@@ -42,7 +41,6 @@
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
   - M20: Literature retrieval reports what actually happened -- planned -- 0/2 tasks done
-  - M14: Extension-owned gates and hooks: promote cslib, rule the books hook -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
   - M19: The extension loader trusts its project root -- completed, ready to slice
 
@@ -135,7 +133,7 @@ Blocking only themselves (1): 880
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
 
-Work moves towards milestones by default, and a finished milestone is announced, checked, approved once and stacked as a pull request, including on top of requests still in review, with the merge and privileged-operation grants and the size criterion it depends on settled.
+A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.
 
 **Batch 1** -- Two large records on one set of grant files: the open git grammar, then privileged operations
 
@@ -145,7 +143,7 @@ Work moves towards milestones by default, and a finished milestone is announced,
 840 ready           Open /please to any git command behind a verbatim echo, add merge and remote-...
 ```
 
-**Batch 2** -- Candidacy pipeline, then the slice cut modes and generated paths; both open members held (4/5 done)
+**Batch 2** -- Slice series after the first run: stacking and assignment landed, the cut-mode additions held (3/4 done)
 
 No command: on hold -- 880 is held
 
