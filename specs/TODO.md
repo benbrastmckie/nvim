@@ -13,8 +13,8 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,840,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,845,883,891 | 533,840,887,888 | orchestrator, agent-system, git, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,845,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -57,8 +57,7 @@ next_project_number: 904
 
 ### Git
 
-840 [IMPLEMENTING] — Open /please to any git command behind a verbatim echo, add...
-  └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class, with an...
+845 [NOT STARTED] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
 
@@ -1266,8 +1265,7 @@ amend it explicitly; do not contradict it silently.
 ---
 
 ### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 840
@@ -1346,11 +1344,12 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 ---
 
 ### 840. Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: None
 - **Plan**: [840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md]
+- **Summary**: [840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md]
 
 **Description**: Replace /please's closed grant grammar with one open class covering any git subcommand, and land the three git-side extensions of the same grant files with it.
 

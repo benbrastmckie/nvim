@@ -7256,7 +7256,7 @@
       "project_number": 840,
       "project_name": "please_open_git_command_grammar",
       "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -7265,6 +7265,7 @@
       "dependency_rationale": {},
       "file_scope": [
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/push-consent-relay.md",
         "agent-system/extensions/core/hooks/guard-destructive-git.sh",
         "agent-system/extensions/core/hooks/guard-gh-write.sh",
@@ -7286,13 +7287,18 @@
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-14T16:35:32Z",
-      "last_updated": "2026-12-18T18:59:54Z",
+      "last_updated": "2026-12-18T21:37:46Z",
       "session_id": "sess_1797619043_e31304",
       "artifacts": [
         {
           "path": "specs/840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md",
           "type": "plan",
           "summary": "Five-phase plan: single-root grant store, open argv-bound git_command class, merge/remote-write gh classes, prohibition and relay text, redeploy and live demonstration."
+        },
+        {
+          "path": "specs/840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md",
+          "type": "summary",
+          "summary": "Full five-phase completion summary: open git_command grant class, merge/remote-write gh classes, single-root grant store, prohibition/relay text, redeploy and the six live DONE WHEN demonstrations."
         }
       ],
       "next_artifact_number": 1,
@@ -7327,7 +7333,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 1
-      }
+      },
+      "completion_summary": "Closed Phase 5 (Redeploy and Live Demonstration) of task 840: re-ran verify-touched.sh, the four grant suites against the deployed tree, and gates 3/5 in the foreground with bounded timeouts, confirming all green except two pre-existing unrelated findings already on record; landed a follow-up commit for a dropped out-of-scope path; marked all five phases [COMPLETED] and wrote the final implementation summary."
     },
     {
       "project_number": 841,

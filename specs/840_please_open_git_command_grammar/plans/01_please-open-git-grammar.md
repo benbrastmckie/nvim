@@ -1,7 +1,7 @@
 # Implementation Plan: Task #840
 
 - **Task**: 840 - Replace /please's closed grant grammar with one open class covering any git subcommand
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 14 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report this round; `route_verdict.verdict = phased_plan` recorded in `specs/state.json`)

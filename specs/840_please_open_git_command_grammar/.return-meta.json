@@ -1,5 +1,144 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md",
+      "summary": "Full five-phase completion summary: open git_command grant class, merge/remote-write gh classes, single-root grant store, prohibition/relay text, redeploy and the six live DONE WHEN demonstrations."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed Phase 5 (Redeploy and Live Demonstration) of task 840: re-ran verify-touched.sh, the four grant suites against the deployed tree, and gates 3/5 in the foreground with bounded timeouts, confirming all green except two pre-existing unrelated findings already on record; landed a follow-up commit for a dropped out-of-scope path; marked all five phases [COMPLETED] and wrote the final implementation summary."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+    "agent-system/extensions/core/hooks/guard-gh-write.sh",
+    "agent-system/extensions/core/hooks/guard-git-push.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
+    "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-gh-write.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Argv-bound single-use grant pattern: to open a previously closed command-form grammar into one general class without weakening security, bind the grant to the exact executing argv (one shared canonicalization function applied identically at mint and consume, then a byte-for-byte comparison -- never a re-parse) rather than to a parsed command structure. This moves the whole 'did we authorize the right thing' burden onto the mint-time verbatim echo, which must show the exact argv that will execute. Reusable whenever a closed grammar needs opening without a hybrid design.",
+      "category": "PATTERN",
+      "source_artifact": "specs/840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "grant",
+        "argv-binding",
+        "open-grammar",
+        "please-grant",
+        "single-use"
+      ]
+    },
+    {
+      "content": "For a PR-related grant (merge, approve, etc.) whose refusal condition is 'the head moved', bind to the LOCAL repository's HEAD at mint time rather than resolving the PR's head via the GitHub API. This keeps the 'head moved' demonstration and test coverage hermetic (no network call) while still proving the intended refusal property.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "grant",
+        "merge",
+        "head-sha",
+        "hermetic-test",
+        "guard-gh-write"
+      ]
+    },
+    {
+      "content": "When a suite resolves its subject deploy-tree-first (common_test_resolve_subject), a source-store-only edit is invisible to it until redeploy. CORE_TEST_SUBJECT_MODE=source-store is the sanctioned pre-redeploy true-read override; any suite with its own hardcoded deployed-first resolution (bypassing this mode) will silently test stale logic and should be fixed to honor the mode, as test-orchestrate-build-dispatch.sh's MINT_HOOK resolution had to be.",
+      "category": "CONFIG",
+      "source_artifact": "specs/840_please_open_git_command_grammar/summaries/01_please-open-git-grammar-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "deploy-tree-first",
+        "true-read",
+        "redeploy"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "/please git-command grant grammar",
+      "value": "Owner ruling chose a fully open grant class covering any git subcommand over a hybrid design -- a closed grammar made a misread command unauthorizable by construction, so the open class moves that whole burden onto the mint-time confirmation step, where the verbatim echo must show the exact argv that will execute.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/840_please_open_git_command_grammar/plans/01_please-open-git-grammar.md"
+    },
+    {
+      "subject": "guard-gh-write.sh Responsibility A gh_review matcher",
+      "value": "The existing gh_review grant class already reaches `gh pr review <n> --approve`: Responsibility A's `gh pr review` detector matches regardless of the state flag, so no separate `approve` grant class was needed for task 840's remote-write operations.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/hooks/guard-gh-write.sh"
+    },
+    {
+      "subject": "push-grant-lib.sh pg_grant_dir() single-root resolution",
+      "value": "Anchoring pg_grant_dir()'s default to `git -C \"$PG_LIB_DIR\" rev-parse --show-toplevel` (a new pg_project_root(), with a PUSH_GRANT_PROJECT_ROOT test-only override and a common_repo_root non-git fallback) while keeping PUSH_GRANT_DIR as the override resolves the mint-in-outer-root/consume-from-nested-repo mismatch without discarding the fixture-isolation property the prior CWD-relative design protected.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+    },
+    {
+      "subject": "please-grant.sh LIB resolution pre-existing defect",
+      "value": "please-grant.sh's own LIB resolution was HOOK_DIR-relative and assumed the deployed flattened .claude/ tree; invoking it directly from the source store (CORE_TEST_SUBJECT_MODE=source-store) silently degraded to exit_ok ('no grant minted') with no error, failing 13 of 41 test-please-grant.sh cases. This pre-dated task 840 (confirmed via a clean worktree at the starting commit) and was fixed with a two-candidate deployed-then-cross-extension fallback.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/hooks/please-grant.sh"
+    },
+    {
+      "subject": "gh-side merge/remote-write grant head-SHA binding",
+      "value": "A merge or remote-write grant's head-SHA binding is bound to the LOCAL repository's HEAD at mint time, not a GitHub-API-resolved PR head -- the same uniform convention gh_review already used. This keeps the 'the grant refuses once the head moves' demonstration hermetic, with no network call required to prove it.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/hooks/guard-gh-write.sh"
+    },
+    {
+      "subject": "guard-gh-write.sh --admin execution-time eligibility check",
+      "value": "--admin on a gh pr merge grant is never part of the mint grammar; it is decided only at execution (consume) time against live API state (gh pr view's mergeable/mergeStateStatus/reviewDecision), failing closed on gh absent, any unresolved field, or an uncharacterizable state, and leaving the grant unconsumed on refusal so a retry without --admin can still succeed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/hooks/guard-gh-write.sh"
+    },
+    {
+      "subject": "test-orchestrate-build-dispatch.sh MINT_HOOK resolution pre-existing gap",
+      "value": "test-orchestrate-build-dispatch.sh's MINT_HOOK resolution was hardcoded deployed-tree-first and ignored CORE_TEST_SUBJECT_MODE (unlike GUARD_HOOK's own self-locating resolution in the same file). This passed silently until task 840's grant-schema widening made a stale-deployed-mint-vs-fresh-source-store-consume mismatch observable, surfacing as a false 'non-vacuity check failed' in the suite's G16 case.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+    },
+    {
+      "subject": "verify-touched.sh timing under multi-task /orchestrate batch contention",
+      "value": "A verify-touched.sh narrowed-suite run (46 resolved suites, one touched-path set) timed out at a 300s inner timeout (exit 124) under a heavily concurrent multi-task /orchestrate batch (many sibling run-all.sh/verify-touched.sh processes observed live via pgrep), then completed cleanly at 580s with no other change. Plan for a materially longer bounded wait when invoking this under batch contention rather than assuming the same command will finish within the same window it did in isolation.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/840_please_open_git_command_grammar/progress/phase-5-progress.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797619043_e31304",
     "agent_type": "general-implementation-agent",
@@ -8,9 +147,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "dispatch_seq": 2,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
     "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
