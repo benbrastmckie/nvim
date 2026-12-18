@@ -270,13 +270,14 @@ and neither does this bar.
 A redundancy verdict (`duplicate-of-open`, `subset-of-open`, `narrow-open`, `superset-of-open`,
 `covered-by-closed`) names its target but, before this section, had no operator action beyond
 "create the duplicate anyway" or "discard the finding entirely." This section defines a
-non-automatic remediation: an operator-selected action that folds the new finding into the
-record the verdict already names, available ALONGSIDE (never in place of) the existing options
-at a confirmation gate.
+non-automatic remediation: an operator-confirmed action that folds the new finding into the
+record the verdict already names. A confirmation gate offers it as an option of its own or, on
+a creation surface that says so, renders it as the row's default disposition.
 
-**Per-verdict-class branching**, selected AFTER the operator picks the fold option (never as
-separate top-level menu options — see the interactive-selection threshold-model record for the
-option-count ceiling this keeps every gate under):
+**Per-verdict-class branching**, applied AFTER the operator picks the fold option or confirms a
+gate that renders the fold (never as separate top-level menu options — see the
+interactive-selection threshold-model record for the option-count ceiling this keeps every gate
+under):
 
 - **`duplicate-of-open` / `subset-of-open` / `narrow-open`** — append the new findings as a
   numbered report artifact under the MATCHED open record's own `reports/` directory, following
@@ -289,16 +290,17 @@ option-count ceiling this keeps every gate under):
   which sanctions the `+=` form explicitly for exactly this reason.
 - **`superset-of-open`** — do not create a parallel record. Emit the exact `/revise` invocation
   naming the matched open record, for a scope WIDENING (the proposal's footprint is broader than
-  what that record currently declares).
+  what that record currently declares). A creation surface that names its own carrier for the
+  widening applies it through that carrier instead of emitting the invocation.
 - **`covered-by-closed`** — record the finding against the discharging artifact path the verdict
   already carries (never a bare archived task number — see the Closed-record citation rule
   above). NEVER reopen or transition a terminal record; `rules/state-management.md` forbids a
   transition out of `completed`/`abandoned`/`expanded`.
 
 **Binding constraints**:
-- **Never automatic.** The existing "a redundancy verdict is never auto-applied" posture is
-  preserved exactly; this section adds an option the operator can CHOOSE, never a default or a
-  silent action.
+- **Never automatic.** A redundancy verdict is applied only on the operator's confirmation,
+  never silently. A creation surface may render the fold as a row's default disposition at its
+  confirmation gate; the fold still happens only when the operator confirms that gate.
 - **Foreground-only.** This procedure is reachable only from an interactive confirmation
   surface with a human operator present. The non-foreground case (an `/orchestrate` dispatch with
   no operator to select a fold) is settled by the Component 7 section of
