@@ -1,77 +1,48 @@
 {
-  "status": "researched",
-  "started_at": "2026-12-18T10:31:19Z",
-  "dispatch_seq": 18,
+  "status": "planned",
+  "started_at": "2026-12-18T10:45:00Z",
+  "completed_at": "2026-12-18T10:59:53Z",
+  "dispatch_seq": 19,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
-      "summary": "Re-derives the description's figures, shows the channel (b)/(c) record has almost no reader and that the delivery-cause reader covers 14.6% of recorded proposals, proposes a threshold of three runs from the ledger, reports a prototype replay of the last ten conclusion stages (149 proposals to 20 new causes, 60 attached, 57 recorded only), and recommends one standard, the gate in the existing promotion reader, and specific cuts to each surface."
+      "type": "plan",
+      "path": "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md",
+      "summary": "Three-phase plan: the cause-first standard plus the recurrence-and-severity gate in the existing promotion reader; revision and shortening of the conclusion stage, /fix and /telemetry --meta with their pinned suite case and companion documents; then redeploy, a replay of the last ten conclusion stages through the implemented reader, and the before/after line report."
     }
   ],
-  "next_steps": "Run /orchestrate 902 to create implementation plan",
+  "next_steps": "Run /orchestrate 902 to execute the plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "A new standard, one reader script and its suite, six prose surfaces and a pinned suite case must change in a dependency order that ends in a redeploy and a reported replay.",
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against the research report and plan-time measurements at 72ae3632e; no open question, revision or division remains.",
     "evidence": [
-      "premise claims checked: proposal counts confirmed, growth window and lint end figure differ, the delivery-cause reader covers 14.6% of recorded proposals",
-      "no open question blocks planning: threshold, severity reading, cause key and gate location are decided in the report",
-      "about eleven files across standards, contracts, patterns, commands, skills, one script and two suites, plus index-entries.json",
-      "ordering constraint: the standard's path before the surfaces that cite it, the suite case with the step merge, redeploy last, replay after",
-      "not divisible: every surface cites one standard and task 903 depends on this task as a unit",
-      "risk: one suite extracts conclusion-stage.md text by step heading; declared file_scope omits the --meta specification"
+      "premise re-validated at plan time: 1,202 events (913 b, 289 c) over 102 runs; conclusion-stage.md 711 lines; six-file total 1,805 lines",
+      "suite selector run once per phase over the whole declared path set: 10 suites for Phase 1, 45 for Phase 2",
+      "baseline at 72ae3632e from the source store: 45 of 46 selected suites pass; test-verify-deploy-context-budget.sh fails one case on an ambient gate 13 orphan file and is held baseline-relative",
+      "verify-deploy gates 3 and 4, generate-context-line-counts --check, and both per-file lints are green at the starting commit",
+      "validate-artifact.sh --strict passes the plan with 0 warnings",
+      "two companion documents the research missed (postflight-tool-restrictions.md, orchestrate-state-machine.md) are declared in Phase 2"
     ]
   },
-  "landing_target": {
-    "resolved": true,
-    "kind": "document-or-manual-section",
-    "target": "agent-system/extensions/core/context/standards/cause-first-response.md (new), cited from context/contracts/conclusion-stage.md, commands/fix.md, skills/skill-fix/SKILL.md, commands/telemetry.md, skills/skill-telemetry/SKILL.md and context/patterns/telemetry-meta-submode.md",
-    "obstruction": null
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/core/context/standards/cause-first-response.md",
-    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
-    "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh",
-    "agent-system/extensions/core/scripts/tests/test-conclusion-promotion-candidates.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
-    "agent-system/extensions/core/context/formats/events-format.md",
-    "agent-system/extensions/core/index-entries.json"
-  ],
-  "modified_files": [
-    "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
-    "specs/902_self_improvement_by_cause_removal_first/probes/replay-prototype.py",
-    "specs/902_self_improvement_by_cause_removal_first/probes/replay-n3-costly.json",
-    "specs/902_self_improvement_by_cause_removal_first/probes/replay-n3-blocking.json"
-  ],
-  "memory_candidates": [
-    {
-      "content": "A recurrence threshold over the issue ledger means nothing until the cause key's grain is fixed. Over 1,202 recorded conclusion proposals, keyed by canonical class 79% of channel (b) causes appear in exactly one run, so a threshold of three gates most of them; keyed by rough keyword family the top three families appear in 75 to 86 of 102 runs, so the same threshold gates nothing. Define the key and the threshold together, as data in one reader.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["recurrence threshold", "cause key", "issue ledger", "class granularity", "conclusion stage"]
-    },
-    {
-      "content": "The issue ledger gives a rough cost-versus-benefit reading for any check or suite without new instrumentation: count the task directories whose kind=issue rows name it in what_happened against those whose kind=win rows do. On 2026-12-18, 332 checks were named and 49 appeared in three or more issue incidents with no win row. It is a mention count (an issue row can name a check that caught a real defect), so it ranks removal candidates and does not by itself justify a deletion.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["standing cost", "check removal", "issues.jsonl", "win entries", "lint cost"]
-    },
-    {
-      "content": "Before tuning what a pipeline records, check whether its reader has ever run. The conclusion stage recorded 1,202 channel (b)/(c) proposals in 157 commits for /telemetry --meta, whose mandatory log file specs/telemetry/meta-log.json has never existed. A missing mandatory log, or zero rows of a consumer's own disposal convention, is a cheap test of whether a record is consumed.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/reports/01_cause-removal-first-research.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["unread record", "telemetry meta", "consumer check", "events.jsonl", "removal first"]
-    }
-  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a_902",
-    "agent_type": "general-research-agent",
-    "duration_seconds": 727,
+    "agent_type": "planner-agent",
+    "duration_seconds": 906,
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 8,
+    "dependency_waves": [[1], [2], [3]]
+  },
+  "memory_candidates": [
+    {
+      "content": "When a plan phase declares any file named SKILL.md in Files to modify, suite_selection_select returns about 31 suites for that one path by basename match, regardless of which skill it is. A prose-only phase touching two skills, a contract and their companions resolved to 45 suites (388 seconds from the source store). The Tier Justification must name every returned suite, so run the selector once over the phase's whole path set before writing the line, and measure the set at the starting commit: at least one of the widely selected suites (test-verify-deploy-context-budget.sh) can be red for an ambient deployed-tree reason and needs a baseline-relative criterion.",
+      "category": "PATTERN",
+      "source_artifact": "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["suite selection", "SKILL.md", "Tier Justification", "plan authoring", "baseline-relative"]
+    }
+  ],
+  "modified_files": [
+    "specs/902_self_improvement_by_cause_removal_first/plans/01_cause-removal-first-plan.md"
+  ]
 }
