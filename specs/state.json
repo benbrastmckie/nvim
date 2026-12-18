@@ -5,7 +5,7 @@
     {
       "project_number": 903,
       "project_name": "meta_amend_before_create_smaller_builder",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
       "description": "Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.\n\nWHY. `agents/meta-builder-agent.md` is 1,227 lines, `skills/skill-meta/SKILL.md` 355, `commands/meta.md` 284, and the creation standard they apply (`docs/reference/standards/multi-task-creation-standard.md`) 813. The tasks this path writes have a 4.4k-character median description and reach 20k, most of it restated rules and provenance. Task-Count Reasoning already defaults to consolidation within one creation call; nothing applies the same test against what the open backlog already intends, and nothing asks what a proposed change removes.\n\nWHAT TO BUILD (source store under agent-system/extensions/core/, redeploy after), citing the simplicity standard that task 902 creates and restating none of it:\n1. Amend before create. When a proposal's cause or edit target is already covered by an open task, /meta revises that task. A new task needs a stated reason the open one cannot carry it.\n2. Every proposed task states what it removes or simplifies and its expected net size. A task that only adds says why no removal or simplification answers the same need.\n3. A description budget: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. Rules that auto-load are not restated. Propose the character ceiling from the existing corpus.\n4. A creation-set route verdict on every task /meta files whose edit sites are named, so small changes skip phases they do not need.\n5. Shrink the builder: cut `meta-builder-agent.md`, `skills/skill-meta/SKILL.md` and `commands/meta.md` to what a dispatch needs at its point of use, moving nothing into a new file that could simply be deleted.\n\nOUT OF SCOPE: the single-create path in `commands/task.md` beyond what /meta delegates to; the backlog itself (task 901).\n\nDONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs/events.jsonl is reported, showing which would now amend, which create, and each description's length; the three builder files total materially fewer lines, with before and after figures reported.",
@@ -47,10 +47,15 @@
           "path": "specs/903_meta_amend_before_create_smaller_builder/plans/01_meta-amend-smaller-builder.md",
           "type": "plan",
           "summary": "Three phases, 6 hours: interview rule changes with their contract lines, deletion-only cuts to the agent, skill, command and interview, then dry run, redeploy and report."
+        },
+        {
+          "path": "specs/903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary with the before/after line table and the three-row dry run."
         }
       ],
       "created": "2026-12-18T07:15:23Z",
-      "last_updated": "2026-12-18T12:14:49Z",
+      "last_updated": "2026-12-18T12:53:30Z",
       "audit_verdict": {
         "proposal": {
           "id": "meta_amend_before_create_smaller_builder",
@@ -100,7 +105,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 22
-      }
+      },
+      "completion_summary": "Revised /meta so a covered proposal amends the open task, every description states what it removes within a 3,000-character budget, and a task naming its edit files gets a creation-time route verdict. Cut meta-builder-agent.md, skill-meta/SKILL.md and commands/meta.md from 1,866 lines to 619 and reported a three-proposal dry run (one amend, two creates)."
     },
     {
       "project_number": 902,

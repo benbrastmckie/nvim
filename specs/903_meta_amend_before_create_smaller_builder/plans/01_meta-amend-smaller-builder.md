@@ -1,7 +1,7 @@
 # Implementation Plan: Task #903
 
 - **Task**: 903 - Revise /meta, its skill and the meta-builder agent toward a smaller system and a smaller builder
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: Task 902 (completed) - `agent-system/extensions/core/context/standards/cause-first-response.md`
 - **Research Inputs**: specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md

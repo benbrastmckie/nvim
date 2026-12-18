@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,718,775,798,808,813,815,818,830,833,840,858,862,877,887,888,896,898,903 | -- | extensions, literature, neovim, ... |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,718,775,798,808,813,815,818,830,833,840,858,862,877,887,888,896,898 | -- | extensions, literature, neovim, ... |
 | 2 | 540,845,880,883,891 | 533,840,862,887,888 | agent-system, agent-system-git-surface, git, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -55,7 +55,6 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-903 [IMPLEMENTING] — Revise /meta to amend before it creates, state what each...
 
 ### Sapience
 
@@ -92,12 +91,13 @@ next_project_number: 904
 ## Tasks
 
 ### 903. Revise /meta to amend before it creates, state what each change removes, and shrink the builder
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 902
 - **Research**: [903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md]
 - **Plan**: [903_meta_amend_before_create_smaller_builder/plans/01_meta-amend-smaller-builder.md]
+- **Summary**: [903_meta_amend_before_create_smaller_builder/summaries/01_meta-amend-smaller-builder-summary.md]
 
 **Description**: Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.
 
