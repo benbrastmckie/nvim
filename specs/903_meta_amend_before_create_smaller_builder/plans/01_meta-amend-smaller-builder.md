@@ -1,7 +1,7 @@
 # Implementation Plan: Task #903
 
 - **Task**: 903 - Revise /meta, its skill and the meta-builder agent toward a smaller system and a smaller builder
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: Task 902 (completed) - `agent-system/extensions/core/context/standards/cause-first-response.md`
 - **Research Inputs**: specs/903_meta_amend_before_create_smaller_builder/reports/01_meta-amend-smaller-builder.md
@@ -89,12 +89,12 @@ Task 903 sits in milestone M8, "Delete what the agent system no longer needs" (`
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Amend by default, removal line, description budget, route verdict [NOT STARTED]
+### Phase 1: Amend by default, removal line, description budget, route verdict [IN PROGRESS]
 
 **Goal**: The interview's rules match items 1 to 4, each citing its owning file, with the contract lines that would otherwise contradict them amended in the same phase.
 
 **Tasks**:
-- [ ] In `context/standards/task-creation-standard.md`, add a short "Description Budget" section: a description holds what and why, the edit targets, the done-when, and measured facts that cannot be re-derived; a rule that auto-loads from `rules/` is never pasted in; the ceiling is 3,000 characters, with one sentence naming how it was chosen and how to re-derive the corpus (`git log --grep='^meta: create'` joined to `specs/state.json` at each commit); an amendment that would pass the ceiling is filed as a report artifact.
+- [x] In `context/standards/task-creation-standard.md`, add a short "Description Budget" section: a description holds what and why, the edit targets, the done-when, and measured facts that cannot be re-derived; a rule that auto-loads from `rules/` is never pasted in; the ceiling is 3,000 characters, with one sentence naming how it was chosen and how to re-derive the corpus (`git log --grep='^meta: create'` joined to `specs/state.json` at each commit); an amendment that would pass the ceiling is filed as a report artifact. *(completed)*
 - [ ] In the interview, at the point each task's description is finalized (Stage 3 and prompt-mode Step 3), require the budget by citing the standard's section, and require one closing line: what the change removes or simplifies and its expected net lines. A task that only adds says why no removal or simplification answers the same need. Cite `context/standards/cause-first-response.md` ("The Ladder", "The Cost Statement") for the form and restate none of it.
 - [ ] Delete Interview Stage 4's effort question and the "Total Estimated Effort" line. Do not renumber any other stage.
 - [ ] Rewrite Stage 4.8 and prompt-mode Step 4.6: record a creation-set verdict for every task whose `file_scope` names its edit sites, chosen by the rubric's rule 2 cues; leave the field off only for a task that names none. Replace the embedded rubric paragraph in both places with this rule and a path citation. `needs_more_research` and `divide` stay refused at the write layer.

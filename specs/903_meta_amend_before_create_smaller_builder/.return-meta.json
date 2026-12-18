@@ -1,54 +1,16 @@
 {
-  "status": "planned",
-  "dispatch_seq": 22,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/903_meta_amend_before_create_smaller_builder/plans/01_meta-amend-smaller-builder.md",
-      "summary": "Three phases, 6 hours: interview rule changes with their contract lines, deletion-only cuts to the agent, skill, command and interview, then dry run, redeploy and report."
-    }
-  ],
-  "next_steps": "Run /orchestrate 903 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against research checked at e5cda95a6; every edit site is named and every gate baseline is measured, so no further research, revision or division is needed.",
-    "evidence": [
-      "validate-artifact.sh --strict passes with 0 warnings",
-      "four builder files re-measured: 1,227 / 355 / 284 / 885 lines",
-      "baselines measured at e5cda95a6: 43 selector suites (41 pass, 1 red on gate 13 orphan, 1 skipped non-executable), four lints, gates 3 and 4, line counts, context budgets (11 violations)",
-      "two research findings not adopted as written: narrow-open stays a create; both commits stay"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 23,
+  "started_at": "2026-12-18T12:20:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, parsing delegation context"
   },
-  "summary": "Three-phase plan for task 903: Phase 1 changes the /meta interview's defaults (amend a covered proposal, a removal and net-lines line per task, a 3,000-character description budget stated once, a creation-set route verdict when edit sites are named) with the contract lines they touch; Phase 2 cuts the agent, skill, command and interview by deletion to at most half the three builder files' 1,866 lines; Phase 3 runs the dry run over three channel (b) proposals, redeploys and reports. Every gate named in a criterion was measured at e5cda95a6 and non-green ones are phrased baseline-relative.",
-  "memory_candidates": [],
   "metadata": {
-    "session_id": "sess_1797579168_e1b69a_903",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 3,
-    "estimated_hours": 6,
-    "dependency_waves": [
-      [
-        1
-      ],
-      [
-        2
-      ],
-      [
-        3
-      ]
-    ]
-  },
-  "state_claim_reads": [
-    {
-      "path": "specs/state.json",
-      "read_at": "2026-12-18T12:10:00Z",
-      "claim": "Task 903 is in planning with route_verdict phased_plan; tasks 877 and 818 are not_started."
-    }
-  ]
+    "session_id": "sess_1797579168_e1b69a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

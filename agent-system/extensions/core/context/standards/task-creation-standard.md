@@ -8,6 +8,9 @@ report-only descriptions, and a research-phase completion contract naming where 
 land. Every other file that touches either half points at this file by path and section name
 rather than restating the definition.
 
+It also states the **description budget**: what a task description holds and how long it may
+be.
+
 ## Core Principles
 
 1. **One definition, many pointers**: "landing target" is stated exactly once, in this file.
@@ -69,6 +72,25 @@ report" and moves the failure one layer later — that reading is named here and
 the creation surface can infer a plausible target from the description's own file scope or
 subject matter, it proposes that target for the operator to accept or correct, rather than
 asking an open question.
+
+## Description Budget
+
+A task description holds four things: what is to change and why, the edit targets, the
+done-when, and measured facts that cannot be re-derived from the repository. Everything else is
+left out. In particular, a rule that auto-loads from `rules/` is never pasted into a
+description, because it already reaches every dispatch.
+
+**Ceiling: 3,000 characters.** The value is the length a description holding only those four
+parts fits under and one carrying a pasted rule usually does not. To check it against the
+corpus, read each task's creation-time length: for every commit from
+`git log --grep='^meta: create'`, take the `active_projects` entries of `specs/state.json` at
+that commit that are absent at its parent.
+
+An amendment to an open task that would take its description past the ceiling is filed as a
+report artifact on that task and the description is left as it is.
+
+No check enforces the budget. A creation surface cites this section by path and does not repeat
+the figure.
 
 ## Escape Hatch: Declared Abandonment
 

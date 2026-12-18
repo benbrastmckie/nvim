@@ -55,7 +55,7 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-903 [PLANNED] — Revise /meta to amend before it creates, state what each...
+903 [IMPLEMENTING] — Revise /meta to amend before it creates, state what each...
 
 ### Sapience
 
@@ -92,7 +92,7 @@ next_project_number: 904
 ## Tasks
 
 ### 903. Revise /meta to amend before it creates, state what each change removes, and shrink the builder
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 902

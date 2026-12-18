@@ -5,7 +5,7 @@
     {
       "project_number": 903,
       "project_name": "meta_amend_before_create_smaller_builder",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Revise /meta to amend before it creates, state what each change removes, and shrink the builder",
       "description": "Revise the /meta command, its skill and the meta-builder agent so that system-building work leans toward a smaller, simpler system, and the builder itself is small.\n\nWHY. `agents/meta-builder-agent.md` is 1,227 lines, `skills/skill-meta/SKILL.md` 355, `commands/meta.md` 284, and the creation standard they apply (`docs/reference/standards/multi-task-creation-standard.md`) 813. The tasks this path writes have a 4.4k-character median description and reach 20k, most of it restated rules and provenance. Task-Count Reasoning already defaults to consolidation within one creation call; nothing applies the same test against what the open backlog already intends, and nothing asks what a proposed change removes.\n\nWHAT TO BUILD (source store under agent-system/extensions/core/, redeploy after), citing the simplicity standard that task 902 creates and restating none of it:\n1. Amend before create. When a proposal's cause or edit target is already covered by an open task, /meta revises that task. A new task needs a stated reason the open one cannot carry it.\n2. Every proposed task states what it removes or simplifies and its expected net size. A task that only adds says why no removal or simplification answers the same need.\n3. A description budget: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. Rules that auto-load are not restated. Propose the character ceiling from the existing corpus.\n4. A creation-set route verdict on every task /meta files whose edit sites are named, so small changes skip phases they do not need.\n5. Shrink the builder: cut `meta-builder-agent.md`, `skills/skill-meta/SKILL.md` and `commands/meta.md` to what a dispatch needs at its point of use, moving nothing into a new file that could simply be deleted.\n\nOUT OF SCOPE: the single-create path in `commands/task.md` beyond what /meta delegates to; the backlog itself (task 901).\n\nDONE WHEN: a dry run of /meta over three recent channel (b) proposals from specs/events.jsonl is reported, showing which would now amend, which create, and each description's length; the three builder files total materially fewer lines, with before and after figures reported.",
@@ -50,7 +50,7 @@
         }
       ],
       "created": "2026-12-18T07:15:23Z",
-      "last_updated": "2026-12-18T12:14:35Z",
+      "last_updated": "2026-12-18T12:14:49Z",
       "audit_verdict": {
         "proposal": {
           "id": "meta_amend_before_create_smaller_builder",
@@ -98,8 +98,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 21
+        "overrides": 2,
+        "consumed_seq": 22
       }
     },
     {
