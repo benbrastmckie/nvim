@@ -132,6 +132,10 @@ description itself are:
    - `phased_plan` — the description is self-contained and already names (or clearly implies) a
      real dependency order across multiple pieces.
 
+`/meta` applies a different test in place of rule 1: it records a creation-set verdict, chosen
+by rule 2's cues, for every task whose `file_scope` names its edit sites, and leaves the field
+off only for a task that names none. `/task` and `/spawn` keep rule 1.
+
 **`needs_more_research` and `divide` are refused at the write layer** (Decision 2/Decision 3 of
 the `task_creation_entry_estimate` plan; enforced by `state-write.sh --route-verdict-creation`'s
 own named refusals, not merely documented here) — omission already expresses "start at research"
@@ -140,10 +144,9 @@ at the point of creation. Neither is a legal creation-time value.
 
 ## Canonical Creation-Facing Paragraph
 
-The paragraph below is the exact, verbatim text each of the three task-creation sites
-(`commands/task.md`, `context/workflows/meta-interview.md` + `agents/meta-builder-agent.md`,
-`skills/skill-spawn/SKILL.md`) embeds at its own derivation step. Copy it character-for-character
-from this fenced block; never retype or paraphrase it.
+The paragraph below is the exact, verbatim text the two task-creation sites that apply rule 1
+(`commands/task.md`, `skills/skill-spawn/SKILL.md`) embed at their own derivation step. Copy it
+character-for-character from this fenced block; never retype or paraphrase it.
 
 ```
 Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
