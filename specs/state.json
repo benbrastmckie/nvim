@@ -106,7 +106,7 @@
     {
       "project_number": 901,
       "project_name": "consolidate_open_backlog_one_pass",
-      "status": "implementing",
+      "status": "partial",
       "task_type": "meta",
       "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
       "description": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.\n\nWHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.\n\nTHE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.\n- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.\n- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.\n- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.\n- Translation extension: 888-895 -> 2 or 3.\n- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.\n- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.\n- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.\n- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.\nTarget: roughly 25 to 30 open tasks.\n\nRULES OF THE PASS\n1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.\n2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.\n3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.\n4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.\n5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.\n6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.\n\nHOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.\n\nLANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.\n\nDONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.",
@@ -141,10 +141,15 @@
           "path": "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md",
           "type": "plan",
           "summary": "Three-phase plan: survivor records and holds, batch repair then archive, validation and verdict table."
+        },
+        {
+          "path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T083827Z.md",
+          "type": "handoff",
+          "summary": "Phase 2 handoff: six constituents left to archive once tasks 868 and 900 release their locks, with the exact resume commands."
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T08:06:09Z",
+      "last_updated": "2026-12-18T08:39:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "consolidate_open_backlog_one_pass",
