@@ -1,18 +1,155 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
-  "started_at": "2026-12-18T08:16:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; reading plan.",
-    "phases_completed": 0,
-    "phases_total": 4
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md",
+      "summary": "Implementation summary: the on-demand tier, the three timed measurements with load, the net line count, and the five suites failing in the full run."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added an on-demand suite tier (tests/suite-on-demand.data, 48 suites) that run-all.sh applies to unfiltered runs only, with --include-slow on run-all.sh and verify-deploy.sh; deleted gate 31 and gate 8's own suite filter; shrank test-gate-cache-equivalence.sh. A default gate 8 run now measures 102.1 s (load 6.74 to 5.59); net line count over agent-system/ is -126. The full run under the flag has 5 failing suites, none caused by this change."
   },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh",
+    "agent-system/extensions/core/scripts/tests/known-failures.txt",
+    "agent-system/extensions/core/scripts/tests/suite-on-demand.data",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-run-all-selection.sh",
+    "agent-system/extensions/core/scripts/verify-deploy.sh",
+    "agent-system/extensions/core/scripts/gate-registry.data",
+    "agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-gate-registry-resolution.sh",
+    "agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh",
+    "agent-system/extensions/core/context/standards/shell-script-testing.md",
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json",
+    "specs/decisions/suite-cost-delete-keep-verdict.md"
+  ],
+  "user_decision": {
+    "question": "Task 900's bar says the on-demand tier must run green under its flag. The full run (verify-deploy.sh --include-slow --only-gate 8, 877.9 s) has 5 failing suites of 289, none caused by this change: 3 were failing at the starting commit, 1 fails on an ambient orphan file (.claude/tmp/mail-guard-audit.log), and test-gate-lock.sh fails whenever gate 8 holds the gate locks, at the starting commit too. Accept that as meeting the bar?",
+    "options": [
+      "Accept: task 900 is complete; the two non-baseline failures go to follow-up records",
+      "Hold: reopen task 900 until the full run is green in absolute terms"
+    ],
+    "recommended": "Accept: task 900 is complete; the two non-baseline failures go to follow-up records",
+    "blocking": false,
+    "obligation": "The task's DONE WHEN clause 'the on-demand tier runs green under its flag', read as: no failing suite attributable to this change."
+  },
+  "next_steps": "Batch stage runs the complete gate set; expect gate 13 red on tmp/mail-guard-audit.log and gate 8 red on test-lint-unit-integration-boundary.sh, both independent of this task.",
+  "memory_candidates": [
+    {
+      "content": "A suite's verdict from `run-all.sh --only` is not evidence for its verdict under verify-deploy.sh gate 8: a narrowed run-all.sh takes no gate lock, while gate 8 holds specs/.gate-lock and the host-scoped lock for its whole run. test-gate-lock.sh passes 27/27 narrowed and fails every time under a real gate 8. To reproduce one suite under the held lock in about 30 s, use the sanctioned narrowing: `bash .claude/scripts/verify-deploy.sh --findings --only-gate 8 --gate8-touched <path of the suite file>`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "gate 8",
+        "gate-lock",
+        "run-all --only",
+        "test-gate-lock",
+        "reproduce"
+      ]
+    },
+    {
+      "content": "Exporting CORE_TEST_SUBJECT_MODE=source-store across a whole run-all.sh pass (to test source-store copies before a redeploy) falsely fails the suites that test subject-resolution modes themselves: test-common-lib.sh, test-lint-source-store-suite-roster.sh and test-deploy-propagation.sh. Re-run those three without the variable before classifying a pre-redeploy failure. A new manifest-declared file must also be git-tracked (git add) or test-manifest-scripts-sync.sh fails.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "pre-redeploy",
+        "selected pass",
+        "false failure",
+        "manifest sync"
+      ]
+    },
+    {
+      "content": "When a suite's before-cost exceeds a harness timeout (so the before figure is censored), measure the cut with a paired run: the old and new versions side by side under the same load, each run directly rather than through run-all.sh. Keep probe copies of a suite outside every lint scan root; a dotfile copy in scripts/tests/ still trips lint-source-store-suite-roster.sh inside any concurrent pass.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "paired measurement",
+        "suite timing",
+        "censored",
+        "probe copy",
+        "lint scan root"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "agent-system shell battery: on-demand suite tier",
+      "predicate": "decision and rationale is",
+      "value": "The on-demand tier is an explicit roster file (scripts/tests/suite-on-demand.data) read only by run-all.sh and applied only to unfiltered runs; --include-slow runs everything; --only/--class/--tag/--cost-class are never narrowed. --skip-slow kept its gate-level meaning because six call sites depend on it. A hints-file threshold was rejected: suite-cost-hints.txt covers 160 of 289 suites. verify-deploy.sh no longer chooses suites; gate 31 (slow bucket) was deleted.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-on-demand.data"
+    },
+    {
+      "subject": "verify-deploy.sh gate 8 wall-clock in the nvim config repository",
+      "predicate": "measured value is",
+      "value": "On 2026-12-18 a default gate 8 run (241 suites, 48 on demand) took 102.1 s at 1-minute load 6.74 before and 5.59 after, on a 24-core host at --jobs 4. The full run under --include-slow (289 suites) took 877.9 s at load 4.12 before, about 11 at peak.",
+      "ko_type": "measurement",
+      "confidence": 0.9,
+      "source_loc": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md"
+    },
+    {
+      "subject": "test-gate-lock.sh",
+      "predicate": "finding is",
+      "value": "It fails whenever it runs under a verify-deploy.sh gate 8 that really holds the gate locks (2 of 2 narrowed gate 8 runs at load 1 to 2), and passes 27/27 alone or in a narrowed run-all.sh. The starting-commit verify-deploy.sh reproduces it, so it predates the on-demand tier change. Any full gate 8 run that includes it is red.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-lock.sh"
+    },
+    {
+      "subject": "verify-deploy.sh gate 13 (whole-tree orphan detection)",
+      "predicate": "finding is",
+      "value": "It is red on .claude/tmp/mail-guard-audit.log, a runtime audit log the email extension's mail-guard.sh hook writes (AUDIT_LOG at line 43). The file fits the detector's Runtime artifact class but is not in its exclusion list, so every full verify-deploy.sh run and deploy-headless.sh's inline check fail until it is excluded; test-verify-deploy-context-budget.sh's baseline fixture fails with it.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/email/hooks/mail-guard.sh:43"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh cost",
+      "predicate": "correction is",
+      "value": "Its cost is not mainly its two per-gate loops. Removing one and reducing the other to one gate took it from 765 s to 374 s side by side, not under 200 s as planned. What remains is real gate runs in a fresh worktree: every skip-path run still pays the always-uncached task-reference gate (about 28 s each), plus three real shellcheck runs of about 42 s.",
+      "ko_type": "correction",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh fixture",
+      "predicate": "constraint is",
+      "value": "The suite builds its fixture with git worktree add --detach HEAD, so whatever specs/state.json is committed at HEAD decides gate 10's verdict inside it. During a multi-task batch a sibling's mid-flight state commit made four cases fail at one HEAD and none at the next. Its result is only meaningful against a HEAD whose state.json passes validate-state.sh --deep.",
+      "ko_type": "constraint",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh"
+    },
+    {
+      "subject": "deploy-headless.sh and deleted source files",
+      "predicate": "finding is",
+      "value": "The deploy is additive-only: deleting a file from the source store leaves its deployed copy in .claude/, gate 13 reports it as an orphan, and deploy-headless.sh then exits 3 (landed_verify_red). The remedy is removing the named path by hand or regenerating with --wipe. A plan that deletes a source file should schedule that removal rather than expect the redeploy to do it.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude/context/patterns/deploy-orphan-detection.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

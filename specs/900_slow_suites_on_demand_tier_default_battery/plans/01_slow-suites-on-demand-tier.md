@@ -1,7 +1,7 @@
 # Implementation Plan: Task #900
 
 - **Task**: 900 - Move the slowest core suites to an on-demand tier so the default battery fits one foreground call
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md

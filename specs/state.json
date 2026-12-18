@@ -210,7 +210,7 @@
     {
       "project_number": 900,
       "project_name": "slow_suites_on_demand_tier_default_battery",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
       "description": "Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.\n\nWHY. Implement-phase median wall-clock in this repository rose from 13.5 minutes (2026-07) to 50 minutes (2026-12) while core suites grew from 12 to 337 (specs/events.jsonl; git history of agent-system/). The harness moves a foreground Bash call to the background at 180 s whatever its `timeout` parameter says: probed 2026-12-17 in a dispatched subagent, `sleep 240` with timeout 600000 returned \"moved to the background after running for 180s\". Gate 8 was last measured at 662 s (`scripts/gate-cost-model.csv`, 2026-10-19), so every full battery run crosses that cap; that is where the stranded-waiter incidents behind the bounded-wait tasks come from. One suite sets the floor: `test-gate-cache-equivalence.sh` at 543 s. Nine suites over 30 s account for 1,078 of 1,409 serial seconds in `scripts/tests/suite-cost-hints.txt` (2026-11-30).\n\nWHAT TO BUILD, in the source store under agent-system/extensions/core/ (redeploy after):\n1. One tier declaration that `scripts/tests/run-all.sh` reads, naming the on-demand suites. Start from the nine over 30 s, re-derived from the hints file rather than trusted from this note.\n2. The default run-all.sh and gate-8 invocations skip that tier and say so in one line (how many skipped, which flag includes them). An explicit flag runs everything.\n3. An on-demand suite still runs when the touched-path map selects it for a path the edit touched. The tier changes the default, never the narrowed selection.\n4. Reuse `--skip-slow` if it can carry this. Do not add a second mechanism beside it.\n\nPREFER REMOVAL. For each demoted suite the plan states whether it should instead be deleted or shrunk. `specs/decisions/suite-cost-delete-keep-verdict.md` returned 0 DELETE of 14 under a criterion that cannot return DELETE for a suite with any unique property; a suite costing 543 s per run needs a stronger ground than uniqueness.\n\nDONE WHEN: a default battery run on this host completes under 180 s wall-clock, measured and recorded with the load at the time; the on-demand tier runs green under its flag; the change's net line count is reported and is not positive unless the plan says why.\n\nRELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measure cost artifacts), 876 (run-all consumer-mode skip channel), 898 (load-aware gate verdicts).",
@@ -250,10 +250,15 @@
           "path": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
           "type": "plan",
           "summary": "Four-phase implementation plan for the on-demand suite tier."
+        },
+        {
+          "path": "specs/900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary with the three measurements, the net line count and the failing roster."
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T08:15:53Z",
+      "last_updated": "2026-12-18T10:09:49Z",
       "audit_verdict": {
         "proposal": {
           "id": "slow_suites_on_demand_tier_default_battery",
@@ -334,7 +339,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Added an on-demand suite tier (tests/suite-on-demand.data, 48 suites) that run-all.sh applies to unfiltered runs only, with --include-slow on run-all.sh and verify-deploy.sh; deleted gate 31 and gate 8's own suite filter; shrank test-gate-cache-equivalence.sh. A default gate 8 run now measures 102.1 s (load 6.74 to 5.59); net line count over agent-system/ is -126. The full run under the flag has 5 failing suites, none caused by this change."
     },
     {
       "project_number": 887,

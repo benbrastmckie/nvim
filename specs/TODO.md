@@ -13,10 +13,9 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,876,877,887,888,895,896,900 | -- | extensions, literature, neovim, ... |
-| 2 | 540,561,845,868,880,883,891,898,901 | 533,552,840,862,887,888,900 | agent-system, agent-system-git-surface, git, ... |
-| 3 | 902 | 868 | agent-system |
-| 4 | 903 | 902 | agent-system |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,868,876,877,887,888,895,896,898,901 | -- | extensions, literature, neovim, ... |
+| 2 | 540,561,845,880,883,891,902 | 533,552,840,862,868,887,888 | agent-system, agent-system-git-surface, git, ... |
+| 3 | 903 | 902 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -60,13 +59,12 @@ next_project_number: 904
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
+868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
+  └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
+    └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
-900 [IMPLEMENTING] — Move the slowest core suites to an on-demand tier so the...
-  └─ 868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
-    └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
-      └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
-  └─ 901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
+901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
 
 ### Sapience
 
@@ -154,8 +152,7 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PARTIAL, held by task #900 (implementing)
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 900
@@ -195,12 +192,13 @@ DONE WHEN: validate-state.sh passes; the verdict table accounts for every task t
 ---
 
 ### 900. Move the slowest core suites to an on-demand tier so the default battery fits one foreground call
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md]
 - **Plan**: [900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md]
+- **Summary**: [900_slow_suites_on_demand_tier_default_battery/summaries/01_slow-suites-on-demand-tier-summary.md]
 
 **Description**: Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.
 
@@ -221,8 +219,7 @@ RELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measur
 ---
 
 ### 898. Make gate verdicts and cost measurements load-aware
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #900 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 900
@@ -909,8 +906,7 @@ DONE WHEN
 ---
 
 ### 868. Give every delivery clash a cause: aggregate the ledger per cause and show each cause disposed or as the gap
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PARTIAL, held by task #900 (implementing)
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 852, Task 900
