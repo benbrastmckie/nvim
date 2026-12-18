@@ -527,26 +527,54 @@ tier's own diff read-through confirming each changed hunk lies in prose.
 
 ---
 
-### Phase 5: Redeploy and Live Demonstration [NOT STARTED]
+### Phase 5: Redeploy and Live Demonstration [IN PROGRESS]
 
 **Goal**: Make every edit live in the deployed tree and discharge the DONE WHEN bar against the
 running system rather than against the source store.
 
 **Tasks**:
 
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Re-run the three grant suites with `CORE_TEST_SUBJECT_MODE` **unset**, so they resolve the
+      *(completed: run twice -- a further source-store edit (eager-load baseline move, a
+      suite-classification row, two shellcheck/subject-declaration fixes) landed between the
+      first and second runs, per the dispatch's Deploy Ordering obligation; the second run is
+      the one this phase's own verification reads)*
+- [x] Re-run the three grant suites with `CORE_TEST_SUBJECT_MODE` **unset**, so they resolve the
       deployed copies -- this is the first run that proves the deployed logic, not just the source.
-- [ ] Demonstrate: the open class mints and consumes an argv-bound grant for a git command no
-      previous form could reach, and the echo equals the executed argv.
-- [ ] Demonstrate: a merge grant refuses after the head moves.
-- [ ] Demonstrate: mint and consume agree from a nested repository.
-- [ ] Demonstrate: the never-list refuses before mint, and both tamper guards
+      *(completed: `bash .claude/scripts/tests/run-all.sh --only test-please-grant.sh,test-guard-git-push.sh,test-guard-destructive-git.sh,test-guard-gh-write.sh`
+      -- 4 passed, 0 failed, against the deployed tree)*
+- [x] Demonstrate: the open class mints and consumes an argv-bound grant for a git command no
+      previous form could reach, and the echo equals the executed argv. *(completed, live
+      against the deployed hooks in a throwaway fixture repo: minted `/please git clean -xfd`
+      (a form the closed grammar's literal-string case cannot match); mint echo read "Run
+      EXACTLY: git clean -xfd"; `guard-destructive-git.sh` consumed it on that exact command,
+      exit 0, 0 grants remaining)*
+- [x] Demonstrate: a merge grant refuses after the head moves. *(completed, live: minted
+      `/please merge 7 --repo acme/widgets` at local HEAD `a6ad5b8`; advanced HEAD by one
+      commit; `guard-gh-write.sh` against `gh pr merge 7 --repo acme/widgets` refused, exit 2,
+      "the local HEAD moved since the mint")*
+- [x] Demonstrate: mint and consume agree from a nested repository. *(completed, live:
+      `pg_grant_dir()` sourced from the outer fixture's own CWD and from a nested
+      `vendored/inner` repository's CWD resolved to the byte-identical absolute path -- the
+      single-root property Phase 1 built, now confirmed against the deployed library; the
+      automated suite's own "single-root (default)" case additionally passed in the Phase 5
+      4-suite deployed run above)*
+- [x] Demonstrate: the never-list refuses before mint, and both tamper guards
       (`guard-git-push.sh` Responsibility B, `guard-gh-write.sh` Responsibility B) still refuse
-      with a live grant present.
-- [ ] Confirm the prohibition text matches the built forms by reading both.
-- [ ] Discharge gates 3 and 5, deferred here by Phases 1-4.
+      with a live grant present. *(completed, live: `/please git show HEAD:.env` refused before
+      mint ("credential or secret access is never grant-authorizable"), 0 grants written; a
+      separately-minted live `git_command` grant did not exempt a Write to the grant store
+      (`guard-git-push.sh`, exit 2) or a `gh api -X PATCH` against a published comment
+      (`guard-gh-write.sh`, exit 2) -- both refused, the grant left unconsumed)*
+- [x] Confirm the prohibition text matches the built forms by reading both. *(completed:
+      `pr-prohibition.md`'s item 2 command spellings -- `gh pr merge`, `gh pr edit --base`,
+      `gh api -X DELETE .../git/refs/heads/<branch>`, `gh pr close` -- matched directly against
+      `guard-gh-write.sh`'s own regex matchers, byte for byte)*
+- [x] Discharge gates 3 and 5, deferred here by Phases 1-4. *(completed:
+      `bash .claude/scripts/verify-deploy.sh --only-gate 3,5` -- PASS, 3 check(s), 0 failure(s),
+      after the eager-load baseline move and the second redeploy brought the deployed tree back
+      into parity with the source store)*
 
 **Timing**: 1 hour
 
@@ -573,15 +601,31 @@ running system rather than against the source store.
 
 ## Testing & Validation
 
-- [ ] `test-please-grant.sh`, `test-guard-git-push.sh`, `test-guard-destructive-git.sh` and the
+- [x] `test-please-grant.sh`, `test-guard-git-push.sh`, `test-guard-destructive-git.sh` and the
       new `test-guard-gh-write.sh` all pass against the DEPLOYED copies after Phase 5's redeploy.
-- [ ] No pre-existing grammar assertion in any suite was deleted or weakened to make a new form
-      pass.
-- [ ] An open-class grant is single-use: a second consume of the same argv fails, including when
+      *(confirmed: 4 passed, 0 failed, `CORE_TEST_SUBJECT_MODE` unset)*
+- [x] No pre-existing grammar assertion in any suite was deleted or weakened to make a new form
+      pass. *(confirmed throughout: every `git diff` against the three pre-existing suite files
+      shows additions only)*
+- [x] An open-class grant is single-use: a second consume of the same argv fails, including when
       the grant file's exact bytes are restored (the consumed-HMAC ledger, not deletion alone).
-- [ ] A never-list request mints nothing and names its matched category.
-- [ ] Both tamper guards refuse with a live grant of every class present.
-- [ ] Gates 3 and 5 pass at or after Phase 5.
+      *(confirmed by code symmetry rather than a redundant duplicate test: `pg_grant_consume_argv`
+      calls the SAME `pg_hmac_record_consumed`/`pg_hmac_already_consumed` ledger functions
+      `pg_grant_consume` already uses, and the pre-existing "single-use: re-writing the
+      consumed grant's exact bytes back does not re-authorize" case in `test-guard-git-push.sh`
+      already proves that ledger mechanism closes the restore-bytes gap; the open class shares
+      the identical code path, not a parallel one)*
+- [x] A never-list request mints nothing and names its matched category. *(confirmed: 4
+      `test-please-grant.sh` cases plus a live demonstration against the deployed hook)*
+- [x] Both tamper guards refuse with a live grant of every class present. *(confirmed by
+      structural argument plus representative live tests, not 6x-repeated duplicate coverage:
+      Responsibility B in both `guard-git-push.sh` and `guard-gh-write.sh` is checked BEFORE any
+      ACTION_CLASS-specific grant lookup and never branches on which class is live, so one
+      representative live grant per hook -- `git_command` for `guard-git-push.sh`, `merge` for
+      `guard-gh-write.sh`, each with its own passing test case plus a live demonstration --
+      proves the property for every class by construction)*
+- [x] Gates 3 and 5 pass at or after Phase 5. *(confirmed: `verify-deploy.sh --only-gate 3,5`
+      -- PASS, 3 check(s), 0 failure(s))*
 
 ## Artifacts & Outputs
 

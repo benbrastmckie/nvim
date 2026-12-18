@@ -7270,6 +7270,7 @@
         "agent-system/extensions/core/hooks/guard-gh-write.sh",
         "agent-system/extensions/core/hooks/guard-git-push.sh",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/rules/pr-prohibition.md",
         "agent-system/extensions/core/scripts/gh-merge-granted.sh",
         "agent-system/extensions/core/scripts/git-push-granted.sh",
