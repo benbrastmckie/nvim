@@ -3366,6 +3366,36 @@
       }
     },
     {
+      "path": "patterns/milestone-assignment-pattern.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "Creation-time milestone assignment: rank non-closed milestones by dependency, shared path, then uniquely-resolving topic, show the evidence, record none as a deliberate disposition, and fuse the membership write into the task-creation filter",
+      "line_count": 330,
+      "keywords": [
+        "milestone",
+        "roadmap",
+        "batch",
+        "assignment",
+        "disposition"
+      ],
+      "topics": [
+        "task-management"
+      ],
+      "load_when": {
+        "agents": [
+          "meta-builder-agent",
+          "spawn-agent"
+        ],
+        "commands": [
+          "/task",
+          "/meta",
+          "/fix",
+          "/fix-it",
+          "/spawn"
+        ]
+      }
+    },
+    {
       "path": "patterns/topic-assignment-pattern.md",
       "domain": "core",
       "subdomain": "patterns",

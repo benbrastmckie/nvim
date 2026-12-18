@@ -1,7 +1,7 @@
 # Implementation Plan: Task #881
 
 - **Task**: 881 - Propose a milestone for every new task, with none as an explicit choice
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: 559 (serialization, shares `multi-task-creation-standard.md`)
 - **Research Inputs**: `specs/881_propose_milestone_for_every_new_task/reports/01_milestone-assignment-at-creation.md`
@@ -205,27 +205,27 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: The Shared Milestone-Assignment Pattern [NOT STARTED]
+### Phase 1: The Shared Milestone-Assignment Pattern [COMPLETED]
 
 **Goal**: One pattern file carrying the whole judgment — ranking, evidence, the three answers,
 inheritance, the non-interactive default, the write and its bounds — registered in the context
 index so no surface has to restate any of it.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md`,
+- [x] Write `agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md`, *(completed)*
       structured on `context/patterns/topic-assignment-pattern.md` (read it first; mirror its
       section order, its mode table, its Autonomous Context section and its State Update
       Reference table). Required content:
-  - [ ] An **Overview** naming `roadmap_milestones[].batches[].task_ids` as the one home of
+  - [x] An **Overview** naming `roadmap_milestones[].batches[].task_ids` as the one home of
         membership and this file as the one home of the judgment.
-  - [ ] An explicit **"Milestone assignment is NOT mandatory"** section. Topic assignment has a
+  - [x] An explicit **"Milestone assignment is NOT mandatory"** section. Topic assignment has a
         Mandatory Assignment Guarantee; this one must say in so many words that `none` is a
         first-class recorded answer, or a reader imports the topic pattern's guarantee by
         analogy.
-  - [ ] A **three-mode table**: `A: Propose` (interactive, the record's rules 1-3),
+  - [x] A **three-mode table**: `A: Propose` (interactive, the record's rules 1-3),
         `B: Inherit` (rule 4), `C: Non-Interactive Default` (rule 6), each with its caller
         locations and the field/array it writes.
-  - [ ] **Mode A**, in four parts: (i) the store probe — call `roadmap_entries_shape` from
+  - [x] **Mode A**, in four parts: (i) the store probe — call `roadmap_entries_shape` from
         `scripts/lib/roadmap-entries-lib.sh`, and on `none` skip the entire step silently;
         (ii) the `propose` procedure, taking `{dependencies, file_scope, audit verdicts, topic}`
         plus `roadmap_entries_batches`'s non-closed milestones and returning
@@ -241,18 +241,18 @@ index so no surface has to restate any of it.
         exactly as the topic pattern's "New topic..." branch is, and every rendered label
         routed through `scripts/lib/option-render.jq`'s `label_width: 60` (never a bare
         character slice — `lint-option-rendering.sh` scans three of this task's own edit targets).
-  - [ ] An **evidence line format** the proposal prints with the candidate, e.g.
+  - [x] An **evidence line format** the proposal prints with the candidate, e.g.
         ``shares `<path>` with #559, a member of M22``, so the evidence is shown and not merely
         consulted.
-  - [ ] **Mode B (Inherit)**: a task spawned or filed from a member takes that member's
+  - [x] **Mode B (Inherit)**: a task spawned or filed from a member takes that member's
         milestone, because the milestone cannot close without it. Canonical bash reading the
         parent's membership through `roadmap_entries_batches`, with the Mode C default as the
         fallback when the parent is itself unplaced.
-  - [ ] **Mode C (Non-Interactive Default)**, mirroring the topic pattern's Autonomous Context
+  - [x] **Mode C (Non-Interactive Default)**, mirroring the topic pattern's Autonomous Context
         section: apply in order — inherit (Mode B); else take a `clear` candidate; else record
         `none` and emit a visible `[milestone:auto]` notice to the transcript. Never a silent
         no-op.
-  - [ ] **The Write**, as one subsection: membership goes in the SAME `state-write.sh` filter
+  - [x] **The Write**, as one subsection: membership goes in the SAME `state-write.sh` filter
         that creates the task (one jq filter, one mutex, so `task_ids` never names a
         not-yet-existing task — `validate-state.sh` Check 13(a)); prefer joining an existing
         batch to forming one, and only when the evidence that produced the candidate points at
@@ -266,36 +266,36 @@ index so no surface has to restate any of it.
         single-shot and idempotent. State explicitly that roadmap-agent keeps the judgment over
         order, batch shape and descriptions, and may move the task later, and that creating or
         reordering a milestone stays with it.
-  - [ ] **The none disposition**: write `milestone_disposition` (shape per `## Decisions`
+  - [x] **The none disposition**: write `milestone_disposition` (shape per `## Decisions`
         above) to the task's own `active_projects[]` entry, and ONLY on the `none` branch —
         never a positive duplicate of batch membership.
-  - [ ] **Regeneration and commit**: after any membership write, run
+  - [x] **Regeneration and commit**: after any membership write, run
         `bash .claude/scripts/roadmap-integration.sh --regenerate` and add the resolved roadmap
         output path to the surface's commit pathspec. Resolve that path via
         `roadmap_entries_output_path` (which honours `roadmap_context.output_path`), never a
         hardcoded `specs/ROADMAP.md`.
-  - [ ] A **State Update Reference** table: `state-write.sh` (the write),
+  - [x] A **State Update Reference** table: `state-write.sh` (the write),
         `roadmap-integration.sh --regenerate` (the render),
         `scripts/lib/roadmap-entries-lib.sh`'s `roadmap_entries_shape` /
         `roadmap_entries_batches` / `roadmap_entries_output_path` (the reads).
-  - [ ] A **Related Documentation** list pointing at `topic-assignment-pattern.md`,
+  - [x] A **Related Documentation** list pointing at `topic-assignment-pattern.md`,
         `context/formats/roadmap-entry-template.md`, `context/standards/interactive-selection.md`,
         `rules/state-management.md` and `context/patterns/jq-escaping-workarounds.md`.
-- [ ] Add the entry to `agent-system/extensions/core/index-entries.json`, modelled field-for-field
+- [x] Add the entry to `agent-system/extensions/core/index-entries.json`, modelled field-for-field *(completed)*
       on the existing `patterns/topic-assignment-pattern.md` entry: `path`
       (`patterns/milestone-assignment-pattern.md`), `domain` (`core`), `subdomain` (`patterns`),
       a `summary` describing what the file actually ends up saying (written AFTER the content, not
       before it), `line_count`, `keywords`, `topics` (`task-management`), and `load_when` naming
       the agents and commands that reach it (`meta-builder-agent`, `spawn-agent`; `/task`,
       `/meta`, `/fix`, `/fix-it`, `/spawn`).
-- [ ] Reconcile the derived `line_count` in the same phase:
+- [x] Reconcile the derived `line_count` in the same phase: *(completed)*
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/patterns/milestone-assignment-pattern.md`.
       This resolves and rewrites the SOURCE `index-entries.json` (the script's own header states
       so) and needs only the already-deployed `scripts/` tree, not a redeploy of this phase's
       own edits. It refuses with exit 2 if the `--only` path resolves to no known entry, so the
       index entry above must already be written when this runs; a hand-written placeholder or a
       `line_count: null` both work as the starting value.
-- [ ] No `README.md` row is owed: core's `README.md` does not enumerate individual
+- [x] No `README.md` row is owed: core's `README.md` does not enumerate individual *(completed)*
       `context/patterns/` files (it names the directory at line 141 and the concept at line 185),
       and `check-extension-docs.sh` Rule T checks only that an `index-entries.json` `summary` is
       present. Confirmed by `grep -n 'patterns/' README.md` at plan time; if a per-file table has

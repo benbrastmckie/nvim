@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
-      "summary": "Seven-phase plan landing one shared milestone-assignment pattern plus a negative-only disposition field across five task-creation surfaces, closing with a redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every surface's insertion point, the schema/validator pair, and the gate-deferral chain are identified and measured, with no further research, revision, or division needed.",
-    "evidence": [
-      "all five creation surfaces' exact insertion points read and named (task.md Step 5.8, meta-interview Stage 4.9, skill-fix-it Step 8.2d, skill-spawn Stage 10.6, skill-fix inheritance paragraph)",
-      "research's schema-only claim corrected at plan time: validate-state.sh hardcodes KNOWN_ENTRY_FIELDS and a live set-equality drift test at test-validate-state.sh:2423-2467 fails on a one-sided edit, so scripts/validate-state.sh joins Phase 2's file set",
-      "gate baseline measured at starting commit 96c6d99ba via --only-gate 3,4,5,10,13,32: gates 3 and 5 FAIL with 5 and 3 findings, all attributable to concurrent task 884's uncommitted edits; gates 4, 10, 13, 32 PASS",
-      "V10 containment-guard risk resolved as a non-issue: no write surface passes --task for a task carrying a non-empty file_scope, so the roadmap output path cannot be dropped from any pathspec",
-      "territory overlap with task 884 on three files declared in Phase 2's Files to modify, so plan-file-scope-harvest.sh widens file_scope and orchestrate-batch-admit.sh serializes the pair mechanically"
-    ]
-  },
-  "memory_candidates": [
-    {
-      "content": "state-schema.json's definitions.projectEntry.properties and validate-state.sh's KNOWN_ENTRY_FIELDS array are a hand-maintained pair: the validator does NOT read the schema at runtime, it hardcodes the field roster. Adding an active_projects[] field to only one side makes Check 4 emit 'Unknown entry field:' on every validation. A set-equality drift test DOES exist, in both directions, at scripts/tests/test-validate-state.sh (the schema resolves source-store-first via common_test_resolve_subject and the validator via resolve_content_gated, so the test true-reads source-store edits without a redeploy) -- but validate-state.sh's own inline comment above the array still claims 'there is no drift test for the pair', which is stale and will mislead a planner who trusts it. Any task adding a project-entry field must edit both sides in the same phase.",
-      "category": "PATTERN",
-      "source_artifact": "specs/881_propose_milestone_for_every_new_task/plans/01_milestone-assignment-at-creation.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["state-schema", "validate-state", "KNOWN_ENTRY_FIELDS", "drift-test", "project-entry-field", "source-store-resolution"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 20,
   "metadata": {
-    "session_id": "sess_1797553079_1796cc_881",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 6,
-    "dependency_waves": [[1, 2], [3, 4, 5], [6], [7]]
-  },
-  "next_steps": "Run /orchestrate 881 to execute the plan",
-  "dispatch_seq": 18
+    "session_id": "sess_1797553079_1796cc",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
