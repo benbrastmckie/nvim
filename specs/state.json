@@ -106,16 +106,35 @@
     {
       "project_number": 901,
       "project_name": "consolidate_open_backlog_one_pass",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record",
       "description": "Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.\n\nWHY. 88 tasks are open and 77 of them are meta (2026-12-17). Open descriptions have a 4.4k-character median and a 20k maximum, much of it restating rules that auto-load (the source-store edit target, the two deliverable rules). 59 of 134 dependency edges on open tasks point at archived tasks. Whole clusters serialize on one file pair and would each pay a full research, plan and implement cycle.\n\nTHE CLUSTERS. A starting proposal: re-derive membership from file_scope and the descriptions, and record a verdict for every open task.\n- Bounded wait: 552, 561, 454, 641, 642 -> ONE task, content settled. Rewrite `external-process-wait.md` and `bounded-build-waiter.md` around the measured 180 s foreground cap and the harness's own background-plus-notification path (a dispatched subagent was observed resuming on that notification, 2026-12-17, one trial), shrinking both. Replace the bullet copied verbatim into 23 agent contracts with a pointer, so re-propagation stops existing. Add a lint only if a violation recurs afterwards.\n- /please grant ladder: 754, 755, 840, 845, 851, 866, 867 -> 2.\n- Milestone and slice candidacy: 857, 858, 859, 862-865, 880, 882, 899 -> at most 3.\n- Translation extension: 888-895 -> 2 or 3.\n- Lean plan and challenge guards: 533, 540, 544, 550, 576, 593-596, 824 -> 2 or 3.\n- Solver offload: 808, 822, 842, 844, 874, 883, 887 -> 887 alone, the rest 1 or 2.\n- Two-root and worktree, all on hold: 655, 670, 671, 672, 674, 686 -> one held record.\n- Extensions not loaded in this repository (books, cslib, formal): 342, 384, 529, 530, 728, 729 -> one held record per extension, or abandon where the description's own premise no longer holds.\nTarget: roughly 25 to 30 open tasks.\n\nRULES OF THE PASS\n1. Nothing is lost silently. A merged task's surviving record carries each constituent's acceptance condition in a line or two and names the archived constituents. Constituents are archived through the sanctioned abandon path, which stays recoverable.\n2. Where a cluster's worth is the operator's call (candidacy, two-root, unloaded extensions), consolidate and HOLD. Never abandon on judgment alone.\n3. Each surviving description holds: what and why, the edit targets, the done-when, and measured facts that cannot be re-derived. No restated rules, no provenance narrative, no migration history. Aim under 2,500 characters.\n4. Drop dependency edges to archived tasks. Keep an edge only where one task cannot be verified before the other lands.\n5. Set a creation-set route verdict (`implement_direct` or `light_plan`) on every record that is prose-only or names its edit sites, so small work stops paying three phases.\n6. Leave alone: completed tasks, and tasks 868, 900, 902 and 903, which run alongside this one.\n\nHOW. Every write goes through the existing surfaces (`state-write.sh`, the abandon mode in `context/patterns/task-abandon-mode.md`, `manage-topics.sh`, roadmap regeneration). No hand edit of specs/state.json or specs/TODO.md. A milestone batch that names an archived task is repaired in the same pass.\n\nLANDING TARGET: specs/state.json and specs/TODO.md, plus a verdict table under this task's own reports/ directory listing every task open at the start with its disposition (kept, merged into N, held, abandoned) and a one-line ground.\n\nDONE WHEN: validate-state.sh passes; the verdict table accounts for every task that was open at the start; the open count and the median description length are reported before and after.",
       "topic": "agent-system",
       "dependencies": [],
-      "file_scope": [],
-      "artifacts": [],
+      "file_scope": [
+        "specs/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+        "specs/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+        "specs/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+        "specs/769_gate20_eager_load_budget_over_baseline/.return-meta.json",
+        "specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+        "specs/ROADMAP.md",
+        "specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+        "specs/archive/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+        "specs/archive/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+        "specs/archive/769_gate20_eager_load_budget_over_baseline/.return-meta.json",
+        "specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+        "specs/archive/state.json"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+          "type": "report",
+          "summary": "Disposition for all 92 open tasks (26 kept, 8 held, 52 merged, 1 abandoned, 4 left alone), the rehearsed write path, and an ordered recommendation."
+        }
+      ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T07:33:49Z",
+      "last_updated": "2026-12-18T07:55:12Z",
       "audit_verdict": {
         "proposal": {
           "id": "consolidate_open_backlog_one_pass",
@@ -132,12 +151,33 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797579168_e1b69a_901"
+      "session_id": "sess_1797579168_e1b69a",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The pass is five ordered state operations on a ledger four running tasks also write: rewrite survivors, archive constituents, set holds, repair milestone batches, validate.",
+        "evidence": [
+          "survivor rewrites must precede archiving so constituent text and file_scope are still live",
+          "53 archive moves at about 12 s each need foreground chunking",
+          "every write path rehearsed on a sandbox copy with validate-state.sh --deep at 0 failures",
+          "34 description rewrites are the bulk of the work and are not yet drafted",
+          "shared specs/state.json with concurrently running tasks 868 and 900"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-18T07:55:12Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 900,
       "project_name": "slow_suites_on_demand_tier_default_battery",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Move the slowest core suites to an on-demand tier so the default battery fits one foreground call",
       "description": "Move the slowest core test suites out of the default battery into an on-demand tier, so a routine gate-8 run finishes inside one foreground Bash call.\n\nWHY. Implement-phase median wall-clock in this repository rose from 13.5 minutes (2026-07) to 50 minutes (2026-12) while core suites grew from 12 to 337 (specs/events.jsonl; git history of agent-system/). The harness moves a foreground Bash call to the background at 180 s whatever its `timeout` parameter says: probed 2026-12-17 in a dispatched subagent, `sleep 240` with timeout 600000 returned \"moved to the background after running for 180s\". Gate 8 was last measured at 662 s (`scripts/gate-cost-model.csv`, 2026-10-19), so every full battery run crosses that cap; that is where the stranded-waiter incidents behind the bounded-wait tasks come from. One suite sets the floor: `test-gate-cache-equivalence.sh` at 543 s. Nine suites over 30 s account for 1,078 of 1,409 serial seconds in `scripts/tests/suite-cost-hints.txt` (2026-11-30).\n\nWHAT TO BUILD, in the source store under agent-system/extensions/core/ (redeploy after):\n1. One tier declaration that `scripts/tests/run-all.sh` reads, naming the on-demand suites. Start from the nine over 30 s, re-derived from the hints file rather than trusted from this note.\n2. The default run-all.sh and gate-8 invocations skip that tier and say so in one line (how many skipped, which flag includes them). An explicit flag runs everything.\n3. An on-demand suite still runs when the touched-path map selects it for a path the edit touched. The tier changes the default, never the narrowed selection.\n4. Reuse `--skip-slow` if it can carry this. Do not add a second mechanism beside it.\n\nPREFER REMOVAL. For each demoted suite the plan states whether it should instead be deleted or shrunk. `specs/decisions/suite-cost-delete-keep-verdict.md` returned 0 DELETE of 14 under a criterion that cannot return DELETE for a suite with any unique property; a suite costing 543 s per run needs a stronger ground than uniqueness.\n\nDONE WHEN: a default battery run on this host completes under 180 s wall-clock, measured and recorded with the load at the time; the on-demand tier runs green under its flag; the change's net line count is reported and is not positive unless the plan says why.\n\nRELATED OPEN RECORDS in the same territory, not part of this one: 842 (re-measure cost artifacts), 876 (run-all consumer-mode skip channel), 898 (load-aware gate verdicts).",
@@ -169,7 +209,7 @@
         }
       ],
       "created": "2026-12-18T07:15:22Z",
-      "last_updated": "2026-12-18T07:54:07Z",
+      "last_updated": "2026-12-18T07:54:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "slow_suites_on_demand_tier_default_battery",
@@ -219,7 +259,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797579168_e1b69a",
+      "session_id": "sess_1797579168_e1b69a_900",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Edits span run-all.sh, verify-deploy.sh, the gate registry, a new tier file, four test suites and two context docs, with a real order: tier file and run-all.sh default first, then gate 8 and gate 31, then tests, redeploy and the timed DONE WHEN run.",
@@ -240,7 +280,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 887,

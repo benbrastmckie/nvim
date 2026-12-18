@@ -97,8 +97,8 @@ next_project_number: 904
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
 877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
-900 [RESEARCHED] — Move the slowest core suites to an on-demand tier so the...
-901 [RESEARCHING] — Consolidate the open backlog in one pass: merge clusters,...
+900 [PLANNING] — Move the slowest core suites to an on-demand tier so the...
+901 [RESEARCHED] — Consolidate the open backlog in one pass: merge clusters,...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
@@ -209,10 +209,11 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md]
 
 **Description**: Revise every open task in specs/state.json in one pass, so the backlog is smaller, each record is short, and no two records edit the same files for the same reason.
 
@@ -246,7 +247,7 @@ DONE WHEN: validate-state.sh passes; the verdict table accounts for every task t
 ---
 
 ### 900. Move the slowest core suites to an on-demand tier so the default battery fits one foreground call
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

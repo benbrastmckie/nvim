@@ -1,0 +1,476 @@
+{
+ "_comment": "Machine-readable companion to 01_consolidate-open-backlog.md. Proposed consolidation of the 92 tasks open at 2026-12-18T07:34Z. groups[]: one entry per surviving record. survivor keeps its project_number; members are archived through the abandon path with abandon_reason 'Merged into <survivor>'. route: creation-set verdict to write, or null (research first / already routed / held). edges: dependencies the survivor keeps (all other edges are dropped). hold: true means preflight:hold with the given reason.",
+ "left_alone": [
+  868,
+  900,
+  902,
+  903
+ ],
+ "self": 901,
+ "abandon_on_premise": [
+  {
+   "task": 769,
+   "ground": "Premise measured false: verify-deploy gate 20's eager-load total is 80,521 B against a baseline of 80,700 B (measure-eager-context.sh --check, 2026-12-18); the description's live symptom (75,013 B over 72,700 B) no longer exists."
+  }
+ ],
+ "groups": [
+  {
+   "survivor": 552,
+   "members": [
+    561,
+    454,
+    641,
+    642
+   ],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer"
+  },
+  {
+   "survivor": 840,
+   "members": [
+    754,
+    755,
+    851
+   ],
+   "hold": false,
+   "route": "phased_plan",
+   "edges": [],
+   "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition"
+  },
+  {
+   "survivor": 845,
+   "members": [
+    867
+   ],
+   "hold": false,
+   "route": null,
+   "edges": [
+    840
+   ],
+   "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant"
+  },
+  {
+   "survivor": 862,
+   "members": [
+    857,
+    863,
+    864,
+    865,
+    882
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "From a finished milestone to an approved slice: candidacy verdict, notification, one approval picker, prep and repair tasks",
+   "hold_reason": "Consolidated 2026-12-18 from six records. Whether milestone-to-slice automation is worth building is the operator's call; nothing here is abandoned. Admit for one dispatch through /orchestrate, or lift with update-task-status.sh preflight 862 unhold."
+  },
+  {
+   "survivor": 880,
+   "members": [
+    866,
+    655
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [
+    862
+   ],
+   "title": "Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar",
+   "hold_reason": "Consolidated 2026-12-18 from three records on slice-series.sh. Held with the candidacy work it follows; the re-cut constituent is a measured defect and the first to admit if slicing resumes."
+  },
+  {
+   "survivor": 858,
+   "members": [
+    859,
+    899
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Task ordering by priority, a file scope that starts empty, /promote, and milestone assignment in /review",
+   "hold_reason": "Consolidated 2026-12-18 from three records. Task ordering, /promote and review-time milestone assignment are operator-direction features with no measured defect behind them; held until the operator calls for them."
+  },
+  {
+   "survivor": 888,
+   "members": [
+    889,
+    890
+   ],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Translation extension: the five root files and the twelve context files"
+  },
+  {
+   "survivor": 891,
+   "members": [
+    892,
+    893,
+    894,
+    895
+   ],
+   "hold": false,
+   "route": "phased_plan",
+   "edges": [
+    888
+   ],
+   "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end"
+  },
+  {
+   "survivor": 593,
+   "members": [
+    594,
+    595,
+    596,
+    824,
+    566
+   ],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Six amendments to plan-format.md and its checkers, in one pass"
+  },
+  {
+   "survivor": 533,
+   "members": [
+    544,
+    550
+   ],
+   "hold": false,
+   "route": "phased_plan",
+   "edges": [],
+   "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier"
+  },
+  {
+   "survivor": 540,
+   "members": [
+    576
+   ],
+   "hold": false,
+   "route": "implement_direct",
+   "edges": [
+    533
+   ],
+   "title": "Record eight measured Lean facts in the lean extension's context"
+  },
+  {
+   "survivor": 887,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Rebuild the stale warm image that blocks every offload build, and detect staleness before renting"
+  },
+  {
+   "survivor": 883,
+   "members": [
+    874,
+    844,
+    822
+   ],
+   "hold": false,
+   "route": "phased_plan",
+   "edges": [
+    887
+   ],
+   "title": "Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site"
+  },
+  {
+   "survivor": 808,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier"
+  },
+  {
+   "survivor": 670,
+   "members": [
+    671,
+    672,
+    674,
+    686
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Two-root contract and per-batch worktree isolation (deferred)",
+   "hold_reason": "Worktree isolation and the two-root contract are deferred by operator direction (2026-11-23) while the branch-and-pull-request workflow runs isolation-off. Consolidated 2026-12-18 from five held records."
+  },
+  {
+   "survivor": 342,
+   "members": [
+    384
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Books extension: context corpus refactor and the reconciliation-hook ruling",
+   "hold_reason": "The books extension is not loaded in this repository. The corpus refactor waits on the consuming repository's alpha review landing with its version stamp; the hook ruling rides with it. Consolidated 2026-12-18 from two records."
+  },
+  {
+   "survivor": 530,
+   "members": [
+    728,
+    729
+   ],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Cslib extension: land the survey's context, promote the lint toolchain into lean, generalize /vet into core",
+   "hold_reason": "The cslib extension is not loaded in this repository. Landing its survey context, promoting its lint toolchain into lean and generalizing /vet into core are dormant until cslib work resumes. Consolidated 2026-12-18 from three records."
+  },
+  {
+   "survivor": 529,
+   "members": [],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Evaluate whether formal:logic implement routing should resolve to a Lean-capable agent",
+   "hold_reason": "The formal extension is not loaded in this repository; the routing ruling has no live consumer here. Held 2026-12-18 pending operator direction."
+  },
+  {
+   "survivor": 718,
+   "members": [
+    719,
+    720,
+    721,
+    722,
+    801
+   ],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI port, keymaps, tests, docs, deletion"
+  },
+  {
+   "survivor": 437,
+   "members": [],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline"
+  },
+  {
+   "survivor": 546,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract"
+  },
+  {
+   "survivor": 498,
+   "members": [],
+   "hold": true,
+   "route": null,
+   "edges": [],
+   "title": "Replace the email preference harvest tally substrate",
+   "hold_reason": null
+  },
+  {
+   "survivor": 640,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Add a derived-percentage bug class to the census methodology standard"
+  },
+  {
+   "survivor": 679,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Sapience collaborator setup for plain Claude Code"
+  },
+  {
+   "survivor": 775,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Quiet sf1-dev presentation: keep only OpenCode's own context row"
+  },
+  {
+   "survivor": 798,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "A task can name a prerequisite in another repository, surfaced but never gating"
+  },
+  {
+   "survivor": 813,
+   "members": [],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension"
+  },
+  {
+   "survivor": 815,
+   "members": [
+    817
+   ],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted"
+  },
+  {
+   "survivor": 818,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Evaluate and narrowly integrate the Jev decision model into the agent harness"
+  },
+  {
+   "survivor": 830,
+   "members": [],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals"
+  },
+  {
+   "survivor": 833,
+   "members": [],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "Let a phase commit dispose of a path its plan declares uncommittable"
+  },
+  {
+   "survivor": 877,
+   "members": [
+    875,
+    876,
+    849
+   ],
+   "hold": false,
+   "route": "light_plan",
+   "edges": [],
+   "title": "A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands"
+  },
+  {
+   "survivor": 898,
+   "members": [
+    842
+   ],
+   "hold": false,
+   "route": null,
+   "edges": [
+    900
+   ],
+   "title": "Make gate verdicts and cost measurements load-aware"
+  },
+  {
+   "survivor": 896,
+   "members": [
+    897
+   ],
+   "hold": false,
+   "route": null,
+   "edges": [],
+   "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision"
+  }
+ ],
+ "grounds": {
+  "552": "Head of the bounded-wait chain; all five records rewrite the same two pattern files for one measured cap.",
+  "561": "Edits bounded-build-waiter.md / external-process-wait.md (and the 25 carrying agent contracts) for the same measured wait behaviour.",
+  "454": "Edits bounded-build-waiter.md / external-process-wait.md (and the 25 carrying agent contracts) for the same measured wait behaviour.",
+  "641": "Edits bounded-build-waiter.md / external-process-wait.md (and the 25 carrying agent contracts) for the same measured wait behaviour.",
+  "642": "Edits bounded-build-waiter.md / external-process-wait.md (and the 25 carrying agent contracts) for the same measured wait behaviour.",
+  "840": "Owner ruling for a fully open git grant class; carries the three records that extend the same grant files.",
+  "754": "Same four grant files as the survivor; a merge grant is one more class of the open grammar.",
+  "755": "One rule-text edit that must describe the grant forms the survivor builds.",
+  "851": "Same grant library and wrapper as the survivor; root resolution is a defect in the code being rewritten.",
+  "845": "Second owner ruling on /please (privileged operations); kept apart from the git-command class because it owes a hatch inventory first.",
+  "867": "Same grant object and library as the survivor: approver identity and quorum are fields on the privileged grant.",
+  "862": "Candidacy cluster head; worth is the operator's call, so consolidated and held.",
+  "857": "A stage of the same milestone-to-slice pipeline (verdict, notice, picker, prep/repair tasks, WIP warning) on shared scripts.",
+  "863": "A stage of the same milestone-to-slice pipeline (verdict, notice, picker, prep/repair tasks, WIP warning) on shared scripts.",
+  "864": "A stage of the same milestone-to-slice pipeline (verdict, notice, picker, prep/repair tasks, WIP warning) on shared scripts.",
+  "865": "A stage of the same milestone-to-slice pipeline (verdict, notice, picker, prep/repair tasks, WIP warning) on shared scripts.",
+  "882": "A stage of the same milestone-to-slice pipeline (verdict, notice, picker, prep/repair tasks, WIP warning) on shared scripts.",
+  "880": "slice-series.sh additions; held with the candidacy work it depends on.",
+  "866": "Same three files as the survivor (slice-series.sh, slice.md, its suite); force-with-lease is already grantable, so no /please work remains.",
+  "655": "Its own text moved every branch-topology element out; what remains wires a generated-path declaration into slice-series.sh's existing not_landing_generated place.",
+  "858": "Operator-direction features with no measured defect; consolidated and held.",
+  "859": "/promote consumes the ordering the survivor defines; same reason, sequential on the same surfaces.",
+  "899": "Milestone placement at task creation, the same ordering concern on /review's creation path.",
+  "888": "Head of the translation build chain; the design is settled in the closed design record.",
+  "889": "Context prose for the same extension tree, registered in the same index-entries.json.",
+  "890": "Context prose for the same extension tree, registered in the same index-entries.json.",
+  "891": "Carries every executable part of the translation extension and its load-and-verify close.",
+  "892": "Same extension tree, same manifest registration; serialized only because each was filed as its own record.",
+  "893": "Same extension tree, same manifest registration; serialized only because each was filed as its own record.",
+  "894": "Same extension tree, same manifest registration; serialized only because each was filed as its own record.",
+  "895": "Same extension tree, same manifest registration; serialized only because each was filed as its own record.",
+  "593": "Head of five records that all amend plan-format.md.",
+  "594": "Amends plan-format.md (and its checkers) with one more plan-authoring rule.",
+  "595": "Amends plan-format.md (and its checkers) with one more plan-authoring rule.",
+  "596": "Amends plan-format.md (and its checkers) with one more plan-authoring rule.",
+  "824": "Amends plan-format.md (and its checkers) with one more plan-authoring rule.",
+  "566": "A one-sentence plan-format.md / planner-agent.md addition; same file and reader as the survivor.",
+  "533": "Measured stale-replay defect in lake-build-guard.sh; carries the two other Lean script repairs.",
+  "544": "Lean challenge-snapshot script repair with its own suite; one Lean-scripts record instead of three cycles.",
+  "550": "Lean MCP preflight probe; same extension scripts directory and reader.",
+  "540": "Prose-only Lean context additions; carries the gate-collisions checklist record.",
+  "576": "Prose-only addition to the lean extension's context, indexed in the same index-entries.json.",
+  "887": "Kept alone as the task directs: no offload build can start until the warm image is rebuilt.",
+  "883": "Smallest live offload defect; carries the three other solver-transport records.",
+  "874": "Edits the solver offload scripts and cloud-offload.md for how a run is declared, gated or cleaned up.",
+  "844": "Edits the solver offload scripts and cloud-offload.md for how a run is declared, gated or cleaned up.",
+  "822": "Edits the solver offload scripts and cloud-offload.md for how a run is declared, gated or cleaned up.",
+  "808": "Partial with a plan and a report; a measurement campaign, not a code change, so it merges with nothing.",
+  "670": "Already held; one record for the deferred two-root and worktree work.",
+  "671": "Already held under the same deferral; builds the same ruling (batch-worktree-isolation-and-task-squash-landing.md).",
+  "672": "Already held under the same deferral; builds the same ruling (batch-worktree-isolation-and-task-squash-landing.md).",
+  "674": "Already held under the same deferral; builds the same ruling (batch-worktree-isolation-and-task-squash-landing.md).",
+  "686": "Already held under the same deferral; builds the same ruling (batch-worktree-isolation-and-task-squash-landing.md).",
+  "342": "Books extension is not loaded here; already held.",
+  "384": "Books extension, not loaded here; its premise still holds (manifest has no top-level hooks block), so held, not abandoned.",
+  "530": "Cslib extension is not loaded here; held as the one cslib record.",
+  "728": "Promotion out of the unloaded cslib extension; chained behind the survivor.",
+  "729": "Promotion out of the unloaded cslib extension; chained behind the survivor.",
+  "529": "Formal extension is not loaded here; premise still holds (formal:logic routes to general-implementation-agent), so held.",
+  "718": "A strict six-record chain on one plugin tree; the audit is the research phase of one task.",
+  "719": "A later stage of the same himalaya-to-notmuch port on the same plugin tree.",
+  "720": "A later stage of the same himalaya-to-notmuch port on the same plugin tree.",
+  "721": "A later stage of the same himalaya-to-notmuch port on the same plugin tree.",
+  "722": "A later stage of the same himalaya-to-notmuch port on the same plugin tree.",
+  "801": "A later stage of the same himalaya-to-notmuch port on the same plugin tree.",
+  "437": "Three measured defects in the Zotero export scripts; no other record touches them.",
+  "546": "Owes a diagnosis before any edit; different scripts from the Zotero record.",
+  "498": "Already held by the operator (email is not going into Sapience yet); shortened only.",
+  "640": "Researched, already routed implement_direct, one file; shortened only.",
+  "679": "Researched and already 1,536 characters; only its five discharged edges are dropped.",
+  "769": "Abandoned on a measurement, not on judgment: gate 20 passes today (80,521 B against an 80,700 B baseline).",
+  "775": "Operator's own presentation request; edit targets sit in two other repositories, which the shortened record says first.",
+  "798": "Self-contained schema feature with a measured live instance; no overlap with another record.",
+  "813": "Small nix-extension change with named sites.",
+  "815": "Measured OOM hazard on local builds; carries its twin from the same run.",
+  "817": "Same run, same three files (skill-orchestrate SKILL.md, task-lock.md, lake-build-guard.sh), same hazard.",
+  "818": "Evaluation with an acceptable no-integration outcome; no overlap.",
+  "830": "New extension tree; no overlap.",
+  "833": "Measured defect in git-commit-phase.sh with named sites; kept alone once the generated-path record moved to the slice record.",
+  "877": "One suite is still red here; carries the three other consumer-mode battery defects.",
+  "875": "Filed from the same Sapience app run as the survivor; a small core fix whose symptom is a false red or a false skip.",
+  "876": "Filed from the same Sapience app run as the survivor; a small core fix whose symptom is a false red or a false skip.",
+  "849": "Its symptom is the standing test-common-lib.sh red in consumer repositories; retire-or-keep is settled by the /orchestrate-only goal.",
+  "898": "Design record for load-aware gates; carries the idle-host re-measurement.",
+  "842": "Its only precondition is an idle host this machine never offers; load-aware measurement is the same problem.",
+  "896": "Core-only admission finding from the port study; carries its sibling.",
+  "897": "Core-only admission finding from the same study, in the same admission library the survivor's consumers read.",
+  "868": "Runs alongside this task.",
+  "900": "Runs alongside this task.",
+  "902": "Runs alongside this task.",
+  "903": "Runs alongside this task.",
+  "901": "This task."
+ }
+}

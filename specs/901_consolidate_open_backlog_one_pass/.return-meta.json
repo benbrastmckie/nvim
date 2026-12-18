@@ -1,0 +1,121 @@
+{
+  "status": "researched",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+      "summary": "Disposition for all 92 open tasks (26 kept, 8 held, 52 merged, 1 abandoned, 4 left alone), the rehearsed write path, and an ordered recommendation."
+    },
+    {
+      "type": "report",
+      "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json",
+      "summary": "Machine-readable form of the same proposal: survivor groups, routes, kept edges, hold reasons and one-line grounds."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The pass is five ordered state operations on a ledger four running tasks also write: rewrite survivors, archive constituents, set holds, repair milestone batches, validate.",
+    "evidence": [
+      "survivor rewrites must precede archiving so constituent text and file_scope are still live",
+      "53 archive moves at about 12 s each need foreground chunking",
+      "every write path rehearsed on a sandbox copy with validate-state.sh --deep at 0 failures",
+      "34 description rewrites are the bulk of the work and are not yet drafted",
+      "shared specs/state.json with concurrently running tasks 868 and 900"
+    ]
+  },
+  "next_steps": "Run /orchestrate 901 to create implementation plan",
+  "landing_target": {
+    "resolved": true,
+    "kind": "theorem-index-or-ledger-row",
+    "target": "specs/state.json active_projects and roadmap_milestones, with specs/archive/state.json receiving the archived records and specs/TODO.md and specs/ROADMAP.md regenerated from state; the as-executed verdict table lands under this task reports directory, as the task description names",
+    "obstruction": null
+  },
+  "proposed_file_scope": [
+    "specs/archive/state.json",
+    "specs/ROADMAP.md",
+    "specs/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+    "specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+    "specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+    "specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+    "specs/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+    "specs/archive/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+    "specs/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+    "specs/archive/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+    "specs/769_gate20_eager_load_budget_over_baseline/.return-meta.json",
+    "specs/archive/769_gate20_eager_load_budget_over_baseline/.return-meta.json"
+  ],
+  "state_claim_reads": [
+    {
+      "path": "specs/state.json",
+      "read_mtime": 1797580476,
+      "read_at": "2026-12-18T07:54:42Z",
+      "claim": "92 tasks are open (non-completed) in active_projects and the consolidation map accounts for exactly those 92 ids."
+    },
+    {
+      "path": "specs/state.json",
+      "read_mtime": 1797580476,
+      "read_at": "2026-12-18T07:54:42Z",
+      "claim": "Open tasks carry 136 dependency edges: 59 to tasks absent from active_projects, 22 to completed tasks, 55 between open tasks; median description length is 4,394 characters."
+    }
+  ],
+  "modified_files": [
+    "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+    "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidation-map.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To rehearse a multi-step specs/state.json rewrite without touching live state, copy state.json and archive/state.json into a scratch specs/ tree and drive every step through state-write.sh --state-file <copy>. A plain jq-then-redirect to any path shaped like state.json that mentions active_projects is blocked by the state-write backstop hook, sandbox or not. validate-state.sh --deep <copy> and roadmap-integration.sh --print --state <copy> both run against the copy. A binding over about 128 KB must go in as --argjson-file NAME PATH, because the shell refuses a single argv element that large.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "state-write",
+        "state-file",
+        "sandbox",
+        "rehearsal",
+        "argjson-file",
+        "backstop hook"
+      ]
+    },
+    {
+      "content": "state-write.sh --route-verdict-creation works on a record that already exists, not only on a newly created one: its recording assertion only requires that some active_projects entry in the staged result carry a route_verdict_history entry with dispatch_seq 0 and the given verdict. The orchestrator acts on it as long as route_verdict_usage.consumed_seq is absent. This lets a backlog revision put implement_direct, light_plan or phased_plan on an old not_started task.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "route_verdict",
+        "creation",
+        "dispatch_seq",
+        "state-write",
+        "existing task"
+      ]
+    },
+    {
+      "content": "A roadmap milestone counts a batch member as done when it is absent from active_projects and present in the archive, so archiving a merged or abandoned task without editing roadmap_milestones silently advances its milestone. validate-state.sh Check 13 also warns on an abandoned member, an empty batch, and an id in two batches. When merging tasks, map each archived id to its survivor across all batches, deduplicate with first occurrence winning, and drop emptied batches, in one state-write.sh filter.",
+      "category": "PATTERN",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "roadmap_milestones",
+        "batches",
+        "abandon",
+        "merge tasks",
+        "Check 13",
+        "maturity"
+      ]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797579168_e1b69a_901",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 1253,
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ],
+    "findings_count": 13
+  }
+}
