@@ -144,24 +144,27 @@ invocation the execution path will act on, and the authorizable-operation list s
 
 ---
 
-### Phase 2: Consume the Grant at PHASE 0.4 and PHASE 0.6 [NOT STARTED]
+### Phase 2: Consume the Grant at PHASE 0.4 and PHASE 0.6 [COMPLETED]
 
 **Goal**: A live, matching grant lets exactly those two gates pass for exactly that one invocation;
 everything else about both gates is unchanged.
 
 **Tasks**:
-- [ ] Source `push-grant-lib.sh` defensively (absent library => "no grant", behaviour identical to
-      today).
-- [ ] At PHASE 0.4, reconstruct this invocation's canonical argv and attempt
+- [x] Source `push-grant-lib.sh` defensively (absent library => "no grant", behaviour identical to
+      today). *(completed)*
+- [x] At PHASE 0.4, reconstruct this invocation's canonical argv and attempt
       `pg_grant_consume_argv "<text>" update-task-status.sh task_status_write` as a third
       alternative alongside -- never a replacement for -- `UPDATE_TASK_STATUS_LEAD_CALL=1` and
-      `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`. On no match, exit 8 as today.
-- [ ] At PHASE 0.6, attempt the same consume only AFTER `task-landing-verify.sh` returns a
+      `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`. On no match, exit 8 as today. *(completed)*
+- [x] At PHASE 0.6, attempt the same consume only AFTER `task-landing-verify.sh` returns a
       conclusive refusal code (10-13), so a grant never suppresses the predicate's own run or its
-      `LANDING-REFUSED` output. On no match, exit 7 as today.
-- [ ] Emit a loud line on each consumed pass naming the class, the gate, and the grant's short sha.
-- [ ] Record in the header that PHASE 0.5 is deliberately not a consume point, and why.
-- [ ] Leave `--dry-run` consuming nothing: a dry run must not spend a single-use grant.
+      `LANDING-REFUSED` output. On no match, exit 7 as today. *(completed)*
+- [x] Emit a loud line on each consumed pass naming the class, the gate, and the grant's short sha.
+      *(completed)*
+- [x] Record in the header that PHASE 0.5 is deliberately not a consume point, and why.
+      *(completed)*
+- [x] Leave `--dry-run` consuming nothing: a dry run must not spend a single-use grant.
+      *(completed)*
 
 **Timing**: 1.5 hours
 
