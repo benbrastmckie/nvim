@@ -2985,7 +2985,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Directory-prefix overlap algorithm shared by file_scope collision admission and creation-time serializing edges",
-      "line_count": 343,
+      "line_count": 359,
       "keywords": [
         "patterns",
         "file-scope",

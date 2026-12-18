@@ -63,30 +63,40 @@
 #   Check D6 (parentage integrity: self-parent, orphaned-parent, cyclic-parentage) joined this
 #   same advisory-first/--strict-promotes list at introduction -- see its own PROMOTION CRITERION
 #   comment at the check site for the specific bar that moves it to FAIL.
-#   Documented here as a deliberate consequence, not hidden: today, no caller enumerated below
-#   passes --strict against a real repository store, so no existing invocation's behavior changes.
-#   Live caller enumeration, RE-VERIFIED (grep -rn 'validate-state.sh' agent-system/extensions,
-#   narrowed to actual invocation sites rather than prose mentions) -- the earlier four-entry list
-#   was stale and understated the production side:
-#     PRODUCTION CALLERS
-#       - commands/task.md (base mode, greps `file_scope` lines out of the output)
-#       - scripts/verify-deploy.sh gate 10 (`--deep`, no `--strict`)
-#       - scripts/update-task-status.sh's --depends-on-add write-time cycle check (`--deep`, no
-#         `--strict`; its exit status is NEVER consulted -- only the one cycle-verdict line is
-#         grepped out, so a WARN there cannot block an edge add under any mode)
-#       - skills/skill-roadmap/SKILL.md Stage 3 postflight (base mode)
-#     TEST CALLERS
-#       - scripts/tests/test-init-specs.sh (base mode)
-#       - scripts/tests/test-migrate-roadmap-to-milestones.sh (base mode)
-#       - scripts/tests/test-validate-state.sh (this script's own test suite; base, `--deep`,
-#         `--fix`, AND `--strict` -- the one caller that does pass `--strict`, but only against
-#         its own synthetic fixtures, never a live store)
-#   So the conclusion stands as re-verified, with that one precision: no caller passes `--strict`
-#   against a real store. BEHAVIOURAL CONSEQUENCE of Check 11's widened population (below): a
-#   store carrying historical glob-shaped file_scope entries on TERMINAL tasks now exits 1 under
-#   `--strict` where it previously exited 0, because those entries were formerly outside Check
-#   11's scan entirely. No enumerated caller is affected, since none passes `--strict` against a
-#   live store; an opt-in `--strict` caller added later must expect this.
+#   Documented here as a deliberate consequence, not hidden: no caller passes --strict against a
+#   real repository store, so no existing invocation's behavior changes.
+#
+#   CALLER SET -- stated as a method plus a count, deliberately NOT as a hand-maintained
+#   exhaustive list. An exhaustive list of this script's call sites goes stale on every new test
+#   suite that copies it into a scratch deploy tree, and a reader cannot tell a stale list from a
+#   complete one. Re-derive instead:
+#       grep -rn 'validate-state\.sh' agent-system/extensions \
+#         | grep -v '^agent-system/extensions/core/scripts/validate-state\.sh:'
+#   then keep only lines where the path is a COMMAND WORD (preceded by `bash`/`exec`, or expanded
+#   from a `*_SCRIPT` variable) or a `cp` into a scratch `.claude/scripts/` tree; discard the
+#   large majority, which are prose mentions in markdown and comments.
+#
+#   What that method yields, by class rather than by name:
+#     - PRODUCTION: 4 invocation sites. Two run base mode and grep one line out of the output
+#       (`commands/task.md`'s `file_scope` advisory; `skills/skill-roadmap/SKILL.md` Stage 3
+#       postflight). Two run `--deep`: `scripts/verify-deploy.sh` gate 10, and
+#       `scripts/update-task-status.sh`'s `--depends-on-add` write-time cycle check -- the
+#       latter's exit status is NEVER consulted, only the one cycle-verdict line is grepped out,
+#       so a WARN there cannot block an edge add under any mode. None passes `--strict`.
+#     - TEST: 7 suites reach it. Three call it directly (`test-init-specs.sh`,
+#       `test-migrate-roadmap-to-milestones.sh`, and `test-validate-state.sh`, this script's own
+#       suite); five copy it into a scratch deploy tree where the script under test calls it
+#       (`test-orchestrate-suggest-next-batch.sh`, `test-orchestrate-cycle-plan.sh`,
+#       `test-update-task-status.sh`, `test-migrate-roadmap-next-to-state.sh`,
+#       `test-migrate-roadmap-to-milestones.sh`, which is in both classes). Of all of these,
+#       `test-validate-state.sh` is the single caller anywhere that passes `--strict` -- and it
+#       does so only against its own synthetic fixtures, never a live store.
+#
+#   So the conclusion is unconditional: no caller passes `--strict` against a real store.
+#   BEHAVIOURAL CONSEQUENCE of Check 11's population (below), which scans TERMINAL tasks as well
+#   as active ones: a store carrying glob-shaped file_scope entries on terminal tasks exits 1
+#   under `--strict`. No caller in either class above is affected, since none passes `--strict`
+#   against a live store; an opt-in `--strict` caller added later must expect this.
 #
 # STATE_FILE, when omitted, defaults to specs/state.json under the git toplevel of this SCRIPT's
 # own directory (SCRIPT_DIR) -- independent of the caller's current working directory. When that

@@ -92,10 +92,26 @@ make the path "covered"), and only containment carries the glob-matching extensi
 
 **The glob clause is containment-only.** It is an additive extension bolted onto the
 one-directional predicate above and does **not** apply to the symmetric Overlap Rule, which
-remains glob-free exactly as stated in the Non-Goals section below. A small minority of live
-`file_scope` entries (observed: 3 of 249) use a glob shape such as
-`agent-system/extensions/*/agents/**`; without this clause, containment would silently fail to
-recognize a concrete path as covered by such an entry.
+remains glob-free exactly as stated in the Non-Goals section below. A small minority of
+`file_scope` entries use a glob shape such as `agent-system/extensions/*/agents/**`; without this
+clause, containment would silently fail to recognize a concrete path as covered by such an entry.
+
+The live density is low and concentrated in the archive. Counting every `file_scope` array
+element in each store and testing it for a glob metacharacter (`*`, `?`, `[`):
+
+```bash
+# active store
+jq '[.active_projects[]?.file_scope // [] | .[]]
+    | {total: length, glob: ([.[] | select(test("[*?\\[]"))] | length)}' specs/state.json
+# archive store
+jq '[(.completed_projects[]?, .archived_projects[]?, .abandoned_projects[]?) | .file_scope // [] | .[]]
+    | {total: length, glob: ([.[] | select(test("[*?\\[]"))] | length)}' specs/archive/state.json
+```
+
+Measured on 2026-12-17: 0 of 935 active entries and 28 of 7027 archived entries carry a glob
+shape. Both stores grow continuously, so re-derive with the commands above rather than reading
+these figures as current; the shape of the finding — glob entries are rare, and the surviving
+ones sit on terminal tasks — is what the clause rests on, not the exact counts.
 
 ## Pairwise-Over-a-Set Pseudocode
 
