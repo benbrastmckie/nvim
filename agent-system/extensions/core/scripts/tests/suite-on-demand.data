@@ -1,0 +1,73 @@
+# suite-on-demand.data - The on-demand tier of the shell battery.
+#
+# A suite listed here is not run by an unfiltered tests/run-all.sh (no --only, --class, --tag or
+# --cost-class). run-all.sh prints one line naming how many suites it left out and the flag that
+# runs them. A listed suite still runs:
+#   - under `run-all.sh --include-slow` or `verify-deploy.sh --include-slow`, which run everything;
+#   - whenever a selection names it: --only (which is how gate 8's touched-path narrowing and
+#     verify-touched.sh reach it when an edit touches its subject), --class, --tag, --cost-class.
+# The tier changes the default run only, never a selection.
+#
+# Membership rule: the suite measured 10 s or more wall-clock in a `--jobs 4` run on this host
+# under ambient load (2026-12-18; 1-minute load 2.3 to 8.4 for the battery run, 3.0 to 14.7 for
+# the isolated run of the nine suites hinted at 30 s or more). The roster is explicit rather
+# than a threshold over suite-cost-hints.txt because that file covers about half the discovered
+# suites. A row leaves by deletion: re-measure the suite, and if it is under 10 s delete its
+# row, which returns it to the default battery. A row naming a suite that is not discovered is
+# ignored.
+#
+# Format: one row per suite, TAB-separated, 3 fields:
+#   basename  verdict  reason
+#   verdict   keep   - stays on demand as it is: the tier already removes its routine cost,
+#                      and deleting it would lose the coverage a touched-path selection gives
+#             shrink - should be cut down; the reason says what was found or done
+#             delete - should be removed outright
+#   reason    the measurement behind the row, and for a shrink what the cut is
+test-gate-cache-equivalence.sh	shrink	hint 543.0 s; 765 s before the cut and 374 s after it, run side by side at 1-minute load 5 to 12 (398.6 s inside a 64-suite pass). Cut: the per-gate corpus loop removed and the registry-row loop reduced to one gate. What remains is real gate runs in a fresh worktree; a further cut needs the always-uncached task-reference gate out of the repeated skip-path runs
+test-verify-deploy-gate-selection-crash-net.sh	keep	hint 148.6 s, measured 151.1 s in an isolated run of the nine hinted suites
+test-orchestrate-cycle-plan.sh	keep	hint 106.6 s, measured 393.3 s in an isolated run of the nine hinted suites
+test-orchestrate-cycle-postflight.sh	keep	hint 68.1 s, measured 205.8 s in an isolated run of the nine hinted suites
+test-git-commit-scoped.sh	keep	hint 65.6 s, measured 162.1 s in an isolated run of the nine hinted suites
+test-context-reachability.sh	keep	hint 39.9 s, measured 41.9 s. The cost is one context-reachability.sh run over the live repository root (58.7 s alone at load 3 to 9), the live-tree regression case; the fixture cases are cheap, so there is nothing to cut in the suite itself
+test-claude-refresh-matcher.sh	keep	hint 38.1 s, measured 35.4 s in an isolated run of the nine hinted suites
+test-verify-deploy-gate-selection.sh	keep	hint 36.8 s, measured 164.6 s in an isolated run of the nine hinted suites
+test-verify-deploy-context-budget.sh	keep	hint 31.0 s, measured 58.2 s in an isolated run of the nine hinted suites
+test-orchestrate-dispatch-watchdog.sh	keep	measured 53.0 s; no hint row. 7 s of fixed sleeps (four 1 s mtime separators, one 3 s delayed write); the rest was not attributed
+test-lint-option-rendering.sh	keep	measured 51.9 s; no hint row. No sleeps and no fixture builds; the cost is the lint's own runs, including one over the live extensions tree
+test-solver-offload-run-dryrun.sh	shrink	measured 43.5 s; no hint row. Candidate: one fake lake build sleeps a fixed 15 s in the hog-module case; whether the case waits it out was not checked
+test-deploy-propagation.sh	keep	measured 39.9 s against a 2.7 s hint: re-measure before treating the cost as intrinsic. Repeated real deploy-headless.sh runs with headless nvim are the subject under test
+test-gate8-expected-new-distinction.sh	keep	measured 34.1 s; no hint row. Four real verify-deploy.sh gate 8 runs over stub fixtures are the subject under test
+test-sapience-mcp-registration.sh	keep	measured 33.1 s; no hint row. 13 git-init fixtures across 1,920 lines; no sleeps
+test-slice-series.sh	keep	measured 31.6 s; no hint row. 12 git-init fixtures across 3,208 lines; no sleeps
+test-manifest-scripts-sync.sh	keep	measured 27.8 s against a 0.6 s hint: re-measure before treating the cost as intrinsic
+test-validate-artifact.sh	keep	measured 26.9 s against a 2.1 s hint: re-measure before treating the cost as intrinsic
+test-lint-hook-registration-paths.sh	keep	measured 25.5 s against a 0.6 s hint: re-measure before treating the cost as intrinsic
+test-lint-dead-command-recommendations.sh	keep	measured 25.0 s; no hint row
+test-git-commit-phase.sh	keep	measured 24.9 s against a 2.1 s hint: re-measure before treating the cost as intrinsic
+test-update-task-status.sh	keep	measured 22.2 s, hint 8.6 s
+test-gate-lock.sh	keep	measured 22.0 s; no hint row
+test-measure-gate-costs.sh	keep	measured 21.7 s against a 3.4 s hint: re-measure before treating the cost as intrinsic
+test-gate8-suite-selection.sh	keep	measured 20.6 s; no hint row
+test-literature-convert.sh	keep	measured 18.5 s, hint 23.7 s
+test-run-all-selection.sh	keep	measured 17.9 s, hint 4.3 s
+test-orchestrate-suggest-next-batch.sh	keep	measured 17.9 s against a 2.5 s hint: re-measure before treating the cost as intrinsic
+test-validate-state.sh	keep	measured 16.1 s, hint 7.6 s
+test-state-write-concurrency.sh	keep	measured 15.7 s, hint 13.0 s
+test-gate-contention-tagging.sh	keep	measured 15.4 s; no hint row
+test-orchestrate-batch-gate.sh	keep	measured 15.2 s against a 1.1 s hint: re-measure before treating the cost as intrinsic
+test-orchestrate-conclusion-roadmap.sh	keep	measured 15.1 s; no hint row
+test-gate-registry-resolution.sh	keep	measured 14.9 s, hint 9.9 s
+test-batch-gate-pending-marker.sh	keep	measured 14.8 s; no hint row
+test-orchestrate-build-dispatch.sh	keep	measured 14.6 s, hint 5.1 s
+test-run-all-parallel.sh	keep	measured 14.5 s, hint 8.7 s
+test-lake-build-guard.sh	keep	measured 14.1 s, hint 8.0 s
+test-solver-offload-replay-gate.sh	keep	measured 13.7 s; no hint row
+test-assess-repo-health.sh	keep	measured 13.2 s, hint 6.1 s
+test-git-snapshot.sh	keep	measured 12.9 s, hint 12.8 s
+test-solver-offload-runstate.sh	keep	measured 12.4 s; no hint row
+test-batch-admission-lib.sh	keep	measured 12.4 s; no hint row
+test-deploy-baseline-lib.sh	keep	measured 12.2 s against a 0.7 s hint: re-measure before treating the cost as intrinsic
+test-solver-offload-sweep.sh	keep	measured 11.5 s; no hint row
+test-zotero-generate-export.sh	keep	measured 11.3 s, hint 12.0 s
+test-guard-destructive-git.sh	keep	measured 10.1 s, hint 10.2 s
+test-guard-git-push.sh	keep	measured 10.0 s, hint 7.2 s

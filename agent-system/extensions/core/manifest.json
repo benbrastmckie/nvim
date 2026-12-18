@@ -375,6 +375,7 @@
       "tests/run-all.sh",
       "tests/suite-classification.data",
       "tests/suite-cost-hints.txt",
+      "tests/suite-on-demand.data",
       "tests/suite-selection-map.data",
       "tests/suite-selection-noclass.data",
       "tests/test-askuserquestion-rehome.sh",

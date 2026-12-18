@@ -5,6 +5,8 @@
 # --only SUITE[,SUITE,...] flag (validate-all-tokens-first refusal, no-flag behavior preservation,
 # and parity of every existing mechanism -- --jobs, the nested guard, LOAD_SENSITIVE_BASENAMES,
 # TOTAL_ACCOUNTED, known-failures.txt, --timings -- with and without selection).
+# Also covers run-all.sh's on-demand tier (tests/suite-on-demand.data and --include-slow): the
+# roster narrows an unfiltered run only, never a selection.
 #
 # Structural model: test-run-all-parallel.sh (pass()/fail()/info() helpers, PASSED/FAILED
 # counters, mktemp WORKDIR with trap EXIT cleanup, a SYNTHETIC source-store-shaped fixture with
@@ -995,6 +997,127 @@ if [ "$intersect_rc" -eq 2 ] && printf '%s\n' "$intersect_out" | grep -q "zero t
   common_test_pass "case25: --class + --tag compose by intersection (an empty intersection is a harness failure, not a silent partial run)"
 else
   common_test_fail "case25: --class integration --tag lint under --only did not behave as an empty-intersection harness failure (rc=$intersect_rc)" "$intersect_out"
+fi
+
+# =====================================================================================
+# PART 6 -- the on-demand tier (tests/suite-on-demand.data, --include-slow), on its own small
+# fixture so no earlier part's suites (the stalled one in particular) are in its discovered set.
+# =====================================================================================
+
+OD_ROOT="$WORKDIR/od-exts"
+OD_TESTS="$OD_ROOT/core/scripts/tests"
+mkdir -p "$OD_TESTS" "$OD_ROOT/core/scripts/lib"
+echo '{}' > "$OD_ROOT/core/manifest.json"
+cp "$RUN_ALL_SRC" "$OD_TESTS/run-all.sh"
+cp "$CORE_DIR/lib/suite-selection-lib.sh" "$OD_ROOT/core/scripts/lib/suite-selection-lib.sh"
+for _od_name in test-od-fast1.sh test-od-fast2.sh test-od-slow1.sh test-od-slow2.sh; do
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$OD_TESTS/$_od_name"
+  chmod +x "$OD_TESTS/$_od_name"
+done
+unset _od_name
+printf 'test-od-fast1.sh\tunit\t-\ntest-od-fast2.sh\tunit\t-\ntest-od-slow1.sh\tunit\t-\ntest-od-slow2.sh\tintegration\tinvokes:verify-deploy.sh\n' \
+  > "$OD_TESTS/suite-classification.data"
+printf 'test-od-fast1.sh,500\ntest-od-fast2.sh,500\ntest-od-slow1.sh,50000\ntest-od-slow2.sh,50000\n' \
+  > "$OD_TESTS/suite-cost-hints.txt"
+OD_RUNNER="$OD_TESTS/run-all.sh"
+OD_ROSTER="$OD_TESTS/suite-on-demand.data"
+OD_NOTICE_2="[run-all] On-demand tier: 2 suite(s) not run (tests/suite-on-demand.data); pass --include-slow to run them."
+
+# Reference outputs taken with NO roster file present.
+od_ref_all="$(bash "$OD_RUNNER" --quiet --jobs 1 2>&1)"
+od_ref_class="$(bash "$OD_RUNNER" --quiet --jobs 1 --class unit 2>&1)"
+od_ref_cost="$(bash "$OD_RUNNER" --quiet --jobs 1 --cost-class slow 2>&1)"
+
+# Case 26: no roster file -- the unfiltered run covers all 4 suites and prints no tier line.
+if printf '%s\n' "$od_ref_all" | grep -qF "4 passed, 0 failed" \
+   && printf '%s\n' "$od_ref_all" | grep -qF "4 total" \
+   && ! printf '%s\n' "$od_ref_all" | grep -qF "On-demand tier"; then
+  common_test_pass "case26: with no roster file an unfiltered run covers every discovered suite and prints no tier line"
+else
+  common_test_fail "case26: no-roster unfiltered run was not the whole discovered set" "$od_ref_all"
+fi
+
+# The roster: a comment, two discovered suites, and one row naming a suite that does not exist.
+printf '# fixture roster\ntest-od-slow1.sh\tkeep\tfixture\ntest-od-slow2.sh\tshrink\tfixture\ntest-od-absent.sh\tkeep\tnot discovered\n' > "$OD_ROSTER"
+
+# Case 27: roster present, unfiltered -- the two rostered suites do not run, exactly one tier
+# line names the count and the flag, and the tally and --timings rows exclude them. The row
+# naming an undiscovered suite does not inflate the count.
+OD_TIMINGS="$WORKDIR/od-timings.csv"
+od_default="$(bash "$OD_RUNNER" --quiet --jobs 1 --timings "$OD_TIMINGS" 2>&1)"
+od_default_rc=$?
+od_notice_count="$(printf '%s\n' "$od_default" | grep -cF "On-demand tier")"
+if [ "$od_default_rc" -eq 0 ] && [ "$od_notice_count" -eq 1 ] \
+   && printf '%s\n' "$od_default" | grep -qxF "$OD_NOTICE_2" \
+   && printf '%s\n' "$od_default" | grep -qF "2 passed, 0 failed" \
+   && printf '%s\n' "$od_default" | grep -qF "2 total" \
+   && ! grep -q 'test-od-slow' "$OD_TIMINGS" && grep -q 'test-od-fast1.sh' "$OD_TIMINGS"; then
+  common_test_pass "case27: an unfiltered run leaves the rostered suites out, says so in one line (count and flag), and tallies only what ran"
+else
+  common_test_fail "case27: roster-present unfiltered run did not behave as expected (rc=$od_default_rc, tier lines=$od_notice_count)" "$od_default"
+fi
+
+# Case 28: --include-slow runs everything and prints no tier line -- byte-identical to the
+# no-roster reference.
+od_include="$(bash "$OD_RUNNER" --quiet --jobs 1 --include-slow 2>&1)"
+if [ "$od_include" = "$od_ref_all" ]; then
+  common_test_pass "case28: --include-slow output is byte-identical to a run with no roster file (all 4 suites, no tier line)"
+else
+  common_test_fail "case28: --include-slow output differed from the no-roster reference" "$od_include"
+fi
+
+# Case 29: --only naming a rostered suite runs it.
+od_only="$(bash "$OD_RUNNER" --quiet --jobs 1 --only test-od-slow1.sh 2>&1)"
+if printf '%s\n' "$od_only" | grep -qF "1 passed, 0 failed" \
+   && printf '%s\n' "$od_only" | grep -qF "1 total" \
+   && ! printf '%s\n' "$od_only" | grep -qF "On-demand tier"; then
+  common_test_pass "case29: --only naming a rostered suite runs it (the roster never narrows a selection)"
+else
+  common_test_fail "case29: --only on a rostered suite did not run it" "$od_only"
+fi
+
+# Case 30: --class and --cost-class selections are not narrowed by the roster -- each is
+# byte-identical to its no-roster reference (the --class unit set contains test-od-slow1.sh, the
+# --cost-class slow set is exactly the two rostered suites).
+od_class="$(bash "$OD_RUNNER" --quiet --jobs 1 --class unit 2>&1)"
+od_cost="$(bash "$OD_RUNNER" --quiet --jobs 1 --cost-class slow 2>&1)"
+if [ "$od_class" = "$od_ref_class" ] && [ "$od_cost" = "$od_ref_cost" ] \
+   && printf '%s\n' "$od_class" | grep -qF "3 total" && printf '%s\n' "$od_cost" | grep -qF "2 total"; then
+  common_test_pass "case30: --class and --cost-class selections run rostered suites exactly as they do with no roster file"
+else
+  common_test_fail "case30: a --class or --cost-class selection was narrowed by the roster" "class: $od_class
+cost: $od_cost"
+fi
+
+# Case 31: a roster whose only row names an undiscovered suite changes nothing.
+printf '# fixture roster\ntest-od-absent.sh\tkeep\tnot discovered\n' > "$OD_ROSTER"
+od_absent="$(bash "$OD_RUNNER" --quiet --jobs 1 2>&1)"
+if [ "$od_absent" = "$od_ref_all" ]; then
+  common_test_pass "case31: a roster row naming an undiscovered suite is ignored (output byte-identical to no roster)"
+else
+  common_test_fail "case31: a roster naming only an undiscovered suite changed the run" "$od_absent"
+fi
+
+# Case 32: the REAL roster is well-formed -- every row has exactly three TAB-separated fields, a
+# test-*.sh basename listed once, a verdict from the closed set, and a non-empty reason.
+REAL_ROSTER="$CORE_DIR/tests/suite-on-demand.data"
+if [ ! -f "$REAL_ROSTER" ]; then
+  common_test_fail "case32: expected the real roster at $REAL_ROSTER"
+else
+  roster_bad="$(awk -F'\t' '
+    /^#/ || /^[[:space:]]*$/ { next }
+    NF != 3 { print "line " NR ": " NF " field(s)"; next }
+    $1 !~ /^test-[A-Za-z0-9._-]+\.sh$/ { print "line " NR ": basename " $1 }
+    $2 != "keep" && $2 != "shrink" && $2 != "delete" { print "line " NR ": verdict " $2 }
+    $3 == "" { print "line " NR ": empty reason" }
+    seen[$1]++ { print "line " NR ": duplicate " $1 }
+  ' "$REAL_ROSTER")"
+  roster_rows="$(grep -cvE '^#|^[[:space:]]*$' "$REAL_ROSTER")"
+  if [ -z "$roster_bad" ] && [ "$roster_rows" -gt 0 ]; then
+    common_test_pass "case32: the real suite-on-demand.data is well-formed ($roster_rows rows)"
+  else
+    common_test_fail "case32: the real suite-on-demand.data is malformed" "$roster_bad"
+  fi
 fi
 
 echo ""

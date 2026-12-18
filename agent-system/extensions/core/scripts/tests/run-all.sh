@@ -40,7 +40,7 @@
 # Usage:
 #   run-all.sh [--quiet] [--timings FILE] [--jobs N|auto] [--only SUITE[,SUITE,...]]
 #              [--class CLASS[,CLASS,...]] [--tag TAG[,TAG,...]]
-#              [--cost-class CLASS[,CLASS,...]] [--fail-on-new]
+#              [--cost-class CLASS[,CLASS,...]] [--fail-on-new] [--include-slow]
 #
 # --quiet: suppress per-suite [RUN]/[PASS] narration; still prints [FAIL] lines and the final
 #          summary line, so a caller (e.g. Gate 8 in verify-deploy.sh) can capture failures
@@ -110,7 +110,10 @@
 #     the cap would increase per-core contention at the exact suite already closest to its own
 #     timeout, not relieve it -- this is now a measured reason to hold the cap, not only a
 #     mathematical one. An explicit `--jobs 12` already bypasses this cap entirely today (the cap
-#     applies only inside the `auto` branch below).
+#     applies only inside the `auto` branch below). The straggler figures above describe the
+#     whole roster, which is what an `--include-slow` run schedules; the default run leaves the
+#     on-demand tier out (see --include-slow below), so its pool carries no such straggler.
+#     JOBS_CAP is the same for both.
 #
 # --only SUITE[,SUITE,...]: STRICTLY OPT-IN suite-level selection. Every comma-separated token is
 #          validated as an exact basename against the discovered suite set BEFORE any suite runs
@@ -120,8 +123,9 @@
 #          the self-exclusion block and before TOTAL_DISCOVERED is computed, so every downstream
 #          mechanism (the sequential/parallel branch split, LOAD_SENSITIVE_BASENAMES scheduling,
 #          TOTAL_ACCOUNTED, --timings, known-failures.txt classification) inherits the narrowing
-#          for free with zero duplicated logic. Absent this flag, no filtering runs at all and
-#          output is byte-identical to a pre-`--only` run. A selected-subset pass is NOT evidence
+#          for free with zero duplicated logic. Absent this flag, nothing in this block runs
+#          (the on-demand tier, described under --include-slow below, is the one narrowing an
+#          unfiltered run gets). A selected-subset pass is NOT evidence
 #          that doc-sync pins hold -- the same accepted trade-off already recorded for
 #          --skip-slow in context/standards/shell-script-testing.md's "Suite runtime" section
 #          -- and selection is a strictly separate axis from known-failures.txt (same section:
@@ -167,6 +171,22 @@
 #          EXPECTED or not. A missing or truncated known-failures.txt degrades to today's
 #          behavior exactly -- every failure is then classified NEW, so --fail-on-new becomes
 #          equivalent to the default (exit 1 on any failure).
+#
+# --include-slow: run every discovered suite, including the on-demand tier. The tier is the
+#          roster in tests/suite-on-demand.data (read from beside this script, so it resolves
+#          the same way in source-store and deployed mode; see its own header for the membership
+#          rule and row format). An UNFILTERED run -- no --only, --class, --tag or --cost-class
+#          -- leaves the roster's suites out and prints exactly one line, which --quiet does not
+#          suppress:
+#            [run-all] On-demand tier: N suite(s) not run (tests/suite-on-demand.data); pass --include-slow to run them.
+#          The roster applies at the same single filtering site as the selection flags, before
+#          TOTAL_DISCOVERED is computed, so the tally, --timings and scheduling all describe the
+#          suites that actually ran. It never narrows a selection: any of --only, --class, --tag
+#          or --cost-class runs exactly what it selects, roster members included, which is how a
+#          touched-path selection still reaches an on-demand suite whose subject was edited. A
+#          missing or unreadable roster, and a row naming a suite that was not discovered, change
+#          nothing: with no roster file the output is byte-identical to a run of the whole
+#          discovered set.
 #
 # Exit codes:
 #   0  all discovered suites passed (or, under --fail-on-new, no failure was classified NEW)
@@ -252,6 +272,8 @@ ONLY_SUITES=""
 CLASS_FILTER=""
 TAG_FILTER=""
 COST_CLASS_FILTER=""
+# INCLUDE_SLOW: --include-slow, defaulting off. See this file's header for the on-demand tier.
+INCLUDE_SLOW=false
 # BATCH_GATE_OVERRIDE: --override-batch-gate-deferral, defaulting off. Mirrors
 # verify-deploy.sh's identically-named flag (gate-ceiling-fit Phase 5) -- lets the ONE sanctioned
 # discharger (orchestrate-batch-gate.sh) run its own unfiltered battery even while a
@@ -311,8 +333,9 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --fail-on-new) FAIL_ON_NEW=true; shift ;;
+    --include-slow) INCLUDE_SLOW=true; shift ;;
     -h|--help)
-      sed -n '2,163p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,243p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -535,6 +558,34 @@ if [ -n "$CLASS_FILTER" ] || [ -n "$TAG_FILTER" ] || [ -n "$COST_CLASS_FILTER" ]
   unset -f _validate_filter_tokens
   unset _MATCH_CLASS _MATCH_TAG _MATCH_COST CLASS_TAG_COST_FILTERED_SUITES base s keep _m SUITE_SELECTION_LIB
 fi
+
+# On-demand tier (see --include-slow in this file's header): an unfiltered run leaves out the
+# suites rostered in tests/suite-on-demand.data and says so in one line. Any selection flag, or
+# --include-slow, skips this block whole, so a selection is never narrowed by the roster.
+ON_DEMAND_FILE="$SCRIPT_DIR/suite-on-demand.data"
+if [ "$INCLUDE_SLOW" != "true" ] && [ -z "$ONLY_SUITES" ] && [ -z "$CLASS_FILTER" ] \
+   && [ -z "$TAG_FILTER" ] && [ -z "$COST_CLASS_FILTER" ] && [ -r "$ON_DEMAND_FILE" ]; then
+  declare -A ON_DEMAND_BASENAMES=()
+  while IFS=$'\t' read -r _od_base _od_rest; do
+    case "$_od_base" in ''|\#*) continue ;; esac
+    ON_DEMAND_BASENAMES["$_od_base"]=1
+  done < "$ON_DEMAND_FILE"
+  ON_DEMAND_KEPT=()
+  ON_DEMAND_DROPPED=0
+  for s in "${SUITES[@]}"; do
+    if [ -n "${ON_DEMAND_BASENAMES[$(basename "$s")]:-}" ]; then
+      ON_DEMAND_DROPPED=$((ON_DEMAND_DROPPED + 1))
+    else
+      ON_DEMAND_KEPT+=("$s")
+    fi
+  done
+  if [ "$ON_DEMAND_DROPPED" -gt 0 ]; then
+    SUITES=("${ON_DEMAND_KEPT[@]}")
+    echo "[run-all] On-demand tier: $ON_DEMAND_DROPPED suite(s) not run (tests/suite-on-demand.data); pass --include-slow to run them."
+  fi
+  unset ON_DEMAND_BASENAMES ON_DEMAND_KEPT ON_DEMAND_DROPPED _od_base _od_rest s
+fi
+unset ON_DEMAND_FILE
 
 TOTAL_DISCOVERED="${#SUITES[@]}"
 
