@@ -2420,7 +2420,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interview that skill-meta runs in its own execution before dispatching meta-builder-agent: breakdown, description form and budget, backlog check, landing target, creation-time route verdict, milestone, and the confirmation table whose covered rows amend an open task; plus the prompt-mode steps",
-      "line_count": 748,
+      "line_count": 750,
       "keywords": [
         "workflows",
         "meta",

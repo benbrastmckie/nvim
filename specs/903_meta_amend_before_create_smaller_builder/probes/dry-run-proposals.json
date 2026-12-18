@@ -1,0 +1,34 @@
+[
+ {
+  "id": "verifytouchedshs_runallsh_select_child_stays_alive",
+  "event": "evt_1797572064187_MkqiE7",
+  "class": "verification tooling",
+  "title": "verify-touched.sh's run-all.sh SELECT child stays alive after the verdict line",
+  "description": "What and why: `verify-touched.sh` prints its final verdict line while its `run-all.sh` SELECT child is still alive, so a bounded `kill -0` waiter on the captured pid never sees the writer exit although the result is already in the log. Measured once: the child stayed in process state S for about 10 minutes after the verdict line, and a foreground call under `timeout 540` was abandoned before any output reached the terminal. Edit targets: `agent-system/extensions/core/scripts/verify-touched.sh` (reap or wait for the SELECT child before the verdict is printed) and `agent-system/extensions/core/scripts/tests/run-all.sh` (the SELECT path that leaves the child running). Done when: once the verdict line is printed, `kill -0` on the captured pid fails within seconds, and `test-verify-touched.sh` passes. Citations: {task 749, iss_1797567953373_eRK5Bf}.\nRemoves: the lingering child process, and with it the detached-run-plus-direct-log-read workaround. Net: about +10 lines.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/verify-touched.sh",
+   "agent-system/extensions/core/scripts/tests/run-all.sh"
+  ]
+ },
+ {
+  "id": "keep_audittaskproposalssh_inside_the_bash_tools_de",
+  "event": "evt_1797572064240_vQ2tOe",
+  "class": "tooling friction",
+  "title": "Keep audit-task-proposals.sh inside the Bash tool's default timeout on a multi-proposal set",
+  "description": "What and why: `audit-task-proposals.sh` over a multi-proposal set runs past the Bash tool's 120-second default timeout and is backgrounded by the harness, which leaves each caller to recover with a waiter of its own. Measured once: 11 proposals against a 126-entry open backlog plus the full archive; the audit then exited 0 with 11 verdict lines. Edit targets: `agent-system/extensions/core/scripts/audit-task-proposals.sh` (the per-proposal corpus pass) and `agent-system/extensions/core/context/workflows/meta-interview.md` (Stage 4.6's call, which states no timeout). Done when: an 11-proposal set against the live corpus finishes inside 120 seconds, or Stage 4.6's call states the timeout it needs; and `test-audit-task-proposals.sh` passes. Citations: {task 747, iss_1797556620099_m0Vicj}.\nRemoves: the bounded-waiter recovery that each caller improvises today. Net: about +5 lines.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+   "agent-system/extensions/core/context/workflows/meta-interview.md"
+  ]
+ },
+ {
+  "id": "generatecontextlinecountssh_is_unrunnable_from_the",
+  "event": "evt_1797572064437_qjUKnS",
+  "class": "plan defect",
+  "title": "generate-context-line-counts.sh is unrunnable from the source store and rejects context-relative --only tokens",
+  "description": "What and why: `generate-context-line-counts.sh` refuses to run from its source-store path, because `../..` from there resolves to a bogus repository root, and its `--only` flag accepts only repo-root-relative source paths, rejecting the entry-relative and extension-relative forms with 'does not resolve to any known index-entries.json entry'. A plan that names the source copy or a context-relative token therefore names a command that cannot run. Edit target: `agent-system/extensions/core/scripts/generate-context-line-counts.sh` (root resolution, and the token forms `--only` accepts). Done when: the source-store copy runs `--check` to exit 0 from the repository root, `--only context/patterns/<file>.md` resolves to the same entry as the repo-root-relative form, and `test-generate-context-line-counts.sh` passes. Citations: {task 559, iss_1797554277431_dqcZ2T}.\nRemoves: the deployed-copy-only restriction, and one of the two token spellings a plan author has to know. Net: about +15 lines.",
+  "file_scope": [
+   "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+  ]
+ }
+]

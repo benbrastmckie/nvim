@@ -1,0 +1,163 @@
+{
+  "audit_exit": 0,
+  "audit_seconds": 51,
+  "proposals": [
+    {
+      "id": "verifytouchedshs_runallsh_select_child_stays_alive",
+      "event": "evt_1797572064187_MkqiE7",
+      "class": "verification tooling",
+      "title": "verify-touched.sh's run-all.sh SELECT child stays alive after the verdict line",
+      "description_length": 978,
+      "file_scope": [
+        "agent-system/extensions/core/scripts/verify-touched.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh"
+      ],
+      "full_row_verdicts": [
+        {
+          "verdict": "subset-of-open",
+          "project_number": 877,
+          "project_name": "fix_two_red_core_suites_subprocess_and_fixture",
+          "mechanical_class": "subset",
+          "semantic_score": 0.05272960976412924,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh",
+            "agent-system/extensions/core/scripts/verify-touched.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 876,
+          "project_name": "run_all_consumer_mode_skip_channel",
+          "mechanical_class": "subset",
+          "semantic_score": 0.04419838104344145,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh",
+            "agent-system/extensions/core/scripts/verify-touched.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 415,
+          "project_name": "exact_pid_process_check_standard",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.053636422701555574,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 366,
+          "project_name": "suite_level_selection_within_gate_8",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.03215645093837479,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 34,
+          "project_name": "anchor_git_guard_matching_to_argv",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.01799919051626485,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 85,
+          "project_name": "deflake_shell_test_suite_under_concurrency",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.03719224580591492,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/tests/run-all.sh"
+          ]
+        }
+      ],
+      "counts": {
+        "corroborated": 6,
+        "weakly_corroborated": 40,
+        "uncorroborated": 48
+      },
+      "prompt": true
+    },
+    {
+      "id": "keep_audittaskproposalssh_inside_the_bash_tools_de",
+      "event": "evt_1797572064240_vQ2tOe",
+      "class": "tooling friction",
+      "title": "Keep audit-task-proposals.sh inside the Bash tool's default timeout on a multi-proposal set",
+      "description_length": 888,
+      "file_scope": [
+        "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+        "agent-system/extensions/core/context/workflows/meta-interview.md"
+      ],
+      "full_row_verdicts": [
+        {
+          "verdict": "overlaps-open",
+          "project_number": 818,
+          "project_name": "jev_decision_model_harness_integration",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.05166465418989069,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 757,
+          "project_name": "fix_backlog_prompt_filter_arg_strlen",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.04448369953032903,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 559,
+          "project_name": "backlog_audit_duplicate_predicate_component7",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.04620845218803697,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+          ]
+        },
+        {
+          "verdict": "covered-by-closed",
+          "project_number": 491,
+          "project_name": "fix_backlog_audit_semantic_scorer",
+          "mechanical_class": "overlap",
+          "semantic_score": 0.039513853572511186,
+          "shared_paths": [
+            "agent-system/extensions/core/scripts/audit-task-proposals.sh"
+          ]
+        }
+      ],
+      "counts": {
+        "corroborated": 4,
+        "weakly_corroborated": 15,
+        "uncorroborated": 48
+      },
+      "prompt": true
+    },
+    {
+      "id": "generatecontextlinecountssh_is_unrunnable_from_the",
+      "event": "evt_1797572064437_qjUKnS",
+      "class": "plan defect",
+      "title": "generate-context-line-counts.sh is unrunnable from the source store and rejects context-relative --only tokens",
+      "description_length": 997,
+      "file_scope": [
+        "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+      ],
+      "full_row_verdicts": [],
+      "counts": {
+        "corroborated": 0,
+        "weakly_corroborated": 6,
+        "uncorroborated": 48
+      },
+      "prompt": false
+    }
+  ]
+}

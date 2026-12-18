@@ -593,8 +593,10 @@ no re-derivation.
 **MANDATORY**: User MUST confirm before any task is created or amended.
 
 **Disposition per row**: a proposal that an open task already covers amends that task and is
-left out of the create set (`context/standards/cause-first-response.md`, "Attaching"). The
-row's first full-row Backlog Check verdict decides:
+left out of the create set (`context/standards/cause-first-response.md`, "Attaching"). Among
+the row's full-row Backlog Check verdicts, the first one that names an open task as
+`duplicate-of-open`, `subset-of-open` or `superset-of-open` decides, wherever it sits in the
+cell:
 
 - `duplicate-of-open #N` or `subset-of-open #N`: **amend #N**. Carrier: the report artifact of
   `context/patterns/backlog-reconciliation.md`'s "Fold Into Existing".
@@ -603,8 +605,8 @@ row's first full-row Backlog Check verdict decides:
   the report artifact instead when the widened description would pass the ceiling in
   `context/standards/task-creation-standard.md`'s "Description Budget", or when task N is
   mid-dispatch (its status is `researching`, `planning` or `implementing`).
-- Any other cell (`genuinely-new`, `overlaps-N`, `narrow-open #N`, `covered-by-closed`, a count
-  cell): **create**.
+- A row with none of those three (`genuinely-new`, `overlaps-N`, `narrow-open #N`,
+  `covered-by-closed`, a count cell, alone or together): **create**.
 
 A dependency that another row declared on an amended row becomes an external dependency on #N.
 
