@@ -224,19 +224,19 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 
 ---
 
-### Phase 3: Validate, measure and write the verdict table [NOT STARTED]
+### Phase 3: Validate, measure and write the verdict table [COMPLETED]
 
 **Goal**: The pass is shown complete against the task's done-when, with before and after figures and a disposition for every task open at the start.
 
 **Tasks**:
-- [ ] Regenerate the table from live state: `python3 specs/901_consolidate_open_backlog_one_pass/drafts/tools/build-table.py`. Expect "rows: 92 equals baseline set: True", 39 open, median 2,491, 8 held, 9 edges, no pending rows. Then delete the "Refused at gate-in" notes for the six in `drafts/tools/row-notes.json` (keys under `rows`, and `_pending`), re-run the script, and correct the tense of the gate-collision follow-up bullet.
-- [ ] Run `validate-state.sh`, `validate-state.sh --deep` and `validate-state.sh --archive`; record exit status, failures and warnings for each beside the plan-time baseline.
-- [ ] Check for dangling edges: every `dependencies` entry on an open task names a task that is open. List the edges; the expected set is 845 to 840, 880 to 862, 891 to 888, 540 to 533, 883 to 887, 898 to 900, 902 to 868, 903 to 902, 868 to 852 (the last is on a task left alone and is not this pass's to change).
-- [ ] Measure the "After" figures with the same query as the baseline: open count, meta count, median, longest, the list of records over 2,500 with a reason each, total characters, edge count, held ids.
-- [ ] Write `reports/01_verdict-table-as-executed.md`: Before and After blocks; one row per task open at the start with its disposition (kept, merged into N, held, abandoned, left alone) and a one-line ground, as executed and not as proposed; any deviation from the map; the follow-ups below.
-- [ ] Check the table's completeness against the saved baseline id list, not against the map: the set of ids in the table's first column equals the baseline set.
-- [ ] Confirm `specs/TODO.md` has no entry for an archived id and `specs/ROADMAP.md` names none in a batch.
-- [ ] Record the follow-ups in the summary: the `/roadmap` pass for the four gate clauses; held records now lead M22; `solver-extension` has no open task; any tracked reference to a moved directory found in Phase 2; any survivor over 2,500 characters.
+- [x] Regenerate the table from live state: `python3 specs/901_consolidate_open_backlog_one_pass/drafts/tools/build-table.py`. Expect "rows: 92 equals baseline set: True", 39 open, median 2,491, 8 held, 9 edges, no pending rows. Then delete the "Refused at gate-in" notes for the six in `drafts/tools/row-notes.json` (keys under `rows`, and `_pending`), re-run the script, and correct the tense of the gate-collision follow-up bullet. *(completed: rows 92, equal to the baseline set; 37 open, median 2,491, 8 held, 9 edges, no pending rows. 37 and not 39 because 868 and 900 completed on their own during the pass)*
+- [x] Run `validate-state.sh`, `validate-state.sh --deep` and `validate-state.sh --archive`; record exit status, failures and warnings for each beside the plan-time baseline. *(completed: all three exit 0 with 0 failed; 11, 11 and 14 warnings)*
+- [x] Check for dangling edges: every `dependencies` entry on an open task names a task that is open. List the edges; the expected set is 845 to 840, 880 to 862, 891 to 888, 540 to 533, 883 to 887, 898 to 900, 902 to 868, 903 to 902, 868 to 852 (the last is on a task left alone and is not this pass's to change). *(deviation: altered — nine edges, but 868 to 852 left the set when 868 completed and 901 to 900 was added by the orchestration; 898 to 900, 901 to 900 and 902 to 868 name completed, unarchived tasks and are discharged, so no write was made)*
+- [x] Measure the "After" figures with the same query as the baseline: open count, meta count, median, longest, the list of records over 2,500 with a reason each, total characters, edge count, held ids. *(completed)*
+- [x] Write `reports/01_verdict-table-as-executed.md`: Before and After blocks; one row per task open at the start with its disposition (kept, merged into N, held, abandoned, left alone) and a one-line ground, as executed and not as proposed; any deviation from the map; the follow-ups below. *(completed)*
+- [x] Check the table's completeness against the saved baseline id list, not against the map: the set of ids in the table's first column equals the baseline set. *(completed)*
+- [x] Confirm `specs/TODO.md` has no entry for an archived id and `specs/ROADMAP.md` names none in a batch. *(completed)*
+- [x] Record the follow-ups in the summary: the `/roadmap` pass for the four gate clauses; held records now lead M22; `solver-extension` has no open task; any tracked reference to a moved directory found in Phase 2; any survivor over 2,500 characters. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -273,12 +273,12 @@ Plan-time baseline, measured on the live working tree with HEAD at `7a9934e59` (
 
 The report gives 20 warnings for live state; 19 is the plan-time figure and the one the criteria use. The gate is green, so the pass/fail criteria are absolute (exit 0, `Failed: 0`); the warning ceiling is the baseline. A warning on a record this pass did not write (a sibling's status write, for instance) does not count against the ceiling; name it and move on.
 
-- [ ] `validate-state.sh`, `--deep` and `--archive` exit 0 with `Failed: 0` after each phase that writes the file they read.
-- [ ] Every one of the 53 archived records is recoverable: present in the archive as abandoned, with its full original description and an `abandon_reason`.
-- [ ] Every archived constituent's number appears in its survivor's description.
-- [ ] The verdict table's id set equals the baseline id set.
-- [ ] 868, 900, 902, 903 are unchanged in `title`, `description`, `dependencies` and `file_scope`.
-- [ ] Before and after: open count, median description length.
+- [x] `validate-state.sh`, `--deep` and `--archive` exit 0 with `Failed: 0` after each phase that writes the file they read. *(completed)*
+- [x] Every one of the 53 archived records is recoverable: present in the archive as abandoned, with its full original description and an `abandon_reason`. *(completed)*
+- [x] Every archived constituent's number appears in its survivor's description. *(completed)*
+- [x] The verdict table's id set equals the baseline id set. *(completed)*
+- [x] 868, 900, 902, 903 are unchanged in `title`, `description`, `dependencies` and `file_scope`. *(deviation: altered — `title` and `description` are unchanged on all four; `file_scope` on 868 and 900 and `dependencies` on 868 changed by those tasks' own dispatches and the orchestration, not by this pass)*
+- [x] Before and after: open count, median description length. *(completed: 92 to 37 open, 4,394 to 2,491 median)*
 
 ## Artifacts & Outputs
 

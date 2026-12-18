@@ -22,7 +22,7 @@ held=sorted(p["project_number"] for p in op if p["status"]=="hold")
 pending=[n for n in surv_of if n in openids]+[t["task"] for t in m["abandon_on_premise"] if t["task"] in openids]
 out=[]
 out.append("## After\n")
-out.append(f"Measured {datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')} on live `specs/state.json`, with the same query as the Before block.\n")
+out.append(f"Measured {datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%SZ')} on live `specs/state.json`, with the same query as the Before block.\n")
 out.append("| Measure | Before | After |\n|---|---|---|")
 out.append(f"| Open tasks | 92 | {len(op)} |")
 out.append(f"| Of which meta | 81 | {sum(1 for p in op if p.get('task_type')=='meta')} |")
@@ -34,6 +34,7 @@ out.append(f"| Dependency edges on open tasks | 136 | {len(edges)} |")
 out.append(f"| Held | 7 | {len(held)}: {', '.join(map(str,held))} |\n")
 out.append("Edges on open tasks: "+"; ".join(f"{a} to {b}" for a,b in sorted(edges))+".")
 out.append("Edges to a task that is not open: "+("; ".join(f"{a} to {b}" for a,b in sorted(dangling)) if dangling else "none")+".\n")
+if notes.get("_after_note"): out.append(notes["_after_note"]+"\n")
 if pending:
     out.append(f"**Not yet archived ({len(pending)}): {', '.join(map(str,sorted(pending)))}.** "+notes["_pending"]+"\n")
 out.append("### Records over 2,500 characters\n")

@@ -1,18 +1,165 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 17,
-  "started_at": "2026-12-18T10:14:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "phase_2_resume",
-    "details": "Dispatch 17 resuming Phase 2 lock-gated step.",
-    "phases_completed": 1,
-    "phases_total": 3
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md",
+      "summary": "Implementation summary: before and after figures, what changed, deviations, verification and follow-ups."
+    },
+    {
+      "type": "report",
+      "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md",
+      "summary": "As-executed verdict table: Before, After, one disposition row for each of the 92 tasks open at the start, validation results, deviations and follow-ups."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Consolidated the open backlog from 92 tasks to 37 (39 by this pass; 868 and 900 completed on their own) and cut the median description from 4,394 to 2,491 characters: 34 survivors rewritten, 53 records archived as abandoned with a reason naming their survivor, 8 milestone batches repaired, dormant clusters held. validate-state.sh passes in all three modes with 0 failed, and reports/01_verdict-table-as-executed.md accounts for every task open at the start."
   },
+  "modified_files": [
+    "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md",
+    "specs/901_consolidate_open_backlog_one_pass/drafts/baseline.json",
+    "specs/901_consolidate_open_backlog_one_pass/drafts/pre-pass-survivors.json",
+    "specs/901_consolidate_open_backlog_one_pass/drafts/survivors.json",
+    "specs/901_consolidate_open_backlog_one_pass/drafts/gate-output.txt",
+    "specs/state.json",
+    "specs/TODO.md",
+    "specs/ROADMAP.md",
+    "specs/archive/state.json",
+    "specs/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+    "specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+    "specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+    "specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md",
+    "specs/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+    "specs/archive/655_branch_aware_orchestration_and_squash_landing/.return-meta.json",
+    "specs/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+    "specs/archive/754_please_grant_merge_and_remote_write_operations/.return-meta.json",
+    "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md",
+    "specs/901_consolidate_open_backlog_one_pass/progress/phase-2-progress.json",
+    "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md",
+    "specs/769_gate20_eager_load_budget_over_baseline/.return-meta.json",
+    "specs/archive/769_gate20_eager_load_budget_over_baseline/.return-meta.json",
+    "specs/901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "The abandon path (context/patterns/task-abandon-mode.md) opens with command-gate-in.sh, which mints its own session id and takes a task lock; task-lock acquire refuses when the task's file_scope overlaps a task locked by a different session. A batch archive run alongside implementing siblings therefore fails for every record sharing a file_scope entry with them, including literal tokens like __WHOLE_TREE__ and .claude-extensions.json. Classify with `task-lock.sh check N` (look for 'acquire would ABORT') immediately before each archive, not once up front: the blocking sibling changes from cycle to cycle. Gate-in also refuses a held task, and it creates a skeleton directory for a directory-less task. One archive iteration costs 7 to 14 s, nearly all of it the --regen-todo.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "abandon-mode",
+        "gate-in",
+        "task-lock",
+        "file_scope-overlap",
+        "batch-archive",
+        "consolidation"
+      ]
+    },
+    {
+      "content": "For a many-record rewrite of specs/state.json, draft every record into a JSON file first, gate that file (entry set, required mentions, edge and rationale keys, lengths, projected median), then apply with one state-write.sh call per record read from the file. The state-write backstop hook blocks any Bash command whose text both mentions active_projects and looks like a write to a state.json-shaped path, even a read-only jq placed beside an unrelated sed -i on another file; keep state reads and file edits in separate Bash calls, or in script files.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/drafts/tools/apply.sh",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "state-write",
+        "drafts-file",
+        "backstop-hook",
+        "bulk-rewrite",
+        "gate"
+      ]
+    },
+    {
+      "content": "When a dispatch is blocked only by a co-dispatched sibling's task lock and that sibling is in its last phase, wait for the lock inside the dispatch: one foreground Bash call per attempt of the form `timeout 560 bash -c 'while [ -d specs/<NNN>_<slug>/.lock ]; do sleep 15; done; echo CLEARED'`. The sibling is postflighted and its lock released as soon as its own dispatch returns, while other dispatches of the cycle still run. Returning partial instead costs a full cycle and meets the same collision whenever the two tasks are co-dispatched again.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "task-lock",
+        "bounded-wait",
+        "sibling",
+        "partial",
+        "orchestrate",
+        "co-dispatch"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "open-backlog consolidation of 2026-12-18 in the nvim agent-system repository",
+      "predicate": "decision is",
+      "value": "92 open tasks were consolidated to 37 (39 by the pass; two left-alone tasks completed on their own): 34 surviving records each carry the acceptance conditions of the constituents merged into them, 53 constituents were archived as abandoned with an abandon_reason naming the survivor, and clusters whose worth is the operator's call (milestone-to-slice candidacy, slice cut modes, task ordering and /promote, two-root worktree isolation, and the unloaded books, cslib and formal extensions) are held, never abandoned on judgment. Only task 769 was abandoned outright, on a measurement that gate 20 passes. Median description length went from 4,394 to 2,491 characters and dependency edges on open tasks from 136 to 9.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md"
+    },
+    {
+      "subject": "task-abandon-mode gate-in under concurrent siblings",
+      "predicate": "finding is",
+      "value": "command-gate-in.sh abandon refuses a task whose file_scope overlaps a task locked by another session, because gate-in mints its own session id. In a consolidation pass run beside two implementing siblings, 6 of 53 archive moves were refused on overlaps at index-entries.json, manifest.json, run-all.sh, suite-cost-hints.txt, .claude-extensions.json and __WHOLE_TREE__, and the pass needed three implement dispatches instead of one. An archive move edits none of those files, so the refusal protects nothing there.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/command-gate-in.sh"
+    },
+    {
+      "subject": "clears_when path_absent on one sibling's lock directory",
+      "predicate": "correction is",
+      "value": "A blocker whose clears_when names one sibling's .lock directory clears when that sibling finishes, but the collision is with whichever task implements in the same cycle, not with one fixed task: task 901 was re-dispatched after task 900's lock disappeared and met task 868's lock on four of the same six records. Measured once, 2026-12-18.",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md"
+    },
+    {
+      "subject": "/orchestrate multi-task postflight timing and bounded lock waits",
+      "predicate": "measured behaviour is",
+      "value": "Postflight is per task as each dispatch returns, not once per cycle: task 868's lock was released at about 10:30Z on 2026-12-18 while task 901's dispatch was still running, 16 minutes after 901 began waiting on it in bounded foreground calls. A sibling lock can therefore be waited out inside a dispatch when the sibling is in its last phase.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "specs/events.jsonl"
+    },
+    {
+      "subject": "continuation_path on a lock-blocked partial return in /orchestrate",
+      "predicate": "finding is",
+      "value": "A partial handoff carrying continuation_path and a blocker with no clears_when was re-dispatched to implement 4 minutes later while the blocking sibling lock was still held; the second dispatch could write nothing. Measured once, 2026-12-18, task 901 dispatches 7 and 13.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md"
+    },
+    {
+      "subject": "milestone batch repair order when archiving merged tasks",
+      "predicate": "decision is",
+      "value": "Rewrite roadmap_milestones batches to map each merged task id to its survivor before moving any record to the archive. The roadmap counts a member absent from active_projects and present in the archive as done, so an archived constituent left in a batch would advance its milestone. Repair-first also left the state consistent when six archive moves were refused and finished two hours later.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md"
+    },
+    {
+      "subject": "file_scope union when merging task records",
+      "predicate": "constraint is",
+      "value": "A survivor's file_scope taken as the union of its constituents inherits wide tokens: task 891 carries __WHOLE_TREE__ and .claude-extensions.json from the load-and-redeploy constituent 895, which makes admission and task-lock serialize it against every locked task. A merged record's plan phase should narrow such a union.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/901_consolidate_open_backlog_one_pass/drafts/survivors.json"
+    },
+    {
+      "subject": "update-task-status.sh preflight hold on an already-held task",
+      "predicate": "measured behaviour is",
+      "value": "Re-holding a held task replaces hold_reason, keeps prior_status unchanged, and moves held_at to today. Confirmed on tasks 670 and 342, 2026-12-18.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797579168_e1b69a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

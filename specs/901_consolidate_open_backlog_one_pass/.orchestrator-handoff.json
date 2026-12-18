@@ -1,37 +1,22 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "phase": "implement",
-  "dispatch_seq": 13,
-  "summary": "Dispatch 13 wrote no state: the six constituents still open (561, 769, 895, 876, 842, 686) all fail the revised plan's precondition, task-lock.sh check, on task 900's implement lock, and 900 was in phase 1 of 4. Plan Decision 8 applied: nothing run, 686 not unheld, handoff written and checkpoint commit 56d160e44 made. The plan was revised in place during this dispatch (lock-gated step, Decisions 7 and 8); the dispatch acted on the revised text, and the commit wrapper's plan-linkage check (exit 7) fired on that commit. Live state unchanged: 45 open from 92, validate-state.sh --deep exit 0 with 0 failed.",
+  "dispatch_seq": 17,
+  "summary": "All three phases are complete. Dispatch 17 archived the six remaining constituents (876 and 842 at once; 561, 769, 895 and 686 after a 16-minute bounded wait for task 868's implement lock), read back all 53, regenerated the verdict table and wrote the summary. Open tasks went from 92 to 37 and the median description from 4,394 to 2,491 characters; validate-state.sh exits 0 with 0 failed in plain, --deep and --archive modes. The scoped verify-touched.sh run exits 1 on one suite, test-batch-admission-lib.sh case 21e, red at the same 140 passed and 1 failed before the pass began; the full gate set is deferred to the batch stage.",
   "artifacts": [
     {
-      "type": "handoff",
-      "path": "specs/901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md",
-      "summary": "Second Phase 2 handoff: precondition re-checked, six constituents still behind task 900 lock; resume commands and the lock check to run first."
+      "type": "summary",
+      "path": "specs/901_consolidate_open_backlog_one_pass/summaries/01_consolidate-open-backlog-summary.md",
+      "summary": "Implementation summary: before and after figures, what changed, deviations, verification and follow-ups."
     },
     {
       "type": "report",
       "path": "specs/901_consolidate_open_backlog_one_pass/reports/01_verdict-table-as-executed.md",
-      "summary": "As-executed verdict table for all 92 tasks open at the start; six rows still pending."
+      "summary": "As-executed verdict table: Before, After, one disposition row for each of the 92 tasks open at the start, validation results, deviations and follow-ups."
     }
   ],
-  "phases_completed": 1,
+  "phases_completed": 3,
   "phases_total": 3,
-  "blockers": [
-    {
-      "phase": 2,
-      "target": "specs/900_slow_suites_on_demand_tier_default_battery/.lock (task 900 implement lock; blocks the abandon path gate-in for tasks 561, 769, 895, 876, 842, 686)",
-      "verbatim_goal": "Lock-gated: archive the six remaining constituents (561, 769, 895, 876, 842, 686).",
-      "what_was_tried": "The plan precondition, bash .claude/scripts/task-lock.sh check N, for each of the six at 2026-12-18T08:47:12Z. No abandon.sh run and no unhold of 686, per plan Decision 8.",
-      "why_it_failed": "Every check prints an acquire-would-ABORT note on a file_scope overlap with task 900, which holds an implement lock and was in phase 1 of 4. Plan Decision 7 rejects every workaround; the lock clears at task 900 postflight.",
-      "clears_when": [
-        {
-          "kind": "path_absent",
-          "path": "specs/900_slow_suites_on_demand_tier_default_battery/.lock"
-        }
-      ]
-    }
-  ],
-  "next_action_hint": "Do not dispatch implement for 901 while specs/900_slow_suites_on_demand_tier_default_battery/.lock exists. Once it is gone: run the lock-gated step (drafts/tools/abandon.sh for 561, 769, 895, 876, 842, then 686 --unhold), the Phase 2 read-back, and Phase 3. Resume detail is in handoffs/phase-2-handoff-20261218T084741Z.md; no continuation pointer is set, so this task is not sent back to implement while the lock is held.",
-  "git_checkpoint": "56d160e44 (task 901 phase 2.8). git-commit-phase.sh exit 7: plan revision at revised_at=1797583538 landed after dispatch start; this dispatch had read the revised Phase 2 before acting."
+  "blockers": [],
+  "next_action_hint": "Postflight to completed. Operator follow-ups are listed in the summary: a /roadmap pass for four moved gate clauses, held records 862 and 880 leading M22, and narrowing 891's file_scope."
 }
