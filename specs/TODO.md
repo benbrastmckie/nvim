@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,674,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,868,876,877,887,888,895,896,900,901 | -- | extensions, literature, neovim, ... |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,868,876,877,887,888,895,896,900,901 | -- | extensions, literature, neovim, ... |
 | 2 | 540,561,845,880,883,891,898,902 | 533,552,840,862,868,887,888,900 | agent-system, agent-system-git-surface, git, ... |
 | 3 | 903 | 902 | agent-system |
 
@@ -40,7 +40,6 @@ next_project_number: 904
 ### Orchestrator
 
 670 [HOLD] — Two-root contract and per-batch worktree isolation (deferred)
-674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
@@ -2597,7 +2596,7 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 
 ### 686. Create the per-batch worktree and batch branch when isolation is declared on
 - **Status**: [HOLD]
-- **Held**: 2026-11-23
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 669, Task 789, Task 809
@@ -2632,37 +2631,6 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 - **Research**: [679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md]
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
-
----
-
-### 674. Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh
-- **Status**: [HOLD]
-- **Held**: 2026-11-23
-- **Task Type**: meta
-- **Topic**: orchestrator
-- **Dependencies**: Task 664, Task 673
-
-**Description**: Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in the repository that owns the source store, never a deployed .claude/** tree. Edit the mirrored path, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language under agent-system/**.
-
-RULING THIS TASK BUILDS: specs/decisions/batch-worktree-isolation-and-task-squash-landing.md (the amending record). Read the sections named below before planning; they are cited, not restated, and the record wins over this description wherever the two differ. Evidence: specs/667_amend_branch_topology_per_batch_worktree_squash/reports/01_batch-worktree-squash-amendment.md (the research report; if its task directory has been archived, find it by filename under specs/archive/).
-
-STANDING CONSTRAINTS: (1) every behaviour built here must hold in a repository with isolation declared off (worktree_isolation undeclared or `off`), where no worktree and no batch branch exist; (2) add NO prose to skill-orchestrate/SKILL.md or commands/orchestrate.md, both of which sit at their byte ceilings -- mechanics go in scripts and the dispatch composer; (3) repo-agnostic: no literal branch name and no consumer-repo path in any deliverable; (4) git push and PR/MR creation stay prohibited for agents, guard-destructive-git.sh is respected, and git rebase -i is unavailable.
-
-BUILDS: record sections "Cleanup and retention" and "Defects engaged" entry 1.
-
-1. WHEN: only when every task of the batch has a recorded landing proof in the batch record. Never on an inferred verdict, never on an empty or nothing-to-land verdict. `git merge-tree --write-tree` equal to the integration tree is a necessary check and never by itself a proof.
-2. REMOVAL PRECONDITION: in the worktree, `git status --porcelain --ignored` shows nothing outside a declared allowlist. `git worktree remove` does not refuse on ignored files (report finding 6), so a build product or report on an ignored path would otherwise be deleted silently. Define the allowlist and where it is declared.
-3. REMOVAL: `git worktree remove` WITHOUT --force. A refusal is reported and the worktree stays.
-4. BRANCH DELETION: `git branch -d` refuses a squash-landed branch as unmerged. Delete by compare-and-swap, `git update-ref -d <ref> <proven tip>`, against the tip recorded with the landing proof, so a branch that advanced after its proof cannot be deleted.
-5. RETENTION: a task left [PARTIAL], [BLOCKED], failed or abandoned keeps worktree and branch for resume. A batch holding both landed and retained tasks keeps both.
-6. /refresh LISTS batch records whose session is not live and whose worktree still exists. It REMOVES NOTHING.
-
-Shares commands/refresh.md, skills/skill-refresh/SKILL.md and claude-refresh.sh with `refresh_tmp_sweep_pass`; order the two at admission rather than editing concurrently.
-
-VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION block; each is owned by exactly one task):
-- After a fully landed batch the worktree and branch are gone; after a partial one they remain.
 
 ---
 

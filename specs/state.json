@@ -4259,254 +4259,6 @@
       "dependency_rationale": {}
     },
     {
-      "project_number": 674,
-      "project_name": "batch_worktree_cleanup_retention_orphan_report",
-      "status": "not_started",
-      "task_type": "meta",
-      "title": "Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh",
-      "topic": "orchestrator",
-      "created": "2026-11-20T20:28:52Z",
-      "last_updated": "2026-12-18T08:34:49Z",
-      "session_id": "sess_1797579168_e1b69a",
-      "dependencies": [
-        664,
-        673
-      ],
-      "file_scope": [
-        "agent-system/extensions/core/scripts/batch-worktree.sh",
-        "agent-system/extensions/core/scripts/tests/test-batch-worktree.sh",
-        "agent-system/extensions/core/scripts/claude-refresh.sh",
-        "agent-system/extensions/core/commands/refresh.md",
-        "agent-system/extensions/core/skills/skill-refresh/SKILL.md"
-      ],
-      "next_artifact_number": 1,
-      "artifacts": [],
-      "description": "Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in the repository that owns the source store, never a deployed .claude/** tree. Edit the mirrored path, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language under agent-system/**.\n\nRULING THIS TASK BUILDS: specs/decisions/batch-worktree-isolation-and-task-squash-landing.md (the amending record). Read the sections named below before planning; they are cited, not restated, and the record wins over this description wherever the two differ. Evidence: specs/667_amend_branch_topology_per_batch_worktree_squash/reports/01_batch-worktree-squash-amendment.md (the research report; if its task directory has been archived, find it by filename under specs/archive/).\n\nSTANDING CONSTRAINTS: (1) every behaviour built here must hold in a repository with isolation declared off (worktree_isolation undeclared or `off`), where no worktree and no batch branch exist; (2) add NO prose to skill-orchestrate/SKILL.md or commands/orchestrate.md, both of which sit at their byte ceilings -- mechanics go in scripts and the dispatch composer; (3) repo-agnostic: no literal branch name and no consumer-repo path in any deliverable; (4) git push and PR/MR creation stay prohibited for agents, guard-destructive-git.sh is respected, and git rebase -i is unavailable.\n\nBUILDS: record sections \"Cleanup and retention\" and \"Defects engaged\" entry 1.\n\n1. WHEN: only when every task of the batch has a recorded landing proof in the batch record. Never on an inferred verdict, never on an empty or nothing-to-land verdict. `git merge-tree --write-tree` equal to the integration tree is a necessary check and never by itself a proof.\n2. REMOVAL PRECONDITION: in the worktree, `git status --porcelain --ignored` shows nothing outside a declared allowlist. `git worktree remove` does not refuse on ignored files (report finding 6), so a build product or report on an ignored path would otherwise be deleted silently. Define the allowlist and where it is declared.\n3. REMOVAL: `git worktree remove` WITHOUT --force. A refusal is reported and the worktree stays.\n4. BRANCH DELETION: `git branch -d` refuses a squash-landed branch as unmerged. Delete by compare-and-swap, `git update-ref -d <ref> <proven tip>`, against the tip recorded with the landing proof, so a branch that advanced after its proof cannot be deleted.\n5. RETENTION: a task left [PARTIAL], [BLOCKED], failed or abandoned keeps worktree and branch for resume. A batch holding both landed and retained tasks keeps both.\n6. /refresh LISTS batch records whose session is not live and whose worktree still exists. It REMOVES NOTHING.\n\nShares commands/refresh.md, skills/skill-refresh/SKILL.md and claude-refresh.sh with `refresh_tmp_sweep_pass`; order the two at admission rather than editing concurrently.\n\nVERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION block; each is owned by exactly one task):\n- After a fully landed batch the worktree and branch are gone; after a partial one they remain.",
-      "audit_verdict": {
-        "proposal": {
-          "id": "batch_worktree_cleanup_retention_orphan_report",
-          "project_number": null,
-          "title": "Build batch worktree cleanup, retention on partial batches, and orphan reporting in /refresh"
-        },
-        "verdict_counts": {
-          "covered-by-closed": 64,
-          "duplicate-of-open": 32,
-          "overlaps-open": 2,
-          "scope-blind": 43
-        },
-        "verdicts_detail": [
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 673,
-            "project_name": "per_task_attribution_squash_landing",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.6787564766839378
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 672,
-            "project_name": "two_root_classification_of_remaining_consumers",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5647668393782384
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 671,
-            "project_name": "two_root_contract_in_hooks",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.6217616580310881
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 670,
-            "project_name": "two_root_contract_dispatch_and_commit_scripts",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.6269430051813472
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 669,
-            "project_name": "integration_branch_admission_and_batch_worktree",
-            "shared_paths": [
-              "agent-system/extensions/core/scripts/batch-worktree.sh",
-              "agent-system/extensions/core/scripts/tests/test-batch-worktree.sh"
-            ],
-            "mechanical_class": "overlap",
-            "semantic_score": 0.6113989637305699
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 668,
-            "project_name": "measure_harness_behaviour_for_external_worktree",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5803108808290155
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 667,
-            "project_name": "amend_branch_topology_per_batch_worktree_squash",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.7150259067357513
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 618,
-            "project_name": "working_tree_residue_disposition_policy",
-            "shared_paths": null,
-            "mechanical_class": "scope-blind",
-            "semantic_score": 0.41968911917098445
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 390,
-            "project_name": "migrate_mis_sited_agent_system_tasks",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5233160621761658
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 421,
-            "project_name": "retarget_distill_meta_as_evidence_consumer",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.41968911917098445
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 451,
-            "project_name": "snapshot_lean_challenge_at_plan_time",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.5284974093264249
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 452,
-            "project_name": "baseline_relative_gate_criteria",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.47150259067357514
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 454,
-            "project_name": "same_turn_gate_runs_foreground",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.41450777202072536
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 455,
-            "project_name": "preflag_module_wiring_invariant_failures",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.41450777202072536
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 472,
-            "project_name": "handoff_validator_crash_and_defect_record_gap",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.43523316062176165
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 481,
-            "project_name": "migrate_mis_sited_agent_system_task_delta",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.49740932642487046
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 501,
-            "project_name": "cycle_postflight_containment_parity",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.43523316062176165
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 508,
-            "project_name": "shared_extension_metadata_commit_containment",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.40932642487046633
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 513,
-            "project_name": "phase_commit_boundary_mechanical_check",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.45595854922279794
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 517,
-            "project_name": "stage_regenerated_derived_files_in_phase_commits",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.41968911917098445
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 524,
-            "project_name": "scoped_commit_staged_vs_worktree_divergence",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.43005181347150256
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 535,
-            "project_name": "phase_commit_drops_own_plan_artifact",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.533678756476684
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 539,
-            "project_name": "lean_plan_challenge_block_authoring_contract",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.48186528497409326
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 540,
-            "project_name": "lean_decide_authoring_and_probe_guard_facts",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.41450777202072536
-          },
-          {
-            "verdict": "duplicate-of-open",
-            "project_number": 541,
-            "project_name": "snapshot_artifacts_contaminate_phase_commits",
-            "shared_paths": null,
-            "mechanical_class": "none",
-            "semantic_score": 0.40932642487046633
-          }
-        ],
-        "passes": {
-          "mechanical": true,
-          "semantic": true
-        },
-        "degradations_count": 43
-      }
-    },
-    {
       "project_number": 670,
       "project_name": "two_root_contract_dispatch_and_commit_scripts",
       "status": "hold",
@@ -6437,7 +6189,7 @@
         "agent-system/extensions/core/manifest.json"
       ],
       "created": "2026-11-23T08:57:25Z",
-      "last_updated": "2026-12-09T04:12:23Z",
+      "last_updated": "2026-12-18T08:35:27Z",
       "audit_verdict": {
         "proposal": {
           "id": "batch_worktree_creation_when_isolation_on",
@@ -6625,10 +6377,7 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1795423838_da01e8",
-      "hold_reason": "Re-judged 2026-11-23 against specs/decisions/review-slices-are-declared-tasks.md, which rules a review slice is declared before the work (S1/S2) and lands by an ordinary scoped commit from a working tree (S4). STILL HELD -- the ruling does not lift this. What CHANGED is the question to answer on resume: the original hold said isolation was deferred because the branch-and-PR workflow was being built isolation-off first, and that premise is now partly spent. A slice task is a natural fit for its own worktree (it commits a declared slice onto a review branch, not phase commits onto the integration branch), so isolation becomes attractive again rather than merely deferred. Do NOT resume blind: first answer whether a slice task needs an isolated tree at all, given S4 needs only a clean tree relative to the review branch. If the answer is no, this record may be abandonable rather than resumable.",
-      "held_at": "2026-11-23",
-      "prior_status": "not_started",
+      "session_id": "sess_1797579168_e1b69a",
       "dependency_rationale": {
         "789": {
           "kind": "serialization",
@@ -6637,7 +6386,10 @@
         "809": {
           "kind": "serialization"
         }
-      }
+      },
+      "hold_reason": "Re-judged 2026-11-23 against specs/decisions/review-slices-are-declared-tasks.md, which rules a review slice is declared before the work (S1/S2) and lands by an ordinary scoped commit from a working tree (S4). STILL HELD -- the ruling does not lift this. What CHANGED is the question to answer on resume: the original hold said isolation was deferred because the branch-and-PR workflow was being built isolation-off first, and that premise is now partly spent. A slice task is a natural fit for its own worktree (it commits a declared slice onto a review branch, not phase commits onto the integration branch), so isolation becomes attractive again rather than merely deferred. Do NOT resume blind: first answer whether a slice task needs an isolated tree at all, given S4 needs only a clean tree relative to the review branch. If the answer is no, this record may be abandonable rather than resumable.",
+      "held_at": "2026-12-18",
+      "prior_status": "not_started"
     },
     {
       "project_number": 718,
