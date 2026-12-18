@@ -1,62 +1,18 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
-      "summary": "Four-phase plan: shrink test-gate-cache-equivalence.sh, add the suite-on-demand.data roster and run-all.sh default with --include-slow, delete gate 31 and gate 8 exclusion in verify-deploy.sh with docs, then redeploy and take the timed measurements."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report and plan-time baselines; no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh passes the plan with 0 warnings, including the Tier Justification measurement check (negative control warns)",
-      "baselines measured at 6245cc3b8: nine hinted suites 7 PASS and 2 FAIL in 600.4 s; non-suite gates PASS with 43 checks",
-      "research recommendation to delete gate 31 corrected for the registry contiguity lint: gate 33 moves into slot 31"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 8,
+  "started_at": "2026-12-18T08:16:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Implementation agent started; reading plan.",
+    "phases_completed": 0,
+    "phases_total": 4
   },
-  "next_steps": "Run /orchestrate 900 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "scripts/gate-registry.data ids must stay contiguous from 1 (lint/lint-gate-registry.sh Check E). Deleting a gate that is not the highest id therefore needs a renumber; the cheapest form is moving the highest gate into the freed slot, which touches its gateN_run function name, CURRENT_GATE, numbered header line and FINDING token in verify-deploy.sh, its registry row, and any doc naming the id. Check the row count before planning a gate deletion.",
-      "category": "PATTERN",
-      "source_artifact": "specs/900_slow_suites_on_demand_tier_default_battery/plans/01_slow-suites-on-demand-tier.md",
-      "confidence": 0.7,
-      "suggested_keywords": [
-        "gate-registry",
-        "verify-deploy",
-        "gate deletion",
-        "contiguous ids",
-        "renumber"
-      ]
-    }
-  ],
   "metadata": {
-    "session_id": "sess_1797579168_e1b69a_900",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 4,
-    "estimated_hours": 8.5,
-    "dependency_waves": [
-      [
-        1
-      ],
-      [
-        2
-      ],
-      [
-        3
-      ],
-      [
-        4
-      ]
-    ]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1797579168_e1b69a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

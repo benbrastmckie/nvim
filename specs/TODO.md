@@ -13,8 +13,8 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,876,877,887,888,895,896,900,901 | -- | extensions, literature, neovim, ... |
-| 2 | 540,561,845,868,880,883,891,898 | 533,552,840,862,887,888,900 | agent-system, agent-system-git-surface, git, ... |
+| 1 | 342,437,498,529,530,533,546,552,593,640,670,679,686,718,769,775,798,808,813,815,818,830,833,840,842,858,862,876,877,887,888,895,896,900 | -- | extensions, literature, neovim, ... |
+| 2 | 540,561,845,868,880,883,891,898,901 | 533,552,840,862,887,888,900 | agent-system, agent-system-git-surface, git, ... |
 | 3 | 902 | 868 | agent-system |
 | 4 | 903 | 902 | agent-system |
 
@@ -66,7 +66,7 @@ next_project_number: 904
   └─ 868 [PARTIAL] — Give every delivery clash a cause: aggregate the ledger per...
     └─ 902 [NOT STARTED] — Make the self-improvement loop act on recurring causes and...
       └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
-901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
+  └─ 901 [PARTIAL] — Consolidate the open backlog in one pass: merge clusters,...
 
 ### Sapience
 
@@ -154,10 +154,11 @@ DONE WHEN: a replay of the last ten recorded conclusion stages under the revised
 ---
 
 ### 901. Consolidate the open backlog in one pass: merge clusters, hold dormant work, shorten every record
-- **Status**: [PARTIAL]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PARTIAL, held by task #900 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 900
 - **Research**: [901_consolidate_open_backlog_one_pass/reports/01_consolidate-open-backlog.md]
 - **Plan**: [901_consolidate_open_backlog_one_pass/plans/01_consolidate-open-backlog.md]
 - **Handoff**: [901_consolidate_open_backlog_one_pass/handoffs/phase-2-handoff-20261218T084741Z.md]

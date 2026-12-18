@@ -22,12 +22,12 @@
 # the cache skip/dispatch path. A real checkout (this repo's own working tree, or any ordinary
 # clone) has a real `.git` directory and is unaffected.
 #
-# SCOPE DECISION, recorded here rather than left implicit: of the 23 registered gates, 22 declare
-# a real input_corpus (gate 14 is `-`, never cache-eligible, excluded from every case below by
-# construction). This suite drives 20 of those 22 through the REAL --skip-unchanged interface
-# (every gate except 3, 16, 20); the remaining 3 are each excluded for a distinct, evidenced
-# reason and proven instead at the composite-key level (Part 8), which needs no gate execution
-# at all:
+# SCOPE DECISION, recorded here rather than left implicit: this suite covers registry gates 1 to
+# 23 (higher-numbered gates are outside it). Of those 23, 22 declare a real input_corpus (gate 14
+# is `-`, never cache-eligible, excluded from every case below by construction). This suite
+# drives 19 of those 22 through the REAL --skip-unchanged interface (every gate except 3, 16,
+# 20); the remaining 3 are each excluded for a distinct, evidenced reason and proven instead at
+# the composite-key level (Part 7), which needs no gate execution at all:
 #   - gate 3 (check-extension-docs.sh): this task's own prior phases added new source-store
 #     files without registering them in their extension's manifest.json `provides.scripts`, and
 #     generate-context-line-counts.sh has not been re-run since several context docs grew. Both
@@ -45,9 +45,8 @@
 #     reports `pass` in a clean repo. This exclusion is retained here as the historical record of
 #     why gate 16 was excluded at the time this suite was written, not as a claim that it is
 #     still dirty today -- re-verify before assuming it still belongs on this list.)
-# gate 8 (tests/run-all.sh, the costliest real gate at roughly 457s) is driven through the real
-# interface too, but against a STUBBED run-all.sh (swapped in below) rather than the real
-# 147-suite battery: the stub preserves gate8_run's real invocation contract (flags, exit code,
+# gate 8 (tests/run-all.sh, the costliest real gate) is driven through the real interface too,
+# but against a STUBBED run-all.sh (swapped in below) rather than the real battery: the stub preserves gate8_run's real invocation contract (flags, exit code,
 # [FAIL]-line extraction) while replacing only the expensive PAYLOAD, exactly Phase 6's own
 # precedent for lint-shellcheck.sh in test-lint-shellcheck-parallel.sh. This is a test of the
 # CACHE WIRING around gate 8, never of run-all.sh's own correctness (Phase 8/10's job).
@@ -57,16 +56,15 @@
 #     skips, and the reported skip count matches exactly.
 #   - mtime independence: touching every file in the fixture leaves the skip count unchanged.
 #   - Determinism: identical verdicts/summary lines at --jobs 1 and --jobs 4, skip path.
-#   - Per-gate corpus-violation re-run (mechanical, all 18 real-interface cache-eligible gates):
-#     appending one byte to the LAST path in that gate's own resolved corpus forces a cache miss
-#     and a real re-run.
-#   - Per-gate corpus-violation REPORT (semantic, a representative cross-section spanning every
-#     corpus-declaration grammar shape -- literal list, @extensions, @repo, glob, JSON content):
-#     gates 1, 2, 4, 6, 10, 22 each get a genuine, gate-specific violation and are asserted to
-#     newly FAIL/finding where they previously passed clean.
-#   - Other-four-component sensitivity (registry row, for every tested gate; invoke-function
-#     body, invoked script, and a sourced library, for a representative subset): each forces a
-#     re-run, mirroring the corpus case.
+#   - Corpus-violation re-run and REPORT (one gate per corpus-declaration grammar shape --
+#     literal list, @extensions, @repo, glob, JSON content): gates 1, 2, 4, 6, 10, 22 each get a
+#     genuine, gate-specific violation and are asserted to newly FAIL/finding where they
+#     previously passed clean, which a still-cached gate could not do. The corpus component is
+#     not looped over every gate: the consult/write wiring is one gate-independent code path,
+#     and test-gate-cache-lib.sh proves digest sensitivity for arbitrary declarations.
+#   - Other-four-component sensitivity (registry row, invoke-function body, invoked script, and
+#     a sourced library, each on one representative gate): each forces a re-run, mirroring the
+#     corpus case.
 #   - Full-sweep / skip-path finding-set equivalence over a realistic change sequence.
 #   - Library-level-only composite-key proof for gates 3, 16, 20 (no execution required).
 #
@@ -166,9 +164,9 @@ cat > "$RUNALL" <<'STUBEOF'
 #!/usr/bin/env bash
 # STUB for test-gate-cache-equivalence.sh gate-8 interface-level cache-WIRING testing. NOT the
 # real run-all.sh -- see that file's own real copy, backed up alongside this fixture, for the
-# genuine 147-suite battery. Swaps the EXPENSIVE PAYLOAD for a near-instant, controllable
-# pass/fail so the cache consult/write/invalidate wiring around gate8_run can be proven without
-# paying run-all.sh's real ~457s cost on every seeded-violation case.
+# genuine battery. Swaps the EXPENSIVE PAYLOAD for a near-instant, controllable pass/fail so the
+# cache consult/write/invalidate wiring around gate8_run can be proven without paying
+# run-all.sh's real cost on every case.
 set -uo pipefail
 MARKER="$(dirname "${BASH_SOURCE[0]}")/.stub-force-fail"
 if [ -f "$MARKER" ]; then
@@ -187,15 +185,10 @@ IFACE_GATES="1,2,4,5,6,7,8,9,10,11,12,13,15,17,18,19,21,22,23"
 # The subset of IFACE_GATES that can actually reach a cache entry in THIS fixture (excludes
 # gate 4 -- see this file's header's worktree/.git-file limitation).
 CACHEABLE_GATES="1 2 5 6 7 8 9 10 11 12 13 15 17 18 19 21 22 23"
-# CACHEABLE_GATES minus gate 22, for the two REPEATED mechanical loops below (Part 4's
-# corpus-violation re-run, Part 6's registry-row sensitivity): each loop iteration costs gate 22
-# a REAL ~54s lint-shellcheck.sh invocation (edit+run, then revert+rewarm -- 2 real runs per
-# loop, 4 total across both loops), which blew run-all.sh's own 600s per-suite bound when first
-# measured. gate 22's violation-DETECTION semantics are already proven for real, once, by the
-# dedicated Case G22 below (Part 5); these two mechanical loops exist to prove the WIRING is
-# gate-independent machinery, which the other 17 gates already establish without paying gate
-# 22's real cost four more times.
-MECH_LOOP_GATES="1 2 5 6 7 8 9 10 11 12 13 15 17 18 19 21 23"
+# The one gate Part 5's registry-row case edits and re-runs: cheap (literal corpus, no source
+# store needed), and the composite key's registry-row component is read by one gate-independent
+# code path, so a second gate would re-prove the same wiring at a second gate's cost.
+ROW_GATE=1
 
 FIXTURE_VD="$WT/agent-system/extensions/core/scripts/verify-deploy.sh"
 FIXTURE_REGISTRY="$WT/agent-system/extensions/core/scripts/gate-registry.data"
@@ -292,52 +285,9 @@ jobs4: $j4_out"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-# PART 4 -- per-gate corpus-violation re-run, mechanical, MECH_LOOP_GATES (every cache-eligible
-# gate except 22 -- see that variable's own declaration for why). Appends one byte to the LAST
-# path in that gate's own resolved corpus (via a direct gate_cache_resolve_corpus call -- the
-# exact function the skip decision itself consults), reruns --only-gate <id> --skip-unchanged,
-# and asserts the gate was DISPATCHED (not SKIP-CACHED) -- then reverts the byte and re-warms
-# before moving to the next gate, so gates are tested independently of one another's state.
-# ═══════════════════════════════════════════════════════════════════════════════════════════════
-mech_fail_ids=""
-for g in $MECH_LOOP_GATES; do
-  corpus_spec="$(gate_registry_field "$g" input_corpus)"
-  gate_cache_resolve_corpus "$corpus_spec" "$WT"
-  if [ "$GATE_CACHE_UNRESOLVED" = "true" ]; then
-    rm -f "$GATE_CACHE_RESOLVED_FILE"
-    mech_fail_ids="${mech_fail_ids:+${mech_fail_ids},}${g}(unresolved)"
-    continue
-  fi
-  mapfile -d '' -t _paths < "$GATE_CACHE_RESOLVED_FILE"
-  rm -f "$GATE_CACHE_RESOLVED_FILE"
-  if [ "${#_paths[@]}" -eq 0 ]; then
-    mech_fail_ids="${mech_fail_ids:+${mech_fail_ids},}${g}(empty-corpus)"
-    continue
-  fi
-  last_path="${_paths[-1]}"
-  abs="$WT/$last_path"
-  [ -f "$abs" ] || { mech_fail_ids="${mech_fail_ids:+${mech_fail_ids},}${g}(missing:$last_path)"; continue; }
-  printf 'x' >> "$abs"
-  out="$(run_vd --skip-unchanged --only-gate "$g")"
-  # Revert immediately, before asserting, so a failed assertion never leaves the fixture dirty
-  # for the next gate's iteration.
-  truncate -s -1 "$abs" 2>/dev/null || sed -i '$ s/x$//' "$abs"
-  if grep -q "SKIP-CACHED" <<< "$out"; then
-    mech_fail_ids="${mech_fail_ids:+${mech_fail_ids},}${g}(still-skipped)"
-  fi
-  # Re-warm (clean content, should go green and re-write the entry) before the next gate.
-  run_vd --skip-unchanged --only-gate "$g" >/dev/null 2>&1 || true
-done
-if [ -z "$mech_fail_ids" ]; then
-  common_test_pass "per-gate corpus-violation re-run: all 17 MECH_LOOP_GATES gates re-run (not SKIP-CACHED) when the last path in their own resolved corpus changes by one byte (gate 22 covered separately by Case G22)"
-else
-  common_test_fail "per-gate corpus-violation re-run: unexpected outcome for: $mech_fail_ids"
-fi
-
-# ═══════════════════════════════════════════════════════════════════════════════════════════════
-# PART 5 -- per-gate corpus-violation REPORT, semantic, a representative cross-section spanning
-# every corpus-declaration grammar shape. Each case seeds a genuine violation, confirms a NEW
-# failure/finding appears that a clean run did not report, then reverts and re-confirms clean.
+# PART 4 -- corpus-violation re-run and REPORT, one gate per corpus-declaration grammar shape.
+# Each case seeds a genuine violation, confirms a NEW failure/finding appears that a clean run
+# did not report (so the gate was dispatched, not SKIP-CACHED), then reverts and re-warms.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 # Case G1 (literal file list): delete one of gate 1's nine declared files.
@@ -462,23 +412,21 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-# PART 6 -- other-four-component sensitivity. The registry-row case runs for every cache-eligible
-# gate (cheap: a one-line sed). The invoke-body / invoked-script / sourced-library cases run for
-# a representative subset (1 cheap, 1 moderate gate) -- test-gate-cache-lib.sh already proves
-# these three components' DIGEST sensitivity exhaustively at the unit level for arbitrary
-# declarations; what this section proves is that the real WIRING (verify-deploy.sh's
-# pre-dispatch consult + post-run write) actually consults the real composite key for the real
-# registry, which is gate-independent machinery and does not need re-proving per gate.
+# PART 5 -- other-four-component sensitivity, each on a representative gate (1 cheap, 1 moderate)
+# -- test-gate-cache-lib.sh already proves these components' DIGEST sensitivity exhaustively at
+# the unit level for arbitrary declarations; what this section proves is that the real WIRING
+# (verify-deploy.sh's pre-dispatch consult + post-run write) actually consults the real
+# composite key for the real registry, which is gate-independent machinery and does not need
+# re-proving per gate.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-# Registry-row change, MECH_LOOP_GATES (every cache-eligible gate except 22 -- see that
-# variable's own declaration): append one trailing space to that gate's own line in the
+# Registry-row change, ROW_GATE: append one trailing space to that gate's own line in the
 # fixture's gate-registry.data (a byte-for-byte change with no semantic effect on parsing --
 # IFS=$'\t' read strips nothing of substance here, but the RAW LINE TEXT folded into the
 # composite key changes regardless). FIXTURE_REGISTRY itself is declared once, near run_vd()
 # above.
 row_fail_ids=""
-for g in $MECH_LOOP_GATES; do
+for g in $ROW_GATE; do
   cp "$FIXTURE_REGISTRY" "$WORKDIR/registry-backup.data"
   # Address-then-substitute, NOT a replacement that touches the id field: `s/^${g}\t/${g} \t/`
   # (tried first, then reverted) inserts the space BETWEEN the id and its delimiting tab,
@@ -499,7 +447,7 @@ for g in $MECH_LOOP_GATES; do
   run_vd --skip-unchanged --only-gate "$g" >/dev/null 2>&1 || true
 done
 if [ -z "$row_fail_ids" ]; then
-  common_test_pass "registry-row sensitivity: all 17 MECH_LOOP_GATES gates re-run when their own registry row changes by one byte (gate 22 excluded -- see MECH_LOOP_GATES's own declaration)"
+  common_test_pass "registry-row sensitivity: gate $ROW_GATE re-runs when its own registry row changes by one byte"
 else
   common_test_fail "registry-row sensitivity: unexpected outcome for: $row_fail_ids"
 fi
@@ -553,14 +501,14 @@ other_component_case "invoked-script sensitivity" 6 "$FIXTURE_CONTRACTS" append_
 other_component_case "sourced-library sensitivity" 1 "$FIXTURE_COMMONLIB" append_marker
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-# PART 7 -- full-sweep / skip-path finding-set equivalence over a realistic change sequence:
+# PART 6 -- full-sweep / skip-path finding-set equivalence over a realistic change sequence:
 # cold full run -> change a known subset -> skip-path run -> full run again -> the skip-path
 # run's finding set for the changed gate matches a full run's exactly, and every other gate's
 # findings are unaffected by having run through the skip path at all.
 #
 # SEQ_GATES, not IFACE_GATES: this is the one case in the suite where the "full run" leg
 # (full2_out below) is deliberately NOT --skip-unchanged, so EVERY included gate runs for real
-# regardless of cache state. Against the full 18-gate IFACE_GATES set that means paying gate
+# regardless of cache state. Against the full 19-gate IFACE_GATES set that means paying gate
 # 22's real ~54s lint-shellcheck.sh cost a FOURTH time (on top of cold baseline + Case G22's
 # own two) purely to prove a property gate 22 does not uniquely exercise -- measured to push
 # this suite's total past run-all.sh's own 600s per-suite bound. SEQ_GATES is a small,
@@ -595,7 +543,7 @@ skip-seq others vs full1 others differ: $([ "$other_skip_findings" = "$other_ful
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-# PART 8 -- library-level-only composite-key proof for gates 3, 16, 20 (see this file's header
+# PART 7 -- library-level-only composite-key proof for gates 3, 16, 20 (see this file's header
 # for why these three are excluded from real execution). No gate execution needed: this proves
 # the composite key is COMPUTABLE (not the sentinel) for each gate's REAL registry row and corpus
 # declaration, and that it CHANGES when the corpus is touched -- the property the real interface
@@ -643,35 +591,35 @@ cat <<'TABLE'
 
 Per-gate equivalence table (22 corpus-bearing gates; gate 14 has no corpus, N/A):
   Gate  Corpus shape          Treatment                            Corpus decl. corrected?
-  1     literal file list     full interface (Parts 0-6)           No
-  2     literal JSON file     full interface (Parts 0-6)           No
+  1     literal file list     skip path (Parts 0-3), G1, Part 5    No
+  2     literal JSON file     skip path (Parts 0-3), G2, Part 6    No
   4     @repo + exclusion     violation-report only (Case G4);      No
                                 permanently uncacheable in this
                                 fixture (worktree .git-file limit,
                                 fail-open confirmed)
-  5     @extensions,.claude   full interface (Parts 0-6)            No
-  6     @extensions           full interface (Parts 0-6)            No
-  7     @extensions           full interface (Parts 0-6)            No
-  8     @extensions           full interface via stub (Parts 0-6)   No
-  9     literal dir list      full interface (Parts 0-6)            No
-  10    literal file pair     full interface (Parts 0-6)            No
-  11    @extensions           full interface (Parts 0-6)            No
-  12    @extensions           full interface (Parts 0-6)            No
-  13    @extensions,.claude   full interface (Parts 0-6)            No
-  15    glob list             full interface (Parts 0-6)            No
-  17    @extensions           full interface (Parts 0-6)            No
-  18    @extensions           full interface (Parts 0-6)            No
-  19    @extensions           full interface (Parts 0-6)            No
-  21    @extensions           full interface (Parts 0-6)            No
-  22    glob **/*.sh          full interface (Parts 0-6, Case G22)  No
-  23    @extensions           full interface (Parts 0-6)            No
-  3     @extensions,.claude   library-level only (Part 8)           No (pre-existing manifest-
+  5     @extensions,.claude   skip path (Parts 0-3)                 No
+  6     @extensions           skip path (Parts 0-3), G6, Part 5     No
+  7     @extensions           skip path (Parts 0-3)                 No
+  8     @extensions           skip path via stub (Parts 0-3)        No
+  9     literal dir list      skip path (Parts 0-3)                 No
+  10    literal file pair     skip path (Parts 0-3), Case G10       No
+  11    @extensions           skip path (Parts 0-3)                 No
+  12    @extensions           skip path (Parts 0-3)                 No
+  13    @extensions,.claude   skip path (Parts 0-3)                 No
+  15    glob list             skip path (Parts 0-3)                 No
+  17    @extensions           skip path (Parts 0-3)                 No
+  18    @extensions           skip path (Parts 0-3)                 No
+  19    @extensions           skip path (Parts 0-3)                 No
+  21    @extensions           skip path (Parts 0-3)                 No
+  22    glob **/*.sh          skip path (Parts 0-3), Case G22       No
+  23    @extensions           skip path (Parts 0-3)                 No
+  3     @extensions,.claude   library-level only (Part 7)           No (pre-existing manifest-
                                                                        registration gaps found,
                                                                        logged, out of this
                                                                        phase's own scope)
-  16    literal glob          library-level only (Part 8)           No (named pre-existing
+  16    literal glob          library-level only (Part 7)           No (named pre-existing
                                                                        out-of-scope per dispatch)
-  20    @extensions           library-level only (Part 8)           No (named pre-existing
+  20    @extensions           library-level only (Part 7)           No (named pre-existing
                                                                        out-of-scope per dispatch)
 TABLE
 

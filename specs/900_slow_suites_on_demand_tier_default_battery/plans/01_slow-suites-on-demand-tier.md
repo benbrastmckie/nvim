@@ -1,7 +1,7 @@
 # Implementation Plan: Task #900
 
 - **Task**: 900 - Move the slowest core suites to an on-demand tier so the default battery fits one foreground call
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/900_slow_suites_on_demand_tier_default_battery/reports/01_slow-suites-on-demand-tier.md
@@ -123,17 +123,17 @@ Rules that hold in Phases 1 to 3 (before the redeploy):
 - Re-run `suite_selection_select` once over the phase's whole `Files to modify` set at `HEAD` before the phase-end pass; the list in each Tier Justification is the plan-time output.
 - Gates 3, 5 and 13 compare the deployed tree against the source store and are deferred by name to Phase 4. This is the planned shape, not a deviation.
 
-### Phase 1: Shrink test-gate-cache-equivalence.sh [NOT STARTED]
+### Phase 1: Shrink test-gate-cache-equivalence.sh [IN PROGRESS]
 
 **Goal**: Cut the costliest suite's run time before any later phase has to pay it, and settle the two SHRINK verdicts.
 
 **Tasks**:
-- [ ] Time the suite once as it stands, alone, from the source store, detached with bounded waits; record wall-clock and `/proc/loadavg`.
-- [ ] Delete the per-gate corpus-violation loop over `MECH_LOOP_GATES` (cases G1, G2, G4, G6, G10 and G22 already pin one gate per corpus class). Reduce the registry-row sensitivity loop over `MECH_LOOP_GATES` to one representative gate. Keep the cold baseline, the negative, mtime-independence and determinism cases, the invoke-function-body case, the realistic-sequence case and the library-level composite-key case.
-- [ ] Correct the header's stale counts and case list so every property the header names has at least one remaining case.
-- [ ] Time the suite again the same way; record both figures for the tier file row written in Phase 2.
-- [ ] Read the suite's `known-failures.txt` row against the post-shrink behaviour. Edit the row only if its text names a removed loop or its 600 s timeout mode is unreachable at the new cost; never remove the row (its consumer-repository exit-2 mode is unaffected).
-- [ ] Spend at most 20 minutes locating why `test-context-reachability.sh` (358 lines) costs about 40 s. If one removable block explains it and the edit is under 30 lines, make it and time before and after; otherwise leave the file untouched and record KEEP with what was found.
+- [x] Time the suite once as it stands, alone, from the source store, detached with bounded waits; record wall-clock and `/proc/loadavg`. *(completed: 600.3 s, killed at the 600 s bound after Case G22; 1-min load 2.92 start, 6.83 end)*
+- [x] Delete the per-gate corpus-violation loop over `MECH_LOOP_GATES` (cases G1, G2, G4, G6, G10 and G22 already pin one gate per corpus class). Reduce the registry-row sensitivity loop over `MECH_LOOP_GATES` to one representative gate. Keep the cold baseline, the negative, mtime-independence and determinism cases, the invoke-function-body case, the realistic-sequence case and the library-level composite-key case. *(completed: registry-row case runs on gate 1; parts renumbered 0 to 7)*
+- [x] Correct the header's stale counts and case list so every property the header names has at least one remaining case. *(completed)*
+- [x] Time the suite again the same way; record both figures for the tier file row written in Phase 2. *(completed: 382.3 s through run-all.sh at load 6.72 to 5.97; 368 s and 374 s in two direct runs, the last 16 passed, 0 failed)*
+- [x] Read the suite's `known-failures.txt` row against the post-shrink behaviour. Edit the row only if its text names a removed loop or its 600 s timeout mode is unreachable at the new cost; never remove the row (its consumer-repository exit-2 mode is unaffected). *(completed: the row named the removed `MECH_LOOP_GATES` list, now dropped from its text; row kept, the timeout stays reachable at 370 to 380 s under load 5 to 7)*
+- [x] Spend at most 20 minutes locating why `test-context-reachability.sh` (358 lines) costs about 40 s. If one removable block explains it and the edit is under 30 lines, make it and time before and after; otherwise leave the file untouched and record KEEP with what was found. *(completed: KEEP, file untouched; the cost is the one `context-reachability.sh --root <repo>` run of the live-tree regression case, 58.7 s alone at load 3 to 9)*
 
 **Timing**: 1.5 hours
 
