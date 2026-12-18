@@ -321,6 +321,55 @@ When $ARGUMENTS contains a description (no flags).
    # (state-write.sh --route-verdict-creation's own named refusals).
    ```
 
+5.8. **Milestone Assignment**. Place this task in a milestone, or record `none` as a deliberate
+   disposition, per `@.claude/context/patterns/milestone-assignment-pattern.md` (Mode A). That
+   file holds the ranking, the evidence format, the verdict rule and the write's bounds; none of
+   it is restated here.
+
+   **Non-interactive caller escape valve**, the same shape Steps 5.5 and 5.6 already carry: if
+   `$milestone_choice` or `$milestone_disposition_json` is already set (non-empty) when this step
+   begins, a caller invoking `/task` programmatically has already resolved the assignment in its
+   own non-interactive flow — skip the judgment and the AskUserQuestion below entirely and use
+   the pre-set value(s) as-is for Step 6.
+
+   **Probe the store first.** On a store with no milestone layer, skip this whole step silently
+   and proceed to Step 6 with no milestone binding at all:
+   ```bash
+   if [[ -z "${milestone_choice:-}" && -z "${milestone_disposition_json:-}" ]]; then
+     source .claude/scripts/lib/roadmap-entries-lib.sh
+     if [[ "$(roadmap_entries_shape specs/state.json)" == "none" ]]; then
+       : # no milestone layer in this store -- proceed to Step 6 unchanged
+     else
+       : # run the pattern's Mode A propose procedure, inputs below
+     fi
+   fi
+   ```
+
+   **Inputs available on this path.** Pass `$backlog_audit` (Step 5.5's existing audit output)
+   to the pattern's propose procedure, which reads the open-side verdict fields it needs; no new
+   scan runs here. Two honest limits of the single-create path, both stated rather than worked
+   around:
+   - Step 5.5 derives its audit-only `file_scope` by path extraction from the description. That
+     is this path's one usable overlap signal, and an empty result there is documented as
+     expected and correct, not a defect.
+   - Step 6's write carries no `dependencies` field (see its own Forward-looking note), so the
+     pattern's first ranking signal is structurally silent here.
+
+   **On a `clear` verdict: no question.** Bind the milestone and state the assignment in Step 8's
+   output with the way to change it.
+
+   **On an `ambiguous` verdict**: ask exactly one three-option `AskUserQuestion` — the proposed
+   milestone, a different open one, `None` — per the pattern's Part (iv), within the 2-4 option
+   ceiling in `context/standards/interactive-selection.md`, with the "different open one" branch
+   resolved by a free-text follow-up and every rendered label routed through
+   `scripts/lib/option-render.jq`'s `label_width: 60`. This is the one question this command
+   gains, and it fires on this branch only.
+
+   **On a `none` verdict**: offer `None` first, per the pattern's Part (iv).
+
+   Capture the result as `$milestone_choice` (the milestone id to join) or
+   `$milestone_disposition_json` (the `none` branch's recorded object), never both.
+
 6. **Update state.json** (via `state-write.sh`). Create Task mode has no `session_id` of its
    own (no `command-gate-in.sh` call — the task does not exist yet), so generate one once,
    following the same self-generating fallback used by Sync Mode
@@ -360,13 +409,22 @@ When $ARGUMENTS contains a description (no flags).
         "declared_abandon_reason": (if ($declared_abandon == "true") then $abandon_reason else null end),
         "route_verdict": ($ARGS.named.route_verdict // null),
         "route_verdict_history": (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end),
+        "milestone_disposition": ($ARGS.named.milestone_disposition // null),
         "created": $ts,
         "last_updated": $ts
       } | if .topic == null then del(.topic) else . end
         | if .declared_abandon_on_completion == null then del(.declared_abandon_on_completion) else . end
         | if .declared_abandon_reason == null then del(.declared_abandon_reason) else . end
         | if .route_verdict == null then del(.route_verdict) else . end
-        | if .route_verdict_history == null then del(.route_verdict_history) else . end] + .active_projects' \
+        | if .route_verdict_history == null then del(.route_verdict_history) else . end
+        | if .milestone_disposition == null then del(.milestone_disposition) else . end] + .active_projects
+      | if ($ARGS.named.milestone_id // null) != null then
+          .roadmap_milestones = [.roadmap_milestones[] | if .id == $ARGS.named.milestone_id then
+            .batches = (if ($ARGS.named.milestone_batch_index // null) != null
+                        then (.batches | to_entries | map(if .key == $ARGS.named.milestone_batch_index then (.value | .task_ids += [{N}]) else .value end))
+                        else .batches + [{"task_ids": [{N}], "description": $ARGS.named.milestone_batch_description}] end)
+          else . end]
+        else . end' \
      --session-id "$session_id" \
      --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
      --arg topic "$topic" \
@@ -375,7 +433,29 @@ When $ARGUMENTS contains a description (no flags).
      --arg abandon_reason "${declared_abandon_reason:-}" \
      --audit-verdict <(echo "$backlog_audit") \
      "${rvc_args[@]}" \
+     "${milestone_args[@]}" \
      --regen-todo
+    ```
+    **The membership write is fused into this one filter deliberately**, never split into a
+    second call: one jq filter under one mutex means `task_ids` never names a not-yet-existing
+    task, which is what `validate-state.sh` Check 13(a) protects. Build `milestone_args` the
+    same way `rvc_args` is built above — the flags are omitted entirely rather than passed
+    empty, and every binding is read through `$ARGS.named.*` (never a bare `$milestone_id`,
+    which would be a jq compile error when the flag was not passed), so this ONE filter compiles
+    and runs whether or not Step 5.8 produced a value:
+    ```bash
+    milestone_args=()
+    if [[ -n "${milestone_choice:-}" ]]; then
+      milestone_args+=(--argjson milestone_id "\"$milestone_choice\"")
+      # join an existing batch, or form a new one, per the pattern's "Join or form a batch"
+      # subsection -- it owns both the two join conditions and the <=100-character description
+      [[ -n "${milestone_batch_index:-}" ]] && \
+        milestone_args+=(--argjson milestone_batch_index "$milestone_batch_index")
+      [[ -n "${milestone_batch_description:-}" ]] && \
+        milestone_args+=(--arg milestone_batch_description "$milestone_batch_description")
+    elif [[ -n "${milestone_disposition_json:-}" ]]; then
+      milestone_args+=(--argjson milestone_disposition "$milestone_disposition_json")
+    fi
     ```
     Step 5.6's escape hatch is the only path that sets `declared_abandon="true"`; a task that
     did not take it carries neither `declared_abandon_on_completion` nor
@@ -446,6 +526,17 @@ When $ARGUMENTS contains a description (no flags).
    commit_paths=(specs/TODO.md specs/state.json)
    [ -f "specs/{NNN}_{SLUG}/.return-meta.json" ] && \
      commit_paths+=("specs/{NNN}_{SLUG}/.return-meta.json")
+   # Step 5.8 membership write only: regenerate the rendered roadmap and carry its own resolved
+   # output path into the pathspec. Resolve it via roadmap_entries_output_path (which honours
+   # roadmap_context.output_path), never a hardcoded specs/ROADMAP.md. A
+   # milestone_disposition-only write touches specs/state.json alone and needs no regeneration.
+   # V10 cannot drop this path: --task {N} names a task whose entry carries no file_scope, and
+   # the containment guard fails open on an absent file_scope.
+   if [[ -n "${milestone_choice:-}" ]]; then
+     bash .claude/scripts/roadmap-integration.sh --regenerate
+     source .claude/scripts/lib/roadmap-entries-lib.sh
+     commit_paths+=("$(roadmap_entries_output_path specs/state.json)")
+   fi
    bash .claude/scripts/git-commit-scoped.sh \
      --message "task {N}: create {title}" \
      --session "${session_id}" \
@@ -462,6 +553,16 @@ When $ARGUMENTS contains a description (no flags).
    Artifacts path: specs/{NNN}_{SLUG}/  (created on first artifact)
    ```
    Note: `{NNN}` is the 3-digit padded task number (e.g., `015` for task {N}). Directories are created lazily when the first artifact is written.
+
+   If Step 5.8 assigned a milestone on a `clear` verdict — the branch that asks no question —
+   state the assignment here with the way to change it, so a no-question assignment is never
+   silent:
+   ```
+   Milestone: {milestone id} - {milestone title}  ({the evidence line})
+   Change it with /roadmap, which owns order, batch shape and descriptions and may move this task.
+   ```
+   If Step 5.8 recorded `none`, say so instead: `Milestone: none (recorded)`. If the store
+   carries no milestone layer, print neither line.
 
    If Step 6.5 surfaced any `file_scope` warnings, append one more line to the output:
    ```

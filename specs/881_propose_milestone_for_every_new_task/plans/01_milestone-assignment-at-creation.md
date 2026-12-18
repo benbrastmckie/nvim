@@ -408,7 +408,7 @@ without warning on every validation.
 
 ---
 
-### Phase 3: `/task` — The Hard Case and the One New Question [NOT STARTED]
+### Phase 3: `/task` — The Hard Case and the One New Question [COMPLETED]
 
 **Goal**: `commands/task.md`'s single-create path proposes a milestone from the audit output it
 already has, states a clear assignment in its output with the way to change it, asks exactly one
@@ -416,42 +416,42 @@ three-option question only when the evidence is ambiguous, and writes membership
 `state-write.sh` filter that creates the task.
 
 **Tasks**:
-- [ ] Add a new step `5.8. Milestone Assignment` after Step 5.7 (Creation-Time Route Estimate)
+- [x] Add a new step `5.8. Milestone Assignment` after Step 5.7 (Creation-Time Route Estimate) *(completed)*
       and before Step 6, following Steps 5.5/5.6's own shape verbatim: the step references
       `@.claude/context/patterns/milestone-assignment-pattern.md` (Mode A) by path and restates
       none of its ranking rules.
-- [ ] Carry Steps 5.5/5.6's **non-interactive caller escape valve** in the identical shape: if a
+- [x] Carry Steps 5.5/5.6's **non-interactive caller escape valve** in the identical shape: if a *(completed)*
       `$milestone_choice` (or `$milestone_disposition_json`) binding is already set non-empty when
       this step begins, a programmatic caller has resolved it in its own flow — skip the judgment
       and the `AskUserQuestion` entirely and use the pre-set value. This is the mechanism `/fix`
       inherits in Phase 6, and the mechanism that satisfies "a non-interactive creation completes
       without a prompt".
-- [ ] Probe the store first via `roadmap_entries_shape`; on `none`, skip the whole step silently
+- [x] Probe the store first via `roadmap_entries_shape`; on `none`, skip the whole step silently *(completed)*
       and proceed to Step 6 with no milestone binding at all.
-- [ ] Derive the proposal from `$backlog_audit` (Step 5.5's existing audit output), whose
+- [x] Derive the proposal from `$backlog_audit` (Step 5.5's existing audit output), whose *(completed)*
       open-side verdicts carry `project_number` and `shared_paths`. Note in the step that Step 5.5
       already derives an audit-only `file_scope` by path extraction from the description, that
       this is the single-create path's one usable overlap signal, and that an empty result there
       is documented as expected and correct. Note too that this path writes no `dependencies`
       field, so ranking signal (a) is structurally silent here.
-- [ ] On a `clear` verdict: **no question**. Bind the milestone and state the assignment in Step
+- [x] On a `clear` verdict: **no question**. Bind the milestone and state the assignment in Step *(completed)*
       8's output block with the way to change it (one added line naming the milestone, the
       evidence, and `/roadmap` as the way to move it).
-- [ ] On an `ambiguous` verdict: ask exactly one three-option `AskUserQuestion` — the proposed
+- [x] On an `ambiguous` verdict: ask exactly one three-option `AskUserQuestion` — the proposed *(completed)*
       milestone, a different open one, none — within the 2-4 option ceiling in
       `context/standards/interactive-selection.md`, with the "different open one" branch resolved
       by a free-text follow-up. Route every rendered label through `option-render.jq`'s
       `label_width: 60`.
-- [ ] On a `none` verdict: offer none FIRST, per the task record's own clause that a task with no
+- [x] On a `none` verdict: offer none FIRST, per the task record's own clause that a task with no *(completed)*
       evidence for any milestone is offered none first.
-- [ ] Fold the membership write into Step 6's EXISTING single `state-write.sh` filter — the same
+- [x] Fold the membership write into Step 6's EXISTING single `state-write.sh` filter — the same *(completed)*
       filter that appends to `active_projects` — so `task_ids` never names a not-yet-existing
       task. Follow the `route_verdict`/`declared_abandon_*` precedent exactly: read the binding
       via `$ARGS.named.*` (never a bare `$milestone` reference, which is a jq compile error when
       the flag was not passed), set-then-`del`-when-absent, so the ONE filter compiles and runs
       whether or not Step 5.8 produced a value. On the `none` branch the same filter writes
       `milestone_disposition` instead.
-- [ ] After Step 6's write, run `bash .claude/scripts/roadmap-integration.sh --regenerate` when
+- [x] After Step 6's write, run `bash .claude/scripts/roadmap-integration.sh --regenerate` when *(completed)*
       and only when a membership write occurred, and append the path from
       `roadmap_entries_output_path` to Step 7's `commit_paths` array. V10 cannot drop it: Step 7
       passes `--task {N}` for a task whose entry carries no `file_scope`, and V10 fails open on
