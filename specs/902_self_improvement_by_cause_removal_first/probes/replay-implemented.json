@@ -1,0 +1,578 @@
+{
+  "reader": ".claude/scripts/conclusion-promotion-candidates.sh",
+  "repository_head": "db0d1aa2a",
+  "gate": {
+    "recurrence_threshold": 3,
+    "major_severities": [
+      "costly",
+      "blocking"
+    ]
+  },
+  "runs_recorded": 102,
+  "window": {
+    "first_event_of_first_run": "2026-12-14T22:37:18.197Z",
+    "first_event_of_last_run": "2026-12-18T05:34:23.119Z"
+  },
+  "assumptions": [
+    "A standing record never closes: a cause actionable in an earlier snapshot is a record to attach to.",
+    "Class-level cause keys under-merge, so the new counts are an upper bound.",
+    "Answering-task status is read as it stands now, not as it stood when each run ended.",
+    "Each snapshot store holds the conclusion_proposal_recorded events only; the reader reads no other event type."
+  ],
+  "snapshot_proposals": {
+    "before_the_window": 1053,
+    "after_the_last_run": 1202
+  },
+  "runs": [
+    {
+      "session": "sess_1797281682_e118fa",
+      "first_event": "2026-12-14T22:37:18.197Z",
+      "before": {
+        "channel_b": 5,
+        "channel_c": 3,
+        "total": 8
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 8,
+      "after": {
+        "new_actionable_causes": 0,
+        "attached_causes": 7,
+        "attached_proposals": 7,
+        "recorded_only_causes": 1,
+        "recorded_only_proposals": 1
+      },
+      "new": [],
+      "attached": [
+        "handoff schema drift",
+        "host contention blocked measurement",
+        "performance regression caught before commit",
+        "premise drift",
+        "resource leak",
+        "territory-contention",
+        "unresolved task domain blocker"
+      ],
+      "recorded_only": [
+        "near miss on destructive operation scope"
+      ]
+    },
+    {
+      "session": "sess_1797292372_cc5551",
+      "first_event": "2026-12-15T01:18:30.932Z",
+      "before": {
+        "channel_b": 7,
+        "channel_c": 1,
+        "total": 8
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 8,
+      "after": {
+        "new_actionable_causes": 3,
+        "attached_causes": 3,
+        "attached_proposals": 3,
+        "recorded_only_causes": 2,
+        "recorded_only_proposals": 2
+      },
+      "new": [
+        {
+          "cause_key": "lead call gate blocked postflight",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "blocking",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "route discharge conflict",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "stale plan",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [
+        "agent system contract gap",
+        "declaration-drift",
+        "unresolved task domain blocker"
+      ],
+      "recorded_only": [
+        "artifact format/standard violation",
+        "verification tool misapplication"
+      ]
+    },
+    {
+      "session": "sess_1797298644_3e1e60",
+      "first_event": "2026-12-15T01:39:43.199Z",
+      "before": {
+        "channel_b": 9,
+        "channel_c": 1,
+        "total": 10
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 10,
+      "after": {
+        "new_actionable_causes": 2,
+        "attached_causes": 8,
+        "attached_proposals": 8,
+        "recorded_only_causes": 0,
+        "recorded_only_proposals": 0
+      },
+      "new": [
+        {
+          "cause_key": "near miss on destructive operation scope",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "delegation hang",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [
+        "handoff schema drift",
+        "host contention blocked measurement",
+        "landing verification",
+        "performance regression caught before commit",
+        "premise drift",
+        "resource leak",
+        "territory-contention",
+        "unresolved task domain blocker"
+      ],
+      "recorded_only": []
+    },
+    {
+      "session": "sess_1797299369_3ca411",
+      "first_event": "2026-12-15T03:53:11.334Z",
+      "before": {
+        "channel_b": 7,
+        "channel_c": 1,
+        "total": 8
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 8,
+      "after": {
+        "new_actionable_causes": 0,
+        "attached_causes": 4,
+        "attached_proposals": 4,
+        "recorded_only_causes": 4,
+        "recorded_only_proposals": 4
+      },
+      "new": [],
+      "attached": [
+        "infrastructure/transport unavailable",
+        "research/premise inconsistency",
+        "unresolved task domain blocker",
+        "verification/true read blocked"
+      ],
+      "recorded_only": [
+        "artifact/size budget",
+        "planning/premise drift",
+        "verification/lint finding",
+        "verification/pre redeploy drift gate"
+      ]
+    },
+    {
+      "session": "sess_1797302259_dc9baf",
+      "first_event": "2026-12-15T04:41:36.391Z",
+      "before": {
+        "channel_b": 3,
+        "channel_c": 0,
+        "total": 3
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 3,
+      "after": {
+        "new_actionable_causes": 0,
+        "attached_causes": 2,
+        "attached_proposals": 2,
+        "recorded_only_causes": 1,
+        "recorded_only_proposals": 1
+      },
+      "new": [],
+      "attached": [
+        "plan deviation",
+        "verification"
+      ],
+      "recorded_only": [
+        "artifact format/validation"
+      ]
+    },
+    {
+      "session": "sess_1797321344_ddafec",
+      "first_event": "2026-12-15T14:48:10.620Z",
+      "before": {
+        "channel_b": 5,
+        "channel_c": 4,
+        "total": 9
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 9,
+      "after": {
+        "new_actionable_causes": 2,
+        "attached_causes": 0,
+        "attached_proposals": 0,
+        "recorded_only_causes": 7,
+        "recorded_only_proposals": 7
+      },
+      "new": [
+        {
+          "cause_key": "research report enumeration gap caught only at plan time",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "stale task description premise already closed by earlier work",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [],
+      "recorded_only": [
+        "cited external prior art path in a task description is unverifiable from this repository",
+        "generate context line counts.sh refuses the narrowed write only form from the source store, forcing a full corpus write",
+        "issue log class vocabulary still splits semantically equivalent classes across tasks",
+        "light tier plan size target unreachable under plan format.md's own per phase obligations",
+        "pre existing deployed mode structural test failures reported as new by a scoped sweep",
+        "telemetry re proposes a fixed item: conclusion promotion candidates.sh never cross checks issues.jsonl resolution state",
+        "wide batch concurrency artifacts: cross task commit absorption, sibling attributed gate red, per suite timeout under load"
+      ]
+    },
+    {
+      "session": "sess_1797355291_160d2b",
+      "first_event": "2026-12-16T09:23:51.152Z",
+      "before": {
+        "channel_b": 30,
+        "channel_c": 7,
+        "total": 37
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 33,
+      "after": {
+        "new_actionable_causes": 6,
+        "attached_causes": 12,
+        "attached_proposals": 16,
+        "recorded_only_causes": 15,
+        "recorded_only_proposals": 15
+      },
+      "new": [
+        {
+          "cause_key": "flaky verification",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "scope boundary ambiguity",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "commit scope containment gap",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "regression found",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "self caused regression fixed",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "staging scope defect",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [
+        "declaration-drift",
+        "flaky test",
+        "gate collision",
+        "orchestration defect",
+        "plan deviation",
+        "premise drift",
+        "research gap",
+        "scope discovery",
+        "stale carried figure",
+        "stale deploy or source store boundary",
+        "stale or wrong premise in task description",
+        "territory-contention"
+      ],
+      "recorded_only": [
+        "artifact format drift",
+        "carried figure staleness",
+        "contended path",
+        "contract collision",
+        "deferred deploy drift",
+        "deviation from plan",
+        "host load degradation",
+        "incomplete prior remedy",
+        "infra failure",
+        "missed registration",
+        "plan authoring",
+        "pre existing test flake",
+        "staging gap",
+        "stale dispatch description",
+        "unverified premise"
+      ]
+    },
+    {
+      "session": "sess_1797441422_1173df",
+      "first_event": "2026-12-17T07:03:49.067Z",
+      "before": {
+        "channel_b": 18,
+        "channel_c": 7,
+        "total": 25
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 25,
+      "after": {
+        "new_actionable_causes": 6,
+        "attached_causes": 9,
+        "attached_proposals": 9,
+        "recorded_only_causes": 10,
+        "recorded_only_proposals": 10
+      },
+      "new": [
+        {
+          "cause_key": "pre existing unrelated failure",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "stale reference",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "scope correction",
+          "cause_source": "class",
+          "run_count": 2,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "incomplete research handoff",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "missing state tracking",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "research/finding inaccurate",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [
+        "declaration-drift",
+        "gate collision",
+        "infrastructure/transport unavailable",
+        "orchestration defect",
+        "pre existing failure",
+        "premise drift",
+        "research gap",
+        "stale carried figure",
+        "verification"
+      ],
+      "recorded_only": [
+        "artifact/premise inaccuracy",
+        "authoring shape",
+        "cross task note for #870",
+        "deploy ordering",
+        "measurement gap",
+        "pre existing defect",
+        "research/plan handoff gap",
+        "test gap",
+        "testing/gate collision",
+        "transient failure"
+      ]
+    },
+    {
+      "session": "sess_1797536456_6a60f9",
+      "first_event": "2026-12-17T20:22:13.347Z",
+      "before": {
+        "channel_b": 3,
+        "channel_c": 2,
+        "total": 5
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 5,
+      "after": {
+        "new_actionable_causes": 0,
+        "attached_causes": 2,
+        "attached_proposals": 2,
+        "recorded_only_causes": 3,
+        "recorded_only_proposals": 3
+      },
+      "new": [],
+      "attached": [
+        "infrastructure/transport unavailable",
+        "territory-contention"
+      ],
+      "recorded_only": [
+        "contract compliance",
+        "contradictory documentation",
+        "plan authoring"
+      ]
+    },
+    {
+      "session": "sess_1797553079_1796cc",
+      "first_event": "2026-12-18T05:34:23.119Z",
+      "before": {
+        "channel_b": 28,
+        "channel_c": 8,
+        "total": 36
+      },
+      "before_matches_direct_count": true,
+      "causes_recorded": 30,
+      "after": {
+        "new_actionable_causes": 4,
+        "attached_causes": 12,
+        "attached_proposals": 18,
+        "recorded_only_causes": 14,
+        "recorded_only_proposals": 14
+      },
+      "new": [
+        {
+          "cause_key": "artifact format",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "pre existing defect",
+          "cause_source": "class",
+          "run_count": 3,
+          "severity_max": "minor",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "contract collision",
+          "cause_source": "class",
+          "run_count": 2,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        },
+        {
+          "cause_key": "contract not wired",
+          "cause_source": "class",
+          "run_count": 1,
+          "severity_max": "costly",
+          "proposals_this_run": 1
+        }
+      ],
+      "attached": [
+        "carried figure stale",
+        "declaration-drift",
+        "gate collision",
+        "plan defect",
+        "plan deviation",
+        "pre existing test failure",
+        "premise drift",
+        "scope discovery",
+        "stale premise",
+        "territory-contention",
+        "tooling friction",
+        "verification gap"
+      ],
+      "recorded_only": [
+        "artifact format advisory",
+        "artifact format friction",
+        "deferral loop",
+        "dispatch context defect",
+        "gate collision or pre existing gate failure",
+        "hook false positive",
+        "pre existing baseline",
+        "scope estimate",
+        "stale cross reference in a consuming record",
+        "stale or refuted dispatch premise",
+        "stale premise in carried input",
+        "stale premise in task description",
+        "system defect",
+        "verification tooling"
+      ]
+    }
+  ],
+  "totals": {
+    "before": {
+      "channel_b": 115,
+      "channel_c": 34,
+      "total": 149
+    },
+    "causes_recorded": 139,
+    "new_actionable_causes": 23,
+    "attached_causes": 59,
+    "attached_proposals": 69,
+    "recorded_only_causes": 57,
+    "recorded_only_proposals": 57,
+    "every_before_matches_direct_count": true
+  },
+  "live_store": {
+    "groups": 549,
+    "actionable": 174,
+    "below_gate": 375,
+    "delivery_cause_groups": [
+      {
+        "cause_key": "territory-contention",
+        "count": 94,
+        "run_count": 47,
+        "actionable": true
+      },
+      {
+        "cause_key": "declaration-drift",
+        "count": 62,
+        "run_count": 54,
+        "actionable": true
+      },
+      {
+        "cause_key": "immutability-deadlock",
+        "count": 1,
+        "run_count": 1,
+        "actionable": true
+      }
+    ]
+  }
+}

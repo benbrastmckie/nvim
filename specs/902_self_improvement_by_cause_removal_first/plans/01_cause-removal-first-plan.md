@@ -202,16 +202,16 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 3: Redeploy, replay the last ten conclusion stages, and report [NOT STARTED]
+### Phase 3: Redeploy, replay the last ten conclusion stages, and report [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The deployed tree carries the revision, and the completion bar's three reports exist with measured figures.
 
 **Tasks**:
-- [ ] Read `git diff -- .claude-extensions.json` before deploying, so the deploy's own change can be told apart from the modification already present. Run `bash .claude/scripts/deploy-headless.sh`, then confirm with `cmp` that the deployed copy of each file edited in Phases 1 and 2 equals its source.
-- [ ] Write `probes/replay-implemented.sh` (read-only apart from its scratch directory and its output file): order the recorded runs by first event; produce the delivery-cause JSON once; for the run before the last ten and for each of the last ten, build a scratch root whose `specs/events.jsonl` holds every event up to and including that run and call the deployed reader with `--channel all --causes-json`. For each of the last ten runs report: proposals recorded (channel (b), channel (c), total) and, per cause recorded in that run, whether it is a new actionable cause (actionable now, not in the previous snapshot, and no non-terminal answering task in the delivery-cause JSON), attached (actionable now and already actionable or already answered), or recorded only.
-- [ ] Run it and save the output as `probes/replay-implemented.json`. Run the research prototype over the same window with the reader's threshold and both readings of major as an independent cross-check, and explain any difference between the two tables.
-- [ ] Run the deployed reader once over the live store with both flags and record how many groups are actionable and how many are below the gate. `/telemetry --meta` is user-invoked and interactive, so it is not run here; report plainly whether `specs/telemetry/meta-log.json` exists.
-- [ ] Write the implementation summary with: the replay table and its assumptions (a standing record never closes; class-level keys under-merge, so "new" is an upper bound; the last-ten window is the one at replay time, named by its first-event timestamps); the line and byte table for the five declared files, the six with the `--meta` specification, and the net including the new standard; this task's own standing cost measured against the Decisions table; the standard's path for task 903; and what the run's own conclusion stage did under the merged step, if it has run by then.
+- [x] Read `git diff -- .claude-extensions.json` before deploying, so the deploy's own change can be told apart from the modification already present. Run `bash .claude/scripts/deploy-headless.sh`, then confirm with `cmp` that the deployed copy of each file edited in Phases 1 and 2 equals its source. *(completed: the earlier modification was a redeploy's reformat and ten loaded_at timestamps; thirteen edited files equal their deployed copies; the deploy's fast gates fail only on gate 13's orphan tmp/mail-guard-audit.log, the starting-commit red)*
+- [x] Write `probes/replay-implemented.sh` (read-only apart from its scratch directory and its output file): order the recorded runs by first event; produce the delivery-cause JSON once; for the run before the last ten and for each of the last ten, build a scratch root whose `specs/events.jsonl` holds every event up to and including that run and call the deployed reader with `--channel all --causes-json`. For each of the last ten runs report: proposals recorded (channel (b), channel (c), total) and, per cause recorded in that run, whether it is a new actionable cause (actionable now, not in the previous snapshot, and no non-terminal answering task in the delivery-cause JSON), attached (actionable now and already actionable or already answered), or recorded only. *(deviation: altered — each scratch root carries a copy of the deployed reader and its dependencies, because events-query.sh ignores REPO_ROOT)*
+- [x] Run it and save the output as `probes/replay-implemented.json`. Run the research prototype over the same window with the reader's threshold and both readings of major as an independent cross-check, and explain any difference between the two tables. *(completed: 149 proposals, 23 new actionable causes, 59 attached, 57 recorded only; the prototype gives 20, 60, 57 and the three-cause difference is the reader's more-than-half citation rule)*
+- [x] Run the deployed reader once over the live store with both flags and record how many groups are actionable and how many are below the gate. `/telemetry --meta` is user-invoked and interactive, so it is not run here; report plainly whether `specs/telemetry/meta-log.json` exists. *(completed: 549 groups, 174 actionable, 375 below the gate; specs/telemetry/meta-log.json does not exist)*
+- [x] Write the implementation summary with: the replay table and its assumptions (a standing record never closes; class-level keys under-merge, so "new" is an upper bound; the last-ten window is the one at replay time, named by its first-event timestamps); the line and byte table for the five declared files, the six with the `--meta` specification, and the net including the new standard; this task's own standing cost measured against the Decisions table; the standard's path for task 903; and what the run's own conclusion stage did under the merged step, if it has run by then. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -237,16 +237,26 @@ Phases within the same wave can execute in parallel.
 - The summary reports both line totals with both figures, and each is lower than its starting figure (1,485 for the five declared files, 1,805 with the `--meta` specification).
 - The complete gate set is owed once for this invocation and is deferred to the orchestration close; this phase does not run the full battery itself. In a standalone, non-orchestrated run, `bash .claude/scripts/verify-deploy.sh` is run here instead.
 
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `verify-touched.sh` "reports green", for `test-batch-admission-lib.sh` case (21e) | The case is red independently of this task: its subject, `scripts/lib/batch-admission-lib.sh`, and the suite itself are outside this task's edits, and the suite was not in either phase's selected set. Nothing this task could change would turn it green. | `Results: 140 passed, 1 failed` with `count_1=1628 count_10=1814` in the Phase 3 run and in two reruns of the suite alone (1648/1779, 1614/1680); `git log` shows the suite and its library last changed on 2026-12-06; three other tasks' `issues.jsonl` rows record the same case red on 2026-12-18 at 01:41, 04:41 and 10:41 |
+| `verify-touched.sh` "reports green", for `test-verify-deploy-context-budget.sh`'s baseline-fixture case | The case fails on verify-deploy gate 13's deployed-tree orphan `tmp/mail-guard-audit.log`, the red this plan measured at `72ae3632e` and held baseline-relative in Phase 2. This task neither wrote nor may remove that file. | `14 passed, 1 failed`, sole finding `FINDING gate13 orphan file: tmp/mail-guard-audit.log`; the gate 3 and gate 5 drift findings present before the redeploy are gone after it |
+
+Every other selected suite passes after the redeploy (78 of 80, then 102 of 102 in the owed fallback set), including the two deferred by name from Phase 2 (`test-conclusion-promotion-candidates.sh` under default subject resolution, `test-deploy-propagation.sh`). Gates 3 and 4 pass. The complete gate set is deferred to the batch stage and was not run here.
+
+
 ## Testing & Validation
 
-- [ ] DONE WHEN 1: a replay of the last ten recorded conclusion stages under the implemented gate is reported, with proposals before and after (Phase 3).
-- [ ] DONE WHEN 2: `context/standards/cause-first-response.md` exists, is cited by path from all six revised files, and none of its rule titles appears anywhere else (Phase 2).
-- [ ] DONE WHEN 3: the five-file total is below 1,485 lines and the six-file total below 1,805, both figures reported before and after, with each file individually shorter (Phases 2 and 3).
-- [ ] The reader's no-argument output is unchanged apart from added fields (Phase 1).
-- [ ] The `conclusion_proposal_recorded` event shape is unchanged (Phase 2).
-- [ ] Suites: Phase 1's ten pass; Phase 2's 45 pass with `test-verify-deploy-context-budget.sh` held at its measured baseline; `verify-touched.sh` green after the redeploy (Phase 3).
-- [ ] `check-task-references.sh` and `check-record-versioning.sh` exit 0 on every edited file.
-- [ ] Gates 3 and 4 pass after the redeploy; the complete gate set runs at the orchestration close.
+- [x] DONE WHEN 1: a replay of the last ten recorded conclusion stages under the implemented gate is reported, with proposals before and after (Phase 3).
+- [x] DONE WHEN 2: `context/standards/cause-first-response.md` exists, is cited by path from all six revised files, and none of its rule titles appears anywhere else (Phase 2).
+- [x] DONE WHEN 3: the five-file total is below 1,485 lines and the six-file total below 1,805, both figures reported before and after, with each file individually shorter (Phases 2 and 3).
+- [x] The reader's no-argument output is unchanged apart from added fields (Phase 1).
+- [x] The `conclusion_proposal_recorded` event shape is unchanged (Phase 2).
+- [x] Suites: Phase 1's ten pass; Phase 2's 45 pass with `test-verify-deploy-context-budget.sh` held at its measured baseline; `verify-touched.sh` green after the redeploy (Phase 3). *(deviation: altered — `verify-touched.sh` exits 1 on two suites that were red before this task and are outside its edits; see Phase 3's Reasoned Exclusions)*
+- [x] `check-task-references.sh` and `check-record-versioning.sh` exit 0 on every edited file.
+- [x] Gates 3 and 4 pass after the redeploy; the complete gate set runs at the orchestration close. *(completed: gates 3 and 4 pass; the complete set is deferred to the batch stage)*
 
 ## Artifacts & Outputs
 
