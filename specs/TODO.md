@@ -13,20 +13,18 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,566,593,640,670,671,674,679,686,718,775,808,813,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,883,887,888,896,897,898,899,900,901 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,754,798,801,815,824,859,863,866,874,880,889,902 | 530,533,552,566,593,670,718,833,840,858,862,868,887,888 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,817,845,851,864,867,882,890,903 | 561,594,719,728,754,815,863,880,889,902 | extensions, neovim, orchestrator, ... |
-| 4 | 596,641,721,769,865,891 | 454,595,720,755,857,864,890 | neovim, agent-system, agent-system-git-surface, ... |
-| 5 | 642,722,892 | 641,721,891 | neovim, agent-system, core-agent-system |
-| 6 | 893 | 892 | core-agent-system |
-| 7 | 894 | 893 | core-agent-system |
-| 8 | 895 | 894 | core-agent-system |
+| 1 | 342,384,437,498,529,530,533,544,546,550,552,566,593,640,670,671,674,679,686,718,775,798,808,813,815,818,822,830,833,840,842,844,849,857,858,862,868,875,876,877,887,888,896,897,899,900,901 | -- | extensions, literature, neovim, ... |
+| 2 | 540,561,576,594,655,672,719,728,754,801,817,824,845,859,863,866,874,880,883,889,891,898,902 | 530,533,552,593,670,718,815,833,840,858,862,868,887,888,900 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,851,864,867,882,890,892,903 | 561,594,719,728,754,863,880,889,891,902 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769,865,893 | 454,595,720,755,857,864,892 | neovim, agent-system, agent-system-git-surface, ... |
+| 5 | 642,722,894 | 641,721,893 | neovim, agent-system, core-agent-system |
+| 6 | 895 | 894 | core-agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
 ### Extensions
 
-342 [HOLD] — Refactor the books extension's context corpus against the...
+342 [HOLD] — Books extension: context corpus refactor and the...
 384 [NOT STARTED] — Adjudicate whether a books reconciliation postflight...
 498 [HOLD] — Replace the email preference harvest tally substrate
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
@@ -39,7 +37,7 @@ next_project_number: 904
 
 ### Neovim
 
-718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
+718 [NOT STARTED] — Move local email from the Himalaya CLI to notmuch.nvim:...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
@@ -48,46 +46,46 @@ next_project_number: 904
 
 ### File Scope Lifecycle
 
-858 [NOT STARTED] — Let tasks be ordered by dependency or priority, and make...
+858 [HOLD] — Task ordering by priority, a file scope that starts empty,...
 
 ### Orchestrator
 
-670 [HOLD] — Build the two-root contract in the dispatch composer and the...
+670 [HOLD] — Two-root contract and per-batch worktree isolation (deferred)
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 863 [NOT STARTED] — Carry an achieved milestone and its qualifying slices to the...
   └─ 882 [NOT STARTED] — Warn when too many milestones are started and unfinished, and...
 
 ### Agent System
 
-529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
-530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
-533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
+529 [HOLD] — Evaluate whether formal:logic implement routing should...
+530 [HOLD] — Cslib extension: land the survey's context, promote the lint...
+533 [NOT STARTED] — Three Lean guard repairs: the stale env-lean replay, a...
+  └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
-552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
+552 [NOT STARTED] — Rewrite the two wait patterns around the measured 180 s...
   └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
     └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
       └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
+593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
-833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 868 [IMPLEMENTING] — Give every delivery clash a cause: aggregate the ledger per...
@@ -95,7 +93,7 @@ next_project_number: 904
     └─ 903 [NOT STARTED] — Revise /meta to amend before it creates, state what each...
 875 [NOT STARTED] — Fix specs\_tree\_is\_gitignored so a mixed specs posture is...
 876 [NOT STARTED] — Give run-all.sh a consumer-mode skip channel so...
-877 [NOT STARTED] — Fix the two genuinely red core test suites in the source...
+877 [NOT STARTED] — A green core battery in the source store and in a deploy...
 899 [NOT STARTED] — Wire milestone assignment into /review's task-creation path
 900 [IMPLEMENTING] — Move the slowest core suites to an on-demand tier so the...
 901 [IMPLEMENTING] — Consolidate the open backlog in one pass: merge clusters,...
@@ -104,15 +102,15 @@ next_project_number: 904
 
 ### Sapience
 
-679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
-775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
+679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
+775 [NOT STARTED] — Quiet sf1-dev presentation: keep only OpenCode's own context row
 
 ### Agent System Git Surface
 
 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
   └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with...
-862 [NOT STARTED] — Derive a slice-candidacy verdict against the live difference...
-  └─ 880 [NOT STARTED] — Cut a slice at a milestone's completion commit, for trees...
+862 [HOLD] — From a finished milestone to an approved slice: candidacy...
+  └─ 880 [HOLD] — Three additions to slice-series.sh: cut at a completion...
     └─ 864 [NOT STARTED] — One approval picker that turns a candidacy verdict into...
       └─ 865 [NOT STARTED] — Propose one prep task per named candidacy defect class, with... (see above)
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
@@ -127,16 +125,16 @@ next_project_number: 904
 
 ### Git
 
-840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
-845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
+840 [NOT STARTED] — Open /please to any git command behind a verbatim echo, add...
+  └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class, with an...
 
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
-883 [NOT STARTED] — Make the offload replay gate follow the batch list
-887 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET for any script or doc change:...
+887 [NOT STARTED] — Rebuild the stale warm image that blocks every offload build,...
   └─ 874 [NOT STARTED] — Keep exactly the warm images that a repository still uses,...
+  └─ 883 [NOT STARTED] — Offload run mechanics: replay gate follows the batch list,...
 
 ### Nix Extension
 
@@ -144,17 +142,17 @@ next_project_number: 904
 
 ### Core Agent System
 
-888 [NOT STARTED] — Create the translation extension skeleton, its manifest and...
+888 [NOT STARTED] — Translation extension: the five root files and the twelve...
   └─ 889 [NOT STARTED] — Write the shell-to-typed idiom mapping context files for the...
     └─ 890 [NOT STARTED] — Write the port-pipeline, shell/native seam,...
-      └─ 891 [NOT STARTED] — Write the port equivalence case-list contract and its...
-        └─ 892 [NOT STARTED] — Write the module-layering import-direction lint and its test...
-          └─ 893 [NOT STARTED] — Write the port research and implementation agents and their...
-            └─ 894 [NOT STARTED] — Write the port phase-sizing plan-authoring context file and...
-              └─ 895 [NOT STARTED] — Load the translation extension, redeploy, and verify routing,...
-896 [NOT STARTED] — Add a reviewed subtractive path for correcting a wrong...
+  └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
+    └─ 892 [NOT STARTED] — Write the module-layering import-direction lint and its test...
+      └─ 893 [NOT STARTED] — Write the port research and implementation agents and their...
+        └─ 894 [NOT STARTED] — Write the port phase-sizing plan-authoring context file and...
+          └─ 895 [NOT STARTED] — Load the translation extension, redeploy, and verify routing,...
+896 [NOT STARTED] — Admission reads what a dispatch will write: a subtractive...
 897 [NOT STARTED] — Pass the dispatch phase into batch collision admission so a...
-898 [NOT STARTED] — Make gate verdicts load-aware so fixed timeouts and benchmark...
+898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -296,29 +294,32 @@ LEFT OUT: /review's three other open Component gaps (0, 4a, Landing Target Gate)
 
 ---
 
-### 898. Make gate verdicts load-aware so fixed timeouts and benchmark bands stop acting as load detectors
-- **Status**: [NOT STARTED]
+### 898. Make gate verdicts and cost measurements load-aware
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #900 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 900
 
-**Description**: Gates whose pass criteria are FIXED -- a fixed timeout, a fixed spawn bound, a fixed benchmark band -- stop being correctness checks under concurrency and become LOAD DETECTORS. The same change passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. Worse, the failure is indistinguishable from a real regression, so it either trains readers to discount gate output or costs a cycle to re-run.
+**Description**: Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.
 
-THIS IS A CORE-ONLY FINDING, AND NAMING IT AS SUCH IS THE FINDING -- NOT A DEFERRAL. The surfaces are `agent-system/extensions/core/scripts/verify-deploy.sh` and `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`, neither of which an extension may reach. It is filed as its own record precisely because folding it into an extension's build chain would make an extension record edit core.
+WHY. A gate whose pass criterion is fixed (a timeout, a spawn bound, a benchmark band) passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. It reproduced here under a multi-dispatch batch (account: closed record `port_pipeline_and_translation_extension_design`).
 
-== GROUNDS ==
+EDIT TARGETS (core only, under `agent-system/extensions/core/scripts/`): `verify-deploy.sh`, `orchestrate-cycle-postflight.sh`, `measure-gate-costs.sh` and its two cost artifacts; and `specs/decisions/suite-cost-delete-keep-verdict.md`, which takes a realized-state paragraph.
 
-This was the strongest-evidenced of the agent-system failures surfaced while driving a real Bash-to-TypeScript port, and it reproduced in this repository under a multi-dispatch batch. The design record filed under the slug port_pipeline_and_translation_extension_design carries the full account.
+RESEARCH OWED FIRST. A census of which gates carry fixed timing or spawn-count criteria.
 
-== THE TWO ADMISSIBLE SHAPES ==
+PART 1 (898), gate verdicts. Two admissible shapes: give the gate the load it runs under so its band scales with concurrency, or have it decline to charge a load-induced red and report the measurement as indeterminate. Choose one per gate, recorded and justified against that gate's purpose. Not admissible: widening every band until nothing fails.
 
-Either give a gate the load it is running under, so its band can scale with concurrency; or have it DECLINE TO CHARGE a load-induced red at all, reporting the measurement as indeterminate rather than as a failure. What is NOT admissible is widening every band until nothing fails, which removes the detector along with the false positive. Choose one shape, per gate, with the choice recorded and justified against that gate's own purpose.
+PART 2 (842, archived), cost artifacts. Its precondition, sustained idleness, is one this host never offers (one attempt read load 1.49 to 1.77 before and 3.26 to 3.86 after), so it is the same problem as part 1 and is solved with it, not waited for.
+- Regenerate the suite hints (`measure-gate-costs.sh --regen-hints --skip-gate-measure`) and the gate cost model (`measure-gate-costs.sh`); trust a sample by the written file's own `# ALL_VALID=` header.
+- Re-time `test-gate-cache-equivalence.sh`; the earlier 576.6 s reading is void. Its only trustworthy figure is the 543.0 s hint row dated 2026-10-16.
+- Record the realized saving against the 1,406,493 ms baseline, and say whether `gate-cost-model.csv` still covers one gate of about 26.
+- Never: raise the load threshold above 2.0, skip the gate measure while still writing a cost artifact, hand-edit an artifact, or interfere with another session's processes. All figures here [CARRIED-UNVERIFIED: task 842].
 
-== SCOPE ==
+ORDER. Measure after task 900 moves suites between tiers: the artifacts describe the battery 900 changes.
 
-Research which gates carry fixed timing or spawn-count criteria before proposing a shape; a census is part of this record's own research phase, not an assumption carried into it.
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape; a load-induced red is reported as indeterminate or scaled; both artifacts carry `ALL_VALID=true` figures under the load-aware method, with the realized saving stated.
 
 ---
 
@@ -344,29 +345,26 @@ SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.c
 
 ---
 
-### 896. Add a reviewed subtractive path for correcting a wrong declared file_scope entry
+### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 
-**Description**: A task's declared `file_scope` can name the wrong path -- most commonly a module directory name guessed before research could know it. The feedback mechanism that corrects a declared scope UNIONS the corrected entry alongside the wrong one rather than replacing it, so a corrected scope keeps the wrong entry forever and every downstream consumer of that scope (admission collision detection, commit containment, staging derivation) keeps honouring a path the task never touches.
+**Description**: Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.
 
-THIS IS A CORE-ONLY FINDING, AND NAMING IT AS SUCH IS THE FINDING -- NOT A DEFERRAL. The surface is `agent-system/extensions/core/scripts/update-task-status.sh`, which no extension may reach. It is filed as its own record precisely because folding it into an extension's build chain would make an extension record edit core.
+PART 1 (896), a subtractive `file_scope` correction.
+- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.
+- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.
+- Research first: the union-merge call sites and their consumers.
+- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.
 
-== GROUNDS ==
+PART 2 (897, archived), phase-aware collision.
+- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.
+- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.
+- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.
 
-Observed repeatedly in a real Bash-to-TypeScript port driven through this agent system: declared file_scope named the wrong module directory names, so every research round had to emit a corrected scope, and the union semantics meant each correction added rather than replaced. The design record filed under the slug port_pipeline_and_translation_extension_design carries the full account in its research report.
-
-== THE CONSTRAINT THE REMEDY MUST PRESERVE ==
-
-The additive-only design exists to guarantee NO FALSE NEGATIVES: a path a task actually touches can never be silently dropped from its declared scope, because nothing subtracts. A naive subtractive flag reverses that guarantee outright. The remedy must therefore be a REVIEWED subtractive path -- a removal that is recorded, attributable, and visible on the entry itself, in the same spirit as the audit-evidence gate's recorded-override escape hatch -- not an unreviewed `--file-scope-remove`. Design that review surface; do not simply invert the existing flag.
-
-== SCOPE ==
-
-Research the existing union-merge call sites and their consumers before proposing a shape. This record owns the remedy's design and implementation; it owns no extension file.
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+DONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.
 
 ---
 
@@ -510,40 +508,25 @@ SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.c
 
 ---
 
-### 891. Write the port equivalence case-list contract and its validator script with a test suite
+### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #890 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 890
+- **Dependencies**: Task 888
 
-**Description**: Write the contract that governs how a port establishes and RECORDS equivalence with the script it replaces, plus the script that validates a case list against it.
+**Description**: Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.
 
-THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+Task 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.
 
-== FILES THIS RECORD OWNS (3) ==
+PARTS, in order.
+- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.
+- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.
+- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.
+- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.
+- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.
 
-1. `agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md` -- the case-list schema. Per suite: a case count, a carried count, a dropped count, and per-row parenthesised counts that MUST sum to the suite subtotal. A mandatory arithmetic self-check over those sums. A dropped reason drawn from a closed eight-kind enum: argument grammar, exit codes, message strings, unused flags, layer reassignment, no owner in this module, suite self-properties, dependency removed. For a CARRIED case, the test that now states it AND which module that test lives in -- a carried case with no named test is not carried, it is asserted.
-2. `agent-system/extensions/translation/scripts/port-case-list-validate.sh` -- validates one case list against that contract: per-row counts sum to the subtotal, every dropped reason is in the enum, every carried row names both a test and a module. Exits non-zero on any violation, naming each. Never passes silently on an empty or unparseable list.
-3. `agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh` -- its suite, including a negative control: a case list with a deliberately wrong subtotal must FAIL the validator, and a list with a reason outside the enum must fail with that reason named.
-
-Also: add the contract to the manifest's `hard_contracts` block under the extension's own task_type key.
-
-== WHY THE ARITHMETIC SELF-CHECK IS MANDATORY ==
-
-A real port's largest module case list ran to 193 cases across seven shell suites, classified 126 carried and 67 dropped. The figure is only trustworthy because every per-suite subtotal and every parenthesised per-row count reconciles against the total. A case list whose counts do not reconcile is not a weaker record; it is not a record at all. The validator exists to make that non-negotiable rather than aspirational.
-
-== SHARED REGISTRATION FILES ==
-
-Appends to `agent-system/extensions/translation/index-entries.json` (the contract's own entry, `domain` "core", path `contracts/port-equivalence-case-list.md`); touches `agent-system/extensions/translation/manifest.json` (hard_contracts and provides.scripts/provides.context) and `agent-system/extensions/translation/README.md`.
-
-== VERIFICATION ==
-
-- The validator's suite passes, including both negative controls.
-- A hand-written conforming case list passes the validator; the same list with one subtotal altered fails it, with the offending suite named.
-- check-extension-docs.sh is clean for `translation`.
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+DONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy.
 
 ---
 
@@ -616,85 +599,52 @@ SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.c
 
 ---
 
-### 888. Create the translation extension skeleton, its manifest and routing, and register its index-entries.json as engine-written
+### 888. Translation extension: the five root files and the twelve context files
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 
-**Description**: Create the five root files of a new add-on extension named `translation` at agent-system/extensions/translation/, register its index-entries.json with the engine's written-state-path list, and PROVE by measurement that the compound task_type the design declares actually resolves.
+**Description**: Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.
 
-THE DESIGN IS ALREADY SETTLED. The extension's manifest, its complete per-file inventory with real source-store paths, its routing-table and merge-target entries, and the reasoning behind each are carried in the closed design record filed under the slug port_pipeline_and_translation_extension_design, in its plan artifact's '## The Extension Design' section, and grounded in that record's research report. Read both before writing a file. No design decision is owed by this record; a disagreement with the design is a finding to record, not a licence to redesign in place.
+The design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section "The Extension Design"); read that and its research report before writing a file. A disagreement with it is a finding to record.
 
-== WHAT THIS RECORD OWNS ==
+FILES.
+- 888, five root files: `manifest.json` (name `translation`, `task_type` "typescript:port", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.
+- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.
+- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.
 
-1. `agent-system/extensions/translation/manifest.json` -- exactly the declaration the design carries: name `translation`, version 1.0.0, `task_type` "typescript:port", `dependencies` ["core", "typescript"], `routing_agents` declaring all three phases explicitly (research -> port-research-agent, plan -> core's planner-agent, implement -> port-implementation-agent), `merge_targets` for claudemd / index / opencode_json mirroring the typescript extension's shape with `section_id` "extension_translation", `keyword_overrides` on the full compound key "typescript:port", `hard_contracts`, and a top-level `hooks` block naming scripts/translation-verify.sh for the `verification` stage. Every `provides` array starts EMPTY except as later records fill it; `provides.rules` and `provides.hooks` stay `[]` permanently and deliberately -- the first because the base extension's rule file is reused unchanged over the same `**/*.ts` glob, the second because it is the file-copy list and is distinct from the top-level `hooks` block.
-2. `agent-system/extensions/translation/README.md` -- the extension index: what the add-on adds, what it reuses from the typescript extension, and the per-asset table.
-3. `agent-system/extensions/translation/EXTENSION.md` -- the claudemd merge source. HARD CEILING 60 LINES, enforced by check-extension-docs.sh Rule U. Carries the language-routing row, the skill-agent mapping, the one-line note that the verification hook wraps the base extension's own verify script, and read-on-demand context pointers.
-4. `agent-system/extensions/translation/index-entries.json` -- created with an EMPTY `entries` array; later records append to it.
-5. `agent-system/extensions/translation/opencode-agents.json` -- created with the two agent keys absent; the agents record fills them.
-6. `agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh` -- add `agent-system/extensions/translation/index-entries.json` as a new literal member of `engine_written_state_paths()`'s array. The array currently holds 27 members (specs/TODO.md, specs/state.json, specs/events.jsonl plus 24 per-extension index-entries.json literals), with no translation member. This edit is owed once per new extension by the extension-creation guide's own instruction; until it lands, this extension's index-entries.json reproduces the pre-widening drop. Keep the array's existing lexicographic ordering.
+ROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for "typescript:port" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type "port", with keyword overrides and hard contracts moved to the bare key. No third form.
 
-== THE ROUTING PROBE (THIS RECORD'S OWN CLOSING CRITERION) ==
+KNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.
 
-The compound value "typescript:port" is recommended on a read of two resolution functions in scripts/lib/manifest-routing-lib.sh (step 1 matches a non-core manifest on exact task_type; step 2 falls back to the part before the colon), with NO compound-type extension loaded anywhere in this repository to confirm the behaviour end to end. This record must therefore MEASURE it, not assume it:
-
-- Resolve the research, plan and implement agents for task_type "typescript:port" through the live routing ladder and record each observed value.
-- Resolve the lifecycle hook for the same task_type through skill_get_extension_dir()/skill_run_extension_hook()'s exact-string-equality gate and record whether this manifest's own hook is the one selected.
-- Record each observed result verbatim, pass or fail.
-
-FALLBACK, PRE-AUTHORIZED SO NO NEW DESIGN ROUND IS NEEDED: if the compound value does not resolve through both rungs, change `task_type` to the bare value "port", keep all three `routing_agents` phases declared explicitly (they already are, which is why this fallback costs one string change), move `keyword_overrides` and `hard_contracts` onto the bare key, and re-run the probe. Record which form was adopted and the measurement that decided it. Do NOT invent a third form.
-
-== A KNOWN LIMITATION TO STATE, NOT TO FIGHT ==
-
-detect_task_type()'s strong-anchor step precedes its keyword_overrides scan, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta` BEFORE this extension's keywords are consulted. The keyword list therefore carries no meta strong-anchor literal, and this record asserts override behaviour only for descriptions free of a meta anchor. State the limitation in the README; do not try to defeat the anchor step.
-
-== VERIFICATION ==
-
-- check-extension-docs.sh is clean for `translation`, and EXTENSION.md is at or under 60 lines.
-- manifest.json parses and carries every key named above with the stated values.
-- engine_written_state_paths() returns 28 members and includes the translation literal.
-- The routing probe's observed results are recorded in the summary, with the adopted task_type form named and justified by that measurement.
-
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/** in /home/benjamin/.config/nvim, resolved via .claude-extensions.json's .extensions.<name>.source_dir. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via .claude/scripts/deploy-headless.sh using the bounded-wait idiom (context/patterns/external-process-wait.md, context/patterns/bounded-build-waiter.md) -- never an unbounded foreground wait. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description.
+DONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.
 
 ---
 
-### 887. Offload warm image stale blocks every build
+### 887. Rebuild the stale warm image that blocks every offload build, and detect staleness before renting
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 886
+- **Dependencies**: None
 
-**Description**: SOURCE STORE IS THE EDIT TARGET for any script or doc change: paths below are under agent-system/extensions/solver/ in this repository, never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md). Redeploy with deploy-headless.sh, and to /home/benjamin/Projects/Sapience/sapience-hackathon as well, which is the consumer. No task-number references and no record-versioning language in any file landing under agent-system/**.
+**Description**: Rebuild the stale warm image that stops every offload build in the consuming repository, and make that staleness visible before a machine is rented.
 
-Paid cloud offload against the consuming repository cannot start a build at all, and four real rentals were spent discovering it.
+WHY. Paid cloud offload against `/home/benjamin/Projects/Sapience/sapience-hackathon` cannot start a build. The warm image is stale, so Lake re-materializes every dependency, and the cvc5 native binary that `scripts/check-pins.sh` requires is never built for a target that does not itself invoke cvc5. `check-pins.sh` therefore refuses the build for any target.
 
-## The measurement
+MEASURED. Four genuine rentals spent 1.7724 USD inside the standing ceiling; each destroyed its machine and leaked nothing; each was blocked before any stage call by this one cause. Because of it, the end-to-end takeover confirmation is a recorded exclusion: `--attach`, `--fetch` and the salvaging deadline pass their suites and have never run against a real machine.
 
-Four genuine rental attempts were made against the consuming repository (/home/benjamin/Projects/Sapience/sapience-hackathon), spending 1.7724 USD inside the standing ceiling. Every one destroyed its machine correctly and leaked no resource -- good evidence the disposal and destroy-retry path works under real failure. Every one was also blocked before any stage call, by the same cause each time.
+EDIT TARGETS (under `agent-system/extensions/solver/`): `scripts/solver-offload-snapshot.sh`, `scripts/solver-offload-preflight.sh`, `context/project/solver/domain/cloud-offload.md`. Redeploy to the consuming repository as well.
 
-The cause: the consuming repository warm image is stale, so Lake re-materializes every dependency from scratch, and the cvc5 native binary that scripts/check-pins.sh requires is never built for a target that does not itself invoke cvc5. check-pins.sh therefore refuses the build FOR ANY TARGET, not only a cvc5 one, until that image is rebuilt.
+SCOPE.
+1. Rebuild the image with `solver-offload-snapshot.sh --create`. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate: confirm the current price before spending.
+2. Show `check-pins.sh` accepting a build on the rebuilt image for a target that does not invoke cvc5. That is the case that failed.
+3. Make the failure legible before it costs a rental: decide where a missing or stale image is detected (preflight, or the first batch failing fast) and record the choice with its reason.
+4. Run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed through `--attach` and through `--fetch`.
 
-The consequence is wider than one lost confirmation. An end-to-end takeover confirmation -- kill a driver mid-build, finish via --attach, then via --fetch -- is recorded as an accepted exclusion because of this, so --attach, --fetch and the salvaging deadline are covered by their own suites but have never run against a real machine.
+BOUNDARY. Image content and retention by measurement belong to task 883. Rebuild only what makes a build start, measure what item 1 costs, and leave the retention rule there.
 
-## Scope
-
-1. Rebuild the image so a build can start. solver-offload-snapshot.sh --create is the named entry point. One rebuild bills about one hour, roughly 0.443 USD at the recorded rate -- confirm the current price before spending rather than trusting that figure.
-
-2. Establish that check-pins.sh accepts a build on the rebuilt image for a target that does NOT invoke cvc5. That is the exact case that failed; a cvc5-invoking target passing proves less.
-
-3. Make the failure legible before it costs a rental. The four attempts each paid for a machine before learning the image could not serve it. Decide where this is detected -- preflight naming the missing or stale image, or the first batch failing fast -- and record the choice with its reason.
-
-4. Then run the takeover confirmation the exclusion owed: one real run per takeover entrance, driver killed on purpose, completed via --attach and via --fetch.
-
-## Boundary with warm-image retention
-
-A separate open task owns warm-image CONTENT and RETENTION by measurement -- what belongs in the image, what each item saves against what it costs to keep, when a pin change obliges a rebuild, and the pruning rule. Find it by project_name offload_warm_image_retention_and_content.
-
-This task is the operational unblock, not that design. Do not redesign image content here; rebuild what is needed to make a build start, measure what item 1 actually costs, and leave the retention rule to its owner. The two share solver-offload-snapshot.sh and cloud-offload.md, so they are serialized by a dependency edge rather than run concurrently.
-
-DONE WHEN a rented build starts and reaches its first module on the rebuilt image; check-pins.sh is shown accepting a non-cvc5 target there; the detection decided in scope item 3 is implemented; and the takeover confirmation in item 4 has run on a real machine, with its result recorded.
+DONE WHEN. A rented build starts and reaches its first module on the rebuilt image; `check-pins.sh` is shown accepting a non-cvc5 target there; the detection decided in item 3 is implemented; the takeover confirmation has run on a real machine with its result recorded.
 
 ---
 
@@ -824,23 +774,26 @@ OPERATOR RULINGS AT CREATION (2026-12-16): a completed milestone leaves the top 
 
 ---
 
-### 883. Make the offload replay gate follow the batch list
-- **Status**: [NOT STARTED]
+### 883. Offload run mechanics: replay gate follows the batch list, image retention, a non-Lake target, and a declared solving site
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #887 (not_started)
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 872
+- **Dependencies**: Task 887
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: every path below is under agent-system/extensions/ in this repository, never a deployed .claude/** tree. No task-number references and no record-versioning language in any file landing under agent-system/**.
+**Description**: Four changes to how an offload run is declared, gated and cleaned up, in the solver extension's transport scripts and `cloud-offload.md`.
 
-Make the replay gate of an offload run ask about what the run was asked to build.
+EDIT TARGETS (under `agent-system/extensions/`): `solver/scripts/solver-offload-run.sh`, `solver/scripts/solver-offload-snapshot.sh`, the provider libraries under `solver/scripts/lib/`, `solver/manifest.json`, `solver/context/project/solver/domain/cloud-offload.md` and `offload-authorization.md`, suites under `solver/scripts/tests/`, and `core/context/standards/plan-format.md`. Redeploy to `/home/benjamin/Projects/Sapience/sapience-hackathon` as well.
 
-WHAT HAPPENS. `solver-offload-run.sh`'s `verify` step asks `lake build --no-build` about the whole target. With `--batch-list` the run builds the modules named there and no others. Where the target is a glob (`ControlsGenerated` in /home/benjamin/Projects/Sapience/sapience-hackathon) and the list names part of it, the gate exits 3 on the modules the list left out, and the run closes as failed with everything it was asked for built, returned and replaying. Recorded for run `t28-ph13b-1797294383` in that repository's `docs/costs.md`, "The suite under the fork commit b871261": 112 modules home, refused on the six left out.
+1. REPLAY GATE FOLLOWS THE BATCH LIST (883). The `verify` step asks `lake build --no-build` about the whole target, so a partial `--batch-list` over a glob target closes as failed with everything it was asked for built. Measured: run `t28-ph13b-1797294383`, 112 modules home, refused on the six left out [CARRIED-UNVERIFIED: task 883, that repository's `docs/costs.md`]. With a list, ask about exactly the listed modules the remote reported built; a listed module that does not replay fails the run by name; modules outside the list are counted in one line and never fail it. `test-solver-offload-replay-gate.sh` shows a listed module with a moved key refused beside a partial list that passes.
 
-WHY IT MATTERS NOW. The owner's direction of 2026-12-16 puts every solve on the rented machine and groups small checks in one batch list, so a partial list is the ordinary case. A gate that refuses the ordinary case teaches its reader to ignore a refusal, which is the one thing a replay gate cannot afford.
+2. IMAGE RETENTION (874, archived). `--prune` deletes every image whose fingerprint matches none of the named repositories, says which and why, lifts a protection only on an explicit flag, never deletes the newest matching image, and refuses when no repository is named; `--create` offers the same for images it supersedes. Content by measurement: tabulate the time before the first module from recorded runs and keep in the image only what saves more billed time than it costs, both figures stated. Confirm no image carries a swap file. Preflight names a missing image and its price. Facts [CARRIED-UNVERIFIED: task 874]: storage is 0.0199 USD per GB-month; a rebuild takes about 36 minutes and bills one hour, 0.4431 USD.
 
-WORK. (1) With a batch list, ask about exactly the modules of the list that the remote reported as built; without one, behaviour is unchanged. (2) A module of the list that does not replay fails the run and is named. A module the remote recorded as failed is reported as failed there and not as a replay fault. (3) Modules of the target outside the list are counted in one line and never fail the run. (4) Keep the negative control honest: `tests/test-solver-offload-replay-gate.sh` must show a listed module with a moved key refused, beside a partial list that passes. (5) Document it in `cloud-offload.md` where batch mode is described.
+3. NON-LAKE TARGET (844, archived). A target shape behind the adapter seam for work that is not a Lean build, with a result-return gate; the `solver_cloud` manifest block is widened to the task types that carry heavy work, and that widening lands last, after the capability exists. When a direct `z3` or `cvc5` call gains a route, add it to `scripts/lib/local-solve-detect.py` with refusing and passing cases. Ceilings and default shape are out of scope.
 
-DONE WHEN a partial batch list whose modules all replay closes the run as succeeded, a listed module that does not replay fails it by name, and the suite shows both.
+4. DECLARED SOLVING SITE (822, archived). A per-phase `**Solving Site**` field, `rented machine` or `nothing solves here`, with the shared batch list; the plan validator refuses a phase that sites a solve locally under a cloud policy and a plan whose prose sets a measure-locally-first rule; planner and reviser dispatches receive the policy's resolved site. No local-fallback ledger subcommand is built.
+
+DONE WHEN. Each part's cases pass in the suites with a stub provider where one applies, and `cloud-offload.md` states the batch-mode gate, the retention rule and the adapter seam.
 
 ---
 
@@ -915,46 +868,26 @@ DONE WHEN
 
 ---
 
-### 880. Cut a slice at a milestone's completion commit, for trees that path sets cannot divide
+### 880. Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
+- **Dependency-blocked**: resting status is HOLD, held by task #862 (hold)
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 879, Task 862, Task 749
+- **Dependencies**: Task 862
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+**Description**: Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.
 
-THE OPERATOR'S DIRECTION (2026-12-16): work progresses towards milestones by default, and when a milestone is complete the operator is encouraged to slice a pull request from it, submit it, and stack it as appropriate.
+EDIT TARGETS (under `agent-system/extensions/git/`): `scripts/slice-series.sh`, `commands/slice.md`, `scripts/tests/test-slice-series.sh`, `context/contracts/slice-greenness-check.md`; and `specs/decisions/slice-command-one-path-to-review.md`, which takes an amendment note.
 
-THE DEFECT, MEASURED 2026-12-16 IN /home/benjamin/Projects/Sapience/sapience-app
-A slice is a path set taken from the work-ref tip. Some trees have no partition whose parts stand alone. There, brain_server.py imports every new module, so its eleven thousand added lines cannot land without nearly all the rest, and several committed goldens enumerate the whole repository, so no partial tree can carry a correct copy. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference.
+ADDITIONS.
+- 880, commit-cut: a slice cut at a milestone's completion commit, for a tree no path partition divides. On a fixture whose shared file defeats every partition, a two-milestone series builds two slices, each tree equal to the named commit's tree less the not-landing set. A branch merged before the cut is an ancestor of the slice; a cut carrying another milestone's unfinished work names it before approval; an off-history or out-of-order commit is refused by name; merging the landed result back leaves `specs/**` intact; every existing path-grain case passes unchanged.
+- 866 (archived), re-cut in place: a pushed slice missing one declared deletion is repaired with its request still open, its head replaced under a user-typed grant with `--force-with-lease` (already grantable: no /please work is owed). Refused when it would move a path between slices, change dependencies or retarget. Exits 29 and 33 are unchanged for existing callers. The CI tracker reports the pre-repair verdict as stale. The supersession is recorded with both commits, the paths added and the reason; no agent writes to the forge; the suite asserts no-forge-write and no-bare-force statically.
+- 655 (archived), generated paths: declared generated paths collapse in review and leave the slice line count, through the existing `not_landing_generated` place. Nothing is committed differently; in a repository that ignores `specs/` the declaration is inert and silent. No literal branch name in any deliverable.
 
-Cutting the same difference at four commits on the branch's first-parent history gave four stacked requests of 130, 950, 262 and 224 files, with no merge conflict between them. Three of those four trees had been within two to seven failing tests of green in CI, because each was a state the whole repository had actually been in. Each layer still needed a small commit of its own, carrying fixes and regenerated baselines.
+MEASURED FACTS (2026-12-16, sapience-app) [CARRIED-UNVERIFIED: task 880]. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference. The same difference cut at four first-parent commits gave four stacked requests of 130, 950, 262 and 224 files with no merge conflict.
 
-Path cutting also flattens ancestry. Each slice is a fresh commit on the target, so a live line merged into the work branch is not an ancestor of the result. In that repository, merging the live line into a release line built from slices conflicted in 127 files; a trial merge of a later live tip into a branch that kept the ancestry conflicted in five.
-
-WHAT TO BUILD
-A second cut grain for a slice, chosen per series and recorded in its document.
-
-  1. THE GRAIN. `paths` is today's behaviour and the default. `commit` names one commit on the work ref's first-parent history, by default the milestone's recorded completion commit. The slice's tree is that commit's tree, less the standing not-landing set.
-  2. ANCESTRY IS KEPT. The slice commit has two parents, the named commit and the slice below it (or the target), so its request shows only the difference from the layer below and the merged result contains the history. Plumbing only, as in the existing build: no checkout, no working-tree merge, and a compare-and-swap ref move.
-  3. WHAT IT CANNOT DO IS SAID AT THE PROMPT. A commit cut contains everything on the branch up to that commit, so work belonging to a milestone that was unfinished then comes with it. The proposal lists those milestones and their path counts before approval. A commit that is not on the work ref's first-parent history, or not a descendant of the cut below it, is refused by name.
-  4. THE LAYER'S OWN FIXES HAVE A PLACE. A layer may need a fix or a regenerated baseline that exists only later on the branch. The document records an optional fix commit per slice, which is built on top of the cut; the operator or an ordinary task authors it, and the build step never invents content.
-  5. NOT-LANDING PATHS DO NOT COME BACK AS DELETIONS. A tree without specs/** that is later merged back into the work branch would delete those files there. State the merge-back the work branch needs, and print it at the point where it is due.
-  6. WHEN IT IS OFFERED. When the candidacy verdict says no path partition qualifies and a completion commit is recorded, and whenever the operator asks for it. It is never chosen silently.
-
-THE DECISION RECORD IS AMENDED, NOT CONTRADICTED. specs/decisions/slice-command-one-path-to-review.md carries "a slice is a path set cut from the work-ref tip" as design and rejects recovering units by inference from history. A recorded completion commit is not inference: it is declared when the milestone completes. Add a dated amendment note stating the second grain and the evidence above.
-
-LEFT OUT: hunk-level cutting; any change to the path grain's checks or refusal codes; any push or forge write.
-
-DONE WHEN
-  - On a fixture whose shared file defeats every path partition, a two-milestone series builds two commit-cut slices, each tree equal to the named commit's tree less the not-landing set and each request's difference limited to its own layer.
-  - A branch merged into the work ref before the cut is an ancestor of the built slice.
-  - A cut that carries another milestone's unfinished work names that milestone before approval.
-  - An off-history or out-of-order commit is refused by name.
-  - Merging the landed result back into the work branch by the printed route leaves specs/** intact.
-  - Every existing path-grain case passes unchanged, and the amendment note is in the decision record.
-  - verify-deploy.sh passes after the redeploy.
+DONE WHEN. All three additions pass their cases in `test-slice-series.sh` and the amendment note is in the decision record.
 
 ---
 
@@ -1024,33 +957,23 @@ DONE WHEN: Check 11 either covers terminal tasks or states its own population wh
 
 ---
 
-### 877. Fix two red core suites subprocess and fixture
+### 877. A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 
-**Description**: Fix the two genuinely red core test suites in the source store: batch-admission-lib subprocess count and verify-deploy-context-budget fixture contamination
+**Description**: Make the core suite battery green in the source store and honest in a deploy consumer: one red suite here, and three defects that make a consumer repository report a false red or a false skip.
 
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+EDIT TARGETS (under `agent-system/extensions/core/scripts/`): `lib/batch-admission-lib.sh` or `tests/test-batch-admission-lib.sh`, `tests/test-verify-deploy-context-budget.sh`, `lib/specs-ignore-lib.sh`, `check-runtime-file-tracking.sh`, `tests/run-all.sh`, `verify-touched.sh`, `tests/known-failures.txt`, `deploy-headless.sh`.
 
-ORIGIN: conclusion stage of an /orchestrate invocation over the Sapience app repository, which surfaced eight NEW-tagged red suites; re-measurement in this source-store repository isolated exactly two as genuine. The other six pass here and are a SEPARATE consumer-mode skip-channel task -- do not touch them here.
+PARTS.
+1. Red suite (877). `test-batch-admission-lib.sh` reports 140 passed, 1 failed (measured 2026-12-18): case 21e asserts layer 3 issues one git subprocess regardless of dirty-path count, and the measured count scales with the paths. Establish from the library's header and call sites whether the library unbatched a call or the assertion claims a guarantee never made, fix whichever is wrong, and record the verdict with its evidence. `test-verify-deploy-context-budget.sh` passes today, but its baseline fixture consults the live deployed tree: isolate it, verified by the suite passing against a deliberately drifted deployed tree. No assertion is deleted or weakened without a recorded rationale.
+2. Ignore predicate (875, archived). `specs_tree_is_gitignored()` uses index-aware `git check-ignore`, which returns 1 for `specs` when any file under it is tracked. It returns 0 for the mixed posture (tree excluded, tracked files beneath), with a regression fixture covering mixed and pure postures; `path_is_gitignored()` still returns 1 for a tracked path matching an ignore rule; `check-runtime-file-tracking.sh` reports Check C SKIPPED, not FAILED, in the Sapience app repository, and its remediation text stops advising removal of an exclude line where that is wrong. Measured there: `git check-ignore --no-index -v -- specs` returns 0 where the default form returns 1 [CARRIED-UNVERIFIED: task 875].
+3. Skip channel (876, archived). A suite declares source-store-only applicability through a documented channel `run-all.sh` and `verify-touched.sh` honour; the six suites that need a source store (`test-deploy-propagation.sh`, `test-gate-cache-equivalence.sh`, `test-git-commit-scoped.sh`, `test-routing-resolution.sh`, `test-source-store-path-lib.sh`, `test-validate-artifact.sh`, `test-verify-deploy-gate-selection.sh` are the candidates: confirm which six in the archived record) report SKIPPED in a consumer, verified by a run in the Sapience app repository; a zero exit from a skipped suite is never counted as a pass; the `known-failures.txt` row for `test-gate-cache-equivalence.sh` points at the channel.
+4. Orphan prune (849, archived). `deploy-headless.sh` removes deployed files no extension owns. The retire-or-keep question is settled: `implement.md`, `plan.md` and `research.md` are retired, because `/orchestrate` is the only lifecycle entry point; no extension `commands/` directory holds them, and at least ten consumer repositories still carry them (measured 2026-12-18). They are the sole cause of the standing `test-common-lib.sh` single-source failure in consumers.
 
-BOTH FAILURES MEASURED AT AUTHORING TIME, in this repository, against a tree whose only uncommitted changes were under specs/.
-
-FAILURE ONE -- test-batch-admission-lib.sh: 140 passed, 1 failed.
-  [FAIL] (21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)
-A single assertion that layer 3 collapses its dirty-path inspection into one git invocation; the measured count scales with the number of dirty paths (10 paths -> 10 subprocesses) instead of staying at 1. Establish first whether the regression is in the library (a batched call was unbatched) or in the assertion (it asserts a batching guarantee the library never actually made), and fix whichever is wrong -- do not "fix" this by relaxing the assertion without first confirming the library's intended contract from its own header and call sites.
-
-FAILURE TWO -- test-verify-deploy-context-budget.sh: 14 passed, 1 failed.
-  [FAIL] baseline fixture is not clean (rc=1, gate20 finding lines=0) -- fixture setup is broken; later cases are unreliable
-The suite's own message says later cases are unreliable once this fires, so the single failure understates the blast radius. The cause is visible in the same output and is environmental, not a budget regression:
-  FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/task-reference-patterns.sh
-Confirmed independently: `diff -q .claude/scripts/lib/task-reference-patterns.sh agent-system/extensions/core/scripts/lib/task-reference-patterns.sh` reports the files differ. So this repository's own deployed tree carries drift in that one file, the fixture's "baseline is clean" precondition consults the live deployed tree, and unrelated deploy staleness therefore reds a context-budget suite. Two things are wrong and both want a verdict: the drift itself (redeploy or reconcile that file, and determine why it drifted rather than only clearing it), and the fixture's dependence on live deployed-tree cleanliness, which makes this suite red for any contributor whose deployed tree is momentarily stale. Prefer isolating the fixture from the live deployed tree over merely clearing today's drift; clearing alone leaves the same trap armed.
-
-This pairing is deliberate: two small, independent, concretely-measured suite failures in one source-store tree, each landable on its own, neither large enough to warrant its own task.
-
-DONE WHEN: `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed / 0 failed in this repository; for failure one, the library-versus-assertion verdict is recorded with the evidence it rests on; for failure two, the gate3 drift on scripts/lib/task-reference-patterns.sh is resolved AND the fixture no longer depends on live deployed-tree cleanliness, verified by the suite passing against a deliberately drifted deployed tree; neither fix is achieved by deleting or weakening an assertion without a recorded rationale; and any source-store change is redeployed via deploy-headless.sh.
+DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed here; parts 2 to 4 hold in a consumer after a redeploy.
 
 ---
 
@@ -1517,7 +1440,7 @@ DONE WHEN
 
 ### 864. One approval picker that turns a candidacy verdict into slicing, deferral, or prep tasks
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (hold)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 861, Task 862, Task 863, Task 880
@@ -1557,7 +1480,7 @@ DONE WHEN
 
 ### 863. Carry an achieved milestone and its qualifying slices to the conclusion line, the next session's briefing, and the shared project
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #862 (hold)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 862
@@ -1602,55 +1525,28 @@ DONE WHEN, additionally:
 
 ---
 
-### 862. Derive a slice-candidacy verdict against the live difference when a milestone's last member completes
-- **Status**: [NOT STARTED]
+### 862. From a finished milestone to an approved slice: candidacy verdict, notification, one approval picker, prep and repair tasks
+- **Status**: [HOLD]
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 884
+- **Dependencies**: None
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each directory via .claude-extensions.json's .extensions.<name>.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+**Description**: Carry a finished milestone to an approved slice in one pipeline: a candidacy verdict, a notice, one approval question, and filed tasks for whatever blocks it. HELD: whether this automation is worth building is the operator's call.
 
-WHY NOW
-Slicing is a pull operation today. milestone-review-handoff.sh already derives b_done/b, moves review.state none -> prepared once, and prints one `/slice` line -- but only inside the conclusion stage of the run that happened to complete the last member, and nothing carries that fact any further. A milestone can be complete for days with no standing statement of whether its work is actually slice-able. The operator discovers it by running /slice from a cold start, which is also the moment every unmeasured defect surfaces at once.
+WHY. Operator direction (2026-12-16): work progresses towards milestones, and a complete milestone should prompt a slice. Today nothing says whether a finished milestone's territory can be sliced until `/slice` is run and fails.
 
-The deeper defect is that nothing computes slice-ABILITY at all. review.state = prepared is a review bookkeeping state derived from member task status; it says nothing about whether the milestone's territory partitions the difference it would be cut over. Measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: a probe draft of the nine review-ready milestones assigned 56 of 1,018 difference paths against origin/main, ten paths were claimed by two to four milestones, and eighteen declared globs matched nothing. Every one of those milestones was `prepared`. Prepared and slice-able are different predicates and the system has only the first.
+EDIT TARGETS (under `agent-system/extensions/`): new `core/scripts/milestone-slice-candidacy.sh` and its suite `core/scripts/tests/test-milestone-slice-candidacy.sh`; `core/scripts/lib/milestone-maturity-lib.sh`, `milestone-review-handoff.sh`, `orchestrate-conclusion-roadmap.sh`, `orchestrate-conclusion-finalize.sh`, `orchestrate-suggest-next-batch.sh`; `git/commands/slice.md`, `git/manifest.json`; `sapience/scripts/postflight-sapience-notes.sh`.
 
-WHAT TO BUILD
-A new script, scripts/milestone-slice-candidacy.sh, that answers one question for one milestone: if this milestone were cut today, what would happen? It emits a structured verdict, never a prompt, and writes no refs.
+STAGES, in order, each with its acceptance.
+- 862, verdict: a milestone id resolves to a verdict naming every defect class that applies, each with the paths that produced it, against the live difference at a named pair of commits. An undeclared deletion or rename is reported before any slice is built; a verdict measured off the tip reports stale; a clean partition reports qualifying with its slice count. No invocation captures a worktree, writes a ref, pushes or writes to the forge.
+- 863 (archived), notice: the verdict reaches the conclusion line, the next session's briefing and one tagged Sapience note per achieved milestone written by the existing postflight pass; `/next` and the end-of-run suggestion lead with work that is done and not submitted; a stale verdict is labelled stale everywhere.
+- 864 (archived), picker: one question with four routes; declining leaves `specs/state.json` byte-identical; approving records approver and timestamp and prints a `/slice` line; a deferred verdict stops surfacing until the work ref moves; no route runs `/slice`.
+- 865 (archived), prep tasks: one task per blocking defect class, with its evidence and repair shape, filed and never dispatched; one class spanning 900 paths files one task; two classes sharing an edit target are consolidated.
+- 857 (archived), repair: `pr-repair` is a routable task type; a red CI tracker offers the creation arm, a green, running or stale one does not; nothing is dispatched; `EXTENSION.md` and `README.md` document the type.
+- 882 (archived), limit: a store over a declared limit of started, unfinished milestones prints one line naming the count and the milestone closest to done; a started milestone is preferred over an unstarted one, with the reason printed; an explicit `--goal` behaves as today.
 
-  1. CANDIDACY IS MEASURED AGAINST THE LIVE DIFFERENCE, not against declarations. Derive the milestone's territory through milestone_maturity_member_file_scope (as the completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on` settled it), then reconcile that territory against the live `git diff --find-renames --name-status <target>...<work_ref>`, following the derivation the completed record `Capture deletions and rename pairs when a milestone's member file_scope is derived and validated` put in place. A deletion or rename inside the territory that the declaration does not follow is a named defect of the verdict, not a silent omission.
-
-  2. THE VERDICT NAMES THE MILESTONE IT IS ABOUT. milestone_maturity_candidate()'s `head -1` over non-closed roadmap_milestones is the wrong selector here and must not be reused: this script takes a milestone id as an argument and evaluates exactly that one. Its own refusal to guess is part of the contract.
-
-  3. THE DEFECT CLASSES ARE CLOSED AND NAMED, each carrying its evidence (the paths, the globs, the counts) so a reader can act without re-running anything: path_unassigned, path_in_two_slices, glob_empty, unclaimed_deletion_or_rename, member_not_terminal, no_declared_territory, forecast_red. The first four are measured by running `slice-series.sh check` read-only against a THROWAWAY candidate document built for the purpose -- the script's own header already documents that call shape and this script must use it rather than reimplementing the matcher. forecast_red comes from scripts/slice-gate-forecast.sh, which is cheap and takes no worktree capture.
-
-  4. NO LOCAL GREENNESS CAPTURE. The completed record demoting /slice's local greenness check settled that CI is the authority and that a default path never pays a worktree capture. This script inherits that posture: it never calls slice-greenness.sh and never claims a verdict about greenness it did not read from the forge. Silence is reported as not-measured, never as green.
-
-  5. DURABLE, AND DATED. The verdict is recorded under the gitignored specs/.orchestration/ runtime tree beside the slice runtime files, carrying the milestone id, the target and work-ref commits it was measured at, and the timestamp. A verdict whose recorded work-ref commit is no longer the tip is STALE and must be reported as stale rather than as a verdict about the current tip -- the same staleness discipline the CI-tracker record applies to a head sha.
-
-  6. THE CALL SITE. orchestrate-conclusion-roadmap.sh already parses milestone-review-handoff.sh's `PREPARED:` stdout lines and fires its own scoped commit. Evaluate candidacy for exactly the milestones that line names, at that same point, so a milestone that just became complete is measured in the run that completed it. The handoff script's own none -> prepared transition and its STDOUT CONTRACT are unchanged.
-
-LEFT OUT, deliberately: the notification surfaces, the approval picker and the prep-task arm, which are the three records ordered after this one; any push, request or forge write, which rules/pr-prohibition.md reserves to the user; and any change to slice-series.sh's own matcher or refusal codes.
-
-DONE WHEN
-  - A milestone id resolves to a verdict naming every defect class that applies, each with the paths or globs that produced it, measured against the live difference at a named pair of commits.
-  - A milestone whose territory contains an undeclared deletion or rename is reported with unclaimed_deletion_or_rename before any slice is built from it, reproducing the case that shipped a red request in the consumer repository.
-  - A verdict measured at a commit that is no longer the tip reports stale.
-  - A milestone with a clean partition and a green forecast reports qualifying, with the slice count it would produce.
-  - No invocation takes a worktree capture, and no invocation writes a ref, pushes, or writes to the forge.
-  - The conclusion stage records a verdict for each milestone its handoff step reports PREPARED.
-  - A new scripts/tests/test-milestone-slice-candidacy.sh asserts the closed defect vocabulary and the no-capture property statically.
-  - The script is registered in core's manifest.json provides.scripts, and verify-deploy.sh passes after the redeploy.
-
-REVISED 2026-12-16, after four stacked requests were cut by hand in /home/benjamin/Projects/Sapience/sapience-app. Two additions to WHAT TO BUILD; where they differ from the text above, these govern.
-
-  7. THE WORK REF'S OWN CI IS A DEFECT CLASS. Add work_ref_ci_red to the closed list in item 3. Every slice cut from a red tip is red, and in that repository every CI run of the work branch since 2026-12-04 had ended red while nothing said so at the point of slicing. Read the latest completed run for the work ref's head from the forge, read-only, following slice-ci-tracker.sh's own call shape and its degradation: an absent CLI, a failed read, or a run for a different head is reported as not-measured, never as green and never as red. The evidence is the failing check names, the run URL and the head sha.
-
-  8. THE COMPLETION COMMIT IS RECORDED. When the conclusion stage sees a milestone complete, record the work ref's commit at that moment as the milestone's completion commit, together with the ids of the other milestones that are part-done there. It must outlive specs/.orchestration/, so it is recorded with the milestone in state rather than in the runtime tree; research names the field and carries the state validator and roadmap renderer with it. It is written once. A milestone that gains a member later is incomplete again, and its record is replaced when it next completes. This is what lets a later slice be cut at that commit.
-
-DONE WHEN, additionally:
-  - A milestone whose work ref's latest completed CI run is red reports work_ref_ci_red with the check names, run URL and sha; an unreadable or older run reports not-measured.
-  - A completing milestone carries its completion commit in state, and that commit is the work-ref tip at the moment the last member completed.
+DONE WHEN. Each stage's acceptance holds on a fixture, the suite asserts the closed defect vocabulary and the no-capture property statically, and the candidacy script is registered in the manifest.
 
 ---
 
@@ -1759,7 +1655,7 @@ That behaviour and this gate meet, and the meeting point must be decided rather 
 
 ### 859. Promote command for goals milestones and tasks
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #858 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #858 (hold)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 858
@@ -1786,31 +1682,28 @@ SEED: read specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_s
 
 ---
 
-### 858. Optional task ordering and file scope lifecycle
-- **Status**: [NOT STARTED]
+### 858. Task ordering by priority, a file scope that starts empty, /promote, and milestone assignment in /review
+- **Status**: [HOLD]
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: file-scope-lifecycle
 - **Dependencies**: None
 
-**Description**: Let tasks be ordered by dependency or priority, and make file_scope start empty, fill in from research and planning, and change on revision
+**Description**: Operator-direction features about where a task sits. HELD: no measured defect stands behind them.
 
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/**. Redeploy with deploy-headless.sh.
+PART ONE, ORDER (858). `priority` is in the schema and unused: `/task` never parses the `--priority` flag `/review` passes, and `generate-task-order.sh` does not read it. Parse `--priority` in `/task`; add one sanctioned way to set or clear it; render Task Order by dependency (default, unchanged) or by priority. Priority never overrides a dependency.
 
-THE OPERATOR'S RULE: every task can optionally be ordered by dependency and by priority, and carries a file scope that always starts empty. An empty scope must never cause a problem. Research and planning supply it when `/orchestrate` runs them, and a task revision may revise it.
+PART TWO, FILE SCOPE (858). Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope; derived paths still feed the backlog audit and overlap edges without being stored. An empty scope never blocks, fails or warns before implementation. Keep the guard against two unknown-scope tasks implemented side by side. A revision may replace a scope, not only widen it, refused while the task is implementing; cover the description-only revision path.
 
-PART ONE, ORDER. `priority` is in the schema (critical, high, medium, low; absent means unranked) and almost nothing uses it: `/review` calls `/task` with a `--priority` flag that `/task` never parses, no script sets it after creation, and `generate-task-order.sh` does not read it. (a) Parse `--priority` in `/task`, optional, never prompted for. (b) Add one sanctioned way to set or clear it on an existing task. (c) Let the Task Order section be rendered by dependency (the default, unchanged) or by priority. Priority never overrides a dependency.
+PART THREE, /promote (859, archived). `/promote` places a target with a reason for each task left ahead of it. On a fixture with a blocking predecessor, a task under way and a more urgent milestone, the target lands below them; overruling one candidate changes only its place; a declined proposal leaves state byte-identical; a target in no milestone is handled and explained. Seed design: `specs/archive/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md`.
 
-PART TWO, FILE SCOPE. Research (`proposed_file_scope`) and planning (`plan-file-scope-harvest.sh`) already fill it in, but only ever by adding. (a) Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope. Those that derive paths today keep using them for the backlog audit and for overlap edges, as `/task` already does for its audit, without storing them. (b) Show that an empty scope never blocks, fails or warns before implementation. Keep the guard that stops two tasks with unknown scopes being implemented side by side in one tree: it costs a cycle, not a failure, and it answers a recorded incident. (c) Let a revision replace a scope and not only widen it, refused while the task is being implemented. Cover the description-only revision path, which updates no scope today.
+PART FOUR, /review placement (899, archived). `/review` places each task it creates in a milestone or records `none`, through the one shared pattern, naming its evidence and asking no more questions than today; the Component 9 compliance cell for `/review` names the landed location.
 
-RECONCILE, do not duplicate: `next_batch_command_and_priority_ranking` ranks candidates by priority inside the batch suggester and stays its own task; `fix_file_scope_deletion_rename_derivation` may choose an authoring-side fix, which this rule constrains.
+EDIT TARGETS (core extension): `commands/task.md`, `commands/review.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, `docs/reference/standards/multi-task-creation-standard.md` (Component 4a), `rules/state-management.md`.
 
-LANDING TARGET: `commands/task.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, and the two standards that say otherwise today (`multi-task-creation-standard.md` Component 4a, `rules/state-management.md`).
+SEED. `specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md`; re-measure its 2026-12-14 figures.
 
-DONE WHEN: a task created on each surface has an empty scope and passes `validate-state.sh` without a new warning; the same task run through research and plan gains its scope untouched by hand; a revision that drops a file narrows it; the default Task Order output is byte-identical; a priority order is shown on a fixture where priority and dependency disagree; and verify-deploy.sh passes.
-
-file_scope is empty on purpose: research proposes it (`proposed_file_scope`), the plan's `Files to modify` completes it, and a revision may change it.
-
-SEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md before research; its measurements were taken on 2026-12-14 in a tree with a release-line merge in progress, so re-measure them.
+DONE WHEN. A task created on each surface has an empty scope and validates without a new warning, then gains its scope from research and plan untouched by hand; a revision that drops a file narrows it; default Task Order output is byte-identical; a priority order is shown where priority and dependency disagree; parts three and four pass their fixtures.
 
 ---
 
@@ -2188,55 +2081,26 @@ amend it explicitly; do not contradict it silently.
 
 ---
 
-### 845. Give /please a privileged-operation grant class so any agent-system operation behind an agent-prohibited hatch or a doorless gate -- task-status writes first -- is reachable after one approval
+### 845. Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #754 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
 - **Task Type**: meta
 - **Topic**: git
-- **Dependencies**: Task 754, Task 840
+- **Dependencies**: Task 840
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git and core -- so resolve each via .claude-extensions.json's source_dir, per-extension at .extensions.<name>.source_dir and never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+**Description**: Give /please a privileged-operation grant class, so any agent-system operation behind an agent-prohibited hatch or a doorless gate is reachable after one approval, and record who approved each grant.
 
-THE OWNER'S RULING, recorded as a decision rather than a premise to re-derive. Asked how wide a privileged-operation grant class should reach -- any privileged agent-system operation, task-status writes alone, or status writes plus the gates that block them -- the owner chose ANY PRIVILEGED AGENT-SYSTEM OPERATION. The owner's words: "I want, in general, you to be able to change the status of any task when I give official override. That is, you should just have to ask me to approve before continuing. I do not want any in-principle blocks that constrains the abilities of the agent system in this way. Though it is important to require approval for a great many number of actions. Git operations are another example which I want to use a consistent approval method." Read that as two obligations, not one: no capability is withheld from an agent IN PRINCIPLE, and approval is required for a great many actions. The second is not a concession to the first -- it is the mechanism by which the first is safe.
+WHY. Owner ruling: ANY privileged agent-system operation, task-status writes first. Two obligations: no capability is withheld from an agent in principle, and approval is required for a great many actions, by one consistent method shared with git.
 
-THE MEASURED CASE, not hypothetical. In the consumer repository holding this machine's NixOS and Home Manager configuration, a task whose work landed in July and has run in production for four and a half months could not be recorded as completed. Its state: all 8 plan phases closed (the phase-check itself reports 8/8), its summary validating clean, its handoff carrying status=implemented, its deliverables measured live and working. update-task-status.sh refused the finalizing write at PHASE 0.6 -- task-landing-verify.sh exit 12, V4 blob equality -- because 16 unrelated later commits had legitimately edited all three of the task's paths. The gate's own named remedy ("reconcile the named commit(s) with the task's work in a new commit under the task's subject convention") is unexecutable: the files are already clean, nothing conflicts, and a commit under the task's subject touching only specs/ never becomes the end commit by that script's own design. No sanctioned route existed, the operator hatch does not reach PHASE 0.6, and the agent correctly stopped rather than forcing it. RE-DERIVE this from the scripts and the history rather than trusting this note.
+EDIT TARGETS (git and core extensions under `agent-system/extensions/`): the grant files 840 rewrites (`git/hooks/please-grant.sh`, `git/commands/please.md`, `core/scripts/lib/push-grant-lib.sh`), `core/scripts/update-task-status.sh` and the hatches the inventory names, `core/rules/pr-prohibition.md`, and the grant contract.
 
-THE INVENTORY TO TAKE FIRST, grounded in what was measured while this record was created. update-task-status.sh carries three unconditional gates and they are NOT uniform in what they leave open:
-- PHASE 0.4, the lead-call gate on the finalizing postflight:implement write, exit 8. Has an operator escape hatch, UPDATE_TASK_STATUS_ALLOW_DIRECT=1, documented OPERATOR-ONLY with "an agent MUST NOT set it".
-- PHASE 0.5, the completion-deploy gate, exit 6. NO override of any kind.
-- PHASE 0.6, the landing gate, exit 7. NO override of any kind.
-A refusal with no door is a stronger block than an operator-only door, and the owner's ruling bears on both. Beyond this script, GUARD_ALLOW_HISTORY_REWRITE=1 in hooks/guard-destructive-git.sh is the same shape and is explicitly cited by update-task-status.sh as the precedent its own hatch follows. ENUMERATE every such point across the source store before designing: each gate or guard an agent cannot pass, whether it has a door, who that door is restricted to, and what the refusal costs when the work behind it is correct. Report per point what the gate protects, so the design can grant the capability without discarding the protection -- a finding that a particular gate should NOT become grantable is an acceptable and useful outcome and must be reported with its reason rather than worked around.
+RESEARCH OWED FIRST: a hatch inventory naming what each gate protects, and a separation of the stale-deploy cause from the design-gap cause of the measured refusal, with evidence.
 
-WHAT THE TWO CLOSED SIBLING RECORDS ALREADY SETTLED, so this task builds on them instead of reopening them. The record named task_status_model_redesign_and_derived_blocked asked this exact question for one slice and closed it: a planless, never-dispatched task reaching completed is served by --allow-planless-direct, a narrowly-scoped self-checking flag, chosen deliberately over weakening the cooperative lead-call gate. That flag is valid only with operation=postflight and target_status=implement and verifies its own preconditions; it does NOT reach a task that has a plan and was dispatched, which is the measured case above. The record named landing_verify_gitignored_specs_exemption rebuilt V4 to report satisfied-by-exemption when the task's own added content is verified intact at the tip -- precisely the measured case's shape. Read both records' artifacts and build on their rulings. In particular, establish whether the measured case is already answered by the V4 exemption once deployed, because if it is, the scope here narrows to the gates that exemption does not cover; say so if that is what the evidence shows.
+BUILD.
+- 845: a grant mints and is consumed for a task-status write no other route could reach, including a planned, dispatched task refused by the landing gate; the echo is the value the execution path acts on; the authorizable-operation list is written down with refusal reasons; the disposition of both existing operator-only hatches is recorded; the mid-dispatch protection (PHASE 0.4) is shown still in force against its own measured case.
+- 867 (archived): every grant records an approver identity, an unresolvable one as a named unknown; the act-class-to-quorum table is declared data and every absent class resolves to any-one; a ladder-amendment act needs a live matching approval from every roster member and is refused when the roster is absent or empty; a one-member roster satisfies unanimity, said in words; the sentence that one approver suffices and consensus is convention lands in both the prohibition rule and the grant contract.
 
-A SEPARATE FINDING, recorded here because it was measured while this record was created and belongs to no open record: the consumer repository's deployed .claude/ tree is STALE against the source store. Its task-landing-verify.sh contains zero occurrences of the exemption the closed record above added (the source store's copy has three), and its update-task-status.sh has no --allow-planless-direct at all. The deployed tree is a disposable artifact regenerated from source, so this is a redeploy, not a defect in either script -- but it means the measured case above may be a stale-deploy symptom layered on top of a real design gap, and the two must be separated before either is treated as evidence. Establish which of the measured refusal's causes survive a redeploy BEFORE designing against them.
-
-SCOPE.
-
-1. A privileged-operation grant class in hooks/please-grant.sh, minted single-use and HMAC-signed exactly as the existing grants are, bound to the specific operation it authorizes. For a status write the binding is at least (task number, target status, and the gate or gates the grant answers); for any other operation it is whatever identifies that operation uniquely. Binding is what keeps "any privileged operation" from meaning "unbounded": a grant minted for one operation must not be consumable by another, including a near neighbour differing in one field. State the binding per operation class rather than assuming one shape fits all.
-
-2. A sanctioned consume path that the gates themselves consult. DECIDE AND RECORD, with the reasoning, whether each gate learns of a grant by (a) a prefix assignment the gate reads, (b) an argument threaded through update-task-status.sh, or (c) a library call the gate makes into the grant store. Option (a) is how the existing cooperative signal works and is the cheapest; it is also the one an agent can forge by assignment, which is the defect the lead-call gate exists to prevent -- so if (a) is chosen, say what makes the grant unforgeable where the bare cooperative signal is not. This is the central mechanical question of the task and must be answered before anything is coded.
-
-3. The mandatory verbatim echo plus confirmation, in the shape the owner already ruled for the open git grammar: the user sees the exact operation that will execute -- task number, current status, target status, which gate is being answered and why it refused -- not a paraphrase or a reconstruction. Where the echoed text comes from must be proven to be the same value the execution path acts on.
-
-4. The never-list enforced BEFORE mint, as it is for the git grants: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. Settle explicitly whether a status write of a task in ANOTHER repository is inside or outside this list, since the measured case crossed exactly that boundary -- an agent working in one repository recording a status in the repository it was invoked from.
-
-5. WRITE DOWN the resulting authorizable-operation list as a list a reader can check against: which privileged operations the owner can authorize after this change and which remain refused, with the refusal reason for each in the second group. A design whose reach cannot be stated is a design whose reach cannot be reviewed.
-
-6. SETTLE, rather than inherit, what happens to the two existing operator-only hatches once a grant class exists. Candidates, none of them presupposed: both stay as a non-agent operator convenience; both are retired in favour of the grant; or UPDATE_TASK_STATUS_ALLOW_DIRECT stays and GUARD_ALLOW_HISTORY_REWRITE does not, on the ground that the latter protects ANOTHER live writer's work rather than the user's own and a user grant does not obviously speak for it. Decide per hatch with the reason recorded.
-
-CONSTRAINTS, all hard.
-
-- The protection each gate provides survives. PHASE 0.4's cooperative gate exists against a measured failure -- an implementer widening file_scope mid-dispatch flipped its own task to completed with 4 of 20 phases still open, and a later implementer of the same task repeated the call, leaving the lead's postflight to find the task already complete and its landing verification a silent no-op. A grant class that readmits that failure is worse than the friction it removes. Show the mid-dispatch protection still in force afterward against its own measured case, never by assertion.
-- A grant authorizes ONE operation ONCE. Nothing here creates a mode, a session-wide permission, or a standing capability.
-- Both tamper guards stay in force, unweakened and without exception: guard-git-push.sh's tamper guard, and the PreToolUse hook blocking any Bash command referencing the grant store directory or the key path. Testable without an agent ever reading the store, via the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides.
-- rules/pr-prohibition.md is untouched. Widening what a USER may authorize must not widen what an agent may do unasked. The mint path stays reachable only from a literal, human-typed prompt submission -- never an expanded command body, never an inter-agent message.
-- No new prompt prefix. The capability is a grant form INSIDE /please. please-grant.sh's header states it recognises exactly three literal prompt prefixes; if that count changes, change it honestly, but do not add a fourth prefix.
-- The raw-text evasion surface is known and verified: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved state, which produces false negatives on aliases and variable indirection AND false positives on prose describing a command. Anything built here the same way inherits both directions. Design against it rather than around it.
-
-SCOPE BOUNDARY against an open sibling, decided at creation time: the record named please_open_git_command_grammar owns the GIT half -- an open any-git-command class under the same owner ruling. This task does not absorb, rename or re-decide it; it owns the NON-GIT half and the shared mint, echo, confirm and never-list machinery both rest on. The two overlap on four files (the mint path, the command document, push-grant-lib.sh and guard-destructive-git.sh), which is why this task is sequenced after it by a dependencies[] edge rather than run beside it.
-
-DONE WHEN the hatch inventory is recorded with each gate's protection named; the stale-deploy and design-gap causes of the measured refusal are separated with evidence; a grant mints and is consumed for a task-status write that no previous route could reach, including a planned, dispatched task refused by the landing gate; the verbatim echo is shown to be the same value the execution path acts on; the authorizable-operation list is written down with refusal reasons; the disposition of both existing operator-only hatches is recorded with reasons; the PHASE 0.4 mid-dispatch protection is demonstrated still in force against its own measured case; and the never-list plus both tamper guards are shown unweakened.
+DONE WHEN. The inventory and the cause separation are recorded; the status-write grant works end to end; every existing grant class behaves identically under the existing suite and no previously refused act becomes grantable; the never-list and both tamper guards are unweakened.
 
 ---
 
@@ -2319,42 +2183,27 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 
 ---
 
-### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
+### 840. Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: git
-- **Dependencies**: Task 839
+- **Dependencies**: None
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git and core -- so resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**.
+**Description**: Replace /please's closed grant grammar with one open class covering any git subcommand, and land the three git-side extensions of the same grant files with it.
 
-THE OWNER'S RULING, recorded as a decision rather than a premise to re-derive. Asked to choose among a closed-but-wider grammar, a hybrid (open for local and read-shaped git commands, closed for anything writing to a remote or discarding work), and a fully open class, the owner chose FULLY OPEN: one grant class covering any git subcommand, gated by a mandatory verbatim-command echo plus confirmation, with the never-list enforced before mint. The owner's words were "fix /please so I can run any git command needed". The recommendation presented alongside was the hybrid; the owner overrode it. Build what was chosen.
+WHY. Owner ruling: FULLY OPEN ("fix /please so I can run any git command needed"), chosen over a hybrid. A closed grammar made a misread command unauthorizable by construction; an open class moves that whole burden onto the confirmation step, so the verbatim echo is the only remaining check and must show the exact argv that executes.
 
-WHAT THAT RULING COSTS, stated plainly so the implementation answers it rather than discovers it. commands/please.md's own Warning carries the load-bearing reason the grammar was closed: "Typing /please ... proves to the system that a human submitted THIS prompt -- it does not prove that the command this command then runs is the one the human meant. The grant is provenance, not intent-verification." A closed grammar makes a mistyped or misread command unauthorizable BY CONSTRUCTION -- no grant form matches it, so nothing mints. An open class removes that structural check and moves the entire burden onto two things: the confirmation step, and the fidelity of the rendering the user confirms against. The verbatim-command echo is therefore not a nicety in this design; it is the only remaining check, and it must show the exact argv that will execute, not a paraphrase, a reconstruction, or a summary.
+EDIT TARGETS (git and core extensions under `agent-system/extensions/`): `git/hooks/please-grant.sh`, `git/commands/please.md`, `core/scripts/lib/push-grant-lib.sh`, `core/scripts/git-push-granted.sh`, `core/hooks/guard-destructive-git.sh`, `core/rules/pr-prohibition.md`, and their suites. Paths are from the constituents' `file_scope`; re-derive before editing.
 
-SCOPE.
+BUILD.
+- 840: an open class minted single-use and HMAC-signed, bound to the exact argv; the never-list is enforced before mint; the authorizable-command list is written down with refusal reasons; the `guard-destructive-git.sh` interaction is settled form by form.
+- 754 (archived): a merge grant bound to pull-request number, head SHA and merge method. `--admin` is grantable only when the sole unmet requirement is an approval the author cannot self-supply, checked at execution time. Four further remote-write operations: base retarget, delete a merged remote branch, close without merging, approve (record whether the existing `gh_review` class already reaches approve). Read the shared `merge`/`pr` mint arm in `please-grant.sh` before editing near it; do not weaken the existing grammar assertions to make a new form pass.
+- 755 (archived): `pr-prohibition.md` names merging among its prohibited operations, with the command spellings and the scoped exception, describing what was built.
+- 851 (archived): `pg_grant_dir()` resolves the grant store from one root, so mint and consume agree from a nested package repository. The `GIT_T` / `git -C` push-targeting mechanism is settled; do not rework it. Add one documentation line: a package-repo push needs a push-only SSH URL (`git remote set-url --push`), never a lakefile URL change.
 
-1. An open grant class in hooks/please-grant.sh covering any git subcommand, minted single-use and HMAC-signed exactly as the existing grants are, bound to the exact argv it authorizes. Argv binding is what keeps "open" from meaning "unbounded": a grant minted for one command must not be consumable by a different one, including a near neighbour differing only in a flag.
+MEASURED FACTS. A verified-ready pull request could not be merged by an agent because no grant form covers a merge (BimodalLogic pull request 12) [CARRIED-UNVERIFIED: task 754]. A grant minted in one root was not found from a nested package repository [CARRIED-UNVERIFIED: task 851, iss_1797007569283_iLgXGg].
 
-2. A sanctioned execution path in the shape of scripts/git-push-granted.sh, consuming that grant. Decide whether this is a new wrapper or a generalization of the existing one, and say which and why; the existing wrapper's push-specific argument surface (--remote, --ref, --force-with-lease, --tag) does not generalize to an arbitrary subcommand without a decision about how argv reaches it.
-
-3. The mandatory verbatim-command echo plus confirmation, per the cost analysis above. Specify where the echoed text comes from and prove it is the same argv the execution path runs -- a rendering derived separately from what executes is the exact failure the echo exists to prevent.
-
-4. The never-list enforced BEFORE mint, not merely before execution: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. An open class makes this enforcement point materially more load-bearing than it was under a closed grammar, because the grammar is no longer doing any filtering of its own.
-
-5. WRITE DOWN the resulting authorizable-command list as a list a reader can check against: which git commands the owner can authorize after this change and which remain refused, with the refusal reason for each in the second group. A design whose reach cannot be stated is a design whose reach cannot be reviewed.
-
-6. SETTLE EXPLICITLY, rather than inheriting, how the open class interacts with guard-destructive-git.sh. That guard refuses a set of destructive forms on a dirty tree with a snapshot exemption, and refuses history rewrites while another writer is live with no exemption at all. State for each guarded form whether an open-class grant satisfies it, and whether the concurrency-gated history-rewrite predicate in particular is grantable at all -- that predicate protects another live writer's work, not the user's own, so a user grant does not obviously speak for it.
-
-CONSTRAINTS, all hard.
-
-- Both tamper guards stay in force, unweakened and without exception: guard-git-push.sh's tamper guard, and the PreToolUse hook blocking any Bash command that references the grant store directory or the key path. Testable without an agent ever reading the store, via the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides.
-- rules/pr-prohibition.md is untouched. Widening what a USER may authorize must not widen what an agent may do unasked. The mint path must remain reachable only from a literal, human-typed prompt submission -- never an expanded command body, never an inter-agent message.
-- No new prompt prefix. The capability is a grant form INSIDE /please. please-grant.sh's own header comment states it recognises exactly three literal prompt prefixes; if that count changes, change it honestly, but do not add a fourth prefix.
-- A known evasion surface, recorded in this repository's own knowledge and verified: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved git state. Anything built here the same way inherits the same surface -- aliases, variable indirection, and spellings that never contain the matched token. An open class widens what that matcher must cover; design against it rather than around it.
-
-DONE WHEN the open class mints and consumes an argv-bound grant for a git command no previous form could reach, the verbatim echo is shown to be the same argv that executes, the authorizable-command list is written down with refusal reasons, the guard-destructive-git.sh interaction is settled form by form, and the never-list plus both tamper guards are shown still in force.
-
-SCOPE BOUNDARY against an open sibling, added after creation: the record named please_grant_privileged_agent_system_operations owns the NON-GIT half of the same owner ruling -- a privileged-operation grant class covering any agent-system operation sitting behind an agent-prohibited hatch or a doorless gate, task-status writes first among them. That record is sequenced AFTER this one by a dependencies[] edge, because this record builds the shared mint, verbatim-echo, confirm and never-list machinery both rest on and the two overlap on four files (hooks/please-grant.sh, commands/please.md, scripts/lib/push-grant-lib.sh, hooks/guard-destructive-git.sh). This record stays git-scoped: the owner chose to keep it as written and add the sibling rather than widen it, on the ground that its six scope items and its guard-destructive-git.sh and push-wrapper-argv constraints are git-specific and do not generalize. Build the mint, echo and confirm machinery here so it is GENERAL ENOUGH for the sibling to extend without rewriting it, but do not implement the sibling's operation classes here.
+DONE WHEN. The open class mints and consumes an argv-bound grant for a git command no previous form could reach; the echo equals the executed argv; a merge grant refuses after the head moves; mint and consume agree from a nested repository; the never-list and both tamper guards are shown still in force; the prohibition text matches the built forms.
 
 ---
 
@@ -2580,23 +2429,30 @@ audit-task-proposals.sh returns `subset-of-open` against task 812 (cross_task_wa
 
 ---
 
-### 833. Declared uncommittable path in phase commit
+### 833. Let a phase commit dispose of a path its plan declares uncommittable
 - **Status**: [NOT STARTED]
 - **Task Type**: general
 - **Topic**: agent-system
 - **Dependencies**: None
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/scripts/git-commit-phase.sh` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`. Edit the source path, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description.
+**Description**: Let a phase commit leave out a path its plan declares uncommittable.
 
-ORIGIN: conclusion stage (channel b, agent-system changes) of an `/orchestrate` invocation over two tasks in `~/Projects/Sapience/sf1-engine`, session `sess_1797112019_2eba9b`, user-approved at the orchestrate-lead level. FILED HERE, NOT IN sf1-engine, because the edit target is this repository's source store. The identifiers 226 and 227 below are sf1-engine numbers and do NOT resolve in this repository.
+EDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.
 
-THE DEFECT, MEASURED. `git-commit-phase.sh` derives its commit pathspec solely from the progress file's `objectives[].files_touched` arrays. A plan that declares a path generator-owned and uncommittable has NO WAY TO EXPRESS THAT: the path is truthfully touched -- every gate run rewrites it -- so it enters `files_touched` and is staged. Observed in sf1-engine commit `4cfd8b31` (a phase-2 commit), which staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after BOTH its dispatch's own Dirty Tree Warning AND its plan's own recorded decision forbade staging them. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared, so nothing mechanical caught it. A sibling dispatch in the same batch then recorded that the two paths had gone clean under it, having been committed by the other task.
+THE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.
 
-WHY THE EXISTING CLASSIFICATION DOES NOT COVER IT. The script already runs a REPOSITORY CLASSIFICATION ahead of the Containment Self-Check and removes `SOURCE_STORE` and `OUT_OF_REPO` entries from `files_touched`, leaving `IN_REPO` to proceed unchanged. The uncovered case is a fourth class: a path that IS in-repository, IS genuinely touched, and is nonetheless declared uncommittable by the plan or by the dispatch directive. The existing classification answers "which repository"; the Containment Self-Check answers "declared or not". Neither answers "declared, touched, and still not to be staged".
+WHY EXISTING CHECKS MISS IT. The repository classification answers "which repository" and the Containment Self-Check "declared or not"; neither answers "in-repository, touched, and still not to be staged".
 
-DO NOT READ THIS AS REVERSING THE REGENERATED-DERIVED-FILES RULING. This repository already owns a record (`stage_regenerated_derived_files_in_phase_commits`) whose deliverable is guidance that an implementing agent MUST re-run the generators and STAGE their output within the phase that desynchronizes them. That ruling is about checked-in derived surfaces whose staleness reddens a gate -- inventory blocks, pinned status counts -- and it stands. The shape here is different in kind: a run-output artifact whose content IS a measurement of the run that produced it, so staging it bakes one run's numbers into history and makes every concurrent writer a conflicting author of the same path. The remedy must distinguish the two rather than suppress the first.
+NOT A REVERSAL of the ruling carried by the record `stage_regenerated_derived_files_in_phase_commits`: checked-in derived surfaces whose staleness reddens a gate (inventory blocks, pinned counts) must still be regenerated and staged in the phase that desynchronizes them. The shape here differs in kind: a run-output artifact whose content is a measurement of the run that produced it. The remedy must distinguish the two.
 
-WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read, and a stated rule for where the declaration lives -- the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive -- chosen on its merits. An entry it classifies must be removed from `files_touched` with wording textually distinct from both the "scope excursion" and the "source store excursion" messages, must NOT be deposited into `proposed_file_scope` (re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever), and must be recorded in the issue log under its own class. Fail-soft: an absent declaration leaves today's behaviour byte for byte.
+WHAT IS OWED.
+- A declared-uncommittable input the script can read, and a stated rule for where it lives, chosen on its merits: the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive.
+- A classified entry is removed from `files_touched` with wording textually distinct from the "scope excursion" and "source store excursion" messages.
+- It is not deposited into `proposed_file_scope`: re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever.
+- It is recorded in the issue log under its own class.
+- Fail-soft: with no declaration, behaviour is byte-for-byte today's.
+
+DONE WHEN. On a fixture, a touched path declared uncommittable is left out of the phase commit with the distinct message and its issue-log row, and without a `proposed_file_scope` entry; a regenerated derived surface is still staged; with no declaration the existing suite passes unchanged.
 
 ---
 
@@ -2606,7 +2462,21 @@ WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read
 - **Topic**: extensions
 - **Dependencies**: None
 
-**Description**: Create a new `logos` extension at `agent-system/extensions/logos/` that depends on the `typst` extension and carries the house rules for Logos manuals written in Typst, so that every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the Manual constructing the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`. Deliverables: `manifest.json` (dependencies core and typst, routing to the existing typst research and implementation agents, no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`; one rule file scoped by `paths:` to `typst/**/*.typ`, since a path-scoped rule is the only channel that reaches the typst agent without a discovery step; context files under `context/project/logos/` for writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, and chapter and appendix templates; a lint script with a test suite and, if the extension takes its own task type, a verification hook. The rules to encode, each with a rationale, a compliant and a non-compliant example, and its check: no semicolon unless it follows a colon in the same sentence, and then only where necessary; no large table where prose or displayed clauses serve; no technical term used before its one defining occurrence; no proof, proof sketch or lemma outside the appendix; no forward reference of any kind (a pointer to a later place, a term or symbol used before its definition, a promise, motivation by later use); an exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark, with what may appear inside each and what prose must precede and follow it; terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'); sentence, paragraph, punctuation and economy rules; a seven-pass revision protocol; and the aim throughout of elegance and mathematical simplicity in abstraction, never at the cost of clarity and patient insight into each part, in as few words as needed. The extension states by rule number which standards of the `typst` extension it overrides: proofs placed after statements, informal previews, required chapter outlines, summaries and exercises. Research inputs, already written and to be read first: `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/05_typst-assets-and-extension-survey.md` (the 85-rule catalogue of existing standards, the manifest sketch, the list of context files, the lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` in the same directory (sixty rules with examples, the environment decision procedure, the revision protocol, the mechanical checks to build, conflicts with existing standards). Decisions the owner must settle during research, listed in those reports: the exact reading of the semicolon exception, the size at which a table counts as large, whether a result may be followed by up to two sentences saying why it holds, whether an introduction may describe later chapters, dashes and footnotes, whether `logos` takes its own task type or reuses `typst` routing, and whether to repair the `typst` extension's own inconsistencies (label separator, stale package versions, `proposition` and `axiom` missing from the lint inventory) here or only override them. Routing a task type to another domain extension's agents has no precedent, so research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning. Landing target: the extension directory itself and its row in `agent-system/extensions/README.md`.
+**Description**: Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.
+
+DELIVERABLES.
+- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.
+- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.
+- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.
+- A lint script with a test suite and, if the extension takes its own task type, a verification hook.
+
+RULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.
+
+RESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.
+
+OWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.
+
+DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.
 
 ---
 
@@ -2798,70 +2668,24 @@ A held record (`two_root_classification_of_remaining_consumers`) also declares `
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 559
+- **Dependencies**: None
 
-**Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness, and if so integrate it at one narrow site. Research first; a verdict of NO INTEGRATION is an acceptable and successful outcome.
+**Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.
 
-== EDIT TARGET ==
+WHAT JEV IS (verified live against api.typesafe.ai; do not re-derive). `POST /v1/systemone` with one `state` string and a `questions` object returns typed answers with probabilities and never text. Four question types work in one call: `noul` (one probability), `choice` (`criteria` is a label-to-description object), `score` (`criteria` is an array), `box` (needs header `TypeSafe-Danger-Zone-Images: true`). `jev-latest` and `jev-preview` resolve to `jev-1.14.0`; bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported from `/run/secrets/typesafe_api_key`. Small calls measured 282 to 374 input tokens. Jev returns no reasoning, only numbers.
 
-The source store under `/home/benjamin/.config/nvim/agent-system/extensions/`. Re-derive it rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, not as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must not be read as the key being absent. Never hand-author under `.claude/**` — the loader regenerates that tree and silently wipes hand edits.
+WHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class (network, secret, latency, partial failure). This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.
 
-== WHAT JEV IS, verified live against api.typesafe.ai; do not re-derive ==
+CANDIDATE SITES.
+1. Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`), a lexical shortlist that never decides duplication. Contested: task 559, now completed, addressed the label miscalibration mechanically (a low-specificity shared path no longer yields `duplicate-of-open`) under a no-suppression guarantee. The sharper question: with that fix landed, does a `noul` per pair add anything? Read 559's archived record and `backlog-reconciliation.md` first.
+2. The creation-time route verdict, a closed three-way `choice`. It must keep the rule that the field is omitted when a description asserts a checkable fact about code.
+Not candidates: anything already mechanical and deterministic, the email classify step, and any site whose output must record why.
 
-A System One decision model. `POST /v1/systemone` with one `state` string plus a `questions` object returns TYPED answers with probabilities and never generated text. Four question types, all confirmed working in a single call sharing one state:
+RESEARCH QUESTIONS, before design. Current practice on calibration, thresholds, gating versus ranking, abstention and escalation; TypeSafe's own guidance on rate limits, batching against one state and pinning; documented failure classes for near-duplicate detection and routing; what `confidence` means (a `choice` returned 0.37 with probabilities 0.58, 0.42, 0.0). Any threshold is grounded in evidence, never picked.
 
-- `noul` — one probability.
-- `choice` — winning label, per-label probabilities, confidence. `criteria` is a label->description OBJECT.
-- `score` — continuous 0-1 with a legend and confidence. `criteria` is an ARRAY.
-- `box` — normalized top/bottom/left/right rectangle. Requires header `TypeSafe-Danger-Zone-Images: true`; without it, 400 "Images are experimental".
+CONSTRAINTS. One narrow site proven end to end, not a capability layer. Degrade, never block: absent key, no network, timeout, non-2xx or a failed sanity check falls back to today's behaviour. The key never reaches a prompt, artifact, log line or committed file. Cost and latency are stated and bounded.
 
-`jev-latest` and `jev-preview` both currently resolve to `jev-1.14.0`. Pinned `jev-1.13.0` and `jev-1.14.0` are callable although `GET /v1/models` advertises only the two aliases. Bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported machine-wide from `/run/secrets/typesafe_api_key`. Small calls measured 282-374 input tokens, so `state` is expanded substantially server-side.
-
-CRITICAL PROPERTY: Jev returns NO reasoning or justification, only numbers.
-
-== THE ARCHITECTURAL FACT THAT MAKES THIS WORTH ASKING ==
-
-Grounded by grep: NO script anywhere under `agent-system/extensions/*/scripts/` calls any model API. Zero hits for api.anthropic.com, api.openai.com, ANTHROPIC_API_KEY, OPENAI_API_KEY, or a curl to any `/v1/messages`/`/v1/chat` endpoint. Today every judgment is made either by a dispatched subagent — expensive and context-accumulating, but it produces reasoning and citations — or by a mechanical script, which is cheap and deterministic but purely lexical. Jev would introduce a THIRD tier: cheap typed judgment at script cost. That is real new capability AND a new dependency class (network, secret, latency, partial failure) in a script layer that currently has none. Treat "should this tier exist at all, and if so how narrowly" as a live question whose honest answer may be "nowhere".
-
-== THE CENTRAL TENSION, not a footnote ==
-
-This system's culture is evidence-based throughout — `context/contracts/reference-grounding.md`, `adversarial-verification.md`, and the audit-evidence document `state-write.sh` demands before it will record a verdict. A bare probability with no justification is a poor fit anywhere a REASON must be persisted and later re-read. Any design must confront this directly. The partial mitigation to evaluate: record the probability, the question type and the model ID wherever a Jev answer influences a decision, so a later reader can audit what judged what.
-
-== CANDIDATE SITE 1, and why it is CONTESTED ==
-
-Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`, `context/patterns/backlog-reconciliation.md`). Pass 2 is an IDF-weighted Jaccard token-overlap shortlist, documented verbatim as "No stemming, no embeddings, no external model call", deliberately recall-biased. The script's header states "THE SCRIPT NEVER DECIDES DUPLICATION" and that a caller or human renders the final ruling. So there is an acknowledged gap between a lexical shortlist and a semantic verdict. Measured today on one real proposal against 85 active projects: 62 verdicts emitted, far too many to adjudicate by hand and trivially cheap for a `noul` per shortlisted pair.
-
-BUT open task 559 already owns this exact miscalibration, and it is unblocked (its only dependency, 492, is closed). 559 measured `duplicate-of-open` emitted for SIX open records with `mechanical_class: "none"` and `shared_paths: []` — no file overlap at all — at semantic scores of 0.41-0.48. Its stated diagnosis is that "the problem is the LABEL, not the recall", and its three candidate fixes are all mechanical: require mechanical corroboration before the `duplicate-of-open` label may be used; weight shared paths by specificity so a catch-all README counts for less than a leaf file; or raise the semantic threshold for the uncorroborated case only. It also carries a standing NO SUPPRESSION guarantee — every corpus record must still receive some verdict.
-
-THE RESEARCH MUST THEREFORE ANSWER A SHARPER QUESTION than "would Jev help here": after 559's mechanical fix lands, does a Jev `noul` still add anything the corrected predicate does not? If a threshold tweak and a specificity weighting fix the label problem, a network model call at this site is exactly the overengineering this task is instructed to avoid. Read 559's full record and `backlog-reconciliation.md`'s False-Negative Posture and D5 before forming a view. The dependency edge on 559 exists for this reason, not merely to avoid an edit conflict.
-
-== CANDIDATE SITE 2 ==
-
-The creation-time route verdict. `scripts/lib/route-verdict-vocabulary.sh` defines `ROUTE_VERDICT_CREATION_VALUES` as exactly three members — `implement_direct`, `light_plan`, `phased_plan` — a closed three-way set, textbook `choice` shape. Today it is derived by agent judgment at creation time (`meta-interview.md` Step 4.6 / Stage 4.8 CreationTimeRouteEstimate). This site has no contested territory. Any integration MUST preserve the existing rule that the field is OMITTED when a description asserts a checkable fact about current code, rather than always emitting a verdict; and note `needs_more_research` and `divide` are refused at the write layer and must never be proposed at creation time.
-
-== WHERE IT PLAUSIBLY DOES NOT BELONG — say so explicitly rather than quietly expanding ==
-
-Anything already mechanical and deterministic (status transitions, lint gates, path-scope checks) gains nothing and loses auditability. The email extension's classify step is already served by dedicated wrapper binaries. And any site whose output must record WHY, per the central tension above.
-
-== RESEARCH OBLIGATIONS — systematic online research as of late 2026, BEFORE any design ==
-
-- Survey current best practice for integrating System One / decision models into agent tooling: calibration, threshold selection, when a probability should GATE an action versus merely RANK or SHORTLIST, abstention and escalate-to-a-stronger-model patterns, and how practitioners handle a model that returns no explanation.
-- Confirm current TypeSafe guidance from its own docs: rate limits, batching many questions against one state (already observed working, and likely the key efficiency lever), what 1.14's experimental status implies for pinning, and any published calibration or eval data per question type.
-- Check the published literature on one-pass decision models for documented failure classes bearing specifically on near-duplicate detection and on routing.
-- Establish what the `confidence` field actually means. Measured: a `choice` returned confidence 0.37 with probabilities 0.58/0.42/0.0, and a `score` returned confidence 0.36 — plausibly low confidence on genuinely ambiguous input, which is encouraging but UNCALIBRATED as far as we know. Any threshold must be grounded in evidence, never picked.
-
-== DESIGN CONSTRAINTS — optimized, not overengineered ==
-
-- Prefer ONE narrow site proven end to end over a general-purpose "Jev capability layer". A shared library is justified only if two or more sites genuinely warrant it.
-- Degrade, never block: absent key, no network, timeout, non-2xx, or an answer that fails a sanity check must all fall back to today's behavior. Jev must never become a hard dependency of task creation or orchestration.
-- `TYPESAFE_API_KEY` arrives from the environment via a sops secret. It must never reach a prompt, an artifact, a log line, or a committed file.
-- State and bound cost and latency, using the 282-374 input-token figures as the baseline.
-- Record the probability, question type and model ID wherever a Jev answer influences a decision.
-- A verdict of "no integration warranted" is a successful outcome if the evidence supports it. Leave it genuinely available.
-
-== VERIFICATION THE PLAN MUST REQUIRE ==
-
-Any new script passes the repo's shellcheck gate and carries its own suite in the established `scripts/tests/` style; the integration is demonstrated on real corpus data (the ~90-project backlog) with before/after behavior shown; the degraded path is exercised deliberately (unset key, forced timeout, forced non-2xx) and shown to fall back cleanly; every changed file is a source-store path, not a `.claude/**` mirror; and a reload/deploy reproduces the result in a consuming repo's regenerated `.claude/` tree.
+DONE WHEN. The verdict is recorded with its evidence. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly.
 
 ---
 
@@ -2937,39 +2761,30 @@ DONE WHEN return metadata can express the freshness of a state claim, postflight
 
 ---
 
-### 815. Memory precondition before local build
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
+### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 794, Task 533
+- **Dependencies**: None
 
-**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+**Description**: Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.
 
-ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+MEASURED (2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED: tasks 815, 817]. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`. The dispatch was halted and its process tree killed; a sibling's coordination message then resumed it, and it relaunched the same detached sweep, which had to be killed again at batch 6.
 
-SEVERITY: costly. An exhausted local build on this class of machine can kill the orchestrator that launched it, because the OOM killer is configured to prefer exactly those processes.
+EDIT TARGETS (under `agent-system/extensions/core/`): `scripts/lake-build-guard.sh`, `skills/skill-orchestrate/SKILL.md` (at its byte ceiling: prefer a pointer), `context/patterns/task-lock.md`.
 
-## The defect
+PART 1 (815), memory gate.
+- A pre-build reading of `MemAvailable` and free swap with a refusal threshold, sited in the build guard so every local build inherits it. The refusal is loud and names the figures it read.
+- The threshold is derived, not a round number. The consuming plan's derivation: refuse under 20 GiB, and for a target whose recorded peak exceeds 20 GiB require peak plus 10 GiB.
+- A refusal is distinguishable in the record from a build that failed on its merits; say whether it stops or routes to rented hardware under a cloud-default policy.
+- Answer the concurrency question against the dead ends recorded in the guard's header (Lake rejects `-j` and `--jobs`); the only lever is how many modules a build covers.
 
-Nothing checks available memory BEFORE a local build starts. The suite runner reports its lowest available memory per batch AFTER that batch completes, which is a post-mortem, not a gate.
+PART 2 (817, archived), halted means unreachable.
+- State the rule where a dispatching lead and a sibling agent both meet it: an agent whose dispatch was halted is unreachable, not resumable for questions. Check liveness before messaging, and route the question to the lead. The stop and message primitives are harness-owned and not editable here.
+- Decide whether the orchestrator can reap a halted dispatch's detached descendants, using a pid or process-group record the build guard keeps. Build the reaper, or record the negative answer with a safe manual recipe.
+- No documented recipe kills by command-line pattern. Use the pidfile or the process group.
 
-MEASURED. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and kept going into batch 8. The dispatching machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`, so the next step would have killed `lean`, `lake`, or the agent session itself. The heaviest control in that module had a recorded peak of 48.6 GiB against 62 GiB of local memory, so the margin is thin by measurement rather than by caution. A batch of six left 17.8 GiB available before the module was extended by 19 fields per condition; earlyoom acts under 6.2 GiB.
-
-WHY A PER-PLAN FIX IS NOT ENOUGH. The consuming repository's own plan now states a precondition -- read `MemAvailable` and free swap, refuse under 20 GiB, and for a control whose recorded peak exceeds 20 GiB require peak plus 10 GiB -- and derives those thresholds from the measurements above. That is one plan. The next plan, in this repository or another, starts again from nothing. The guard belongs where local builds are already funnelled.
-
-THIS MATTERS MORE UNDER A CLOUD-DEFAULT POLICY, NOT LESS. Where solving defaults to rented hardware and local is the named fallback, a local build runs precisely when cloud was unavailable -- so there is no second escape to fall back to. A fallback that OOMs has nowhere left to go.
-
-## Scope
-
-The build guard already wraps local builds and is the natural owner. Decide and implement:
-
-1. A pre-build reading of `MemAvailable` and free swap, with a refusal threshold, sited so every local build inherits it rather than each plan restating it. The refusal must be loud and name the figures it read.
-2. Where the threshold comes from. A fixed floor is defensible; a floor plus a per-target recorded peak is better where a costs table exists. Do not invent a round number -- derive it, or take the derivation above and say so.
-3. What a refusal does. Stopping is correct; silently proceeding is the defect; and under a cloud-default policy, routing the build to rented hardware instead is the better answer where that is available. Say which, and make the refusal distinguishable in the record from a build that failed on its own merits.
-4. Whether the guard can also bound concurrency. Note, before assuming it can: this toolchain exposes no job limit at all. Lake 5.0.0 on Lean 4.35.0 rejects `-j` and `--jobs`, Lean's own thread flag is not forwarded by Lake, and the thread-count environment variable was experimentally falsified as a scheduler lever in a controlled comparison -- all three already recorded as dead ends in the build guard's own header. The only lever is how many modules a build is asked to cover.
-
-DONE WHEN a local build refuses to start under the threshold rather than reporting exhaustion afterwards, the threshold's derivation is recorded rather than asserted, a refusal is distinguishable from an ordinary build failure, and the concurrency question is answered against the recorded dead ends rather than around them.
+DONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way.
 
 ---
 
@@ -3014,47 +2829,24 @@ DONE WHEN a revision against a task with a live dispatch has a defined, tested o
 - **Topic**: nix-extension
 - **Dependencies**: None
 
-**Description**: Improve the nix extension so a clean git tree is recommended before a NixOS rebuild, so the user does not have to ask for a commit each time.
+**Description**: Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.
 
-== EDIT TARGET ==
+WHY. After a four-file change in a consuming repository the user had to ask for a commit before switching; the extension prompted nothing. Verified gap: `grep -niE "clean|dirty|uncommitted|git (status|tree)"` over `nixos-rebuild-guide.md` returns nothing.
 
-The nix extension SOURCE STORE at `/home/benjamin/.config/nvim/agent-system/extensions/nix`, resolved from `extensions.nix.source_dir` in `/home/benjamin/.dotfiles/.claude-extensions.json`. Never hand-author under `.claude/**`: that tree is a disposable deploy artifact the loader regenerates, so an edit there is silently wiped.
+GROUNDING, which research must confirm against current Nix and must not ship unverified. For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation. A new `.nix` module that was never `git add`ed is invisible to `nixos-rebuild --flake` and `nix flake check`: evaluation fails confusingly, or the previous configuration evaluates cleanly and the rebuild reports success while omitting the change. A dirty tree also leaves `system.configurationRevision` unrecorded. Check the same reasoning for `home-manager switch`.
 
-== WHY ==
+EDIT TARGETS (under `agent-system/extensions/nix/`); the plan chooses among them.
+1. `context/project/nix/tools/nixos-rebuild-guide.md`: the documentation home.
+2. `rules/nix.md`: its "Testing and Verification / The Gate" section already names `nix flake check`, and its `paths: **/*.nix` frontmatter auto-loads it whenever a `.nix` file is touched, so it reaches an agent mid-edit.
+3. `scripts/nix-preflight.sh`: an existing non-fatal hook that already tests for `.git` and `flake.nix`; a `git status --porcelain` check naming untracked `.nix` files is a cheap mechanical signal. It fires at task start, so it needs pairing with 1 and 2.
+4. `context/project/nix/tools/home-manager-guide.md`: the parallel guidance, so the two guides do not drift.
+`agents/nix-implementation-agent.md` is deliberately out of scope: the bounded-wait record (task 552) rewrites a bullet in every agent contract. If the contract must change, that is a follow-up ordered after 552.
 
-A session wired a new sops secret plus Nix module changes across four files in a consuming repo, and the user had to explicitly ask for a commit before switching. The extension prompted nothing at any point. Verified gap: `grep -niE "clean|dirty|uncommitted|git (status|tree)"` over `context/project/nix/tools/nixos-rebuild-guide.md` returns ZERO matches -- the guide is entirely silent on git state.
+HARD CONSTRAINT. A recommendation or prompt, never an autonomous commit. The agent surfaces the clean-tree step and offers to commit; the user decides. Say so explicitly in the landed content.
 
-== TECHNICAL GROUNDING (research must verify, not assume) ==
+ALSO. `deploy-headless.sh` regenerates `.claude-extensions.json` in a consuming repository; the guidance must not raise a false alarm on that.
 
-For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation entirely. A newly created `.nix` module that has not been `git add`ed is therefore invisible to `nixos-rebuild --flake` and to `nix flake check`. Either evaluation fails confusingly ("path does not exist"), or -- the dangerous case -- the previous configuration evaluates cleanly and the rebuild reports success while silently omitting the change. Secondary reasons: a dirty tree emits "warning: Git tree is dirty" and leaves `system.configurationRevision` unrecorded, so a running generation cannot be traced to a commit; and a clean tree is what makes rollback meaningful.
-
-The research phase MUST confirm the untracked-file exclusion against current Nix behavior. It is the strongest argument for the guidance and must not ship as an unverified claim. The same reasoning is to be checked for `home-manager switch`, which reads the same git tree.
-
-== DESIGN QUESTION FOR THE PLAN (do not pre-commit) ==
-
-The user asked for "the rule or recommendation as appropriate", surfaced "at the appropriate points before I rebuild". Three sites remain in scope, complementary rather than exclusive:
-
-1. `context/project/nix/tools/nixos-rebuild-guide.md` -- the durable documentation home; currently silent on git state.
-2. `rules/nix.md` -- its "Testing and Verification / The Gate" section already names `nix flake check` as authoritative, so a clean-tree precondition fits beside it. This file carries `paths: **/*.nix` frontmatter, so the harness auto-loads it whenever any `.nix` file is touched. That makes it the highest-leverage site for reaching an agent mid-edit, and it is the chosen substitute for editing the agent contract (see the overlap decision below).
-3. `scripts/nix-preflight.sh` -- an existing non-fatal hook (`manifest.json` `hooks.preflight`) that already emits `[nix-preflight] WARNING`/`NOTE` lines and already tests for `.git` and `flake.nix`. A `git status --porcelain` check specifically calling out untracked `.nix` files would be a cheap mechanical signal independent of any agent reading instructions. WEIGH AGAINST: preflight fires at TASK START, not just before a rebuild, so a hook alone cannot satisfy "before I rebuild" and likely needs pairing with sites 1-2.
-
-`context/project/nix/tools/home-manager-guide.md` is in scope for the parallel `home-manager switch` guidance, for consistency and so the two guides do not drift.
-
-== OVERLAP DECISION (already settled, carry it forward) ==
-
-`agents/nix-implementation-agent.md` was deliberately EXCLUDED from `file_scope`. The audit found it shared with open project 642 (`repropagate_bounded_wait_agent_bullets`), a 26-file bounded-wait sweep that is `not_started` and itself depends on 641. Rather than chain this small change behind 641 then 642, the agent-facing recommendation goes into `rules/nix.md`, whose `paths: **/*.nix` auto-load reaches an editing agent at least as reliably as its contract would. Consequently NO dependency edge is recorded. If the plan concludes the agent contract genuinely must change, that is a separate follow-up task with the 642 edge, not a scope widening here.
-
-== HARD CONSTRAINT ==
-
-This must be a RECOMMENDATION or prompt, never an autonomous commit. The user keeps the decision; `pr-prohibition.md` already bars agents from pushing and opening PRs. The desired behavior is that the agent SURFACES the clean-tree step and OFFERS to commit at the right moment. State this explicitly in whatever content lands, so a future reader cannot mistake it for license to commit unasked.
-
-== ALSO CONSIDER ==
-
-In the consuming repo, `deploy-headless.sh` regenerates `.claude-extensions.json` outside a task's own edits. Any naive "the tree must be clean" assertion would fire on that regeneration; the guidance must not produce false alarms from it.
-
-== VERIFICATION THE PLAN MUST REQUIRE ==
-
-The extension's content lints pass; every changed file is a source-store path, not a `.claude/**` mirror; and a reload/deploy of the extension into the consuming repo reproduces the new guidance in the regenerated `.claude/` tree.
+DONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree.
 
 ---
 
@@ -3122,7 +2914,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Status**: [PARTIAL]
 - **Task Type**: general
 - **Topic**: cloud-offload
-- **Dependencies**: Task 807
+- **Dependencies**: None
 - **Research**: [808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md]
 - **Plan**: [808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md]
 
@@ -3142,13 +2934,26 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #566 (not_started)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 566, Task 797
+- **Dependencies**: None
 
-**Description**: Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so out loud, so that a cross-repository ordering constraint stops living only in the operator's head. GROUND (measured 2026-12-09): `dependencies` is a bare array of integers scoped to one specs/state.json, so an edge between repositories is not expressible, nothing can gate on it, and no surface warns about it. A live instance, measured across three stores on this machine: in ~/.config/nvim, the record titled "Heavy solving runs on a rented CPU, with the oleans landing back in the repository" builds the offload transport and its own description requires it be "proven on a real control rather than a toy"; the proof it needs is the record titled "Bring up a rented machine by hand and prove one control round-trips without re-solving" in ~/Projects/Sapience/sapience-hackathon, whose own description states its purpose is that "the machinery built later generalises a proven procedure instead of inventing one". The nvim record is `not_started` and admission reports it ready behind only its intra-store chain; the hackathon record is `not_started` and blocked on a `partial` predecessor there. Nothing connects the two, so every batch surface in the nvim store will happily propose building the transport before the procedure it is meant to generalise exists. A second instance in the same pair: the cost-model record in nvim depends on the primary-source cost check in the hackathon store. THE DELIBERATE NON-GOAL: this record does NOT build a cross-repository dependency resolver, does not read another store's state.json at admission time, and does not gate, defer or block anything on an external record's status. That design was considered and rejected here as large, stateful and failure-prone, and as introducing a cross-store read into an admission path whose single source of truth is deliberately local. WORK: (1) A DECLARED, ADVISORY FIELD on a task record naming, per external prerequisite, the repository, the record identified by a durable anchor rather than a number alone (numbers are renumbered by vault operations, so research must decide the anchor: project_name, title, or a repo-qualified pair), and one sentence of what is being waited on. Research decides the field name and whether it belongs beside `dependencies` or in its own key, and MUST state why it is not named in a way that invites a future reader to mistake it for a gating edge. (2) SURFACING, loudly, at exactly two sites and no others: the batch-suggestion command this record is ordered after, and scripts/orchestrate-predispatch-review.sh, whose existing advisory-loud-never-blocking posture across its nine-plus defect classes is the exact precedent to extend rather than redesign -- a new class row, charged against nothing. (3) SCHEMA AND WRITER SUPPORT: scripts/validate-state.sh accepts and shape-checks the field, scripts/update-task-status.sh can set and clear it, and rules/state-management.md documents it with the non-gating property stated in the rule text itself, not only in a report. (4) THE STATUS QUESTION, answered honestly: a surface that names an external prerequisite will be asked what its status is. Research must either establish a cheap, read-only, fail-soft way to read it (and state exactly what happens when the other repository is absent, unreadable, or mid-write) or rule that the surface names the prerequisite without claiming its state, and say which, with the reason. Guessing a status is worse than declining to show one. CONSTRAINTS: additive only -- no existing admission verdict, defer gate, cycle charge or exit status may change, and a record carrying the field must admit and dispatch exactly as it does today. No task-number references and no record-versioning language in any file landing under agent-system/**. SOURCE STORE IS THE EDIT TARGET for every file here; redeploy via deploy-headless.sh afterward. LEFT OUT: any write to another repository; any synchronisation, mirroring or import of records between stores; and the batch-suggestion command itself, which this record is ordered after and merely adds a row to. DONE WHEN: a record in one store can declare a prerequisite in another and the declaration survives validate-state.sh; both named surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; the absent-or-unreadable other repository is shown degrading without failing the surface that mentions it; and the rule text states the non-gating property where a future reader will meet it
+**Description**: Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.
+
+GROUND (measured 2026-12-09). `dependencies` is an array of integers scoped to one `specs/state.json`: an edge between repositories is not expressible, nothing gates on it and no surface warns. Live instance: the offload-transport record here required proof "on a real control rather than a toy", and that proof was a record in `~/Projects/Sapience/sapience-hackathon`; admission here reported the transport ready behind its local chain alone. A second instance: the cost-model record here depended on the primary-source cost check there.
+
+NON-GOAL, deliberate. No cross-repository dependency resolver, no read of another store's `state.json` at admission, no gating, deferring or blocking on an external record's status. That design is rejected as large, stateful and failure-prone, and as putting a cross-store read into an admission path whose single source of truth is local.
+
+WORK.
+1. A declared, advisory field on a task record naming, per external prerequisite: the repository, the record by a durable anchor (numbers are renumbered; research chooses project_name, title or a repo-qualified pair), and one sentence of what is waited on. Research decides the field name and placement, and states why the name will not be mistaken for a gating edge.
+2. Surfacing at exactly two sites: the batch-suggestion command, and `scripts/orchestrate-predispatch-review.sh` as a new class row in its advisory, never-blocking posture, charged against nothing.
+3. Schema and writer: `scripts/validate-state.sh` accepts and shape-checks the field; `scripts/update-task-status.sh` sets and clears it; `rules/state-management.md` documents it with the non-gating property in the rule text.
+4. The status question: either establish a cheap, read-only, fail-soft way to read the external record's status, stating what happens when the other repository is absent, unreadable or mid-write, or rule that the surface names the prerequisite without claiming its state. Guessing a status is worse than declining to show one.
+
+CONSTRAINTS. Additive only: no admission verdict, defer gate, cycle charge or exit status changes, and a record carrying the field admits and dispatches as today. No write to another repository; no synchronisation of records between stores. All paths are under `agent-system/extensions/core/`.
+
+DONE WHEN. A record declares a prerequisite in another store and the declaration survives `validate-state.sh`; both surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; an absent or unreadable other repository degrades without failing the surface; the rule text states the non-gating property.
 
 ---
 
@@ -3213,28 +3018,28 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 
 ---
 
-### 775. Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief card and startup banner clutter; keep only OpenCode's own context row.
+### 775. Quiet sf1-dev presentation: keep only OpenCode's own context row
 - **Status**: [NOT STARTED]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
 
-**Description**: Edit targets are mostly outside this repo: the TUI and launcher live in ~/Projects/Sapience/sf1-engine (sf1-engine task #200 already specifies SF1_QUIET_START and SF1_FOOTER=off and is not implemented), the service/env defaults in ~/.dotfiles. This task tracks the whole presentation outcome from this repo and records what each piece of clutter in the launch screenshots comes from.
+**Description**: Quiet the sf1-dev screen so it shows only OpenCode's own `context used (%) · $` row.
 
-Goal: the sf1-dev screen shows only OpenCode's own `context used (%) · $` row; everything below is removed or made conditional.
+EDIT TARGETS ARE MOSTLY OUTSIDE THIS REPOSITORY. The TUI and launcher live in `~/Projects/Sapience/sf1-engine`, where its own task 200 already specifies `SF1_QUIET_START` and `SF1_FOOTER=off` and is not implemented; the service and environment defaults live in `~/.dotfiles`.
 
-Inventory (each item: source and where it is fixed):
-(1) Tab-bar text `1: OC | <session title>` / `1: OpenCode`: set by the OpenCode TUI as the terminal title; nvim shows `term://...:sf1-dev` for the same buffer after exit. UNVERIFIED who draws the bar: ~/.dotfiles/config/wezterm.lua's `format-tab-title` renders `<n> <project>` with no colon or `OC |`, so the screenshots' bar may be WezTerm's default tab bar or another client. First identify the drawer, then suppress at the cheapest layer (an OpenCode terminal-title switch if v2 has one; otherwise a title override in the sf1-dev wrapper or the WezTerm `format-tab-title` rule for sf1-dev panes; the OpenCode v2 source is not checked out on this host).
-(2) Footer row `SF-1 · project main · /sources = what the answer used · memory 7/200 calls, $0.344/$2.00 today` and `memory DEGRADED (keyword only): error`: opencode-plugin/src/footer.ts; SF1_FOOTER=off switch is part of sf1-engine #200. Must not remove OpenCode's own context row.
-(3) Right-hand card `SF-1 noticed overnight ... (alt+b hides this)`: opencode-plugin/src/brief.ts. SF1_BRIEF=off is already the default in ~/.dotfiles packages/sf1-dev.nix (commit 11d5a67) but takes effect only after `home-manager switch --flake .#benjamin` and a fresh launch (the running wrapper in /nix/store still lacks it). The false "nightly review has not written a report" line is sf1-engine #200 (make it conditional on the job being installed; no ~/.sapience/nightly-review exists).
-(4) Startup stderr/say lines (write-back, memory rerank, note-taker, ripgrep, no-Chinese-labs, main conversation, build/profile): bin/sf1.ts ~1089-1131; quiet-start switch is sf1-engine #200, shown only when degraded or unknown.
-(5) `memory DEGRADED: keyword only (store not readable (LocalStoreError))`: sf1-local-store has no /v1/changes route; fixed by SF1_LOCAL_STORE_URL=off (same dotfiles commit, same switch) and dotfiles #151 steps 2-4.
-(6) `1 plugin failed` badge, toast and "Server plugin error" modal: separate task port_wezterm_hooks_plugin_to_opencode_v2.
-(7) Bottom DevTools strip: already off via `"debug":{"devtools":false}` in ~/.sf1/opencode/cli.json; confirm it is gone in a fresh launch.
+INVENTORY, each with its source and its fix.
+1. Tab-bar text `1: OC | <session title>`: set by the OpenCode TUI as the terminal title. Who draws the bar is unverified: `~/.dotfiles/config/wezterm.lua`'s `format-tab-title` renders `<n> <project>` with no colon. Identify the drawer first, then suppress at the cheapest layer (an OpenCode title switch if v2 has one, else a title override in the sf1-dev wrapper or a WezTerm rule for sf1-dev panes).
+2. Footer row `SF-1 · project main · ... memory 7/200 calls` and `memory DEGRADED (keyword only)`: `opencode-plugin/src/footer.ts`; the `SF1_FOOTER=off` switch is part of sf1-engine 200. OpenCode's own context row must stay.
+3. Right-hand card `SF-1 noticed overnight`: `opencode-plugin/src/brief.ts`. `SF1_BRIEF=off` is already the default in `~/.dotfiles` `packages/sf1-dev.nix` (commit 11d5a67) but takes effect only after `home-manager switch --flake .#benjamin` and a fresh launch. The false "nightly review has not written a report" line is sf1-engine 200.
+4. Startup stderr lines: `bin/sf1.ts` around lines 1089 to 1131; the quiet-start switch is sf1-engine 200, shown only when degraded or unknown.
+5. `memory DEGRADED: keyword only (store not readable (LocalStoreError))`: sf1-local-store has no `/v1/changes` route; fixed by `SF1_LOCAL_STORE_URL=off` (same dotfiles commit) and dotfiles task 151, steps 2 to 4.
+6. `1 plugin failed` badge, toast and modal: a separate task, `port_wezterm_hooks_plugin_to_opencode_v2`.
+7. Bottom DevTools strip: already off through `"debug":{"devtools":false}` in `~/.sf1/opencode/cli.json`; confirm it is gone in a fresh launch.
 
-Requirements: (a) implement or confirm sf1-engine #200 with the defaults changed for sf1-dev only, upstream defaults unchanged; (b) run the home-manager switch with the owner's go-ahead; (c) resolve item (1); (d) verify in a real sf1-dev TUI launch, not headless.
+REQUIREMENTS. Implement or confirm sf1-engine 200 with defaults changed for sf1-dev only and upstream defaults unchanged. Run the home-manager switch only with the owner's go-ahead. Resolve item 1. Verify in a real sf1-dev TUI launch, not headless.
 
-Done when a fresh sf1-dev launch from nvim (<leader>as) shows no banner lines, no brief card, no SF-1 footer row, no failed-plugin badge and no `OC | ...` title text, and the context-used row is still present.
+DONE WHEN. A fresh sf1-dev launch from nvim (`<leader>as`) shows no banner lines, no brief card, no SF-1 footer row, no failed-plugin badge and no `OC | ...` title text, and the context-used row is still present.
 
 ---
 
@@ -3673,7 +3478,7 @@ A repo-agnostic standards-conformance gate is live in core with no hardcoded rep
 ### 728. Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
 - **Effort**: medium (1-3 hours)
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #530 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #530 (hold)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 530, Task 734
@@ -3945,55 +3750,29 @@ notmuch.nvim loads under the declared spec; the adapter answers every call in th
 
 ---
 
-### 718. Audit the himalaya UI tree and settle the notmuch.nvim integration contract
+### 718. Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI port, keymaps, tests, docs, deletion
 - **Status**: [NOT STARTED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
 
-**Description**: Measure which modules under the himalaya tree are portable, settle the open notmuch.nvim integration questions, and produce the port manifest the four downstream records implement against.
+**Description**: Replace the Himalaya-CLI-backed local email plugin with `yousefakbar/notmuch.nvim`, keeping and improving the UI built in the himalaya tree. One record from audit through deletion; the audit is its research phase.
 
-EDIT TARGET: Neovim Lua configuration under lua/neotex/plugins/ in this repository. These are deliverable Lua config paths, NOT .claude/** and NOT an agent-system source store -- the source-store/deploy-boundary rule does not apply to this record, and this repository is the correct siting because every path in file_scope exists on its own filesystem.
+WHY. The local plugin is about 46k lines across 128 files built against Himalaya CLI v1.2.0. The CLI has since broken compatibility repeatedly: v2.0.0 removed `account configure`, which this plugin calls, and a 3.0.0 entry renames `--json` keys [CARRIED-UNVERIFIED: task 718, 2026-11-25]. User requirement: preserve and improve the UI; this is not a clean-slate adoption of notmuch.nvim's own buffers.
 
-=== DECISION AND RATIONALE ===
+EDIT TARGETS. Neovim Lua under `lua/neotex/plugins/` in this repository: `tools/himalaya/`, `tools/mail.lua`, `editor/which-key.lua`, and the new notmuch surface. These are ordinary config paths, not an agent-system source store.
 
-Replace the Himalaya-CLI-backed local email plugin with yousefakbar/notmuch.nvim (v0.5.0 Sep 2026, last commit 2026-10-23, 83 stars, pure Lua). The local plugin is ~46k lines across 128 files built against Himalaya CLI v1.2.0; the CLI has since moved toward JSON/REPL/MCP consumers and broken compatibility repeatedly -- v2.0.0 removed `account configure`, which this plugin calls, and removed built-in OAuth/keyring; a 3.0.0 changelog entry dated 2026-11-25 renames `--json` keys to camelCase. The official pimalaya/himalaya-vim is 30 commits and its README asks for new maintainers.
+STANDING CONSTRAINT. The `~/.dotfiles` email wrapper binaries and the aerc querymap flow keep working untouched; aerc remains the fallback client; the stack stays mbsync, notmuch and msmtp over `~/Mail` (Gmail and Logos).
 
-=== SUBTREE SIZES, MEASURED 2026-11-25 ===
+STAGES, in order, each with its done-when.
+1. Audit (718, research). For every module under `himalaya/{ui,data,core,features,utils}`, a preserve-or-drop verdict with evidence; verify, do not assume, that `commands/`, `sync/`, `config/` and `migrations/` are CLI-coupled. Answer five questions from the plugin's source or docs: its Lua API, how it sends mail and whether msmtp is reused unchanged, the two-account maildir split, whether its Telescope integration matters, and nixpkgs versus a lazy.nvim git dependency. Produce a port manifest: per preserved module its path, its CLI call sites and the adapter surface it needs.
+2. Adapter (719, archived). notmuch.nvim loads under the declared spec; the adapter answers every call in the manifest's enumerated surface; no path outside the adapter invokes a mail binary.
+3. UI port (720, archived). Every preserved module (sidebar, envelope list, reader, compose, drafts) runs against the adapter with no residual Himalaya call site; the sync-status display and UI state model behave as before; three improvements are present: thread-aware listing, tag display, multi-account views.
+4. Keymaps (721, archived). No `<leader>m` binding points at a removed surface; `<leader>me`, `<leader>mN` and `<leader>mn` still work; which-key renders one email group; every `vim.keymap.set` carries a `desc`.
+5. Tests and deletion (722, archived). The retained tests pass; the new surface loads headless; the himalaya tree and its plugin entry point are gone with no dangling reference; the wrapper binaries and the aerc flow are shown unaffected.
+6. Docs (801, archived). The 51-file himalaya docs tree, with its draft lineages (`ARCHITECTURE_V2.md`, `ARCHITECTURE_V3.md`, `DRAFT_SYSTEM_V2.md` and others), is reduced to one document per subject stating the current design; a decision worth keeping from a removed draft is carried as a rejected alternative on its merits; the record-versioning check reports zero blocking findings there.
 
-ui/ 10,185 lines / 17 files; test/ 12,468 / 51; data/ 4,793 / 7; core/ 3,863 / 13; commands/ 3,326 / 8; features/ 2,551 / 7; sync/ 2,188 / 5; config/ 1,983 / 6; utils/ 1,880 / 7; setup/ 1,157 / 2; migrations/ 394 / 1.
-
-=== STANDING CONSTRAINT (applies to every record in this series) ===
-
-The ~/.dotfiles email wrapper binaries (email-census, email-classify, email-unsubscribe-extract, email-archive-confirmed, email-delete-confirmed) and the aerc querymap review flow MUST keep working untouched; aerc remains the fallback client. The backing stack stays mbsync + notmuch + msmtp with the maildir at ~/Mail (Gmail and Logos accounts), declared in ~/.dotfiles/modules/home/email/.
-
-=== USER'S EXPLICIT SCOPE REQUIREMENT ===
-
-PRESERVE AND IMPROVE the UI developed in the himalaya tree. The UI layer is salvaged and re-pointed at the adapter; this is NOT a clean-slate adoption of notmuch.nvim's own buffers.
-
-=== BACKLOG AUDIT (audit-task-proposals.sh, 2026-11-25) ===
-
-No genuine duplicate and no closed-task coverage. Every verdict returned is low-confidence noise against unrelated agent-system records (max semantic 40-46%, zero shared paths) -- the known weak-predicate false-positive class. This is the first email-client record in the backlog; nothing else in it touches lua/neotex/plugins/tools/himalaya/ or a notmuch surface.
-
-=== AIM ===
-
-RESEARCH-FIRST. The terminus of this record is a PORT MANIFEST, not code.
-
-=== WHAT TO MEASURE ===
-
-For each module under lua/neotex/plugins/tools/himalaya/{ui,data,core,features,utils}, determine whether it is genuinely decoupled from the Himalaya CLI (and therefore portable) or CLI-coupled (and must be dropped). commands/, sync/, config/ and migrations/ are the PRESUMED-coupled set -- VERIFY this rather than assuming it; a presumption carried forward unverified is the failure mode to avoid here. Enumerate the concrete Himalaya-CLI call sites in every module judged portable, since those are exactly the lines the downstream records rewrite.
-
-=== OPEN INTEGRATION QUESTIONS TO SETTLE ===
-
-Against yousefakbar/notmuch.nvim: (a) what its Lua API actually exposes, module by module; (b) how it sends mail, and whether it can use the existing msmtp configuration unchanged; (c) how it handles the two-account Gmail/Logos maildir split under ~/Mail; (d) whether its WIP Telescope integration matters given this config already depends on telescope; (e) whether it is packaged in nixpkgs or must be declared as a lazy.nvim git dependency.
-
-=== WHAT TO PRODUCE ===
-
-A port manifest naming, for each preserved module: its path, its current Himalaya-CLI call sites, and the adapter surface it needs. Plus an explicit drop list with the verified reason each entry is CLI-coupled. Plus answers to (a)-(e) above, each grounded in a cited source rather than inference.
-
-=== DONE WHEN ===
-
-Every module under the five audited subtrees carries a preserve-or-drop verdict with evidence; the five integration questions are answered from the plugin's own source or docs; and the adapter surface the downstream records build is fully enumerated.
+MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 in 51; data 4,793 in 7; core 3,863 in 13; commands 3,326 in 8.
 
 ---
 
@@ -4026,11 +3805,11 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 
 ---
 
-### 679. Sapience collaborator setup for plain claude code
+### 679. Sapience collaborator setup for plain Claude Code
 - **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: sapience
-- **Dependencies**: Task 677, Task 678, Task 682, Task 683, Task 730
+- **Dependencies**: None
 - **Research**: [679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md]
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
@@ -4128,34 +3907,29 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 
 ---
 
-### 670. Build the two-root contract in the dispatch composer and the commit scripts
+### 670. Two-root contract and per-batch worktree isolation (deferred)
 - **Status**: [HOLD]
-- **Held**: 2026-11-23
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 536, Task 553, Task 567, Task 669
+- **Dependencies**: None
 
-**Description**: Build the two-root contract in the dispatch composer and the commit scripts
+**Description**: Build the two-root contract and per-batch worktree isolation: the CODE root is the batch worktree, the STATE root is the primary tree holding `specs/`. HELD by operator direction (2026-11-23) while the branch-and-pull-request workflow runs isolation-off.
 
-SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** in the repository that owns the source store, never a deployed .claude/** tree. Edit the mirrored path, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language under agent-system/**.
+QUESTION TO ANSWER BEFORE RESUMING, carried from the hold it replaces. A review slice is declared before the work and lands by an ordinary scoped commit from a working tree (`specs/decisions/review-slices-are-declared-tasks.md`, S1, S2, S4). Does a slice task need an isolated tree at all, given S4 needs only a tree clean relative to the review branch? If not, this record may be abandonable rather than resumable.
 
-RULING THIS TASK BUILDS: specs/decisions/batch-worktree-isolation-and-task-squash-landing.md (the amending record). Read the sections named below before planning; they are cited, not restated, and the record wins over this description wherever the two differ. Evidence: specs/667_amend_branch_topology_per_batch_worktree_squash/reports/01_batch-worktree-squash-amendment.md (the research report; if its task directory has been archived, find it by filename under specs/archive/).
+THE RULING IT BUILDS. `specs/decisions/batch-worktree-isolation-and-task-squash-landing.md`; the record wins wherever this description differs. Evidence: `01_batch-worktree-squash-amendment.md` and `01_two-root-consumers.tsv` (find by filename under `specs/archive/`), and `specs/decisions/external-worktree-harness-behaviour.md`.
 
-STANDING CONSTRAINTS: (1) every behaviour built here must hold in a repository with isolation declared off (worktree_isolation undeclared or `off`), where no worktree and no batch branch exist; (2) add NO prose to skill-orchestrate/SKILL.md or commands/orchestrate.md, both of which sit at their byte ceilings -- mechanics go in scripts and the dispatch composer; (3) repo-agnostic: no literal branch name and no consumer-repo path in any deliverable; (4) git push and PR/MR creation stay prohibited for agents, guard-destructive-git.sh is respected, and git rebase -i is unavailable.
+STANDING CONSTRAINTS. Every behaviour holds with isolation declared off. No prose is added to `skill-orchestrate/SKILL.md` or `commands/orchestrate.md` (both at their byte ceilings). No literal branch name or consumer path in a deliverable.
 
-BUILDS: record section "Defects engaged", entry 2 (the wrong-root defect, NOT closed by design and the amendment's primary risk), and "R6, consequence".
+PARTS, each with the verification line it owns.
+- 670, commit path: the dispatch composer and the commit scripts carry both roots. No script commits from the wrong root, and a wrong-root invocation refuses loudly.
+- 671 (archived), hooks: the write-time and git-guard hooks are two-root aware; `guard-destructive-git.sh` evaluates the tree the command targets, not its own process directory. The hook half of the same wrong-root line.
+- 672 (archived), audit: every remaining project-root consumer in the TSV is classified code-root, state-root or both, and edited to match.
+- 686 (archived), creation: when `worktree_isolation` is `batch`, `git worktree add <dir> -b <batch-branch> <integration-branch>`, idempotent on resume, sparse and excluding `specs/` where tracked. A multi-task batch produces one worktree and one batch branch; a repository with isolation off is unaffected.
+- 674 (archived), cleanup: the worktree and branch are removed only when every task of the batch has a recorded landing proof, never on an inferred or empty verdict; after a partial batch they remain; `/refresh` reports orphans.
 
-THE CONTRACT: the CODE root is the batch worktree; the STATE root is the primary tree, which holds specs/ and .claude/. Symlinking either into the worktree is rejected by the record. State is reached by absolute path; the code root is passed explicitly.
-
-1. orchestrate-build-dispatch.sh carries an absolute code-root path in the dispatch file whenever a batch record is live. It carries no isolation field, so nothing can be forwarded to the harness's own per-agent worktree option.
-2. Make two-root aware: git-commit-scoped.sh and git-commit-phase.sh (code pathspecs to the code root, specs/ pathspecs to the state root), git-snapshot.sh (snapshots the tree holding the task's edits), verify-touched.sh, orchestrator-postflight.sh, skill-base.sh, and the callers of lake-build-guard.sh (it already resolves from --dir; pass it the code root). commit-source-store-path.sh already takes an explicit target root and is the model.
-3. THE REFUSAL. While a batch record is live for the session, a code pathspec arriving with no code root is REFUSED before staging. The report's finding 3 reproduced the surviving silent shape with the live script: a relative pathspec naming a file modified only in the worktree prints "nothing to commit ... (non-blocking)" and exits 1, which every caller treats as benign. After this task that case must be unreachable, and a fixture must prove it. Also close the `cd <worktree>; git ...` shape the report observed, where a failed cd continues in the primary tree.
-4. Give phase_commit_boundary_mechanical_check's expected-ref parameter its per-tree value where isolation is on.
-
-UNCONFIRMED ASSUMPTION, NOT A USER RULING: in a repository where specs/ is tracked, this task assumes bookkeeping commits keep landing directly on the integration branch in the primary tree, and the per-task squash carries code only (record section "Unconfirmed assumption", option A). The user has not answered. If the user answers that bookkeeping must be held and folded into the squash, RE-PLAN this task's two-root split before building: it changes which root every specs/ pathspec targets.
-
-VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION block; each is owned by exactly one task):
-- No script commits from the wrong root, and a wrong-root invocation refuses loudly -- the COMMIT-PATH half (the hook half is owned by the hooks task).
+DONE WHEN. Each part's line holds on a fixture with isolation on and the existing suites pass unchanged with it off.
 
 ---
 
@@ -4426,31 +4200,21 @@ SEPARATE FINDING, DELIBERATELY NOT ABSORBED HERE (per this record's own OUT OF S
 - **Dependencies**: None
 - **Research**: [640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md]
 
-**Description**: Observed during task 275's research phase, session sess_1791884846_4f1288; cited evidence: entry_id iss_1791885300710_wlLHuY in specs/275_refactor_repo_tooling_to_four_layer_architecture/issues.jsonl. MEASURED: task 275's seed report claimed 'docs/ci.md is 94% generated (1,372 of 1,457 lines inside GENERATED markers)'. The true figure is 7% (103 lines). The author measured the span from the first BEGIN marker to the last END marker, rather than summing the content inside each marker pair; the numerator was thereby inflated by every line lying between the generated regions, and 1,354 lines of hand-written prose were counted as generated. The false figure was load-bearing -- it was the stated justification for the program's entire recommended first wave -- and it was caught only because the research phase was instructed to re-derive rather than trust the seed. context/standards/census-methodology.md already codifies a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a 'Three Bug Classes' catalogue, each class a specific previously-observed way a repo-wide count silently comes out wrong. This defect is a fourth such class and belongs in that catalogue: for a RATIO or PERCENTAGE over delimited regions, measuring the outer span between the first opening delimiter and the last closing delimiter instead of summing each delimiter pair's own interior. SCOPE DISCIPLINE -- this is deliberately the smallest and lowest-value of the three items in its batch, approved on the understanding that this instance was already caught and corrected. It must not be inflated. Add the bug class as prose, with the concrete 94%-vs-7% numbers as its worked example and both measurement methods named, plus the authoring/review instruction that a published percentage states its numerator and denominator separately and is cross-checked per part 3 of the existing Three-Part Rule. Do NOT add a new enforcement script, a new census-count.sh subcommand, a lint, or a hook. ACCEPTANCE CRITERIA: (1) census-methodology.md carries the new bug class in the same shape as the three existing ones, with the measured 94%/7% worked example and both the wrong (outer-span) and right (per-pair sum) methods named; (2) the authoring instruction for derived-percentage claims is stated explicitly and tied to the existing Three-Part Rule rather than restating it; (3) no new script, subcommand, test or hook is added by this task; (4) the file stays internally consistent with its own claim that census-count.sh is the shipped tool implementing the method -- if the new class has no corresponding subcommand, say so plainly rather than implying one exists. EDIT TARGET: the source store at /home/benjamin/.config/nvim/agent-system/extensions/core -- this repo's .claude/ is a gitignored deploy artifact and edits there are wiped by the next regeneration.
+**Description**: Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.
 
-== MIGRATION PROVENANCE (appended on relocation; everything above is the original record, verbatim) ==
+EDIT TARGET. `agent-system/extensions/core/context/standards/census-methodology.md`, one file, prose only.
 
-RELOCATED into this repository on 2026-11-16 from the Logos/Verification repository
-(~/Projects/Logos/Verification/specs/), where it was filed as `guard_derived_percentage_claims`. Every edit target it
-names resolves only under this repository's source store at `agent-system/extensions/**`, and the
-originating repository carries no `agent-system/` directory at all -- only a deployed `.claude/`
-tree plus a `.claude-extensions.json` whose `source_dir` points here. A dispatch picking this
-record up there could read nothing it was meant to edit and commit nothing it managed to write.
-Procedure followed: `context/patterns/cross-repo-task-migration.md`.
+MEASURED WORKED EXAMPLE [CARRIED-UNVERIFIED: task 640, iss_1791885300710_wlLHuY in the Logos/Verification repository]. A seed report claimed `docs/ci.md` was 94% generated, 1,372 of 1,457 lines inside GENERATED markers. The true figure is 7%, 103 lines. The author measured from the first BEGIN marker to the last END marker, so 1,354 lines of hand-written prose between the generated regions were counted as generated. The false figure was the stated justification for a programme's whole first wave, and it was caught only because research was told to re-derive rather than trust the seed.
 
-CITATION RESOLVABILITY: every `specs/{NNN}_{slug}/issues.jsonl` path and `iss_*` entry_id cited
-above resolves under the ORIGINATING repository, not this one. Read them repository-qualified --
-`~/Projects/Logos/Verification/specs/<task-dir>/issues.jsonl`. No evidence was copied across; that
-repository remains the single store of record for those entries.
+WHAT TO ADD. The file already carries a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a "Three Bug Classes" catalogue. Add this class in the same shape as the three existing ones, with the 94% against 7% example and both methods named: the wrong one (outer span) and the right one (per-pair sum). Add the authoring and review instruction that a published percentage states its numerator and denominator separately and is cross-checked under part 3 of the existing rule, tied to that rule and not restating it.
 
-DEPENDENCY EDGES AT MIGRATION: none in either direction, before or after the move.
+SCOPE DISCIPLINE. This instance was already caught and corrected; the record must not be inflated. No new enforcement script, no new `census-count.sh` subcommand, no lint, no hook, no test.
 
-FILE SCOPE AT MIGRATION: the single declared path, rewritten from the originating repository's
-absolute source-store form to this repository's relative house style. Nothing dropped, nothing
-derived.
-
-TERRITORY CONTENTION: none. No open record in this repository declares
-`context/standards/census-methodology.md`.
+DONE WHEN.
+1. `census-methodology.md` carries the new class in the shape of the existing three, with the measured example and both methods named.
+2. The derived-percentage instruction is stated and tied to the Three-Part Rule.
+3. Nothing but that file changed.
+4. The file stays consistent with its own claim that `census-count.sh` is the shipped tool for the method: since the new class has no subcommand, it says so plainly.
 
 ---
 
@@ -4958,117 +4722,28 @@ not be carried across.
 
 ---
 
-### 593. Require pinned Lean Challenge signatures to be measured at plan time
+### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 451, Task 588, Task 597, Task 599
+- **Dependencies**: None
 
-**Description**: Agent-system change request from the /orchestrate conclusion stage (channel b), approved by the user.
+**Description**: Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.
 
-ORIGINATING EVIDENCE (issue-log entries; audit the proposal against these before acting):
-- {task 917, iss_1794374793101_psy7sY}
-- {task 917, iss_1794375246019_OW3KwL}
+EDIT TARGETS (under `agent-system/extensions/`): `core/context/formats/plan-format.md`, `core/agents/planner-agent.md`, `core/context/guides/hard-mode-routing.md`, `core/scripts/validate-artifact.sh` (only if amendment 5 changes the checker), `lean/rules/plan-compliance.md`, `lean/scripts/lean-plan-compliance-check.sh` and its suite. State each rule's enforcement level (blocking or advisory) in the style of the file's existing enforcement-level subsections.
 
-OBSERVED DEFECT (severity: blocking). Pinned Lean Challenge signatures were authored without
-being measured. 917's Phase 4 pinned statement for `exists_deleted_ladderPath_of_next_region_nxt`
-was unprovable AS PINNED -- incomplete by exactly one hypothesis (`nxtAt g z <= cntAt g z`).
+AMENDMENTS.
+1. 593, measured pins. A pinned Lean Challenge signature is compiled sorry-free at plan time with the evidence recorded, or marked unpinned or gate-dependent. Define "measured" operationally (command, evidence, where recorded) and what the compliance checker does with an unmeasured pin. Statement Fidelity stays intact: the point is to surface the disagreement at plan time, not to permit weakening a pin.
+2. 594 (archived), symmetric pairs. A phase claiming both directions of a pair, biconditional or round trip sizes and schedules each direction separately; an iteration or closure obligation on a landed primitive is its own named task item.
+3. 595 (archived), decision gates. Goal Polarity gets a `conditional` value with defined check semantics, or the non-`refutation` workaround is named the sanctioned route. Choose one; the cheaper second may be correct. Existing `refutation` and mixed-polarity behaviour does not change.
+4. 596 (archived), generated files. Generator-written files are a category distinct from hand-edited read-only ones, so a risk table and a phase's regeneration surface cannot disagree; settle how such a file meets the Scope-Hypothesis obligation and a sibling's `file_scope` claim.
+5. 824 (archived), enumerated plans. Survey how often a light-tier plan exceeds the size target and what the overage is, then choose: an enumeration allowance in the guidance, a checker that measures the plan minus its enumerated regions, or no change. Do not raise the number until the observed size fits. If the checker changes, runs show it passing the measured 12,509-byte enumerated plan and still warning on a same-size prose plan; guidance and implementation state the same figure.
+6. 566 (archived), `--deep`. Guidance says a verification criterion citing the dependency-cycle check must name `validate-state.sh --deep`, because Check D5 runs only in the deep block. No change to which checks run in which mode.
 
-The plan's own Decision 3 had assumed every pin between `z` and the deleted block is undisplaced.
-Their POSITIONS are; but `delCnt` lowers the VALUE of the pin starting the region that contains
-the block, by exactly `l`. The deficit was measured by compiling the proof with and without the
-hypothesis (both variants preserved under that task's evidence/), the phase was marked BLOCKED
-per lean plan-compliance.md's Statement Fidelity rule rather than laundering the extra hypothesis
-under the pinned name, and a mid-task plan revision was required.
+MEASURED FACTS [CARRIED-UNVERIFIED: tasks 593, 824]. A pin authored unmeasured was unprovable by exactly one hypothesis and forced a mid-task revision (iss_1794374793101_psy7sY). A light-tier plan for an 8-site edit landed at 12,509 bytes against a target of about 10,240.
 
-THE PRACTICE THAT AVOIDED IT ALREADY EXISTS, VOLUNTARILY. 918's planner then measured all four of
-its pinned arithmetic statements through `lake env lean` BEFORE closing the plan, and deliberately
-left its gate-dependent signatures unpinned -- recording in its own Decisions that an unmeasured
-pin is exactly what forced 917's revision.
-
-CHANGE REQUEST. Promote that voluntary practice into the plan-authoring contract: a pinned
-Challenge signature must EITHER be compiled sorry-free at plan time (evidence recorded) OR be
-explicitly marked unpinned / gate-dependent. Define what "measured" means operationally (what
-command, what evidence, where recorded) and what the compliance checker does with an unmeasured
-pin, so the obligation is checkable rather than aspirational.
-
-CONSTRAINT TO PRESERVE. Statement Fidelity must stay intact: the point is not to permit
-weakening a pinned statement once reality disagrees, it is to make the disagreement surface at
-plan time instead of mid-implementation.
-
-EDIT TARGET (source store, NOT the deployed mirror). Per .claude/rules/source-store-deploy-boundary.md,
-`.claude/**` here is a gitignored deploy artifact; source_dir resolves from .claude-extensions.json
-to /home/benjamin/.config/nvim/agent-system/extensions/{core,lean}. Edit:
-- /home/benjamin/.config/nvim/agent-system/extensions/core/context/formats/plan-format.md
-  (the "## Lean Challenge Statements (format, lean/lean4 plans only)" section)
-- /home/benjamin/.config/nvim/agent-system/extensions/lean/rules/plan-compliance.md
-  (the "## Statement Fidelity" section)
-- /home/benjamin/.config/nvim/agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh
-- /home/benjamin/.config/nvim/agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh
-
-NOTE ON FILE TERRITORY: plan-format.md and lean-plan-compliance-check.sh are shared with the
-sibling tasks created from this same approved batch (goal-polarity semantics for decision-gate
-plans; generator-written vs read-only scope; symmetric-pair phase sizing). This task is first in
-that serialized chain; the others depend on it.
-
-OPEN-RECORD RECONCILIATION (backlog audit run at creation time; verdict recorded verbatim in this
-entry's `audit_verdict` field). Verdict `overlaps-open` against #912
-`coupled_generated_surfaces_in_plan_authoring` and #914
-`batch_gate_deferral_narrowing_for_project_sources`, both [not_started], 1 shared path each:
-`core/context/formats/plan-format.md`. RULING: not duplicates -- neither record concerns Lean
-Challenge pin measurement; the shared verdict is file territory only. Dependency edges on both are
-recorded rather than exclusions, so this task amends plan-format.md after their edits land.
-Separately, two CLOSED records sit near this subject and must be decided explicitly rather than
-silently resurrected or silently skipped: #813 `lean_plan_challenge_block_authoring_contract` and
-#824 `fixture_dependent_challenge_statement_pinning` (both surfaced `covered-by-closed`). Read
-both before planning: if either already fixes the measurement obligation, say so and close this
-record against it; the 917 evidence is a post-closure recurrence, which is why it is filed.
-=== MIGRATION NOTE (filed in this repository, not in the one that generated it) ===
-
-ORIGIN. This record was created by the conclusion stage (channel (b), agent-system changes) of an
-/orchestrate invocation over the ProofChecker repository, user-approved at the lead level and
-dispatched to the meta builder for task creation only. It was first written into that repository's
-task space by mistake and migrated here, because its work targets the shared source store under
-~/.config/nvim/agent-system/** and therefore cannot be performed or committed from the repository
-it was authored in. The description above this note is preserved verbatim from that authoring,
-including every iss_* citation id; only this note was added.
-
-CITATION RESOLVABILITY (how the cross-repo citation requirement was discharged). Every iss_* id
-cited above was confirmed present in the originating repository and nowhere else. Read from inside
-this repository a bare specs/NNN_.../issues.jsonl path resolves to nothing, so the approach chosen
-here is REPO-QUALIFIED ABSOLUTE PATHS. The two issue logs holding every id cited above are:
-  /home/benjamin/Projects/BimodalLogic/specs/917_forward_slack_witnessed_discharge_or_refutation/issues.jsonl
-  /home/benjamin/Projects/BimodalLogic/specs/918_ladder_cell_index_positive_factorization/issues.jsonl
-Each cited id was verified to resolve in one of those two files at migration time. Where the text
-above names a bare task number from the originating repository, read it as a pointer into that
-repository's space, never this one's.
-
-FILE SCOPE. The scope above declares source-store paths only, matching this repository's house
-style. The authoring repository recorded them as absolute ~/.config/nvim/agent-system/** paths;
-they are relativized here because agent-system/** is a real path in this repository's tree, which
-is what this repository's own admission overlap gate runs over. This is a consequence of the move,
-not a correction of an authoring error.
-
-DROPPED DEPENDENCY EDGES, RULED ON EXPLICITLY. The authoring repository gave this record numeric
-dependency edges on two records in ITS space. Those numbers are meaningless in this repository's
-space, so the edges were dropped rather than carried across or silently reinterpreted. Neither
-record has been migrated here yet; both are part of the known mis-sited-agent-system-task delta
-that this repository already tracks. Their durable anchors are the slugs
-coupled_generated_surfaces_in_plan_authoring and batch_gate_deferral_narrowing_for_project_sources.
-Re-point the edge at whichever one is migrated here if it lands before this record is planned;
-until then, read whichever of the two touches this record's own file_scope before planning, so
-nothing plans against a stale reading of a file they will rewrite.
-
-EDGES RE-POINTED (amended 2026-11-11). The paragraph above recorded that the two records whose
-numeric edges were dropped on migration had not yet been migrated into this repository. Both have
-since been migrated in a later sweep of the same backlog and are live here, so the edges they
-stood for are now expressible and have been restored as real dependency edges on this record:
-coupled_generated_surfaces_in_plan_authoring and
-batch_gate_deferral_narrowing_for_project_sources. Match on those slugs; the numbers now carried
-in this record's dependencies array belong to this repository's own space. Nothing else about the
-dropped-edge reasoning changes -- it records correctly why the source repository's numbers could
-not be carried across.
+DONE WHEN. All six rules are in `plan-format.md` with an enforcement level each; the Lean compliance suite and `validate-artifact.sh`'s existing tests pass.
 
 ---
 
@@ -5748,96 +5423,36 @@ repository numbering space and is recorded here as provenance.
 
 ---
 
-### 552. Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked shape that stranded two dispatches
+### 552. Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer
 - **Effort**: medium
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 506, Task 542
+- **Dependencies**: None
 
-**Description**: Give the bounded-waiter discipline mechanical coverage of the shape that actually stranded two
-dispatches, instead of leaving a blocking gate on the one rule that was not broken.
+**Description**: Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.
 
-ORIGIN. Recorded as context rather than as a numbered observation in the change request that
-/orchestrate's conclusion stage handed the meta builder for session `sess_1793665477_08dde0`:
-"two implementation dispatches in this run stranded themselves by backgrounding a command and then
-blocking on a completion notification whose waiter had already died; both needed an out-of-band
-resume."
+WHY. A foreground call is auto-backgrounded at about 180 s even with the Bash `timeout` raised to 600000, so the canonical waiter (`timeout 540 ... kill -0`) cannot run as documented.
 
-EDIT TARGET, binding. Per rules/source-store-deploy-boundary.md this repository's `.claude/`
-tree is a gitignored, disposable deploy artifact regenerated from a source store; a hand-authored
-file landing under `.claude/**` is silently wiped by the next regeneration. Make every edit under
-the source store at the mirroring path. RE-DERIVE the store rather than trusting this note, but
-know what re-derivation currently yields: the rule says to read `source_dir` from
-`<project-root>/.claude-extensions.json`, and that file DOES carry it -- per-extension, at
-`.extensions.<name>.source_dir`, not as a top-level key. All seven loaded extensions (core, lean,
-formal, typst, memory, literature, filetypes) resolve to
-`/home/benjamin/.config/nvim/agent-system/extensions/<name>`, so the store root is
-`/home/benjamin/.config/nvim/agent-system` and resolution works exactly as the rule documents.
-Re-derive the path for the extension you are editing with:
-  jq -r '.extensions.core.source_dir' .claude-extensions.json
-A top-level `jq -r '.source_dir'` returns null and must not be read as the key being absent; that
-mistake is what produced an earlier claim of a missing key. If `source_dir` is
-still absent when this task runs, record that as an observation of its own rather than silently
-hand-authoring under `.claude/**`.
+EDIT TARGETS (under `agent-system/extensions/`).
+- `core/context/patterns/bounded-build-waiter.md` (39,157 bytes) and `core/context/patterns/external-process-wait.md` (13,464 bytes): rewrite both around the measured cap and the harness's own background-plus-notification path, and shrink them.
+- The `pid=$!` bullet copied verbatim into 25 agent contracts under `*/agents/`: replace each copy with a pointer to the pattern file.
+- `core/scripts/lint/lint-agent-contracts.sh`: reconcile Checks H, K and M with the pointer form.
+- `core/context/contracts/batch-gate-stage.md`, where it prescribes an output-capture form.
 
-THIS IS NOT A GUIDANCE GAP. `extensions/core/context/patterns/bounded-build-waiter.md` already
-states every rule the strand broke: Rule 1 (wrap the wait in `timeout N` so the waiter cannot
-outlive its writer), Rule 3 (a dead writer ends the wait immediately -- treat a missing sentinel as
-"the writer died", never as "keep waiting"), Rule 4 (one waiter per log; a second would-be waiter
-attaches or fails loudly and "must never silently stop and hand the turn back"), and its "Shape
-Taxonomy" section, whose shape 1 prohibits `Bash(run_in_background: true)` and an armed `Monitor`
-outright for agent-chosen local-gate backgrounding. The observed strand is a VIOLATION of rules
-that already exist in full. The deliverable is therefore mechanical coverage, not more prose.
+CARRIES (archived constituents).
+- 641: no number in either file that is not measured or flagged as a safety margin; no surviving claim of a 600 s foreground budget. Its chained-bounded-segments prescription is replaced by the ruling above.
+- 561: a bound is sized from the writer's worst case under concurrent load, not its solo runtime; output is captured by a direct file redirect, never a `tail -N` pipe, which also costs the `124` exit status.
+- 454: the result-needed-this-turn criterion for choosing the foreground form is stated; a notification that arrived but was not consumed before the turn ended is named as its own failure shape.
+- 642: no carrying contract holds a divergent copy, met by the pointer; `lint-agent-contracts.sh` passes.
+- 552's own lint extension (`hooks/validate-bounded-waiter.sh` beyond Rule 2) is not built unless a violation recurs after the rewrite.
 
-THE GAP, measured by reading the hook. `extensions/core/hooks/validate-bounded-waiter.sh` enforces
-Rule 2 ONLY -- its own header says so, naming Rule 2's prohibition on `ps | grep`, `pgrep -f` and
-any process-name-matching test -- and it does so by pattern-matching the raw command STRING,
-deliberately without parsing shell structure. Nothing mechanically catches:
-  - a wait with no outer `timeout` (Rule 1);
-  - a wait with no `kill -0` liveness check backing it (Rule 3);
-  - a `Bash(run_in_background: true)` or armed-`Monitor` wait (shape 1's outright prohibition).
-Rule 2 has a blocking gate. The rules the strand actually broke have none.
+MEASURED FACTS.
+- Auto-background at about 180 s despite `timeout: 600000` [CARRIED-UNVERIFIED: task 641, citing iss_1794369582063_zvzSyC in BimodalLogic].
+- A 540 s run piped through `tail` gave no output when killed and finished at 900 s [CARRIED-UNVERIFIED: task 561].
+- One dispatched subagent resumed on the harness notification, 2026-12-17, one trial [CARRIED-UNVERIFIED: task 901].
 
-WHAT TO DECIDE AND RECORD. Which of those shapes is detectable from the command string alone at
-the hook's existing fidelity, and which is not. A shape that is NOT detectable must be recorded as
-not-detectable WITH THE REASON -- never approximated by a lint that fires on correct code, since
-this hook blocks. Note in particular that detecting the ABSENCE of a liveness check is a different
-problem from detecting a textual pattern's presence, and that the `run_in_background` and `Monitor`
-shapes are tool-call parameters rather than command text, so they may not be visible to a
-command-string hook at all; if they are not, name the surface that could see them instead of
-forcing them into this one.
-
-DO NOT REOPEN A SETTLED DECISION WITHOUT ENGAGING IT. The hook's own header already REJECTS a
-shared pattern library for this file, recording the `validate-no-task-references.sh` /
-`scripts/lib/task-reference-patterns.sh` split as the established precedent and explaining why it
-does not apply here. If this record's fix needs that split after all, address the recorded
-reasoning directly rather than silently adopting the rejected shape.
-
-DEPENDENCY AND RELATION. Task 822 holds `bounded-build-waiter.md` and
-`agent-system/extensions/core/index-entries.json` in its own `file_scope` and is unstarted, so this
-record depends on it rather than editing the same guidance file concurrently -- the batching
-guardrail's rule for an unordered overlap is to add the edge and run as a sequence. That task's
-subject is adjacent but distinct: it states the launch-side condition that the detach form's `$!`
-be the writer process itself, i.e. a waiter resolving IMMEDIATELY against the wrong live process,
-whereas this record concerns a waiter that DIED and left the dispatch blocked indefinitely. Both
-are Rule-2-adjacent failures that Rule 2's own lint cannot see.
-
-VERIFICATION: extend `tests/test-validate-bounded-waiter.sh`. Every newly-blocked shape needs both
-a positive case and a negative case proving the hook stays silent on the canonical idiom from
-`bounded-build-waiter.md`'s own "The Canonical Idiom" and "Conforming Examples"
-sections.
-
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #843 (project_name `bounded_waiter_lint_beyond_rule_two`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
-
-CITATION RESOLVABILITY (procedure step 3): no iss_* ids cited; nothing to re-point.
-FILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,
-not as a correction -- they were declared so the source repository overlap gate could see a collision
-surface, and that rationale does not survive into this repository.
-PARENT: source-repository parent #836 did not migrate; recorded as provenance rather than
-as a number resolving to an unrelated record here.
+DONE WHEN. Both files state the measured cap and the notification path and are smaller than today; no agent contract carries a literal copy of the bullet; `lint-agent-contracts.sh` and `test-validate-bounded-waiter.sh` pass.
 
 ---
 
@@ -5991,165 +5606,27 @@ twice, independently.
 - **Topic**: agent-system
 - **Dependencies**: None
 
-**Description**: Diagnose why a ranked literature query over indexed material returned nothing, and settle the `degraded` field's contract on an empty result set. Two coupled items in `literature-search.sh`, which must be investigated together: item 2 is the signal that misled the caller about item 1, and item 2's correct remedy depends on what item 1 turns out to be.
+**Description**: Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.
 
-NOTHING IN THE CORPUS IS BROKEN AND THIS IS NOT A DATA-REPAIR RECORD. The deliverable is a fix (or, for item 2, a possibly documentation-only correction) in the literature extension's source store. Do NOT re-ingest, re-convert or re-chunk any source as part of this record; if the diagnosis concludes that a reindex is required, state that conclusion and raise it rather than performing a corpus operation under a record scoped as a script fix.
+NOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.
 
-=== ITEM 1 -- A RANKED QUERY RETURNED NOTHING FOR MATERIAL THAT IS PRESENT ===
+ITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:
+(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;
+(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;
+(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.
 
-MEASURED, in the originating run: `literature-search.sh` returned `degraded=true` with ZERO results for a query about the HWZ quasimodel construction. The caller worked around it by grepping the corpus source directory directly for `Theorem 14` and `Definition 12`, and found the material. So the content was reachable by substring search at the moment the ranked search reported nothing.
+ITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):
+- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;
+- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.
+Do not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.
 
-MEASURED FRESH DURING THE CREATION OF THIS RECORD, not copied from the originating run: this repository's `specs/literature-index.json` holds 106 entries and contains both the token `HWZ` and the token `quasimodel` (the latter at several entries). The material is therefore NOT absent from this repository's literature sub-index.
-
-THE DISCRIMINATION THE DIAGNOSIS MUST MAKE FIRST, BEFORE ANY FIX. The sub-index and the ranked search read DIFFERENT STORES. `specs/literature-index.json` is per-repo metadata; the ranked search reads an FTS5 full-text database over converted chunk files. Presence in the former is not evidence of presence in the latter, and the measurement above establishes only the former. Settle, in this order, which of these is the actual cause before changing any code:
-
-  (a) The chunks for that source were never indexed into the FTS5 database, or the database is stale with respect to them -- a coverage/freshness problem, whose fix is not in this script at all.
-  (b) The chunks are indexed but the query did not match them -- a tokenization, query-construction or ranking problem, whose fix may be in this script.
-  (c) The query raised an FTS5 error that was swallowed into an empty result rather than surfaced -- note that the envelope carries a `query_error` field precisely for this, so check whether it was populated and, if it was, why the caller did not see it.
-
-Report which of (a), (b) or (c) it was. If it is (a), this record's item 1 deliverable is that finding plus whatever authoring or diagnostic guidance prevents the next caller from reading a coverage gap as a tool failure -- NOT a speculative change to the ranking code.
-
-=== ITEM 2 -- `degraded` CARRIES NO INFORMATION EXACTLY WHEN THE RESULT SET IS EMPTY ===
-
-MEASURED in the deployed copy, at THREE separate envelope-construction sites (the single-query builder and two others; locate all three by searching for the assignment, and fix or document all three rather than the first one found -- line numbers drift and are not durable anchors). Every site has the same shape:
-
-    if merged:
-        ... fallback_tier = 'bm25' | 'phrase_retry' | 'trigram' | 'none'
-    else:
-        fallback_tier = 'none'
-    degraded = fallback_tier != 'bm25'
-
-On an empty result set `fallback_tier` is unconditionally `'none'`, so `degraded` is unconditionally `true`. A genuine zero-result query and a retrieval-degraded zero-result query are therefore INDISTINGUISHABLE in the envelope: both report `degraded=true, fallback_tier='none'`.
-
-THIS CONTRADICTS THE FIELD'S OWN DOCUMENTED CONTRACT. The comment sitting immediately above the first of those sites states that `degraded` "is the honest, never-silent signal that distinguishes 'retrieval degraded' from 'genuine zero-result'". The code cannot make that distinction. Whatever else this record does, that comment and the code must be brought into agreement -- either by making the code deliver what the comment promises, or by correcting the comment. Leaving a comment that overpromises a field's meaning is what produced the originating confusion.
-
-CONSUMER SCOPE, MEASURED -- AND ONE PASSAGE THAT MUST NOT BE "FIXED". `literature-briefing.sh` gates its `[DEGRADED RETRIEVAL - fallback_tier: ...]` banner on `degraded` being true AND the briefing line array being NON-EMPTY. The briefing path is therefore ALREADY guarded against the tautology above and never shows a degraded banner on a zero-result query. Do not change that gate: it is correct as it stands, and an implementer who "fixes" it will be removing the one guard that works. The unguarded consumer is any caller that reads the raw envelope JSON directly, which is exactly what the originating run did.
-
-THE REMEDY IS A CHOICE, NOT A FOREGONE CONCLUSION -- MAKE IT IN RESEARCH, WITH THE CONSUMERS ENUMERATED. Two defensible shapes, and the decision must be recorded with its reason:
-
-  - Make the value honest: report `degraded=false` when the result set is empty and `query_error` is null (a genuine zero-result), reserving `degraded=true` for a real degradation. This CHANGES THE FIELD'S VALUE for existing callers and is therefore an interface change -- enumerate every consumer of `degraded` and `fallback_tier` across the source store before choosing it, including the legacy bare-array envelope shape the briefing script still accepts.
-  - Keep the value and correct the contract: document that `degraded` is meaningful only when `results` is non-empty, and state the rule a raw-JSON consumer should use instead -- most plausibly that an empty `results` with a null `query_error` is a genuine zero-result, while a non-null `query_error` is a hard failure.
-
-Whichever is chosen, a raw-JSON caller must be left with a stated, checkable rule for telling "nothing matched" from "retrieval broke". That is the actual deliverable of item 2.
-
-=== WHY THE TWO ITEMS ARE ONE RECORD ===
-
-Item 2 alone does not explain item 1, and fixing item 2 in isolation would be the worse outcome of the two: a tidied flag reporting an honest `degraded=false` on a query that STILL returns nothing for material that is present would retire the only signal that anything was wrong, while leaving the retrieval failure untouched and harder to notice next time. Item 1 is the primary; item 2 is the reason the caller misread it. Settle item 1 first.
-
-=== DEPENDENCY EDGE, AND WHY IT IS AN EDGE RATHER THAN AN EXCLUSION ===
-
-`agent-system/extensions/literature/scripts/literature-search.sh` is already claimed by the open grouped defect record `agent_system_batch_defect_group`, whose own `file_scope` lists this exact path and whose DEFECT 4 fixes the `--read` chunk-file path resolution in the same script. That is an unordered overlap on shared file territory. Per this repository's batching discipline, shared territory is serialized by an explicit edge rather than excluded: this record therefore depends on that grouped record rather than racing a second writer into the same script. The two concerns are genuinely distinct -- that record's DEFECT 4 is about resolving a chunk file's path once a row has been FOUND, while this record is about no row being found at all -- so folding this into it was considered and rejected in favour of the edge; it is also a record consolidated by an explicit user ruling, which a later writer should extend only deliberately.
-
-=== SOURCE-STORE BOUNDARY ===
-
-`.claude/**` is a gitignored, regenerated deploy artifact; a hand edit there is wiped by the next deploy and will appear to succeed while having no lasting effect. The owning extension is `literature`: resolve `source_dir` from `<project-root>/.claude-extensions.json` and edit under it at the path mirroring the deployed one, per `.claude/rules/source-store-deploy-boundary.md`. At the time of writing that resolves to `/home/benjamin/.config/nvim/agent-system/extensions/literature`, so every edit target is `agent-system/extensions/literature/**` and never a deployed `.claude/**` path -- but re-resolve it rather than trusting this sentence. Redeploy afterwards via `bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`. Note that the measurements in this record were taken against the DEPLOYED copy; confirm each against the source-store copy before editing, since the two can differ.
-
-=== CROSS-REPO SITING NOTE -- A KNOWN AND ACCEPTED CONDITION ===
-
-This record is filed in the BimodalLogic task space while its edit target resolves only under `/home/benjamin/.config/nvim/`. That mismatch is the same deliberate, previously approved condition carried by the sibling records `lean_plan_gate_collision_authoring_guidance` and `bounded_waiter_detach_form_pid_fidelity`: the record sits beside the run that measured it. A migrator should treat it as a deliberate choice, not an authoring slip. No dependency edge or `file_scope` overlap gate spans the two repositories, so any coordination with records in the source-store repository's own task space is a manual read.
-
-=== DELIVERABLE HYGIENE ===
-
-Every edited file lies outside `specs/**`, so its prose and comments must carry no task-number references (`.claude/rules/no-task-references-in-deliverables.md`) and no record-versioning language (`.claude/rules/no-record-versioning-in-deliverables.md`). The script and field names (`literature-search.sh`, `literature-briefing.sh`, `specs/literature-index.json`, `degraded`, `fallback_tier`, `query_error`, `results`, `bm25`, `phrase_retry`, `trigram`) are durable anchors and may be cited freely. The originating record's number, the issue entry_id, the specific HWZ query, the `Theorem 14` / `Definition 12` strings and the 106-entry count may NOT appear in the shipped prose -- they live in this record only. If any context document is edited, that extension's `index-entries.json` `line_count` for it must be updated to agree with the file as landed and the file must remain valid JSON parseable by `jq`.
-
-=== ACCEPTANCE ===
-
-(1) The diagnosis states which of causes (a), (b) or (c) produced the zero-result query, with the evidence that settled it, and says explicitly whether the FTS5 database covered the chunks in question.
-(2) If the cause was coverage or staleness rather than a script defect, no speculative change was made to the ranking or query-construction code, and the finding is recorded with whatever guidance keeps the next caller from reading a coverage gap as a tool failure.
-(3) The `degraded` field's code and its documenting comment agree with each other in the landed result, at ALL THREE envelope-construction sites.
-(4) A raw-JSON consumer is left with a stated, checkable rule for distinguishing a genuine zero-result from a degraded or failed retrieval, and the chosen remedy shape is recorded with its reason.
-(5) If the field's VALUE was changed, every consumer of `degraded` and `fallback_tier` in the source store was enumerated and each was checked or updated, the legacy bare-array envelope shape included.
-(6) `literature-briefing.sh`'s banner gate is byte-identical to its current text.
-(7) The landed files carry no task-number references, no record-versioning language, and none of the originating run's query strings or counts.
-(8) `bash .claude/scripts/deploy-headless.sh` reports `RESULT=landed_verify_clean` afterwards.
-
-=== PROVENANCE ===
-
-Raised during orchestration of the ladder-realization-theorem record (task 761) and approved at the orchestrate-lead level as an agent-system change request, dispatched through the conclusion stage's agent-system channel. The originating entry is in `specs/761_ladder_realization_theorem/issues.jsonl`, entry_id `iss_1791766528048_mRmvAU` (class `tooling bug or gap`, severity minor, resolution `worked_around`). The three-site `degraded` measurement, the `literature-briefing.sh` banner-gate measurement and the sub-index token measurement in this record were all performed fresh during task creation; the originating entry recorded only the symptom.
-
-
-=== FOLD DIRECTION, MEASURED 2026-11-04 -- THIS RECORD IS THE LARGER ONE ===
-
-This record and the source-store repository's open record #453
-degraded_retrieval_zero_result_directive share the SAME originating entry_id,
-iss_1791766528048_mRmvAU, and are the same defect. DO NOT ABANDON THIS RECORD AS COVERED: at 12,222
-characters against #453's 8,124 it is the RICHER of the two, so the correct disposition is a fold
-of this record's content INTO #453, with roughly 4 KB to move, before this one is retired. The
-identifier #453 is a number in THAT repository's task space and does not resolve here.
-
-
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #826 (project_name `literature_search_zero_result_degraded_contract`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
-
-CITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 1 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:
-  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl
-Read every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.
-FILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,
-not as a correction -- they were declared so the source repository overlap gate could see a collision
-surface, and that rationale does not survive into this repository.
-DEPENDENCY EDGES (procedure step 8): dropped edge(s) on source-repository task(s) 810 -- each referent is completed, archived, or stays behind, so the edge cannot be expressed in this
-repository numbering space and is recorded here as provenance.
-PARENT: source-repository parent #761 did not migrate; recorded as provenance rather than
-as a number resolving to an unrelated record here.
-
-
-=== FOLDED IN 2026-12-01 -- RULED FRESH, REVERSING THE 2026-11-04 DIRECTION ===
-
-Re-measured 2026-12-01: this record stands at 14,217 characters (12,222 substantive plus the
-appended migration-provenance block) against #453 degraded_retrieval_zero_result_directive's
-8,124. The 2026-11-04 note above said fold THIS record's content INTO #453; ruled fresh here with
-both descriptions read in full, the correct direction is the opposite -- #453 is folded into this
-record, which survives, and #453 is now abandoned with a pointer here plus the shared originating
-id iss_1791766528048_mRmvAU.
-
-GROUNDS. #453's own analysis and this record's ITEM 2 reach opposite conclusions on the same
-code: #453 reads literature-briefing.sh's existing banner guard (`degraded` AND non-empty results)
-as a defect and proposes adding a fourth banner variant specifically for the degraded-plus-zero-
-results case. This record's three-site measurement of fallback_tier/degraded establishes that
-fallback_tier is unconditionally 'none' -- and therefore degraded is unconditionally true -- on
-every empty result set, degraded or not; the existing guard is exactly what keeps that tautology
-from firing a banner on every ordinary empty-result query, and changing it (or adding an
-equivalent banner on the same untreated condition) would do precisely that. The richer measurement
-is the one that should stand, so #453's proposed fourth banner is NOT adopted as written. It is
-preserved below as a live disagreement rather than discarded, because it becomes directly
-applicable once item 2's own choice (make `degraded` honest, or document its contract) is settled:
-once `degraded=true` on an empty result set is reserved for genuine degradation (or callers have a
-stated rule for telling the two apart), a banner naming that condition stops being a tautology and
-#453's drafted directive content is the right starting point for it.
-
-TRANSPLANTED FROM #453 (content this record did not already carry):
-- The three existing banner variants are named explicitly: trigram_fallback, phrase_retry, and
-  generic. Whatever lands for item 2 must preserve each of these three verbatim in its own
-  triggering case -- this record's own text said "do not change that gate" without naming them;
-  naming them here closes that gap for whoever implements the fix.
-- Candidate directive content for a future degraded-and-zero-results banner, conditional on item
-  2's remedy landing first as explained above: distinguish "nothing in the corpus answers this"
-  from "the index did not answer this query" and say which the tool can and cannot tell apart; name
-  re-querying with narrower or alternative terms (including --multi mode for per-term recall in one
-  process), --toc/--doc navigation by structure instead of ranking, and reading the corpus source
-  directly as the explicit last resort; and state whether an index-health problem is indicated and
-  where that is checked (/literature --validate and its index-health mode).
-- Territory edge to #328 systematic_script_and_test_corpus_efficiency: this record's own
-  `dependencies` field did not carry this edge. #453 declared it as a direct, named collision on
-  literature-search.sh and the scripts/tests/ directory. Re-measured 2026-12-01: #328 is now
-  `completed`, so the edge is discharged and is not added here -- recorded as provenance only.
-- Adjacent-record check against #437 (Zotero sqlite-reconstruction export path repair): #453
-  checked it explicitly and ruled it disjoint (different files, different mechanism -- a lossy
-  sqlite reconstruction versus a dropped retrieval-health banner). Re-confirmed here: #437's
-  file_scope is still the Zotero export/search path only, so the disjoint ruling still holds and no
-  edge is added.
-- Duplicate check: #453 recorded that no open record other than this pair named
-  literature-briefing.sh. Still true at this record's own file_scope (below).
-
-FILE_SCOPE UNIONED (constraint (7) applied to a fold, source-store paths only -- #453 declared no
-local paths to strip): this record's own two entries plus #453's four, five total after removing
-the one entry both declared.
-
-DEPENDENCY EDGE RESOLVED (constraint (8)): this record's own `dependencies: [453]` pointed at the
-record just folded into it -- a self-reference once merged, so it is dropped rather than rewritten.
-#453's own `dependencies: [328]` is independently satisfied (#328 completed) and does not carry
-forward since #453 is terminal.
+DONE WHEN.
+1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.
+2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.
+3. The field's code and its comment agree at all three sites.
+4. A raw-JSON consumer has a stated, checkable rule for telling "nothing matched" from "retrieval broke", with the chosen shape and its reason recorded.
+5. If the value changed, every consumer was checked or updated.
+6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.
 
 ---
 
@@ -6211,290 +5688,97 @@ as a number resolving to an unrelated record here.
 
 ---
 
-### 540. Record five measured lean4 facts: the decide-synthesis working form, the axiom-free maxRecDepth remedy, the probe guard's total arithmetic, instance synthesis at a coerced carrier, and structural recursion not reducing by rfl
+### 540. Record eight measured Lean facts in the lean extension's context
 - **Effort**: low
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 399, Task 536, Task 539
+- **Dependencies**: Task 533
 
-**Description**: Record three measured Lean authoring and probe-guard facts from one evidence-probe implementation round: the working form for a `Decidable` instance under nested `Finset` binders, the axiom-free `set_option maxRecDepth` remedy and its first precedent in this probe collection, and the arithmetic behind the evidence-probe guard's printed probe total.
+**Description**: Record eight measured Lean facts as prose in the lean extension's context, so a planner pins the working form instead of discovering the failure. Nothing is broken: the deliverable is prose plus index wiring.
 
-NOTHING IS BROKEN AND THIS IS NOT A DATA-REPAIR RECORD. All three facts were measured during one implementation round and all three were already handled in that round: the synthesis failure was resolved in the probe source, the recursion budget was raised in the probe file, and the off-by-one was in a plan's predicted output rather than in the guard. `scripts/check-evidence-probes.sh` is CORRECT as it stands -- its total is right and the prediction was wrong -- so do NOT change the script, its arrays, or any probe file. This record's entire deliverable is prose plus index wiring.
+EDIT TARGETS (under `agent-system/extensions/lean/`): `context/project/lean4/patterns/tactic-patterns.md`, `context/project/lean4/domain/lean4-syntax.md`, `context/project/lean4/patterns/plan-authoring-gate-collisions.md`, `index-entries.json`. Facts 4 and 5 are elaboration behaviour, not tactic technique; site them accordingly.
 
-=== ITEM A -- `Decidable` SYNTHESIS UNDER NESTED Finset BINDERS (the first thing an implementer hits) ===
+FIVE FACTS (540), each stated with its working form.
+1. `Decidable` synthesis under nested `Finset` binders: a membership test iff a further Finset-quantified test will not synthesize as a nested iff. Decide the inner quantifier separately and compare the two `Bool`s; factor each clause of a structure predicate into a named helper. Say why it is worth pinning in advance.
+2. `set_option maxRecDepth` adds no axiom, in contrast with `native_decide`; a budget overrun is a hazard distinct from search-space size. Stated in one place, with a pointer from the other file.
+3. The evidence-probe guard's printed total is the sum of its `WIRED` and `WIRED_REPO` arrays. State the relationship, not figures that drift. `check-evidence-probes.sh`, its arrays and every probe file stay unchanged.
+4. A class at a coerced carrier does not synthesize, because instance search runs at reducible transparency. Pass instances positionally with `inferInstanceAs` at every application site; name the diagnostic shape (failed to synthesize an instance the reader knows exists).
+5. A `def` by structural recursion over a multi-index inductive does not reduce by `rfl` (it goes through `brecOn`). Remedy: one simp-tagged equation lemma per constructor. Discriminating observation: a non-recursive sibling over the same inductive still reduces by `rfl`.
 
-MEASURED. The first compile of a pinned Challenge block failed on exactly one `Decidable` synthesis. The box clause, written as a nested iff under two `Finset` binders, would not synthesize:
+THREE CHECKLIST CONDITIONS (576, archived) for `plan-authoring-gate-collisions.md`, each with a trigger checkable before a criterion is written and the concrete command or marker form named.
+A. A Verification Tier naming only build-shaped checks is silent about the repository's marker, index and linter-baseline gates; a full build covers none of them. Names all three trigger conditions.
+B. A bracketed bundling binder plus a constraint named in prose owes a marker line; the marker vocabulary is closed; satisfying C34b alone can still fail C34a.
+C. `lake-build-guard.sh` replays a recorded result within its 900 s window, so `--no-share` is needed when an edit is newer than the recorded result. Stated as that condition, not as a blanket flag. This is the window task 533 changes: write C against the landed behaviour.
+No condition duplicates the checklist's existing Conditions 1 or 7.
 
-    decide (forall x in R, forall psi in closure, isBox psi -> (psi in x.2.1 <-> forall y in R, argOf psi in y.2.1))
-
-Two changes resolved it and recompiled to exit 0: pushing the INNER universal into its own `decide` and comparing `Bool`s rather than leaving it inside the iff, and factoring the stab clause into a named `stabOk` helper rather than inlining it.
-
-THE DURABLE LESSON TO RECORD. Capture the WORKING FORM, not merely the failure: a decidable clause of the shape "for every element of a Finset, a membership test iff a further Finset-quantified membership test" should be written with the inner quantifier decided separately and the two `Bool`s compared, and a multi-clause structure predicate should factor each clause into a named helper. The guidance should say WHY this is worth pre-empting rather than discovering: this shape is the first thing an implementer meets on the `stab`/`box` fields of a structure predicate over a closure, so a plan that pins such a predicate should pin the working form rather than the natural-looking nested-iff form.
-
-=== ITEM B -- `set_option maxRecDepth` IS AXIOM-FREE, AND IS NOW PRECEDENTED HERE ===
-
-MEASURED. Six component `decide`s of one certificate acceptance theorem (`certLoc`/`certBiInf`/`certFwd`/`certBwd`/`certStab`/`certBox` over a three-element candidate relation) all overran the default `maxRecDepth` of 512. The carrier was never enumerated -- the anticipated "`decide` over a 2^18 x 8 space" hazard did not fire at all; this was purely a kernel stack budget on reducing a closure literal and its membership tests. The remedy was a file-level `set_option maxRecDepth 20000` carrying a comment recording that it adds no axiom.
-
-THE DURABLE LESSON TO RECORD, in two parts:
-
-  - `set_option maxRecDepth <n>` is an AXIOM-FREE remedy: it raises an elaboration/kernel recursion budget and adds nothing to a declaration's axiom set, UNLIKE `native_decide`, which does. The contrast with `native_decide` is the load-bearing part and should be stated explicitly, because the two look like interchangeable "make `decide` finish" moves and are not: one is free, the other changes what the result certifies.
-  - The hazard it addresses is DISTINCT from search-space size. A budget overrun on reducing a literal and its membership tests can fire even when the carrier is never enumerated, so a plan that has ruled out the large-search-space hazard has NOT thereby ruled out this one. Before this round no probe in the collection had a `maxRecDepth` precedent; it now has one, which is worth saying so a later author treats the option as established practice in this collection rather than a novel escape hatch.
-
-A PLACEMENT NOTE, to check before writing: `context/project/lean4/domain/lean4-syntax.md` already mentions `set_option maxRecDepth` -- but only in the narrow context of where a docstring may sit relative to a `set_option ... in` prefix, which is a different subject. Decide whether item B lands in `patterns/tactic-patterns.md` beside the `### decide` material or beside that existing mention, and do not leave two divergent statements of the same fact in the two files; a pointer from one to the other is preferable to a second copy.
-
-=== ITEM C -- THE EVIDENCE-PROBE GUARD'S PRINTED TOTAL IS THE SUM OF TWO ARRAYS ===
-
-MEASURED. A phase's Scope Hypothesis predicted that the `WIRED` array in `scripts/check-evidence-probes.sh` would go from 37 to 38 entries (CONFIRMED by measurement) and inferred that the guard would therefore report "all 38 wired probe(s) compile". It reports "all 39": the script computes `wired_total` as `WIRED` plus the one-entry `WIRED_REPO` array (the archived fmp-hypothesis probe, cited by its task-directory path). The array figures were exactly as predicted; only the derived printed total was wrong, by exactly the size of `WIRED_REPO`.
-
-THE DURABLE LESSON TO RECORD. State that the guard's printed "all N wired probe(s) compile" total is the SUM of the `WIRED` and `WIRED_REPO` arrays, so a prediction of the printed total from the `WIRED` count alone is short by the size of `WIRED_REPO`. Verify the current `WIRED_REPO` size against the script rather than carrying the figure from this record, and prefer stating the relationship (sum of both arrays) over any particular numbers, which drift as probes are added.
-
-A SITING NOTE FOR THIS ITEM, which differs from A and B. The script is this repository's own (`scripts/check-evidence-probes.sh`), not an agent-system file, and `scripts/README.md` already carries a one-row description of it -- extending that row is the smallest edit that puts the fact where a reader of the script will find it, and it is an ORDINARY REPOSITORY EDIT with no source-store boundary implication. The alternative home is a lean-extension context file, serving the plan author who writes a Scope Hypothesis about the guard's output; `context/patterns/task-abandon-mode.md` and `skills/skill-todo/SKILL.md` already mention the `WIRED_REPO` form for a different purpose (re-pointing a guard that cites a file by its task-directory path) and are NOT the right home for counting semantics. Both candidate paths are in `file_scope`; choose one, or state the fact in the repository row and add a pointer from the lean side. If a third path is chosen, widen `file_scope` first.
-
-=== WHY ONE RECORD RATHER THAN THREE ===
-
-All three facts come from the same implementation round, all three are one-to-three-sentence additions to files that already exist, and each alone is far too small to carry a record's overhead. A and B share a single edit surface (the `### decide` material in `patterns/tactic-patterns.md`) and would collide there if filed separately with nothing to serialize them. C has a different edit surface and no overlap with A or B, but is a single clause. The guidance must state the three as three separately checkable facts, not blur them into one "watch out for `decide`" paragraph.
-
-=== DEPENDENCY ===
-
-This record depends on the lean plan-authoring Challenge-block contract record (task 813), for a mechanical reason: both edit the lean extension's `index-entries.json` (813 updates `challenge-snapshot.md`'s `line_count`, this record updates `tactic-patterns.md`'s), and an unordered overlap on that file is exactly the collision a dependency edge exists to serialize. There is no logical dependency between the two bodies of guidance.
-
-=== SOURCE-STORE BOUNDARY, AND ITS RESOLUTION STEP ===
-
-Items A and B are agent-system edits. `.claude/**` in this repository is a gitignored, regenerated deploy artifact: a hand edit there is wiped by the next deploy and will appear to succeed while having no lasting effect (`.claude/rules/source-store-deploy-boundary.md`). Those edits land in the source store at the path mirroring the deployed one, never under `.claude/**`.
-
-RESOLVE THE SOURCE STORE BEFORE EDITING, AND DO NOT ASSUME A PATH. This repository's `<project-root>/.claude-extensions.json` has NO `source_dir` key at all -- its only top-level keys are `extensions` and `version` -- so the documented resolution step does not yield a path here. The convention adjacent records use, and which is present on this machine, is `/home/benjamin/.config/nvim/agent-system/extensions/lean`; confirm it holds before writing, and if the source store is unreachable or ambiguous, REPORT THAT AND STOP rather than falling back to editing the deploy tree. The owning extension for both agent-system paths in `file_scope` is `lean`, not `core`.
-
-Item C's `scripts/README.md` option is a plain edit in THIS repository and carries no source-store implication; the boundary rule governs only the agent-system paths.
-
-After the agent-system edits, redeploy via `bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`.
-
-=== WIRING ===
-
-`context/project/lean4/patterns/tactic-patterns.md` has an entry in the lean extension's `index-entries.json` carrying a `line_count` (and `keywords`), both of which must agree with the file as landed. If `lean4-syntax.md` is edited instead or as well, its entry needs the same treatment. No new context file is expected; if one is created, it needs its own entry plus at least one referrer reachable by a reader who does not already know its name.
-
-=== DELIVERABLE HYGIENE ===
-
-Every edited file lies outside `specs/**`, so its prose must carry no task-number references (`.claude/rules/no-task-references-in-deliverables.md`) and no record-versioning language (`.claude/rules/no-record-versioning-in-deliverables.md`). Durable anchors that MAY be cited freely: the option spelling `set_option maxRecDepth`, `native_decide`, `decide`, `Decidable`, `Finset`, `Bool`, the script name `scripts/check-evidence-probes.sh`, the array names `WIRED` and `WIRED_REPO`, the variable name `wired_total`, and the guard's printed string shape. The illustrative clause in item A may be shown as a generic shape with ordinary binder names; the run's own identifiers (`certLoc`/`certBiInf`/`certFwd`/`certBwd`/`certStab`/`certBox`, `stabOk` as a specific declaration, the specific closure and candidate-relation names) MUST NOT appear, nor may the measured array figures (37/38/39), the measured carrier-size hazard figure, the originating task numbers or the issue entry_ids -- those live in this record only. `set_option maxRecDepth 20000` may be cited as an illustrative value, stated as an example rather than as a required constant.
-
-=== CROSS-REPO SITING NOTE ===
-
-As with the companion record, this one is filed in the BimodalLogic task space while items A and B resolve only under `/home/benjamin/.config/nvim/`. That is a deliberate, known condition -- the record sits beside the run that measured the facts -- not an authoring slip. The source-store repository's own task space holds adjacent records on exactly this condition (`migrate_mis_sited_agent_system_tasks`, `agent_system_task_siting_and_target_root`, `cross_repo_source_store_gate_blindness`). No dependency edge can span the two task spaces; the coordination is a manual read. Item C, being a repository-local edit, is unaffected.
-
-=== ACCEPTANCE ===
-
-(1) Item A's guidance gives the WORKING form (inner quantifier decided separately with `Bool`s compared; each clause factored into a named helper) and says why it is worth pinning in advance, rather than only reporting that the nested-iff form fails.
-(2) Item B's guidance states that `set_option maxRecDepth` adds no axiom, states the explicit contrast with `native_decide`, and states that a budget overrun is a distinct hazard from search-space size -- so ruling out a large enumeration does not rule it out.
-(3) Item B's fact is stated in ONE place, with a pointer rather than a second copy if both `tactic-patterns.md` and `lean4-syntax.md` are reachable homes.
-(4) Item C's text states that the guard's printed total is the sum of `WIRED` and `WIRED_REPO`, and states the relationship rather than relying on figures that drift; the current `WIRED_REPO` size was verified against the script.
-(5) The three facts are presented as three separately checkable statements.
-(6) `scripts/check-evidence-probes.sh`, its arrays and every probe file are unchanged.
-(7) Agent-system edits landed in the resolved source store at mirroring paths; no file under `.claude/**` was hand-authored.
-(8) Every edited indexed file's `index-entries.json` `line_count` (and `keywords`, where touched) agrees with the file as landed.
-(9) The prose carries no task-number references, no record-versioning language, and none of the run-specific identifiers or figures listed under DELIVERABLE HYGIENE.
-(10) `bash .claude/scripts/deploy-headless.sh` reports `RESULT=landed_verify_clean`.
-
-=== PROVENANCE ===
-
-Raised during orchestration of the realizable-type adequacy / countdown-profile probe (task 809) and approved at the orchestrate-lead level as an agent-system change request, dispatched through the conclusion stage's agent-system channel. All three originating entries are in `specs/809_realizable_type_adequacy_countdown_profile/issues.jsonl`: item A is entry_id `iss_1792222011856_qMPlOk` (class `lean-elaboration`, severity minor), item B is entry_id `iss_1792223234777_xNq0su` (class `tactic-budget`, severity minor), item C is entry_id `iss_1792224038265_EsUSH3` (class `scope-hypothesis-miss`, severity minor). The lead classified all three as knowledge-capture items; the aggregator supplied no `suggested_channel_hints` for any of them, so no hint was overridden.
-
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #814 (project_name `lean_decide_authoring_and_probe_guard_facts`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
-
-CITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 3 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:
-  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl
-Read every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.
-FILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,
-not as a correction -- they were declared so the source repository overlap gate could see a collision
-surface, and that rationale does not survive into this repository.
-SCOPE ENTRIES NOT CARRIED (they resolve only in the source repository, and are FIXTURES rather than edit
-targets here): scripts/README.md. Read them repo-qualified to /home/benjamin/Projects/BimodalLogic/.
-PARENT: source-repository parent #809 did not migrate; recorded as provenance rather than
-as a number resolving to an unrelated record here.
-
-=== ADDED SCOPE (2026-11-09): TWO FURTHER MEASURED ELABORATION FACTS, SAME FILES ===
-
-Two more measured lean4 facts are folded into this record rather than filed separately. The
-backlog-reconciliation audit returned `duplicate-of-open` against this record with mechanical class
-EXACT -- the proposed file_scope was identical to this record's own, all three paths -- and this
-record is the established record-the-measured-facts bucket for exactly these two context files. A
-third record over the same file pair would race it, which is the hazard a sibling record in this
-backlog already documents at length. Both facts were verified ABSENT from the whole source store
-before folding, by searching every relevant term (`inferInstanceAs`, `reducible transparency`,
-`discrimination tree`, `brecOn`, `equation compiler`, `equation lemma`), which returned nothing.
-
-PROVENANCE. Completed Lean work in the consumer repository /home/benjamin/Projects/BimodalLogic,
-task directory specs/897_universal_cover_oriented_forest_two_way_bounded, raised during an
-orchestrate conclusion stage and approved at the lead level as an agent-system change request.
-Citations by entry_id: iss_1794261778524_FaBz8T (fact 4), iss_1794264437834_r64t14 (fact 5).
-
-FACT 4 -- A CLASS APPLIED AT A COERCED CARRIER DOES NOT SYNTHESISE; THE REMEDY IS POSITIONAL.
-Instance search runs at REDUCIBLE transparency. When a structure's carrier field is not
-SYNTACTICALLY the underlying type, the discrimination tree does not see through the projection, so
-an instance of a class at that coerced carrier is invisible to instance search and does not
-synthesise -- even though it is provably available and typechecks when supplied. Observed:
-`SuccOrder (coe intOrder)` failed to synthesise because the order's carrier field is not
-syntactically the integer type for discrimination-tree purposes (recorded at a declaration site in
-FormalSystem/Semantics/ShiftSet.lean). The remedy is to pass the instances POSITIONALLY at the
-application site via `inferInstanceAs`, which elaborates at default transparency. State the
-consequence for a signature, not only the workaround: a theorem taking such classes as
-instance-implicit binders cannot be applied at a coerced carrier by unification alone, so EVERY
-application site at that carrier must supply them. Cite the existing worked call sites in the
-consumer repository as the pattern rather than inventing an example, and name the diagnostic shape
--- a failed-to-synthesize error for an instance the reader knows exists -- so a reader recognises
-the condition before reaching for a workaround.
-
-FACT 5 -- A DEF BY STRUCTURAL RECURSION OVER A MULTI-INDEX INDUCTIVE DOES NOT REDUCE BY `rfl`.
-The equation compiler routes such a definition through `brecOn`, so it does NOT reduce at its own
-constructors by `rfl`, and every proof that assumed it would fails. The remedy is simp-tagged
-equation lemmas, one per constructor, each proved by `simp` on the definition, which restores the
-reductions; downstream proofs then use `simp` rather than `rfl` for every equation of that
-definition. STATE THE DISCRIMINATING OBSERVATION, because it is what makes this checkable rather
-than a vague warning: a NON-RECURSIVE sibling definition over the same inductive DOES still reduce
-by `rfl`. The trigger is the recursion, not the inductive's shape, so a reader can tell which of
-two neighbouring definitions is affected without experiment. Observed: a walk-length function by
-structural recursion over a three-index inductive needed three such lemmas, while the
-non-recursive parent function beside it reduced normally.
-
-SITING FOR THESE TWO. Both are elaboration behaviour rather than tactic technique, which argues
-for the lean4 syntax-and-elaboration file; fact 5's remedy and the `simp`-not-`rfl` discipline it
-imposes downstream are tactic guidance, which argues for the tactic-patterns file. Decide the split
-during planning and record the rejected alternative. Do not write the same fact into both files:
-one carries it, the other points at it if it needs to.
-
-NO SCOPE WIDENING. Both facts land inside this record's already-declared file_scope -- the two
-context files plus the index -- so no file_scope change is required for this fold. The sibling
-record `lean4_context_three_measured_gotchas` also claims the syntax file and the index; read its
-landed state first and prefer adding to a section it has already created over opening a parallel
-one about elaboration behaviour.
-
-DELIVERABLE HYGIENE FOR THESE TWO, as for the rest of this record. The class names,
-`inferInstanceAs`, `brecOn`, `rfl`, `simp` and the transparency setting are durable anchors and may
-be cited in the guidance prose; the originating task number and the issue entry_ids may NOT -- they
-live in this record only.
+DONE WHEN. Each fact is a separately checkable statement; every edited indexed file's `line_count` and keywords in `index-entries.json` agree with the file as landed; the prose carries no run-specific identifier or figure.
 
 ---
 
-### 533. lake-build-guard replays stale result for env lean FILE
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: agent-system
-- **Dependencies**: Task 410
-
-**Description**: Stop `lake-build-guard.sh` from replaying a stale shared result when the verified unit is a single file passed through to `env lean`.
-
-OBSERVED LIVE, NOT HYPOTHESIZED. `bash .claude/scripts/lake-build-guard.sh build -- env lean FILE` REPLAYED the previous invocation's captured output -- errors citing line numbers of the OLD contents of FILE -- after FILE had been rewritten at the same path. The run was worked around with `--no-share`. The staleness fingerprint evidently does not cover an arbitrary file argument forwarded to `env lean`.
-
-WHY THIS IS THE HIGHEST-VALUE ITEM IN ITS BATCH. A guard that silently replays a stale result undermines EVERY single-file verification in the system, including verifications later cited as evidence in reports, summaries and gate decisions. A stale green replay is indistinguishable from a fresh green run to the caller unless the caller inspects stderr for the `lake-build-guard: REPLAY:` marker -- the script's own usage text says exactly this under `--no-share`. The failure mode is silent acceptance of an obsolete result, not a crash, so nothing downstream flags it.
-
-WHERE TO LOOK -- RE-DERIVE RATHER THAN TRUST; the following is a snapshot of a ~1242-line script. `collect_fingerprint_files()` documents itself as listing every `*.lean` source under the project tree. `compute_fingerprint()` defaults to `stat` mode (file METADATA), with content hashing available only opt-in via `LAKE_BUILD_GUARD_FINGERPRINT=hash`; the header notes hash mode exists specifically to close a gap stat mode leaves open. `compute_scope_key()` keys sharing on scope, and `decide_sharing()` gates the replay. The header's own list of known limitations ALREADY concedes that a caller "cannot distinguish a replay from a fresh run without passing --no-share". `LAKE_SUBCOMMANDS` includes `env` and `lean`, so an `env lean FILE` invocation passes the subcommand allowlist unremarked.
-
-DISCRIMINATE BETWEEN TWO CANDIDATE MECHANISMS BEFORE FIXING ANYTHING -- they have different remedies and only measurement settles which occurred. (i) The rewritten FILE is not a member of the fingerprinted set at all -- it lies outside the collected root, or outside the `*.lean` glob -- so rewriting it CANNOT move the fingerprint, and no amount of strengthening the hash helps. (ii) FILE is in the set, but stat-mode metadata did not change discernibly between the two runs, in which case content hashing for named file arguments is sufficient. Reproduce the replay mechanically first; do not infer the mechanism from the header's prose.
-
-DECIDE AND LAND ONE OF TWO. The originating request names both and they are NOT equivalent. (a) Extend the fingerprint and/or the scope key to cover the explicit file arguments of the forwarded command, so an `env lean FILE` invocation's shareability tracks FILE's own content. (b) Refuse to share a result for an `env lean ...` invocation at all -- treat it as implicitly `--no-share`. Option (b) is strictly safer and much cheaper to reason about, at the cost of giving up sharing for a real use case. Option (a) preserves sharing but must be shown correct for a file lying OUTSIDE the fingerprinted tree, which is the harder case and the one mechanism (i) above describes. If (a) is chosen, prefer content hashing over stat metadata for explicitly named file arguments regardless of the ambient `LAKE_BUILD_GUARD_FINGERPRINT` mode: stat-mode equality is the weaker predicate and this is precisely where it failed.
-
-ACCEPTANCE -- A FAILING-FIRST REGRESSION TEST IN `tests/test-lake-build-guard.sh`, WHICH ALREADY EXISTS AND MUST BE EXTENDED RATHER THAN REPLACED. The test must: (1) run `build -- env lean FILE`; (2) rewrite FILE at the SAME path so its compile outcome changes; (3) re-run the identical command WITHOUT `--no-share`; (4) assert the second run reports the NEW outcome. Demonstrate the test fails against the unmodified script before landing the fix. Additionally, the script's documented STALENESS POLICY -- the numbered conditions in its header, which include "the record's POST-build fingerprint equals the WAITER's CURRENT fingerprint" and "a missing or empty recorded scope_key is treated as NOT shareable (fail closed)" -- MUST end up agreeing in writing with whatever behavior is landed. The acceptance condition for the documentation half is that a reader of the header alone can predict the file-argument case.
-
-SOURCE-STORE BOUNDARY. `.claude/**` is a gitignored, regenerated deploy artifact; a hand edit there is wiped by the next deploy and will appear to succeed while having no lasting effect. Resolve `source_dir` from `<project-root>/.claude-extensions.json` for the owning extension (`core`, whose source store is `/home/benjamin/.config/nvim/agent-system/extensions/core`) and edit at the mirroring path there, per `.claude/rules/source-store-deploy-boundary.md`. Then redeploy via `bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`. The `.claude/**` paths in file_scope are declared only so the admission overlap gate can see the collision surface; they are NOT the edit target.
-
-DELIVERABLE HYGIENE. Every edited file is outside `specs/**`, so its prose must carry no task-number references (`.claude/rules/no-task-references-in-deliverables.md`) and no record-versioning language (`.claude/rules/no-record-versioning-in-deliverables.md`). Cite durable anchors -- file names, function names, section headings, flag names -- only.
-
-PROVENANCE. Raised during orchestration of the ladder-model cell-stabilization work and approved at the lead level as an agent-system change request. The originating issue-log entry is in `specs/760_ladder_model_cell_stabilization_lemma/issues.jsonl`, entry_id `iss_1791710205724_8rTs68` (the change request also referenced it as `iss_1791711671927_8rTs68`), severity minor, class "tooling bug or gap", resolution worked_around, hinted channel `agent_system` (hint not overridden).
-
-RELATED RECORDS, FOR ORIENTATION ONLY -- NO DEPENDENCY EDGES. The `lean-challenge-snapshot.sh` declaration-chunk and Unicode-identifier record came out of the same orchestration and is the sibling Lean-extension script defect; the plan-format decision-gate record covers the contract-prose surface from the same batch. Nothing here blocks on either, and the three touch disjoint files.
-
-=== SECOND INDEPENDENT REPRODUCTION, AND ONE MECHANISM CLAIM TO CONFIRM RATHER THAN TRUST ===
-
-This defect was re-observed independently during orchestration of the ladder-realization-theorem record and approved at the orchestrate-lead level through the conclusion stage's agent-system change-request channel. The citation is recorded here rather than filed as a duplicate record because this record already owns the defect and already carries both candidate remedies. Entry: `specs/761_ladder_realization_theorem/issues.jsonl`, entry_id `iss_1792362861192_o99zDu` (class `tooling-trap`, severity `costly`, phase `implement`).
-
-NOTHING IN THIS RECORD'S SCOPE, REMEDY SET OR ACCEPTANCE CONDITIONS CHANGES. The second observation matches the account above in every structural respect: a repeated `build -- env lean <same path>` invocation replayed the previous run's captured output after the file at that path had been corrected on disk, and the run was worked around with `--no-share`. Two things it adds are worth carrying into the fix.
-
-  (1) A MECHANISM CLAIM BEARING ON THE (i)/(ii) DISCRIMINATION ABOVE, WHICH IT DOES NOT SETTLE. The second observation reports that the `scope_key` is the lake ARGUMENT VECTOR and that the project inputs were unchanged between the two runs. That is consistent with candidate mechanism (i) -- the rewritten file is not a member of the fingerprinted set at all -- and inconsistent with (ii). It is NOT a measurement of set membership; it is an inference from reading the script, which is exactly what this record already forbids relying on ("Reproduce the replay mechanically first; do not infer the mechanism from the header's prose"). Treat it as a prior that makes (i) the first hypothesis to test, never as the finding itself.
-
-  (2) THE SEVERITY IS NOW EXHIBITED, NOT ONLY ARGUED. This record argues that a silent stale replay "undermines EVERY single-file verification in the system". The second run supplies a concrete instance in the opposite polarity from the one the prose above imagines: two successive signature-fidelity diffs reported a phantom `end Generic` syntax error that no longer existed on disk, so a CORRECT file was made to look broken. A stale replay therefore produces false negatives as readily as false greens, and the caller cannot distinguish either from a fresh run without inspecting stderr for the `lake-build-guard: REPLAY:` marker. This strengthens the case for remedy (b) -- refuse to share for an `env lean ...` invocation at all -- on the ground that the failure is silent in both directions, and it supplies a second regression-test polarity worth asserting: a run whose second outcome is PASS after a first outcome of FAIL, not only the reverse.
-
-ONE ATTRIBUTION CORRECTION, SO IT IS NOT RE-INTRODUCED FROM THE CHANGE REQUEST. The dispatching change request attributed `lake-build-guard.sh` to the `lean` extension. VERIFIED DURING THE CREATION OF THIS NOTE, two ways: the script exists in the source store only at `/home/benjamin/.config/nvim/agent-system/extensions/core/scripts/lake-build-guard.sh`, and `<project-root>/.claude-extensions.json` attributes the deployed `.claude/scripts/lake-build-guard.sh` to the `core` extension. The owning extension is `core`, which agrees with this record's existing `file_scope`; no `file_scope` change is required.
-
-
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #767 (project_name `lake_build_guard_stale_replay_env_lean_file`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
-
-CITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 3 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:
-  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl
-Read every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.
-FILE SCOPE (procedure step 7): deployed .claude/** mirror entries were stripped as a consequence of the move,
-not as a correction -- they were declared so the source repository overlap gate could see a collision
-surface, and that rationale does not survive into this repository.
-
----
-
-### 530. Land the three agent-system context extensions recorded by the cslib omega-automata survey
+### 533. Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 
-**Description**: Land the three agent-system context extensions recorded by the cslib omega-automata survey
+**Description**: Three repairs to Lean guard scripts, each a measured defect.
 
-WHY THIS EXISTS. The cslib omega-automata survey (task 736, completed) closed with an operator hand-off list of six findings it deliberately did not act on, stating in its own summary: "This task spawns no follow-on tasks of its own; filing any of these is the operator's call." Five of the six are now discharged or owned: (a) the falsified `Nat.nth` note in FormalSystem/ForMathlib/Combinatorics/InfiniteRamseyPairs.lean was corrected by task 711 (the module now reads "available in this project's..."); (b) the two stale statements in specs/ROADMAP.md's E3 section are gone; (d) the Hodkinson-Reynolds Handbook sections are owned by task 734; (e) "port nothing, treat cslib as a read-only reference" is settled and relitigates nothing; (f) the 736 file_scope drift is descriptive and was flagged rather than fixed by design. Item (c) -- three context-extension recommendations -- was NEVER FILED. Verified 2026-10-08 against every non-terminal meta and markdown record (729, 730, 731, 738): none covers any of the three. This task is that filing.
+REPAIR 1 (533), stale replay. `lake-build-guard.sh build -- env lean FILE` replayed the previous run's captured output, with errors citing line numbers of FILE's old contents, after FILE was rewritten at the same path. The staleness fingerprint does not cover a file argument forwarded to `env lean`. Edit `agent-system/extensions/core/scripts/lake-build-guard.sh`; extend `tests/test-lake-build-guard.sh`. Acceptance: a failing-first test runs `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the identical command without `--no-share`, and asserts the new outcome; the test is shown failing against the unmodified script. The header's staleness policy agrees in writing with the landed behaviour, so a reader of the header alone can predict the file-argument case.
 
-THE EDIT TARGET IS THE SOURCE STORE, NOT `.claude/**`. `.claude/` here is a gitignored, disposable deploy artifact; a hand-authored file landing there is silently wiped by the next regeneration. Resolved 2026-10-08 from .claude-extensions.json: the source store is `/home/benjamin/.config/nvim/agent-system/extensions/<name>/`, and each deployed path mirrors a path under it. Re-resolve before editing rather than trusting this note. Task 736 recorded `.claude/` as STALE for `core filetypes lean typst` at its own dispatch; a 2026-10-08 orchestration re-observed STALE for `core` and `typst`. Remedy is `bash .claude/scripts/deploy-headless.sh`, never a hand-patch of a deployed file, which would mask the divergence instead of fixing it.
+REPAIR 2 (544, archived), fixture-dependent pin. `lean/scripts/lean-challenge-snapshot.sh` forces every matched declaration body to `sorry`, fixture `def`s included, so a gate statement mentioning a model-layer fixture cannot be pinned. Acceptance: the failure is reproduced against the source-store script and the summary names which elaboration step fails; one design option is implemented and the rejected ones recorded, stating what remains of the every-body-is-`sorry` invariant and why a challenge module still cannot smuggle in a proof; a fixture-dependent statement is expressible and mechanically checked; `test-lean-challenge-snapshot.sh` reports zero failures with a failing-first case; the exit-code distinction is implemented or its deferral recorded. Research report: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md`.
 
-WHAT IS OWED, three items, each independently completable. A partial outcome (two landed, one recorded as declined with a reason) is complete and valid.
+REPAIR 3 (550, archived), index tier. `lean_local_search` reported `index: unavailable` at research start, so every absence claim that round was grep-backed, and nothing carried that to the planner. `lean/scripts/lean-mcp-preflight-check.sh --dispatch-block` already injects a readiness block: change what its verdict line says, not the prose under it. Acceptance: a degraded index is measured, or its possibility surfaced, at dispatch start and reaches the planner in machine-readable form. The probe's contract holds: always exits 0, one line of valid JSON, warns and never blocks, silent on success.
 
-(1) `proof_wanted` AS A TRUST SURFACE DISTINCT FROM `sorry`, in the lean extension's metadata-trust-surfaces.md. Source file verified present at `lean/context/project/lean4/domain/metadata-trust-surfaces.md`. The substance, from 736's own Decisions section item 1: a `sorry`-grep returned 0 across all 54 surveyed cslib files while 8 main theorems were unproved, because `proof_wanted` emits NO declaration at all -- so `#print axioms` on such a name returns "unknown constant" rather than a `sorryAx` line, and both the grep and the axiom probe read as clean. 736 logged this as a `false-negative-verification` issue at severity `costly`. The document already catalogues what Lean metadata rows are NOT checked by; this adds the `proof_wanted` row to that catalogue. State the detection method that does work (a `proof_wanted` census per file) alongside the two that do not.
+DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-guide.md` matches the landed probe behaviour.
 
-(2) A NEW `external-library-port-assessment.md` PATTERN. Verified absent from the entire source store 2026-10-08; the name implies `lean/context/project/lean4/patterns/`, which exists. The content is 736's own assessment method, which produced a defensible "port nothing" verdict and should be reusable rather than re-derived: toolchain and Mathlib-pin distance as the first gate (76 commits apart was the decisive figure); a `proof_wanted`/`sorry` census of the candidate declarations before treating any as a resource; fork-versus-upstream divergence (the local fork was 155 commits behind, and several files the consuming description listed as upstream were absent from it); the cost of a Lake `require` edge stated as a concrete consequence for the consuming tree rather than as a preference; and the read-only-reference verdict as the default. Record the dissent-and-rejection shape too: 736 reported the dependency alternative the dispatch invited, and rejected it on a stated ground, rather than silently omitting it.
+---
 
-(3) A STEM-COLLISION PASS FOR THE LITERATURE AUDIT. Candidate hosts verified 2026-10-08 under `literature/scripts/`: literature-audit.sh, literature-fidelity-audit.sh, literature-combining-audit.sh; choose by reading them, do not assume. The substance: ids must be matched WHOLE against the global index, never by author-year stem. 736 ran this pass by hand over one sub-index and found THREE unrecorded collisions -- `piterman_2007` (two directories for apparently one paper, divergent fidelity, one `verified_conversion` and one unset); `vardi_1996` (`vardi_1996_automata_ltl` `verified_conversion` versus `vardi_1996_automata-theoretic-ltl` `no_source_pdf`, OPPOSITE fidelity verdicts, and the pre-existing entry carried no hazard); and `vardi_wolper_1986` (file-level versus directory-level records in the same directory, both `verified_conversion`, no fidelity divergence but not interchangeable). The pre-existing `thomas_1997` / `thomas_1997_languages_automata` hazard is the precedent the pass generalizes: one stem, two papers, one of them `no_source_pdf`. A hand pass finding three unrecorded instances in one sub-index is the argument for mechanizing it.
+### 530. Cslib extension: land the survey's context, promote the lint toolchain into lean, generalize /vet into core
+- **Status**: [HOLD]
+- **Held**: 2026-12-18
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
 
-CONSTRAINTS. No Lean, no proofs, no edits under FormalSystem/ or Tests/. Make no claim about cslib's mathematical correctness: the deliverable is agent-system context about how to ASSESS such a library, not a verdict on one. Do not relitigate the "port nothing" recommendation -- it is settled and item (2) documents the method that reached it, not the question. Do not weaken the identity-hazard convention to make a mechanized pass easier; if whole-id matching cannot be mechanized without loosening it, record that as the finding and leave the pass unimplemented. Each of the three items is in a DIFFERENT extension (lean, lean, literature), so expect three separate source-store trees and do not collapse them into one file.
+**Description**: Three pieces of cslib-derived work, held as one record because the cslib extension is not loaded in this repository.
 
-ACCEPTANCE. For each of the three: either the content landed in the named source-store file (new or extended), the deployed tree regenerated via deploy-headless.sh so the deployed copy matches, and a one-line record of what was added; or a recorded reason for declining it, naming what made it not worth doing. Mixed outcomes across the three are expected. The acceptance signal is that the source store, not `.claude/**`, carries every edit -- a change visible only in the deployed tree has not landed.
+PART 1 (530), survey context. Three additions recorded by the cslib omega-automata survey; each lands or is declined with a recorded reason, and mixed outcomes are expected.
+(a) `proof_wanted` as a trust surface distinct from `sorry`, in `agent-system/extensions/lean/context/project/lean4/domain/metadata-trust-surfaces.md`: `proof_wanted` emits no declaration, so a `sorry` grep and `#print axioms` both read clean; the method that works is a per-file `proof_wanted` census. Measured: 0 `sorry` hits across 54 files with 8 main theorems unproved [CARRIED-UNVERIFIED: task 530].
+(b) An external-library port-assessment pattern under `lean/context/project/lean4/patterns/`. Check first whether `external-library-dependency-assessment.md`, which now exists there, already covers it.
+(c) A stem-collision pass in one of the literature audit scripts: ids are matched whole against the global index, never by author-year stem. Do not weaken the identity-hazard convention to mechanize it; if whole-id matching cannot be mechanized, record that and stop.
 
-SCOPE. Source-store files under /home/benjamin/.config/nvim/agent-system/extensions/{lean,literature}/ plus the regenerated deployed copies. SET file_scope AT PLAN TIME, after reading the three candidate literature-audit scripts to decide which hosts the pass. Do not edit specs/archive/** and do not edit task 736's records: they are the historical source being acted on.
+PART 2 (728, archived), lint toolchain. Promote the Mathlib lint and CI toolchain cluster from cslib into the lean extension, which has no coverage of `lake lint`, `lake shake`, `lint-style` or the environment linters. Done when four files, and the partial fifth, are live under `lean/` with each stated correction applied (the corrections are listed in the archived record); `lean/manifest.json` and `lean/index-entries.json` list them; cslib's copies are gone or re-pointed with no dangling reference; the two duplicated sections are out of `cslib/rules/cslib.md`.
 
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #741 (project_name `agent_system_context_extensions_cslib_survey`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
+PART 3 (729, archived), /vet in core. Generalize cslib's `/vet` (command, skill and agent) into a repo-agnostic standards-conformance gate in core: given task numbers, it resolves changed files from git history, runs the repository's CI pipeline, checks the files against the repository's declared standards, and files scoped fix tasks behind one approval. Done when the gate has no hardcoded repository path and no literally named standards document; its pipeline and changed-file sources are declared or discovered with grounds recorded; cslib's three files are reduced to its own overrides; the four open design questions are each settled with grounds.
 
-CITATION RESOLVABILITY (procedure step 3): no iss_* ids cited; nothing to re-point.
-FILE SCOPE (procedure step 6, DERIVED): this record declared none, or declared only deployed paths. The scope
-above was derived from the edit targets its own text names, and each path was verified to exist in this
-repository before being written.
-DEPENDENCY EDGES (procedure step 8): dropped edge(s) on source-repository task(s) 736 -- each referent is completed, archived, or stays behind, so the edge cannot be expressed in this
-repository numbering space and is recorded here as provenance.
+DONE WHEN. Each part's condition holds or its decline is recorded.
 
 ---
 
 ### 529. Evaluate whether formal:logic implement routing should resolve to a Lean-capable agent
-- **Status**: [NOT STARTED]
+- **Status**: [HOLD]
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 
-**Description**: Evaluate whether the formal:logic implement-phase routing should resolve to a Lean-capable agent when the plan touches .lean files.
+**Description**: Evaluate whether `formal:logic` implement-phase routing should resolve to a Lean-capable agent when the plan touches `.lean` files. HELD: the formal extension is not loaded in this repository, so the ruling has no live consumer here.
 
-EVIDENCE. The formal extension's manifest declares, explicitly and not as a fallback, `routing_agents.implement["formal:logic"] = "general-implementation-agent"` (confirmed by `command-route-agent.sh implement formal:logic`, which resolves `via=noncore-exact`). The task_type `formal:logic` therefore never reaches `lean-implementation-agent`, which the lean extension reserves for `lean4`, `lean4:lake` and `lean4:version`. A formal:logic task whose work is substantially Lean runs without the lean-lsp MCP path, the Lean-specific implementation contracts, and the lake build guidance that a lean4-typed task receives.
+EVIDENCE. The formal extension's manifest declares `routing_agents.implement["formal:logic"] = "general-implementation-agent"` explicitly, not as a fallback (confirmed 2026-12-18). A `formal:logic` task whose work is substantially Lean therefore runs without the lean-lsp MCP path, the Lean implementation contracts and the lake build guidance. Observed case [CARRIED-UNVERIFIED: task 529]: a completed `formal:logic` task implemented across seven files, four needing new Lean theorems plus scoped and full `lake build` runs, under the general agent. It succeeded, so this is a possible improvement and not a defect.
 
-OBSERVED CASE. A completed formal:logic task ran its implement phase under general-implementation-agent across seven files, four of them requiring new Lean theorems in `FormalSystem/Metalogic/Decidability/PlusWitnessFamily/Incompleteness.lean`, a `#print axioms` baseline probe in `scripts/check-module-invariants.sh`, scoped and full `lake build` runs, and `lake build BimodalTest`. It completed successfully, so this is a potential improvement rather than a defect report — but it did the Lean work without Lean tooling.
+FRAME IT AS AN EVALUATION. `formal:logic` also covers modal-logic research, proof theory and Kripke-semantics work that touches no Lean; a blanket reroute would be wrong for that part of the population.
 
-FRAME THIS AS AN EVALUATION, NOT A PREDETERMINED CHANGE. `formal:logic` legitimately covers modal-logic research, proof theory and Kripke-semantics work that touches no Lean at all; the research phase already routes it to `logic-research-agent` rather than `lean-research-agent` for exactly that reason. A blanket reroute of the implement phase to `lean-implementation-agent` would therefore be wrong for part of the population. The question to answer is whether routing should become conditional on the plan's harvested `file_scope` containing `.lean` paths, and if so, where that conditional belongs: in the manifest schema (which today maps task_type to agent name with no predicate), in `command-route-agent.sh`, or in the orchestrator's dispatch composition.
+SCOPE.
+1. Size the population: how many non-terminal and recently completed `formal`, `formal:logic`, `formal:math` and `formal:physics` tasks declare or harvest `.lean` paths in `file_scope`.
+2. Decide among: leave as is and document the rationale; reroute `formal:logic` wholesale; or make routing conditional on the harvested `file_scope` containing `.lean` paths. For the conditional, say where it belongs: the manifest schema (which maps task type to agent with no predicate today), `command-route-agent.sh`, or the orchestrator's dispatch composition.
 
-SCOPE. (1) Determine how many non-terminal and recently-completed formal / formal:logic / formal:math / formal:physics tasks declare or harvest `.lean` paths in file_scope, to size the affected population rather than generalizing from one case. (2) Decide among: leave as is and document the rationale; reroute formal:logic wholesale; or introduce a file_scope-conditional routing predicate. (3) If a conditional is chosen, specify where it lives and what it does when file_scope is absent (29 non-terminal tasks currently have no file_scope key at all, so the predicate must have a defined behavior for the unknown case, and must not silently pick the heavier agent on no evidence). (4) Apply the resulting decision in the SOURCE STORE (`~/.config/nvim/agent-system/extensions/formal/manifest.json` or the routing library), never by hand-patching the deployed `.claude/` tree, then redeploy via `deploy-headless.sh`.
+EDIT TARGETS, only if the ruling changes routing: `agent-system/extensions/formal/manifest.json` or the routing library.
 
-NON-GOALS: no change to research-phase or plan-phase routing, both of which are working as intended; no change to the lean extension's own `lean4*` routing; no new agent definitions.
+NON-GOALS. No change to research-phase or plan-phase routing, to the lean extension's own `lean4*` routing, or to the set of agent definitions.
 
-=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===
-Migrated from the BimodalLogic repository, where this record was #730 (project_name `formal_logic_implement_routing_lean_capable_agent`), on 2026-11-08, under the ruling that all meta records live in this repository, following
-context/patterns/cross-repo-task-migration.md.
-
-CITATION RESOLVABILITY (procedure step 3): no iss_* ids cited; nothing to re-point.
-FILE SCOPE (procedure step 6, DERIVED): this record declared none, or declared only deployed paths. The scope
-above was derived from the edit targets its own text names, and each path was verified to exist in this
-repository before being written.
+DONE WHEN. The population is measured and the ruling is recorded with its reason; if routing changes, a `formal:logic` plan with `.lean` paths resolves to the Lean-capable agent and one without them resolves as today.
 
 ---
 
@@ -6503,44 +5787,21 @@ repository before being written.
 - **Held**: 2026-11-10
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 496
+- **Dependencies**: None
 
-**Description**: Port `skill-email-cleanup`'s Stage 7 sender/domain preference harvest off the local knowledge vault, so the memory extension can be retired without breaking email triage. This is the hardest break in the migration and it BLOCKS retirement.
+**Description**: Port `skill-email-cleanup`'s Stage 7 sender and domain preference harvest off the local knowledge vault, so the memory extension can be retired without breaking email triage. It is the hardest break in that migration and blocks the retirement.
 
-SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/email/**`, never a deployed `.claude/**` tree, which is a gitignored disposable deploy artifact regenerated from the source store (see `rules/source-store-deploy-boundary.md`). Resolve `source_dir` from `<project-root>/.claude-extensions.json` and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via `deploy-headless.sh`.
+EDIT TARGETS. `agent-system/extensions/email/`: `skills/skill-email-cleanup/SKILL.md` (Stage 7) and `scripts/email-preference-harvest.sh` (the `dedup` substrate only).
 
-== WHAT CURRENTLY DEPENDS ON THE LOCAL VAULT ==
+WHAT DEPENDS ON THE LOCAL VAULT. Stage 7 calls `email-preference-harvest.sh dedup .memory/memory-index.json "email/preferences/${ACCOUNT}/${KEY}"` to choose create, extend or update, then applies `tally-op`, gates on `threshold` and resolves mixed senders with `dominant`. It needs four things the hosted store lacks: namespace-scoped tally arithmetic (one accumulating record per sender, never one per message); exact-key dedup on the reserved namespace, not a fuzzy match; archive-scope tallies isolated from inbox ones; and a readable index, since the tally is read back before each update. The hosted store's write is a freeform note with no delete API, so a mis-accumulated tally cannot be removed.
 
-Stage 7 of `skill-email-cleanup` is live, executable prose, not a design sketch. It calls `email-preference-harvest.sh dedup .memory/memory-index.json "email/preferences/${ACCOUNT}/${KEY}"` to decide CREATE vs EXTEND vs UPDATE, then applies tally arithmetic via that script's `tally-op` subcommand, gates on its `threshold` subcommand, and resolves mixed senders via `dominant`. It depends on four things the local store provides and the hosted store does not:
+THE RULING, first thing at plan time, argued both ways and recorded with its reason: (a) a small local state file owned by the email extension, with the hosted store receiving only the settled preference as a durable note; or (b) a fully hosted representation read back through repo-filtered search. For (a): tally accumulation is high-frequency intermediate state, which should not go to a store whose writes are permanent and unreviewed. For (b): a second local store is what the migration exists to remove.
 
-1. NAMESPACE-SCOPED TALLY ARITHMETIC -- CREATE once, then UPDATE/EXTEND an accumulating per-sender action count, never one record per message.
-2. EXACT-KEY DEDUP FOR RESERVED NAMESPACES -- an exact hit/miss lookup on the key `email/preferences/{account}/{key}`, not a fuzzy or semantic match.
-3. ARCHIVE-SCOPE TALLY ISOLATION -- an archive-scope pass records its delta in a separate sub-section and must never merge into the inbox-scope tally.
-4. A READABLE INDEX -- the ground-truth tally is read back from the record body before each update.
+PRESERVE, whichever is chosen: exact-key dedup; the archive accumulator as a separate first-class one; the evidentiary threshold (uniform batch this round, or rolling N of at least 3 at 80% or more against the post-update tally); the mixed-sender branch that splits or declines and never averages; the single consolidated never-silent approval gate.
 
-The hosted store offers none of these. Its write tool is a freeform note with no tally arithmetic, no exact-key namespace dedup, and no local index to read back; and as established in the sapience per-repo storage task, there is no delete API, so a mis-accumulated tally cannot be removed.
+CONSTRAINTS. Stage 7 fires only after Stage 6 and reads only the Stage 6 executed diff. `.memory/` is read-only throughout: existing tallies are read to carry them forward and never written. The pure subcommands (`normalize`, `freemail`, `identity`, `tally-op`, `dominant`, `threshold`) are reused unchanged; do not fork the tally arithmetic.
 
-== WHAT THIS TASK MUST SETTLE ==
-
-The ruling is deliberately NOT pre-made and is the first thing to decide at plan time: whether the tally substrate becomes (a) a small local state file owned by the email extension itself, with the hosted store receiving only the settled preference as a durable note, or (b) a fully hosted representation read back through repo-filtered search. Argue it both ways and record the verdict with its reason.
-
-Considerations for (a): tally accumulation is high-frequency, low-value intermediate state -- exactly what should NOT go to a store with permanent, undeletable, unreviewed writes. The hosted store's noise gate would also judge most intermediate tally updates operational chatter. Considerations for (b): a second local store is the substrate the migration exists to remove, and reintroducing one under a different name needs justifying.
-
-Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the reserved namespace, archive-scope isolation as a first-class separate accumulator, the evidentiary threshold gate (uniform-batch this round, or rolling N>=3 at >=80% against the post-update tally), the mixed-sender branch that splits or declines rather than averaging into a false scalar action, and the single consolidated never-silent approval gate.
-
-== CONSTRAINTS ==
-
-- Stage 7 must keep firing ONLY after Stage 6, reading ONLY the Stage 6 executed diff -- never the Stage 2 candidate manifest and never an approved-but-not-yet-executed manifest. The migration must not relax this.
-- `.memory/` is READ-ONLY for the duration of the whole migration. This task may read the existing tallies to carry them forward; it must not write to them.
-- The deterministic subcommands of `email-preference-harvest.sh` (`normalize`, `freemail`, `identity`, `tally-op`, `dominant`, `threshold`) are pure and should be REUSED unchanged wherever possible. Only `dedup`'s substrate changes. Do not fork the tally arithmetic.
-
-== VERIFICATION ==
-
-- A uniform-batch pass over a fixture produces a CREATE, and a second pass over the same sender produces an EXTEND or UPDATE with a correctly accumulated count -- never a second parallel record.
-- An archive-scope pass's delta lands in the archive accumulator and does not perturb the inbox tally.
-- A mixed-sender group with no uniform majority either splits by token into distinct keys or declines to aggregate, and never averages.
-- A sender below both evidentiary bars is tallied but NOT presented as a strong preference.
-- The existing tallies in `.memory/` are carried forward without loss, and `.memory/` is not written to.
+DONE WHEN, on fixtures: a uniform-batch pass produces a create and a second pass over the same sender an extend or update with a correctly accumulated count, never a second record; an archive-scope delta lands in the archive accumulator and leaves the inbox tally alone; a mixed-sender group with no uniform majority splits by token or declines; a sender below both evidentiary bars is tallied and not presented as a strong preference; the existing `.memory/` tallies are carried forward without loss and `.memory/` is not written.
 
 ---
 
@@ -6658,19 +5919,19 @@ ALL EDGES IN THIS PARAGRAPH ARE SERIALIZATION-ONLY AND OPERATOR-LIFTABLE. They e
 - **Topic**: literature
 - **Dependencies**: None
 
-**Description**: CONTEXT. Three defects in the Zotero export/search path were found and partially worked around by hand. The immediate breakage is already repaired (a correct 1556-entry export is installed and `zotero-export-status.sh` reports it fresh); what remains is the underlying tooling, which will reproduce all three on the next regeneration. Every figure below was MEASURED, not inferred.
+**Description**: Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.
 
-DEFECT 1 -- Path 3 (direct sqlite reconstruction) SILENTLY DROPS the CSL fields that container-level search depends on. Measured: an entry emitted by this path carries only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract`, `attachments`. It carries NO `type`, NO `container-title`, and NO `page`. Consequence, observed directly: a search of the export for "Handbook of Modal Logic" returns zero results, while the SAME query against the live sqlite finds two chapters of that book -- `Higher Order Modal Logic` (Muskens, pp. 621-653, `publicationTitle` = "Handbook of Modal Logic") and `6 Algebras and coalgebras` (pp. 331-426, `publicationTitle` = "Studies in Logic and Practical Reasoning", DOI 10.1016/s1570-2464(07)80009-7). So a chapter-level item is UNFINDABLE by its book or series title through the export, and a user can be told a work is absent from their library when it is present. That is the load-bearing failure: a false negative on an acquisition question. Fix by carrying `type` (from `itemTypes.typeName`), `container-title` (from the `publicationTitle`/`bookTitle` fields), `page`, and `DOI` through the reconstruction into the emitted entries.
+EDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.
 
-DEFECT 2 -- the shrink guard is calibrated against a baseline that may itself be corrupt, and fires as a FALSE POSITIVE when a correct export replaces a bad one. Measured: the previous export held 4042 entries, which is EXACTLY the row count of the sqlite `items` table. It had enumerated every row -- including 1770 attachments, 670 annotations and 62 notes -- as top-level pseudo-entries; 716 of its entries had NO `title` at all. The true bibliographic count is 1556 (`items` minus attachment/annotation/note types, minus `deletedItems`), which is precisely what the reconstruction produced. The guard therefore blocked a CORRECTION as though it were data loss, and `--allow-shrink` -- whose own log line reads "shrink guard bypassed without evaluation" -- was the only way through, which discards the check entirely rather than evaluating it. Make the guard compare like with like: validate baseline quality (e.g. the fraction of entries lacking a title, or an entry count suspiciously equal to the raw `items` row count) before treating it as authoritative, and/or report WHICH items disappeared rather than only a count delta. A count-only comparison between a correct export and a corrupt one carries no information.
+DEFECT 1, lost fields. The direct sqlite reconstruction path emits only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract` and `attachments`: no `type`, `container-title` or `page`. Measured: searching the export for "Handbook of Modal Logic" returns nothing, while the live sqlite holds two chapters of it (`Higher Order Modal Logic`, Muskens, pp. 621-653; `6 Algebras and coalgebras`, pp. 331-426, DOI 10.1016/s1570-2464(07)80009-7). A chapter is unfindable by its book or series title, so a user can be told a work is absent when it is present. Fix: carry `type` (from `itemTypes.typeName`), `container-title` (from `publicationTitle` or `bookTitle`), `page` and `DOI` through the reconstruction.
 
-DEFECT 3 -- the fallback is reached silently and its degraded shape is not surfaced. The Zotero 7 local API probe returned HTTP 000 (no Zotero process running), so Path 3 was selected automatically. That is correct behaviour, but nothing downstream records that the resulting export is field-poor: `zotero-export-status.sh` reports it simply "fresh", and `zotero-search.sh` returns its zero-results with no indication that container-level fields were never present to match against. A freshness stamp that cannot distinguish "complete" from "reconstructed and field-poor" will keep producing confident false negatives. Record the generating path in `.zotero-library.meta.json` and have the search and status surfaces say so when the export came from reconstruction.
+DEFECT 2, shrink guard. The previous export held 4,042 entries, exactly the row count of the sqlite `items` table: it had enumerated 1,770 attachments, 670 annotations and 62 notes as entries, and 716 entries had no title. The true bibliographic count is 1,556. The guard blocked that correction as data loss, and `--allow-shrink`, which bypasses the check without evaluating it, was the only way through. Fix: validate baseline quality (fraction of untitled entries; a count equal to the raw `items` row count) before treating it as authoritative, and report which items disappeared, not only a count delta.
 
-ACCEPTANCE: a reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching that export for "Handbook of Modal Logic" finds both chapters named above; the shrink guard distinguishes a correction from a regression and does not require `--allow-shrink` to replace a baseline it can itself detect as corrupt; and the meta stamp plus the search/status surfaces name the generating path when it was reconstruction. Re-verify every measured figure above against the tree as it then stands rather than trusting this description.
+DEFECT 3, silent fallback. With no Zotero process running the local API probe returns HTTP 000 and the reconstruction path is chosen, correctly, but `zotero-export-status.sh` reports the result simply as fresh and `zotero-search.sh` returns zero results with no sign that container fields were never present. Fix: record the generating path in the meta stamp and have the status and search surfaces say so when the export came from reconstruction.
 
-NOTE for whoever picks this up: `/home/benjamin/Projects/Literature/zotero-library.json` currently holds the corrected 1556-entry export. A pre-repair copy of the corrupt 4042-entry file was kept only in a session scratchpad and should be assumed gone; the corruption is reproducible by running the generator before this fix lands.
+NOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].
 
-EDIT TARGET. Per `.claude/rules/source-store-deploy-boundary.md`, a consumer repository's `.claude/` tree is a gitignored, disposable deploy artifact. Resolve `source_dir` from the consumer's `.claude-extensions.json` and make every change under the source store at the mirroring path -- `agent-system/extensions/literature/` for all of these. NEVER hand-author under `.claude/**`. Redeploy afterwards via the bounded-wait idiom (`timeout 540 bash .claude/scripts/deploy-headless.sh`, Bash tool `timeout` raised to 600000), never a hand-patch of a deployed file.
+DONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for "Handbook of Modal Logic" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.
 
 ---
 
@@ -6705,126 +5966,29 @@ ACCEPTANCE. A written ruling with reasoning grounded in the verified facts above
 
 ---
 
-### 342. Refactor the books extension's context corpus against the settled convention: role-scoped loading, agent-set review, version-pinned files
+### 342. Books extension: context corpus refactor and the reconciliation-hook ruling
 - **Effort**: 2-3 days
 - **Status**: [HOLD]
-- **Held**: 2026-10-05
+- **Held**: 2026-12-18
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 340, Task 341, Task 346
+- **Dependencies**: None
 - **Research**: [342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md]
 
-**Description**: SOURCE STORE IS THE EDIT TARGET (agent-system/extensions/books/..., never .claude/**). `.claude/` is a
-gitignored, disposable deploy artifact regenerated from the source store; a file hand-authored there
-is silently wiped by the next deploy. See rules/source-store-deploy-boundary.md.
+**Description**: Refactor the books extension's context corpus so each books agent loads exactly the context its job needs, and rule on a reconciliation postflight hook. HELD: the books extension is not loaded in this repository, and the refactor waits on the consuming repository (`~/Projects/Logos/Verification`) landing its alpha review with the convention version stamped 0.1.0 (measured at 0.1.0-pre). Refactoring against a record still being revised buys a second refactor.
 
-No task-number references in any file written into the source store
-(rules/no-task-references-in-deliverables.md). Cite durable anchors -- filenames, section headings,
-decision numbers -- instead. Task numbers are permitted in this description and in specs/**.
+MEASURED STARTING POINT [CARRIED-UNVERIFIED: task 342, 2026-10]. The corpus is 21 files, about 4,450 lines, under `agent-system/extensions/books/context/project/books/`. Two index entries load by task type `books`, a type no real consuming task carries; the other 19 are on demand; nothing is keyed by role. Five domain files restate Decisions 2, 3, 7, 8, 9, 11 and 12, each now a short file with stable anchors. Four agents split by lifecycle phase, not by job. Five jobs: author a book, certify or diagnose, document a book, maintain the record, review or revise the convention.
 
-== PROSE PRECONDITION (not a dependency edge) ==
+DELIVERABLES (342).
+1. A per-file review table for all 21 files: what each restates, what it adds beyond the decision file measured in lines, which job needs it, and a disposition (keep, trim to the delta, merge, retire into the record, split by role).
+2. A loading matrix for the five jobs: an eager and an on-demand set per agent and skill, in `index-entries.json` `load_when` keys, with per-dispatch eager budgets before and after. The owner sees the matrix during planning, before the rewrite.
+3. The agent-set ruling: which jobs need their own agent and which an existing agent serves with a role-specific slice.
+4. A `Reviewed against convention version` header on every corpus file, and the rule that a bump obliges re-review of every file below the pin.
+5. Registration, the gate suite green, and a stated measurement that no dispatch kind's eager context grew.
+Prefer trimming to the delta over retiring; prefer a slice over a new agent. Four files carry measured failure modes the record lacks and must survive: `gate-collision-ledger`, `forgery-probe-discipline`, `warning-driven-convergence`, `certify-guide`. No change to the record or to `/books` sub-mode semantics.
 
-This task refactors against the SETTLED record, not the one in flight. Before it runs, the consuming
-repository ~/Projects/Logos/Verification must have landed its alpha review of the book convention WITH
-THE VERSION STAMPED. If the review has not landed, this task waits -- refactoring the corpus against a
-record still being revised buys a second refactor.
+HOOK RULING (384, archived). Rule on whether a lifecycle postflight hook is warranted for books reconciliation; a reasoned no is a complete outcome. Facts: `books/manifest.json` has no top-level `hooks` block (confirmed 2026-12-18), only a file-copy `provides.hooks` entry and the `books-observe` observer; the probes are `docs-stage.sh --json` and `book-health.sh --json`, read-only. The question is whether a hook adds signal the observation record cannot carry. If yes, the hook fires at books postflight without blocking on pre-existing drift.
 
-== GOAL ==
+SEED. `specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md`.
 
-The books context corpus is 21 files, about 4,450 lines, WRITTEN BEFORE THE SPLIT AND BEFORE THE ALPHA
-REVIEW. Review it against the settled record and refactor it so each books agent loads EXACTLY THE CONTEXT
-ITS JOB NEEDS, with the AGENT SET ITSELF reviewed and EVERY FILE PINNED to the convention version.
-
-== THE MEASURED STARTING POINT ==
-
-  - `index-entries.json` (538 lines, 21 entries): only `project/books/README.md` and
-    `patterns/signal-tagging.md` carry `load_when.task_types: ["books"]` -- AND NO REAL CONSUMING-REPO TASK
-    CARRIES TYPE `books` (measured: fourteen books-topic tasks are `lean4`, two `general`, one `typst`).
-    The other 19 entries are on-demand with empty `task_types`. NOTHING IS KEYED BY ROLE.
-  - Corpus line counts: `README.md` 88; `domain/` known-gap-register 275, layer-vocabulary-and-matrix 230,
-    book-toml-v2 187, certificate-ledger-and-records 275, identity-and-versioning 237,
-    status-and-trust-vocabularies 163, gate-tiers 194; `patterns/` authoring-workflow 213,
-    warning-driven-convergence 174, gate-collision-ledger 198, signal-tagging 204, books-review-submode 219,
-    books-revise-submode 288; `standards/` metadata-split 180, forgery-probe-discipline 171,
-    reconciliation-contract 231, observation-record 249; `tools/` tooling-inventory 213,
-    typst-template-contract 244, certify-guide 214.
-  - FIVE domain files restate Decisions 2, 3, 7, 8, 9, 11 and 12, which after the split are SINGLE FILES OF
-    70 TO 330 LINES WITH STABLE ANCHORS. Before the split, restating Decision 7 saved an agent from
-    ingesting a 359 KB file; after it, that decision is a short file at a stable path, so the
-    restatement's REMAINING value is only whatever it ADDS.
-  - FOUR agents split by LIFECYCLE PHASE (research 188, research-hard 295, implementation 294,
-    implementation-hard 285 lines), NOT BY JOB.
-
-== THE FIVE JOBS, MEASURED ==
-
-| Job | Files needed today | Lines |
-|---|---|---|
-| Author a book | layer-vocabulary-and-matrix, metadata-split, book-toml-v2, authoring-workflow, warning-driven-convergence, rules/books.md | ~1,050 |
-| Certify / diagnose | gate-tiers, gate-collision-ledger, certify-guide, tooling-inventory, forgery-probe-discipline | ~990 |
-| Document a book | typst-template-contract, reconciliation-contract, status-and-trust-vocabularies | ~640 |
-| Maintain the record | the record-editing guardrail rule and maintenance pointer, identity-and-versioning, known-gap-register | ~580 |
-| Review / revise the convention | observation-record, signal-tagging, books-review-submode, books-revise-submode | ~960 |
-
-Nothing in the extension selects by job. A research dispatch that reads the corpus README is pointed at all
-of it.
-
-== FIVE DELIVERABLES ==
-
-(1) A PER-FILE REVIEW TABLE, all 21 files: what it RESTATES, what it ADDS BEYOND THE DECISION FILE MEASURED
-IN LINES, which job needs it, and a disposition -- KEEP / TRIM TO THE DELTA / MERGE / RETIRE INTO THE RECORD
-/ SPLIT BY ROLE. "Lines that are not in the decision file" is a measurement, not a judgement; make it.
-
-(2) A LOADING MATRIX for the five jobs, giving each agent and skill an EAGER SET and an ON-DEMAND SET,
-expressed in `index-entries.json` `load_when` keys and in each agent's context references, with a
-PER-DISPATCH EAGER BUDGET MEASURED BEFORE AND AFTER.
-
-(3) THE AGENT-SET RULING: which jobs need their own agent and which are served by EXISTING agents given a
-role-specific context slice -- including whether the existing typst and planner agents already cover
-documenting and planning -- with the frontmatter and routing-table changes that implement it.
-
-(4) A `- **Reviewed against convention version**:` HEADER ON EVERY CORPUS FILE, matching the extension pin,
-plus THE RULE THAT A BUMP OBLIGES RE-REVIEW of every file whose header is BELOW the pin. This turns "update
-all the parts" from a search into a list.
-
-(5) Registration (`README.md`, `EXTENSION.md`, `index-entries.json`, `manifest.json`), the gate suite green,
-and A STATED MEASUREMENT THAT NO DISPATCH KIND'S EAGER CONTEXT GREW.
-
-== BINDING PREFERENCES AND PROTECTED FILES ==
-
-PREFER TRIMMING TO THE DELTA over retiring a file, unless the delta is empty. PREFER A ROLE-SPECIFIC
-CONTEXT SLICE over a new agent, unless the slice would exceed the budget for an existing agent's other jobs.
-
-These carry MEASURED FAILURE MODES THE RECORD DOES NOT HAVE and MUST SURVIVE: `gate-collision-ledger`
-(the six gate collisions), `forgery-probe-discipline`, `warning-driven-convergence` (the `book_requires`
-loop), and `certify-guide` (the certifier's economical operation) -- along with the `Books.+` glob failure
-and the `certificate/` directory discovery corruption these files record.
-
-Deleting the corpus and pointing agents at the record directly was considered; it is REJECTED AS AN
-ASSUMPTION and must instead be MEASURED per file, precisely because of those failure modes.
-
-== OWNER GATE ==
-
-The owner looks at THE LOADING MATRIX DURING PLANNING, BEFORE the rewrite. Role separation is a design
-choice, not a mechanical consequence of the measurements.
-
-== SCOPE BOUNDARY ==
-
-NO change to the record. NO change to `/books` sub-mode SEMANTICS beyond their context references. NO
-repo-side files. Applying the same loading-matrix method to the lean4 and typst corpora is a possible later
-task, NOT this one.
-
-== ACCEPTANCE ==
-
-The review table covers all 21 files with measured deltas and a disposition each; the loading matrix names
-an eager and on-demand set per job with before/after budgets; the agent-set ruling is recorded with reasons;
-every corpus file carries the version header and the bump rule is stated; the four protected files survive;
-no dispatch kind's eager context grew, stated as a measurement. Gate: `verify-deploy.sh`,
-`check-extension-docs.sh`, `check-task-references.sh`, and the books test suites.
-
-== DEPENDENCIES ==
-
-Depends on the books-extension split-retarget task (the retargeted anchors and the version pin every corpus
-header must match) and on the record-editing guardrails task (the rule and maintenance pointer that the
-"maintain the record" job's eager set loads).
-
-Seed report: specs/342_refactor_books_context_corpus_role_scoped/reports/01_seed-books-context-engineering.md
+DONE WHEN. The five deliverables hold, the four protected files survive, the hook ruling is written, and `check-extension-docs.sh` and the books suites pass.

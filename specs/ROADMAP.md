@@ -46,12 +46,6 @@
 
 ## Available now
 
-**M22 batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
-
-```
-/orchestrate 862, 863, 880, 882, 864
-```
-
 **M22 batch 2** -- The grant grammar the merge extends, then the merge, then the prohibition text and its budget
 
 ```
@@ -94,12 +88,6 @@
 /orchestrate 550, 533, 576, 529
 ```
 
-**M7 batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts
-
-```
-/orchestrate 593, 594, 595, 596, 540, 544
-```
-
 **M18 batch 1** -- Six self-description defects: the topic rule, the false verdicts and the dead backlog filter
 
 ```
@@ -132,9 +120,11 @@
 
 ### Worth clearing
 
-Clearing any one of these frees nothing on its own.
+- On hold: 530 (Cslib extension: land the survey's context, promote the l...) -- clearing it frees 1 open task
+- On hold: 858 (Task ordering by priority, a file scope that starts empty...) -- clearing it frees 1 open task
+- On hold: 862 (From a finished milestone to an approved slice: candidacy...) -- clearing it frees 1 open task
 
-Blocking only themselves (7): 342, 498, 670, 671, 672, 674, 686
+Blocking only themselves (9): 342, 498, 529, 670, 671, 672, 674, 686, 880
 
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
@@ -143,13 +133,14 @@ Work moves towards milestones by default, and a finished milestone is announced,
 
 **Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one (3/8 done)
 
+No command: on hold -- 862, 880 are held
+
 ```
-/orchestrate 862, 863, 880, 882, 864
+862 HOLD            From a finished milestone to an approved slice: candidacy verdict, notificati...
+880 HOLD            Three additions to slice-series.sh: cut at a completion commit, re-cut a push...
 863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
 864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
-880 blocked:862     Cut a slice at a milestone's completion commit, for trees that path sets cann...
 882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
-862 ready           Derive a slice-candidacy verdict against the live difference when a milestone...
 ```
 
 **Batch 2** -- The grant grammar the merge extends, then the merge, then the prohibition text and its budget
@@ -159,7 +150,7 @@ Work moves towards milestones by default, and a finished milestone is announced,
 754 blocked:840     Extend the /please grant mechanism to authorize pull-request merges and four ...
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
-840 ready           Replace /please's closed grant grammar with an open any-git-command class, ga...
+840 ready           Open /please to any git command behind a verbatim echo, add merge and remote-...
 ```
 
 **Batch 3** -- Give a red request and a blocked milestone a repair that keeps the request open
@@ -192,7 +183,7 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 561 blocked:552     Record the load-sized bound and the diagnostic-preserving output capture on t...
 641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
 642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
-552 ready           Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
+552 ready           Rewrite the two wait patterns around the measured 180 s foreground cap, and r...
 ```
 
 <a id="milestone-m4"></a>
@@ -204,7 +195,7 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 ```
 /orchestrate 833
-833 ready           declared_uncommittable_path_in_phase_commit
+833 ready           Let a phase commit dispose of a path its plan declares uncommittable
 ```
 
 **Batch 2** -- The generated-path declaration alone: waits on 833 and the in-flight writer of cycle-plan.sh
@@ -236,7 +227,7 @@ Make a linked repository workable by a second person, and let extension activati
 
 ```
 /orchestrate 679
-679 ready           sapience_collaborator_setup_for_plain_claude_code
+679 ready           Sapience collaborator setup for plain Claude Code
 ```
 
 <a id="milestone-m7"></a>
@@ -248,22 +239,23 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 
 ```
 /orchestrate 550, 533, 576, 529
+529 HOLD            Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
 576 blocked:533     Record the Lean verification-tier gate-naming rule, the Constraints-consumed ...
-529 ready           Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
-533 ready           lake-build-guard replays stale result for env lean FILE
+533 ready           Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Chal...
 550 ready           Probe the Lean LSP index state at dispatch start and propagate the degraded e...
 ```
 
 **Batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts
 
+No command: waiting on 533 outside this batch
+
 ```
-/orchestrate 593, 594, 595, 596, 540, 544
+540 blocked:533     Record eight measured Lean facts in the lean extension's context
 594 blocked:593     Size symmetric-pair phases and iteration obligations separately
 595 blocked:593,594 Define Goal Polarity semantics for decision-gate plans
 596 blocked:593,594,595  Separate generator-written files from hand-edited read-only scope declar...
-540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
 544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
-593 ready           Require pinned Lean Challenge signatures to be measured at plan time
+593 ready           Six amendments to plan-format.md and its checkers, in one pass
 ```
 
 <a id="milestone-m18"></a>
@@ -288,10 +280,10 @@ Move the lint, CI and standards gates proved out in cslib up into the lean exten
 
 ```
 /orchestrate 530, 384, 728, 729
+530 HOLD            Cslib extension: land the survey's context, promote the lint toolchain into l...
 728 blocked:530     Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
 729 blocked:728     Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
 384 ready           Adjudicate whether a books reconciliation postflight lifecycle hook is warran...
-530 ready           Land the three agent-system context extensions recorded by the cslib omega-au...
 ```
 
 <a id="milestone-m29"></a>
@@ -321,7 +313,7 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 721 blocked:720     Rewire the leader-m email keymaps and which-key surface
 722 blocked:721     Port retained tests, verify, and retire the himalaya tree
 801 blocked:718     himalaya_docs_current_design
-718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
+718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
 
 <a id="milestone-m20"></a>
@@ -344,13 +336,13 @@ Remove what the operator has ruled out and the residue the system leaves behind:
 
 **Batch 1** -- Filed together: slow-suite tier, backlog consolidation, cause-based intake, smaller /meta
 
-No command: waiting on 868 outside this batch
+No command: in flight -- 900, 901
 
 ```
+900 IN FLIGHT       Move the slowest core suites to an on-demand tier so the default battery fits...
+901 IN FLIGHT       Consolidate the open backlog in one pass: merge clusters, hold dormant work, ...
 902 blocked:868     Make the self-improvement loop act on recurring causes and prefer removal to ...
 903 blocked:902     Revise /meta to amend before it creates, state what each change removes, and ...
-900 ready           Move the slowest core suites to an on-demand tier so the default battery fits...
-901 ready           Consolidate the open backlog in one pass: merge clusters, hold dormant work, ...
 ```
 
 ## Open tasks in no batch

@@ -109,7 +109,7 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
 | 546, 640, 679, 775, 798, 808, 818, 830, 887 | | | | |
 | 498 | | | | unchanged |
 
-### Phase 1: Baseline, survivor drafts, survivor writes and holds [IN PROGRESS]
+### Phase 1: Baseline, survivor drafts, survivor writes and holds [COMPLETED]
 
 **Goal**: All 34 surviving records carry their final text, scope, edges, route and hold while every constituent is still live.
 
@@ -126,9 +126,9 @@ Survivor table, from the map (an empty Absorbs cell means shortened only):
   - `route_verdict`: `{verdict, rationale, evidence[]}` where the map gives a route. 640 and 808 keep the verdict they have.
   - 679 and 808 keep their description; 498 is shortened but its hold is not touched.
 - [x] Gate the drafts file before any state write: it parses; it has 34 entries whose survivor set equals the map's; every member number of each group appears in that survivor's description; `dependencies` equals the map's `edges`; rationale keys equal `dependencies`; print every description length and the projected median over the post-pass open set. *(completed: gate PASS, projected median 2,491; output in drafts/gate-output.txt)*
-- [ ] Apply: one `state-write.sh` call per survivor, values read from the drafts file, using the report's Appendix "Survivor rewrite" filter. Add the two route assignments and `--route-verdict-creation=<json>` only where `route_verdict` is non-null. Put `--regen-todo` on the last call only.
-- [ ] Hold 862, 880, 858, 530, 529 with `update-task-status.sh preflight N hold "$SID" --hold-reason="..."`, reasons from the map's `hold_reason`. For 670 and 342, run the same call with `--dry-run` first, then for real, to replace the reason.
-- [ ] Read back from live state: for each survivor, description length, `dependencies`, `route_verdict.verdict`, `status`; for 670 and 342, that `prior_status` is still `not_started`.
+- [x] Apply: one `state-write.sh` call per survivor, values read from the drafts file, using the report's Appendix "Survivor rewrite" filter. Add the two route assignments and `--route-verdict-creation=<json>` only where `route_verdict` is non-null. Put `--regen-todo` on the last call only. *(completed: 34 calls, all exit 0)*
+- [x] Hold 862, 880, 858, 530, 529 with `update-task-status.sh preflight N hold "$SID" --hold-reason="..."`, reasons from the map's `hold_reason`. For 670 and 342, run the same call with `--dry-run` first, then for real, to replace the reason. *(completed: re-hold replaced the reason and kept prior_status, as read from the script)*
+- [x] Read back from live state: for each survivor, description length, `dependencies`, `route_verdict.verdict`, `status`; for 670 and 342, that `prior_status` is still `not_started`. *(completed: 34 of 34 match their drafts)*
 
 **Timing**: 2.5 hours
 
