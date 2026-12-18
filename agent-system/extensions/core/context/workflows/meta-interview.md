@@ -143,6 +143,16 @@ keyword and the produced file_scope are deliberately different strings serving d
 - Ask user to list discrete tasks
 - Capture: task_list[]
 
+**Description Form**: every `task_list[]` description, including one combined at Stage 3.5, is
+written to the budget in `context/standards/task-creation-standard.md`'s "Description Budget"
+section and closes with one line:
+
+`Removes: {what the change removes or simplifies}. Net: {expected net lines, signed}.`
+
+A task that only adds says on that line why no removal or simplification answers the same
+need. The form of the answer is `context/standards/cause-first-response.md`'s "The Ladder" and
+"The Cost Statement".
+
 **Question 5** (if multiple tasks, via AskUserQuestion):
 ```json
 {
@@ -409,7 +419,7 @@ For each group with 2+ items, generate label from:
 **3.5.4: Check Skip Condition**
 
 If no groups have 2+ items (all tasks are independent):
-- Skip to Stage 4 (no consolidation benefit)
+- Skip to Stage 4.5 (no consolidation benefit)
 - Set: `topic_consolidation_skipped = true`
 
 **3.5.5: Present Topic Consolidation Picker**
@@ -446,8 +456,8 @@ If no groups have 2+ items (all tasks are independent):
 
 **If "Accept suggested groups"**:
 - Replace task_list with consolidated groups
-- Each group becomes one task with combined description
-- Apply effort scaling: `base_effort + (30 min * (item_count - 1))`
+- Each group becomes one task with one combined description, rewritten to Stage 3's
+  Description Form
 
 **If "Keep as separate tasks"**:
 - Proceed with original task_list unchanged
@@ -473,37 +483,9 @@ If no groups have 2+ items (all tasks are independent):
 - Remaining items stay as individual tasks
 - Repeat until user confirms groupings are complete
 
-**Effort Scaling Formula** (for consolidated tasks):
-```
-base_effort = original task effort (or 1 hour default)
-scaled_effort = base_effort + (30 min * (item_count - 1))
-
-Examples:
-  1 item  -> 1 hour
-  2 items -> 1.5 hours
-  3 items -> 2 hours
-  4 items -> 2.5 hours
-```
-
 **Capture**: Updated task_list (may be consolidated), consolidation_mode
 
 ---
-
-### Interview Stage 4: AssessComplexity
-
-**Question 6** (via AskUserQuestion):
-```json
-{
-  "question": "For each task, estimate the effort:",
-  "header": "Effort Estimates"
-}
-```
-
-Options per task:
-- Small: < 1 hour
-- Medium: 1-3 hours
-- Large: 3-6 hours
-- Very Large: > 6 hours (consider splitting)
 
 ### Interview Stage 4.5: AssignTopic (Topic Assignment)
 
@@ -522,7 +504,7 @@ used in Stage 5 confirmation table and Stage 6 state.json entry.
 
 **Purpose**: Component 4a (above, in Stage 3) only compares proposed tasks against EACH OTHER,
 within this one creation batch. This stage closes that gap: compare the now-finalized
-`task_list[]` (post-consolidation, post-complexity-assessment — the list is stable by this
+`task_list[]` (post-consolidation — the list is stable by this
 point, unlike right after 4a where Stage 3.5 consolidation can still merge entries) against the
 full backlog CORPUS — every OTHER open and closed record already in the repository. Full
 contract: `.claude/context/patterns/backlog-reconciliation.md` (verdict vocabulary, the two
@@ -561,7 +543,8 @@ line and derive a **Backlog Check** cell per Component 7's worked-example conven
 (`genuinely-new`; `overlaps-N (auto: edge added)` for an auto-applied `overlaps-open` edge,
 annotated identically to Component 4a's own auto-edge annotation; every OTHER verdict in
 `prompt_worthy_verdicts` — `duplicate-of-open`/`subset-of-open`/`superset-of-open`/`narrow-open`/
-`covered-by-closed` — rendered with its target and operator action, NEVER auto-applied). This
+`covered-by-closed` — rendered with its target and its Stage 5 disposition, never applied
+before the confirmation). This
 GENERALIZES the existing `scope-blind`-collapses-to-a-count allowance: every verdict the filter
 classifies weakly-corroborated or uncorroborated (not only `scope-blind`) collapses to a compact
 count per proposal rather than one row each — the underlying verdict data is still fully present
@@ -572,8 +555,7 @@ weakly-corroborated/uncorroborated counts are always rendered (even as a bare co
 cross the prompt bar); only the FULL-ROW treatment is narrowed to `prompt_worthy_verdicts`. A
 `covered-by-closed` verdict that IS corroborated is RENDERED as a full row, never auto-dropped —
 the proposal may still be genuinely new relative to what the cited discharging artifact actually
-landed, and only the user can make that call via the existing Revise/Cancel path (or the new
-Fold option — see Stage 5 below).
+landed, and only the user can make that call, through Stage 5's "Revise".
 
 **This runs automatically (no separate AskUserQuestion gate of its own)** — the rendered table is
 what Stage 5's EXISTING confirmation question covers; Backlog Reconciliation does not invent a
@@ -614,31 +596,18 @@ it, or marks the task for declared abandonment via "Revise" before any task is c
 
 ### Interview Stage 4.8: CreationTimeRouteEstimate
 
-```
-Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
-per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
-`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
-in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
-entirely when the description asserts a checkable fact about current code (the default: start
-at research). When a value is chosen, record it through `state-write.sh
---route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
-and `divide` are refused at that write layer and must never be proposed here.
-```
+For each task in `task_list[]`, apply `/meta`'s rule from
+`context/contracts/research-route-rubric.md`'s Creation-Time Estimate section:
 
-For each task in `task_list[]` (now finalized by Stage 4.7), apply the decision rule above to its
-own description:
+- **Its `file_scope` names its edit sites** (at least one entry is a file path): choose
+  `implement_direct`, `light_plan` or `phased_plan` by that section's rule 2 cues, and capture
+  the cell as `{verdict}` plus a one-line rationale.
+- **It names none** (the `file_scope` is empty or holds directories only): capture the cell as
+  `(start at research)` and leave the field off.
 
-- The description ASSERTS one or more checkable facts about current code: capture the cell as
-  `(start at research)` and omit the field in `entry_route_cells[]` for this task — the common
-  case, needing no further judgment.
-- The description is self-contained (no claims to verify): choose `implement_direct`,
-  `light_plan`, or `phased_plan` by the same file-count/structure cues Stage 3's own file-scope
-  capture already surfaces, and capture the cell as `{verdict}` plus the one-line rationale.
-
-**No new interactive question is asked here** — this is a derivation from already-finalized task
-text, not a prompt, exactly as Stage 4.6/4.7 run automatically with no gate of their own.
-`needs_more_research` and `divide` are never legal outputs here (refused at the write layer);
-never derive either.
+`needs_more_research` and `divide` are refused at the write layer
+(`state-write.sh --route-verdict-creation`) and are never derived here. No question is asked;
+the user objects through Stage 5's "Revise".
 
 **Capture**: `entry_route_cells[]` (one entry per task — a verdict object
 `{"verdict":"...","rationale":"...","evidence":[...]}` or absent/empty for "start at research" —
@@ -665,8 +634,7 @@ weaker signal than `/task` has.
 
 **No new interactive question is asked here** — this is a derivation from already-finalized task
 text and already-collected audit output, not a prompt, exactly as Stages 4.6, 4.7 and 4.8 run
-automatically with no gate of their own. The user objects through Stage 5's EXISTING "Revise"
-option, which adds no fifth option to a question already at the four-option ceiling.
+automatically with no gate of their own. The user objects through Stage 5's "Revise" option.
 
 **Capture**: `milestone_cells[]` (one entry per task — the assigned milestone plus its evidence
 line, or the recorded `none` disposition) for Stage 5's table AND for Stage 6's write loop,
@@ -677,7 +645,23 @@ no re-derivation.
 
 ### Interview Stage 5: ReviewAndConfirm (CRITICAL)
 
-**MANDATORY**: User MUST confirm before any task creation.
+**MANDATORY**: User MUST confirm before any task is created or amended.
+
+**Disposition per row**: a proposal that an open task already covers amends that task and is
+left out of the create set (`context/standards/cause-first-response.md`, "Attaching"). The
+row's first full-row Backlog Check verdict decides:
+
+- `duplicate-of-open #N` or `subset-of-open #N`: **amend #N**. Carrier: the report artifact of
+  `context/patterns/backlog-reconciliation.md`'s "Fold Into Existing".
+- `superset-of-open #N`: **amend #N (widen)**. Carrier: the `state-write.sh` description
+  object-merge of `skills/skill-reviser/SKILL.md`'s "For Description Update". The carrier is
+  the report artifact instead when the widened description would pass the ceiling in
+  `context/standards/task-creation-standard.md`'s "Description Budget", or when task N is
+  mid-dispatch (its status is `researching`, `planning` or `implementing`).
+- Any other cell (`genuinely-new`, `overlaps-N`, `narrow-open #N`, `covered-by-closed`, a count
+  cell): **create**.
+
+A dependency that another row declared on an amended row becomes an external dependency on #N.
 
 **Present summary**:
 ```
@@ -687,12 +671,17 @@ no re-derivation.
 **Purpose**: {purpose}
 **Scope**: {affected_components}
 
-**Tasks to Create** ({N} total):
+**Proposals** ({N} total: {C} to create, {A} to amend):
 
-| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target | Entry Route | Milestone |
-|---|-------|----------|-------|--------|--------------|---------------|----------------|-------------|-----------|
-| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} | (start at research) | {milestone id} ({evidence}) |
-| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} | light_plan | none (no evidence) |
+| # | Title | Length | Topic | Removes / Net | Dependencies | Backlog Check | Landing Target | Entry Route | Milestone |
+|---|-------|--------|-------|---------------|--------------|---------------|----------------|-------------|-----------|
+| {N} | {title} | {chars} | {topic} | {removal}; {net lines} | None | genuinely-new | {kind}: {target} | (start at research) | {milestone id} ({evidence}) |
+| {N} | {title} | {chars} | {topic} | {removal}; {net lines} | Task {M}, #{ext_task} | duplicate-of-open #{X} — amend #{X} | inferred: {candidate target} | light_plan | none (no evidence) |
+
+**Length column**: the description's character count, read against the ceiling in
+`context/standards/task-creation-standard.md`'s "Description Budget".
+
+**Removes / Net column**: the description's closing line (Stage 3's Description Form).
 
 **Dependencies Legend**:
 - "Task {M}" = internal dependency on another new task in this batch
@@ -708,13 +697,13 @@ annotation. Every other FULL-ROW verdict (`duplicate-of-open #N`, `subset-of-ope
 `superset-of-open #N`, `narrow-open #N`, `covered-by-closed (project_name, artifact path)`) is a
 Corroborated finding — or an Uncorroborated one promoted above `PROMPT_SEMANTIC_THRESHOLD` — per
 `context/patterns/backlog-reconciliation.md`'s "## The Corroboration Bar" section; it names its
-target and is never auto-applied. A weakly-corroborated or uncorroborated finding does not get a
-full row — it collapses into a compact count cell instead (generalizing the existing
+target and is never applied before the confirmation. A weakly-corroborated or uncorroborated
+finding does not get a full row — it collapses into a compact count cell instead (generalizing the existing
 `scope-blind`-collapses-to-a-count convention), distinguishing **"appears in the summary"**
 (every verdict, via either a full row or the count cell) from **"drives an operator action"**
-(the full-row set only). The user decides a full-row finding via "Revise", "Fold into existing", or "Cancel", before any
-task is created. See the pattern doc for the full vocabulary and the "## Fold Into Existing"
-procedure.
+(the full-row set only). A full-row finding is applied only by the confirmation below, as the
+disposition its row shows. See the pattern doc for the full vocabulary and the "## Fold Into
+Existing" procedure.
 
 **Landing Target column** (Stage 4.7 `landing_target_cells[]`, one per task): `{kind}: {target}`
 means the task's own description already names a landing target in one of the four admissible
@@ -725,11 +714,10 @@ state; accept it as written, correct it, or mark the task for declared abandonme
 sections for the three admissible resolutions and the full definition.
 
 **Entry Route column** (Stage 4.8 `entry_route_cells[]`, one per task): `(start at research)`
-means the description asserts a checkable fact about current code and no field is written — the
-common case. `implement_direct` / `light_plan` / `phased_plan` means Stage 4.8 derived a
-creation-time route verdict from the description's own self-contained structure; the user
+means the task's `file_scope` names no edit site and no field is written. `implement_direct` /
+`light_plan` / `phased_plan` is the creation-time route verdict Stage 4.8 chose; the user
 objects via "Revise" before any task is created, exactly as for the other two derived columns.
-See `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section for the full
+See `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section for the
 decision rule.
 
 **Milestone column** (Stage 4.9 `milestone_cells[]`, one per task): `{milestone id}
@@ -742,36 +730,35 @@ store with no milestone layer. See
 `context/patterns/milestone-assignment-pattern.md` for the full decision rule, and note that
 `/roadmap` keeps the judgment over order, batch shape and descriptions and may move any task
 placed here.
-
-**Total Estimated Effort**: {sum} hours
 ```
 
 **Use AskUserQuestion**:
 ```json
 {
-  "question": "Proceed with creating these tasks?",
+  "question": "Apply this table?",
   "header": "Confirm",
   "options": [
-    {"label": "Yes, create tasks", "description": "Create {N} tasks in TODO.md and state.json"},
-    {"label": "Fold into existing", "description": "Attach a Backlog Check finding to its matched record instead of creating that one task"},
-    {"label": "Revise", "description": "Go back and adjust the task breakdown"},
-    {"label": "Cancel", "description": "Exit without creating any tasks"}
+    {"label": "Apply as shown", "description": "Create {C} tasks and amend {A} open tasks, each row as the table shows"},
+    {"label": "Revise", "description": "Go back and adjust the breakdown, a row's disposition or a derived cell"},
+    {"label": "Cancel", "description": "Exit without creating or amending anything"}
   ]
 }
 ```
-Four options, at the option-count ceiling (`context/standards/interactive-selection.md`), not
-over it.
 
-**If user selects "Cancel"**: Return completed status with cancelled flag.
-**If user selects "Revise"**: Go back to Stage 3.
-**If user selects "Fold into existing"**: for the task(s) carrying a full-row Backlog Check
-finding, branch on the matched verdict's class per
-`context/patterns/backlog-reconciliation.md`'s "## Fold Into Existing" section (cited by section
-name, not restated here); when a task carries more than one full-row finding, fold into the
-first one named in its cell. For every OTHER task in the batch with no full-row finding,
-proceed to Stage 6 (CreateTasks) as planned.
-**If user selects "Yes"**: Proceed to Stage 6 (CreateTasks).
+**If user selects "Cancel"**: Return completed status with cancelled flag; nothing is created or
+amended.
+**If user selects "Revise"**: Go back to Stage 3. This is also where the user overrides a
+disposition. To create a covered proposal anyway they give the reason, which becomes the first
+sentence of that task's description and turns the row to **create**. To fold a `narrow-open` or
+`covered-by-closed` finding they say so, and the row follows that verdict's branch of "Fold
+Into Existing".
+**If user selects "Apply as shown"**: apply every amend row through its carrier, in this skill's
+own execution, then proceed to Stage 6 (CreateTasks) with the create rows only. A batch whose
+every row amends dispatches no agent.
 
+Each amended task is committed with the call `skills/skill-reviser/SKILL.md`'s Stage 9 gives
+under "For Description Update" (that task's directory, `specs/TODO.md`, `specs/state.json`). A
+report-artifact amend uses the same call with the message `task {N}: attach finding`.
 
 ---
 
@@ -802,6 +789,8 @@ jq '.active_projects[] | select(.project_name | contains("{keyword}"))' "${TARGE
 Based on analysis, propose:
 - Single task if scope is narrow
 - Multiple tasks if scope is broad
+
+Each proposed description follows Interview Stage 3's Description Form.
 
 ### Step 4: Clarify if Needed
 
@@ -848,24 +837,8 @@ what actually reaches the confirmation the user sees.
 
 ### Step 4.6: CreationTimeRouteEstimate
 
-Mirrors Interview Stage 4.8 exactly, over the same now-settled task breakdown Step 4.5 just
-audited:
-
-```
-Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
-per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
-`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
-in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
-entirely when the description asserts a checkable fact about current code (the default: start
-at research). When a value is chosen, record it through `state-write.sh
---route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
-and `divide` are refused at that write layer and must never be proposed here.
-```
-
-For each task, apply the decision rule to its finalized description and capture
-`entry_route_cells[]` exactly as Interview Stage 4.8 does — `(start at research)` (field omitted)
-for a description asserting a checkable fact about current code, or a chosen creation-set
-verdict object otherwise. This is a derivation, not a new interactive question.
+Derive `entry_route_cells[]` for the settled breakdown by the rule Interview Stage 4.8 gives.
+This is a derivation, not a new interactive question.
 
 ### Step 4.7: MilestoneAssignment
 
@@ -878,8 +851,8 @@ existing confirmation.
 
 ### Step 5: Confirm
 
-Present summary and get confirmation (same as Interview Stage 5, using AskUserQuestion with
-`options`), including the Backlog Check column populated from Step 4.5, the Entry Route
-column populated from Step 4.6, and the Milestone column populated from Step 4.7. Task creation itself
-("same as Interview Stage 6") is the dispatched agent's work,
-carried out against this confirmed breakdown.
+Present the table of Interview Stage 5 and its three-option confirmation (AskUserQuestion with
+`options`), with the same per-row dispositions and the same handlers. The Backlog Check column
+comes from Step 4.5, the Entry Route column from Step 4.6 and the Milestone column from Step
+4.7. Task creation itself ("same as Interview Stage 6") is the dispatched agent's work, carried
+out against the confirmed create rows.
