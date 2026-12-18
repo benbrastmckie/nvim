@@ -93,15 +93,9 @@ See `context/reference/state-management-schema.md`'s "Enforcement and Update-Pat
 section for the two-step explanation and the On Write Failure / On Inconsistency Detection error
 handling.
 
-**When this call is refused (exit 8 at the lead-call gate, or exit 7 at the landing gate) and no
-other remedy applies**: a human can mint a single-use `task_status_write` grant, bound to this
-exact invocation, via `/please task-status <exact invocation>`. See
-`context/standards/push-consent-relay.md`'s "The First Non-Git Grant Class" section for the
-`user_decision` shape a dispatched agent emits to request it, and `git/commands/please.md`'s
-Authorizable Commands table for the mint form. This is an additional, approval-gated route for
-the lead-call gate specifically — it never replaces the operator-only
-`UPDATE_TASK_STATUS_ALLOW_DIRECT=1` hatch, and the landing gate's own consume point is the first
-hatch of any kind that gate has had.
+**On refusal (exit 8/7)**: a human can mint a single-use `task_status_write` grant via
+`/please task-status <exact invocation>` -- additional, never a replacement for
+`UPDATE_TASK_STATUS_ALLOW_DIRECT=1`. See `context/standards/push-consent-relay.md`.
 
 ## File Scope
 

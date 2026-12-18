@@ -246,17 +246,22 @@ discard prose false positives, and record whatever that sweep actually returns, 
 
 ---
 
-### Phase 4: Redeploy and Live End-to-End Demonstration [NOT STARTED]
+### Phase 4: Redeploy and Live End-to-End Demonstration [COMPLETED]
 
 **Goal**: The class works in the deployed tree, demonstrated on a real refused status write, with
 the complete gate set discharged.
 
 **Tasks**:
-- [ ] Redeploy the source store so `.claude/**` carries every edit from Phases 1-3.
-- [ ] Demonstrate live, in order: a `postflight ... implement` refused by PHASE 0.6; a human
+- [x] Redeploy the source store so `.claude/**` carries every edit from Phases 1-3. *(completed:
+      required trimming pr-prohibition.md/state-management.md and a reviewed, dated eager-load
+      baseline move -- see deviations)*
+- [x] Demonstrate live, in order: a `postflight ... implement` refused by PHASE 0.6; a human
       `/please` line minting the matching grant; the same invocation then landing the state write;
-      a second run finding no grant (single-use spent).
-- [ ] Confirm the drift gate deferred from Phases 1-3 now passes clean.
+      a second run finding no grant (single-use spent). *(completed against the real deployed
+      tree, on a disposable fixture -- see progress file)*
+- [x] Confirm the drift gate deferred from Phases 1-3 now passes clean. *(completed: manifest
+      parity/content-hash equality PASS; one unrelated, pre-existing orphan-file finding
+      recorded, not caused by this task -- see deviations)*
 
 **Timing**: 1.5 hours
 
@@ -276,15 +281,23 @@ the complete gate set discharged.
 
 ## Testing & Validation
 
-- [ ] Every existing grant class behaves identically under the existing suites -- no exit code or
-      output changes for any grantless invocation.
-- [ ] No previously refused act becomes grantable: PHASE 0.5, both tamper guards
+- [x] Every existing grant class behaves identically under the existing suites -- no exit code or
+      output changes for any grantless invocation. *(verified: all three suite files' existing
+      cases pass unmodified across Phases 1-3)*
+- [x] No previously refused act becomes grantable: PHASE 0.5, both tamper guards
       (`guard-git-push.sh` Responsibility B, `guard-gh-write.sh` Responsibility B) and every
-      never-list category stay unreachable by this or any grant.
-- [ ] The PHASE 0.4 mid-dispatch protection is shown still in force against its own measured case
+      never-list category stay unreachable by this or any grant. *(verified: PHASE 0.5 untouched;
+      guard-git-push.sh's git_command-default consume path cannot cross-consume a
+      task_status_write grant, test-please-grant.sh case (7); guard-gh-write.sh's own consume
+      calls always pass a hardcoded, never-defaulted action class, structurally excluded)*
+- [x] The PHASE 0.4 mid-dispatch protection is shown still in force against its own measured case
       (a dispatched implementer with no grant and no `LEAD_CALL`, refused exit 8).
-- [ ] A grant is single-use, HEAD-bound, argv-exact, and spends nothing under `--dry-run`.
-- [ ] Every operator-only hatch remains exactly as documented, operator-only.
+      *(verified: Case 25e)*
+- [x] A grant is single-use, HEAD-bound, argv-exact, and spends nothing under `--dry-run`.
+      *(verified: Case 25b/25c/25d and the PHASE 0.6 grant-alternative block in
+      test-postflight-landing-gate.sh)*
+- [x] Every operator-only hatch remains exactly as documented, operator-only. *(verified and
+      recorded: push-consent-relay.md's "Disposition of Every Operator-Only Hatch" table)*
 
 ## Artifacts & Outputs
 

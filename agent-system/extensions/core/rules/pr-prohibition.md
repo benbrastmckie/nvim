@@ -14,12 +14,8 @@ paths: "**/*"
 
 This rule applies to ALL agents, skills, and automated operations. Only user-invoked commands may create pull requests, merge requests, or push to remote repositories.
 
-**Cross-reference, not a sixth class.** `/please` also mints a non-git grant class,
-`task_status_write`, authorizing one finalizing task-status write no other route can reach. That
-class publishes nothing outward and is not one of this rule's five prohibited-operation classes
-below — it is named here only so a reader does not conclude `/please` is git-only. See
-`context/standards/push-consent-relay.md`'s "The First Non-Git Grant Class" section for the full
-contract, and `git/commands/please.md`'s Authorizable Commands table for the mint form.
+**Not a sixth class**: `/please`'s non-git `task_status_write` grant (a task-status write) is
+documented in `context/standards/push-consent-relay.md`, not among the five classes below.
 
 ## Prohibited Operations
 
