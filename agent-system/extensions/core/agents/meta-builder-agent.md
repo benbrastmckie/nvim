@@ -89,11 +89,12 @@ relative path can land in the wrong repository without an error.
 ### Evidence Issue Citations
 
 A `task_list[]` entry may carry `evidence_issue_citations`, an array of
-`{"task": <task number>, "entry_id": "<issues.jsonl entry_id>"}`. When it does, append one line
-to that task's description before the write: `Citations: {task N, <entry_id>}, {task M,
-<entry_id>}.`, with the entry's real numbers and ids. Do not parse or validate them. The field
-is optional and separate from a caller's `evidence_event_ids[]`, which this agent ignores. The
-citation text is permitted because a created task's description lives under `specs/`.
+`{"task": <task number>, "entry_id": "<issues.jsonl entry_id>"}`. The caller has already
+rendered them into that task's description, as `Citations: {task N, <entry_id>}, {task M,
+<entry_id>}.` with the real numbers and ids. This agent writes the description unchanged and
+does not parse, validate or re-render the field. It is optional, and separate from a caller's
+`evidence_event_ids[]`, which this agent also ignores. The citation text is permitted because a
+created task's description lives under `specs/`.
 
 ### Stage 2: Route by Mode
 

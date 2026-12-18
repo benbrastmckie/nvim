@@ -737,7 +737,7 @@ The `/meta` command and `meta-builder-agent` implement all 8 components plus enh
 | Grouping | Interview Stage 3.5 (automatic) + Stage 3 (user refinement) |
 | Dependencies | Interview Stage 3 Question 5 (dependency interview) |
 | Ordering | Interview Stage 6 (Kahn's algorithm) |
-| Visualization | Interview Stage 7 (DeliverSummary with graph) |
+| Visualization | Interview Stage 7 (DeliverSummary: task table and execution order) |
 | Confirmation | Interview Stage 5 (mandatory confirmation) |
 | State Updates | Interview Stage 6 (batch insertion with NOT STARTED status) |
 | Milestone Assignment | Interview Stage 4.9 (derivation) + Stage 5 Milestone column + Stage 6 fused write |
@@ -751,7 +751,7 @@ See `.claude/agents/meta-builder-agent.md` for complete implementation details.
 
 | Command | Task-Count Reasoning (0) | Required | Grouping | Footprint Overlap (4a) | Backlog Reconciliation (4b) | Dependencies | Ordering | Visualization | Landing Target Gate | Milestone Assignment (9) |
 |---------|---------------------------|----------|----------|-------------------------|------------------------------|--------------|----------|---------------|----------------------|--------------------------|
-| `/meta` | Yes (primary-match criterion) | Yes | **Automatic** | Yes (meta-builder-agent) | Yes (meta-interview.md Stage 4.6 / Step 4.5) | Full DAG | Kahn's | Linear/Layered | Yes (meta-interview.md Stage 4.7) | Yes (meta-interview.md Stage 4.9) |
+| `/meta` | Yes (primary-match criterion) | Yes | **Automatic** | Yes (meta-builder-agent) | Yes (meta-interview.md Stage 4.6 / Step 4.5) | Full DAG | Kahn's | Task table and order | Yes (meta-interview.md Stage 4.7) | Yes (meta-interview.md Stage 4.9) |
 | `/fix-it` | Yes (primary-match criterion) | Yes | Yes | Yes (skill-fix-it) | Yes (skill-fix-it Step 8.2d) | Internal only | No | No | No (not yet wired) | Yes (skill-fix-it Step 8.2d) |
 | `/review` | No (not yet wired) | Yes | Yes | No | Yes (Step 3.5, per-task AskUserQuestion on a finding); still does not satisfy 4a | No | No | No | No (not yet wired) | No (out of scope; see follow-up) |
 | `/task --review` | No (not yet wired) | Yes | No | No | No (not yet wired) | parent_task | No | No | No (not yet wired) | No (not yet wired) |

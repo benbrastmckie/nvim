@@ -200,33 +200,42 @@ proposed tasks before anything is created.
 **Task creation delegates to `meta-builder-agent` via the Agent tool. Do not reimplement the
 `/task` primitive inline.**
 
-**What is passed**:
+**What is passed**: the one input shape `agents/meta-builder-agent.md` accepts (its Stage 1):
 ```json
 {
-  "proposal_set": [
-    {
-      "summary": "{candidate.summary}",
-      "evidence_event_ids": ["evt_..."],
-      "evidence_issue_citations": [{"task": 0, "entry_id": "iss_..."}],
-      "checkpoint": "{checkpoint}",
-      "affected_area_hint": "{meta-builder-agent-resolved area, or null}"
-    }
-  ],
-  "backlog_audit_result": "{the unchanged NDJSON from BacklogReconciliation, one line per proposal}",
+  "mode": "prompt",
   "target_root": "{resolved target_root}",
-  "orchestrator_mode": false
+  "collected_answers": {
+    "confirmed": true,
+    "domain": "agent-system improvements",
+    "batch_topic": "{topic chosen per context/patterns/topic-assignment-pattern.md, Mode A batch variant}",
+    "task_list": [
+      {
+        "title": "{proposal.title}",
+        "description": "{proposal.description}",
+        "evidence_event_ids": ["evt_..."],
+        "evidence_issue_citations": [{"task": 0, "entry_id": "iss_..."}]
+      }
+    ],
+    "dependency_map": {},
+    "external_dependencies": {},
+    "backlog_audit_result": "{the unchanged NDJSON from BacklogReconciliation, one line per proposal}"
+  }
 }
 ```
-`evidence_issue_citations` (see `agents/meta-builder-agent.md`'s "Evidence Issue Citations"
-subsection) is present on a Source 2 proposal -- the `{task, entry_id}` array the candidate's own
-`citations[]` carried -- and absent on a Source 1 proposal, which supplies only
-`evidence_event_ids[]`; the two are never merged into one shape. `backlog_audit_result` is the
-SAME NDJSON document BacklogReconciliation captured, forwarded unchanged.
+`confirmed` is set to `true` only after this sub-mode's own confirmation gate above; the agent
+creates nothing without it. `task_list` holds one entry per confirmed "Create as task"
+candidate, built from the proposal object BacklogReconciliation synthesized, title unchanged so
+that the agent's slug equals the audit's `proposal.id`. `evidence_issue_citations` (see
+`agents/meta-builder-agent.md`'s "Evidence Issue Citations" subsection) is present on a Source 2
+entry -- the `{task, entry_id}` array the candidate's own `citations[]` carried -- and absent on
+a Source 1 entry, which supplies only `evidence_event_ids[]`; the two are never merged into one
+shape. `backlog_audit_result` is the SAME NDJSON document BacklogReconciliation captured,
+forwarded unchanged.
 
-**What comes back**: one created (or user-modified/declined) `task_type: "meta"` task entry per
-confirmed proposal, each with its own task number, `file_scope` (seeded by `meta-builder-agent`
-from the paths the triggering events implicate, or omitted for a Source 2 proposal), and
-TODO.md/state.json entries -- all via `meta-builder-agent`'s own existing pipeline.
+**What comes back**: one created `task_type: "meta"` task entry per confirmed proposal, each
+with its own task number and TODO.md/state.json entries -- all via `meta-builder-agent`'s own
+existing pipeline.
 
 **What `--meta` does with it**: records the returned task numbers and the attached rows in the
 meta-log (below) and reports them to the user; performs no further mutation of `specs/state.json`
