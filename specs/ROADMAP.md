@@ -26,7 +26,7 @@
 | [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 1/2 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/2 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
-| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 3/6 | none |
+| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 4/6 | none |
 | [M21: The port off Bash: a translation extension that emits its work as tasks](#milestone-m21) | planned | 0/1 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M29: An extension carries the house rules its consumers keep asking for by hand](#milestone-m29) | planned | 0/2 | none |
@@ -67,11 +67,14 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 749, 775, 808, 813, 822, 830, 833, 840, 842, 844, 849, 857, 858, 866, 868, 875, 876, 877, 878, 879, 881, 883, 884, 887
-2. 561, 576, 594, 655, 672, 719, 728, 754, 798, 801, 815, 818, 824, 859, 862, 874
-3. 454, 595, 720, 729, 755, 817, 845, 851, 863, 867, 880
-4. 596, 641, 721, 769, 864, 882
-5. 642, 722, 865
+1. 342, 384, 437, 498, 529, 530, 533, 540, 544, 546, 550, 552, 566, 593, 640, 670, 671, 674, 679, 686, 718, 747, 775, 808, 813, 818, 822, 830, 833, 840, 842, 844, 849, 857, 858, 868, 875, 876, 877, 879, 881, 883, 884, 887, 888, 896, 897, 898
+2. 561, 576, 594, 655, 672, 719, 728, 749, 754, 798, 801, 815, 824, 859, 862, 866, 874, 889
+3. 454, 595, 720, 729, 755, 817, 845, 851, 863, 867, 880, 890
+4. 596, 641, 721, 769, 864, 882, 891
+5. 642, 722, 865, 892
+6. 893
+7. 894
+8. 895
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -86,16 +89,16 @@ Work moves towards milestones by default, and a finished milestone is announced,
 
 **Batch 1** -- Announce, approve and stack a finished milestone, and keep new work inside one
 
-No command until 884 lands -- blocked by an out-of-batch predecessor not in this batch.
+No command until 747, 884 land -- blocked by out-of-batch predecessors not in this batch.
 
 ```
+879 IN FLIGHT       Append a finished milestone to a slice series whose requests are still in review
+749 blocked:747     Record that coherence governs slice boundaries and size is descriptive
 862 blocked:884     Derive a slice-candidacy verdict against the live difference when a milestone...
 863 blocked:862     Carry an achieved milestone and its qualifying slices to the conclusion line,...
 864 blocked:862,863,880  One approval picker that turns a candidacy verdict into slicing, deferra...
 880 blocked:749,862,879  Cut a slice at a milestone's completion commit, for trees that path sets...
 882 blocked:863     Warn when too many milestones are started and unfinished, and prefer finishin...
-749 ready           Record that coherence governs slice boundaries and size is descriptive
-879 ready           Append a finished milestone to a slice series whose requests are still in review
 881 ready           Propose a milestone for every new task, with none as an explicit choice
 ```
 
@@ -111,12 +114,12 @@ No command until 884 lands -- blocked by an out-of-batch predecessor not in this
 
 **Batch 3** -- Give a red request and a blocked milestone a repair that keeps the request open
 
-No command until 864 lands -- blocked by an out-of-batch predecessor not in this batch.
+No command until 840, 864 land -- blocked by out-of-batch predecessors not in this batch.
 
 ```
 865 blocked:857,864 Propose one prep task per named candidacy defect class, with its evidence, fi...
+866 blocked:840     Let a pushed or open slice be re-cut in place, so repairing one declaration d...
 857 ready           Add the pr-repair task type and propose one from a red CI tracker
-866 ready           Let a pushed or open slice be re-cut in place, so repairing one declaration d...
 ```
 
 <a id="milestone-m31"></a>
@@ -265,18 +268,18 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
 
-- **Progress**: planned -- 0/1 batches, 3/6 tasks done -- Five of six members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule.
+- **Progress**: planned -- 0/1 batches, 4/6 tasks done -- Five of six members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule.
 - **Review**: none
 - **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; the backlog-check filter stops failing closed on a mature backlog; stranded research is flagged; the --deep cycle check is stated at every call site; and the census standard names the derived-percentage bug class.
 
-**Batch 1** -- Six self-description defects: the topic rule, the false verdicts and the dead backlog filter (3/6 done)
+**Batch 1** -- Six self-description defects: the topic rule, the false verdicts and the dead backlog filter (4/6 done)
 
 ```
-/orchestrate 559, 566, 640
-559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
+/orchestrate 566, 640
 566 ready           Document that the validate-state.sh cycle check requires --deep at every call...
 640 ready           Add a derived-percentage bug class to the census methodology standard
 480 done            Advisory detector for research tasks stranded at RESEARCHED with artifacts bu...
+559 done            Stop one low-specificity shared path from producing duplicate-of-open, and se...
 745 done            Rule on the agent-system / core-agent-system topic boundary and document it o...
 757 done            fix_backlog_prompt_filter_arg_strlen
 ```
@@ -294,7 +297,7 @@ Design the Bash-to-TypeScript port as a translation add-on over the typescript e
 
 ```
 /orchestrate 747
-747 ready           Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
+747 IN FLIGHT       Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
 ```
 
 <a id="milestone-m14"></a>
@@ -496,14 +499,21 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 798 blocked:566     A task can name a prerequisite in another repository, surfaced but never gating   <- follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch
 815 blocked:533     memory_precondition_before_local_build   <- its one open predecessor is now the build-guard replay hole in M7, so no batch here is dependency-closed over it
 817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md
-818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
 845 blocked:754,840 Give /please a privileged-operation grant class so any agent-system operation...   <- shares 840 grant territory but is unordered against 754, so it follows the please-grant chain in M22 rather than colliding inside it
 851 blocked:754,840 Resolve the push-grant store from one root and let the wrapper target a neste...   <- same please-grant files as 840 and 754 with no edge ordering it against 754, so it waits for that chain rather than batching beside it
 859 blocked:858     promote_command_for_goals_milestones_and_tasks
 867 blocked:754,840 Give a grant an approver identity and a quorum class, with unanimity reserved...   <- follows both 840 and 754 by edge, so it cannot join the chain that contains them; it opens once that batch lands
 874 blocked:887     Keep exactly the warm images that a repository still uses, and make each hold...
+889 blocked:888     Write the shell-to-typed idiom mapping context files for the translation exte...
+890 blocked:889     Write the port-pipeline, shell/native seam, known-failing-ledger, shared-regi...
+891 blocked:890     Write the port equivalence case-list contract and its validator script with a...
+892 blocked:891     Write the module-layering import-direction lint and its test suite
+893 blocked:892     Write the port research and implementation agents and their two lifecycle ski...
+894 blocked:893     Write the port phase-sizing plan-authoring context file and the verification ...
+895 blocked:894     Load the translation extension, redeploy, and verify routing, docs and hook r...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
+818 ready           Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
 844 ready           non_lake_offload_target_and_solver_cloud_gate
 849 ready           prune_orphaned_deployed_commands
@@ -512,8 +522,11 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 875 ready           specs_tree_ignored_predicate_mixed_posture
 876 ready           run_all_consumer_mode_skip_channel
 877 ready           fix_two_red_core_suites_subprocess_and_fixture
-878 ready           validate_state_glob_scope_check_terminal_tasks
 883 ready           Make the offload replay gate follow the batch list
 884 ready           Redesign the generated roadmap: goals and their milestones at the top, runnab...
 887 ready           offload_warm_image_stale_blocks_every_build
+888 ready           Create the translation extension skeleton, its manifest and routing, and regi...
+896 ready           Add a reviewed subtractive path for correcting a wrong declared file_scope entry
+897 ready           Pass the dispatch phase into batch collision admission so a plan-phase dispat...
+898 ready           Make gate verdicts load-aware so fixed timeouts and benchmark bands stop acti...
 ```

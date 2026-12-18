@@ -613,24 +613,24 @@ are the covering check, run with the tier's own diff read-through.
 
 ---
 
-### Phase 5: Create the Records and the Edges [NOT STARTED]
+### Phase 5: Create the Records and the Edges [COMPLETED]
 
 **Goal**: Perform the creation writes and the edge writes, and confirm the result by reading
 `specs/state.json` back rather than by trusting an exit code.
 
 **Tasks**:
-- [ ] Re-read `specs/state.json` immediately before the first write — four siblings share this
+- [x] Re-read `specs/state.json` immediately before the first write — four siblings share this
       tree this cycle — and re-confirm `next_project_number` against Phase 1's baseline.
-- [ ] Take a durable, non-reverting checkpoint before the first write
+- [x] Take a durable, non-reverting checkpoint before the first write
       (`bash .claude/scripts/git-snapshot.sh 747 --no-revert`).
-- [ ] Run the eleven creation commands from the runbook in the recorded order.
-- [ ] Run the seven edge commands.
-- [ ] Read `specs/state.json` back: every slug present with a non-null title, a non-empty
+- [x] Run the eleven creation commands from the runbook in the recorded order. *(completed: allocated 888-898, every call exit 0)*
+- [x] Run the seven edge commands. *(completed: each dry-run 0 then real 0)*
+- [x] Read `specs/state.json` back: every slug present with a non-null title, a non-empty
       `file_scope`, an `audit_verdict` field, and the expected `dependencies` array.
-- [ ] Regenerate `specs/TODO.md` and `specs/ROADMAP.md`, and state the conclusion for
+- [x] Regenerate `specs/TODO.md` and `specs/ROADMAP.md`, and state the conclusion for
       `ROADMAP.md` explicitly: no milestone membership is proposed for any new record, so the
       regeneration is expected to add rows and nothing else.
-- [ ] Commit the state, TODO and roadmap changes as this phase's single commit.
+- [x] Commit the state, TODO and roadmap changes as this phase's single commit. *(deviation: altered — specs/state.json and specs/TODO.md were already swept into a concurrent sibling's commit f7d421eb0 before this phase's own commit fired; this phase's commit therefore carries specs/ROADMAP.md and this task's own directory)*
 
 **Timing**: 0.75 hours
 
