@@ -9141,7 +9141,8 @@
         "note": "840 is ready and leads, with 845 behind it on the same grant files; 880's slice-series.sh additions stay held by the operator."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-19"
       },
       "batches": [
         {
