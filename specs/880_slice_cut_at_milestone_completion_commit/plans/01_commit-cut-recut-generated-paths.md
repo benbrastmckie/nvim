@@ -332,7 +332,7 @@ applies here.
 
 ---
 
-### Phase 2: Commit-cut schema, mode branching, and check-time refusals (880) [NOT STARTED]
+### Phase 2: Commit-cut schema, mode branching, and check-time refusals (880) [IN PROGRESS]
 
 **Goal**: Teach `check` about a slice that names a completion commit instead of declaring paths:
 the new field, the branch that keeps such a slice out of the per-path partition entirely, the
@@ -341,50 +341,60 @@ disclosure.
 
 **Tasks**:
 
-- [ ] Add the per-slice `cut_commit` field to the schema block in `scripts/slice-series.sh`,
+- [x] Add the per-slice `cut_commit` field to the schema block in `scripts/slice-series.sh`,
       documented beside `paths`: a commit on the work ref's first-parent history naming the
       milestone's completion commit, used **in place of** `paths`. State explicitly that a slice
       declaring neither is checked and built exactly as before this field existed, and that a
-      slice declaring both is refused (see the mixed-series refusal below).
-- [ ] Branch the per-path partition: `ss_check_assignment_and_globs` and
+      slice declaring both is refused (see the mixed-series refusal below). *(completed)*
+- [x] Branch the per-path partition: `ss_check_assignment_and_globs` and
       `ss_check_no_unclaimed_deletions` skip `cut_commit`-bearing slices entirely, so a shared
       file no partition divides never reaches `path_in_two_slices` (24) or
       `path_unassigned` (23) on account of a commit-cut slice. Confirm by fixture that a
       path-grain-only document's counts (`diff_total`, `assigned`, `unassigned`, `in_two_slices`,
       `not_landing`) are byte-identical to today's.
-- [ ] Extend `ss_check_locked_slice_paths` so a `pushed`/`open`/`merged` commit-cut slice's
+      *(completed: `SS_ANY_CUT_COMMIT` guard, set by the new `ss_check_cut_commit_mode`; fixture
+      880 (viii))*
+- [x] Extend `ss_check_locked_slice_paths` so a `pushed`/`open`/`merged` commit-cut slice's
       `cut_commit` is immutable on the same footing as `paths` and `old_path_claims`, reusing
       exit 29 and composing with Phase 1's narrow allowance rather than bypassing it.
-- [ ] Give commit-cut slices a bar measurement in `ss_check_bar` (today they would measure
+      *(completed)*
+- [x] Give commit-cut slices a bar measurement in `ss_check_bar` (today they would measure
       `files=0 lines=0`, since the function reads `paths` only): measure the cut tree against the
       slice's own base, and apply Phase 1's declared-generated-paths line exclusion to that
-      measurement too.
-- [ ] Add the ancestry refusal: the resolved target must be an ancestor of each `cut_commit`, and
+      measurement too. *(completed: chained via `SS_CUT_PARENT`, not_landing-filtered, with
+      655's generated-paths exclusion applied to the resulting lines= sum)*
+- [x] Add the ancestry refusal: the resolved target must be an ancestor of each `cut_commit`, and
       each `cut_commit` must be on the resolved work ref's history. An off-history commit is
-      refused with its own named reason and its own exit code.
-- [ ] Add the ordering refusal: across all commit-cut slices in the series, in document order,
+      refused with its own named reason and its own exit code. *(completed: exit 37,
+      cut_commit_off_history)*
+- [x] Add the ordering refusal: across all commit-cut slices in the series, in document order,
       each `cut_commit` must be an ancestor of the next. An out-of-order commit is refused with
       its own named reason and its own exit code. Use `git merge-base --is-ancestor`, the same
-      primitive `ss_check_ancestor` and `ss_resolve_unmerged_base` already use.
-- [ ] Add the mixed-series refusal: a document declaring both a `paths`-bearing slice and a
+      primitive `ss_check_ancestor` and `ss_resolve_unmerged_base` already use. *(completed: exit
+      38, cut_commit_out_of_order)*
+- [x] Add the mixed-series refusal: a document declaring both a `paths`-bearing slice and a
       `cut_commit`-bearing slice, or one slice declaring both fields, is refused with its own
       named reason and exit code (see Decisions — mixed series are out of scope for this task).
       Document the rejected interaction in the schema comment so the next reader does not
-      re-derive it.
-- [ ] Add the unfinished-milestone disclosure: for each `cut_commit`, cross-reference the
+      re-derive it. *(completed: exit 39, mixed_series_cut_commit)*
+- [x] Add the unfinished-milestone disclosure: for each `cut_commit`, cross-reference the
       milestone its slice id names against `specs/state.json`'s `roadmap_milestones` member-task
       statuses and print one disclosure line naming any member whose task is not terminal.
       Parallel to `ss_print_standing_line` / `ss_print_degraded_notes` — printed from both
       `ss_cmd_check` and `ss_cmd_build`, never a refusal, and degrading silently to no line when
       no milestone resolves for the slice id (the same degrade `ss_write_pr_body_if_absent`
-      already takes for a legacy letter-id series).
-- [ ] Extend the EXIT CODES table in the script header with each new code and its one named
-      reason, following the file's own one-reason-per-number convention.
-- [ ] Add fixture cases, each committed as its own green sub-step where it stands alone: a
+      already takes for a legacy letter-id series). *(completed:
+      `ss_print_unfinished_milestone_notes`)*
+- [x] Extend the EXIT CODES table in the script header with each new code and its one named
+      reason, following the file's own one-reason-per-number convention. *(completed: 37, 38, 39
+      -- the live table's next free numbers, confirmed at edit time)*
+- [x] Add fixture cases, each committed as its own green sub-step where it stands alone: a
       two-milestone commit-cut document passing `check`; an off-history commit refused by name;
       an out-of-order pair refused by name; a mixed document refused by name; a `cut_commit`
       change on a pushed slice refusing 29; an unfinished-milestone disclosure line printed; and
-      the full existing path-grain suite unchanged.
+      the full existing path-grain suite unchanged. *(completed: 8 new cases (i)-(viii), including
+      both a single-slice and a two-slice mixed-series variant; landed as one phase commit, same
+      deviation rationale as Phase 1)*
 
 **Timing**: 3 hours
 

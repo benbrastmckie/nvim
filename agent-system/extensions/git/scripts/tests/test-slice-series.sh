@@ -3401,6 +3401,185 @@ else
   common_test_fail "866 (vii): static check: STEP 4d is missing or incomplete" "step4d=${step4d_heading_line} step5=${step5_heading_line}"
 fi
 
+# =====================================================================
+# 880 -- commit-cut schema, mode branching, and check-time refusals: a slice naming a
+# completion commit (`cut_commit`) in place of `paths` never participates in the per-path
+# partition (ss_check_cut_commit_mode / ss_check_assignment_and_globs /
+# ss_check_no_unclaimed_deletions), gets its own chained bar measurement (ss_check_bar), and is
+# validated for ancestry/ordering/mixing before `check` ever reaches the partition at all. Only
+# `check`-level behavior is exercised here -- `build` cannot yet materialize a commit-cut slice's
+# own tree until the next phase lands the build primitive; see that phase's own fixtures for the
+# built-tree assertions.
+# =====================================================================
+
+# make_repo_with_shared_commits -- a target/work-ref pair carrying TWO commits on the work
+# branch, each touching shared/common.txt (a file no per-path partition can divide between two
+# path-grain slices) alongside its own milestone-private file. Prints THREE space-separated
+# tokens -- the repo path, then the two milestone commit shas -- rather than setting caller-side
+# variables as a side effect: this function always runs inside a `$(...)` command substitution
+# subshell, so a plain (non-`local`) assignment inside it is invisible to the caller once that
+# subshell exits. Callers read all three with `read -r repo m1 m2 <<<"$(make_repo_with_shared_commits)"`.
+make_repo_with_shared_commits() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/shared"
+  echo s1 >"$d/shared/common.txt"
+  git -C "$d" add README.md shared >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA"
+  echo a1 >"$d/sliceA/a.txt"
+  echo s2 >"$d/shared/common.txt"
+  git -C "$d" add sliceA shared >/dev/null 2>&1
+  git -C "$d" commit -q -m "milestone1 commit" >/dev/null 2>&1
+  local m1_sha
+  m1_sha="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/sliceB"
+  echo b1 >"$d/sliceB/b.txt"
+  echo s3 >"$d/shared/common.txt"
+  git -C "$d" add sliceB shared >/dev/null 2>&1
+  git -C "$d" commit -q -m "milestone2 commit" >/dev/null 2>&1
+  local m2_sha
+  m2_sha="$(git -C "$d" rev-parse HEAD)"
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s %s %s' "$d" "$m1_sha" "$m2_sha"
+}
+
+# commit_cut_doc <m1> <m2> -- a two-slice commit-cut document over make_repo_with_shared_commits'
+# own fixture, each slice naming one milestone commit in place of `paths`.
+commit_cut_doc() {
+  local m1="$1" m2="$2"
+  cat <<EOF
+{
+  "series_id": "s2",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "m1", "title": "M1", "cut_commit": "${m1}", "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "m2", "title": "M2", "cut_commit": "${m2}", "depends_on": [], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+}
+
+# (i) a two-milestone commit-cut document over a shared-file fixture passes check without
+# reaching 23/24/25, with a chained per-slice bar measurement.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$M1_SHA" "$M2_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=0 unassigned=0 in_two_slices=0 not_landing=0$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE m1 files=2 lines=2 ' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE m2 files=2 lines=2 '; then
+  common_test_pass "880: a two-milestone commit-cut document over a shared-file fixture passes check without reaching 23/24/25, with a chained bar measurement"
+else
+  common_test_fail "880 (i)" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (ii) an off-history cut_commit is refused by its own named reason and exit code.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+( cd "$repo" && git checkout -q --orphan off_hist_branch >/dev/null 2>&1 \
+  && git rm -rf . >/dev/null 2>&1 && echo orphan >o.txt && git add o.txt >/dev/null 2>&1 \
+  && git commit -q -m orphan >/dev/null 2>&1 )
+off_history_sha="$(cd "$repo" && git rev-parse off_hist_branch)"
+( cd "$repo" && git checkout -q "$BRANCH_TARGET" >/dev/null 2>&1 )
+doc="$(commit_cut_doc "$off_history_sha" "$M2_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "880 (ii): an off-history cut_commit is refused by its own name and code" 37 cut_commit_off_history
+rm -rf "$repo"
+
+# (iii) an out-of-order pair (document order disagrees with ancestry) is refused by its own
+# named reason and exit code.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$M2_SHA" "$M1_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "880 (iii): an out-of-order commit-cut pair is refused by its own name and code" 38 cut_commit_out_of_order
+rm -rf "$repo"
+
+# (iv) a mixed path-grain/commit-cut document is refused by its own named reason and exit code
+# -- one slice declaring both fields.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$M1_SHA" "$M2_SHA" | jq '.slices[0].paths = ["sliceA/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "880 (iv): a slice declaring both cut_commit and paths is refused by its own name and code" 39 mixed_series_cut_commit
+rm -rf "$repo"
+
+# (v) a document mixing one cut_commit-bearing slice with one paths-bearing slice (as distinct
+# from (iv)'s single-slice case) is also refused by the same named reason and code.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$M1_SHA" "$M2_SHA" | jq '.slices[1] = {"id": "pathgrain", "title": "P", "paths": ["sliceB/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "880 (v): a document mixing a cut_commit slice with a paths slice is refused by its own name and code" 39 mixed_series_cut_commit
+rm -rf "$repo"
+
+# (vi) a `cut_commit` change on a pushed slice refuses 29, on the same footing as `paths`.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+durable="$(commit_cut_doc "$M1_SHA" "$M2_SHA" | jq '.slices[0].state = "pushed" | .slices[0].request_url = "https://forge.example/pr/880"')"
+install_durable_doc "$repo" "$durable"
+candidate="$(printf '%s' "$durable" | jq --arg m2 "$M2_SHA" '.slices[0].cut_commit = $m2')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "880 (vi): a cut_commit change on a pushed slice refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# (vii) an unfinished-milestone disclosure line is printed, naming the member whose task is not
+# yet terminal, when a cut_commit slice's id resolves to a roadmap_milestones entry.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+mkdir -p "$repo/specs/archive"
+cat >"$repo/specs/state.json" <<EOF
+{
+  "active_projects": [
+    {"project_number": 501, "title": "member one", "status": "implementing"},
+    {"project_number": 502, "title": "member two", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "m1", "title": "Milestone One", "aim": "x", "gate": "y", "batches": [{"task_ids": [501, 502]}]}
+  ]
+}
+EOF
+doc="$(commit_cut_doc "$M1_SHA" "$M2_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF 'unfinished_milestone=m1 members_not_terminal=501'; then
+  common_test_pass "880 (vii): an unfinished-milestone disclosure line names the not-yet-terminal member, and excludes the completed one"
+else
+  common_test_fail "880 (vii)" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (viii) a path-grain-only document's printed counts are byte-identical to the pre-phase
+# output -- ss_check_cut_commit_mode and the SS_ANY_CUT_COMMIT guards are a true no-op for
+# every document that declares no cut_commit field at all.
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^diff_total=4$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=3 unassigned=0 in_two_slices=0 not_landing=1$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA files=2 lines=2 ' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceB files=1 lines=1 '; then
+  common_test_pass "880 (viii): a path-grain-only document's printed counts are unaffected by the commit-cut addition"
+else
+  common_test_fail "880 (viii)" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

@@ -150,6 +150,25 @@
 #                         or empty reads as an empty array; a document with no old_path_claims key
 #                         at all behaves exactly as before this field existed.
 #     depends_on         array of other slice ids this slice is built on top of.
+#     cut_commit         string, optional, a commit on the work ref's first-parent history --
+#                         usually a milestone's own completion commit -- used IN PLACE OF `paths`:
+#                         this slice's tree is `cut_commit`'s own tree less the not-landing set,
+#                         never a base overlaid with selected diff entries, so it never
+#                         participates in the per-path partition
+#                         (ss_check_assignment_and_globs / ss_check_no_unclaimed_deletions skip
+#                         every cut_commit-bearing slice entirely). A slice declaring neither
+#                         `cut_commit` nor `paths` is checked and built exactly as before this
+#                         field existed. A slice declaring BOTH, or a document mixing a
+#                         cut_commit-bearing slice with a paths-bearing one, is refused
+#                         (39, mixed_series_cut_commit) -- mixed path-grain/commit-cut series are
+#                         out of scope for this addition. Across all cut_commit-bearing slices in
+#                         one document, in document order: the resolved target must be an
+#                         ancestor of each `cut_commit` and each `cut_commit` must be on the
+#                         resolved work ref's history (37, cut_commit_off_history), and each
+#                         `cut_commit` must be an ancestor of the next (38,
+#                         cut_commit_out_of_order). Immutable on the same footing as `paths` for a
+#                         `pushed`/`open`/`merged` slice (29, locked_slice_paths; composes with,
+#                         never bypasses, the narrow re-cut-in-place allowance `paths` has).
 #     over_bar_reason     one of "single_file" | "generated_tree" | "" (unset); the only two
 #                         accepted escapes from the size bar (a single file that cannot be
 #                         divided, and a declared generated or mechanical tree landing alone).
@@ -264,6 +283,17 @@
 #                                   a path without an over-broad directory glob). Checked BEFORE
 #                                   23 path_unassigned, so a D/R path reaches this named code
 #                                   rather than the generic one.
+#  37   cut_commit_off_history     a slice's declared `cut_commit` is not on the resolved work
+#                                   ref's first-parent-reachable history, or the resolved target
+#                                   is not an ancestor of it.
+#  38   cut_commit_out_of_order    across all cut_commit-bearing slices in one document, in
+#                                   document order, a later slice's `cut_commit` is not a
+#                                   descendant of an earlier slice's `cut_commit`.
+#  39   mixed_series_cut_commit    one slice declares both `cut_commit` and a non-empty `paths`,
+#                                   or a document declares at least one cut_commit-bearing slice
+#                                   alongside at least one paths-bearing slice. Mixed
+#                                   path-grain/commit-cut series are out of scope for this
+#                                   addition; a successor may resolve the interaction later.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -398,6 +428,75 @@ ss_check_ancestor() {
   fi
 }
 
+# SS_ANY_CUT_COMMIT -- set by ss_check_cut_commit_mode below (0 or 1): whether this document
+# declares at least one cut_commit-bearing slice. Read by ss_check_assignment_and_globs and
+# ss_check_no_unclaimed_deletions (which both skip entirely, a no-op pass, when it is 1 -- by
+# this point the mixed-series refusal below has already guaranteed "all or none") and by
+# ss_check_bar (which branches to a whole-tree measurement instead of a pathspec-filtered one).
+SS_ANY_CUT_COMMIT=0
+# SS_CUT_IDS -- document-order list of cut_commit-bearing slice ids, populated only when
+# SS_ANY_CUT_COMMIT=1. SS_CUT_PARENT -- id -> the commit its own cut tree is measured/built
+# against (the previous cut_commit slice's own cut_commit, or SS_TARGET_COMMIT for the first).
+# Both populated once, here, so ss_check_bar (and, in a later phase, the build primitive) never
+# recompute the same chaining ss_check_cut_commit_mode already validated.
+declare -ga SS_CUT_IDS=()
+declare -gA SS_CUT_PARENT=()
+
+# ss_check_cut_commit_mode -- the commit-cut addition's own check-time gate, run immediately
+# after ss_check_ancestor and before ss_check_no_unclaimed_deletions/ss_check_assignment_and_globs
+# so SS_ANY_CUT_COMMIT is known before either of those functions runs. Refuses (39) a mixed
+# document or a slice declaring both cut_commit and a non-empty paths; refuses (37) a cut_commit
+# off the resolved target..work_ref history; refuses (38) an out-of-order pair, in document
+# order. A no-op (SS_ANY_CUT_COMMIT stays 0) for a document with no cut_commit-bearing slice at
+# all -- every existing path-grain document is measured and printed exactly as before this
+# function existed.
+ss_check_cut_commit_mode() {
+  local -a ids
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local any_cut=0 any_pathgrain=0
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    local has_cut has_paths
+    has_cut="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | ((.cut_commit // "") != "")')"
+    has_paths="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | ((.paths // []) | length > 0)')"
+    if [ "$has_cut" = "true" ] && [ "$has_paths" = "true" ]; then
+      ss_refuse 39 mixed_series_cut_commit "slice '${id}' declares both cut_commit and a non-empty paths; a slice may use one or the other, never both"
+    fi
+    if [ "$has_cut" = "true" ]; then
+      any_cut=1
+      SS_CUT_IDS+=("$id")
+    else
+      any_pathgrain=1
+    fi
+  done
+
+  if [ "$any_cut" -eq 1 ] && [ "$any_pathgrain" -eq 1 ]; then
+    ss_refuse 39 mixed_series_cut_commit "this document declares both a cut_commit-bearing slice and a paths-bearing slice; mixed path-grain/commit-cut series are out of scope and refused"
+  fi
+
+  SS_ANY_CUT_COMMIT="$any_cut"
+  [ "$any_cut" -eq 1 ] || return 0
+
+  local prev_commit="" cc
+  for id in "${SS_CUT_IDS[@]}"; do
+    [ -n "$id" ] || continue
+    cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+    if ! git merge-base --is-ancestor "$cc" "$SS_WORK_COMMIT" 2>/dev/null; then
+      ss_refuse 37 cut_commit_off_history "slice '${id}' cut_commit '${cc}' is not on the resolved work ref's history"
+    fi
+    if ! git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$cc" 2>/dev/null; then
+      ss_refuse 37 cut_commit_off_history "slice '${id}' cut_commit '${cc}' is not a descendant of the resolved target ${SS_TARGET_COMMIT}"
+    fi
+    if [ -n "$prev_commit" ] && ! git merge-base --is-ancestor "$prev_commit" "$cc" 2>/dev/null; then
+      ss_refuse 38 cut_commit_out_of_order "slice '${id}' cut_commit '${cc}' is not a descendant of the prior commit-cut slice's cut_commit '${prev_commit}', in document order"
+    fi
+    SS_CUT_PARENT["$id"]="${prev_commit:-$SS_TARGET_COMMIT}"
+    prev_commit="$cc"
+  done
+}
+
 # _ss_path_matches_glob <path> <glob> -- the shared shell-glob membership test
 # ss_check_assignment_and_globs and ss_check_no_unclaimed_deletions both call, rather than each
 # inlining its own copy of the intentional unquoted-RHS idiom.
@@ -443,6 +542,14 @@ ss_check_assignment_and_globs() {
   local -a diff_paths
   mapfile -d '' -t diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
   SS_DIFF_TOTAL="${#diff_paths[@]}"
+
+  # A commit-cut document (SS_ANY_CUT_COMMIT=1, set by ss_check_cut_commit_mode, which has
+  # already guaranteed every slice is cut_commit-bearing) never participates in the per-path
+  # partition this function validates -- the whole point of the addition. diff_total is still
+  # reported; assigned/unassigned/in_two_slices/not_landing stay at their zero defaults, since
+  # no per-path classification ran. A path-grain-only document (the default, every existing
+  # case) reaches none of this and is measured exactly as before this guard existed.
+  [ "${SS_ANY_CUT_COMMIT:-0}" -eq 0 ] || return 0
 
   local -a g_kind g_owner g_pattern g_hits
   local entry
@@ -552,6 +659,11 @@ ss_check_assignment_and_globs() {
 # before it could ever reach the generic `23 path_unassigned` -- see Decision D2 in this fix's
 # own implementation plan for why that ordering, rather than checking after, is required.
 ss_check_no_unclaimed_deletions() {
+  # A commit-cut document never declares paths/old_path_claims at all (mixed mode is refused
+  # upstream by ss_check_cut_commit_mode), so this check's whole deletion-claim model does not
+  # apply -- a clean no-op pass, same guard condition ss_check_assignment_and_globs uses.
+  [ "${SS_ANY_CUT_COMMIT:-0}" -eq 0 ] || return 0
+
   local -a all_patterns all_old_claims tokens
   local i n status p pat claim claimed standing_hit standing_pattern
 
@@ -735,6 +847,16 @@ ss_check_locked_slice_paths() {
       if [ "$durable_deps" != "$candidate_deps" ]; then
         ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared depends_on is immutable and cannot be redeclared by a re-cut"
       fi
+      # cut_commit is immutable on the same footing as paths/old_path_claims/depends_on for any
+      # locked id -- 880's commit-cut addition. Composes with, never bypasses, the narrow
+      # deletion-superset allowance below, which is about paths/old_path_claims only (a
+      # cut_commit-bearing slice never declares paths at all, by the mixed-series refusal).
+      local durable_cut candidate_cut
+      durable_cut="$(printf '%s' "$durable_doc" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+      candidate_cut="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+      if [ "$durable_cut" != "$candidate_cut" ]; then
+        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared cut_commit is immutable and cannot be redeclared by a re-cut"
+      fi
       # Still declared -- its paths may not be redeclared, whatever its locked state, UNLESS the
       # narrow 866 allowance above admits the redeclaration (pushed/open only; superset-by-
       # deletion-only; nothing dropped).
@@ -854,6 +976,61 @@ ss_print_standing_line() {
   echo "not_landing_standing=specs/** hits=${SS_STANDING_HITS} (standing exclusion; task artifacts never land in a slice)"
 }
 
+# ss_print_unfinished_milestone_notes -- for each cut_commit-bearing slice (SS_CUT_IDS, set by
+# ss_check_cut_commit_mode), cross-references the milestone its slice id names (the same
+# milestone-by-id lookup ss_write_pr_body_if_absent already performs, inlined again here for the
+# same static-source-assertion reason) against specs/state.json's roadmap_milestones member task
+# statuses, and prints one disclosure line naming any member whose task is not yet terminal
+# ([COMPLETED]/[ABANDONED]/[EXPANDED]). Parallel to ss_print_standing_line/ss_print_degraded_notes:
+# a disclosure, never a refusal, called from both ss_cmd_check and ss_cmd_build. Degrades
+# silently to no line at all -- not even a zeros-shown-as-zeros line -- when no milestone
+# resolves for a slice id (the same degrade ss_write_pr_body_if_absent already takes for a
+# legacy letter-id series) or when this document declares no cut_commit-bearing slice at all.
+ss_print_unfinished_milestone_notes() {
+  [ "${#SS_CUT_IDS[@]}" -gt 0 ] || return 0
+  local state_file="specs/state.json"
+  [ -f "$state_file" ] && jq -e 'type == "object"' "$state_file" >/dev/null 2>&1 || return 0
+  local archive_file="specs/archive/state.json"
+  local arch_arg="/dev/null"
+  if [ -f "$archive_file" ] && jq -e 'type == "object"' "$archive_file" >/dev/null 2>&1; then
+    arch_arg="$archive_file"
+  fi
+
+  local id
+  for id in "${SS_CUT_IDS[@]}"; do
+    [ -n "$id" ] || continue
+    local m_title
+    m_title="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .title // ""' "$state_file" 2>/dev/null)"
+    [ -n "$m_title" ] || continue
+
+    local -a unfinished=()
+    mapfile -d '' -t unfinished < <(jq -j --arg id "$id" --slurpfile arch "$arch_arg" '
+      ($arch[0] // {}) as $a
+      | ( [ ($a.archived_projects // [])[].project_number,
+            ($a.completed_projects // [])[].project_number,
+            ($a.abandoned_projects // [])[].project_number ] ) as $archived_ids
+      | (.active_projects // []) as $ap
+      | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+      | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] ) as $mids
+      | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
+      | $ordered[] as $mid
+      | if any($archived_ids[]?; . == $mid) then empty
+        else ( $ap[] | select(.project_number == $mid)
+             | select(((.status // "") | ascii_downcase) as $s | ["completed","abandoned","expanded"] | index($s) | not)
+             | $mid )
+        end
+      | tostring
+      | . + "\u0000"
+    ' "$state_file" 2>/dev/null)
+
+    if [ "${#unfinished[@]}" -gt 0 ]; then
+      local joined
+      joined="$(IFS=,; echo "${unfinished[*]}")"
+      echo "unfinished_milestone=${id} members_not_terminal=${joined}"
+    fi
+  done
+}
+
 # ss_check_depends_on -- validates (d): every depends_on entry names a declared slice id, and
 # the edge set has no cycle. Bounded DFS with a visited/in-progress marker; no persisted order,
 # no component analysis. Refuses 26/27.
@@ -918,34 +1095,50 @@ ss_check_bar() {
   mapfile -d '' -t generated_globs < <(printf '%s' "$SS_DOC" | jq -j '
     (.generated_paths // [])[] | . + "\u0000"')
 
+  # not_landing_globs -- document-level not_landing, consulted ONLY by the commit-cut
+  # measurement branch below (never by the path-grain branch, whose pathspec-filtered numstat
+  # never even sees a not_landing path): a commit-cut slice's whole-tree diff against its
+  # parent DOES include every not-landing path unless explicitly excluded here, since there is
+  # no per-slice pathspec filter to keep them out in the first place.
+  local -a not_landing_globs
+  mapfile -d '' -t not_landing_globs < <(printf '%s' "$SS_DOC" | jq -j '
+    (.not_landing // [])[] | . + "\u0000"')
+
   local -a ids
   mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
 
   local id
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
-    local -a globs pathspecs
-    mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
-      .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
-    pathspecs=()
-    local g
-    for g in "${globs[@]}"; do
-      [ -n "$g" ] || continue
-      pathspecs+=(":(glob)${g}")
-    done
+    local files=0 lines=0 numstat reason over="no"
+    reason="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '
+      .slices[] | select(.id == $id) | (.over_bar_reason // "")')"
 
-    local files=0 lines=0 numstat
-    if [ "${#pathspecs[@]}" -gt 0 ]; then
-      numstat="$(git diff --numstat "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null || true)"
+    if [ -n "${SS_CUT_PARENT[$id]+_}" ]; then
+      # 880: a commit-cut slice's bar measurement is the cut commit against its own parent
+      # (chained the same way the build primitive chains, per SS_CUT_PARENT), less the
+      # not-landing set (both the document's own and the standing specs/** holdback) -- the
+      # same subtraction the built tree itself performs, so the measurement matches what
+      # actually lands. 655's generated_paths exclusion applies to the resulting lines= sum on
+      # the same footing as the path-grain branch below.
+      local cc parent
+      cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+      parent="${SS_CUT_PARENT[$id]}"
+      numstat="$(git diff --numstat "$parent" "$cc" 2>/dev/null || true)"
       if [ -n "$numstat" ]; then
-        files="$(printf '%s\n' "$numstat" | grep -c '.')"
-        # 655: a path matching a declared generated_paths glob is excluded from this lines= sum
-        # only -- files= above is already computed and stays the full count, matching the
-        # decision record's "excluded from the line count and still listed" wording verbatim.
-        lines=0
         local added removed path_field
         while IFS=$'\t' read -r added removed path_field; do
-          [ -n "$added" ] || continue
+          [ -n "$path_field" ] || continue
+          local is_notland=0 nlg
+          for nlg in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
+            [ -n "$nlg" ] || continue
+            if _ss_path_matches_glob "$path_field" "$nlg"; then
+              is_notland=1
+              break
+            fi
+          done
+          [ "$is_notland" -eq 1 ] && continue
+          files=$((files + 1))
           local is_generated=0 gg
           for gg in "${generated_globs[@]}"; do
             [ -n "$gg" ] || continue
@@ -960,11 +1153,45 @@ ss_check_bar() {
           fi
         done <<<"$numstat"
       fi
+    else
+      local -a globs pathspecs
+      mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+        .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
+      pathspecs=()
+      local g
+      for g in "${globs[@]}"; do
+        [ -n "$g" ] || continue
+        pathspecs+=(":(glob)${g}")
+      done
+
+      if [ "${#pathspecs[@]}" -gt 0 ]; then
+        numstat="$(git diff --numstat "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null || true)"
+        if [ -n "$numstat" ]; then
+          files="$(printf '%s\n' "$numstat" | grep -c '.')"
+          # 655: a path matching a declared generated_paths glob is excluded from this lines=
+          # sum only -- files= above is already computed and stays the full count, matching the
+          # decision record's "excluded from the line count and still listed" wording verbatim.
+          lines=0
+          local added removed path_field
+          while IFS=$'\t' read -r added removed path_field; do
+            [ -n "$added" ] || continue
+            local is_generated=0 gg
+            for gg in "${generated_globs[@]}"; do
+              [ -n "$gg" ] || continue
+              if _ss_path_matches_glob "$path_field" "$gg"; then
+                is_generated=1
+                SS_GENERATED_HITS=$((SS_GENERATED_HITS + 1))
+                break
+              fi
+            done
+            if [ "$is_generated" -eq 0 ] && [[ "$added" =~ ^[0-9]+$ ]]; then
+              lines=$((lines + added))
+            fi
+          done <<<"$numstat"
+        fi
+      fi
     fi
 
-    local reason over="no"
-    reason="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '
-      .slices[] | select(.id == $id) | (.over_bar_reason // "")')"
     if [ "$files" -gt "$bar_files" ] || [ "$lines" -gt "$bar_lines" ]; then
       over="yes"
     fi
@@ -998,6 +1225,7 @@ ss_cmd_check() {
   ss_load_document "$1"
   ss_resolve_commits
   ss_check_ancestor
+  ss_check_cut_commit_mode
   ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
@@ -1008,6 +1236,7 @@ ss_cmd_check() {
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
   ss_print_degraded_notes
   ss_print_standing_line
+  ss_print_unfinished_milestone_notes
   ss_check_bar
   ss_print_generated_line
 }
@@ -1303,11 +1532,13 @@ ss_cmd_build() {
   ss_load_document "$input_path"
   ss_resolve_commits
   ss_check_ancestor
+  ss_check_cut_commit_mode
   ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
   ss_print_degraded_notes
   ss_print_standing_line
+  ss_print_unfinished_milestone_notes
   ss_check_depends_on
   ss_check_bar
   ss_print_generated_line
