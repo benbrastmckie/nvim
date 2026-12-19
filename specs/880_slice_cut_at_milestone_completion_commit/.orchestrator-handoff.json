@@ -1,27 +1,22 @@
 {
   "task_number": 880,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan for all three slice-series.sh additions, re-checking every research attachment point against the live source store. Phase 1 lands the two already-attached additions (655 generated-path bar exclusion, 866 locked-slice re-cut in place) and is sequenced first to honour the description's 866-first urgency; Phases 2-3 add the commit-cut schema/refusals and the tree primitive; Phase 4 the command-file drafting surface; Phase 5 the decision-record amendment and greenness addendum; Phase 6 redeploys. Two research-flagged open questions were resolved by targeted reads rather than deferred: the CI tracker's stale verdict needs no code, and the typed force-with-lease grant path already exists in commands/slice.md. Suite baseline measured green (176 passed, 0 failed) through the CORE_TEST_SUBJECT_MODE=source-store override that every pre-redeploy phase now names.",
+  "summary": "Landed all three slice-series.sh additions across six phases: 655's generated-path bar exclusion, 866's locked-slice re-cut-in-place allowance (extended with new depends_on/target immutability checks), and 880's commit-cut build mode (new exit codes 37/38/39, the ss_cut_commit_tree primitive, and positional build-time chaining). Added commands/slice.md's repair arm (STEP 4d) and commit-cut drafting branch with the unfinished-milestone disclosure. Recorded four decision-record amendments and the greenness-contract generalization addendum. Redeployed twice (the first run surfaced two shellcheck SC2034 findings from this task's own edits, fixed and redeployed clean). Suite at 204 passed/0 failed (from a 176 baseline), deploy-headless.sh landed_verify_clean. A scoped verify-touched.sh sweep widened to 68 suites; 2 failed for reasons confirmed unrelated to this task (recorded, deferred to the batch close per the Batch Gate Deferral directive).",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
+      "summary": "Full implementation summary: all three additions, decisions, deviations, and verification evidence."
+    },
+    {
       "type": "plan",
       "path": "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
-      "summary": "Six-phase plan landing all three slice-series.sh additions plus the decision-record amendment and a closing redeploy."
+      "summary": "Six-phase plan, all phases now [COMPLETED] with per-task annotations."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research re-checked against live code; every attachment point, refusal site and verification command was confirmed on disk at plan time.",
-    "evidence": [
-      "all five edit targets confirmed present on disk",
-      "suite baseline measured green at starting commit 5a62e91fdc7bd5da8224d743e60ba1572475b180: 176 passed, 0 failed",
-      "validate-artifact.sh passes with 0 warnings; harvest yields 9 clean paths",
-      "mixed-series ambiguity resolved as an in-plan Decision, not escalated"
-    ]
-  },
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }

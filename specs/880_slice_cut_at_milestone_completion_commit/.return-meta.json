@@ -1,10 +1,88 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
+      "summary": "All three slice-series.sh additions (commit-cut build mode, locked-slice re-cut in place, generated-path bar exclusion) landed and verified: 204/204 passing, deploy clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed all three additive mechanisms in slice-series.sh and commands/slice.md across six phases: a per-slice commit-cut build mode for a tree no path partition can divide (880, with three new exit codes 37/38/39 and the ss_cut_commit_tree primitive), a narrow re-cut-in-place allowance for a pushed slice missing one declared deletion (866, extended with new depends_on/target immutability checks), and a declared-generated-paths exclusion from the bar's line count (655). Recorded four decision-record amendments and the greenness-contract generalization addendum, redeployed twice (fixing two shellcheck findings along the way), and verified: suite at 204/204 (from a 176 baseline), deploy-headless.sh landed_verify_clean (43/43 fast gates)."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "specs/decisions/slice-command-one-path-to-review.md",
+    "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
+    "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash helper function invoked through a $(...) command substitution runs in a subshell; a PLAIN (non-local) variable assignment made inside it to set a caller-visible 'out-parameter' is silently discarded once the subshell exits -- the caller's variable is never updated, with no error. This is distinct from the already-known 'local inside a function is always local' gotcha: here the assignment is deliberately NOT local, and still does not escape, because the subshell boundary (not the function boundary) is what discards it. Fix: have the helper print every needed value on stdout (space- or newline-separated) and have the caller capture all of them at once via `read -r a b c <<<\"$(helper)\"`, never rely on side-effect assignment through a command-substitution call.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["bash", "subshell", "command-substitution", "out-parameter", "test-fixture-helper"]
+    },
+    {
+      "content": "When adding an alternate per-item 'mode' to an existing validation/build pipeline that processes a list of declared items (e.g. a second way an item in a document can be expressed), a clean pattern is: (1) one early, dedicated check function that classifies the whole document (which items are in the new mode, refuse any forbidden mixing) and sets a single global flag plus any per-item lookup maps the later stages need; (2) every existing stage that assumed the old mode exclusively adds one guard line at its own top ('return/skip if the new-mode flag is set') rather than branching deep inside its own logic; (3) only the stage that actually needs to DO something different (e.g. the tree-building step) gets a real if/else branch. This keeps the diff to existing functions minimal and isolates all the new mode's refusal logic in one place.",
+      "category": "PATTERN",
+      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["mode-branching", "pipeline-extension", "validation-gate", "additive-design"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash command-substitution subshell out-parameter bug",
+      "value": "A bash function's plain (non-local) variable assignment, made to serve as a caller-visible out-parameter, is silently discarded when that function is invoked via $(...) command substitution, because the substitution runs in a subshell -- regardless of whether the assignment used `local`. The caller's variable is simply never updated, with no error anywhere. The fix is to have the helper print every value on stdout and have the caller capture them together via `read -r a b c <<<\"$(helper)\"`.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh:make_repo_with_shared_commits"
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate coverage beyond the suite itself",
+      "value": "deploy-headless.sh's own fast-gate battery (verify-deploy.sh) includes a repo-wide shellcheck lint that test-slice-series.sh (or any single-suite run) does not run at all. Two SC2034 (unused variable) findings introduced by this task's own edits were caught only at the deploy step, not by the 204-case suite passing cleanly beforehand -- a reminder that a suite passing is necessary but not sufficient evidence a source-store edit is clean; the deploy/verify-deploy step is a distinct, non-redundant check.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh load sensitivity",
+      "value": "test-gate-cache-equivalence.sh (verify-deploy.sh's gate-skip cache behavior suite) failed again under load during this task's own verify-touched.sh sweep, consistent with an existing memory note already categorizing it as load-sensitive and not reliably passing. Confirmed independently this session: in isolation it took over 100 seconds and its own internal [CONTENTION] check flagged a 1-minute load average of 8.01 (>= its own 2.0 threshold). This is now corroborated twice across sessions -- treat a failure from this specific suite as presumptively load noise, not a real regression, unless the failing assertion is content-specific rather than a warm-entry-count mismatch.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh scoped narrowing can still widen broadly",
+      "value": "Running verify-touched.sh with an explicit, narrow PATH... list (the sanctioned narrowing form) can still resolve to a very wide suite roster (68 suites, in this case) when one of the touched paths is broadly mapped -- here, .claude-extensions.json and index-entries.json pulled in most of the repo's lint/gate test suites. The resulting battery can surface failures entirely unrelated to the task's own files (confirmed by isolated re-run); these should be recorded and deferred to the once-per-invocation batch close rather than chased, per this repo's own Batch Gate Deferral directive -- but it is worth knowing in advance that 'narrow path arguments' does not guarantee a narrow or fast suite run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "slice-series.sh's pre-task locked-slice immutability gap",
+      "value": "Before this task, slice-series.sh's ss_check_locked_slice_paths (Decision D9) checked only a locked slice's `paths` and `old_path_claims` for immutability -- a pushed/open/merged slice's `depends_on` could be freely changed by a re-cut, and the series' own `target` could be changed too, with no refusal at all. This was a real, previously-unguarded gap (not merely undocumented behavior), closed by this task's 866 addition, which added explicit depends_on and series-target immutability checks on the same exit code (29) the paths check already used.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:ss_check_locked_slice_paths"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797638348_fbdc29",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
