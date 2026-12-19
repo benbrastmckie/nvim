@@ -681,7 +681,7 @@ edited is the conclusion of the review step above, not a prediction.
 
 ---
 
-### Phase 6: Redeploy and close [NOT STARTED]
+### Phase 6: Redeploy and close [IN PROGRESS]
 
 **Goal**: Bring the deployed `.claude/**` mirror into sync with the source-store edits, reconcile
 the derived `index-entries.json` line counts, and confirm the whole addition set green against the
@@ -689,14 +689,22 @@ deployed tree under the suite's ordinary (non-overridden) subject resolution.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
       source store. This also reconciles the `index-entries.json` `line_count` Phase 5 moved, as a
-      side effect of regeneration.
-- [ ] Re-run the suite **without** the `CORE_TEST_SUBJECT_MODE` override, so it resolves the
+      side effect of regeneration. *(completed: two runs -- the first surfaced 2 shellcheck
+      SC2034 findings this task's own Phase 2/3 edits introduced, which were fixed as a further
+      source-store edit and the deploy re-run per the dispatch's Deploy Ordering rule; the second
+      run landed `[deploy-headless] RESULT=landed_verify_clean`, 43/43 fast-gate checks. 176 ->
+      186 line_count reconciled)*
+- [x] Re-run the suite **without** the `CORE_TEST_SUBJECT_MODE` override, so it resolves the
       deployed `.claude/scripts/slice-series.sh` — the one run that proves the deployed mirror,
       and not only the source store, carries all three additions.
-- [ ] Confirm the deployed-versus-source drift signal is clean after the redeploy.
-- [ ] Record the final pass count against the 176 measured at the starting commit.
+      *(completed: 204 passed, 0 failed, unqualified)*
+- [x] Confirm the deployed-versus-source drift signal is clean after the redeploy.
+      *(completed: `[deploy-headless] RESULT=landed_verify_clean`)*
+- [x] Record the final pass count against the 176 measured at the starting commit.
+      *(completed: 204 passed, 0 failed -- 28 new cases across all three additions, at or above
+      the 176 baseline, with every pre-existing case still passing)*
 
 **Timing**: 0.5 hours
 
@@ -732,13 +740,13 @@ only the one file this plan predicts.
 
 ## Testing & Validation
 
-- [ ] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` reports 0 failed at the close of every phase from 1 through 5, with a pass total at or above the 176 measured at starting commit `5a62e91fdc7bd5da8224d743e60ba1572475b180`.
-- [ ] `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` (unqualified, deployed-copy resolution) reports 0 failed after Phase 6's redeploy.
-- [ ] **880**: a two-milestone commit-cut series over a fixture whose shared file defeats every path partition builds two slices, each tree equal to the named commit's tree less the not-landing set (verified by tree object id); a branch merged before the cut is an ancestor of the slice; a cut carrying another milestone's unfinished work names it before approval; an off-history commit and an out-of-order commit are each refused by their own name and code; merging the landed result back leaves `specs/**` intact; every existing path-grain case passes unchanged.
-- [ ] **866**: a pushed slice missing one declared deletion is repaired with its request still open and its head replaced; a path moved between slices, a `depends_on` change, and a target change each still refuse 29; exits 29 and 33 are unchanged for existing callers; the CI tracker reports the pre-repair verdict as stale; the supersession records both commits, the paths added, and the reason; the suite asserts no-forge-write and no-bare-force statically.
-- [ ] **655**: a declared generated path is excluded from the slice's line count and still listed (files unchanged, lines reduced); a series declaring nothing prints an explicit `none declared` disclosure; nothing is committed differently; the declaration is inert and silent in a repository that ignores `specs/`.
-- [ ] No literal branch or remote name appears in any deliverable this task writes.
-- [ ] The amendment note is present in `specs/decisions/slice-command-one-path-to-review.md`, covering all three additions, with the size-bar note carrying its explicit no-mechanism-change paragraph.
+- [x] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` reports 0 failed at the close of every phase from 1 through 5, with a pass total at or above the 176 measured at starting commit `5a62e91fdc7bd5da8224d743e60ba1572475b180`.
+- [x] `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` (unqualified, deployed-copy resolution) reports 0 failed after Phase 6's redeploy. *(204 passed, 0 failed)*
+- [x] **880**: a two-milestone commit-cut series over a fixture whose shared file defeats every path partition builds two slices, each tree equal to the named commit's tree less the not-landing set (verified by tree object id); a branch merged before the cut is an ancestor of the slice; a cut carrying another milestone's unfinished work names it before approval; an off-history commit and an out-of-order commit are each refused by their own name and code; merging the landed result back leaves `specs/**` intact; every existing path-grain case passes unchanged.
+- [x] **866**: a pushed slice missing one declared deletion is repaired with its request still open and its head replaced; a path moved between slices, a `depends_on` change, and a target change each still refuse 29; exits 29 and 33 are unchanged for existing callers; the CI tracker reports the pre-repair verdict as stale; the supersession records both commits, the paths added, and the reason; the suite asserts no-forge-write and no-bare-force statically.
+- [x] **655**: a declared generated path is excluded from the slice's line count and still listed (files unchanged, lines reduced); a series declaring nothing prints an explicit `none declared` disclosure; nothing is committed differently; the declaration is inert and silent in a repository that ignores `specs/`.
+- [x] No literal branch or remote name appears in any deliverable this task writes. *(verified: zero hits for the test fixture's own branch/remote names in any of the four edited deliverable files)*
+- [x] The amendment note is present in `specs/decisions/slice-command-one-path-to-review.md`, covering all three additions, with the size-bar note carrying its explicit no-mechanism-change paragraph.
 
 ## Artifacts & Outputs
 

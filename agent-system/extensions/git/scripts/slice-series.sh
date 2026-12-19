@@ -1127,6 +1127,8 @@ ss_check_bar() {
       numstat="$(git diff --numstat "$parent" "$cc" 2>/dev/null || true)"
       if [ -n "$numstat" ]; then
         local added removed path_field
+        # shellcheck disable=SC2034 # removed (numstat's 2nd column) is read to position
+        # path_field correctly but deliberately never consulted -- only added lines count here.
         while IFS=$'\t' read -r added removed path_field; do
           [ -n "$path_field" ] || continue
           local is_notland=0 nlg
@@ -1173,6 +1175,8 @@ ss_check_bar() {
           # decision record's "excluded from the line count and still listed" wording verbatim.
           lines=0
           local added removed path_field
+          # shellcheck disable=SC2034 # removed (numstat's 2nd column) is read to position
+          # path_field correctly but deliberately never consulted -- only added lines count here.
           while IFS=$'\t' read -r added removed path_field; do
             [ -n "$added" ] || continue
             local is_generated=0 gg

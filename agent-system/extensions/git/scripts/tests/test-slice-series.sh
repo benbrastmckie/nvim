@@ -3626,7 +3626,7 @@ fi
 # exclusion holds through the commit-cut primitive's own --force-remove arm, same as the
 # overlay primitive. Add a specs/** path to the work ref, cut a milestone past it, and confirm
 # it never lands.
-read -r repo2 N1_SHA N2_SHA <<<"$(make_repo_with_shared_commits)"
+read -r repo2 N1_SHA _N2_SHA <<<"$(make_repo_with_shared_commits)"
 ( cd "$repo2" && git checkout -q "$BRANCH_WORK" >/dev/null 2>&1 \
   && mkdir -p specs/999_scratch && echo note >specs/999_scratch/note.md \
   && git add specs >/dev/null 2>&1 \
