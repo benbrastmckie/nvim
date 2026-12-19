@@ -78,6 +78,63 @@ describe("neotex.config.keymaps classify_terminal", function()
   )
 end)
 
+describe("neotex.config.keymaps claude_buffer_dir", function()
+  it("extracts the launch dir from a multi-instance claude-code.nvim buffer name", function()
+    local keymaps = fresh_keymaps()
+    assert.equals(
+      "/home/benjamin/Projects/Sapience/sapience-app",
+      keymaps.claude_buffer_dir(
+        "/home/benjamin/Projects/Sapience/sapience-app/"
+          .. "claude-code--home-benjamin-Projects-Sapience-sapience-app"
+      )
+    )
+  end)
+
+  it("extracts the launch dir from the single-instance bare name", function()
+    local keymaps = fresh_keymaps()
+    assert.equals(
+      "/home/user/project",
+      keymaps.claude_buffer_dir("/home/user/project/claude-code")
+    )
+  end)
+
+  it("returns nil for a term:// name, a relative name, and nil", function()
+    local keymaps = fresh_keymaps()
+    assert.is_nil(keymaps.claude_buffer_dir("term:///home/user/project//12345:claude"))
+    assert.is_nil(keymaps.claude_buffer_dir("claude-code-x"))
+    assert.is_nil(keymaps.claude_buffer_dir(nil))
+  end)
+end)
+
+describe("neotex.config.keymaps find_recap_script", function()
+  it("returns nil for a nil or empty directory", function()
+    local keymaps = fresh_keymaps()
+    assert.is_nil(keymaps.find_recap_script(nil))
+    assert.is_nil(keymaps.find_recap_script(""))
+  end)
+
+  it("finds the script from a subdirectory of a deployed repo", function()
+    local keymaps = fresh_keymaps()
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root .. "/.claude/scripts", "p")
+    vim.fn.writefile({ "#!/usr/bin/env bash" }, root .. "/.claude/scripts/orchestrate-recap.sh")
+    vim.fn.mkdir(root .. "/lua/deep", "p")
+    assert.equals(
+      vim.fn.resolve(root) .. "/.claude/scripts/orchestrate-recap.sh",
+      keymaps.find_recap_script(root .. "/lua/deep")
+    )
+    vim.fn.delete(root, "rf")
+  end)
+
+  it("returns nil when no ancestor carries the script", function()
+    local keymaps = fresh_keymaps()
+    local root = vim.fn.tempname()
+    vim.fn.mkdir(root, "p")
+    assert.is_nil(keymaps.find_recap_script(root))
+    vim.fn.delete(root, "rf")
+  end)
+end)
+
 describe("neotex.config.keymaps terminal_cwd", function()
   it("extracts the cwd from a normal absolute-path buffer name", function()
     local keymaps = fresh_keymaps()

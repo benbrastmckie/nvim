@@ -161,33 +161,108 @@ function M.terminal_cwd(bufname)
   return (bufname or ""):match("^term://(.-)//%d+:")
 end
 
+--- Extract the launch directory from a claude-code.nvim terminal buffer name.
+---
+--- claude-code.nvim does not use Neovim's own `term://` naming: it calls
+--- `nvim_buf_set_name(bufnr, "claude-code-<instance_id>")` with every non-alphanumeric
+--- character of `instance_id` rewritten to `-` (see the plugin's
+--- `lua/claude-code/terminal.lua` `generate_buffer_name`), or the bare name `claude-code`
+--- when `git.multi_instance` is off. Neovim expands that relative name against the cwd in
+--- force when the name is set, so the resulting absolute buffer name is
+--- `<launch dir>/claude-code[-<slug>]`. The slug itself is NOT invertible (both `/` and `.`
+--- collapse to `-`), so this reads the directory prefix -- which is exact -- and discards it.
+---@param bufname string The terminal buffer's name.
+---@return string|nil dir The launch directory, or nil if `bufname` is not a claude-code.nvim
+---  buffer name.
+function M.claude_buffer_dir(bufname)
+  return (bufname or ""):match("^(/.*)/claude%-code[%w%-_]*$")
+end
+
+--- Walk upward from `dir` looking for a deployed `.claude/scripts/orchestrate-recap.sh`.
+--- A Claude Code terminal is frequently launched from a subdirectory of the repository that
+--- owns the agent system, so the first readable script at or above `dir` is the right one.
+--- Bounded by reaching the filesystem root; returns nil when no ancestor carries the script.
+---@param dir string|nil Absolute directory to start from.
+---@return string|nil script_path Absolute path to the script, or nil.
+function M.find_recap_script(dir)
+  if not dir or dir == "" then
+    return nil
+  end
+  local current = vim.fn.fnamemodify(vim.fn.expand(dir), ":p"):gsub("/$", "")
+  while current ~= "" do
+    local candidate = current .. "/.claude/scripts/orchestrate-recap.sh"
+    if vim.fn.filereadable(candidate) == 1 then
+      return candidate
+    end
+    local parent = vim.fn.fnamemodify(current, ":h")
+    if parent == current then
+      return nil
+    end
+    current = parent
+  end
+  return nil
+end
+
+--- Resolve the directory the CURRENT terminal buffer was launched in, trying each naming
+--- and runtime source in descending order of precision:
+---   1. Neovim's own `term://<cwd>//<pid>:<cmd>` name (`M.terminal_cwd`) -- exact.
+---   2. claude-code.nvim's `<launch dir>/claude-code[-<slug>]` name (`M.claude_buffer_dir`)
+---      -- exact for the cwd at buffer-creation time.
+---   3. `/proc/<terminal job pid>/cwd` -- the live working directory of the terminal's own
+---      job, used when neither name shape matches (Linux only; a failed readlink falls
+---      through).
+---   4. `vim.fn.getcwd()` -- last resort, which can diverge from the terminal's repository
+---      after a `:cd`/`:tcd`/`:lcd`.
+---@return string|nil dir
+function M.resolve_terminal_dir()
+  local bufname = vim.api.nvim_buf_get_name(0)
+
+  local dir = M.terminal_cwd(bufname) or M.claude_buffer_dir(bufname)
+  if dir then
+    return dir
+  end
+
+  local ok, pid = pcall(function()
+    return vim.b.terminal_job_pid or vim.fn.jobpid(vim.b.terminal_job_id)
+  end)
+  if ok and pid and pid > 0 then
+    local resolved = vim.loop.fs_realpath("/proc/" .. pid .. "/cwd")
+    if resolved then
+      return resolved
+    end
+  end
+
+  return vim.fn.getcwd()
+end
+
 --- Play the latest orchestration recap through `tts.lua`'s text seam.
 ---
---- Resolves the CURRENT buffer's own repository via `M.terminal_cwd` (invoked from a
---- buffer-local `t`-mode map, so buffer 0 is always the terminal the key was pressed in),
---- shells out synchronously to that repository's deployed `.claude/scripts/orchestrate-recap.sh`
---- with `TTS_ENABLED=0` (text-only: the script's own three-branch resolution ladder, exit codes
---- and `--write` mode are untouched -- this only ever reaches its default speak-mode branch
---- with audio suppressed), and speaks the captured stdout via
---- `require('neotex.util.tts').toggle({ text = ... })`. A nil cwd or an unreadable script path
---- produces a named `vim.notify` at ERROR level naming the attempted path -- never silence. A
---- missing recap file is NOT a Lua-side case: the script itself already resolves that to its
---- own generic fallback sentence and exits 0.
+--- Resolves the CURRENT buffer's own repository via `M.resolve_terminal_dir` plus
+--- `M.find_recap_script` (invoked from a buffer-local `t`-mode map, so buffer 0 is always the
+--- terminal the key was pressed in), shells out synchronously to that repository's deployed
+--- `.claude/scripts/orchestrate-recap.sh` with `TTS_ENABLED=0` (text-only: the script's own
+--- three-branch resolution ladder, exit codes and `--write` mode are untouched -- this only
+--- ever reaches its default speak-mode branch with audio suppressed), and speaks the captured
+--- stdout via `require('neotex.util.tts').toggle({ text = ... })`. When no ancestor of the
+--- resolved directory carries the script, a named `vim.notify` at ERROR level reports the
+--- directory that was searched -- never silence. When the script resolves to no recap text at
+--- all, a plain "[recap] No recap" INFO notice is issued and nothing is spoken.
+---
+--- The press-again-to-stop half of the binding is handled FIRST, before the script is run at
+--- all: stopping must not depend on what the script returns, or an empty recap would leave an
+--- in-progress playback unstoppable from the same key.
 function M._play_recap()
-  local bufname = vim.api.nvim_buf_get_name(0)
-  local cwd = M.terminal_cwd(bufname)
-  if not cwd then
-    vim.notify(
-      "[recap] could not parse a repository cwd from terminal buffer name: " .. bufname,
-      vim.log.levels.ERROR
-    )
+  local tts = require("neotex.util.tts")
+  if tts.is_playing() then
+    tts.stop()
     return
   end
 
-  local script_path = cwd .. "/.claude/scripts/orchestrate-recap.sh"
-  if vim.fn.filereadable(script_path) ~= 1 then
+  local dir = M.resolve_terminal_dir()
+  local script_path = M.find_recap_script(dir)
+  if not script_path then
     vim.notify(
-      "[recap] no orchestrate-recap.sh found at " .. script_path
+      "[recap] no .claude/scripts/orchestrate-recap.sh at or above " .. tostring(dir)
         .. " -- is this a deployed agent-system repo?",
       vim.log.levels.ERROR
     )
@@ -197,7 +272,12 @@ function M._play_recap()
   local text = vim.fn.system(
     string.format("TTS_ENABLED=0 %s", vim.fn.shellescape(script_path))
   )
-  require("neotex.util.tts").toggle({ text = text })
+  if not text or text:gsub("%s+", "") == "" then
+    vim.notify("[recap] No recap", vim.log.levels.INFO)
+    return
+  end
+
+  tts.start({ text = text })
 end
 
 function M.setup()
