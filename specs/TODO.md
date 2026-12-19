@@ -53,7 +53,7 @@ next_project_number: 904
 
 ### Agent System Git Surface
 
-880 [PLANNED] — Three additions to slice-series.sh: cut at a completion...
+880 [IMPLEMENTING] — Three additions to slice-series.sh: cut at a completion...
 
 ### Cloud Offload
 
@@ -508,7 +508,7 @@ DONE WHEN
 ---
 
 ### 880. Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None

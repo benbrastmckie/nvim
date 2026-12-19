@@ -1,42 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
-      "summary": "Six-phase plan landing all three slice-series.sh additions (commit-cut build mode, locked-slice re-cut in place, declared generated-path bar exclusion) plus the decision-record amendment and a closing redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research re-checked against live code; every attachment point, refusal site and verification command was confirmed on disk at plan time.",
-    "evidence": [
-      "all five edit targets confirmed present on disk (slice-series.sh 1659 lines, slice.md 1594, test-slice-series.sh 3208, slice-greenness-check.md 176, decision record 965)",
-      "suite baseline measured green at starting commit 5a62e91fdc7bd5da8224d743e60ba1572475b180: 176 passed, 0 failed under CORE_TEST_SUBJECT_MODE=source-store",
-      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh yields 9 clean paths including __WHOLE_TREE__ and .claude-extensions.json",
-      "two research-flagged open questions resolved by targeted reads (CI tracker stale needs no code; force-with-lease grant path already exists)",
-      "mixed-series ambiguity resolved as an in-plan Decision (out of scope, refused by name), not escalated"
-    ]
-  },
-  "research_integrated": true,
-  "phase_count": 6,
-  "estimated_hours": 12.5,
-  "dependency_waves": [[1], [2], [3], [4], [5], [6]],
-  "memory_candidates": [
-    {
-      "content": "A test suite resolving its subjects via common_test_resolve_subject with mode 'deploy-tree-first' runs against the DEPLOYED .claude/ mirror, not the source store, so new cases written against a source-store edit either fail spuriously or pass against stale code until a redeploy lands. The sanctioned pre-redeploy override is CORE_TEST_SUBJECT_MODE=source-store (the recognized value is 'source-store', not 'source-store-first'); the environment variable overrides only the deploy-tree-first PREFERENCE, never a caller's hard 'deployed'/'source-store' correctness requirement. Any plan phasing source-store script edits ahead of a redeploy phase should name this override in its per-phase verification criteria and measure its baseline through it.",
-      "category": "PATTERN",
-      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store", "pre-redeploy verification", "test subject resolution", "plan phasing"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 880 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1797638348_fbdc29_880",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1797638348_fbdc29",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

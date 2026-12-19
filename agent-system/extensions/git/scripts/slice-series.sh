@@ -109,6 +109,22 @@
 #                         glob always wins first; the standing set is consulted only in the
 #                         per-path classification's final else branch, after both a slice hit and
 #                         a declared not_landing hit have already been ruled out.
+#   generated_paths      array of path globs (same shell-style/trailing-slash semantics as
+#                         not_landing), document-level, owned by this field's addition
+#                         (branch_aware_orchestration_and_squash_landing, per the decision
+#                         record's "What is counted" bullet). A path matching one of these globs
+#                         still LANDS in whichever slice's own paths glob claims it, and is still
+#                         LISTED in that slice's printed files= count -- this field changes
+#                         nothing about assignment, not_landing, or the files count. It changes
+#                         exactly one thing: a matching path's added-line count is excluded from
+#                         ss_check_bar's lines= sum for the slice that carries it. Disclosed on
+#                         every check/build run via the always-present not_landing_generated=
+#                         line (ss_print_generated_line), zeros shown as zeros, mirroring
+#                         not_landing_standing='s convention: a document declaring no
+#                         generated_paths still prints an explicit "none declared" line, never a
+#                         blank one. Absent or empty reads as an empty array; a document with no
+#                         generated_paths key at all is measured and printed exactly as before
+#                         this field existed.
 #   slices               array of objects, each:
 #     id                 string, unique within this document.
 #     title              string.
@@ -158,6 +174,20 @@
 #                         `next`/`abandon`.
 #     open_deferred_at   string, optional, an ISO-8601 timestamp set alongside `open_deferred`
 #                         and cleared alongside it by `defer --clear`.
+#     supersession       object, optional, written only by `build` when this slice was
+#                         `pushed`/`open` and its locked `paths`/`old_path_claims` gained one or
+#                         more deletion-shaped entries under the narrow re-cut-in-place allowance
+#                         (ss_check_locked_slice_paths, SS_SUPERSESSION_ADDED): {
+#                           prior_commit   string, this slice's own built `commit` immediately
+#                                          before this repair build.
+#                           paths_added    array, the newly declared paths/old_path_claims
+#                                          entries this repair admitted.
+#                           reason         string, a fixed description naming the repair.
+#                         }. Overwritten (never accumulated) on each successive repair, so it
+#                         always names only the most recent one. Absent on every slice that has
+#                         never been re-cut in place. Never read or written by
+#                         `check`/`status`/`next`/`abandon`/`defer` -- a disclosure record only,
+#                         consulted by nothing downstream in this script.
 #
 # The pull-request body for slice <id> of series <series id> lives beside the series document
 # at specs/.orchestration/slices/<series id>/<id>.md -- this script never writes outside that
@@ -591,6 +621,35 @@ ss_check_no_unclaimed_deletions() {
   done
 }
 
+# _ss_deletion_shaped_paths -- prints, one per NUL-terminated token, every path in the
+# target->work_ref difference that is a deletion (status D) or the OLD half of a rename (status
+# R###) -- the universe a 866 re-cut-in-place's newly added locked-slice entries must be confined
+# to. Requires SS_TARGET_COMMIT/SS_WORK_COMMIT already resolved (true by the point
+# ss_check_locked_slice_paths runs in both ss_cmd_check and ss_cmd_build).
+_ss_deletion_shaped_paths() {
+  local -a tokens
+  mapfile -d '' -t tokens < <(git diff --find-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+  local i=0 n="${#tokens[@]}" status p
+  while [ "$i" -lt "$n" ]; do
+    status="${tokens[$i]}"
+    i=$((i + 1))
+    case "$status" in
+      R*) p="${tokens[$i]}"; i=$((i + 2)) ;;
+      D) p="${tokens[$i]}"; i=$((i + 1)) ;;
+      *) i=$((i + 1)); continue ;;
+    esac
+    [ -n "$p" ] && printf '%s\0' "$p"
+  done
+}
+
+# SS_SUPERSESSION_ADDED -- slice id -> JSON array (string form) of the paths/old_path_claims
+# entries a 866 re-cut-in-place allowance admitted for that id this invocation. Populated by
+# ss_check_locked_slice_paths below; consumed by ss_cmd_build to write the per-slice
+# `supersession` record (prior_commit/paths_added/reason) alongside the ordinary
+# commit/base_commit/base_slice/ref/state update. Empty for every id that was not re-cut in
+# place this run.
+declare -gA SS_SUPERSESSION_ADDED=()
+
 # ss_check_locked_slice_paths -- Decision D9: a slice's declared `paths` become immutable the
 # moment it first reaches `pushed`, and stay immutable through `open` and `merged` for as long
 # as it is still declared; only a still-`proposed` slice may be freely redivided by a re-cut.
@@ -609,6 +668,17 @@ ss_check_no_unclaimed_deletions() {
 # by construction. `old_path_claims` is compared on the same footing as `paths`, as a second,
 # independent sorted-array comparison -- a locked slice's rename claims are as immutable as its
 # ordinary paths, for the same outstanding-review reason.
+#
+# NARROW ALLOWANCE (866, re-cut in place): a `pushed`/`open` slice (never `merged` -- a merged
+# slice's review is already closed, so there is no "in place" to repair) whose candidate `paths`
+# and/or `old_path_claims` are each a SUPERSET of the durable set -- nothing dropped, something
+# added -- is admitted without tripping this refusal when every added entry is deletion-shaped
+# (every target->work_ref difference path it matches is a deletion or a rename's OLD half, per
+# _ss_deletion_shaped_paths above). This is the one redeclaration D9 does not lock: a reviewer's
+# open request gains a deletion it was missing, never a live addition, a path moved to a
+# different slice, a dependency change, or a retarget -- every one of those still refuses 29
+# exactly as before this allowance existed. The admitted added entries are recorded into
+# SS_SUPERSESSION_ADDED for ss_cmd_build to persist as a `supersession` record.
 ss_check_locked_slice_paths() {
   local series_id durable_path
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
@@ -624,25 +694,126 @@ ss_check_locked_slice_paths() {
   mapfile -d '' -t locked_ids < <(printf '%s' "$durable_doc" | jq -j '
     .slices[] | select(.state == "pushed" or .state == "open" or .state == "merged") | .id | . + "\u0000"' 2>/dev/null)
 
+  # 866's "retarget" refusal: when any slice has an OUTSTANDING review (pushed/open -- never
+  # merged, which carries no blocking request and is deliberately exempt from the rest of this
+  # function's "still declared" branch too), the document-level `target` is immutable -- a
+  # re-cut that changes what the whole series builds against is never admitted by the narrow
+  # deletion-superset allowance below (which touches only one slice's own
+  # paths/old_path_claims), on the same footing as a locked slice's own fields.
+  local any_open_review=0 lid
+  for lid in "${locked_ids[@]}"; do
+    [ -n "$lid" ] || continue
+    local lstate
+    lstate="$(printf '%s' "$durable_doc" | jq -r --arg id "$lid" '.slices[] | select(.id == $id) | .state // ""')"
+    if [ "$lstate" = "pushed" ] || [ "$lstate" = "open" ]; then
+      any_open_review=1
+      break
+    fi
+  done
+  if [ "$any_open_review" -eq 1 ]; then
+    local durable_target candidate_target
+    durable_target="$(printf '%s' "$durable_doc" | jq -c '.target // {}')"
+    candidate_target="$(printf '%s' "$SS_DOC" | jq -c '.target // {}')"
+    if [ "$durable_target" != "$candidate_target" ]; then
+      ss_refuse 29 locked_slice_paths "series '${series_id}' has a pushed/open/merged slice; its declared target is immutable and cannot be redeclared by a re-cut"
+    fi
+  fi
+
   local id
   for id in "${locked_ids[@]}"; do
     [ -n "$id" ] || continue
     if printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
-      # Still declared -- its paths may not be redeclared, whatever its locked state.
-      local durable_paths candidate_paths durable_old_claims candidate_old_claims
+      # depends_on is locked on the same footing as paths/old_path_claims for any locked id --
+      # a re-cut changing which slices this one builds on top of is the "change dependencies"
+      # class 866's decision-record bullet names, never admitted by the narrow
+      # deletion-superset allowance below (paths/old_path_claims only).
+      local durable_deps candidate_deps
+      durable_deps="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.depends_on // [])[]] | sort')"
+      candidate_deps="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.depends_on // [])[]] | sort')"
+      if [ "$durable_deps" != "$candidate_deps" ]; then
+        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared depends_on is immutable and cannot be redeclared by a re-cut"
+      fi
+      # Still declared -- its paths may not be redeclared, whatever its locked state, UNLESS the
+      # narrow 866 allowance above admits the redeclaration (pushed/open only; superset-by-
+      # deletion-only; nothing dropped).
+      local durable_paths candidate_paths durable_old_claims candidate_old_claims durable_state
       durable_paths="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
       candidate_paths="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
-      if [ "$durable_paths" != "$candidate_paths" ]; then
-        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
-      fi
       durable_old_claims="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.old_path_claims // [])[]] | sort')"
       candidate_old_claims="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
         [.slices[] | select(.id == $id) | (.old_path_claims // [])[]] | sort')"
-      if [ "$durable_old_claims" != "$candidate_old_claims" ]; then
-        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared old_path_claims are immutable and cannot be redeclared by a re-cut"
+      durable_state="$(printf '%s' "$durable_doc" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
+
+      if [ "$durable_paths" = "$candidate_paths" ] && [ "$durable_old_claims" = "$candidate_old_claims" ]; then
+        : # unchanged, nothing to check
+      else
+        local allowed=0 added_union="[]"
+        if [ "$durable_state" = "pushed" ] || [ "$durable_state" = "open" ]; then
+          local dropped_paths added_paths dropped_claims added_claims
+          dropped_paths="$(jq -cn --argjson d "$durable_paths" --argjson c "$candidate_paths" '$d - $c')"
+          added_paths="$(jq -cn --argjson d "$durable_paths" --argjson c "$candidate_paths" '$c - $d')"
+          dropped_claims="$(jq -cn --argjson d "$durable_old_claims" --argjson c "$candidate_old_claims" '$d - $c')"
+          added_claims="$(jq -cn --argjson d "$durable_old_claims" --argjson c "$candidate_old_claims" '$c - $d')"
+          if [ "$dropped_paths" = "[]" ] && [ "$dropped_claims" = "[]" ] \
+            && { [ "$added_paths" != "[]" ] || [ "$added_claims" != "[]" ]; }; then
+            # Nothing dropped, something added (a superset). Confirm every added entry is
+            # deletion-shaped before admitting it. `paths` entries are globs, checked against
+            # the plain (no rename-detection) --name-only enumeration ss_check_assignment_and_globs
+            # itself uses: EVERY diff path the new glob matches must be a deletion, not merely
+            # one of them (a glob that also reaches a live modification is not deletion-shaped).
+            # `old_path_claims` entries are literal, checked by exact membership in the
+            # find-renames-aware deletion-shaped set (D or a rename's OLD half), the same
+            # semantics ss_check_no_unclaimed_deletions already gives old_path_claims elsewhere.
+            local -a plain_diff_paths deletion_shaped
+            mapfile -d '' -t plain_diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+            mapfile -d '' -t deletion_shaped < <(_ss_deletion_shaped_paths)
+            local all_deletion_shaped=1
+            local added_entry
+            while IFS= read -r added_entry; do
+              [ -n "$added_entry" ] || continue
+              local matched_any=0 entry_all_del=1 dpath is_del dp
+              for dpath in "${plain_diff_paths[@]}"; do
+                [ -n "$dpath" ] || continue
+                if _ss_path_matches_glob "$dpath" "$added_entry"; then
+                  matched_any=1
+                  is_del=0
+                  for dp in "${deletion_shaped[@]}"; do
+                    [ "$dp" = "$dpath" ] && is_del=1 && break
+                  done
+                  [ "$is_del" -eq 1 ] || entry_all_del=0
+                fi
+              done
+              { [ "$matched_any" -eq 1 ] && [ "$entry_all_del" -eq 1 ]; } || all_deletion_shaped=0
+            done < <(printf '%s' "$added_paths" | jq -r '.[]')
+            while IFS= read -r added_entry; do
+              [ -n "$added_entry" ] || continue
+              local is_del=0 dp
+              for dp in "${deletion_shaped[@]}"; do
+                [ "$dp" = "$added_entry" ] && is_del=1 && break
+              done
+              [ "$is_del" -eq 1 ] || all_deletion_shaped=0
+            done < <(printf '%s' "$added_claims" | jq -r '.[]')
+            if [ "$all_deletion_shaped" -eq 1 ]; then
+              allowed=1
+              added_union="$(jq -cn --argjson p "$added_paths" --argjson c "$added_claims" '$p + $c')"
+            fi
+          fi
+        fi
+        if [ "$allowed" -eq 1 ]; then
+          SS_SUPERSESSION_ADDED["$id"]="$added_union"
+        else
+          if [ "$durable_paths" != "$candidate_paths" ]; then
+            ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
+          fi
+          if [ "$durable_old_claims" != "$candidate_old_claims" ]; then
+            ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared old_path_claims are immutable and cannot be redeclared by a re-cut"
+          fi
+        fi
       fi
     else
       # Dropped entirely. A MERGED slice is exempt from this branch: once its content has
@@ -725,6 +896,12 @@ ss_check_depends_on() {
   done
 }
 
+# SS_GENERATED_HITS -- total count of diff paths excluded from some slice's lines= sum this
+# invocation because they matched a declared generated_paths glob (655). Accumulated across every
+# slice's own numstat scan in ss_check_bar below; safe to sum directly (no double-count risk)
+# because ss_check_assignment_and_globs already proved each diff path belongs to at most one
+# slice. Read by ss_print_generated_line's disclosure count.
+SS_GENERATED_HITS=0
 # ss_check_bar -- measures (e): whether every slice is at or under the bar. Refuses nothing: an
 # over-bar slice is reported per-row via the printed "SLICE ..." line (over=yes), carrying any
 # declared over_bar_reason ("single_file" | "generated_tree") through unchanged, and both check
@@ -734,6 +911,12 @@ ss_check_bar() {
   local bar_lines bar_files
   bar_lines="$(printf '%s' "$SS_DOC" | jq -r '.bar.lines // 0')"
   bar_files="$(printf '%s' "$SS_DOC" | jq -r '.bar.files // 0')"
+
+  # generated_globs -- document-level, 655's exclusion set. Read once, applied to every slice's
+  # own lines= sum below; never affects files=, assignment, or not_landing.
+  local -a generated_globs
+  mapfile -d '' -t generated_globs < <(printf '%s' "$SS_DOC" | jq -j '
+    (.generated_paths // [])[] | . + "\u0000"')
 
   local -a ids
   mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
@@ -756,7 +939,26 @@ ss_check_bar() {
       numstat="$(git diff --numstat "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null || true)"
       if [ -n "$numstat" ]; then
         files="$(printf '%s\n' "$numstat" | grep -c '.')"
-        lines="$(printf '%s\n' "$numstat" | awk '{ if ($1 ~ /^[0-9]+$/) s += $1 } END { print s + 0 }')"
+        # 655: a path matching a declared generated_paths glob is excluded from this lines= sum
+        # only -- files= above is already computed and stays the full count, matching the
+        # decision record's "excluded from the line count and still listed" wording verbatim.
+        lines=0
+        local added removed path_field
+        while IFS=$'\t' read -r added removed path_field; do
+          [ -n "$added" ] || continue
+          local is_generated=0 gg
+          for gg in "${generated_globs[@]}"; do
+            [ -n "$gg" ] || continue
+            if _ss_path_matches_glob "$path_field" "$gg"; then
+              is_generated=1
+              SS_GENERATED_HITS=$((SS_GENERATED_HITS + 1))
+              break
+            fi
+          done
+          if [ "$is_generated" -eq 0 ] && [[ "$added" =~ ^[0-9]+$ ]]; then
+            lines=$((lines + added))
+          fi
+        done <<<"$numstat"
       fi
     fi
 
@@ -768,6 +970,26 @@ ss_check_bar() {
     fi
     echo "SLICE ${id} files=${files} lines=${lines} bar_files=${bar_files} bar_lines=${bar_lines} over=${over} reason=${reason:--}"
   done
+}
+
+# ss_print_generated_line -- always-present disclosure of 655's generated_paths exclusion,
+# mirroring ss_print_standing_line's "zeros shown as zeros" convention: a document declaring no
+# generated_paths still prints an explicit "none declared" line (the pre-655 placeholder text,
+# preserved verbatim for that case), never a blank one. Called from both ss_cmd_check and
+# ss_cmd_build, after ss_check_bar has populated SS_GENERATED_HITS.
+ss_print_generated_line() {
+  local -a generated_globs
+  mapfile -d '' -t generated_globs < <(printf '%s' "$SS_DOC" | jq -j '
+    (.generated_paths // [])[] | . + "\u0000"')
+  local declared=0 gg
+  for gg in "${generated_globs[@]}"; do
+    [ -n "$gg" ] && declared=$((declared + 1))
+  done
+  if [ "$declared" -eq 0 ]; then
+    echo "not_landing_generated=none declared; every path counts toward the bar"
+  else
+    echo "not_landing_generated=${SS_GENERATED_HITS} paths excluded from the line count (declared: ${generated_globs[*]})"
+  fi
 }
 
 # ss_cmd_check <document-path|-> -- the full validation entry point (a)-(e), plus the counts a
@@ -786,8 +1008,8 @@ ss_cmd_check() {
   echo "assigned=${SS_ASSIGNED} unassigned=${SS_UNASSIGNED} in_two_slices=${SS_TWO} not_landing=${SS_NOTLAND}"
   ss_print_degraded_notes
   ss_print_standing_line
-  echo "not_landing_generated=none declared; every path counts toward the bar"
   ss_check_bar
+  ss_print_generated_line
 }
 
 # ss_slice_diff_entries <id> -- NUL-delimited "<status>\0<path>\0..." pairs: this slice's own
@@ -1088,6 +1310,7 @@ ss_cmd_build() {
   ss_print_standing_line
   ss_check_depends_on
   ss_check_bar
+  ss_print_generated_line
 
   local series_id
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
@@ -1192,6 +1415,27 @@ ss_cmd_build() {
       .slices |= map(if .id == $id then
         .commit = $commit | .base_commit = $base | .base_slice = $base_slice | .ref = $ref | .state = $state
       else . end)')"
+
+    # 866: if this id was admitted by the narrow re-cut-in-place allowance
+    # (ss_check_locked_slice_paths populated SS_SUPERSESSION_ADDED for it), record the
+    # supersession now, while both the pre-repair commit (this slice's own `.commit` as SS_DOC
+    # still had it, before the jq update two lines above) and the post-repair commit
+    # ($new_commit) are in hand. Overwrites any prior `supersession` -- only the most recent
+    # repair is named.
+    if [ -n "${SS_SUPERSESSION_ADDED[$id]:-}" ]; then
+      local prior_commit
+      prior_commit="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .commit // ""')"
+      SS_OUT_DOC="$(printf '%s' "$SS_OUT_DOC" | jq --arg id "$id" --arg prior "$prior_commit" \
+        --argjson added "${SS_SUPERSESSION_ADDED[$id]}" '
+        .slices |= map(if .id == $id then
+          .supersession = {
+            prior_commit: $prior,
+            paths_added: $added,
+            reason: "re-cut in place: pushed/open slice gained a declared deletion"
+          }
+        else . end)')"
+      echo "SLICE ${id} supersession recorded prior_commit=${prior_commit} paths_added=${SS_SUPERSESSION_ADDED[$id]}"
+    fi
 
     ss_write_pr_body_if_absent "$series_id" "$id" "$title"
 

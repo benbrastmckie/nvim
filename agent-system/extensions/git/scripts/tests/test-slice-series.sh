@@ -55,10 +55,17 @@ CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
 SGF="$(common_test_resolve_subject "slice-gate-forecast.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/slice-gate-forecast.sh" \
   "$EXT_ROOT/git/scripts/slice-gate-forecast.sh")" || exit 2
+# SCT -- scripts/slice-ci-tracker.sh, resolved the same deploy-tree-first way, used only by the
+# 866 re-cut-in-place fixture's CI-tracker-reports-stale assertion below (installed into its own
+# sandbox the same way install_scripts installs SS).
+SCT="$(common_test_resolve_subject "slice-ci-tracker.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/slice-ci-tracker.sh" \
+  "$EXT_ROOT/git/scripts/slice-ci-tracker.sh")" || exit 2
 common_test_declare_subject "$SS"
 common_test_declare_subject "$GUARD"
 common_test_declare_subject "$CMD"
 common_test_declare_subject "$SGF"
+common_test_declare_subject "$SCT"
 
 PASSED=0
 FAILED=0
@@ -81,6 +88,15 @@ install_scripts() {
   cp "$GUARD" "$d/.claude/scripts/deploy-root-guard.sh"
   cp "$SS" "$d/.claude/scripts/slice-series.sh"
   chmod +x "$d"/.claude/scripts/*.sh
+}
+
+# install_sct_script <repo> -- installs slice-ci-tracker.sh alongside an already-install_scripts'd
+# sandbox, for the 866 re-cut-in-place fixture's CI-tracker-reports-stale assertion only (every
+# other fixture in this file has no need of it).
+install_sct_script() {
+  local d="$1"
+  cp "$SCT" "$d/.claude/scripts/slice-ci-tracker.sh"
+  chmod +x "$d/.claude/scripts/slice-ci-tracker.sh"
 }
 
 # make_repo -- a sandbox on $BRANCH_TARGET with a sibling $BRANCH_WORK carrying one commit that
@@ -3197,6 +3213,192 @@ if grep -qF '**Full-overlap stop.**' "$CMD" \
   common_test_pass "static check: STEP 4c carries the full-overlap pre-approval stop (Decision D-1)"
 else
   common_test_fail "static check: STEP 4c's full-overlap stop is missing" ""
+fi
+
+# =====================================================================
+# 655 -- declared generated_paths (document-level) excluded from ss_check_bar's lines= sum
+# only. files= stays the full count; ss_print_generated_line replaces the old fixed placeholder
+# with a real, zeros-shown-as-zeros disclosure. See the schema block atop slice-series.sh.
+# =====================================================================
+
+# (i) a declared generated path reduces lines and leaves files unchanged on the same fixture.
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+files_before="$(printf '%s' "$LAST_OUT" | grep '^SLICE sliceA ' | grep -oE ' files=[0-9]+' | tr -d ' ' | cut -d= -f2)"
+lines_before="$(printf '%s' "$LAST_OUT" | grep '^SLICE sliceA ' | grep -oE ' lines=[0-9]+' | tr -d ' ' | cut -d= -f2)"
+doc_gen="$(printf '%s' "$doc" | jq '.generated_paths = ["sliceA/f2.txt"]')"
+printf '%s' "$doc_gen" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+files_after="$(printf '%s' "$LAST_OUT" | grep '^SLICE sliceA ' | grep -oE ' files=[0-9]+' | tr -d ' ' | cut -d= -f2)"
+lines_after="$(printf '%s' "$LAST_OUT" | grep '^SLICE sliceA ' | grep -oE ' lines=[0-9]+' | tr -d ' ' | cut -d= -f2)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$files_before" ] && [ "$files_after" = "$files_before" ] \
+  && [ "$lines_after" -lt "$lines_before" ]; then
+  common_test_pass "655: a declared generated path reduces lines and leaves files unchanged on the same fixture"
+else
+  common_test_fail "655 (i)" "files_before=${files_before} files_after=${files_after} lines_before=${lines_before} lines_after=${lines_after} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (ii) a series declaring no generated_paths prints the 'none declared' disclosure line, and
+# every existing bar row is unaffected (regression already covered by the unchanged 176-case
+# baseline; this case asserts the disclosure line itself).
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_generated=none declared; every path counts toward the bar'; then
+  common_test_pass "655: a series with no generated_paths declaration prints the 'none declared' disclosure line"
+else
+  common_test_fail "655 (ii)" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (iii) the disclosure line's count matches the number of diff paths actually excluded (two
+# declared generated globs, each matching exactly one diff path).
+repo="$(make_repo)"
+doc="$(base_doc | jq '.generated_paths = ["sliceA/f1.txt", "sliceB/f1.txt"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF 'not_landing_generated=2 paths excluded from the line count'; then
+  common_test_pass "655: the disclosure line's count matches the number of paths actually excluded"
+else
+  common_test_fail "655 (iii)" "out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# 866 -- a pushed/open slice may gain ONE declared deletion and be re-cut in place with its
+# request still open (ss_check_locked_slice_paths's narrow superset-by-deletion-only
+# allowance). Every other divergence -- a path moved to a different slice, a depends_on
+# change, or a retarget -- still refuses 29 exactly as before this allowance existed.
+# =====================================================================
+
+# (i) a pushed slice gaining one declared deletion passes check and build --only replaces its
+# head, recording the supersession (prior_commit, paths_added, reason). Built shape: sliceA is
+# pushed and built cleanly against a repository with no unclaimed deletion yet (make_repo's own
+# plain fixture); only AFTER that build does the work ref advance further, deleting a
+# target-only file (README.md, untouched by any slice's paths) -- the exact "missing declared
+# deletion" shape the decision record's 866 bullet describes, which the re-cut below repairs by
+# adding "README.md" to sliceA's own paths.
+repo="$(make_repo)"
+durable="$(base_doc)"
+printf '%s' "$durable" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+prior_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+jq '.slices |= map(if .id == "sliceA" then .state = "pushed" | .request_url = "https://forge.example/pr/866" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+( cd "$repo" && git checkout -q "$BRANCH_WORK" && git rm -q README.md >/dev/null 2>&1 \
+  && git commit -q -m "drop a target-only file (866 fixture: a later revision deletes it)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+candidate="$(cat "$repo/candidate.json" | jq '.slices[0].paths += ["README.md"]')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+check_code="$LAST_CODE"
+run_ss "$repo" build --only sliceA candidate.json
+build_code="$LAST_CODE"
+new_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+supersession_prior="$(jq -r '.slices[] | select(.id == "sliceA") | .supersession.prior_commit // empty' "$repo/candidate.json")"
+supersession_added="$(jq -c '.slices[] | select(.id == "sliceA") | .supersession.paths_added // []' "$repo/candidate.json")"
+if [ "$check_code" -eq 0 ] && [ "$build_code" -eq 0 ] \
+  && [ "$new_commit" != "$prior_commit" ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA built commit=' \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA supersession recorded prior_commit=' \
+  && [ "$supersession_prior" = "$prior_commit" ] \
+  && [ "$supersession_added" = '["README.md"]' ]; then
+  common_test_pass "866: a pushed slice gaining one declared deletion passes check and build --only replaces its head, recording the supersession"
+else
+  common_test_fail "866 (i)" "check_code=${check_code} build_code=${build_code} prior=${prior_commit} new=${new_commit} supersession_prior=${supersession_prior} supersession_added=${supersession_added} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# (ii) moving a path between slices (dropped from the locked slice's own set, even though a
+# sibling slice gains it) still refuses 29 -- the allowance is a superset only, never a swap.
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[0].state = "pushed" | .slices[0].request_url = "https://forge.example/pr/1" | .slices[1].depends_on = []')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq '.slices[0].paths = [] | .slices[1].paths += ["sliceA/*"] | .slices[1].depends_on = []')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "866 (ii): moving a path from a pushed slice to a sibling slice still refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# (iii) a depends_on change on a pushed slice still refuses 29 (866 extends the lock to
+# depends_on on the same footing as paths/old_path_claims).
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[1].state = "pushed" | .slices[1].request_url = "https://forge.example/pr/2"')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "866 (iii): a depends_on change on a pushed slice still refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# (iv) a retarget (document-level target change) while a slice is pushed/open still refuses 29.
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[0].state = "pushed" | .slices[0].request_url = "https://forge.example/pr/3" | .slices[1].depends_on = []')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq --arg r "$REMOTE_NAME" '.target.remote = $r | .slices[1].depends_on = []')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "866 (iv): a retarget while a slice is pushed/open still refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# (v) the CI tracker reports the pre-repair verdict stale after the re-cut moves `commit` --
+# this follows from sct_cmd_check's existing local head_sha-versus-current-commit comparison
+# and needs no new code in slice-ci-tracker.sh itself. Same corrected fixture shape as (i): the
+# unclaimed deletion is introduced only AFTER the first (pre-repair) build has already recorded
+# its tracker entry.
+repo="$(make_repo)"
+install_sct_script "$repo"
+durable="$(base_doc)"
+printf '%s' "$durable" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+pre_repair_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+jq '.slices |= map(if .id == "sliceA" then .state = "pushed" | .request_url = "https://forge.example/pr/866v" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+( cd "$repo" && bash .claude/scripts/slice-ci-tracker.sh record candidate.json sliceA "https://forge.example/pr/866v" "$pre_repair_commit" >/dev/null 2>&1 )
+( cd "$repo" && git checkout -q "$BRANCH_WORK" && git rm -q README.md >/dev/null 2>&1 \
+  && git commit -q -m "drop a target-only file (866 fixture: a later revision deletes it)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+candidate="$(cat "$repo/candidate.json" | jq '.slices[0].paths += ["README.md"]')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+( cd "$repo" && bash .claude/scripts/slice-series.sh build --only sliceA candidate.json >/dev/null 2>&1 )
+sct_out="$(cd "$repo" && bash .claude/scripts/slice-ci-tracker.sh check candidate.json 2>&1)"
+if printf '%s' "$sct_out" | grep -q '^CI sliceA stale'; then
+  common_test_pass "866 (v): the CI tracker reports the pre-repair verdict stale after the re-cut moves commit"
+else
+  common_test_fail "866 (v)" "sct_out=${sct_out}"
+fi
+rm -rf "$repo"
+
+# (vi) static: no bare `git push --force` (as distinct from `--force-with-lease`) appears in
+# either slice-series.sh (already disallowed any `git push` at all, re-asserted here as part of
+# this named static check) or commands/slice.md.
+bare_force_hits="$(grep -nE -- '--force($|[^-])' "$SS" "$CMD" 2>/dev/null | grep -v -- '--force-with-lease' || true)"
+if [ -z "$bare_force_hits" ]; then
+  common_test_pass "866 (vi): static check: no bare git push --force (distinct from --force-with-lease) appears in slice-series.sh or commands/slice.md"
+else
+  common_test_fail "866 (vi): static check: found a bare --force occurrence" "$bare_force_hits"
+fi
+
+# (vii) static: STEP 4d (the repair arm) exists, is reached only from the repair branch, and
+# names the --force-with-lease push grant and the no-new-consent-surface statement -- no literal
+# remote or branch name anywhere in the new text.
+step4d_heading_line="$(grep -n '^### STEP 4d: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step5_heading_line="$(grep -n '^### STEP 5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4d_heading_line" ] && [ -n "$step5_heading_line" ] && [ "$step4d_heading_line" -lt "$step5_heading_line" ] \
+  && grep -qF 'reached only from STEP 5 item 1' "$CMD" \
+  && grep -qF -- '--force-with-lease' "$CMD" \
+  && grep -qF 'never a new consent' "$CMD"; then
+  common_test_pass "866 (vii): static check: STEP 4d (the repair arm) exists, is gated on the repair branch, and names the force-with-lease grant"
+else
+  common_test_fail "866 (vii): static check: STEP 4d is missing or incomplete" "step4d=${step4d_heading_line} step5=${step5_heading_line}"
 fi
 
 echo ""

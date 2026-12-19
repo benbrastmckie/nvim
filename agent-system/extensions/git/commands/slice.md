@@ -1082,6 +1082,66 @@ blocking request.
 
 ---
 
+### STEP 4d: The repair arm — a pushed/open slice gains one declared deletion
+
+**EXECUTE NOW** (reached only from STEP 5 item 1's repair branch — never entered on its own).
+This arm repairs exactly **one** locked slice whose declared `paths`/`old_path_claims` were
+missing a deletion: a target-only path the series' own work ref deleted after that slice was
+already pushed, which `ss_check_locked_slice_paths` admits as a superset-by-deletion-only
+redeclaration (Decision D9 below) without tripping exit `29`. It changes nothing else: no id is
+added or dropped, no other locked slice's fields move, and the request stays open throughout.
+
+1. **The candidate is the durable document with exactly one change**: the repaired slice's
+   `paths` and/or `old_path_claims` gain the missing deletion-shaped entry or entries. Build it
+   as a jq update over the durable document's own bytes, the same discipline STEP 4c's item 1
+   uses, so every other slice's full record — `state`, `commit`, `ref`, `base_commit`,
+   `base_slice`, `request_url` — is carried through byte for byte.
+2. **`check` the candidate before anything else**:
+   ```bash
+   bash .claude/scripts/slice-series.sh check <target> ${work_ref} <candidate-path>
+   ```
+   A candidate this arm was reached with already satisfies the repair branch's own admission
+   test (STEP 5 item 1), so this `check` is confirmation, not discovery — but it still must run
+   and still must pass before anything is written.
+3. **One approval.** Present the candidate through STEP 4's existing proposal table, with the
+   locked-slice diagnosis shown as context and the repaired slice's added entry or entries named
+   as the only change. State plainly, in the same prompt, that this is a re-cut **in place**: the
+   slice's request stays open, its id is unchanged, and only the missing deletion is being
+   added — never a new slice, never a dropped one. Add no second question anywhere in this arm.
+4. **On approval, write and build.** Write the approved candidate over
+   `specs/.orchestration/slices/<series_id>.json`, then rebuild the one repaired slice by name:
+   ```bash
+   bash .claude/scripts/slice-series.sh build --only <id> specs/.orchestration/slices/<series_id>.json
+   ```
+   **Name `--only` explicitly; never a bare `build`.** Exactly as STEP 4c's own item 7 explains,
+   a bare `build` would re-derive every other non-`merged` slice too. The build records the
+   supersession (prior commit, the paths/old_path_claims added, and the reason) into the
+   document's own `supersession` field for the repaired slice — a disclosure record, read by
+   nothing downstream in this command.
+5. **Print the result and the push line.** The repaired slice's head has moved, and it was
+   already pushed once, so the operator's next action is a force push under the grant that
+   already exists for this case:
+   ```
+   <id>  repaired  <short sha>   /please push <remote> slice/<series_id>/<id> --force-with-lease
+   then: /slice
+   ```
+   `<short sha>` is the repaired slice's new built commit. **Do not push. Do not invoke the forge
+   CLI here. Do not create a pull request, close one, or retarget one.** This is the SAME
+   `--force-with-lease` grant STEP 7's own rebuild-due branch already prints for the unrelated
+   rebuild-on-merge case — one push grant, reused at a second call site, never a new consent
+   surface.
+6. **The CI tracker's pre-repair record is now stale, by the tracker's own existing mechanism.**
+   `scripts/slice-ci-tracker.sh check`, run on a later invocation, compares its recorded
+   `head_sha` against the slice's current built `commit` in the document and reports `stale` —
+   no code in that script changes for this arm. A stale report here is expected and informative,
+   never a defect to chase: it means the operator's next `slice-ci-tracker.sh record` (after the
+   force push lands) should re-record against the new head.
+
+**STOP** here for this invocation. The operator now runs the printed `/please push ...
+--force-with-lease` line and returns later with `/slice` to continue.
+
+---
+
 ### STEP 5: On approval
 
 **EXECUTE NOW** (reached only when this invocation does **not** carry `--plan`):
@@ -1094,14 +1154,16 @@ blocking request.
    is the first durable write of this invocation. Continue to item 2.
 
    **When it does exist**: print the diagnosis first, then branch. The diagnosis is printed on
-   **both** branches below, identically — on the append branch it is the locked-slice context
-   the approval prompt is required to show, and on the refusal branch it is the refusal itself.
+   **all three** branches below, identically — on the append and repair branches it is the
+   locked-slice context the approval prompt is required to show, and on the refusal branch it is
+   the refusal itself.
    Print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
    specs/.orchestration/slices/<series_id>.json`), then, for every slice whose `state` is
    `pushed` or `open` (the states Decision D9 below locks against being dropped — a `merged`
    slice is never printed here, since it carries no blocking request and a re-cut may drop it
    freely), name that slice's `id`, `state`, and `request_url` (`-` when none is recorded) on
-   its own line — these are exactly the slices a re-cut cannot touch. State up front, in the
+   its own line — these are exactly the slices a re-cut cannot touch, short of the one narrow
+   superset-by-deletion-only repair the repair branch below admits. State up front, in the
    same message, that `abandon` (STEP 6)
    refuses with exit `33` while any of those slices still carries an open request (a recorded
    `request_url`, or a resolvable remote ref) — so simply running `abandon` next is not itself the
@@ -1116,12 +1178,21 @@ blocking request.
      is the milestone to append. **IMMEDIATELY CONTINUE** to STEP 4c, carrying the durable
      document, the added milestone's id, and the locked-slice diagnosis just printed. Nothing is
      written before STEP 4c's own approval.
-   - **Refusal branch** — every other case, including a draft that changes a locked slice's
-     `paths` or `old_path_claims`, drops a locked id, or adds more than one id. Direct the
-     operator to the escape above and **STOP**. Write nothing; this is a pure read-then-stop,
-     never a deletion — `abandon` remains the only code path that ever deletes a series document.
-     The refusal is unchanged in this case: `check` on such a candidate refuses with exit `29
-     locked_slice_paths` exactly as it does today, and `abandon` keeps its exit `33` meaning.
+   - **Repair branch** — reached only when every declared id matches the durable document's own
+     ids (none added, none dropped), and for exactly one `pushed`/`open` locked slice the draft's
+     `paths` and/or `old_path_claims` are a superset of the durable set, with the added entries
+     naming a declared deletion the slice was missing (`check` admits this without exit `29`,
+     per the narrow allowance Decision D9 below documents). **IMMEDIATELY CONTINUE** to STEP 4d,
+     carrying the durable document, the one repaired slice's id, and the locked-slice diagnosis
+     just printed. Nothing is written before STEP 4d's own approval.
+   - **Refusal branch** — every other case, including a draft that drops a locked id, adds more
+     than one id, or changes a locked slice's `paths`/`old_path_claims` in a way the repair
+     branch above does not admit (a live addition, a path moved to a different slice, a
+     `depends_on` change, or a retarget). Direct the operator to the escape above and **STOP**.
+     Write nothing; this is a pure read-then-stop, never a deletion — `abandon` remains the only
+     code path that ever deletes a series document. The refusal is unchanged in this case:
+     `check` on such a candidate refuses with exit `29 locked_slice_paths` exactly as it does
+     today, and `abandon` keeps its exit `33` meaning.
 2. Ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
@@ -1523,6 +1594,17 @@ redraws the boundary of a slice a reviewer may already be looking at. The one es
 while any slice still carries an open request — see STEP 5 item 1 and STEP 6 below. Closing,
 reopening, or pushing to that request remains the operator's own action; this command never
 performs any of the three.
+
+**One narrow exception: a `pushed`/`open` slice may gain a missing declared deletion and be
+re-cut in place, request still open.** When the work ref advances after a slice is pushed and
+deletes a target-only path that slice's own `paths`/`old_path_claims` never claimed, `check`
+admits a redeclaration that is a pure SUPERSET of the durable set — nothing dropped, only the
+missing deletion-shaped entry added — without tripping exit `29`. STEP 4d above is the one
+reachable path to this repair; every other redeclaration (a live addition, a path moved to a
+different slice, a `depends_on` change, or a retarget) still refuses `29` exactly as before this
+exception existed, and the series' own `target` is immutable for as long as any slice carries
+an open request. The repair is recorded on the document itself as a `supersession` field (prior
+commit, the entries added, the reason) — a disclosure only, read by nothing downstream.
 
 **A `merged` slice may be dropped by a re-cut — this is not D9's escape hatch, it is the normal
 case.** Once a slice's content has landed on the target and its milestone is closed, the

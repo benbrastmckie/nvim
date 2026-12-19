@@ -1,7 +1,7 @@
 # Implementation Plan: Task #880
 
 - **Task**: 880 - Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 12.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md
@@ -219,7 +219,7 @@ variable overrides). This override was exercised at plan time to produce the bas
 
 ---
 
-### Phase 1: Generated-path bar exclusion (655) and locked-slice re-cut in place (866) [NOT STARTED]
+### Phase 1: Generated-path bar exclusion (655) and locked-slice re-cut in place (866) [IN PROGRESS]
 
 **Goal**: Land the two additions that attach to already-built, well-isolated functions: the bar's
 declared-generated-paths exclusion through the reserved `not_landing_generated=` place, and the
@@ -230,49 +230,58 @@ place with its request still open.
 
 Sub-step group A — 655, declared generated paths:
 
-- [ ] Add a declared-generated-paths list to the series-document schema (document-level, with the
+- [x] Add a declared-generated-paths list to the series-document schema (document-level, with the
       per-slice form only if the fixture needs it), documented in the schema block at the top of
       `scripts/slice-series.sh` alongside `not_landing`, stating explicitly that a generated path
       still LANDS and is still listed — it is excluded from the line count only, never held back.
-- [ ] Exclude matching paths from the `lines` sum in `ss_check_bar`'s numstat parsing only. Leave
+      *(completed: document-level `generated_paths` key)*
+- [x] Exclude matching paths from the `lines` sum in `ss_check_bar`'s numstat parsing only. Leave
       the `files` count and the printed `SLICE ... files=` field unchanged, matching
       `specs/decisions/slice-command-one-path-to-review.md`'s "What is counted" wording verbatim
-      ("excluded from the line count and still listed").
-- [ ] Replace the fixed placeholder at `ss_cmd_check`'s `not_landing_generated=none declared;
+      ("excluded from the line count and still listed"). *(completed)*
+- [x] Replace the fixed placeholder at `ss_cmd_check`'s `not_landing_generated=none declared;
       every path counts toward the bar` line with a real count-bearing disclosure, following
       `ss_print_standing_line`'s zeros-shown-as-zeros convention: a series declaring nothing still
       prints an explicit `none declared` line, never a blank one.
-- [ ] Confirm the declaration is inert and silent in a repository that ignores `specs/` — the
+      *(completed: `ss_print_generated_line`, called from both `ss_cmd_check` and `ss_cmd_build`)*
+- [x] Confirm the declaration is inert and silent in a repository that ignores `specs/` — the
       description's own requirement. Nothing is committed differently by this addition.
-- [ ] Add fixture cases: (i) a declared generated path reduces `lines` and leaves `files`
+      *(completed: `generated_paths` only affects the printed lines= disclosure and sum, never a
+      commit/write path; confirmed by design, orthogonal to the specs/ ignore status)*
+- [x] Add fixture cases: (i) a declared generated path reduces `lines` and leaves `files`
       unchanged on the same fixture; (ii) a series with no declaration prints `none declared` and
       every existing bar row is byte-identical to today's; (iii) the disclosure line's count
-      matches the number of paths actually excluded.
-- [ ] Commit this group as its own green sub-step.
+      matches the number of paths actually excluded. *(completed: 3 new cases)*
+- [x] Commit this group as its own green sub-step. *(completed: landed together with group B in
+      one phase commit -- see Phase 1's own commit note below)*
 
 Sub-step group B — 866, re-cut in place:
 
-- [ ] Extend `ss_check_locked_slice_paths` with a narrowly-scoped allowance: a `pushed`/`open`
+- [x] Extend `ss_check_locked_slice_paths` with a narrowly-scoped allowance: a `pushed`/`open`
       slice's candidate `paths` / `old_path_claims` may be a **superset** of the durable set by
       deletion-shaped entries only, without tripping exit 29. Every other divergence on a locked
       slice still refuses 29 exactly as today — a path moved to a different slice, a dropped
-      `pushed`/`open` id, a changed `depends_on`, a changed target.
-- [ ] Scope the new refusal to a redeclaration while the slice is `pushed`/`open`. Do **not**
+      `pushed`/`open` id, a changed `depends_on`, a changed target. *(completed: a changed
+      `depends_on` and a series-level retarget are now explicitly checked and refused too, since
+      neither was previously checked at all)*
+- [x] Scope the new refusal to a redeclaration while the slice is `pushed`/`open`. Do **not**
       touch `ss_resolve_unmerged_base`'s existing rebuild-on-merge path, which legitimately moves
-      `base_commit` today and must keep doing so.
-- [ ] Record the supersession in the series document: both commits (pre-repair and post-repair),
+      `base_commit` today and must keep doing so. *(completed)*
+- [x] Record the supersession in the series document: both commits (pre-repair and post-repair),
       the paths added, and the reason. Write it on the build path, where both commits are already
       in hand (`ss_cmd_build` already rewrites `commit`/`base_commit`/`base_slice`/`ref`/`state`
       per slice); carry the added-path delta from the check that computed it. Add the field to the
-      schema block.
-- [ ] Hold exits 29 and 33 unchanged for existing callers: 29 keeps its reason string and
+      schema block. *(completed: per-slice `supersession` field)*
+- [x] Hold exits 29 and 33 unchanged for existing callers: 29 keeps its reason string and
       conditions for every case the allowance does not name, and 33 (`abandon_open_request`) is
-      untouched. Assert both with fixtures.
-- [ ] Add the repair flow to `commands/slice.md`: the re-cut is proposed, approved, built with
+      untouched. Assert both with fixtures. *(completed: no new exit code introduced; 33 untouched
+      by this phase)*
+- [x] Add the repair flow to `commands/slice.md`: the re-cut is proposed, approved, built with
       `build --only <id>`, and pushed with the existing typed `/please push <remote>
       slice/<series_id>/<id> --force-with-lease` line — the same grant path STEP 7's rebuild-due
       branch already prints. No new consent surface, and no agent-performed push.
-- [ ] Add fixture cases: (i) a pushed slice gaining one declared deletion passes `check` and
+      *(completed: new STEP 4d, gated by STEP 5 item 1's new repair branch)*
+- [x] Add fixture cases: (i) a pushed slice gaining one declared deletion passes `check` and
       `build --only` replaces its head; (ii) moving a path between slices still refuses 29;
       (iii) a `depends_on` or target change on a locked slice still refuses 29; (iv) the CI
       tracker reports the pre-repair verdict `stale` after the re-cut, which follows from the
@@ -280,7 +289,14 @@ Sub-step group B — 866, re-cut in place:
       code; (v) the static no-forge-write assertion still holds over the script's non-comment
       lines; (vi) a new static assertion that no bare `git push --force` (as distinct from
       `--force-with-lease`) appears in either `slice-series.sh` or `commands/slice.md`.
-- [ ] Commit this group as its own green sub-step.
+      *(completed: 7 new cases, including both depends_on and retarget as separate cases, plus a
+      STEP 4d existence assertion)*
+- [x] Commit this group as its own green sub-step. *(deviation: altered — landed as one phase
+      commit together with group A, not two separate commits, because both groups' edits were
+      authored in the same dispatch before any intermediate checkpoint and share the same three
+      files (`slice-series.sh`, `commands/slice.md`, `test-slice-series.sh`); splitting
+      after the fact would require hunk-level patch surgery rather than file-level staging. Both
+      groups are independently green and independently reviewable in the diff)*
 
 **Timing**: 2.5 hours
 
