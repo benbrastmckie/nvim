@@ -580,7 +580,7 @@ assumption that the existing `milestone_maturity_member_file_scope` drafting ste
 
 ---
 
-### Phase 5: Decision-record amendment and greenness-contract addendum [NOT STARTED]
+### Phase 5: Decision-record amendment and greenness-contract addendum [IN PROGRESS]
 
 **Goal**: Record what was built: the dated amendment note in
 `specs/decisions/slice-command-one-path-to-review.md` covering all three additions, and the
@@ -589,32 +589,34 @@ that its memoization model already generalizes to a slice whose tree is not buil
 
 **Tasks**:
 
-- [ ] Amend `## The mechanism` with a dated `**Amended by**` note in the record's own existing
+- [x] Amend `## The mechanism` with a dated `**Amended by**` note in the record's own existing
       convention: the script now has a second per-slice build mode, selected by `cut_commit`,
       whose tree is the named commit's own tree less the not-landing set rather than a base
       overlaid with selected diff entries. Name the as-built refusals and the disclosure.
-- [ ] Amend `## The size bar`'s `What is counted` bullet: the declaration of generated paths now
+      *(completed)*
+- [x] Amend `## The size bar`'s `What is counted` bullet: the declaration of generated paths now
       exists, replacing that bullet's "until it exists every path counts and prompt 2 says so"
       with what is now true — paths declared generated are excluded from the line count and still
-      listed, disclosed on every run through the `not_landing_generated=` line.
-- [ ] **Include, in the size-bar note, an explicit paragraph stating that this amendment changes
+      listed, disclosed on every run through the `not_landing_generated=` line. *(completed)*
+- [x] **Include, in the size-bar note, an explicit paragraph stating that this amendment changes
       no mechanism**, naming the already-built mechanisms it leaves intact (the over-bar-advisory
       behaviour that section's prior 2026-11-25 amendment established, and `ss_check_bar`'s
       refuse-nothing contract). Without it, a criterion amendment landing in a section whose
       prior amendment already demoted a refusal to an advisory reads as a second demotion of the
       same condition; the distinction between what the mechanism does and which test it serves is
-      not self-evident from the note's position in the section.
-- [ ] Amend the record where the locked-slice/force-with-lease rules live (`## Grants` and the
+      not self-evident from the note's position in the section. *(completed)*
+- [x] Amend the record where the locked-slice/force-with-lease rules live (`## Grants` and the
       `Order of opening` paragraph under `## The mechanism`) with the 866 addition: a pushed
       slice may be repaired in place with its request still open, under a typed
       `--force-with-lease` grant, with the supersession recorded; the refusals that still hold
-      are named.
-- [ ] Add the one-paragraph addendum to `context/contracts/slice-greenness-check.md` confirming
+      are named. *(completed: one amendment note in each of the two named locations)*
+- [x] Add the one-paragraph addendum to `context/contracts/slice-greenness-check.md` confirming
       that its memoization-by-distinct-commit and diff-against-own-base model applies unchanged
       to a commit-cut slice (it memoizes by commit sha, not by how the commit was built).
       **Correct it instead if Phase 3's build fixtures showed otherwise** — reach the conclusion
-      from what was built, not from this plan's expectation.
-- [ ] **Review both of that contract's registration descriptions against its new content and
+      from what was built, not from this plan's expectation. *(completed: confirmed unchanged,
+      consistent with Phase 3's own fixtures -- no correction needed)*
+- [x] **Review both of that contract's registration descriptions against its new content and
       reach a stated conclusion about each**, rather than assuming either is stable: its row in
       `agent-system/extensions/git/README.md` (confirmed present at plan time, line 19, where the
       file is named alongside `contracts/slice-ci-tracker.md`), and its `summary` field in
@@ -623,8 +625,18 @@ that its memoization model already generalizes to a slice whose tree is not buil
       the addendum makes either description incomplete, update it in this phase; if not, record
       "no registration change required" **as a conclusion reached after reading both against the
       new content**.
-- [ ] Use no literal branch name and no new task-number citation outside what the record's own
-      existing convention already uses within `specs/**`.
+      *(completed, conclusion: **no registration change required** for either. The README.md row
+      is a bare membership listing (the file's path only, no content description) and remains
+      accurate as-is. The index-entries.json `summary` describes the existing
+      memoization-over-distinct-commits model, which the new paragraph only confirms generalizes
+      unchanged -- it adds no new capability the summary would need to name. The `line_count`
+      field (176 -> 186 after this phase's one-paragraph addition) is the one coupled value that
+      DOES need reconciling, scheduled in Phase 6 as the plan already declares.)*
+- [x] Use no literal branch name and no new task-number citation outside what the record's own
+      existing convention already uses within `specs/**`. *(completed: task-number citations
+      follow the record's own existing "task NNN (slug)" convention, used only within
+      specs/decisions/ -- specs/** is the standing exemption -- and never in
+      slice-greenness-check.md, which is outside specs/** and carries none)*
 
 **Timing**: 1.5 hours
 

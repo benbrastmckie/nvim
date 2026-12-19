@@ -59,6 +59,16 @@ re-check, or a rebuild-due re-derive, never re-pays a still-valid sibling base's
 `--refresh` bypasses the cache unconditionally for every distinct commit in the run, forcing a
 fresh capture even when the key and the command both still match.
 
+**Confirmed to generalize unchanged to a commit-cut slice** (`slice-series.sh`'s `cut_commit`
+build mode, which builds a slice's tree as a named commit's own tree less the not-landing set,
+never a base overlaid with selected diff entries): this model memoizes by commit sha alone, with
+no assumption anywhere in it about HOW that sha's tree was built. A commit-cut slice's `commit`
+and `base_commit` are ordinary git commit shas, populated through the same fields this section
+already describes, so the union this section captures against already includes them with no
+special case. Confirmed, not merely asserted, by that addition's own build fixture (a
+two-milestone commit-cut series whose built commits round-trip through this exact memoization
+key with no observed divergence from the overlay-built case).
+
 ## Ephemeral Worktree Capture
 
 Each cache miss materializes its commit via `git worktree add --detach <scratch> <sha>` under a

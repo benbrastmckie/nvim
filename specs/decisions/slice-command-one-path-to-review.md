@@ -441,10 +441,40 @@ cost is stated in the cost line before approval: after each parent merges, every
 already-pushed dependent is rebuilt on the new base and needs one further typed
 `--force-with-lease` push.
 
+**Amended by** task 880 (slice_cut_at_milestone_completion_commit), 2026-12-19: a `pushed`/`open`
+slice's declared `paths`/`old_path_claims` (and, for a commit-cut slice, its `cut_commit`) are
+immutable once first reached, in `scripts/slice-series.sh`'s own `ss_check_locked_slice_paths` —
+with one narrow exception added here: they may gain a SUPERSET-only addition of a declared
+deletion the slice was missing (a path the work ref deletes after the slice was already pushed,
+which the slice's own declaration never claimed), re-cut in place with its request still open.
+The repair reuses this same `--force-with-lease` push grant at a second call site; it is never a
+new consent surface. Dropping an id, moving a path to a different slice, changing `depends_on`,
+or retargeting the series still refuse exactly as before this exception existed. The
+supersession (the slice's prior commit, the entries added, and the reason) is recorded on the
+series document itself, a disclosure only.
+
 **Re-derive, never rebase.** A slice is always rebuilt from its declaration against the current
 base. There is no restack operation, no three-way merge of slice commits and no conflict
 resolution inside `/slice`. Conflicts are resolved once, by the ordinary merge of the target
 into the work branch, which `/slice` waits for and does not perform.
+
+**Amended by** task 880 (slice_cut_at_milestone_completion_commit), 2026-12-19: `build` now has a
+second per-slice tree mode, selected by a per-slice `cut_commit` field declared in place of
+`paths`: the slice's tree is `cut_commit`'s own tree less the not-landing set, never a base
+overlaid with selected diff entries. A slice declaring `cut_commit` takes no part in `check`'s
+per-path partition at all — the assignment/glob and unclaimed-deletion checks skip every
+`cut_commit`-bearing slice entirely, so a file two milestones' own content both genuinely touch
+(a shape no path declaration can divide) is still sliceable. Successive commit-cut slices chain
+positionally, in document order, through the same `base_commit`/`base_slice` fields `build`
+already carries — the second slice's parent is the first's own built commit, never the target —
+with no new chaining concept. Three named refusals guard it: an off-history or
+not-descended-from-target `cut_commit` (`37 cut_commit_off_history`), a pair out of ancestry
+order (`38 cut_commit_out_of_order`), and a document or slice mixing the two modes
+(`39 mixed_series_cut_commit` — mixed series are out of scope for this addition). One disclosure
+accompanies it: for each `cut_commit`, the milestone its slice id names is cross-referenced
+against `specs/state.json`'s member-task statuses, and any member not yet terminal is named
+before approval, never refused — the operator who approves a cut carrying unfinished work is
+making an informed choice, not discovering a surprise after the push.
 
 ## Basis
 
@@ -551,9 +581,22 @@ and `/slice` does not read it: the work ref is whatever is checked out.
   offer; it is not a fact about what a reviewer will read.
 - **What is counted.** Added lines over the slice's paths (`git diff --numstat <target> <work
   ref> -- <paths>`, first column), and the number of paths. Paths declared generated are
-  excluded from the line count and still listed. The declaration of generated paths is owned
-  by `branch_aware_orchestration_and_squash_landing` (655); until it exists every path counts
-  and prompt 2 says so.
+  excluded from the line count and still listed.
+
+  **Amended by** task 880 (slice_cut_at_milestone_completion_commit), 2026-12-19: the
+  declaration of generated paths, owned by `branch_aware_orchestration_and_squash_landing`
+  (655), now exists — a document-level `generated_paths` glob list in `scripts/slice-series.sh`,
+  disclosed on every `check`/`build` run through the `not_landing_generated=` line (`none
+  declared; every path counts toward the bar` when empty, a count-bearing line otherwise). A
+  matching path still LANDS in whichever slice claims it and is still LISTED in that slice's
+  `files=` count; only the `lines=` sum excludes it.
+
+  **This changes no mechanism.** The bar stays the refusal-turned-advisory this section's own
+  2026-11-25 amendment already established: an over-bar row with no accepted reason is reported
+  per-row (`over=yes`) and signed off at the proposal's existing `approve` option, never blocked
+  on. `ss_check_bar` itself still refuses nothing — the declaration changes what one measurement
+  COUNTS, never whether a measurement blocks a build. The over-bar-advisory behaviour and the
+  refuse-nothing contract are both exactly as they were before this addition.
 
 **Portability.** The method is portable. The numbers are not. The same measurement gives 1,915
 lines and 14 files in sf1-engine, 763 and 7 in sapience-app, and 52 and 1 here (E5). A bar
@@ -677,6 +720,13 @@ is complete without them.
    today (E7). Still N typed lines; no separate `/please`.
 3. A batch grant: one typed approval for N refs. This changes the consent model and is not
    recommended ahead of the other two.
+
+**Amended by** task 880 (slice_cut_at_milestone_completion_commit), 2026-12-19: the locked-slice
+re-cut-in-place repair (a `pushed`/`open` slice gaining a missing declared deletion) pushes its
+repaired head through this same `--force-with-lease` grant, at a second call site in
+`commands/slice.md` — no new grant class, no new typed line shape, and no change to the cost or
+window stated above. The repair is one more reason this specific grant gets typed, never a
+reason to mint a different one.
 
 ## Constraints held
 
