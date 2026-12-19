@@ -28,14 +28,25 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["bash", "subshell", "command-substitution", "out-parameter", "test-fixture-helper"]
+      "suggested_keywords": [
+        "bash",
+        "subshell",
+        "command-substitution",
+        "out-parameter",
+        "test-fixture-helper"
+      ]
     },
     {
       "content": "When adding an alternate per-item 'mode' to an existing validation/build pipeline that processes a list of declared items (e.g. a second way an item in a document can be expressed), a clean pattern is: (1) one early, dedicated check function that classifies the whole document (which items are in the new mode, refuse any forbidden mixing) and sets a single global flag plus any per-item lookup maps the later stages need; (2) every existing stage that assumed the old mode exclusively adds one guard line at its own top ('return/skip if the new-mode flag is set') rather than branching deep inside its own logic; (3) only the stage that actually needs to DO something different (e.g. the tree-building step) gets a real if/else branch. This keeps the diff to existing functions minimal and isolates all the new mode's refusal logic in one place.",
       "category": "PATTERN",
       "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["mode-branching", "pipeline-extension", "validation-gate", "additive-design"]
+      "suggested_keywords": [
+        "mode-branching",
+        "pipeline-extension",
+        "validation-gate",
+        "additive-design"
+      ]
     }
   ],
   "sapience_notes": [
@@ -81,7 +92,11 @@
     "session_id": "sess_1797638348_fbdc29",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #880
 
 - **Task**: 880 - Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 12.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md

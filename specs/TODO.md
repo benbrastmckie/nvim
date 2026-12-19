@@ -13,7 +13,7 @@ next_project_number: 904
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,880,887,888,896,898 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -50,10 +50,6 @@ next_project_number: 904
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-
-### Agent System Git Surface
-
-880 [IMPLEMENTING] — Three additions to slice-series.sh: cut at a completion...
 
 ### Cloud Offload
 
@@ -508,12 +504,13 @@ DONE WHEN
 ---
 
 ### 880. Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md]
 - **Plan**: [880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md]
+- **Summary**: [880_slice_cut_at_milestone_completion_commit/summaries/01_commit-cut-recut-generated-paths-summary.md]
 
 **Description**: Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.
 
