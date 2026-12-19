@@ -3681,6 +3681,64 @@ else
 fi
 rm -rf "$repo"
 
+# =====================================================================
+# 880 -- commands/slice.md's commit-cut drafting path: selecting a milestone's completion
+# commit when path-grain partitioning fails, carrying the unfinished-milestone disclosure into
+# the approval prompt, and the cost-line boundary statement. Static assertions only -- this is
+# prose documentation for the user-invoked command, not code this suite drives end to end.
+# =====================================================================
+
+cut_commit_branch_heading="$(grep -n 'When the included milestones cannot be partitioned by path (commit-cut' "$CMD" | head -1 || true)"
+if [ -n "$cut_commit_branch_heading" ] \
+  && grep -qF "to that milestone's own completion commit" "$CMD" \
+  && grep -qF 'mixed_series_cut_commit' "$CMD"; then
+  common_test_pass "880: commands/slice.md names a commit-cut drafting branch that sets cut_commit and names the mixed_series_cut_commit refusal"
+else
+  common_test_fail "880: commit-cut drafting branch static check" "heading=[${cut_commit_branch_heading}]"
+fi
+
+unfinished_block_line="$(grep -n 'unfinished_milestone=<id> members_not_terminal' "$CMD" | head -1 | cut -d: -f1 || true)"
+approve_question_line="$(grep -n 'approve / adjust bar / revise' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$unfinished_block_line" ] && [ -n "$approve_question_line" ] && [ "$unfinished_block_line" -gt "$approve_question_line" ] \
+  && grep -qF 'ss_print_unfinished_milestone_notes' "$CMD" \
+  && grep -qF 'zeros-shown-as-zero row' "$CMD"; then
+  common_test_pass "880: the unfinished-milestone disclosure is printed below the proposal table (above the NEXT approve prompt it introduces), named back to ss_print_unfinished_milestone_notes"
+else
+  common_test_fail "880: unfinished-milestone disclosure static check" "unfinished_line=${unfinished_block_line} approve_line=${approve_question_line}"
+fi
+
+if grep -qF "boundary is the named commit's own tree, not a" "$CMD" \
+  && grep -qF 'subtraction over `paths`' "$CMD"; then
+  common_test_pass "880: the cost line carries the commit-cut boundary statement (named commit's tree, not a path declaration)"
+else
+  common_test_fail "880: cost-line boundary statement static check" ""
+fi
+
+# No literal branch or remote name in any text this phase added (the new section uses only
+# <target>/\${work_ref}/<id>/<commit> placeholders, consistent with the rest of the file).
+cut_commit_section_literal_hits="$(sed -n '/When the included milestones cannot be partitioned by path (commit-cut/,/^\*\*When `slice_grain == "goal"`\*\*/p' "$CMD" \
+  | grep -nE "\b(${BRANCH_TARGET}|${BRANCH_WORK}|${REMOTE_NAME})\b" || true)"
+if [ -z "$cut_commit_section_literal_hits" ]; then
+  common_test_pass "880: no literal branch or remote name appears in the new commit-cut drafting section"
+else
+  common_test_fail "880: literal name found in new commit-cut drafting section" "$cut_commit_section_literal_hits"
+fi
+
+# Re-asserted, SCOPED to this phase's own new text (never the whole file: STEP 7 legitimately
+# carries gh/glab forge-write invocations elsewhere in commands/slice.md, "the only place a
+# forge call appears" by that step's own title) -- the new commit-cut drafting section and the
+# new cost-line/unfinished-milestone disclosure text introduce no forge-write or bare-force
+# invocation of their own.
+cut_commit_additions="$(sed -n '/When the included milestones cannot be partitioned by path (commit-cut/,/^\*\*When `slice_grain == "goal"`\*\*/p' "$CMD"; \
+  sed -n '/When the draft carries at least one commit-cut slice/,/run the per-slice/p' "$CMD")"
+cmd_forbidden_hits="$(printf '%s\n' "$cut_commit_additions" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+cmd_bare_force_hits="$(printf '%s\n' "$cut_commit_additions" | grep -nE -- '--force($|[^-])' | grep -v -- '--force-with-lease' || true)"
+if [ -z "$cmd_forbidden_hits" ] && [ -z "$cmd_bare_force_hits" ]; then
+  common_test_pass "880: the new commit-cut drafting/disclosure text introduces no forge-write or bare-force invocation of its own"
+else
+  common_test_fail "880: forge-write/bare-force re-assertion" "forbidden=${cmd_forbidden_hits} bare_force=${cmd_bare_force_hits}"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

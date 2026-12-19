@@ -515,7 +515,7 @@ for chaining, are hypotheses to confirm by re-reading both functions at HEAD bef
 
 ---
 
-### Phase 4: Command-file commit-cut drafting and approval disclosure [NOT STARTED]
+### Phase 4: Command-file commit-cut drafting and approval disclosure [IN PROGRESS]
 
 **Goal**: Give `commands/slice.md` the commit-cut drafting path — selecting a milestone's
 completion commit, carrying the unfinished-milestone disclosure into the approval prompt, and
@@ -524,22 +524,28 @@ user-invoked command.
 
 **Tasks**:
 
-- [ ] Add the commit-cut drafting branch beside the existing milestone-derived path-grain
+- [x] Add the commit-cut drafting branch beside the existing milestone-derived path-grain
       drafting (`milestone_maturity_member_file_scope`): when the operator's milestones cannot be
       partitioned by path, draft each slice with `cut_commit` set to that milestone's own
       completion commit on the work ref's first-parent history, declaring no `paths`.
-- [ ] Carry Phase 2's unfinished-milestone disclosure line into the approval prompt, printed
+      *(completed: new subsection inside the `slice_grain == "milestone"` branch, resolving the
+      completion commit by walking `git log --first-parent --reverse` and confirming it with the
+      operator)*
+- [x] Carry Phase 2's unfinished-milestone disclosure line into the approval prompt, printed
       above the approve question in the same block style as the existing shared-path disclosure,
       so a cut carrying another milestone's unfinished work names it before approval rather than
-      after.
-- [ ] State, in the cost line before approval, that a commit-cut slice's boundary is the named
+      after. *(completed)*
+- [x] State, in the cost line before approval, that a commit-cut slice's boundary is the named
       commit's tree and not a path declaration — so an operator reading the proposal knows the
-      subtraction that produced it is the not-landing set, not a partition.
-- [ ] Use no literal branch or remote name anywhere in the new text, consistent with the rest of
-      the file.
-- [ ] Add static suite assertions over `commands/slice.md`: the commit-cut drafting branch exists
+      subtraction that produced it is the not-landing set, not a partition. *(completed)*
+- [x] Use no literal branch or remote name anywhere in the new text, consistent with the rest of
+      the file. *(completed; asserted statically)*
+- [x] Add static suite assertions over `commands/slice.md`: the commit-cut drafting branch exists
       and names `cut_commit`; the unfinished-milestone disclosure is printed before the approve
       question; the file still carries no forge-write or bare-force invocation.
+      *(completed: 5 new static assertions; the forge-write/bare-force re-assertion is scoped to
+      this phase's own new text, never the whole file, since STEP 7 legitimately carries
+      gh/glab forge-write invocations elsewhere by design)*
 
 **Timing**: 2 hours
 

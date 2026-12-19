@@ -548,6 +548,44 @@ directory structure of the changed paths. The drafting source branches on `slice
 The grouping is declared by the milestone, not judged at draft time: no directory-structure
 heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together".
 
+**When the included milestones cannot be partitioned by path (commit-cut, Decision D9's
+`cut_commit` field).** The narrowing step above assumes every included milestone's own `paths`
+can be drawn as a disjoint glob set. When two included milestones' own member content both
+genuinely touch the same file — not a stale `file_scope` declaration (that is `24
+path_in_two_slices` as an ordinary data-quality problem, trigger (A)'s existing remedy below) but
+the SAME path carrying each milestone's own distinct change, so no re-declaration of either
+milestone's `file_scope` could ever separate them — path-grain drafting cannot produce a valid
+division at all. Recognize this case when a `24 path_in_two_slices` refusal persists after
+confirming, by reading each milestone's own member tasks, that both `file_scope` declarations are
+accurate (neither is stale): draft commit-cut slices for the affected milestones instead of
+retrying the path-grain drafter.
+
+For each affected milestone, in the same enumeration order as the path-grain branch above: set
+`cut_commit` to that milestone's own completion commit — the last commit, on the work ref's
+first-parent history between the resolved target and the work ref, whose own changed paths
+(`git diff-tree --no-commit-id --name-only -r <commit>`) intersect that milestone's own member
+`file_scope` union, found by walking
+`git log --first-parent --reverse --format=%H <target>..${work_ref}` oldest-first and keeping the
+last candidate before the next included milestone's own first touching commit — and declare no
+`paths` for that slice at all. Confirm the resolved commit with the operator before using it: this
+is the one new judgment call this branch introduces, parallel to STEP 2's own target
+confirmation, and the proposal table below shows it (`opens against` reads the resolved commit's
+short sha for a commit-cut row, never `<target>`). **A mixed draft is never produced**: when any
+milestone in this series is commit-cut, every other included milestone in the SAME draft that
+cannot itself be path-grain-partitioned against it is ALSO drafted commit-cut, and a milestone
+that CAN still be cleanly partitioned by path stays path-grain — `slice-series.sh` refuses
+(`39 mixed_series_cut_commit`) only a document mixing the two kinds, never a document where every
+affected milestone individually chose the mode that fits it; two separate single-mode documents
+is the structure that always keeps both modes available. Depend-on edges between commit-cut
+slices are never declared here: `check`'s own ancestry/ordering refusals (`37`/`38`) and
+`build`'s own document-order chaining (`scripts/slice-series.sh`) are the ordering mechanism, not
+a declared `depends_on`.
+
+The grouping is declared by the milestone, not judged at draft time: no directory-structure
+heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together". This
+holds for a commit-cut slice exactly as it does for a path-grain one — the branch above changes
+HOW the boundary is expressed, never WHICH content belongs to which milestone.
+
 **When `slice_grain == "goal"`** (`slice_target_id` names the goal, resolved ready in STEP 1):
 - Resolve the goal's own declared `milestone_ids`, in **declared array order**, and call
   `goal_maturity_member_groups "$state_file" "$archive_file" "$slice_target_id" <target> ${work_ref}`
@@ -709,6 +747,32 @@ Once `check` succeeds, print the proposal:
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
+**When the draft carries at least one commit-cut slice**, add one more statement to the `cost`
+line, printed immediately after its existing text, naming the boundary semantics a path-grain
+reader would otherwise assume: "slice `<id>`'s boundary is the named commit's own tree, not a
+path declaration — what it carries is that commit's content less the not-landing set, never a
+subtraction over `paths`." This is stated once per commit-cut slice in the draft, not once per
+proposal, so a mixed-mode-free series with several commit-cut slices names each by id.
+
+**EXECUTE NOW**, immediately below the table and above the approve question, before the forecast
+block: print `check`'s own `unfinished_milestone=<id> members_not_terminal=<ids>` line(s)
+verbatim, one per line the command printed, as their own labeled block —
+`scripts/slice-series.sh`'s own disclosure (ss_print_unfinished_milestone_notes), never
+re-derived here:
+```
+ unfinished  m2 names 1 member not yet terminal: 507
+```
+Render each printed `unfinished_milestone=<id> members_not_terminal=<ids>` line into one such
+row, naming the slice id and the member task numbers verbatim. Unlike the six fixed lines above,
+this block is OMITTED entirely when `check` printed no such line at all — never a
+zeros-shown-as-zero row, since the underlying disclosure itself only ever appears when a
+cut_commit resolves to a milestone with a genuinely unfinished member (see that function's own
+degrade-to-silence rule). This is a disclosure, never a refusal: the cut still proceeds to the
+approve question below exactly as a clean check would, and the operator who approves it is the
+one who decided an in-flight milestone's own unfinished work should still be cut now. Naming it
+here, before approval, is what makes that an informed decision rather than a surprise discovered
+only after the push.
+
 **EXECUTE NOW**, immediately below the table and above the approve question: run the per-slice
 predicted-gate-status forecast against the same candidate document `check` above just validated
 (a positional path, or `-` with the document piped — the identical input shape `check` itself
