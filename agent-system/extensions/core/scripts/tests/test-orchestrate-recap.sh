@@ -70,7 +70,10 @@ build_sandbox() {
 # isolated bin directory below -- so a case asserting piper/paplay/espeak-ng ABSENCE gets a PATH
 # that genuinely lacks them, rather than one where a real system install (this suite was
 # authored on a host with all three genuinely installed) silently resolves underneath the fake.
-CORE_DEPS=(jq mkdir mv date mktemp dirname basename cat find sort head cut timeout rm chmod env bash)
+# `stat` is required by speak mode's mtime_of helper, which orders the orchestration and
+# session recap namespaces against each other -- a case that narrows PATH to this set still
+# reaches that helper, so omitting it would break the fake-binary cases rather than the feature.
+CORE_DEPS=(jq mkdir mv date mktemp dirname basename cat find sort head cut timeout rm chmod env bash stat)
 
 # Resolved once from this test process's OWN real PATH, before any case narrows PATH down to an
 # isolated bin dir -- used to invoke the sandboxed script by absolute path so `env`'s own lookup
@@ -356,6 +359,112 @@ else
   common_test_fail "Case 11: expected exit 3, non-empty stderr, and no recap file (measured ${WORDCOUNT11} words), got exit=$WRITE_EXIT11, file_exists=$([ -f "$RECAP_FILE11" ] && echo yes || echo no)" "$(cat "$SCRATCH11/write.err" 2>/dev/null)"
 fi
 rm -rf "$SCRATCH11"
+
+# =====================================================================
+# Case 12: --write-session persists to the DISJOINT .session-recap-<id>.json path, with the
+# same field set as --write, and writes no .recap-<id>.json for that id. The two namespaces
+# being unable to collide is the structural half of the no-clash contract, so it is asserted
+# as a path fact here, not inferred from the reader's behaviour.
+# =====================================================================
+SCRATCH12="$(build_sandbox)"
+printf '%s' "A plain session recap." | bash "$SCRATCH12/.claude/scripts/orchestrate-recap.sh" \
+  --write-session --session "cc_case12" >"$SCRATCH12/write.out" 2>"$SCRATCH12/write.err"
+WRITE_EXIT12=$?
+SESSION_FILE12="$SCRATCH12/specs/.orchestration/.session-recap-cc_case12.json"
+ORCH_FILE12="$SCRATCH12/specs/.orchestration/.recap-cc_case12.json"
+if [ "$WRITE_EXIT12" -eq 0 ] && [ -f "$SESSION_FILE12" ] && [ ! -f "$ORCH_FILE12" ] \
+  && [ "$(jq -r '.session_id' "$SESSION_FILE12")" = "cc_case12" ] \
+  && [ "$(jq -r '.text' "$SESSION_FILE12")" = "A plain session recap." ] \
+  && [ "$(jq -r '.created_ts | type' "$SESSION_FILE12")" = "number" ]; then
+  common_test_pass "Case 12: --write-session persists to the disjoint .session-recap-<id>.json path"
+else
+  common_test_fail "Case 12: expected exit 0 and a .session-recap file only, got exit=$WRITE_EXIT12" "$(cat "$SCRATCH12/write.err" 2>/dev/null)"
+fi
+rm -rf "$SCRATCH12"
+
+# =====================================================================
+# Case 13: --write-session enforces the SAME 60-word bound as --write (exit 3, nothing stored).
+# =====================================================================
+SCRATCH13="$(build_sandbox)"
+TEXT13="$(for i in $(seq 1 61); do printf 'word%d ' "$i"; done)"
+TEXT13="${TEXT13% }"
+printf '%s' "$TEXT13" | bash "$SCRATCH13/.claude/scripts/orchestrate-recap.sh" \
+  --write-session --session "cc_case13" >"$SCRATCH13/write.out" 2>"$SCRATCH13/write.err"
+WRITE_EXIT13=$?
+if [ "$WRITE_EXIT13" -eq 3 ] && [ ! -f "$SCRATCH13/specs/.orchestration/.session-recap-cc_case13.json" ]; then
+  common_test_pass "Case 13: --write-session enforces the same 60-word bound, exit 3, nothing stored"
+else
+  common_test_fail "Case 13: expected exit 3 and no file, got exit=$WRITE_EXIT13" "$(cat "$SCRATCH13/write.err" 2>/dev/null)"
+fi
+rm -rf "$SCRATCH13"
+
+# =====================================================================
+# Case 14: speak mode reads the NEWER of the two namespaces -- a session recap written after an
+# orchestration recap wins.
+# =====================================================================
+SCRATCH14="$(build_sandbox)"
+printf '%s' "Orchestration text." | bash "$SCRATCH14/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case14" >/dev/null 2>&1
+printf '%s' "Session text." | bash "$SCRATCH14/.claude/scripts/orchestrate-recap.sh" --write-session --session "cc_case14" >/dev/null 2>&1
+touch -d '2026-01-01 00:00:00' "$SCRATCH14/specs/.orchestration/.recap-sess_case14.json"
+touch -d '2026-01-02 00:00:00' "$SCRATCH14/specs/.orchestration/.session-recap-cc_case14.json"
+OUT14="$(TTS_ENABLED=0 bash "$SCRATCH14/.claude/scripts/orchestrate-recap.sh" 2>/dev/null)"
+if [ "$OUT14" = "Session text." ]; then
+  common_test_pass "Case 14: speak mode reads the newer session recap over an older orchestration recap"
+else
+  common_test_fail "Case 14: expected the newer session recap's text, got: $OUT14"
+fi
+rm -rf "$SCRATCH14"
+
+# =====================================================================
+# Case 15: the converse -- an orchestration recap newer than the session recap wins.
+# =====================================================================
+SCRATCH15="$(build_sandbox)"
+printf '%s' "Orchestration text." | bash "$SCRATCH15/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case15" >/dev/null 2>&1
+printf '%s' "Session text." | bash "$SCRATCH15/.claude/scripts/orchestrate-recap.sh" --write-session --session "cc_case15" >/dev/null 2>&1
+touch -d '2026-01-02 00:00:00' "$SCRATCH15/specs/.orchestration/.recap-sess_case15.json"
+touch -d '2026-01-01 00:00:00' "$SCRATCH15/specs/.orchestration/.session-recap-cc_case15.json"
+OUT15="$(TTS_ENABLED=0 bash "$SCRATCH15/.claude/scripts/orchestrate-recap.sh" 2>/dev/null)"
+if [ "$OUT15" = "Orchestration text." ]; then
+  common_test_pass "Case 15: speak mode reads the newer orchestration recap over an older session recap"
+else
+  common_test_fail "Case 15: expected the newer orchestration recap's text, got: $OUT15"
+fi
+rm -rf "$SCRATCH15"
+
+# =====================================================================
+# Case 16: an EXACT mtime tie resolves to the orchestration recap -- the documented tie-break,
+# asserted rather than left to whichever branch the reader happens to evaluate first.
+# =====================================================================
+SCRATCH16="$(build_sandbox)"
+printf '%s' "Orchestration text." | bash "$SCRATCH16/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case16" >/dev/null 2>&1
+printf '%s' "Session text." | bash "$SCRATCH16/.claude/scripts/orchestrate-recap.sh" --write-session --session "cc_case16" >/dev/null 2>&1
+touch -d '2026-01-01 00:00:00' "$SCRATCH16/specs/.orchestration/.recap-sess_case16.json"
+touch -r "$SCRATCH16/specs/.orchestration/.recap-sess_case16.json" "$SCRATCH16/specs/.orchestration/.session-recap-cc_case16.json"
+OUT16="$(TTS_ENABLED=0 bash "$SCRATCH16/.claude/scripts/orchestrate-recap.sh" 2>/dev/null)"
+if [ "$OUT16" = "Orchestration text." ]; then
+  common_test_pass "Case 16: an exact mtime tie resolves to the orchestration recap"
+else
+  common_test_fail "Case 16: expected the orchestration recap's text on a tie, got: $OUT16"
+fi
+rm -rf "$SCRATCH16"
+
+# =====================================================================
+# Case 17: a NEWER but unusable (empty-text) session recap does not shadow a usable
+# orchestration recap -- the reader falls through to the other namespace rather than to the
+# generic sentence.
+# =====================================================================
+SCRATCH17="$(build_sandbox)"
+printf '%s' "Orchestration text." | bash "$SCRATCH17/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case17" >/dev/null 2>&1
+jq -n '{session_id: "cc_case17", created_ts: 0, text: ""}' > "$SCRATCH17/specs/.orchestration/.session-recap-cc_case17.json"
+touch -d '2026-01-01 00:00:00' "$SCRATCH17/specs/.orchestration/.recap-sess_case17.json"
+touch -d '2026-01-02 00:00:00' "$SCRATCH17/specs/.orchestration/.session-recap-cc_case17.json"
+OUT17="$(TTS_ENABLED=0 bash "$SCRATCH17/.claude/scripts/orchestrate-recap.sh" 2>/dev/null)"
+if [ "$OUT17" = "Orchestration text." ]; then
+  common_test_pass "Case 17: a newer empty-text session recap falls through to the orchestration recap"
+else
+  common_test_fail "Case 17: expected fall-through to the orchestration recap, got: $OUT17"
+fi
+rm -rf "$SCRATCH17"
 
 # =====================================================================
 echo ""

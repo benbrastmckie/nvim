@@ -22,10 +22,21 @@
 #     (lib/runtime-file-patterns.sh's runtime_recap_path). Empty stdin is a loud, non-zero
 #     refusal. Creates specs/.orchestration/ if needed.
 #
+#   orchestrate-recap.sh --write-session --session <cc_session_id>
+#     Identical contract to --write (stdin-only text, empty refusal, word bound, atomic
+#     write), but persists to the DISJOINT `.session-recap-<id>.json` namespace
+#     (lib/runtime-file-patterns.sh's runtime_session_recap_path). This is the
+#     non-orchestration recap: hooks/recap-session-stop.sh writes it at the end of an ordinary
+#     Claude Code turn that changed files, and a session with something better to say than that
+#     hook's mechanical extraction may overwrite its own file by calling this mode directly.
+#
 #   orchestrate-recap.sh
 #     Default speak mode. Resolution order:
-#       1. The newest `.recap-*.json` under specs/.orchestration/ by mtime, when it parses and
-#          its `text` field is non-empty.
+#       1. The newer of the newest `.recap-*.json` (orchestration) and the newest
+#          `.session-recap-*.json` (non-orchestration) under specs/.orchestration/, by mtime,
+#          when it parses and its `text` field is non-empty; an exact tie resolves to the
+#          orchestration recap. If the chosen one is unusable the other is tried before
+#          falling through.
 #       2. Otherwise, the newest `.return-meta-multi-*.json` under specs/.orchestration/ by
 #          mtime: when it parses and carries `.status` and `.metadata.tasks_completed`/
 #          `.metadata.tasks_failed`, a short mechanical sentence is composed from those fields.
@@ -79,10 +90,11 @@ usage() {
   cat <<'USAGE'
 Usage:
   orchestrate-recap.sh --write --session <session_id>   Persist a recap (text on stdin)
+  orchestrate-recap.sh --write-session --session <id>   Persist a non-orchestration recap
   orchestrate-recap.sh                                  Speak the latest recap (default mode)
   orchestrate-recap.sh --help                            Show this help
 
---write mode:
+--write / --write-session modes:
   Reads the recap text from STDIN and writes it, with the session id and a creation
   timestamp, to the per-session recap file under specs/.orchestration/. Refuses (exit 3,
   nothing stored) when the text exceeds the RECAP_WORD_BOUND-word bound. Non-fatal caller
@@ -117,7 +129,18 @@ find_newest() {
     | cut -d' ' -f2-
 }
 
+# cmd_write <scope> [args...] - shared writer for both write modes.
+#   scope "orchestration" -> runtime_recap_path       (.recap-<id>.json)
+#   scope "session"       -> runtime_session_recap_path (.session-recap-<id>.json)
+# Everything else -- the stdin-only text contract, the empty refusal, the RECAP_WORD_BOUND
+# guard, the atomic temp-then-mv write, the JSON field set -- is identical for both, which is
+# the whole reason the two modes share one function rather than forking a near-copy.
 cmd_write() {
+  local scope="$1"
+  shift
+  local flag="--write"
+  [ "$scope" = "session" ] && flag="--write-session"
+
   local session_id=""
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -126,21 +149,21 @@ cmd_write() {
         shift 2
         ;;
       *)
-        echo "orchestrate-recap.sh --write: unrecognized argument '$1'" >&2
+        echo "orchestrate-recap.sh ${flag}: unrecognized argument '$1'" >&2
         exit 2
         ;;
     esac
   done
 
   if [ -z "$session_id" ]; then
-    echo "orchestrate-recap.sh --write: --session <session_id> is required" >&2
+    echo "orchestrate-recap.sh ${flag}: --session <session_id> is required" >&2
     exit 1
   fi
 
   local text
   text="$(cat)"
   if [ -z "$text" ]; then
-    echo "orchestrate-recap.sh --write: refused -- stdin was empty; the recap text must be piped in on stdin" >&2
+    echo "orchestrate-recap.sh ${flag}: refused -- stdin was empty; the recap text must be piped in on stdin" >&2
     exit 1
   fi
 
@@ -156,12 +179,16 @@ cmd_write() {
   local word_count
   word_count="$(printf '%s' "$text" | wc -w | tr -d '[:space:]')"
   if [ "$word_count" -gt "$RECAP_WORD_BOUND" ]; then
-    echo "orchestrate-recap.sh --write: refused -- recap text is ${word_count} words, over the ${RECAP_WORD_BOUND}-word bound; nothing was stored" >&2
+    echo "orchestrate-recap.sh ${flag}: refused -- recap text is ${word_count} words, over the ${RECAP_WORD_BOUND}-word bound; nothing was stored" >&2
     exit 3
   fi
 
   local recap_path
-  recap_path="$(runtime_recap_path "$SPECS_DIR" "$session_id")"
+  if [ "$scope" = "session" ]; then
+    recap_path="$(runtime_session_recap_path "$SPECS_DIR" "$session_id")"
+  else
+    recap_path="$(runtime_recap_path "$SPECS_DIR" "$session_id")"
+  fi
   mkdir -p "$(dirname "$recap_path")"
 
   local created_ts tmp_path
@@ -170,7 +197,7 @@ cmd_write() {
   jq -n --arg sid "$session_id" --argjson ts "$created_ts" --arg text "$text" \
     '{session_id: $sid, created_ts: $ts, text: $text}' > "$tmp_path"
   mv "$tmp_path" "$recap_path"
-  echo "orchestrate-recap.sh --write: recap persisted to ${recap_path}"
+  echo "orchestrate-recap.sh ${flag}: recap persisted to ${recap_path}"
 }
 
 # recap_text_from_recap_file <file> - echoes usable text, or nothing if unusable.
@@ -207,13 +234,43 @@ recap_text_from_multi_meta() {
   fi
 }
 
+# mtime_of <file> - echoes the file's mtime as an integer, or 0 when absent/unstatable. Used
+# only to order the two recap namespaces against each other in cmd_speak below.
+mtime_of() {
+  local file="$1"
+  [ -n "$file" ] && [ -f "$file" ] || { echo 0; return 0; }
+  stat -c %Y "$file" 2>/dev/null || echo 0
+}
+
 cmd_speak() {
   local recap_dir="${SPECS_DIR}/.orchestration"
   local text=""
 
-  local latest_recap
+  # TWO-NAMESPACE PRECEDENCE -- the single place the orchestration and non-orchestration
+  # recap stores are ordered against each other. The two writers can never target the same
+  # path (see runtime_session_recap_path's disjoint-namespace note), so the only question is
+  # which to read, and the answer is the plain one: whichever recap was written most recently
+  # describes what most recently happened. An exact mtime tie resolves to the ORCHESTRATION
+  # recap, because the far more likely cause of a tie is an /orchestrate run and an ordinary
+  # turn landing in the same second at the very end of that run, where the run's own composed
+  # recap is the better of the two.
+  #
+  # The complementary half of the no-clash contract lives in the WRITER, not here:
+  # hooks/recap-session-stop.sh stays inert for any session that is itself orchestrating, so
+  # an /orchestrate run's final turn never files a session recap that would outrank the
+  # run's own. See that hook's "Orchestration suppression" header section.
+  local latest_recap latest_session_recap
   latest_recap="$(find_newest "$recap_dir" ".recap-*.json")"
-  text="$(recap_text_from_recap_file "$latest_recap")"
+  latest_session_recap="$(find_newest "$recap_dir" ".session-recap-*.json")"
+  if [ "$(mtime_of "$latest_session_recap")" -gt "$(mtime_of "$latest_recap")" ]; then
+    text="$(recap_text_from_recap_file "$latest_session_recap")"
+  fi
+  if [ -z "$text" ]; then
+    text="$(recap_text_from_recap_file "$latest_recap")"
+  fi
+  if [ -z "$text" ]; then
+    text="$(recap_text_from_recap_file "$latest_session_recap")"
+  fi
 
   if [ -z "$text" ]; then
     local latest_meta
@@ -259,7 +316,11 @@ case "${1:-}" in
     ;;
   --write)
     shift
-    cmd_write "$@"
+    cmd_write orchestration "$@"
+    ;;
+  --write-session)
+    shift
+    cmd_write session "$@"
     ;;
   "")
     cmd_speak

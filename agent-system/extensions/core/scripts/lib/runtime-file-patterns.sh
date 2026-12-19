@@ -505,6 +505,26 @@ runtime_recap_path() {
   echo "${specs_dir}/.orchestration/.recap-${session_id}.json"
 }
 
+# runtime_session_recap_path <specs_dir> <cc_session_id>
+# The NON-orchestration recap file, written by hooks/recap-session-stop.sh at the end of an
+# ordinary Claude Code turn that changed files, and read back by scripts/orchestrate-recap.sh's
+# default speak mode alongside the orchestration recap above.
+#
+# DISJOINT NAMESPACE, BY CONSTRUCTION: this name begins `.session-recap-`, which cannot match
+# orchestrate-recap.sh's own `find_newest "$recap_dir" ".recap-*.json"` glob (`find -name`
+# anchors the whole basename, and `.session-recap-...` does not begin `.recap-`). The two
+# writers therefore can never target the same path, whatever their session ids, and neither
+# can clobber the other's file -- the only interaction left between them is the reader's
+# precedence rule, which that script states in one place.
+#
+# Keyed by the CLAUDE CODE session id (hook stdin's `.session_id`), not an agent-system
+# `sess_*` id: the writer is a Stop hook, which only ever has the former. Same compute-only
+# contract as the resolvers above.
+runtime_session_recap_path() {
+  local specs_dir="$1" cc_session_id="$2"
+  echo "${specs_dir}/.orchestration/.session-recap-${cc_session_id}.json"
+}
+
 # runtime_batch_record_path <specs_dir> <session_id>
 # Fifth per-session resolver: the batch record orchestration admission writes once per
 # invocation (scripts/lib/batch-admission-lib.sh, called from scripts/orchestrate-cycle-plan.sh)
