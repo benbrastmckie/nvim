@@ -219,7 +219,7 @@ variable overrides). This override was exercised at plan time to produce the bas
 
 ---
 
-### Phase 1: Generated-path bar exclusion (655) and locked-slice re-cut in place (866) [IN PROGRESS]
+### Phase 1: Generated-path bar exclusion (655) and locked-slice re-cut in place (866) [COMPLETED]
 
 **Goal**: Land the two additions that attach to already-built, well-isolated functions: the bar's
 declared-generated-paths exclusion through the reserved `not_landing_generated=` place, and the
@@ -332,7 +332,7 @@ applies here.
 
 ---
 
-### Phase 2: Commit-cut schema, mode branching, and check-time refusals (880) [IN PROGRESS]
+### Phase 2: Commit-cut schema, mode branching, and check-time refusals (880) [COMPLETED]
 
 **Goal**: Teach `check` about a slice that names a completion commit instead of declaring paths:
 the new field, the branch that keeps such a slice out of the per-path partition entirely, the
@@ -434,7 +434,7 @@ them; and re-read `ss_check_bar` after Phase 1 landed rather than assuming its p
 
 ---
 
-### Phase 3: The commit-cut tree primitive and build path (880) [IN PROGRESS]
+### Phase 3: The commit-cut tree primitive and build path (880) [COMPLETED]
 
 **Goal**: Build a commit-cut slice: a tree equal to the named commit's own tree less the
 not-landing set, chained through the existing `base_commit` / `base_slice` fields, so a
@@ -515,7 +515,7 @@ for chaining, are hypotheses to confirm by re-reading both functions at HEAD bef
 
 ---
 
-### Phase 4: Command-file commit-cut drafting and approval disclosure [IN PROGRESS]
+### Phase 4: Command-file commit-cut drafting and approval disclosure [COMPLETED]
 
 **Goal**: Give `commands/slice.md` the commit-cut drafting path — selecting a milestone's
 completion commit, carrying the unfinished-milestone disclosure into the approval prompt, and
@@ -580,7 +580,7 @@ assumption that the existing `milestone_maturity_member_file_scope` drafting ste
 
 ---
 
-### Phase 5: Decision-record amendment and greenness-contract addendum [IN PROGRESS]
+### Phase 5: Decision-record amendment and greenness-contract addendum [COMPLETED]
 
 **Goal**: Record what was built: the dated amendment note in
 `specs/decisions/slice-command-one-path-to-review.md` covering all three additions, and the
@@ -681,7 +681,7 @@ edited is the conclusion of the review step above, not a prediction.
 
 ---
 
-### Phase 6: Redeploy and close [IN PROGRESS]
+### Phase 6: Redeploy and close [COMPLETED]
 
 **Goal**: Bring the deployed `.claude/**` mirror into sync with the source-store edits, reconcile
 the derived `index-entries.json` line counts, and confirm the whole addition set green against the
