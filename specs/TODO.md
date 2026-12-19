@@ -53,7 +53,7 @@ next_project_number: 904
 
 ### Agent System Git Surface
 
-880 [RESEARCHED] — Three additions to slice-series.sh: cut at a completion...
+880 [PLANNED] — Three additions to slice-series.sh: cut at a completion...
 
 ### Cloud Offload
 
@@ -508,11 +508,12 @@ DONE WHEN
 ---
 
 ### 880. Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md]
+- **Plan**: [880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md]
 
 **Description**: Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.
 

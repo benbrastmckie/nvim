@@ -1,40 +1,42 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md",
-      "summary": "Research into attaching three additions (commit-cut slices, re-cut-in-place, declared generated paths) to the live slice-series.sh path-grain model, with concrete attachment points, exit-code/field recommendations, and risks."
-    }
-  ],
-  "next_steps": "Run /orchestrate 880 to create an implementation plan from this research.",
-  "metadata": {
-    "session_id": "sess_1797638348_fbdc29_880",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 8
-  },
-  "memory_candidates": [
-    {
-      "content": "slice-series.sh's per-slice schema already carries base_commit/base_slice for chained overlays, and context/contracts/slice-greenness-check.md memoizes per distinct commit sha (diffing a dependent slice against its own base's capture, not the series target). A new non-overlay 'whole commit tree minus not_landing' slice build mode (full tree read-tree + force-remove, no per-path add/replace) fits this existing chain/memoization model without needing to touch the greenness contract, because that contract keys only on commit shas and never assumes a slice's tree was built by overlay.",
-      "category": "PATTERN",
-      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["slice-series.sh", "commit-cut", "overlay", "base_commit", "slice-greenness-check"]
-    },
-    {
-      "content": "ss_cmd_check/ss_cmd_build's exhaustiveness model (every target..work_ref diff path assigned to exactly one slice's paths or not_landing) has no escape for a path two milestones' file_scope unions both touch -- it always refuses with path_in_two_slices (24) or path_unassigned (23). A shared-file fixture that defeats path-grain partitioning is therefore a real, reproducible limitation of the milestone-derived-paths drafter in commands/slice.md, not a hypothetical.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["slice-series.sh", "path_in_two_slices", "file_scope", "milestone", "exhaustiveness"]
+      "type": "plan",
+      "path": "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
+      "summary": "Six-phase plan landing all three slice-series.sh additions (commit-cut build mode, locked-slice re-cut in place, declared generated-path bar exclusion) plus the decision-record amendment and a closing redeploy."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Three additive mechanisms touching a 1,659-line script's refusal-code table, schema, and build pipeline, plus a decision-record amendment and new suite fixtures -- large enough surface area and enough open sequencing/scoping questions (mixed path-grain/commit-cut series, exact new exit codes, whether 866 should land independently of 880) that a full phased plan is warranted rather than a light one.",
-    "evidence": ["three distinct mechanisms with different attachment points", "new schema field and new tree-build primitive needed for 880", "open question on 866/880 sequencing flagged for the operator", "DONE WHEN gate requires new suite cases across all three additions"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research re-checked against live code; every attachment point, refusal site and verification command was confirmed on disk at plan time.",
+    "evidence": [
+      "all five edit targets confirmed present on disk (slice-series.sh 1659 lines, slice.md 1594, test-slice-series.sh 3208, slice-greenness-check.md 176, decision record 965)",
+      "suite baseline measured green at starting commit 5a62e91fdc7bd5da8224d743e60ba1572475b180: 176 passed, 0 failed under CORE_TEST_SUBJECT_MODE=source-store",
+      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh yields 9 clean paths including __WHOLE_TREE__ and .claude-extensions.json",
+      "two research-flagged open questions resolved by targeted reads (CI tracker stale needs no code; force-with-lease grant path already exists)",
+      "mixed-series ambiguity resolved as an in-plan Decision (out of scope, refused by name), not escalated"
+    ]
+  },
+  "research_integrated": true,
+  "phase_count": 6,
+  "estimated_hours": 12.5,
+  "dependency_waves": [[1], [2], [3], [4], [5], [6]],
+  "memory_candidates": [
+    {
+      "content": "A test suite resolving its subjects via common_test_resolve_subject with mode 'deploy-tree-first' runs against the DEPLOYED .claude/ mirror, not the source store, so new cases written against a source-store edit either fail spuriously or pass against stale code until a redeploy lands. The sanctioned pre-redeploy override is CORE_TEST_SUBJECT_MODE=source-store (the recognized value is 'source-store', not 'source-store-first'); the environment variable overrides only the deploy-tree-first PREFERENCE, never a caller's hard 'deployed'/'source-store' correctness requirement. Any plan phasing source-store script edits ahead of a redeploy phase should name this override in its per-phase verification criteria and measure its baseline through it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/880_slice_cut_at_milestone_completion_commit/plans/01_commit-cut-recut-generated-paths.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store", "pre-redeploy verification", "test subject resolution", "plan phasing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 880 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797638348_fbdc29_880",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 2
 }
