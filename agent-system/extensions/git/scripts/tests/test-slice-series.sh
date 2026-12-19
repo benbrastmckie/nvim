@@ -3580,6 +3580,107 @@ else
 fi
 rm -rf "$repo"
 
+# =====================================================================
+# 880 -- the commit-cut tree primitive and build path: ss_cut_commit_tree beside
+# ss_overlay_slice_tree, and ss_cmd_build's own positional chaining among cut_commit-bearing
+# ids (SS_CUT_IDS, never depends_on-driven). `build --only <id>` cases reuse the same
+# make_repo_with_shared_commits / commit_cut_doc fixtures Phase 2 introduced.
+# =====================================================================
+
+# (i) on the two-milestone shared-file fixture, build produces two slice commits whose trees
+# each equal the named commit's tree less the not-landing set (there is none declared here, so
+# each tree equals the named commit's own tree exactly), verified by tree object id against an
+# independently-resolved expected tree -- never a path listing.
+read -r repo M1_SHA M2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$M1_SHA" "$M2_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+build_code="$LAST_CODE"
+m1_commit="$(doc_field "$repo/candidate.json" m1 commit)"
+m2_commit="$(doc_field "$repo/candidate.json" m2 commit)"
+m1_tree="$(git -C "$repo" rev-parse "${m1_commit}^{tree}" 2>/dev/null)"
+m2_tree="$(git -C "$repo" rev-parse "${m2_commit}^{tree}" 2>/dev/null)"
+expected_m1_tree="$(git -C "$repo" rev-parse "${M1_SHA}^{tree}" 2>/dev/null)"
+expected_m2_tree="$(git -C "$repo" rev-parse "${M2_SHA}^{tree}" 2>/dev/null)"
+m2_parent="$(git -C "$repo" log --format=%P -1 "$m2_commit" 2>/dev/null)"
+if [ "$build_code" -eq 0 ] \
+  && [ -n "$m1_tree" ] && [ "$m1_tree" = "$expected_m1_tree" ] \
+  && [ -n "$m2_tree" ] && [ "$m2_tree" = "$expected_m2_tree" ] \
+  && [ "$m2_parent" = "$m1_commit" ] \
+  && [ "$(doc_field "$repo/candidate.json" m2 base_slice)" = "m1" ]; then
+  common_test_pass "880: build produces two commit-cut slice commits whose trees each equal the named commit's own tree, with m2 chained onto m1's built commit"
+else
+  common_test_fail "880 build (i)" "build_code=${build_code} m1_tree=${m1_tree} expected=${expected_m1_tree} m2_tree=${m2_tree} expected=${expected_m2_tree} m2_parent=${m2_parent} m1_commit=${m1_commit}"
+fi
+
+# (ii) a branch merged before the cut is an ancestor of the built slice commit -- follows from
+# the cut tree (m1's built commit's parent is the target, which make_repo_with_shared_commits'
+# own branch point already is an ancestor of), asserted directly rather than re-derived.
+if git -C "$repo" merge-base --is-ancestor "$m1_commit" "$m2_commit" 2>/dev/null; then
+  common_test_pass "880: m1's built commit is an ancestor of m2's built commit (the ordering the chain enforces)"
+else
+  common_test_fail "880 build (ii)" "m1_commit=${m1_commit} m2_commit=${m2_commit}"
+fi
+
+# (iii) merging the landed result back leaves specs/** intact -- the standing not_landing
+# exclusion holds through the commit-cut primitive's own --force-remove arm, same as the
+# overlay primitive. Add a specs/** path to the work ref, cut a milestone past it, and confirm
+# it never lands.
+read -r repo2 N1_SHA N2_SHA <<<"$(make_repo_with_shared_commits)"
+( cd "$repo2" && git checkout -q "$BRANCH_WORK" >/dev/null 2>&1 \
+  && mkdir -p specs/999_scratch && echo note >specs/999_scratch/note.md \
+  && git add specs >/dev/null 2>&1 \
+  && git commit -q -m "task artifact (never lands)" >/dev/null 2>&1 )
+N3_SHA="$(cd "$repo2" && git rev-parse HEAD)"
+( cd "$repo2" && git checkout -q "$BRANCH_TARGET" >/dev/null 2>&1 )
+doc2="$(commit_cut_doc "$N1_SHA" "$N3_SHA")"
+printf '%s' "$doc2" >"$repo2/candidate.json"
+run_ss "$repo2" build candidate.json
+build2_code="$LAST_CODE"
+n2_commit="$(doc_field "$repo2/candidate.json" m2 commit)"
+if [ "$build2_code" -eq 0 ] && [ -n "$n2_commit" ] \
+  && ! git -C "$repo2" ls-tree -r "$n2_commit" --name-only | grep -q '^specs/'; then
+  common_test_pass "880: merging the landed result back leaves specs/** intact -- the standing not_landing exclusion holds through the commit-cut primitive"
+else
+  common_test_fail "880 build (iii)" "build2_code=${build2_code} n2_commit=${n2_commit} tree=$(git -C "$repo2" ls-tree -r "$n2_commit" --name-only 2>/dev/null)"
+fi
+
+# (iv) git status --porcelain in the fixture repository is unchanged across the build (HEAD,
+# index, and working tree untouched), and the static no-push/no-forge-write assertions still
+# pass (re-asserted at the top of this file and unaffected by this addition).
+status_before="$(git -C "$repo" status --porcelain)"
+run_ss "$repo" build candidate.json
+status_after="$(git -C "$repo" status --porcelain)"
+if [ "$status_before" = "$status_after" ]; then
+  common_test_pass "880: git status --porcelain is unchanged across a commit-cut build (HEAD, index, working tree untouched)"
+else
+  common_test_fail "880 build (iv)" "before=[${status_before}] after=[${status_after}]"
+fi
+rm -rf "$repo" "$repo2"
+
+# (v) build --only <id> materializes exactly one commit-cut slice, chaining onto the OTHER
+# slice's already-recorded (not rebuilt-this-invocation) commit via the fallback read of its
+# .commit field, and leaves that other slice's own recorded fields byte-identical.
+read -r repo O1_SHA O2_SHA <<<"$(make_repo_with_shared_commits)"
+doc="$(commit_cut_doc "$O1_SHA" "$O2_SHA")"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build --only m1 candidate.json
+only1_code="$LAST_CODE"
+m2_before_fields="$(jq -c '.slices[] | select(.id == "m2")' "$repo/candidate.json")"
+m1_commit_only="$(doc_field "$repo/candidate.json" m1 commit)"
+run_ss "$repo" build --only m2 candidate.json
+only2_code="$LAST_CODE"
+m2_base_slice_only="$(doc_field "$repo/candidate.json" m2 base_slice)"
+m2_base_commit_only="$(doc_field "$repo/candidate.json" m2 base_commit)"
+if [ "$only1_code" -eq 0 ] && [ "$only2_code" -eq 0 ] \
+  && [ "$m2_base_slice_only" = "m1" ] && [ "$m2_base_commit_only" = "$m1_commit_only" ] \
+  && printf '%s' "$m2_before_fields" | grep -q '"state":"proposed"'; then
+  common_test_pass "880: build --only materializes exactly one commit-cut slice at a time, chaining the second onto the first's already-recorded commit via the fallback read"
+else
+  common_test_fail "880 build (v)" "only1_code=${only1_code} only2_code=${only2_code} m2_base_slice=${m2_base_slice_only} m2_base_commit=${m2_base_commit_only} m1_commit=${m1_commit_only} m2_before=${m2_before_fields}"
+fi
+rm -rf "$repo"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

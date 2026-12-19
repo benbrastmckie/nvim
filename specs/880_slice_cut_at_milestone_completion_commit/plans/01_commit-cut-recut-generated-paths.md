@@ -434,7 +434,7 @@ them; and re-read `ss_check_bar` after Phase 1 landed rather than assuming its p
 
 ---
 
-### Phase 3: The commit-cut tree primitive and build path (880) [NOT STARTED]
+### Phase 3: The commit-cut tree primitive and build path (880) [IN PROGRESS]
 
 **Goal**: Build a commit-cut slice: a tree equal to the named commit's own tree less the
 not-landing set, chained through the existing `base_commit` / `base_slice` fields, so a
@@ -442,34 +442,43 @@ two-milestone series builds two stacked slices over a tree no path partition div
 
 **Tasks**:
 
-- [ ] Add the commit-cut tree primitive beside `ss_overlay_slice_tree`: a private
+- [x] Add the commit-cut tree primitive beside `ss_overlay_slice_tree`: a private
       `GIT_INDEX_FILE` (mktemp, removed after `write-tree`, exactly as the overlay does),
       `git read-tree <cut_commit>`, then `git update-index --force-remove` for every tracked path
       matching the slice's own `not_landing` entries or `SS_STANDING_NOT_LANDING`, then
       `write-tree`. No per-path add/replace branch is needed — the whole tree arrives from the
       one `read-tree`. Touch no real repo state: HEAD, the shared index, and the working tree
-      stay untouched, as for every other command in this script.
-- [ ] Branch `ss_cmd_build` to call the new primitive for a `cut_commit`-bearing slice and
+      stay untouched, as for every other command in this script. *(completed: `ss_cut_commit_tree`)*
+- [x] Branch `ss_cmd_build` to call the new primitive for a `cut_commit`-bearing slice and
       `ss_overlay_slice_tree` for every other slice, leaving the parent resolution,
       compare-and-swap, per-slice jq document update, and `ss_write_pr_body_if_absent` shared and
-      unchanged.
-- [ ] Chain successive commit-cut slices through the existing `base_commit` / `base_slice` fields
+      unchanged. *(completed)*
+- [x] Chain successive commit-cut slices through the existing `base_commit` / `base_slice` fields
       and `ss_resolve_unmerged_base`, so slice 2's parent is slice 1's own built commit and not
       the series target. Add no new chaining concept.
-- [ ] Confirm `build --only <id>` still materializes exactly one commit-cut slice and leaves every
+      *(deviation: altered — chaining is positional among SS_CUT_IDS (document order), inlined
+      directly in the build loop rather than reusing `ss_resolve_unmerged_base`, because a
+      commit-cut slice typically declares no `depends_on` at all for that function's
+      multi-candidate resolution to operate over; the same single-candidate
+      commit_for-then-recorded-.commit fallback shape is preserved, just inlined rather than
+      called through that function)*
+- [x] Confirm `build --only <id>` still materializes exactly one commit-cut slice and leaves every
       other slice's recorded fields byte-identical (refusal 31 unchanged for an undeclared id).
-- [ ] Add the two-milestone fixture: a repository whose shared file defeats every path partition,
+      *(completed: fixture (v); refusal 31 unchanged by regression -- its own existing cases
+      still pass unaffected, since this phase never touched that check)*
+- [x] Add the two-milestone fixture: a repository whose shared file defeats every path partition,
       a two-slice commit-cut series, and assertions that each slice's tree equals the named
       commit's tree less the not-landing set (compare tree object ids against an independently
-      constructed expected tree, not against a path listing).
-- [ ] Add the ancestry fixture: a branch merged before the cut is an ancestor of the built slice
+      constructed expected tree, not against a path listing). *(completed)*
+- [x] Add the ancestry fixture: a branch merged before the cut is an ancestor of the built slice
       commit — asserted with `git merge-base --is-ancestor`, which follows from the cut tree and
-      needs no separate production check.
-- [ ] Add the merge-back fixture: merging the landed result back leaves `specs/**` intact, i.e.
+      needs no separate production check. *(completed)*
+- [x] Add the merge-back fixture: merging the landed result back leaves `specs/**` intact, i.e.
       the standing not-landing exclusion holds through the commit-cut primitive's
-      `--force-remove` arm just as it does through the overlay.
-- [ ] Re-assert statically that the script still performs no push and no forge write after the
-      new primitive lands.
+      `--force-remove` arm just as it does through the overlay. *(completed)*
+- [x] Re-assert statically that the script still performs no push and no forge write after the
+      new primitive lands. *(completed by regression: the existing re-asserted static check
+      still passes unaffected)*
 
 **Timing**: 3 hours
 

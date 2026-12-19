@@ -1324,6 +1324,51 @@ ss_overlay_slice_tree() {
   printf '%s' "$tree"
 }
 
+# ss_cut_commit_tree <id> <cut-commit> -- 880's commit-cut tree primitive, a strict
+# simplification of ss_overlay_slice_tree above: a private GIT_INDEX_FILE, one `read-tree` of
+# the named commit (the WHOLE tree arrives from this one read -- no per-path add/replace branch
+# is needed, unlike the overlay primitive, because a commit-cut slice's content IS the named
+# commit's own tree), then `update-index --force-remove` for every tracked path matching this
+# document's own `not_landing` globs or the standing SS_STANDING_NOT_LANDING set, then
+# `write-tree`. Touches no real repo state: HEAD, the shared index, and the working tree stay
+# untouched, exactly as for every other command in this script. The caller passes the chained
+# build parent separately (never this function) -- `cut-commit` here is only the tree SOURCE,
+# not the resulting commit's parent.
+ss_cut_commit_tree() {
+  local id="$1" cut_commit="$2"
+  local idx
+  idx="$(mktemp)"
+  GIT_INDEX_FILE="$idx" git read-tree "$cut_commit" >/dev/null
+
+  local -a not_landing_globs
+  mapfile -d '' -t not_landing_globs < <(printf '%s' "$SS_DOC" | jq -j '
+    (.not_landing // [])[] | . + "\u0000"')
+
+  local -a tracked
+  mapfile -d '' -t tracked < <(GIT_INDEX_FILE="$idx" git ls-files -z)
+
+  local path
+  for path in "${tracked[@]}"; do
+    [ -n "$path" ] || continue
+    local hit=0 g
+    for g in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
+      [ -n "$g" ] || continue
+      if _ss_path_matches_glob "$path" "$g"; then
+        hit=1
+        break
+      fi
+    done
+    if [ "$hit" -eq 1 ]; then
+      GIT_INDEX_FILE="$idx" git update-index --force-remove -- "$path" >/dev/null
+    fi
+  done
+
+  local tree
+  tree="$(GIT_INDEX_FILE="$idx" git write-tree)"
+  rm -f "$idx"
+  printf '%s' "$tree"
+}
+
 # ss_write_pr_body_if_absent <series-id> <slice-id> <title> -- writes the pull-request body
 # beside the series document at specs/.orchestration/slices/<series-id>/<slice-id>.md, only if
 # the file is absent. An existing body is left untouched (it is editable until the request is
@@ -1572,43 +1617,76 @@ ss_cmd_build() {
       continue
     fi
 
-    local -a deps
-    mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
-      .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
-
-    local -a unmerged_deps=()
-    local d dstate
-    for d in "${deps[@]}"; do
-      [ -n "$d" ] || continue
-      dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
-      [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
-    done
-
-    local parent="" base_slice=""
-    if [ "${#unmerged_deps[@]}" -gt 0 ]; then
-      local resolution outcome rcommit rowner
-      resolution="$(ss_resolve_unmerged_base "$id" commit_for "${unmerged_deps[@]}")"
-      read -r outcome rcommit rowner <<<"$resolution"
-      case "$outcome" in
-      waiting)
-        echo "SLICE ${id} waiting unmerged_depends_on=${rowner}"
-        continue
-        ;;
-      ambiguous)
-        echo "SLICE ${id} blocked ambiguous_base=${rowner}"
-        continue
-        ;;
-      *)
-        parent="$rcommit"
-        base_slice="$rowner"
-        ;;
-      esac
+    local parent="" base_slice="" tree=""
+    if [ -n "${SS_CUT_PARENT[$id]+_}" ]; then
+      # 880: a commit-cut slice's BUILD-TIME chaining is positional among the document's own
+      # cut_commit-bearing ids (SS_CUT_IDS, set by ss_check_cut_commit_mode), never
+      # depends_on-driven -- a commit-cut slice typically declares no depends_on at all. The
+      # predecessor is the immediately-prior id in SS_CUT_IDS; this slice's commit-tree parent
+      # is that predecessor's own BUILT commit (chained, matching "slice 2's parent is slice
+      # 1's own built commit and not the series target"), not SS_CUT_PARENT itself -- that map
+      # (built by ss_check_cut_commit_mode) holds the predecessor's CUT_COMMIT sha, which is
+      # only what the ancestry/ordering refusals and ss_check_bar's measurement need, never the
+      # actual build parent.
+      local cut_predecessor="" cid
+      for cid in "${SS_CUT_IDS[@]}"; do
+        [ "$cid" = "$id" ] && break
+        cut_predecessor="$cid"
+      done
+      if [ -z "$cut_predecessor" ]; then
+        parent="$SS_TARGET_COMMIT"
+      else
+        local pred_commit="${commit_for[$cut_predecessor]:-}"
+        if [ -z "$pred_commit" ]; then
+          pred_commit="$(printf '%s' "$SS_DOC" | jq -r --arg id "$cut_predecessor" '.slices[] | select(.id == $id) | .commit // ""')"
+        fi
+        if [ -z "$pred_commit" ]; then
+          echo "SLICE ${id} waiting unmerged_depends_on=${cut_predecessor}"
+          continue
+        fi
+        parent="$pred_commit"
+        base_slice="$cut_predecessor"
+      fi
+      local cc
+      cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+      tree="$(ss_cut_commit_tree "$id" "$cc")"
     else
-      parent="$SS_TARGET_COMMIT"
+      local -a deps
+      mapfile -d '' -t deps < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
+        .slices[] | select(.id == $id) | (.depends_on // [])[] | . + "\u0000"')
+
+      local -a unmerged_deps=()
+      local d dstate
+      for d in "${deps[@]}"; do
+        [ -n "$d" ] || continue
+        dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
+        [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
+      done
+
+      if [ "${#unmerged_deps[@]}" -gt 0 ]; then
+        local resolution outcome rcommit rowner
+        resolution="$(ss_resolve_unmerged_base "$id" commit_for "${unmerged_deps[@]}")"
+        read -r outcome rcommit rowner <<<"$resolution"
+        case "$outcome" in
+        waiting)
+          echo "SLICE ${id} waiting unmerged_depends_on=${rowner}"
+          continue
+          ;;
+        ambiguous)
+          echo "SLICE ${id} blocked ambiguous_base=${rowner}"
+          continue
+          ;;
+        *)
+          parent="$rcommit"
+          base_slice="$rowner"
+          ;;
+        esac
+      else
+        parent="$SS_TARGET_COMMIT"
+      fi
+      tree="$(ss_overlay_slice_tree "$id" "$parent")"
     fi
 
-    local tree
-    tree="$(ss_overlay_slice_tree "$id" "$parent")"
     local title
     title="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .title // ""')"
     local new_commit
