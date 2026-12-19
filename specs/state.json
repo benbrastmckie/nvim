@@ -997,7 +997,7 @@
       "project_number": 880,
       "project_name": "slice_cut_at_milestone_completion_commit",
       "title": "Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar",
-      "status": "hold",
+      "status": "researched",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "description": "Three additions to `slice-series.sh`, so slicing works on trees and repairs the path-set model cannot reach. HELD with the candidacy record it follows; the re-cut (866) is a measured defect and the first to admit if slicing resumes.\n\nEDIT TARGETS (under `agent-system/extensions/git/`): `scripts/slice-series.sh`, `commands/slice.md`, `scripts/tests/test-slice-series.sh`, `context/contracts/slice-greenness-check.md`; and `specs/decisions/slice-command-one-path-to-review.md`, which takes an amendment note.\n\nADDITIONS.\n- 880, commit-cut: a slice cut at a milestone's completion commit, for a tree no path partition divides. On a fixture whose shared file defeats every partition, a two-milestone series builds two slices, each tree equal to the named commit's tree less the not-landing set. A branch merged before the cut is an ancestor of the slice; a cut carrying another milestone's unfinished work names it before approval; an off-history or out-of-order commit is refused by name; merging the landed result back leaves `specs/**` intact; every existing path-grain case passes unchanged.\n- 866 (archived), re-cut in place: a pushed slice missing one declared deletion is repaired with its request still open, its head replaced under a user-typed grant with `--force-with-lease` (already grantable: no /please work is owed). Refused when it would move a path between slices, change dependencies or retarget. Exits 29 and 33 are unchanged for existing callers. The CI tracker reports the pre-repair verdict as stale. The supersession is recorded with both commits, the paths added and the reason; no agent writes to the forge; the suite asserts no-forge-write and no-bare-force statically.\n- 655 (archived), generated paths: declared generated paths collapse in review and leave the slice line count, through the existing `not_landing_generated` place. Nothing is committed differently; in a repository that ignores `specs/` the declaration is inert and silent. No literal branch name in any deliverable.\n\nMEASURED FACTS (2026-12-16, sapience-app) [CARRIED-UNVERIFIED: task 880]. A dependency-closed slice of 543 paths still failed the staleness gate, and closing it further led towards the whole 1,296-path difference. The same difference cut at four first-parent commits gave four stacked requests of 130, 950, 262 and 224 files with no merge conflict.\n\nDONE WHEN. All three additions pass their cases in `test-slice-series.sh` and the amendment note is in the decision record.",
@@ -1016,9 +1016,15 @@
         "specs/decisions/slice-command-one-path-to-review.md",
         "agent-system/extensions/git/hooks/please-grant.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/880_slice_cut_at_milestone_completion_commit/reports/01_commit-cut-milestone-slice.md",
+          "type": "report",
+          "summary": "Research into attaching three additions (commit-cut slices, re-cut-in-place, declared generated paths) to the live slice-series.sh path-grain model, with concrete attachment points, exit-code/field recommendations, and risks."
+        }
+      ],
       "created": "2026-12-16T23:07:20Z",
-      "last_updated": "2026-12-18T08:18:55Z",
+      "last_updated": "2026-12-19T00:11:23Z",
       "audit_verdict": {
         "proposal": {
           "id": "slice_cut_at_milestone_completion_commit",
@@ -1103,10 +1109,27 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797579168_e1b69a",
-      "hold_reason": "Consolidated 2026-12-18 from three records on slice-series.sh. Held with the candidacy work it follows; the re-cut constituent is a measured defect and the first to admit if slicing resumes.",
-      "held_at": "2026-12-18",
-      "prior_status": "not_started"
+      "session_id": "sess_1797638348_fbdc29",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Three additive mechanisms touching a 1,659-line script's refusal-code table, schema, and build pipeline, plus a decision-record amendment and new suite fixtures -- large enough surface area and enough open sequencing/scoping questions (mixed path-grain/commit-cut series, exact new exit codes, whether 866 should land independently of 880) that a full phased plan is warranted rather than a light one.",
+        "evidence": [
+          "three distinct mechanisms with different attachment points",
+          "new schema field and new tree-build primitive needed for 880",
+          "open question on 866/880 sequencing flagged for the operator",
+          "DONE WHEN gate requires new suite cases across all three additions"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-19T00:11:23Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 879,
