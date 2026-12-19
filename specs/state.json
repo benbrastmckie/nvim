@@ -9792,18 +9792,12 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797619043_e31304",
-    "recorded_at": "2026-12-18T22:56:11Z",
+    "session_id": "sess_1797638348_fbdc29",
+    "recorded_at": "2026-12-19T02:21:08Z",
     "tasks": [
       {
-        "number": 840,
-        "title": "Open /please to any git command behind a verbatim echo, add merge and remote-write grants, resolve the grant store from one root, and name merging in the prohibition",
-        "outcome": "completed",
-        "milestone": "M22"
-      },
-      {
-        "number": 845,
-        "title": "Give /please a privileged-operation grant class, with an approver identity and a quorum class on every grant",
+        "number": 880,
+        "title": "Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar",
         "outcome": "completed",
         "milestone": "M22"
       }
@@ -9813,31 +9807,15 @@
     ],
     "route_verdicts": [
       {
-        "task": 840,
+        "task": 880,
         "verdict": "phased_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 840,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 845,
-        "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 845,
+        "task": 880,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
