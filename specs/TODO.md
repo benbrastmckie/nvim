@@ -1,19 +1,19 @@
 ---
-next_project_number: 904
+next_project_number: 905
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-19. Generated from state.json dependency graph.*
+*Updated 2026-12-20. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -50,6 +50,7 @@ next_project_number: 904
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
+904 [NOT STARTED] — Spool and replay Sapience postflight notes so a vault outage...
 
 ### Cloud Offload
 
@@ -69,6 +70,42 @@ next_project_number: 904
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: sapience
+- **Dependencies**: None
+
+**Description**: Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.
+
+PROBLEM (measured). During an /orchestrate run in the logos-frontend repo (session sess_1797727382_eb866a), 5 of 6 Sapience postflight notes for one completed task were lost permanently. Each failure reported `sapience-remember.sh: curl request to /ingest-kos failed after 3 retries`. Five consecutive losses are one outage outlasting the per-note retry ceiling, not five independent transport blips.
+
+ROOT CAUSE (located in the source store at agent-system/extensions/sapience/ -- NOT a deployed .claude/** mirror, and NOT the vendor-owned ~/.sapience/mcp.py MCP-tool gap, which genuinely cannot be intercepted from a consumer repo; this is a different, extension-owned and fixable surface):
+- scripts/sapience-remember.sh:315-320 posts to /ingest-kos with `curl -sS --connect-timeout 3 --max-time 8 --retry 3 --retry-delay 1 --retry-connrefused`, a per-note ceiling of roughly 30 seconds. Its own comment at lines 302-306 records that the retry was added because "a single transport blip used to lose the note outright", and that same comment at line 303 already names the gap: "the caller in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure".
+- scripts/postflight-sapience-notes.sh:27-29 holds the actual structural gap: it issues one sapience-remember.sh call per honored note and, on a non-zero exit, mirrors the failure to issue-record.sh as one `infrastructure/transport unavailable` row and CONTINUES -- its own header states "never aborts on first failure, never retries". There is no durable queue, no spool, no replay.
+- Consequence: the existing retry only covers an outage shorter than one note's ceiling. Anything longer loses every note in the batch with no recovery path.
+
+CONSTRAINT ANY FIX MUST RESPECT. sapience-remember.sh:308-314 records a deliberate tradeoff: a write through /ingest-kos is PERMANENT and the endpoint accepts no idempotency key, so naive replay risks duplicate KOs in the vault's review queue. That comment explicitly says "If the endpoint ever accepts an idempotency key, pass it here and this tradeoff disappears". RESEARCH MUST ESTABLISH whether /ingest-kos now accepts such a key BEFORE choosing between passing a key to the endpoint, a local sent-ledger, or a content-hash dedupe. Do not assume.
+
+WHAT THE FIX MUST ACHIEVE. A note that fails to post is persisted to a durable local spool rather than dropped, and is replayed on a later run, with duplicate-suppression that respects the permanence constraint above.
+
+SETTLED SCOPE DECISION (operator-confirmed, do not re-litigate). The replay drain runs at the start of each postflight-sapience-notes.sh run ONLY. A SessionStart drain was considered and deliberately excluded: it would change the extension's settings-fragment.json hook surface, which every repo loading the extension inherits, and the operator chose the narrower blast radius. Keep every edit inside the extension's own scripts/ tree plus the one domain doc. Consequence accepted: notes recover on the next completed task in that repo, not sooner.
+
+RESEARCH POINTERS (two corrections to the creation-time brief, both verified at creation time -- re-verify, do not trust blindly):
+- There is NO existing `spool` anywhere in the extension. `grep -rni spool agent-system/extensions/sapience/` returns nothing. The creation-time brief asserted sapience-remember.sh "already contains a spool mention" to be checked before designing a new one; that is false. The nearest existing prior art is the word "queue" at sapience-remember.sh:303 and :313 (prose, not a mechanism), and a genuinely relevant lock-beside-a-queue-directory pattern at scripts/sapience-tag-pending.sh:50, which takes a `.ledger.lock` next to its queue parent so it never races a concurrent writer. That locking pattern, not a nonexistent spool, is the real local precedent to follow for a concurrently-drained spool directory.
+- scripts/lib/sapience-api-lib.sh (shared API helpers, with sapience_api_init/sapience_post/sapience_get) is the natural home for shared spool/replay logic, BUT sapience-remember.sh does not source it at all -- it issues the raw curl above. The lib is currently sourced only by sapience-retrieve.sh, sapience-vault-read.sh, sapience-publish.sh and sapience-project-bind.sh. So siting the logic in the lib requires first wiring the writer to the lib (a larger change to a permanent-write path than it looks), or siting the spool helper elsewhere. Research must decide which, explicitly.
+- context/project/sapience/domain/per-repo-scoping.md documents the current contract in its "Hazards" and "Tagged-Write Call Site" sections and will need updating if the contract changes.
+
+VERIFICATION REQUIREMENT. A test that does not require a real vault outage -- an injectable failing endpoint or a forced-failure flag -- exercising both the spool-on-failure and the replay-with-dedupe paths. scripts/tests/ is the existing home for this extension's suites (test-postflight-sapience-notes.sh and test-sapience-remember.sh already exist and should be extended rather than duplicated).
+
+NOT DUPLICATES (backlog reconciliation). The audit returned every overlap verdict at a maximum semantic score of 0.029 -- mechanical file-territory overlap with closed Sapience tasks, i.e. noise, not genuine prior coverage. Two near neighbours are explicitly NOT duplicates: project 600 (sapience_retrieve_cold_start_retry) added a bounded cold-start retry on the vault READ path only, and project 635 (enforce_sapience_postflight_wrapup_write) mechanically anchored the postflight wrapup WRITE call site but gave it no durable queue. Neither provides a spool or replay for a failed write.
+
+SITING NOTE FOR THE IMPLEMENTER. Every edit lands under /home/benjamin/.config/nvim/agent-system/extensions/sapience/. Never hand-author under any repo's .claude/** deploy tree -- that tree is regenerated and such an edit is silently wiped. After implementation, each consuming repo picks the change up via its own redeploy.
+
+FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh, agent-system/extensions/sapience/scripts/lib/, agent-system/extensions/sapience/scripts/tests/, agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md
+
+---
 
 ### 903. Revise /meta to amend before it creates, state what each change removes, and shrink the builder
 - **Status**: [COMPLETED]
