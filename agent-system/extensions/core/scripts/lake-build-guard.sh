@@ -109,6 +109,12 @@
 #                                 [-- LAKE ARGS...]
 #   lake-build-guard.sh --help
 #
+# --dir AND THE WORKING DIRECTORY: `--dir` selects the project root this guard keys on -- the
+#   directory its lock, result record, log and capture files live under (`<root>/.lake/`) and the
+#   tree its fingerprint reads. It does not change directory: `lake` runs in the caller's current
+#   directory. A caller wanting a build inside another tree (a copy of the package, for instance)
+#   must `cd` into that tree itself before invoking this guard.
+#
 # WAITING ON AN IN-FLIGHT GUARDED BUILD: read `holder_pid` from the result record (or from
 #   `status --verbose`, see cmd_status() below), then poll that PID directly:
 #     while kill -0 "$holder_pid" 2>/dev/null; do sleep 1; done
@@ -337,7 +343,9 @@ Usage:
   lake-build-guard.sh --help
 
 Global options:
-  --dir DIR, -d DIR      Directory to resolve the Lean project from (default: $PWD).
+  --dir DIR, -d DIR      Directory to resolve the Lean project from (default: $PWD). Sets
+                          where the guard's lock and result files live only; `lake` runs in
+                          the caller's current directory, so `cd` into a tree to build there.
   --timeout SECS         (build only) Seconds to wait for the lock before giving up. Default 600.
   --memory-bound         (build only) Wrap the build in `systemd-run --user --scope` with a
                           memory ceiling. Equivalent to LAKE_BUILD_GUARD_MEMORY_BOUND=1.
