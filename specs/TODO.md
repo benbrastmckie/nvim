@@ -1,5 +1,5 @@
 ---
-next_project_number: 905
+next_project_number: 908
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 905
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -21,6 +21,7 @@ next_project_number: 905
 ### Extensions
 
 830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
+905 [NOT STARTED] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
 
@@ -46,6 +47,8 @@ next_project_number: 905
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
+906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
+907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
 
 ### Sapience
 
@@ -70,6 +73,36 @@ next_project_number: 905
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 907. Flaky suites under concurrent sweep
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.
+
+---
+
+### 906. Verify touched lean path coverage
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to. Land either a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Research how verification_scope declarable resolver backend is meant to be used before choosing.
+
+---
+
+### 905. Lean challenge snapshot dotted and variable
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with "Ok resolves to more than one declaration in the current tree", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.
+
+---
 
 ### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
 - **Status**: [NOT STARTED]

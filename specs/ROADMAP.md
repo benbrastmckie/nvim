@@ -276,4 +276,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818
+818, 904, 905, 906, 907

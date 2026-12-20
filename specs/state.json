@@ -1,7 +1,122 @@
 {
   "version": "1.1.0",
-  "next_project_number": 905,
+  "next_project_number": 908,
   "active_projects": [
+    {
+      "project_number": 907,
+      "project_name": "flaky_suites_under_concurrent_sweep",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.",
+      "topic": "agent-system",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/tests/test-handoff-dispatch-identity.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh"
+      ],
+      "created": "2026-12-20T15:43:57Z",
+      "last_updated": "2026-12-20T15:43:57Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "flaky_suites_under_concurrent_sweep",
+          "project_number": null,
+          "title": "Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 23,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 906,
+      "project_name": "verify_touched_lean_path_coverage",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to. Land either a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Research how verification_scope declarable resolver backend is meant to be used before choosing.",
+      "topic": "agent-system",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/verify-touched.sh"
+      ],
+      "created": "2026-12-20T15:43:05Z",
+      "last_updated": "2026-12-20T15:43:05Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "verify_touched_lean_path_coverage",
+          "project_number": null,
+          "title": "Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to. Land either a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Research how verification_scope declarable resolver backend is meant to be used before choosing."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 10,
+          "scope-blind": 49,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 877,
+            "project_name": "fix_two_red_core_suites_subprocess_and_fixture",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/verify-touched.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.0627752264393835
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 905,
+      "project_name": "lean_challenge_snapshot_dotted_and_variable",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
+      "topic": "extensions",
+      "file_scope": [
+        "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+      ],
+      "created": "2026-12-20T15:42:18Z",
+      "last_updated": "2026-12-20T15:42:18Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "lean_challenge_snapshot_dotted_and_variable",
+          "project_number": null,
+          "title": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 11,
+          "scope-blind": 49,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 533,
+            "project_name": "lake_build_guard_stale_replay_env_lean_file",
+            "shared_paths": [
+              "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.05389706225009566
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
     {
       "project_number": 903,
       "project_name": "meta_amend_before_create_smaller_builder",
