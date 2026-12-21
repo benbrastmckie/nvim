@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier three-phase plan for the /slice reconciliation pass. Phase 1 adds ss_cmd_reconcile to slice-series.sh (generalizing the existing content-based merged test to every invocation, closing fully-terminal landed milestones in both progress.status and review.state via one batched state-write.sh --regen-todo call) with three fixture cases and the four missing sandbox scripts; Phase 2 wires it into commands/slice.md STEP 1 ahead of the admission check with a dirtiness-gated scoped commit; Phase 3 redeploys and closes under __WHOLE_TREE__. Both pre-redeploy phases require CORE_TEST_SUBJECT_MODE=source-store, since the suite resolves both edited subjects deploy-tree-first, and defer the deployed-vs-source drift gate by name to Phase 3. Two issue-log entries recorded (a light-tier size-target tension, a research-reuse win).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/909_slice_reconcile_landed_milestones_at_invocation/plans/01_reconcile-landed-milestones.md",
+      "summary": "Light-tier three-phase plan: ss_cmd_reconcile plus fixture cases, STEP 1 wiring with a scoped commit, then redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that settled every code premise; no further research, revision, or division needed.",
+    "evidence": [
+      "every reused predicate and call shape is an existing, located code path",
+      "three phases with real ordering edges, including a mandatory final redeploy",
+      "the one design edge case is an explicit non-goal with a named follow-up owner"
+    ]
+  },
+  "dispatch_seq": 2
+}

@@ -9210,7 +9210,7 @@
     {
       "project_number": 909,
       "project_name": "slice_reconcile_landed_milestones_at_invocation",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Reconcile landed slices and milestones when /slice starts",
       "description": "Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.\n\nMEASURED DEFECT (a deployed repository, 2026-12-21): four slices of series `integration-work-to-main` were squash-landed on `origin/main` -- each slice's built commit is an ancestor of the target -- yet the series document records all four `state: \"built\"`, three of their milestones render `completed, ready to slice` in `specs/ROADMAP.md`, and `milestone_maturity_candidate` returned a milestone whose first cut had already landed. A milestone's `progress.note` also named a member as researched after it had completed.\n\nThe only merged marking today sits in STEP 6, reached on the continue path alone, and no script closes a milestone when its slice lands.\n\nCHANGE: a reconciliation pass that runs first in STEP 1, ahead of the admission check, on every invocation. For each series document whose work ref is the current one, apply the content test `status` already uses for `merged=yes` (so a squash landing counts) and mark landed slices `merged`. For each milestone whose slice is merged and whose members are all terminal, set its `progress.status` and `review.state` to the closed values the roadmap generator and `milestone-maturity-lib.sh` already read. Then regenerate the roadmap through its existing caller contract. Print one line per slice and milestone changed, or one line saying nothing was stale. A milestone with open members whose earlier cut landed must stay open and must stop resolving as already-cut work; research settles how that is recorded. The pass is local only: writes through `state-write.sh`, one scoped commit, no push and no forge write.\n\nEDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh` (a reconcile subcommand beside `status`), `agent-system/extensions/git/scripts/tests/test-slice-series.sh`; read-only consumers to confirm against: `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`, `agent-system/extensions/core/scripts/roadmap-integration.sh`.\n\nDONE WHEN: a fixture series whose slice content is on the target is marked merged and its fully-terminal milestone closed by one invocation, with the roadmap regenerated; a second invocation changes nothing and says so; a milestone with an open member is left open; the suite passes.\n\nRemoves: the hand reconciliation an operator performs between a landing and the next cut, and the stale `ready to slice` rendering. Net: +250.",
@@ -9221,9 +9221,16 @@
           "path": "specs/909_slice_reconcile_landed_milestones_at_invocation/reports/01_reconcile-landed-milestones.md",
           "type": "report",
           "summary": "Design for a new slice-series.sh `reconcile` subcommand (marks squash-landed slices merged via the existing content test, closes fully-terminal milestones via progress.status/review.state through state-write.sh --regen-todo, idempotent no-op when nothing is stale), wired into commands/slice.md STEP 1 ahead of admission, plus the test-sandbox dependency list needed to exercise it."
+        },
+        {
+          "path": "specs/909_slice_reconcile_landed_milestones_at_invocation/plans/01_reconcile-landed-milestones.md",
+          "type": "plan",
+          "summary": "Light-tier three-phase plan: ss_cmd_reconcile plus fixture cases, STEP 1 wiring with a scoped commit, then redeploy and close."
         }
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/slice-series.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
@@ -9245,15 +9252,15 @@
         },
         "degradations_count": 50
       },
-      "last_updated": "2026-12-21T17:02:49Z",
+      "last_updated": "2026-12-21T17:09:10Z",
       "session_id": "sess_1797872065_3508bd",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "A clear, fully-scoped change over two already-understood call sites with reusable existing predicates and a documented test-fixture extension path; no remaining code premise needs verifying before planning.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a research report that settled every code premise; no further research, revision, or division needed.",
         "evidence": [
-          "edit targets are three named files with precise insertion points already located",
-          "reused predicates (ss_slice_content_matches_target, milestone_maturity_done_open, state-write.sh --regen-todo) are existing, already-tested code paths",
-          "one identified design edge case (reopen-after-closing) is explicitly out of scope and logged as a follow-up rather than blocking planning"
+          "every reused predicate and call shape is an existing, located code path (ss_slice_content_matches_target, milestone_maturity_done_open, state-write.sh --regen-todo, milestone-review-handoff.sh's call shape)",
+          "three phases with real ordering edges: the command file names a subcommand that must exist first, and the redeploy must follow both source-store edits",
+          "the one design edge case (reopen-after-closing) is an explicit non-goal with a named follow-up owner (/roadmap), not an open question"
         ]
       },
       "route_verdict_history": [
@@ -9263,9 +9270,21 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-21T17:02:49Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-21T17:09:10Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 910,
