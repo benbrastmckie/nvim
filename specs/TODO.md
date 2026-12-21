@@ -58,7 +58,7 @@ next_project_number: 911
 
 ### Agent System Git Surface
 
-909 [PLANNED] — Reconcile landed slices and milestones when /slice starts
+909 [IMPLEMENTING] — Reconcile landed slices and milestones when /slice starts
   └─ 910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
 
 ### Cloud Offload
@@ -82,7 +82,7 @@ next_project_number: 911
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909
@@ -107,7 +107,7 @@ Removes: the manual landing step and the hand edit of slice state after it. Net:
 ---
 
 ### 909. Reconcile landed slices and milestones when /slice starts
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None

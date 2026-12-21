@@ -10,8 +10,33 @@
 # forge. Grepping this file for any of the forbidden WRITE-shaped invocations (outside this
 # header) returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly six; any other argument, including none, is a named refusal)
+# SUBCOMMANDS (exactly seven; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
+#   reconcile                  Takes NO document-path argument (the one exception to the
+#                               CANDIDATE-DOCUMENT convention below): globs every durable series
+#                               document under specs/.orchestration/slices/*.json and brings the
+#                               slice/milestone layers up to date before anything else reads
+#                               them. Degrades and skips (never refuses) a document that fails to
+#                               parse, is missing a required key, or whose target/work_ref fail to
+#                               resolve live, and keeps only documents whose resolved work_ref
+#                               commit equals the current checkout. For each kept document,
+#                               generalizes the content-based `merged=yes` test `status` already
+#                               computes (ss_slice_content_matches_target) from a reported fact to
+#                               a write, for every slice not already `state == "merged"`; rewrites
+#                               the document in place only when at least one slice actually
+#                               changed. Then, over every `merged` slice id (fresh or
+#                               already-recorded) matching a `roadmap_milestones[]` entry not
+#                               already `progress.status == "closed"`, tests all-members-terminal
+#                               via `lib/milestone-maturity-lib.sh`'s shared
+#                               `milestone_maturity_done_open` and closes every milestone that
+#                               passes, setting both `progress.status` and `review.state` through
+#                               exactly one `state-write.sh --regen-todo` call (which chains the
+#                               roadmap regeneration through its own existing caller contract).
+#                               Prints one `SLICE`/`MILESTONE` line per change, or exactly one
+#                               nothing-stale line and zero writes on an all-clean invocation.
+#                               Never pushes, never opens or closes anything on a forge, and
+#                               writes no series document outside specs/.orchestration/ (which is
+#                               itself gitignored, so this subcommand commits nothing).
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
 #                               in the target->work-ref difference is in exactly one slice,
@@ -62,13 +87,16 @@
 #                               on stdin cannot provide -- the same rationale `abandon` already
 #                               applies to itself.
 #
-# Every subcommand takes a CANDIDATE-DOCUMENT input: a positional path, or `-` to read the
-# series document from stdin. This is deliberately NOT the durable series path
-# (specs/.orchestration/slices/<series id>.json) -- the script has no notion of a "durable"
-# path at all. A caller validating a not-yet-approved proposal passes a throwaway candidate
-# document (or feeds it on stdin); only once a caller has decided to persist it does it pass
-# the durable path itself. This is how a validation run can produce the counts a proposal
-# prompt needs without writing anything.
+# Every subcommand except `reconcile` takes a CANDIDATE-DOCUMENT input: a positional path, or
+# `-` to read the series document from stdin. `reconcile` alone takes no document argument at
+# all -- it globs every durable document itself (see its own entry above). This is deliberately
+# NOT the durable series path
+# (specs/.orchestration/slices/<series id>.json) -- for every OTHER subcommand, the script has no
+# notion of a "durable" path at all. A caller validating a not-yet-approved proposal passes a
+# throwaway candidate document (or feeds it on stdin); only once a caller has decided to persist
+# it does it pass the durable path itself. This is how a validation run can produce the counts a
+# proposal prompt needs without writing anything. `reconcile` is the one exception: it knows the
+# durable glob itself, because it has no candidate document to be given in the first place.
 #
 # THE SERIES-DOCUMENT SCHEMA
 # ----------------------------
@@ -333,6 +361,7 @@ ss_usage() {
   echo "       $0 build [--only <id>] <document-path|->" >&2
   echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
+  echo "       $0 reconcile" >&2
   exit 2
 }
 
@@ -2157,6 +2186,146 @@ ss_cmd_defer() {
   fi
 }
 
+# ss_cmd_reconcile -- brings the slice and milestone layers up to date BEFORE anything reads
+# them; see this subcommand's own doc comment at the top of this file for the full contract.
+# Takes no argument. Never calls ss_refuse: every malformed/unresolvable document is a silent
+# degrade-and-skip, mirroring ss_cmd_status's own never-refuse-on-report philosophy, because the
+# whole point of this subcommand is to run unconditionally on every invocation without ever
+# being the reason `/slice` stops.
+ss_cmd_reconcile() {
+  local current_commit=""
+  current_commit="$(git rev-parse HEAD 2>/dev/null || true)"
+
+  local -a doc_files=()
+  shopt -s nullglob
+  doc_files=(specs/.orchestration/slices/*.json)
+  shopt -u nullglob
+
+  local -a report_lines=()
+  local -a merged_ids=()
+
+  local f
+  for f in "${doc_files[@]}"; do
+    [ -f "$f" ] || continue
+
+    local raw=""
+    raw="$(cat "$f" 2>/dev/null)" || continue
+    if ! printf '%s' "$raw" | jq -e 'type == "object"' >/dev/null 2>&1; then
+      continue
+    fi
+    local missing=""
+    missing="$(printf '%s' "$raw" | jq -r '
+      ["series_id","target","work_ref","slices"] - keys | .[]' 2>/dev/null)"
+    [ -z "$missing" ] || continue
+
+    SS_DOC="$raw"
+    local target_commit="" work_commit=""
+    target_commit="$(ss_resolve_target_commit)"
+    [ -n "$target_commit" ] || continue
+    work_commit="$(ss_resolve_work_ref_commit)"
+    [ -n "$work_commit" ] || continue
+    [ -n "$current_commit" ] && [ "$work_commit" = "$current_commit" ] || continue
+
+    SS_TARGET_COMMIT="$target_commit"
+    SS_WORK_COMMIT="$work_commit"
+
+    local series_id=""
+    series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
+
+    local -a ids=()
+    mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+    local doc_changed=0
+    local id
+    for id in "${ids[@]}"; do
+      [ -n "$id" ] || continue
+      local state=""
+      state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
+      if [ "$state" != "merged" ]; then
+        local ref="" local_commit=""
+        ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
+        [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
+        local_commit="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
+        if [ -n "$local_commit" ] && ss_slice_content_matches_target "$id" "$local_commit"; then
+          SS_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" '
+            .slices |= map(if .id == $id then .state = "merged" else . end)')"
+          state="merged"
+          doc_changed=1
+          report_lines+=("SLICE ${series_id} ${id} marked merged")
+        fi
+      fi
+      [ "$state" = "merged" ] && merged_ids+=("$id")
+    done
+
+    [ "$doc_changed" -eq 1 ] && printf '%s\n' "$SS_DOC" >"$f"
+  done
+
+  # Milestone closing: only reached when at least one merged slice id exists to test, and only
+  # when a state.json is present at all -- a repository with neither has nothing to close.
+  local -a close_ids=()
+  if [ "${#merged_ids[@]}" -gt 0 ] && [ -f "specs/state.json" ]; then
+    # shellcheck source=lib/milestone-maturity-lib.sh disable=SC1091
+    source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
+
+    local archive_file="specs/archive/state.json"
+    [ -f "$archive_file" ] || archive_file="/dev/null"
+
+    local merged_ids_json=""
+    merged_ids_json="$(printf '%s\n' "${merged_ids[@]}" | sort -u | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+
+    local candidates_json=""
+    candidates_json="$(jq -c --argjson ids "$merged_ids_json" --slurpfile arch "$archive_file" "${MILESTONE_MATURITY_JQ_DEFS}"'
+      def terminal: ["completed","abandoned","expanded"];
+      ($arch[0] // {}) as $a
+      | (.active_projects // []) as $ap
+      | milestone_maturity_done_open($a; $ap; terminal) as $mm
+      | [ (.roadmap_milestones // [])[]
+          | select((.progress.status // "") != "closed")
+          | select((.id | tostring) as $mid | $ids | index($mid) != null)
+          | . as $m
+          | ([($m.batches // [])[] | (.task_ids // [])[]] | unique) as $members
+          | select(($members | length) > 0)
+          | select(($members - $mm.done) | length == 0)
+          | (.id | tostring)
+        ]
+    ' "specs/state.json" 2>/dev/null)"
+
+    if [ -n "$candidates_json" ] && [ "$candidates_json" != "null" ]; then
+      mapfile -t close_ids < <(printf '%s' "$candidates_json" | jq -r '.[]' 2>/dev/null)
+    fi
+  fi
+
+  if [ "${#close_ids[@]}" -gt 0 ]; then
+    local close_ids_json="" today="" session_id=""
+    close_ids_json="$(printf '%s\n' "${close_ids[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+    today="$(common_timestamp_date)"
+    session_id="$(common_session_id)"
+    if bash "${SCRIPT_DIR}/state-write.sh" \
+      '(.roadmap_milestones[] | select((.id|tostring) as $i | $ids | index($i) != null)).progress.status = "closed"
+       | (.roadmap_milestones[] | select((.id|tostring) as $i | $ids | index($i) != null)).review = {"state": "merged", "updated": $today}' \
+      --session-id "$session_id" \
+      --argjson ids "$close_ids_json" --arg today "$today" \
+      --regen-todo >/dev/null 2>&1; then
+      local mid
+      for mid in "${close_ids[@]}"; do
+        [ -n "$mid" ] || continue
+        report_lines+=("MILESTONE ${mid} closed")
+      done
+    else
+      echo "WARNING: slice-series.sh: reconcile: state-write.sh failed; milestone close(s) not persisted this invocation" >&2
+    fi
+  fi
+
+  if [ "${#report_lines[@]}" -eq 0 ]; then
+    echo "RECONCILE nothing stale"
+  else
+    local line
+    for line in "${report_lines[@]}"; do
+      echo "$line"
+    done
+  fi
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -2204,11 +2373,14 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_abandon "$1"
       ;;
+    reconcile)
+      ss_cmd_reconcile
+      ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile"
       ;;
   esac
 }

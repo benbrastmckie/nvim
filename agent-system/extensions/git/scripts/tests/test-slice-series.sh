@@ -61,11 +61,32 @@ SGF="$(common_test_resolve_subject "slice-gate-forecast.sh" "deploy-tree-first" 
 SCT="$(common_test_resolve_subject "slice-ci-tracker.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/slice-ci-tracker.sh" \
   "$EXT_ROOT/git/scripts/slice-ci-tracker.sh")" || exit 2
+# RECONCILE_STATE_WRITE/RECONCILE_ROADMAP_INTEGRATION/RECONCILE_GENERATE_TODO/RECONCILE_TASK_LOCK
+# -- the four core-extension scripts (never git-extension siblings, unlike SGF/SCT above) the
+# `reconcile` subcommand's milestone-closing path calls into: resolved the same deploy-tree-first
+# way as GUARD (also a core script) above, used only by install_reconcile_scripts below for the
+# reconcile fixtures' own sandbox.
+RECONCILE_STATE_WRITE="$(common_test_resolve_subject "state-write.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/state-write.sh" \
+  "$EXT_ROOT/core/scripts/state-write.sh")" || exit 2
+RECONCILE_ROADMAP_INTEGRATION="$(common_test_resolve_subject "roadmap-integration.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/roadmap-integration.sh" \
+  "$EXT_ROOT/core/scripts/roadmap-integration.sh")" || exit 2
+RECONCILE_GENERATE_TODO="$(common_test_resolve_subject "generate-todo.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/generate-todo.sh" \
+  "$EXT_ROOT/core/scripts/generate-todo.sh")" || exit 2
+RECONCILE_TASK_LOCK="$(common_test_resolve_subject "task-lock.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/task-lock.sh" \
+  "$EXT_ROOT/core/scripts/task-lock.sh")" || exit 2
 common_test_declare_subject "$SS"
 common_test_declare_subject "$GUARD"
 common_test_declare_subject "$CMD"
 common_test_declare_subject "$SGF"
 common_test_declare_subject "$SCT"
+common_test_declare_subject "$RECONCILE_STATE_WRITE"
+common_test_declare_subject "$RECONCILE_ROADMAP_INTEGRATION"
+common_test_declare_subject "$RECONCILE_GENERATE_TODO"
+common_test_declare_subject "$RECONCILE_TASK_LOCK"
 
 PASSED=0
 FAILED=0
@@ -97,6 +118,29 @@ install_sct_script() {
   local d="$1"
   cp "$SCT" "$d/.claude/scripts/slice-ci-tracker.sh"
   chmod +x "$d/.claude/scripts/slice-ci-tracker.sh"
+}
+
+# install_reconcile_scripts <repo> -- installs the four core-extension scripts the `reconcile`
+# subcommand's milestone-closing path calls into (state-write.sh, roadmap-integration.sh,
+# generate-todo.sh, task-lock.sh), alongside an already-install_scripts'd sandbox, for the
+# reconcile fixtures below only (every other fixture in this file has no need of them). Every
+# lib/ file these four source (milestone-maturity-lib.sh, status-vocabulary.sh, etc.) is already
+# present: install_scripts's own `cp -r "$LIBDIR/."` already copies the whole core lib/
+# directory, not a hand-picked subset. generate-todo.sh's own `generate-task-order.sh` call is
+# deliberately NOT installed here: it is a non-fatal warning path (`state-write.sh` only warns
+# and proceeds when generate-todo.sh itself fails -- see that script's "Warning:
+# generate-todo.sh failed" line), confirmed empirically against this exact four-script set
+# before this function was written, so adding a fifth script the plan never named would be scope
+# creep this fixture does not need: the reconcile fixtures assert against specs/state.json and
+# specs/ROADMAP.md, never specs/TODO.md.
+install_reconcile_scripts() {
+  local d="$1"
+  cp "$RECONCILE_STATE_WRITE" "$d/.claude/scripts/state-write.sh"
+  cp "$RECONCILE_ROADMAP_INTEGRATION" "$d/.claude/scripts/roadmap-integration.sh"
+  cp "$RECONCILE_GENERATE_TODO" "$d/.claude/scripts/generate-todo.sh"
+  cp "$RECONCILE_TASK_LOCK" "$d/.claude/scripts/task-lock.sh"
+  chmod +x "$d/.claude/scripts/state-write.sh" "$d/.claude/scripts/roadmap-integration.sh" \
+    "$d/.claude/scripts/generate-todo.sh" "$d/.claude/scripts/task-lock.sh"
 }
 
 # make_repo -- a sandbox on $BRANCH_TARGET with a sibling $BRANCH_WORK carrying one commit that
@@ -1491,7 +1535,7 @@ else
   common_test_fail "static check: found a review-stack-prepare.sh reference" "$dep_hits"
 fi
 
-other_source_hits="$(grep -nE '^\s*(source|\.)\s+"?\$\{?SCRIPT_DIR\}?/' "$SS" | grep -v 'lib/common\.sh' | grep -v 'deploy-root-guard\.sh' || true)"
+other_source_hits="$(grep -nE '^\s*(source|\.)\s+"?\$\{?SCRIPT_DIR\}?/' "$SS" | grep -v '/lib/' | grep -v 'deploy-root-guard\.sh' || true)"
 if [ -z "$other_source_hits" ]; then
   common_test_pass "static check: slice-series.sh sources nothing outside lib/ and deploy-root-guard.sh"
 else
@@ -3738,6 +3782,206 @@ if [ -z "$cmd_forbidden_hits" ] && [ -z "$cmd_bare_force_hits" ]; then
 else
   common_test_fail "880: forge-write/bare-force re-assertion" "forbidden=${cmd_forbidden_hits} bare_force=${cmd_bare_force_hits}"
 fi
+
+# =====================================================================
+# reconcile: bring the slice and milestone layers up to date before anything reads them.
+# =====================================================================
+
+# install_reconcile_milestone_state <repo> [--second-member-open] -- seeds <repo>/specs/state.json
+# with one roadmap_milestones entry (id "m1", matching make_reconcile_repo's own slice id) and a
+# fresh <repo>/specs/archive/state.json (empty, present only so the archive-slurp path has a
+# real, parseable file to open). Default: one declared member (501, status completed) -- the
+# all-terminal case a landed slice's milestone should close on. --second-member-open adds a
+# second declared member (502, status planned) -- the member union is no longer all-terminal
+# even though m1's own slice content still matches the target, so the milestone must stay open.
+install_reconcile_milestone_state() {
+  local d="$1" second_open="${2:-}"
+  mkdir -p "$d/specs" "$d/specs/archive"
+  echo '{}' >"$d/specs/archive/state.json"
+  if [ "$second_open" = "--second-member-open" ]; then
+    cat >"$d/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 501, "title": "Reconcile fixture member, done", "status": "completed"},
+    {"project_number": 502, "title": "Reconcile fixture member, still open", "status": "planned"}
+  ],
+  "roadmap_milestones": [
+    {
+      "id": "m1",
+      "title": "Reconcile Fixture Milestone",
+      "progress": {"status": "planned"},
+      "review": {"state": "none"},
+      "batches": [{"task_ids": [501, 502]}]
+    }
+  ]
+}
+EOF
+  else
+    cat >"$d/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 501, "title": "Reconcile fixture member, done", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {
+      "id": "m1",
+      "title": "Reconcile Fixture Milestone",
+      "progress": {"status": "planned"},
+      "review": {"state": "none"},
+      "batches": [{"task_ids": [501]}]
+    }
+  ]
+}
+EOF
+  fi
+}
+
+# make_reconcile_repo -- a sandbox shaped for the reconcile fixtures below: one slice "m1" (an
+# id chosen to match install_reconcile_milestone_state's milestone id -- the milestone-grain
+# model, one slice id equal to the milestone id it was cut from) built on $BRANCH_WORK, its
+# content landed directly on $BRANCH_TARGET by a fresh, unrelated commit with byte-identical
+# content -- the same squash-recognition pattern the existing "a slice merged by squash" case
+# above already uses (no shared commit history, content only) -- and a durable series document
+# at specs/.orchestration/slices/s1.json still recording slice "m1" as "open". Installs the
+# reconcile scripts (install_reconcile_scripts) alongside the ordinary install_scripts copies,
+# and leaves the sandbox checked out on $BRANCH_WORK: the realistic /slice posture, since
+# `reconcile` keeps only a document whose resolved work_ref commit equals the CURRENT checkout,
+# and the work branch is where /slice always runs from.
+make_reconcile_repo() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  install_reconcile_scripts "$d"
+  echo base >"$d/README.md"
+  git -C "$d" add README.md >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceM"
+  echo one >"$d/sliceM/f1.txt"
+  git -C "$d" add sliceM >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  local featwork_commit
+  featwork_commit="$(git -C "$d" rev-parse "$BRANCH_WORK")"
+  git -C "$d" update-ref "refs/heads/slice/s1/m1" "$featwork_commit"
+
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  mkdir -p "$d/sliceM"
+  echo one >"$d/sliceM/f1.txt"
+  git -C "$d" add sliceM >/dev/null 2>&1
+  git -C "$d" commit -q -m "squash land m1" >/dev/null 2>&1
+
+  mkdir -p "$d/specs/.orchestration/slices"
+  cat >"$d/specs/.orchestration/slices/s1.json" <<EOF
+{
+  "series_id": "s1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "m1", "title": "Reconcile Fixture Milestone", "paths": ["sliceM/*"], "depends_on": [], "over_bar_reason": "", "state": "open", "ref": "refs/heads/slice/s1/m1"}
+  ]
+}
+EOF
+
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  printf '%s' "$d"
+}
+
+# -----------------------------------------------------------------------
+# reconcile: a fixture series whose slice content is on the target is marked merged and its
+# fully-terminal milestone closed by one invocation, with specs/ROADMAP.md regenerated and the
+# milestone no longer rendered.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+run_ss "$repo" reconcile
+reconcile_slice_line="$(printf '%s' "$LAST_OUT" | grep -F "SLICE s1 m1 marked merged" || true)"
+reconcile_milestone_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+reconcile_doc_state="$(jq -r '.slices[0].state' "$repo/specs/.orchestration/slices/s1.json" 2>/dev/null)"
+reconcile_progress_status="$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json" 2>/dev/null)"
+reconcile_review_state="$(jq -r '.roadmap_milestones[0].review.state' "$repo/specs/state.json" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -n "$reconcile_milestone_line" ] \
+  && [ "$reconcile_doc_state" = "merged" ] && [ "$reconcile_progress_status" = "closed" ] \
+  && [ "$reconcile_review_state" = "merged" ] \
+  && [ -f "$repo/specs/ROADMAP.md" ] && ! grep -qF "Reconcile Fixture Milestone" "$repo/specs/ROADMAP.md"; then
+  common_test_pass "reconcile: a squash-landed slice is marked merged and its fully-terminal milestone is closed (progress.status + review.state) by one invocation, with ROADMAP.md regenerated and the milestone no longer rendered"
+else
+  common_test_fail "reconcile: squash-land + close case" "exit=${LAST_CODE} out=${LAST_OUT} doc_state=${reconcile_doc_state} progress=${reconcile_progress_status} review=${reconcile_review_state}"
+fi
+
+# -----------------------------------------------------------------------
+# reconcile: a second invocation reports nothing stale and leaves specs/state.json and
+# specs/ROADMAP.md byte-identical -- no write, not merely no net change.
+# -----------------------------------------------------------------------
+state_before="$(cat "$repo/specs/state.json")"
+roadmap_before="$(cat "$repo/specs/ROADMAP.md")"
+doc_before="$(cat "$repo/specs/.orchestration/slices/s1.json")"
+run_ss "$repo" reconcile
+state_after="$(cat "$repo/specs/state.json")"
+roadmap_after="$(cat "$repo/specs/ROADMAP.md")"
+doc_after="$(cat "$repo/specs/.orchestration/slices/s1.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "RECONCILE nothing stale" ] \
+  && [ "$state_before" = "$state_after" ] && [ "$roadmap_before" = "$roadmap_after" ] \
+  && [ "$doc_before" = "$doc_after" ]; then
+  common_test_pass "reconcile: a second invocation prints the nothing-stale line and leaves state.json, ROADMAP.md, and the series document byte-identical"
+else
+  common_test_fail "reconcile: second-invocation no-op case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: a milestone with one open member stays open -- progress.status unchanged, render
+# unchanged -- though its slice content-matches the target.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo" --second-member-open
+run_ss "$repo" reconcile
+reconcile_slice_line="$(printf '%s' "$LAST_OUT" | grep -F "SLICE s1 m1 marked merged" || true)"
+reconcile_milestone_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+reconcile_doc_state="$(jq -r '.slices[0].state' "$repo/specs/.orchestration/slices/s1.json" 2>/dev/null)"
+reconcile_progress_status="$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -z "$reconcile_milestone_line" ] \
+  && [ "$reconcile_doc_state" = "merged" ] && [ "$reconcile_progress_status" = "planned" ]; then
+  common_test_pass "reconcile: a milestone with one open member stays open (progress.status unchanged) even though its slice content-matches the target"
+else
+  common_test_fail "reconcile: open-member-stays-open case" "exit=${LAST_CODE} out=${LAST_OUT} doc_state=${reconcile_doc_state} progress=${reconcile_progress_status}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: a malformed or unresolvable series document is skipped without aborting the rest
+# of the pass -- a well-formed, kept document in the same glob still reconciles normally.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+printf '{not valid json' >"$repo/specs/.orchestration/slices/malformed.json"
+cat >"$repo/specs/.orchestration/slices/missing-keys.json" <<'EOF'
+{"series_id": "s2"}
+EOF
+cat >"$repo/specs/.orchestration/slices/unresolvable.json" <<EOF
+{
+  "series_id": "s3",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}-does-not-exist", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1, "files": 1, "source": "default"},
+  "not_landing": [],
+  "slices": []
+}
+EOF
+run_ss "$repo" reconcile
+reconcile_slice_line="$(printf '%s' "$LAST_OUT" | grep -F "SLICE s1 m1 marked merged" || true)"
+reconcile_milestone_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -n "$reconcile_milestone_line" ]; then
+  common_test_pass "reconcile: a malformed, a keys-missing, and an unresolvable series document are all skipped without aborting the pass, while the well-formed document in the same glob still reconciles"
+else
+  common_test_fail "reconcile: degrade-and-skip case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
 
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"

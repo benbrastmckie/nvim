@@ -1,7 +1,7 @@
 # Implementation Plan: Task #909
 
 - **Task**: 909 - Reconcile landed slices and milestones when `/slice` starts
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/909_slice_reconcile_landed_milestones_at_invocation/reports/01_reconcile-landed-milestones.md
@@ -56,43 +56,54 @@ HEAD rather than at plan time.
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: `ss_cmd_reconcile` and its fixture cases [NOT STARTED]
+### Phase 1: `ss_cmd_reconcile` and its fixture cases [COMPLETED]
 
 **Goal**: The subcommand exists, is dispatched by `ss_main`, and is proven by fixture cases
 covering all three DONE WHEN scenarios.
 
 **Tasks**:
 
-- [ ] Add `ss_cmd_reconcile`, taking no document-path argument: glob
+- [x] Add `ss_cmd_reconcile`, taking no document-path argument: glob
       `specs/.orchestration/slices/*.json`; degrade-and-skip (never `ss_refuse`) any document that
       fails `ss_load_document` or whose `work_ref`/`target` fail to resolve, per `ss_cmd_status`'s
       never-refuse-on-report philosophy; keep only documents whose resolved work-ref commit equals
-      the current one.
-- [ ] For each kept document, for each slice not already `state == "merged"`: resolve its local
+      the current one. *(completed)*
+- [x] For each kept document, for each slice not already `state == "merged"`: resolve its local
       ref's commit, test `ss_slice_content_matches_target`, and on a match rewrite `state` to
-      `merged` using `ss_cmd_defer`'s jq-transform-then-`printf`-write pattern.
-- [ ] Source `milestone-maturity-lib.sh` and, for every `merged` slice `id` matching a
+      `merged` using `ss_cmd_defer`'s jq-transform-then-`printf`-write pattern. *(completed)*
+- [x] Source `milestone-maturity-lib.sh` and, for every `merged` slice `id` matching a
       `roadmap_milestones[]` entry not already `progress.status == "closed"`, test
       all-members-terminal with `milestone_maturity_done_open` — never a re-expressed
-      `["completed","abandoned","expanded"]` literal.
-- [ ] If the close set is non-empty, issue exactly ONE `state-write.sh --regen-todo` call batching
+      `["completed","abandoned","expanded"]` literal. *(completed)*
+- [x] If the close set is non-empty, issue exactly ONE `state-write.sh --regen-todo` call batching
       every milestone's `.progress.status = "closed"` and
       `.review = {"state": "merged", "updated": $today}` into a single jq filter (one mutex
-      acquisition, not N), following `milestone-review-handoff.sh:428-431`'s call shape.
-- [ ] Print one `SLICE <series_id> <id> marked merged` / `MILESTONE <id> closed` line per change;
+      acquisition, not N), following `milestone-review-handoff.sh:428-431`'s call shape. *(completed)*
+- [x] Print one `SLICE <series_id> <id> marked merged` / `MILESTONE <id> closed` line per change;
       on the all-clean path print exactly one nothing-stale line and perform zero document
-      rewrites and zero `state-write.sh` calls.
-- [ ] Register `reconcile` in `ss_main`'s dispatch and in the usage/help text.
-- [ ] Extend the test sandbox with a sibling of `install_sct_script` installing `state-write.sh`,
+      rewrites and zero `state-write.sh` calls. *(completed)*
+- [x] Register `reconcile` in `ss_main`'s dispatch and in the usage/help text. *(completed)*
+- [x] Extend the test sandbox with a sibling of `install_sct_script` installing `state-write.sh`,
       `roadmap-integration.sh`, `generate-todo.sh`, and `task-lock.sh` from the core extension's
       scripts root; confirm against `install_scripts` what is actually missing rather than
-      assuming this list.
-- [ ] Add cases, seeding `roadmap_milestones`/`active_projects`/`specs/archive/state.json` from
+      assuming this list. *(completed: confirmed empirically in a standalone sandbox -- these
+      four suffice; generate-todo.sh's own generate-task-order.sh dependency is a non-fatal
+      warning path left uninstalled, since state-write.sh only warns and proceeds on that
+      failure and the fixtures assert against state.json/ROADMAP.md, never TODO.md)*
+- [x] Add cases, seeding `roadmap_milestones`/`active_projects`/`specs/archive/state.json` from
       the `install_milestone_fixture` template extended with a `review` field: (a) a landed slice
       is marked `merged` and its fully-terminal milestone closed, with `specs/ROADMAP.md`
       regenerated and the milestone no longer rendered; (b) a second invocation prints the
       nothing-stale line and leaves both files byte-identical; (c) a milestone with one open
-      member stays open though its slice content-matches.
+      member stays open though its slice content-matches. *(deviation: altered — wrote a
+      dedicated `install_reconcile_milestone_state` helper rather than extending the existing
+      `install_milestone_fixture`: that fixture's hardcoded milestone id ("bodytest") and
+      member shape (one active, one archived) do not fit the milestone-grain match this
+      subcommand needs (slice id == milestone id) or the open-member variant case (c) needs a
+      second declared member; reusing it as a base and bolting a `review` field on would also
+      have risked the existing body-generation tests that already depend on its exact shape.
+      All three DONE WHEN scenarios plus a fourth, malformed/unresolvable-document degrade-and-
+      skip case are covered.)*
 
 **Timing**: 4 hours
 
