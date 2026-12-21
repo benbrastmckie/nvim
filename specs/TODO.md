@@ -13,7 +13,7 @@ next_project_number: 911
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,910 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -56,10 +56,6 @@ next_project_number: 911
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
 904 [NOT STARTED] — Spool and replay Sapience postflight notes so a vault outage...
 
-### Agent System Git Surface
-
-910 [IMPLEMENTING] — Add --squash and --pr landing modes to /slice, defaulting to...
-
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
@@ -80,7 +76,7 @@ next_project_number: 911
 ## Tasks
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909

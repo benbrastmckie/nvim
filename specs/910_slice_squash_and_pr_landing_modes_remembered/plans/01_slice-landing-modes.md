@@ -1,7 +1,7 @@
 # Implementation Plan: Task #910
 
 - **Task**: 910 - Give `/slice` a landing mode chosen by flag and remembered per repository
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: 910 declares `dependencies: [909]`; task 909 is `completed` in
   `specs/state.json` (verified at plan time), so the edge is discharged and nothing here waits on it.
