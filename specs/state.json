@@ -9210,7 +9210,7 @@
     {
       "project_number": 909,
       "project_name": "slice_reconcile_landed_milestones_at_invocation",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Reconcile landed slices and milestones when /slice starts",
       "description": "Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.\n\nMEASURED DEFECT (a deployed repository, 2026-12-21): four slices of series `integration-work-to-main` were squash-landed on `origin/main` -- each slice's built commit is an ancestor of the target -- yet the series document records all four `state: \"built\"`, three of their milestones render `completed, ready to slice` in `specs/ROADMAP.md`, and `milestone_maturity_candidate` returned a milestone whose first cut had already landed. A milestone's `progress.note` also named a member as researched after it had completed.\n\nThe only merged marking today sits in STEP 6, reached on the continue path alone, and no script closes a milestone when its slice lands.\n\nCHANGE: a reconciliation pass that runs first in STEP 1, ahead of the admission check, on every invocation. For each series document whose work ref is the current one, apply the content test `status` already uses for `merged=yes` (so a squash landing counts) and mark landed slices `merged`. For each milestone whose slice is merged and whose members are all terminal, set its `progress.status` and `review.state` to the closed values the roadmap generator and `milestone-maturity-lib.sh` already read. Then regenerate the roadmap through its existing caller contract. Print one line per slice and milestone changed, or one line saying nothing was stale. A milestone with open members whose earlier cut landed must stay open and must stop resolving as already-cut work; research settles how that is recorded. The pass is local only: writes through `state-write.sh`, one scoped commit, no push and no forge write.\n\nEDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh` (a reconcile subcommand beside `status`), `agent-system/extensions/git/scripts/tests/test-slice-series.sh`; read-only consumers to confirm against: `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`, `agent-system/extensions/core/scripts/roadmap-integration.sh`.\n\nDONE WHEN: a fixture series whose slice content is on the target is marked merged and its fully-terminal milestone closed by one invocation, with the roadmap regenerated; a second invocation changes nothing and says so; a milestone with an open member is left open; the suite passes.\n\nRemoves: the hand reconciliation an operator performs between a landing and the next cut, and the stale `ready to slice` rendering. Net: +250.",
@@ -9226,6 +9226,11 @@
           "path": "specs/909_slice_reconcile_landed_milestones_at_invocation/plans/01_reconcile-landed-milestones.md",
           "type": "plan",
           "summary": "Light-tier three-phase plan: ss_cmd_reconcile plus fixture cases, STEP 1 wiring with a scoped commit, then redeploy and close."
+        },
+        {
+          "path": "specs/909_slice_reconcile_landed_milestones_at_invocation/summaries/01_reconcile-landed-milestones-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed, decisions, plan deviations, verification, impacts, and follow-ups."
         }
       ],
       "file_scope": [
@@ -9252,7 +9257,7 @@
         },
         "degradations_count": 50
       },
-      "last_updated": "2026-12-21T17:09:28Z",
+      "last_updated": "2026-12-21T17:53:38Z",
       "session_id": "sess_1797872065_3508bd",
       "route_verdict": {
         "verdict": "implement",
@@ -9284,7 +9289,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 2
-      }
+      },
+      "completion_summary": "Added a reconcile subcommand to slice-series.sh that marks squash-landed slices merged and closes fully-terminal landed milestones (progress.status + review.state, with the roadmap regenerated), wired it as the unconditional first step of /slice's STEP 1 ahead of the admission check, and redeployed. All three DONE WHEN scenarios plus a degrade-and-skip case are covered by new fixtures; 209 passed, 0 failed."
     },
     {
       "project_number": 910,

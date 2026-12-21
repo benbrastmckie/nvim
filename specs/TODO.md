@@ -13,8 +13,8 @@ next_project_number: 911
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,909 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,910 | 533,887,888,909 | orchestrator, agent-system, agent-system-git-surface, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,910 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -58,8 +58,7 @@ next_project_number: 911
 
 ### Agent System Git Surface
 
-909 [IMPLEMENTING] — Reconcile landed slices and milestones when /slice starts
-  └─ 910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
+910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
 
 ### Cloud Offload
 
@@ -81,8 +80,7 @@ next_project_number: 911
 ## Tasks
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909
@@ -107,12 +105,13 @@ Removes: the manual landing step and the hand edit of slice state after it. Net:
 ---
 
 ### 909. Reconcile landed slices and milestones when /slice starts
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [909_slice_reconcile_landed_milestones_at_invocation/reports/01_reconcile-landed-milestones.md]
 - **Plan**: [909_slice_reconcile_landed_milestones_at_invocation/plans/01_reconcile-landed-milestones.md]
+- **Summary**: [909_slice_reconcile_landed_milestones_at_invocation/summaries/01_reconcile-landed-milestones-summary.md]
 
 **Description**: Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.
 
