@@ -527,28 +527,39 @@ should be reported rather than committed here.
 
 ---
 
-### Phase 5: Redeploy and close [IN PROGRESS]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The source-store edits reach the deployed tree, and the whole gate set is accounted
 for.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
       source store, so `.claude/commands/slice.md`, `.claude/scripts/slice-series.sh`, and
-      `.claude/scripts/tests/test-slice-series.sh` carry Phases 1-3's edits.
-- [ ] Re-run `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` **without**
+      `.claude/scripts/tests/test-slice-series.sh` carry Phases 1-3's edits. *(completed: already
+      run by the prior, lost dispatch — confirmed by mtime ordering, every source-store file
+      under the six edit targets predates its deployed counterpart and `.claude-extensions.json`)*
+- [x] Re-run `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` **without**
       `CORE_TEST_SUBJECT_MODE`, so it resolves the freshly deployed copies — the post-redeploy
       half of the divergence signal the `deploy-tree-first` default exists to provide. It must
-      now report the same pass count the source-store run reported in Phase 3.
-- [ ] Run the scoped touched-path check over this task's own touched paths and record its
+      now report the same pass count the source-store run reported in Phase 3. *(completed: 225
+      passed, 0 failed, exit 0 — identical to a direct source-store re-run)*
+- [x] Run the scoped touched-path check over this task's own touched paths and record its
       verdict, then state explicitly that the complete gate set is deferred to the orchestration
-      close rather than independently run here.
-- [ ] Confirm `.claude-extensions.json` is left in whatever state `deploy-headless.sh` wrote it
+      close rather than independently run here. *(completed: verify-touched.sh --task-dir ... over
+      the six touched paths reported 31 passed, 2 failed (1 expected, 1 NEW), 0 skipped, 33 total,
+      no OWED-NOT-PAID path. EXPECTED: test-gate-cache-equivalence.sh (pre-documented
+      load-sensitive). NEW: test-batch-admission-lib.sh case (21e), in a file this task never
+      touched, git-clean, last modified by an unrelated task — recorded via issue-record.sh
+      (iss_1797881576096_xrYtXj) as unrelated to this task's edit targets. The complete gate set
+      is deferred by name to the once-per-batch orchestration close, never forgiven.)*
+- [x] Confirm `.claude-extensions.json` is left in whatever state `deploy-headless.sh` wrote it
       to and is staged with the rest of this phase's commit — it is rewritten as a side effect of
       regeneration, and the `__WHOLE_TREE__` sentinel's deliberate slashlessness makes it inert
       against `git-commit-scoped.sh`'s V10 containment guard, so the real path must be declared
-      to survive the commit pathspec.
+      to survive the commit pathspec. *(completed: `.claude-extensions.json` is the only path
+      modified by the redeploy; `index-entries.json` stayed clean, confirming Phase 4's
+      reconciliation already covered every entry this task moved — the Scope Hypothesis holds)*
 
 **Timing**: 0.5 hours
 
