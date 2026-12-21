@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
-argument-hint: "[--plan] [--skip-review] [--local-greenness] [free-text description of what to slice]"
+argument-hint: "[--plan] [--skip-review] [--local-greenness] [--pr | --squash] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -39,7 +39,7 @@ forge CLI for the one call that opens a pull request.
 ## Usage
 
 ```
-/slice [--plan] [--skip-review] [free-text description of what to slice]
+/slice [--plan] [--skip-review] [--local-greenness] [--pr | --squash] [free-text description of what to slice]
 ```
 
 A description is optional and never required. When given, it steers both prompts: if it names
@@ -57,6 +57,17 @@ behaviour is exactly as if `--plan` had never been added to this command.
 already does. It suppresses STEP 2.5 (the review-and-revise pass) entirely rather than
 pre-answering its question — the step is not reached at all, not reached-and-skipped.
 
+`--pr` and `--squash` name this invocation's landing mode and compose with `--plan`,
+`--skip-review`, `--local-greenness`, and a free-text description exactly as those flags compose
+with each other. They are mutually exclusive — naming both is refused by name, before STEP 1
+runs. `--pr` is today's unchanged path: a slice branch is pushed and STEP 7 opens a pull
+request. `--squash` lands the already-built, already-one-commit slice directly on the target: the
+command prints one typed `/please git push` line and stops, opening no request and reaching
+neither the reviewer pool nor the per-slice body gate. With neither flag named, the mode is the
+one this repository last resolved from a flag (read from a small per-repo record); with no such
+record, the mode is `pr`. A series already in flight keeps the mode it was started in; naming
+the other flag against it is refused with the reason.
+
 ---
 
 ## Execution
@@ -70,8 +81,17 @@ If the invocation's argument text also contains a `--skip-review` token as its o
 a `--skip-review` invocation; strip that token too, by the same mechanics, in the same place.
 If the invocation's argument text also contains a `--local-greenness` token as its own word,
 this is a `--local-greenness` invocation; strip that token too, by the same mechanics, in the
-same place. Whatever free text remains after all three strips, if any, is still the optional
-description that steers STEP 2's prompt 1, exactly as without `--plan`.
+same place. If the invocation's argument text also contains a `--pr` token as its own word, this
+is a `--pr` invocation; strip that token too, by the same mechanics, in the same place. If the
+invocation's argument text also contains a `--squash` token as its own word, this is a `--squash`
+invocation; strip that token too, by the same mechanics, in the same place. Whatever free text
+remains after all five strips, if any, is still the optional description that steers STEP 2's
+prompt 1, exactly as without `--plan`.
+
+**Mutual-exclusion refusal (checked immediately after the strips above, before STEP 1 proper
+runs)**: when both a `--pr` token and a `--squash` token were present in the same invocation,
+print one line naming both — `Refused: --pr and --squash are mutually exclusive; name exactly
+one, or neither to use the remembered mode.` — and **STOP**. Write nothing and resolve nothing.
 
 ### STEP 1: Resolution (printed, no question)
 
@@ -111,6 +131,39 @@ command's own session id (it has none to thread here): `git-commit-scoped.sh` re
 grant beyond this command's already-declared `allowed-tools`, matching STEP 4a's and STEP 5's
 own `sess_slice_<series_id>` precedent for the same reason -- this call just has no series id
 yet to compose one from.
+
+**EXECUTE NOW next**: resolve this invocation's landing mode. Resolution order:
+- If this invocation named `--pr` or `--squash` (the Argument-parsing strips above), that token
+  is the resolved mode, source `flag`.
+- Otherwise, check for an in-flight series for this work ref — the same glob-and-match STEP 2
+  runs on its own account below (mirroring that detection, not reusing its result; list
+  `specs/.orchestration/slices/*.json`, keep the one whose `.work_ref.name` resolves live, via
+  `git rev-parse`, to the current work ref and whose series is not fully `merged`/closed): when
+  exactly one such document exists, its own `landing_mode` field (absent meaning `pr`) is the
+  resolved mode, source `series`.
+- Otherwise, read the per-repo record:
+  ```bash
+  bash .claude/scripts/slice-series.sh landing-mode get
+  ```
+  its one printed line, `mode=<pr|squash> source=<last-used|default>`, supplies both the
+  resolved mode and the source, mapped to the prose the printed block below uses: `last-used`
+  reads as `from last used`, `default` reads as `default, no record yet`.
+
+**Series lock refusal**: when the in-flight-series branch above matched a document **and** this
+invocation named a flag (`--pr` or `--squash`) that differs from that document's own
+`landing_mode` (absent meaning `pr`), print one line naming the series id, its locked mode, and
+the flag named — `Refused: series <series_id> is locked to landing mode '<locked mode>'; a
+series in flight keeps the mode it was started in. --<named flag> was given. To change mode,
+abandon this series (STEP 6) and start a fresh one.` — and **STOP**. Resolve and write nothing
+further.
+
+Write the record **only when the mode was resolved from a flag** — the `series`, `last-used`,
+and `default` branches above are reads, never writes:
+```bash
+bash .claude/scripts/slice-series.sh landing-mode set <resolved mode>
+```
+The record file is under the gitignored `specs/.orchestration/`, so no commit is gated on it,
+exactly as this step already states for series documents above.
 
 **EXECUTE NOW next**: the admission check. A work branch that is
 not declared mature, or that is not even the declared `integration_branch`, is refused here,
@@ -266,6 +319,7 @@ remote     <remote>
 fetched    <remote> just now   (or: fetch failed, figures are against the last fetch)
 tree       <dirty_paths> uncommitted paths are not sliced   (only when dirty_paths > 0)
 plan dir   <plan_dir>
+landing    <pr|squash>   (from flag | from series | from last used | default, no record yet)
 ```
 
 **IMMEDIATELY CONTINUE** to STEP 2.
@@ -1057,10 +1111,15 @@ handling reached "approve"):
 
 1. Allocate a `series_id` by the same work-ref-and-target derivation STEP 5 uses below — never a
    task number — so the plan and the series it may later become share one identity.
-2. Create `plan_dir` if it does not already exist, and write the approved candidate document to
+2. Attach `"landing_mode": "<resolved mode>"` (STEP 1's resolution) to the approved candidate
+   document before it is written — this is the field's only write: set once, at the document's
+   first durable write, and never rewritten by a re-run of an already-matched plan, an append
+   (STEP 4c), or a repair (STEP 4d). Create `plan_dir` if it does not already exist, and write
+   the approved candidate document to
    `<plan_dir>/<series_id>.json`. On a re-run of an already-matched plan, this overwrites the
-   same path it was read from; on a fresh plan, this is a new file. **Immediately after this
-   write, before the printed success line**, commit that one file:
+   same path it was read from, leaving its own already-recorded `landing_mode` untouched (never
+   re-attached from this invocation's own resolution); on a fresh plan, this is a new file.
+   **Immediately after this write, before the printed success line**, commit that one file:
    ```bash
    bash .claude/scripts/git-commit-scoped.sh \
      --message "<msg>" --session "sess_slice_<series_id>" \
@@ -1251,8 +1310,11 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    number). **Before writing anything** (Decision D8): check whether
    `specs/.orchestration/slices/<series_id>.json` already exists.
 
-   **When it does not exist**: write the approved candidate document to that durable path. This
-   is the first durable write of this invocation. Continue to item 2.
+   **When it does not exist**: attach `"landing_mode": "<resolved mode>"` (STEP 1's resolution)
+   to the approved candidate document, then write it to that durable path. This is the field's
+   only write — set once, at the document's first durable write, and never rewritten by a
+   re-cut, an append (STEP 4c), or a repair (STEP 4d). This is the first durable write of this
+   invocation. Continue to item 2.
 
    **When it does exist**: print the diagnosis first, then branch. The diagnosis is printed on
    **all three** branches below, identically — on the append and repair branches it is the
@@ -1353,7 +1415,10 @@ added or dropped, no other locked slice's fields move, and the request stays ope
      and continue to item 5, whose `/please push` line is unchanged and still prints on every
      outcome.
 5. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
-   followed by the always-printed closing line:
+   followed by the always-printed closing line. The printed push line branches on this
+   invocation's resolved landing mode (STEP 1).
+
+   **In `pr` mode** (unchanged):
    ```
    a  built  <short sha>   /please push <remote> slice/<series_id>/a
    then: /slice
@@ -1363,6 +1428,20 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    command never pushes it itself. There is never a second slice to report in the same
    invocation under `--only`, so no `waits on` line is ever printed here. The closing
    `then: /slice` line is always printed, on every one of the three branches in item 2.
+
+   **In `squash` mode**:
+   ```
+   a  built  <short sha>   /please git push <remote> slice/<series_id>/a:<target-branch>
+   then: /slice
+   ```
+   This is the **open** `git_command` grant form, with the colon-bearing `src:dst` refspec —
+   never the closed `/please push <remote> <branch>` grammar. The mechanical reason: the closed
+   grammar captures `REF` as one unsplit token and resolves `refs/heads/${REF}`, so a
+   colon-bearing token makes that lookup fail and mints nothing, while the open class matches on
+   exact canonicalised argv and `guard-git-push.sh` already splits `src:dst` itself. This push is
+   a plain non-force push onto a target the slice is exactly one commit ahead of, so a target
+   that advanced in the meantime makes it fail loudly as a non-fast-forward — the correct
+   fail-safe, unchanged from today's behaviour, not new handling.
 6. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
    ends with the operator holding one typed line, not with anything sent anywhere.
 
@@ -1410,7 +1489,11 @@ series exists and resolution found it unambiguous):
      - Offer append for the **first** remaining id, naming it and its title. On acceptance,
        **IMMEDIATELY CONTINUE** to STEP 4c with that milestone id and this step's own `status`
        output in hand. Omit this bullet entirely when the set is empty.
-   - **A selection over slices eligible to open**: build the eligible set — every slice whose
+   - **A selection over slices eligible to open** (reached only when this series' resolved
+     `landing_mode` is `pr`; in `squash` mode this bullet, the reviewer candidate pool, the
+     per-slice body gate, the reviewer question nested in it, and the base-retarget bullet below
+     are all replaced by the squash-mode landing push bullet immediately below this one): build
+     the eligible set — every slice whose
      remote ref equals its recorded commit (`remote_matches_recorded=yes`, from this step's own
      `status` run above) and that has no `request_url` yet. Print the full eligible set first,
      one line per slice, naming its id, title, derived base (its unmerged dependency's branch, or
@@ -1439,7 +1522,24 @@ series exists and resolution found it unambiguous):
      - **Selected**: if it already carries `open_deferred` from a previous round, first run
        `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id> --clear`;
        then proceed, in order, to the per-slice body gate below.
-   - **The reviewer candidate pool** (assembled ONCE per invocation, before the first slice's
+   - **The squash-mode landing push** (reached only when this series' resolved `landing_mode` is
+     `squash`; takes the place of the eligible-to-open selection above and of the reviewer
+     candidate pool, the per-slice body gate, the reviewer question nested in it, and the
+     base-retarget bullet below, for this entire invocation — the reviewer pool is never
+     assembled and STEP 7 is never reached on this path, so STEP 7 needs no edit of its own): for
+     each slice whose remote ref equals its recorded commit (`remote_matches_recorded=yes`, from
+     this step's own `status` run above) and whose `state` is not yet `merged`, print:
+     ```
+     a  built  <short sha>   /please git push <remote> slice/<series_id>/a:<target-branch>
+     then: /slice
+     ```
+     the same open `git_command` grant form, with the same colon-bearing `src:dst` refspec, STEP
+     5 prints on first build, for the same mechanical reason (the closed `/please push <remote>
+     <branch>` grammar cannot carry this refspec). Continue to the merged-marking, rebuild-due,
+     greenness, and tracked-CI-reconciliation bullets below exactly as today; skip the
+     base-retarget bullet entirely in this mode — there is no open request to retarget, since
+     this mode never opens one.
+   - **The reviewer candidate pool** (reached only in `pr` mode, per the guard above; assembled ONCE per invocation, before the first slice's
      body gate below runs — never reassembled per slice): detect the platform exactly as STEP 2's
      candidate-set step above (remote URL host, falling back to `gh auth status` / `glab auth
      status`). If neither resolves, record the pool as empty, print one line stating no
@@ -1575,7 +1675,10 @@ series exists and resolution found it unambiguous):
      unauthenticated, rate-limited, or its output unparseable), never a greenness or CI claim.
      A `stale` line names a slice whose tracked request no longer matches its current built
      commit; re-opening or retargeting the slice re-records the tracker on the next STEP 7 pass.
-   - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
+   - **A base retarget due** (reached only in `pr` mode — a squash-mode slice never carries a
+     `request_url`, so this bullet is skipped in that mode by the squash-mode landing push bullet
+     above, which never offers to retarget): for each slice that has a `request_url` and whose
+     `status` line's
      `base_slice` differs from its own recorded `base_slice` in the series document (its
      dependency has since merged, so the derived base is now the target), print the old and new
      base and offer to retarget. "Yes" runs STEP 7's retarget action for that slice. This bullet
@@ -1673,6 +1776,13 @@ dependent is rebuilt on the new base and needs one further typed `--force-with-l
 already-open request's own base retargeted to the target once its dependency merges — offered
 as STEP 6's "A base retarget due" bullet and performed only from STEP 7's retarget action, on an
 explicit "yes", never automatically.
+
+**A squash-mode series never produces a stack.** `build` itself reports `waiting` for any slice
+with an unmerged dependency when the resolved `landing_mode` is `squash` (the no-stack gate in
+`ss_cmd_build`), so the early-build allowance "revise" can request at STEP 4 is unreachable in
+that mode regardless of what a hand-authored plan asks for — a dependent slice is built only
+after its predecessor has actually landed on the target. No visible stack and no
+`--force-with-lease` push can arise in squash mode.
 
 **Re-derive, never rebase.** Every rebuild in this command (STEP 6) is a fresh overlay against
 the then-current base. There is no restack operation, no three-way merge of slice commits, and

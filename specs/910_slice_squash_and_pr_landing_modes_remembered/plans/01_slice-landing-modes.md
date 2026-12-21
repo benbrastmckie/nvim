@@ -242,7 +242,7 @@ not scope.
 
 ---
 
-### Phase 2: `/slice` prose — flags, resolution, the series lock, and the squash terminal path [NOT STARTED]
+### Phase 2: `/slice` prose — flags, resolution, the series lock, and the squash terminal path [COMPLETED]
 
 **Goal**: `commands/slice.md` parses and refuses the two flags, resolves and prints the mode at
 STEP 1, locks a series to its mode, attaches `landing_mode` to the document at its first durable
@@ -251,15 +251,15 @@ reviewer pool and the body gate.
 
 **Tasks**:
 
-- [ ] Extend "Argument parsing (before STEP 1)" with `--pr` and `--squash`, each by the same
+- [x] Extend "Argument parsing (before STEP 1)" with `--pr` and `--squash`, each by the same *(completed)*
       "contains the token as its own word, strip that token" mechanics the three existing flags
       use. State that whatever free text survives all five strips is still the optional
       description that steers STEP 2's prompt 1.
-- [ ] Add the mutual-exclusion refusal, checked immediately after parsing and before STEP 1
+- [x] Add the mutual-exclusion refusal, checked immediately after parsing and before STEP 1 *(completed)*
       proper runs: when both tokens are present, print one line naming both —
       `Refused: --pr and --squash are mutually exclusive; name exactly one, or neither to use the
       remembered mode.` — and **STOP**. Write nothing and resolve nothing.
-- [ ] Add the mode-resolution block to STEP 1, placed so it runs after the unconditional
+- [x] Add the mode-resolution block to STEP 1, placed so it runs after the unconditional *(completed)*
       `reconcile` call (which must stay the step's first executable thing — Phase 3's existing
       static check asserts it precedes the admission source line) and so its printed line joins
       the existing resolution block. Resolution order: a flag given resolves to that mode with
@@ -267,28 +267,28 @@ reviewer pool and the body gate.
       document's own `landing_mode` (absent meaning `pr`) with source `series`; otherwise
       `bash .claude/scripts/slice-series.sh landing-mode get`, whose `source=` field supplies
       `last used` or `default`.
-- [ ] Print one new line in STEP 1's existing printed block, in the same column style as the
+- [x] Print one new line in STEP 1's existing printed block, in the same column style as the *(completed: the resolution order below names a `series` source the task's own printed parenthetical — "from flag | from last used | default, no record yet" — omits; added a fourth "from series" variant so the printed line stays truthful when resolution matched an in-flight series rather than silently mislabeling it as "last used")*
       `plan dir <plan_dir>` line already there:
       `landing     <pr|squash>   (from flag | from last used | default, no record yet)`.
-- [ ] Write the record **only when the mode was resolved from a flag**:
+- [x] Write the record **only when the mode was resolved from a flag**: *(completed)*
       `bash .claude/scripts/slice-series.sh landing-mode set <mode>`. State explicitly that the
       `last used`, `series`, and `default` branches are reads, never writes — matching
       description item (4)'s "written whenever an invocation resolves a mode". The record file is
       under the gitignored `specs/.orchestration/`, so no commit is gated on it, exactly as the
       step already states for series documents.
-- [ ] Add the series lock refusal to STEP 1's resolution block: when resolution matched an
+- [x] Add the series lock refusal to STEP 1's resolution block: when resolution matched an *(completed)*
       in-flight series AND this invocation named a flag that differs from that document's
       `landing_mode` (absent meaning `pr`), print one line naming both — the series id, its
       locked mode, and the flag named — stating that a series in flight keeps the mode it was
       started in and that the escape is to `abandon` the series (STEP 6) and start a fresh one —
       and **STOP**.
-- [ ] In STEP 4a item 2 and STEP 5 item 1's "when it does not exist" branch, attach
+- [x] In STEP 4a item 2 and STEP 5 item 1's "when it does not exist" branch, attach *(completed)*
       `"landing_mode": "<resolved mode>"` to the approved candidate document before it is
       written. State that this is the field's only write: it is set once, at the document's
       first durable write, and never rewritten by a re-cut, an append (STEP 4c), or a repair
       (STEP 4d). Because STEP 4a writes the same schema STEP 5 later writes, the field carries
       from a plan into the series it becomes with no special-casing.
-- [ ] In STEP 5 item 5, branch the printed line on the mode. In `pr` mode the existing line is
+- [x] In STEP 5 item 5, branch the printed line on the mode. In `pr` mode the existing line is *(completed)*
       unchanged. In `squash` mode print
       `a  built  <short sha>   /please git push <remote> slice/<series_id>/<id>:<target-branch>`
       — the **open `git_command`** grant form, with the colon-bearing `src:dst` refspec, never
@@ -300,7 +300,7 @@ reviewer pool and the body gate.
       the slice is exactly one commit ahead of, so a target that advanced in the meantime makes
       it fail loudly as a non-fast-forward — the correct fail-safe, unchanged from today, not new
       handling.
-- [ ] Add the squash short-circuit to STEP 6, placed before the reviewer-candidate-pool bullet so
+- [x] Add the squash short-circuit to STEP 6, placed before the reviewer-candidate-pool bullet so *(completed)*
       the pool is never assembled: for a series whose `landing_mode` is `squash`, run the `status`
       report and the merged-marking, rebuild-due, greenness, CI-reconciliation, and stale-target
       bullets exactly as today, then — in place of the eligible-to-open selection, the reviewer
@@ -308,11 +308,11 @@ reviewer pool and the body gate.
       the open-class `/please git push` line for each slice whose remote state is current and
       which is not yet `merged`, plus the closing `then: /slice`, and **STOP**. State that STEP 7
       is never reached on this path and needs no edit of its own.
-- [ ] Extend the "Usage" section and the `argument-hint` frontmatter to name `[--pr | --squash]`,
+- [x] Extend the "Usage" section and the `argument-hint` frontmatter to name `[--pr | --squash]`, *(completed)*
       and state in Usage that the two compose with `--plan`, `--skip-review`,
       `--local-greenness`, and a free-text description, that they are mutually exclusive, and
       that with neither the mode is the one this repository last resolved from a flag.
-- [ ] Add one paragraph to "The visible stack and re-derive, never rebase" stating that a
+- [x] Add one paragraph to "The visible stack and re-derive, never rebase" stating that a *(completed)*
       squash-mode series never produces a stack: `build` itself reports `waiting` for any slice
       with an unmerged dependency (Phase 1), so the early-build allowance STEP 4's "revise" can
       request is unreachable in that mode regardless of what a hand-authored plan asks for, and no
