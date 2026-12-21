@@ -3983,6 +3983,35 @@ else
 fi
 rm -rf "$repo"
 
+# -----------------------------------------------------------------------
+# reconcile: static check over commands/slice.md STEP 1 -- the reconcile call is the first
+# executable thing in the step, strictly ahead of the admission check's own
+# batch-admission-lib.sh source line, its output is printed verbatim, the commit is gated on
+# dirtiness over exactly the two tracked files, and the new text introduces no push/forge-write
+# invocation of its own.
+# -----------------------------------------------------------------------
+step1_start_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
+step2_start_line="$(grep -n '^### STEP 2:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step1_start_line" ] && [ -n "$step2_start_line" ]; then
+  step1_body="$(sed -n "${step1_start_line},$((step2_start_line - 1))p" "$CMD")"
+  reconcile_call_line="$(printf '%s\n' "$step1_body" | grep -n 'bash .claude/scripts/slice-series.sh reconcile' | head -1 | cut -d: -f1 || true)"
+  admission_source_line="$(printf '%s\n' "$step1_body" | grep -n 'source .claude/scripts/lib/batch-admission-lib.sh' | head -1 | cut -d: -f1 || true)"
+  commit_call_hit="$(printf '%s\n' "$step1_body" | grep -F 'git-commit-scoped.sh' || true)"
+  commit_message_hit="$(printf '%s\n' "$step1_body" | grep -F '"slice: reconcile landed milestones"' || true)"
+  dirty_guard_hit="$(printf '%s\n' "$step1_body" | grep -F 'git status --porcelain -- specs/state.json specs/ROADMAP.md' || true)"
+  step1_forbidden_hits="$(printf '%s\n' "$step1_body" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+  if [ -n "$reconcile_call_line" ] && [ -n "$admission_source_line" ] \
+    && [ "$reconcile_call_line" -lt "$admission_source_line" ] \
+    && [ -n "$commit_call_hit" ] && [ -n "$commit_message_hit" ] && [ -n "$dirty_guard_hit" ] \
+    && [ -z "$step1_forbidden_hits" ]; then
+    common_test_pass "reconcile: commands/slice.md STEP 1 runs the reconcile call strictly before the admission check's own source line, gates its commit on dirtiness over exactly state.json/ROADMAP.md, and introduces no push/forge-write invocation"
+  else
+    common_test_fail "reconcile: STEP 1 wiring static check" "reconcile_line=${reconcile_call_line} admission_line=${admission_source_line} commit_hit=[${commit_call_hit}] message_hit=[${commit_message_hit}] dirty_hit=[${dirty_guard_hit}] forbidden=${step1_forbidden_hits}"
+  fi
+else
+  common_test_fail "reconcile: STEP 1 wiring static check" "could not locate STEP 1/STEP 2 headings in ${CMD}"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
