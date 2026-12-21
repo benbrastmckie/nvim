@@ -58,7 +58,7 @@ next_project_number: 911
 
 ### Agent System Git Surface
 
-910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
+910 [RESEARCHED] — Add --squash and --pr landing modes to /slice, defaulting to...
 
 ### Cloud Offload
 
@@ -80,10 +80,11 @@ next_project_number: 911
 ## Tasks
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909
+- **Research**: [910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md]
 
 **Description**: Give `/slice` a landing mode chosen by flag and remembered per repository. Today the command has one terminal path -- push a slice branch, then open a pull request against the target -- so a repository that lands each slice as one commit directly on the target does the last step by hand, outside the command, and the series document never learns the slice landed.
 
