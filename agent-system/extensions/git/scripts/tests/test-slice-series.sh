@@ -8,7 +8,11 @@
 # dependency on review-stack-prepare.sh). A later addition covers the proposal-time
 # greenness-verifiability statement and the per-slice predicted-gate-status forecast (static
 # assertions over commands/slice.md) and the STEP 4a plan-commit fixture (slice_plan_dir is left
-# clean by a /slice --plan-shaped write-then-commit).
+# clean by a /slice --plan-shaped write-then-commit). A later addition covers the per-repo
+# `landing-mode` subcommand (get/set), the OPTIONAL `landing_mode` document-schema validation in
+# `check`, its inertness to `reconcile`, the squash-mode no-stack gate in `build`, and static
+# assertions over the mutual-exclusion refusal, STEP 1's resolution/printed-line/record-write
+# wiring, STEP 5's open-class refspec, and STEP 6's squash-mode landing-push bullet.
 #
 # Follows the deployed-shape sandbox convention established by test-milestone-review-handoff.sh
 # / test-review-stack-prepare.sh (deploy-root-guard.sh's default structural check requires the
@@ -3982,6 +3986,247 @@ else
   common_test_fail "reconcile: degrade-and-skip case" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
 rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# landing-mode subcommand (910): get/set over the per-repo record at
+# specs/.orchestration/slice-landing-mode.json.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+run_ss "$repo" landing-mode get
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "mode=pr source=default" ]; then
+  common_test_pass "landing-mode get with no record file prints mode=pr source=default"
+else
+  common_test_fail "landing-mode get (no record)" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+run_ss "$repo" landing-mode set squash
+run_ss "$repo" landing-mode get
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "mode=squash source=last-used" ]; then
+  common_test_pass "landing-mode set squash then get prints mode=squash source=last-used"
+else
+  common_test_fail "landing-mode set then get" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+printf 'not json at all' >"$repo/specs/.orchestration/slice-landing-mode.json"
+run_ss "$repo" landing-mode get
+lm_malformed_ok=0
+[ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "mode=pr source=default" ] && lm_malformed_ok=1
+
+printf '{"mode": "rebase"}' >"$repo/specs/.orchestration/slice-landing-mode.json"
+run_ss "$repo" landing-mode get
+lm_unrecognised_ok=0
+[ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "mode=pr source=default" ] && lm_unrecognised_ok=1
+
+if [ "$lm_malformed_ok" -eq 1 ] && [ "$lm_unrecognised_ok" -eq 1 ]; then
+  common_test_pass "landing-mode get against a malformed or unrecognised-mode record degrades to mode=pr source=default without refusing"
+else
+  common_test_fail "landing-mode get degrade cases" "malformed_ok=${lm_malformed_ok} unrecognised_ok=${lm_unrecognised_ok}"
+fi
+
+run_ss "$repo" landing-mode set bogus
+assert_refusal "landing-mode set with an unrecognised value refuses exit 2 usage_error" 2 usage_error
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# check: OPTIONAL landing_mode schema validation (910) -- absent means pr and passes exactly as
+# today; "pr"/"squash" both pass; anything else refuses document_invalid naming the bad value.
+# Neither required-key list (ss_load_document's six-key check, reconcile's own four-key check)
+# gains landing_mode -- this is the backward-compatibility case that would break if it did.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)" # no landing_mode key at all
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$'; then
+  common_test_pass "check: a document with no landing_mode passes exactly as today"
+else
+  common_test_fail "check: no landing_mode" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.landing_mode = "pr"')"
+run_ss_stdin "$repo" "$doc" check
+lm_pr_ok=0
+[ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$' && lm_pr_ok=1
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.landing_mode = "squash"')"
+run_ss_stdin "$repo" "$doc" check
+lm_squash_ok=0
+[ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -q '^OK$' && lm_squash_ok=1
+rm -rf "$repo"
+
+if [ "$lm_pr_ok" -eq 1 ] && [ "$lm_squash_ok" -eq 1 ]; then
+  common_test_pass "check: landing_mode \"pr\" and \"squash\" both pass"
+else
+  common_test_fail "check: landing_mode pr/squash" "pr_ok=${lm_pr_ok} squash_ok=${lm_squash_ok}"
+fi
+
+repo="$(make_repo)"
+doc="$(base_doc | jq '.landing_mode = "rebase"')"
+run_ss_stdin "$repo" "$doc" check
+if [ "$LAST_CODE" -eq 10 ] \
+  && printf '%s' "$LAST_OUT" | grep -q 'REFUSED: slice-series.sh: document_invalid:' \
+  && printf '%s' "$LAST_OUT" | grep -q 'rebase'; then
+  common_test_pass "check: an unrecognised landing_mode refuses exit 10 document_invalid, naming the bad value"
+else
+  common_test_fail "check: bad landing_mode" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: landing_mode is inert to reconcile (910) -- a document with no landing_mode, and a
+# document declaring "landing_mode": "squash", are both reconciled by the same content test,
+# with no mode-specific branch.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+run_ss "$repo" reconcile
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF "SLICE s1 m1 marked merged"; then
+  common_test_pass "reconcile: a series document with no landing_mode is still reconciled"
+else
+  common_test_fail "reconcile: no landing_mode" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+jq '.landing_mode = "squash"' "$repo/specs/.orchestration/slices/s1.json" >"$repo/specs/.orchestration/slices/s1.json.tmp"
+mv "$repo/specs/.orchestration/slices/s1.json.tmp" "$repo/specs/.orchestration/slices/s1.json"
+run_ss "$repo" reconcile
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF "SLICE s1 m1 marked merged"; then
+  common_test_pass "reconcile: a \"landing_mode\": \"squash\" document is reconciled by the same content test, no mode-specific branch"
+else
+  common_test_fail "reconcile: squash landing_mode" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# build: the squash no-stack gate (910) -- a two-slice document with "landing_mode": "squash"
+# where sliceB depends_on sliceA and sliceA is not merged reports waiting and builds no ref for
+# sliceB; the same document with landing_mode absent (the pr path) still resolves the stacked
+# base and builds sliceB, byte-unchanged.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '.landing_mode = "squash"')" # sliceB depends_on sliceA, both proposed
+printf '%s' "$doc" >"$repo/candidate.json"
+snapshot_repo "$repo"
+run_ss "$repo" build candidate.json
+lm_sliceA_state="$(doc_field "$repo/candidate.json" sliceA state)"
+lm_sliceB_state="$(doc_field "$repo/candidate.json" sliceB state)"
+lm_sliceB_ref="$(doc_field "$repo/candidate.json" sliceB ref)"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -qF 'SLICE sliceB waiting unmerged_depends_on=sliceA' \
+  && [ "$lm_sliceA_state" = "built" ] \
+  && [ "$lm_sliceB_state" = "proposed" ] \
+  && [ -z "$lm_sliceB_ref" ]; then
+  common_test_pass "build: squash mode reports waiting and builds no ref for a slice whose dependency is not merged"
+else
+  common_test_fail "build: squash no-stack gate" "exit=${LAST_CODE} sliceA_state=${lm_sliceA_state} sliceB_state=${lm_sliceB_state} sliceB_ref=${lm_sliceB_ref} out=${LAST_OUT}"
+fi
+assert_untouched "$repo" "squash no-stack build leaves HEAD, the shared index, and the working tree unchanged"
+rm -rf "$repo"
+
+repo="$(make_repo)"
+doc="$(base_doc)" # same shape, landing_mode absent -- the pr path
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+lm_sliceB_state_pr="$(doc_field "$repo/candidate.json" sliceB state)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$lm_sliceB_state_pr" = "built" ]; then
+  common_test_pass "build: the same shape with landing_mode absent (pr) still resolves the stacked base and builds sliceB"
+else
+  common_test_fail "build: pr path unchanged" "exit=${LAST_CODE} sliceB_state=${lm_sliceB_state_pr} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# static check over commands/slice.md (910): the mutual-exclusion refusal text appears ahead of
+# STEP 1; STEP 1's body contains the landing-mode get call and the printed landing line; the
+# record write is the landing-mode set form; STEP 5's body contains the colon-bearing refspec
+# shape and does NOT contain a closed `push <remote> <branch>` form inside its squash branch;
+# and STEP 6's squash-mode landing-push bullet introduces no gh pr create/glab mr create/git
+# push invocation -- reusing the existing STEP 1 wiring check's own forbidden-pattern regex
+# (step1_forbidden_hits' pattern below) rather than writing a second one. The regex is applied
+# after dropping every line containing "/please " first: a "/please git push ..." line is the
+# sanctioned printed grant line the operator types, never an actual invocation, exactly as the
+# pre-existing "/please push ..." lines elsewhere in this file already are -- the same
+# distinction the STEP 1 check's own forbidden-pattern scan has never needed before, because no
+# pre-910 printed line ever placed the word "git" immediately before "push".
+# -----------------------------------------------------------------------
+lm_mutex_line="$(grep -n 'Refused: --pr and --squash are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step2_line="$(grep -n '^### STEP 2:' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step5_line="$(grep -n '^### STEP 5:' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step6_line="$(grep -n '^### STEP 6:' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_step7_line="$(grep -n '^### STEP 7:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$lm_mutex_line" ] && [ -n "$lm_step1_line" ] && [ "$lm_mutex_line" -lt "$lm_step1_line" ]; then
+  common_test_pass "static check: the mutual-exclusion refusal text appears ahead of STEP 1"
+else
+  common_test_fail "static check: mutual-exclusion refusal placement" "mutex_line=${lm_mutex_line} step1_line=${lm_step1_line}"
+fi
+
+if [ -n "$lm_step1_line" ] && [ -n "$lm_step2_line" ]; then
+  lm_step1_body="$(sed -n "${lm_step1_line},$((lm_step2_line - 1))p" "$CMD")"
+  lm_get_hit="$(printf '%s\n' "$lm_step1_body" | grep -c 'slice-series.sh landing-mode get' || true)"
+  lm_set_hit="$(printf '%s\n' "$lm_step1_body" | grep -c 'slice-series.sh landing-mode set' || true)"
+  lm_printed_hit="$(printf '%s\n' "$lm_step1_body" | grep -cE '^landing[[:space:]]' || true)"
+  if [ "$lm_get_hit" -ge 1 ] && [ "$lm_set_hit" -ge 1 ] && [ "$lm_printed_hit" -ge 1 ]; then
+    common_test_pass "static check: STEP 1's body contains the landing-mode get call, the landing-mode set record write, and the printed landing line"
+  else
+    common_test_fail "static check: STEP 1 landing-mode wiring" "get_hit=${lm_get_hit} set_hit=${lm_set_hit} printed_hit=${lm_printed_hit}"
+  fi
+else
+  common_test_fail "static check: STEP 1 landing-mode wiring" "could not locate STEP 1/STEP 2 headings in ${CMD}"
+fi
+
+if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
+  lm_step5_body="$(sed -n "${lm_step5_line},$((lm_step6_line - 1))p" "$CMD")"
+  # Isolate the "In squash mode" fenced code block specifically (the actual PRINTED example),
+  # never the surrounding prose that explains, in words, what the closed form looks like and
+  # why it is not used -- that explanatory sentence names the closed form's own grammar on
+  # purpose and would otherwise false-positive this check.
+  lm_squash_fence_start="$(printf '%s\n' "$lm_step5_body" | grep -n '\*\*In `squash` mode\*\*:' | head -1 | cut -d: -f1 || true)"
+  if [ -n "$lm_squash_fence_start" ]; then
+    lm_squash_fence_body="$(printf '%s\n' "$lm_step5_body" | tail -n "+${lm_squash_fence_start}" | sed -n '/^   ```$/,/^   ```$/p')"
+  else
+    lm_squash_fence_body=""
+  fi
+  lm_refspec_hit="$(printf '%s\n' "$lm_squash_fence_body" | grep -cF 'slice/<series_id>/a:<target-branch>' || true)"
+  lm_closed_hit="$(printf '%s\n' "$lm_squash_fence_body" | grep -cF 'push <remote> <branch>' || true)"
+  if [ "$lm_refspec_hit" -ge 1 ] && [ "$lm_closed_hit" -eq 0 ]; then
+    common_test_pass "static check: STEP 5's squash branch carries the colon-bearing refspec and no closed push <remote> <branch> form"
+  else
+    common_test_fail "static check: STEP 5 squash refspec" "refspec_hit=${lm_refspec_hit} closed_hit=${lm_closed_hit}"
+  fi
+else
+  common_test_fail "static check: STEP 5 squash refspec" "could not locate STEP 5/STEP 6 headings in ${CMD}"
+fi
+
+if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
+  lm_step6_body="$(sed -n "${lm_step6_line},$((lm_step7_line - 1))p" "$CMD")"
+  lm_squash_bullet_start="$(printf '%s\n' "$lm_step6_body" | grep -n 'The squash-mode landing push' | head -1 | cut -d: -f1 || true)"
+  lm_squash_bullet_end="$(printf '%s\n' "$lm_step6_body" | grep -n 'The reviewer candidate pool' | head -1 | cut -d: -f1 || true)"
+  if [ -n "$lm_squash_bullet_start" ] && [ -n "$lm_squash_bullet_end" ] && [ "$lm_squash_bullet_start" -lt "$lm_squash_bullet_end" ]; then
+    lm_squash_bullet_body="$(printf '%s\n' "$lm_step6_body" | sed -n "${lm_squash_bullet_start},$((lm_squash_bullet_end - 1))p")"
+    lm_squash_bullet_filtered="$(printf '%s\n' "$lm_squash_bullet_body" | grep -v '/please ')"
+    # Native bash substring test, not a piped `grep`, on the "git-commit-scoped.sh" branch
+    # specifically: a piped `grep` on a line that also names that script trips the
+    # scoped-commit boundary lint's piped-invocation rule, even though no such string appears
+    # in this bullet's text -- same precedent the STEP 1 wiring check above already documents.
+    lm_step6_forbidden_hits="$(printf '%s\n' "$lm_squash_bullet_filtered" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
+    lm_reviewer_text_hit="$(printf '%s\n' "$lm_squash_bullet_body" | grep -cF 'Pick Reviewer' || true)"
+    if [ -z "$lm_step6_forbidden_hits" ] && [ "$lm_reviewer_text_hit" -eq 0 ]; then
+      common_test_pass "static check: STEP 6's squash-mode landing-push bullet introduces no gh pr create/glab mr create/git push invocation and no reviewer-question text"
+    else
+      common_test_fail "static check: STEP 6 squash branch forbidden patterns" "forbidden=${lm_step6_forbidden_hits} reviewer_text_hit=${lm_reviewer_text_hit}"
+    fi
+  else
+    common_test_fail "static check: STEP 6 squash branch forbidden patterns" "could not locate the squash-mode landing push bullet in STEP 6"
+  fi
+else
+  common_test_fail "static check: STEP 6 squash branch forbidden patterns" "could not locate STEP 6/STEP 7 headings in ${CMD}"
+fi
 
 # -----------------------------------------------------------------------
 # reconcile: static check over commands/slice.md STEP 1 -- the reconcile call is the first

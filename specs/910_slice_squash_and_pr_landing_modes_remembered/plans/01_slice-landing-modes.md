@@ -357,31 +357,31 @@ locating the named heading or field text at HEAD before editing, never by line n
 
 ---
 
-### Phase 3: Suite coverage in `test-slice-series.sh` [NOT STARTED]
+### Phase 3: Suite coverage in `test-slice-series.sh` [COMPLETED]
 
 **Goal**: The new mechanism and the new prose wiring both carry regression coverage in the
 declared suite, following the techniques that suite already establishes.
 
 **Tasks**:
 
-- [ ] Add `landing-mode` subcommand cases in a sandbox repository: `get` with no record file
+- [x] Add `landing-mode` subcommand cases in a sandbox repository: `get` with no record file *(completed)*
       prints `mode=pr source=default`; `set squash` then `get` prints
       `mode=squash source=last-used`; `get` against a malformed (non-object) or
       unrecognised-`mode` record degrades to `mode=pr source=default` without refusing; `set
       bogus` refuses exit `2 usage_error`.
-- [ ] Add `check` schema cases: a document with no `landing_mode` passes exactly as today
+- [x] Add `check` schema cases: a document with no `landing_mode` passes exactly as today *(completed)*
       (backward compatibility — this is the case that would break if the field were added to a
       required-key list); `"landing_mode": "pr"` and `"landing_mode": "squash"` both pass;
       `"landing_mode": "rebase"` refuses exit `10 document_invalid` with the bad value named.
-- [ ] Add a `reconcile` case proving a series document with no `landing_mode` is still
+- [x] Add a `reconcile` case proving a series document with no `landing_mode` is still *(completed)*
       reconciled, and one proving a `"landing_mode": "squash"` document is reconciled by the same
       content test with no mode-specific branch — the field is inert to `reconcile`.
-- [ ] Add a `build` case for the squash no-stack gate: a two-slice document with
+- [x] Add a `build` case for the squash no-stack gate: a two-slice document with *(completed)*
       `"landing_mode": "squash"` where slice `b` declares `depends_on: ["a"]` and `a` is not
       `merged` prints `SLICE b waiting unmerged_depends_on=a` and builds no ref for `b`; the same
       document with `landing_mode` absent (or `"pr"`) still resolves the stacked base and builds
       `b`, proving the `pr` path is unchanged.
-- [ ] Add a static check over `commands/slice.md` following the existing STEP 1 wiring check's
+- [x] Add a static check over `commands/slice.md` following the existing STEP 1 wiring check's *(completed)*
       technique (slice the body between two `^### STEP` headings with `sed -n`, then assert exact
       substrings and ordering), asserting: the mutual-exclusion refusal text appears ahead of
       STEP 1; STEP 1's body contains the `landing-mode get` call and the printed `landing` line;
@@ -393,7 +393,7 @@ declared suite, following the techniques that suite already establishes.
       substring test, not a piped `grep`, on any assertion whose captured line names
       `git-commit-scoped.sh`, per the comment the existing check already carries about the
       scoped-commit boundary lint's piped-invocation rule.
-- [ ] Update the suite's own header doc comment to name the landing-mode subject alongside the
+- [x] Update the suite's own header doc comment to name the landing-mode subject alongside the *(completed)*
       existing declared subjects.
 
 **Timing**: 2 hours
