@@ -9295,7 +9295,7 @@
     {
       "project_number": 910,
       "project_name": "slice_squash_and_pr_landing_modes_remembered",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Add --squash and --pr landing modes to /slice, defaulting to the last one used",
       "description": "Give `/slice` a landing mode chosen by flag and remembered per repository. Today the command has one terminal path -- push a slice branch, then open a pull request against the target -- so a repository that lands each slice as one commit directly on the target does the last step by hand, outside the command, and the series document never learns the slice landed.\n\nCHANGE:\n(1) `--pr`: the present behaviour, unchanged -- the slice branch is pushed and STEP 7 opens the request.\n(2) `--squash`: the built slice (already one commit on the target's tip) is landed on the target branch itself. The command prints the one typed `/please push` line that sends that commit to the target branch, opens no request, skips the reviewer and body gates, and on the next invocation records the slice `merged` once the target contains it. A dependent slice is built on the target only after its predecessor has landed, so no stack and no force push arises in this mode.\n(3) The two flags are mutually exclusive and are refused together by name. Each composes with `--plan`, `--skip-review`, `--local-greenness` and a free-text description.\n(4) With neither flag, the mode is the one this repository last used, read from a durable per-repo record written whenever an invocation resolves a mode. With no record, the mode is `--pr`, and the command says so. STEP 1's resolution block prints the mode and where it came from (`flag`, `last used`, or `default`).\n(5) A series in flight keeps the mode it was started in; naming the other flag on a continue is refused with the reason.\n\nResearch settles: where the record lives (a tracked declaration beside `slice_plan_dir` in `.claude-extensions.json`, or runtime state under `specs/.orchestration/`), and what the push guard requires for a non-force push of a slice commit to the default branch under an existing `/please` grant class. No new grant class, no autonomous push, and `/slice` stays user-only.\n\nEDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh`, `agent-system/extensions/git/scripts/tests/test-slice-series.sh`, `agent-system/extensions/core/context/standards/repo-level-declarations.md`, `agent-system/extensions/git/README.md`.\n\nDONE WHEN: each flag selects its path; both together refuse; a bare `/slice` repeats the last mode and prints its source; a squash-mode series reaches every slice `merged` with no forge write made; the suite passes.\n\nRemoves: the manual landing step and the hand edit of slice state after it. Net: +350.",
@@ -9349,7 +9349,7 @@
         },
         "degradations_count": 50
       },
-      "last_updated": "2026-12-21T18:15:47Z",
+      "last_updated": "2026-12-21T18:16:04Z",
       "session_id": "sess_1797872065_3508bd",
       "route_verdict": {
         "verdict": "implement",
@@ -9382,8 +9382,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 4
+        "overrides": 2,
+        "consumed_seq": 5
       }
     }
   ],

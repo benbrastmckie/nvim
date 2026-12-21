@@ -10,7 +10,7 @@
 # forge. Grepping this file for any of the forbidden WRITE-shaped invocations (outside this
 # header) returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly seven; any other argument, including none, is a named refusal)
+# SUBCOMMANDS (exactly eight; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
 #   reconcile                  Takes NO document-path argument (the one exception to the
 #                               CANDIDATE-DOCUMENT convention below): globs every durable series
@@ -86,8 +86,20 @@
 #                               next invocation can see, which a document that only ever existed
 #                               on stdin cannot provide -- the same rationale `abandon` already
 #                               applies to itself.
+#   landing-mode get           Reads the per-repo landing-mode record at
+#                               specs/.orchestration/slice-landing-mode.json (CWD-relative, the
+#                               same posture ss_cmd_reconcile already reads series documents
+#                               from) and prints one line, `mode=<pr|squash> source=<last-used|
+#                               default>`. Degrades to `mode=pr source=default` -- never refuses
+#                               -- when the record is absent, unreadable, not a JSON object, or
+#                               holds an unrecognised `mode`. Never writes.
+#   landing-mode set <pr|squash>   Creates specs/.orchestration/ if absent and writes
+#                               `{"mode": "<value>"}` to the same record, with the same plain
+#                               `printf '%s\n' ... >"$f"` convention `ss_cmd_reconcile` already
+#                               uses for series documents. An unrecognised value refuses with the
+#                               existing exit `2 usage_error`.
 #
-# Every subcommand except `reconcile` takes a CANDIDATE-DOCUMENT input: a positional path, or
+# Every subcommand except `reconcile` and `landing-mode` takes a CANDIDATE-DOCUMENT input: a positional path, or
 # `-` to read the series document from stdin. `reconcile` alone takes no document argument at
 # all -- it globs every durable document itself (see its own entry above). This is deliberately
 # NOT the durable series path
@@ -120,6 +132,14 @@
 #     source             one of: "declared" | "measured" | "default" | "chosen at prompt".
 #     n                  number, optional; the sample size backing a "measured" source.
 #   }
+#   landing_mode         string, optional, one of "pr" | "squash"; absent means "pr". Set once,
+#                         at this document's first durable write, and never rewritten by a
+#                         re-cut, an append, or a repair. In "squash" mode, `build` refuses to
+#                         resolve an unmerged-base for any slice with an unmerged dependency
+#                         (reporting the same `waiting` output `check`/`build` already use for a
+#                         dependency that has not landed), so no stack and no force push can
+#                         arise in that mode. An unrecognised value refuses (10,
+#                         document_invalid) at validation time, in both `check` and `build`.
 #   not_landing          array of path globs (shell-style wildcards, plus the directory-shaped
 #                         trailing-slash form documented at _ss_path_matches_glob); a diff path
 #                         matching one
@@ -405,6 +425,23 @@ ss_load_document() {
   if [ -n "$missing" ]; then
     ss_refuse 10 document_invalid "missing required key(s): $(printf '%s' "$missing" | tr '\n' ' ')"
   fi
+}
+
+# ss_check_landing_mode -- validates the document's OPTIONAL landing_mode field, called by both
+# `check` and `build` right after ss_load_document's required-key test. Absent means "pr" and is
+# valid; "pr" and "squash" are the only recognised present values; anything else refuses (10,
+# document_invalid) naming the bad value -- never a silent default to "pr", because that would
+# make a squash series behave as a PR series with no diagnostic. landing_mode is deliberately NOT
+# added to ss_load_document's own required-key list above: it stays optional there.
+ss_check_landing_mode() {
+  local mode
+  mode="$(printf '%s' "$SS_DOC" | jq -r '.landing_mode // "pr"')"
+  case "$mode" in
+  pr | squash) ;;
+  *)
+    ss_refuse 10 document_invalid "landing_mode must be \"pr\" or \"squash\" when present; got: ${mode}"
+    ;;
+  esac
 }
 
 # ss_resolve_target_commit -- echoes the target's resolved commit, or empty. Never refuses;
@@ -1256,6 +1293,7 @@ ss_print_generated_line() {
 # proposal prompt needs. `build` routes through this same function rather than duplicating it.
 ss_cmd_check() {
   ss_load_document "$1"
+  ss_check_landing_mode
   ss_resolve_commits
   ss_check_ancestor
   ss_check_cut_commit_mode
@@ -1608,6 +1646,7 @@ ss_cmd_build() {
   local input_path="$1"
   local only_id="${2:-}"
   ss_load_document "$input_path"
+  ss_check_landing_mode
   ss_resolve_commits
   ss_check_ancestor
   ss_check_cut_commit_mode
@@ -1623,6 +1662,9 @@ ss_cmd_build() {
 
   local series_id
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+
+  local landing_mode
+  landing_mode="$(printf '%s' "$SS_DOC" | jq -r '.landing_mode // "pr"')"
 
   if [ -n "$only_id" ]; then
     if ! printf '%s' "$SS_DOC" | jq -e --arg id "$only_id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
@@ -1695,6 +1737,17 @@ ss_cmd_build() {
         dstate="$(printf '%s' "$SS_DOC" | jq -r --arg id "$d" '.slices[] | select(.id == $id) | .state // ""')"
         [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
       done
+
+      # Squash-mode no-stack gate (910): a squash-mode series lands each slice directly on the
+      # target, so a dependency that has not landed yet must never be resolved as a stacked
+      # base -- that would build this slice on top of an unmerged ref instead of on the target
+      # itself. Report the same `waiting` output `ss_resolve_unmerged_base` would have reported
+      # for an unresolvable dependency, and skip this slice entirely, never calling
+      # ss_resolve_unmerged_base. The `pr` path below is byte-unchanged.
+      if [ "$landing_mode" = "squash" ] && [ "${#unmerged_deps[@]}" -gt 0 ]; then
+        echo "SLICE ${id} waiting unmerged_depends_on=${unmerged_deps[0]}"
+        continue
+      fi
 
       if [ "${#unmerged_deps[@]}" -gt 0 ]; then
         local resolution outcome rcommit rowner
@@ -2326,6 +2379,56 @@ ss_cmd_reconcile() {
   fi
 }
 
+# SS_LANDING_MODE_RECORD -- the per-repo landing-mode preference record, CWD-relative (the same
+# posture ss_cmd_reconcile already reads/writes series documents from under
+# specs/.orchestration/). Gitignored, machine-written, per-checkout; absent means "pr".
+SS_LANDING_MODE_RECORD="specs/.orchestration/slice-landing-mode.json"
+
+# ss_cmd_landing_mode <get|set> [mode] -- `get` reads SS_LANDING_MODE_RECORD and prints one
+# line, `mode=<pr|squash> source=<last-used|default>`; it never refuses and never writes,
+# degrading to `mode=pr source=default` when the record is absent, unreadable, not a JSON
+# object, or holds an unrecognised `mode`. `set <pr|squash>` creates specs/.orchestration/ if
+# absent and writes `{"mode": "<value>"}` with the same plain `printf '%s\n' ... >"$f"`
+# convention ss_cmd_reconcile already uses for series documents; an unrecognised value refuses
+# with the existing exit `2 usage_error`.
+ss_cmd_landing_mode() {
+  local action="$1"
+  case "$action" in
+  get)
+    local mode="pr" source="default"
+    if [ -f "$SS_LANDING_MODE_RECORD" ]; then
+      local raw=""
+      raw="$(cat "$SS_LANDING_MODE_RECORD" 2>/dev/null || true)"
+      if printf '%s' "$raw" | jq -e 'type == "object"' >/dev/null 2>&1; then
+        local recorded=""
+        recorded="$(printf '%s' "$raw" | jq -r '.mode // empty' 2>/dev/null)"
+        case "$recorded" in
+        pr | squash)
+          mode="$recorded"
+          source="last-used"
+          ;;
+        esac
+      fi
+    fi
+    echo "mode=${mode} source=${source}"
+    ;;
+  set)
+    local value="${2:-}"
+    case "$value" in
+    pr | squash) ;;
+    *)
+      ss_refuse 2 usage_error "landing-mode set requires pr or squash; got: ${value}"
+      ;;
+    esac
+    mkdir -p "$(dirname "$SS_LANDING_MODE_RECORD")"
+    printf '%s\n' "{\"mode\": \"${value}\"}" >"$SS_LANDING_MODE_RECORD"
+    ;;
+  *)
+    ss_refuse 2 usage_error "landing-mode requires get or set; got: ${action}"
+    ;;
+  esac
+}
+
 ss_main() {
   local sub="${1:-}"
   case "$sub" in
@@ -2376,11 +2479,18 @@ ss_main() {
     reconcile)
       ss_cmd_reconcile
       ;;
+    landing-mode)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      local lm_action="$1"
+      shift
+      ss_cmd_landing_mode "$lm_action" "${1:-}"
+      ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode"
       ;;
   esac
 }

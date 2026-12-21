@@ -58,7 +58,7 @@ next_project_number: 911
 
 ### Agent System Git Surface
 
-910 [PLANNED] — Add --squash and --pr landing modes to /slice, defaulting to...
+910 [IMPLEMENTING] — Add --squash and --pr landing modes to /slice, defaulting to...
 
 ### Cloud Offload
 
@@ -80,7 +80,7 @@ next_project_number: 911
 ## Tasks
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909

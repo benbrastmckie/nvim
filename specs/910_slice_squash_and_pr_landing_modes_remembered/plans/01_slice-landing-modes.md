@@ -1,7 +1,7 @@
 # Implementation Plan: Task #910
 
 - **Task**: 910 - Give `/slice` a landing mode chosen by flag and remembered per repository
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: 910 declares `dependencies: [909]`; task 909 is `completed` in
   `specs/state.json` (verified at plan time), so the edge is discharged and nothing here waits on it.
@@ -165,7 +165,7 @@ is, through `state-write.sh --regen-todo`, so no phase runs a regeneration by ha
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: The landing-mode mechanism in `slice-series.sh` [NOT STARTED]
+### Phase 1: The landing-mode mechanism in `slice-series.sh` [COMPLETED]
 
 **Goal**: `slice-series.sh` owns the landing-mode record, validates the new optional document
 field, and structurally refuses an unmerged-base build in squash mode — everything the command
@@ -173,7 +173,7 @@ prose in Phase 2 will call into, in place before any prose names it.
 
 **Tasks**:
 
-- [ ] Add a `landing-mode` subcommand with two forms. `landing-mode get` reads
+- [x] Add a `landing-mode` subcommand with two forms. `landing-mode get` reads *(completed)*
       `specs/.orchestration/slice-landing-mode.json` (CWD-relative, exactly as `ss_cmd_reconcile`
       globs `specs/.orchestration/slices/*.json`) and prints one line,
       `mode=<pr|squash> source=<last-used|default>`: `last-used` when the file exists and holds a
@@ -185,22 +185,22 @@ prose in Phase 2 will call into, in place before any prose names it.
       indirection, matching that precedent's own stated grounds (single-operator, sequential,
       user-only). An unrecognised value to `set` refuses with the existing `ss_refuse 2
       usage_error`.
-- [ ] Wire both forms into `ss_main`'s `case` dispatch and add `landing-mode` to the two
+- [x] Wire both forms into `ss_main`'s `case` dispatch and add `landing-mode` to the two *(completed)*
       `expected one of: ...` usage strings in that function's `""` and `*` arms, so an unknown
       subcommand's message stays accurate.
-- [ ] In `ss_cmd_check`'s document validation, after the existing required-key test, validate an
+- [x] In `ss_cmd_check`'s document validation, after the existing required-key test, validate an *(completed)*
       OPTIONAL `landing_mode`: absent is valid and means `pr`; present and equal to `pr` or
       `squash` is valid; present and anything else refuses `ss_refuse 10 document_invalid` with a
       message naming the bad value. **Do not add `landing_mode` to either required-key list** —
       neither `check`'s `["series_id","target","work_ref","bar","not_landing","slices"]` nor
       `reconcile`'s shorter `["series_id","target","work_ref","slices"]`.
-- [ ] In `ss_cmd_build`, read the document's own `landing_mode` (absent meaning `pr`) once,
+- [x] In `ss_cmd_build`, read the document's own `landing_mode` (absent meaning `pr`) once, *(completed)*
       before the per-slice loop. Inside the loop's non-`cut_commit` arm, when the mode is
       `squash` and `unmerged_deps` is non-empty, emit
       `SLICE <id> waiting unmerged_depends_on=<first unmerged dep>` and `continue` — never
       calling `ss_resolve_unmerged_base`, never resolving a stacked parent. The `pr` path is
       byte-unchanged.
-- [ ] Update the script's own header doc comment block to name the `landing-mode` subcommand
+- [x] Update the script's own header doc comment block to name the `landing-mode` subcommand *(completed)*
       alongside the existing seven, state the record's path and shape, and state the squash-mode
       no-stack behaviour as part of `build`'s contract.
 

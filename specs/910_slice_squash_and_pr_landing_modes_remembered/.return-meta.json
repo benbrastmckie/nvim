@@ -1,34 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/plans/01_slice-landing-modes.md",
-      "summary": "Five-phase plan giving /slice --pr and --squash landing modes: the slice-series.sh landing-mode record plus schema field and squash no-stack gate, the command prose (flags, STEP 1 resolution, series lock, open-class push line, STEP 6 short-circuit), suite coverage, the declarations cross-reference, and redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against stable research; every premise it rests on was re-measured at plan time and no further research, revision, or division is needed.",
-    "evidence": [
-      "Premise re-validated at starting commit 7a11e81ae: no --pr/--squash token and no landing_mode occurrence exists anywhere under agent-system/extensions, confirming the description's one-terminal-path claim unchanged",
-      "Suite baseline measured: test-slice-series.sh reports 209 passed, 0 failed at 7a11e81ae",
-      "Gate baseline measured: verify-deploy.sh --skip-slow --only-gate 3,4 reports PASS, 3 checks, 0 failures at 7a11e81ae",
-      "Per-phase suite selectors run once over each phase's whole Files to modify set; no phase returned __FULL_SWEEP__",
-      "gate-registry.data read directly: gate 3's input_corpus is @extensions,.claude (a drift gate, deferred to Phase 5) while gate 4's is @repo,!specs/** (asserted absolutely in Phase 4)",
-      "validate-artifact.sh: PASS, 0 warnings; plan-file-scope-harvest.sh emits 9 clean paths including __WHOLE_TREE__ and .claude-extensions.json"
-    ]
-  },
-  "next_steps": "Run /orchestrate 910 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 7,
-  "dependency_waves": [[1], [2], [3, 4], [5]],
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797872065_3508bd_910",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797872065_3508bd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }
