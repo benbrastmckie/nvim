@@ -1,0 +1,28 @@
+{
+  "task_number": 910,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase implementation plan for /slice landing modes. Phase 1 puts the mechanism in slice-series.sh (a landing-mode get/set subcommand over specs/.orchestration/slice-landing-mode.json, optional landing_mode validation in check, and a structural squash no-stack gate in build). Phase 2 wires the command prose: the two flags, their mutual-exclusion refusal, STEP 1's mode resolution and printed source line, the series lock, and the squash terminal path printing the open git_command /please push form. Phases 3 and 4 run in one wave (suite coverage; the declarations cross-reference plus the index-entries reconciliation), and Phase 5 redeploys. Every baseline the plan relies on was measured at starting commit 7a11e81ae rather than inherited from dispatch prose.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/plans/01_slice-landing-modes.md",
+      "summary": "Five-phase plan for /slice --pr and --squash landing modes, remembered per repository, with the squash path landing via the open-class /please git push grant and no forge write."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against stable research; every premise it rests on was re-measured at plan time and no further research, revision, or division is needed.",
+    "evidence": [
+      "Premise re-validated at starting commit 7a11e81ae: no --pr/--squash token and no landing_mode occurrence exists anywhere under agent-system/extensions",
+      "Suite baseline measured: test-slice-series.sh reports 209 passed, 0 failed at 7a11e81ae",
+      "Gate baseline measured: verify-deploy.sh --skip-slow --only-gate 3,4 reports PASS, 3 checks, 0 failures at 7a11e81ae",
+      "gate-registry.data read directly: gate 3 is a drift gate (@extensions,.claude) deferred to Phase 5; gate 4 (@repo,!specs/**) is asserted absolutely in Phase 4",
+      "validate-artifact.sh: PASS, 0 warnings; plan-file-scope-harvest.sh emits 9 clean paths"
+    ]
+  },
+  "dispatch_seq": 5
+}

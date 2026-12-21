@@ -1,52 +1,34 @@
 {
-  "status": "researched",
-  "dispatch_seq": 4,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md",
-      "summary": "Settles where the per-repo landing-mode record should live (specs/.orchestration/, not a new .claude-extensions.json key), confirms the existing content-based merged test already covers squash landing with no new code, and establishes that the squash-mode push instruction must use the open git_command /please form (not the closed push_branch grammar, which cannot express a src:dst refspec) since no push-guard file is in this task's edit targets."
+      "type": "plan",
+      "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/plans/01_slice-landing-modes.md",
+      "summary": "Five-phase plan giving /slice --pr and --squash landing modes: the slice-series.sh landing-mode record plus schema field and squash no-stack gate, the command prose (flags, STEP 1 resolution, series lock, open-class push line, STEP 6 short-circuit), suite coverage, the declarations cross-reference, and redeploy."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Five declared edit targets with several independent edit sites (STEP 1 printing, STEP 4a/5 schema field, STEP 6/7 short-circuit, no-stack gate, declarations doc, test suite) and a clear dependency order: the landing_mode schema field and the repo-wide record file must land before the prose wiring that reads/writes them, and the push-instruction choice (open git_command form) constrains STEP 5's printed text.",
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against stable research; every premise it rests on was re-measured at plan time and no further research, revision, or division is needed.",
     "evidence": [
-      "5 declared edit targets across command prose, script, test suite, standards doc, README",
-      "new optional schema field (landing_mode) needed before STEP 1/5/6 prose can read it",
-      "push-guard mechanism analysis resolved cleanly but constrains exact printed text (open git_command form, not closed push_branch grammar)",
-      "no-stack enforcement needs a new mode-aware gate not reducible to a one-line edit"
+      "Premise re-validated at starting commit 7a11e81ae: no --pr/--squash token and no landing_mode occurrence exists anywhere under agent-system/extensions, confirming the description's one-terminal-path claim unchanged",
+      "Suite baseline measured: test-slice-series.sh reports 209 passed, 0 failed at 7a11e81ae",
+      "Gate baseline measured: verify-deploy.sh --skip-slow --only-gate 3,4 reports PASS, 3 checks, 0 failures at 7a11e81ae",
+      "Per-phase suite selectors run once over each phase's whole Files to modify set; no phase returned __FULL_SWEEP__",
+      "gate-registry.data read directly: gate 3's input_corpus is @extensions,.claude (a drift gate, deferred to Phase 5) while gate 4's is @repo,!specs/** (asserted absolutely in Phase 4)",
+      "validate-artifact.sh: PASS, 0 warnings; plan-file-scope-harvest.sh emits 9 clean paths including __WHOLE_TREE__ and .claude-extensions.json"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "slice-series.sh's ss_slice_content_matches_target/ss_cmd_reconcile merged-detection is a pure content diff against the target's current tip, with no branch on how the content landed (PR-squash-merge vs. direct push are indistinguishable to it). Any future /slice landing-mode feature can reuse this verbatim with zero new detection code.",
-      "category": "PATTERN",
-      "source_artifact": "specs/910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice-series", "reconcile", "merged detection", "content diff", "squash"]
-    },
-    {
-      "content": "hooks/please-grant.sh's closed push_branch grammar captures REF as one unsplit token and resolves HEAD_SHA via refs/heads/${REF} literally -- it structurally cannot mint a grant for a src:dst refspec (a push where the local branch name differs from the remote target name). The open git_command class (exact-argv match via pg_grant_consume_argv) already supports this shape with zero code change, since guard-git-push.sh's consume-side argv parser already splits src:dst refspecs. Any feature needing to push a differently-named local ref to a target branch under a /please grant must use the open git_command form, not the closed push_branch form.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["please-grant", "push_branch", "git_command", "refspec", "push-guard"]
-    },
-    {
-      "content": "No production code path in this repository writes a new top-level key into .claude-extensions.json at runtime -- every existing repo-level declaration (integration_branch, worktree_isolation, slice_plan_dir) is read-only, hand-authored config; the file is owned/regenerated by the deploy/extension-load manager. A new machine-written, per-repository preference belongs under specs/.orchestration/ (gitignored, already the home for series documents written by direct printf, no mutex) rather than as a new .claude-extensions.json key.",
-      "category": "PATTERN",
-      "source_artifact": "specs/910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md",
-      "confidence": 0.8,
-      "suggested_keywords": [".claude-extensions.json", "repo-level-declarations", "specs/.orchestration", "runtime state"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 910 to create implementation plan",
+  "next_steps": "Run /orchestrate 910 to execute the plan",
+  "phase_count": 5,
+  "estimated_hours": 7,
+  "dependency_waves": [[1], [2], [3, 4], [5]],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797872065_3508bd_910",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  }
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
 }
