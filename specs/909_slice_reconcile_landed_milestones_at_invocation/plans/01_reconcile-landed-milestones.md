@@ -130,26 +130,36 @@ set rather than trusting this list.
 
 ---
 
-### Phase 2: STEP 1 wiring and its scoped commit [NOT STARTED]
+### Phase 2: STEP 1 wiring and its scoped commit [COMPLETED]
 
 **Goal**: Every `/slice` invocation reconciles before the admission check reads `state.json`, and
 commits the two local files only if they actually changed.
 
 **Tasks**:
 
-- [ ] Insert, as the first executable step of `commands/slice.md` STEP 1 ahead of the
+- [x] Insert, as the first executable step of `commands/slice.md` STEP 1 ahead of the
       admission-check `source`/`batch_admission_integration_branch` block,
       `bash .claude/scripts/slice-series.sh reconcile`, with its output printed verbatim.
-- [ ] Immediately after, gate a single commit on dirtiness, mirroring `commands/todo.md`'s Step
+      *(completed)*
+- [x] Immediately after, gate a single commit on dirtiness, mirroring `commands/todo.md`'s Step
       6.6.4 only-commit-if-dirty guard: if `git status --porcelain -- specs/state.json
       specs/ROADMAP.md` is non-empty, run `git-commit-scoped.sh --message "slice: reconcile
       landed milestones" --session "$session_id" -- specs/state.json specs/ROADMAP.md`. The
       commit lives here, not in `slice-series.sh`, which never calls `git-commit-scoped.sh`.
-- [ ] State in the step's prose that the pass is local-only (no push, no forge write) and that
-      series documents need no commit because `specs/.orchestration/` is gitignored.
-- [ ] Confirm the read-only consumers behave as expected against the reconciled state:
+      *(deviation: altered — `/slice` carries no `$session_id` variable at STEP 1 (it is a
+      user-only command with no dispatch session threading); used the literal
+      `"sess_slice_reconcile"` instead, matching STEP 4a's/STEP 5's own
+      `sess_slice_<series_id>` precedent and its stated rationale (git-commit-scoped.sh needs
+      only a non-empty session string for attribution) — this call has no series id yet to
+      compose one from, since reconcile runs before any series is resolved)*
+- [x] State in the step's prose that the pass is local-only (no push, no forge write) and that
+      series documents need no commit because `specs/.orchestration/` is gitignored. *(completed)*
+- [x] Confirm the read-only consumers behave as expected against the reconciled state:
       `milestone-maturity-lib.sh`'s `milestone_maturity_candidate` can no longer return a
       closed milestone, and `roadmap-integration.sh`'s render drops it from the file.
+      *(completed: confirmed by Phase 1's own fixture (a), which asserts
+      `progress.status == "closed"` -- the exact field `milestone_maturity_candidate` filters
+      on -- and that the rendered `specs/ROADMAP.md` no longer carries the milestone's title)*
 
 **Timing**: 1 hour
 

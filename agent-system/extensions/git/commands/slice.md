@@ -75,7 +75,44 @@ description that steers STEP 2's prompt 1, exactly as without `--plan`.
 
 ### STEP 1: Resolution (printed, no question)
 
-**EXECUTE NOW, before anything else in this step**: the admission check. A work branch that is
+**EXECUTE NOW, before anything else in this step, ahead of the admission check below**:
+reconcile the slice and milestone layers against the current checkout, unconditionally, on
+every invocation -- before anything else in this command reads `state.json`. This brings a
+squash-landed slice and its fully-terminal milestone up to date before the admission check or
+any candidate resolution can be misled by a layer that is already stale. The pass is
+local-only: it never pushes and never writes to a forge. Series documents under
+`specs/.orchestration/slices/` need no commit of their own here, because that directory is
+gitignored.
+
+```bash
+bash .claude/scripts/slice-series.sh reconcile
+```
+
+Print its output verbatim -- one `SLICE <series_id> <id> marked merged` / `MILESTONE <id>
+closed` line per change it made, or its single `RECONCILE nothing stale` line. Then, gate a
+single commit on dirtiness, mirroring `commands/todo.md`'s Step 6.6.4 only-commit-if-dirty
+guard, over exactly the two tracked files `reconcile` can touch (`specs/state.json` and the
+generated `specs/ROADMAP.md` -- never the gitignored series documents, which this step commits
+nothing for):
+
+```bash
+if [ -n "$(git status --porcelain -- specs/state.json specs/ROADMAP.md)" ]; then
+  bash .claude/scripts/git-commit-scoped.sh \
+    --message "slice: reconcile landed milestones" --session "sess_slice_reconcile" \
+    -- specs/state.json specs/ROADMAP.md
+fi
+```
+
+The commit lives here, not in `slice-series.sh`, which never calls `git-commit-scoped.sh` --
+`reconcile` only ever writes through `state-write.sh`, the same mutex-guarded writer every other
+`state.json` mutation in this codebase goes through. `--session` is a literal, not this
+command's own session id (it has none to thread here): `git-commit-scoped.sh` requires only that
+`--session` be non-empty for commit-message attribution, and a fixed literal needs no extra
+grant beyond this command's already-declared `allowed-tools`, matching STEP 4a's and STEP 5's
+own `sess_slice_<series_id>` precedent for the same reason -- this call just has no series id
+yet to compose one from.
+
+**EXECUTE NOW next**: the admission check. A work branch that is
 not declared mature, or that is not even the declared `integration_branch`, is refused here,
 before any target is resolved or any proposal is shown.
 
