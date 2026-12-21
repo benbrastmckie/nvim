@@ -10155,13 +10155,19 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797638348_fbdc29",
-    "recorded_at": "2026-12-19T02:21:08Z",
+    "session_id": "sess_1797872065_3508bd",
+    "recorded_at": "2026-12-21T19:06:17Z",
     "tasks": [
       {
-        "number": 880,
-        "title": "Three additions to slice-series.sh: cut at a completion commit, re-cut a pushed slice in place, exclude declared generated paths from the bar",
+        "number": 909,
+        "title": "Reconcile landed slices and milestones when /slice starts",
         "outcome": "completed",
+        "milestone": "M22"
+      },
+      {
+        "number": 910,
+        "title": "Add --squash and --pr landing modes to /slice, defaulting to the last one used",
+        "outcome": "implementing",
         "milestone": "M22"
       }
     ],
@@ -10170,7 +10176,23 @@
     ],
     "route_verdicts": [
       {
-        "task": 880,
+        "task": 909,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 909,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 910,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10178,7 +10200,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 880,
+        "task": 910,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
