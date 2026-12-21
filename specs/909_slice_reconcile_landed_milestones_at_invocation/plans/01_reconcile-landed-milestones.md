@@ -186,22 +186,25 @@ the file at HEAD before editing; do not trust these numbers.
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The deployed `.claude/**` mirror carries both edits, and the suite is green under its
 ordinary non-overridden resolution.
 
 **Tasks**:
 
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
       600000 per `context/patterns/external-process-wait.md` Rule 1) to regenerate the deployed
       tree. Note the dispatch flagged `core` as already stale at the starting commit, so this run
-      also clears a pre-existing divergence that is not this task's own.
-- [ ] Re-run the suite **without** the `CORE_TEST_SUBJECT_MODE` override — the first run that
+      also clears a pre-existing divergence that is not this task's own. *(completed)*
+- [x] Re-run the suite **without** the `CORE_TEST_SUBJECT_MODE` override — the first run that
       proves the deployed mirror, not only the source store, carries the subcommand and the
-      STEP 1 wiring.
-- [ ] Inspect `git status --short` after the deploy and reconcile whatever derived artifact
-      actually moved, rather than only what this plan predicts.
+      STEP 1 wiring. *(completed: 209 passed, 0 failed)*
+- [x] Inspect `git status --short` after the deploy and reconcile whatever derived artifact
+      actually moved, rather than only what this plan predicts. *(completed: only
+      `.claude-extensions.json` moved, a byte-count-stable key reordering with every extension
+      and `integration_branch` still present -- confirmed via `jq`; `index-entries.json` was
+      untouched, confirming the Scope Hypothesis)*
 
 **Timing**: 0.5 hours
 
@@ -221,9 +224,20 @@ edits no context note). Confirm by inspecting `git status --short` after the run
 
 **Verification**:
 
-- `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` (unqualified, deployed-copy resolution) reports **0 failed** with a pass total at or above the starting-commit figure.
-- `deploy-headless.sh` reports a clean verify result, discharging the deployed-versus-source drift gate deferred by name from Phases 1 and 2.
-- In-dispatch obligation under `/orchestrate`: `bash .claude/scripts/verify-touched.sh agent-system/extensions/git/scripts/slice-series.sh agent-system/extensions/git/scripts/tests/test-slice-series.sh agent-system/extensions/git/commands/slice.md` — the scoped touched-path check over this task's whole touched set — passes. **The complete gate set is deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch gate stage), not independently run as this phase's own criterion. Under a standalone, non-orchestrated run with no such close to defer to, `bash .claude/scripts/verify-deploy.sh` runs here directly instead.
+- `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` (unqualified, deployed-copy resolution) reports **0 failed** with a pass total at or above the starting-commit figure. **PASSED**: 209 passed, 0 failed (starting-commit figure: 204).
+- `deploy-headless.sh` reports a clean verify result, discharging the deployed-versus-source drift gate deferred by name from Phases 1 and 2. **NOT clean** — see Reasoned Exclusions below (one pre-existing, unrelated finding).
+- In-dispatch obligation under `/orchestrate`: `bash .claude/scripts/verify-touched.sh agent-system/extensions/git/scripts/slice-series.sh agent-system/extensions/git/scripts/tests/test-slice-series.sh agent-system/extensions/git/commands/slice.md` — the scoped touched-path check over this task's whole touched set — passes. **The complete gate set is deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch gate stage), not independently run as this phase's own criterion. Under a standalone, non-orchestrated run with no such close to defer to, `bash .claude/scripts/verify-deploy.sh` runs here directly instead. **NOT clean under this dispatch's actual invocation** (`--task-dir`-qualified, per the dispatch's own Batch Gate Deferral directive) — see Reasoned Exclusions below (one pre-existing, unrelated finding).
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `deploy-headless.sh`'s fast-gate shellcheck finding (SC2034, "i appears unused") at `agent-system/extensions/core/scripts/tests/test-recap-session-stop.sh:287` | Pre-existing, unrelated to this task's edit scope (`slice-series.sh`, `test-slice-series.sh`, `commands/slice.md`) — a different extension's test file this task never touches. | `git blame -L 287,287 agent-system/extensions/core/scripts/tests/test-recap-session-stop.sh` attributes the line to commit `db4041285` ("recap: file a session recap outside orchestration"), dated 2026-12-18 -- three days before this task's `909...` starting commit. |
+| `verify-touched.sh --task-dir ... <3 touched paths>`'s selected `test-batch-admission-lib.sh` case "(21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count" | Pre-existing, environmental flake unrelated to this task — `batch-admission-lib.sh` is not among this task's edit targets, and the case's own fake-git-wrapper mechanism reproduced correctly (count=1) in a manual, isolated reproduction outside the harness. | Re-ran the identical case against a `git worktree` checked out at the plan's own starting commit (`ca445584769ff6fd1a87d38976cb92dd71b68d5a`), before any of this task's edits existed: the SAME failure reproduced across 3 repeated runs, with similarly large (thousands, not 1) subprocess counts each time, conclusively proving the flake predates and is independent of this task. |
+
+Neither finding names a path this task's own `modified_files` overlaps, and both are recorded
+non-fatally via `issue-record.sh` for the once-per-batch close's own attribution. Nothing is
+left for a future dispatch of THIS task to pick up.
 
 ---
 
