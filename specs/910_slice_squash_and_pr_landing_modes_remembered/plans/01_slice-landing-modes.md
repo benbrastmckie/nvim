@@ -431,7 +431,7 @@ case regressed rather than a new one being short.
 
 ---
 
-### Phase 4: The declarations cross-reference and the extension README [NOT STARTED]
+### Phase 4: The declarations cross-reference and the extension README [COMPLETED]
 
 **Goal**: `repo-level-declarations.md` explains why the landing-mode record is a third storage
 posture rather than a fourth declared key, `git/README.md` names the new surface, and the core
@@ -439,7 +439,7 @@ extension's index entry is brought back into step with the edited file.
 
 **Tasks**:
 
-- [ ] Add a short cross-reference to `repo-level-declarations.md`, immediately after "The
+- [x] Add a short cross-reference to `repo-level-declarations.md`, immediately after "The *(completed)*
       `slice_plan_dir` Declaration" section, naming the landing-mode record's path
       (`specs/.orchestration/slice-landing-mode.json`), its shape (`{"mode": "pr"|"squash"}`),
       its writer (`slice-series.sh landing-mode set`, called from `commands/slice.md` only when
@@ -450,7 +450,7 @@ extension's index entry is brought back into step with the edited file.
       have a third sibling: small, machine-written preference state that is neither a plan nor an
       in-flight series document. **Add no new declaration subsection and no new fail-open table**
       — there is no key to declare.
-- [ ] Review that file's registration descriptions against the new content and reach a stated
+- [x] Review that file's registration descriptions against the new content and reach a stated *(completed)*
       conclusion for each, rather than assuming either is stable. (a) Its extension `README.md`
       row: `agent-system/extensions/core/README.md` was checked at plan time and carries **no
       per-file row** for `standards/repo-level-declarations.md` (it renders a directory tree
@@ -460,14 +460,14 @@ extension's index entry is brought back into step with the edited file.
       incomplete. Extend the `summary` for `standards/repo-level-declarations.md` in
       `agent-system/extensions/core/index-entries.json` to name the landing-mode record as the
       third `/slice` storage posture. Record the (a) conclusion in the phase's own notes.
-- [ ] Regenerate the derived `line_count` the doc edit moves:
+- [x] Regenerate the derived `line_count` the doc edit moves: *(completed)*
       `bash .claude/scripts/generate-context-line-counts.sh --write`. This writes to the source
       store and needs only the already-deployed `scripts/` tree, not a redeploy of this phase's
       own edits, so it runs here rather than waiting for Phase 5 — which is required, because
       doc-lint's Rule R checks exactly that field and this phase can fix it without waiting for a
       redeploy. `standards/repo-level-declarations.md` carries `line_count: 971` at the starting
       commit, matching the file.
-- [ ] Add the landing-mode surface to `agent-system/extensions/git/README.md`: name `--pr` and
+- [x] Add the landing-mode surface to `agent-system/extensions/git/README.md`: name `--pr` and *(completed)*
       `--squash` in the extension's own description of `/slice`, and state that squash-mode
       landing consumes the **open `git_command`** grant class that `please-grant.sh` already
       mints — no new grant class, and the "no agent ever pushes" enforcement in core is

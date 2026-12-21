@@ -21,6 +21,14 @@ and is unconditionally registered, independent of whether this extension is load
 Every moved surface keeps the flat deployed path it had in core: no consumer reference was
 rewritten.
 
+## Landing Modes
+
+`/slice` names its landing mode with `--pr` (push a slice branch, open a request) or `--squash`
+(land the built slice directly on the target, no request opened), remembered per repository when
+neither is named. Squash-mode landing consumes the **open** `git_command` grant class
+`please-grant.sh` already mints — no new grant class, and the "no agent ever pushes" enforcement
+in core is untouched.
+
 ## Reference Direction
 
 1. **Core never hard-paths an extension file.** Every reference from a core-owned file into a

@@ -877,6 +877,26 @@ default.
 | Key present, empty string or not a string | the default |
 | Key present, non-empty string with a trailing slash | the slash is stripped; the rest is returned verbatim |
 
+## The Landing-Mode Record (Not a Declaration)
+
+`/slice`'s per-repo landing-mode preference — which of `--pr`/`--squash` a bare `/slice`
+invocation resolves to when neither flag is named — lives at
+`specs/.orchestration/slice-landing-mode.json`, holding `{"mode": "pr"|"squash"}`. Its only
+writer is `scripts/slice-series.sh landing-mode set`, called from `commands/slice.md`'s STEP 1
+only when an invocation resolves its mode from an explicit `--pr`/`--squash` flag — every other
+resolution branch (an in-flight series' own recorded mode, or a read of this same record) is a
+read, never a write. Lifecycle: gitignored (under `specs/.orchestration/`, covered by the same
+`**/.orchestration/` pattern the paragraph above already names), machine-written, per-checkout;
+its absence reads as `pr` forever, with no retroactive migration of a record or a series document
+written before this field existed.
+
+**This is explicitly NOT a `.claude-extensions.json` key and declares nothing here.** The two
+storage postures this section already contrasts — `slice_plan_dir`'s tracked default and the
+gitignored `specs/.orchestration/` where an in-flight series document lives — now have a third
+sibling: small, machine-written preference state that is neither a plan nor an in-flight series
+document, and that needs no declaration section or fail-open table of its own because there is no
+key to declare.
+
 ## Fail-Open-on-Absence Guarantee
 
 A repo that declares nothing — no `derived_artifact_probes` key at all, this repo included — is
