@@ -1,5 +1,5 @@
 ---
-next_project_number: 911
+next_project_number: 912
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 911
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,911 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -56,6 +56,10 @@ next_project_number: 911
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
 904 [NOT STARTED] — Spool and replay Sapience postflight notes so a vault outage...
 
+### Agent System Git Surface
+
+911 [NOT STARTED] — /slice is unusable in practice: five blocking defects...
+
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
@@ -74,6 +78,34 @@ next_project_number: 911
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 911. /slice is unusable in practice: five blocking defects measured in one session
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: /slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.
+
+EDIT TARGETS (source stores): git/commands/slice.md, git/scripts/slice-series.sh, core/scripts/lib/milestone-maturity-lib.sh, core/hooks/guard-git-push.sh.
+
+1. ADMISSION RESOLVES ONE CANDIDATE, THE WRONG ONE. milestone_maturity_candidate returns the first open roadmap_milestones entry and the drafter stops at the first refuse, so a READY milestone behind a refusing one is unreachable. Measured: M2/M5/M8/M9/M11 refuse member_not_done, M6 READY, M7/M10 refuse milestone_not_dispatched.
+
+2. --plan CANNOT BOOTSTRAP PAST A REFUSAL. STEP 2's milestone-refuse branch STOPs on a zero-match plan lookup before STEP 4a can write, so --plan cannot create the plan whose existence makes its own carve-out fire. Only hand-authoring the plan, then `slice-series.sh check`, works.
+
+3. LITERAL-PATH PLANS GO STALE ON EVERY PARALLEL COMMIT. A 260-literal-path plan was invalidated three times running by one concurrent task landing new files (exit 23 path_unassigned each time). Fixed only by hand-converting churning slices to trailing-slash globs, which absorb new files. STEP 4's own file_scope-narrowing step produces the brittle literal form.
+
+4. SQUASH MODE SELF-BLOCKS AFTER EVERY LANDING. A squash-landed slice is a new commit on the target: content-subset of the work ref, not in its ancestry. After the first push, ss_check_ancestor refuses exit 22 for every later cut until the operator merges the target back by hand. Structural, recurs once per landing (9 more in this series), and /slice never merges. Other PR-only bullets are skipped by name in squash mode; this one is not. Remedy left open: relax the test for a content-contained target, detect content-equivalence, or name the merge-up.
+
+5. THE PRINTED SQUASH PUSH LINE TRIPS ITS OWN GUARD. guard-git-push.sh tokenizes after `git push` on whitespace and counts every non-flag token as a refspec, so an appended 2>&1 or pipe on the printed colon src:dst line becomes a second refspec and trips the never-grantable multi-refspec exclusion, checked before grant lookup. Grant survives and a bare retry works; nothing warns it must run undecorated.
+
+Also observed, undiagnosed: only the fresh-target path reaches the build; STEP 6 never builds a declared-but-unbuilt proposed slice, so "continue" yields bookkeeping and no progress.
+
+DONE WHEN: a READY milestone behind a refusing one can be cut; --plan writes a plan on a refusing admission or says plainly it will not; the drafter emits a glob where a slice's territory is a directory; a squash series lands consecutive slices with no hand merge-up between each; the printed push line survives shell decoration or carries the warning.
+
+Removes: five hand-interventions per series, one merge-up per landing. Net: +120 across slice.md and the two libraries; no outright deletion, each defect being a missing branch.
+
+---
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
 - **Status**: [COMPLETED]

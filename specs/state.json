@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 911,
+  "next_project_number": 912,
   "active_projects": [
     {
       "project_number": 908,
@@ -9391,6 +9391,42 @@
         "consumed_seq": 5
       },
       "completion_summary": "Gave /slice a per-repository-remembered landing mode (--pr unchanged; --squash lands the already-built one-commit slice directly on the target via one printed /please push line, no forge write). All five plan phases are COMPLETED: the landing-mode mechanism in slice-series.sh, the command prose wiring, suite coverage (209->225 passed, 0 failed), the declarations/README cross-reference, and the Phase 5 redeploy, which confirmed the deployed tree matches the source store (225 passed, 0 failed both ways) and ran the scoped touched-path check."
+    },
+    {
+      "project_number": 911,
+      "project_name": "slice_is_unusable_in_practice_five_blocking_defect",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "/slice is unusable in practice: five blocking defects measured in one session",
+      "description": "/slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.\n\nEDIT TARGETS (source stores): git/commands/slice.md, git/scripts/slice-series.sh, core/scripts/lib/milestone-maturity-lib.sh, core/hooks/guard-git-push.sh.\n\n1. ADMISSION RESOLVES ONE CANDIDATE, THE WRONG ONE. milestone_maturity_candidate returns the first open roadmap_milestones entry and the drafter stops at the first refuse, so a READY milestone behind a refusing one is unreachable. Measured: M2/M5/M8/M9/M11 refuse member_not_done, M6 READY, M7/M10 refuse milestone_not_dispatched.\n\n2. --plan CANNOT BOOTSTRAP PAST A REFUSAL. STEP 2's milestone-refuse branch STOPs on a zero-match plan lookup before STEP 4a can write, so --plan cannot create the plan whose existence makes its own carve-out fire. Only hand-authoring the plan, then `slice-series.sh check`, works.\n\n3. LITERAL-PATH PLANS GO STALE ON EVERY PARALLEL COMMIT. A 260-literal-path plan was invalidated three times running by one concurrent task landing new files (exit 23 path_unassigned each time). Fixed only by hand-converting churning slices to trailing-slash globs, which absorb new files. STEP 4's own file_scope-narrowing step produces the brittle literal form.\n\n4. SQUASH MODE SELF-BLOCKS AFTER EVERY LANDING. A squash-landed slice is a new commit on the target: content-subset of the work ref, not in its ancestry. After the first push, ss_check_ancestor refuses exit 22 for every later cut until the operator merges the target back by hand. Structural, recurs once per landing (9 more in this series), and /slice never merges. Other PR-only bullets are skipped by name in squash mode; this one is not. Remedy left open: relax the test for a content-contained target, detect content-equivalence, or name the merge-up.\n\n5. THE PRINTED SQUASH PUSH LINE TRIPS ITS OWN GUARD. guard-git-push.sh tokenizes after `git push` on whitespace and counts every non-flag token as a refspec, so an appended 2>&1 or pipe on the printed colon src:dst line becomes a second refspec and trips the never-grantable multi-refspec exclusion, checked before grant lookup. Grant survives and a bare retry works; nothing warns it must run undecorated.\n\nAlso observed, undiagnosed: only the fresh-target path reaches the build; STEP 6 never builds a declared-but-unbuilt proposed slice, so \"continue\" yields bookkeeping and no progress.\n\nDONE WHEN: a READY milestone behind a refusing one can be cut; --plan writes a plan on a refusing admission or says plainly it will not; the drafter emits a glob where a slice's territory is a directory; a squash series lands consecutive slices with no hand merge-up between each; the printed push line survives shell decoration or carries the warning.\n\nRemoves: five hand-interventions per series, one merge-up per landing. Net: +120 across slice.md and the two libraries; no outright deletion, each defect being a missing branch.",
+      "topic": "agent-system-git-surface",
+      "dependencies": [],
+      "artifacts": [],
+      "created": "2026-12-21T23:03:51Z",
+      "last_updated": "2026-12-21T23:03:51Z",
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/hooks/guard-git-push.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_is_unusable_in_practice_five_blocking_defect",
+          "project_number": null,
+          "title": "/slice is unusable in practice: five blocking defects measured in one session"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 38,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
     }
   ],
   "completed_projects": [],
@@ -9527,7 +9563,8 @@
         {
           "task_ids": [
             909,
-            910
+            910,
+            911
           ],
           "description": "shares slice.md, slice-series.sh and its suite with M22 members 879 and 880"
         }

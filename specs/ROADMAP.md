@@ -9,7 +9,7 @@
   - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 0/2 tasks done
-  - M22: What /slice still owes its operator after the first real series -- completed, ready to slice -- 8/8 tasks done -- gate not met
+  - M22: What /slice still owes its operator after the first real series -- active -- 8/9 tasks done
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
@@ -45,6 +45,12 @@
   - M19: The extension loader trusts its project root -- completed, ready to slice
 
 ## Available now
+
+**M22 batch 3** -- shares slice.md, slice-series.sh and its suite with M22 members 879 and 880
+
+```
+/orchestrate 911
+```
 
 **M17 batch 1** -- One record: both wait patterns rewritten on the measured cap, the copied bullet made a pointer
 
@@ -116,6 +122,18 @@
 
 ```
 /orchestrate 437, 546
+```
+
+<a id="milestone-m22"></a>
+## M22: What /slice still owes its operator after the first real series
+
+A completed milestone stacks as a pull request on a series still in review, a slice can be cut and re-cut on the terms a real series needed, size stays subordinate to coherence, a created task is offered a milestone, and merging and privileged operations are grantable.
+
+**Batch 3** -- shares slice.md, slice-series.sh and its suite with M22 members 879 and 880 (2/3 done)
+
+```
+/orchestrate 911
+911 ready           /slice is unusable in practice: five blocking defects measured in one session
 ```
 
 <a id="milestone-m17"></a>
