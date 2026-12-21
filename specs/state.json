@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 909,
+  "next_project_number": 911,
   "active_projects": [
     {
       "project_number": 908,
@@ -9206,6 +9206,82 @@
         },
         "degradations_count": 48
       }
+    },
+    {
+      "project_number": 909,
+      "project_name": "slice_reconcile_landed_milestones_at_invocation",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Reconcile landed slices and milestones when /slice starts",
+      "description": "Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.\n\nMEASURED DEFECT (a deployed repository, 2026-12-21): four slices of series `integration-work-to-main` were squash-landed on `origin/main` -- each slice's built commit is an ancestor of the target -- yet the series document records all four `state: \"built\"`, three of their milestones render `completed, ready to slice` in `specs/ROADMAP.md`, and `milestone_maturity_candidate` returned a milestone whose first cut had already landed. A milestone's `progress.note` also named a member as researched after it had completed.\n\nThe only merged marking today sits in STEP 6, reached on the continue path alone, and no script closes a milestone when its slice lands.\n\nCHANGE: a reconciliation pass that runs first in STEP 1, ahead of the admission check, on every invocation. For each series document whose work ref is the current one, apply the content test `status` already uses for `merged=yes` (so a squash landing counts) and mark landed slices `merged`. For each milestone whose slice is merged and whose members are all terminal, set its `progress.status` and `review.state` to the closed values the roadmap generator and `milestone-maturity-lib.sh` already read. Then regenerate the roadmap through its existing caller contract. Print one line per slice and milestone changed, or one line saying nothing was stale. A milestone with open members whose earlier cut landed must stay open and must stop resolving as already-cut work; research settles how that is recorded. The pass is local only: writes through `state-write.sh`, one scoped commit, no push and no forge write.\n\nEDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh` (a reconcile subcommand beside `status`), `agent-system/extensions/git/scripts/tests/test-slice-series.sh`; read-only consumers to confirm against: `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`, `agent-system/extensions/core/scripts/roadmap-integration.sh`.\n\nDONE WHEN: a fixture series whose slice content is on the target is marked merged and its fully-terminal milestone closed by one invocation, with the roadmap regenerated; a second invocation changes nothing and says so; a milestone with an open member is left open; the suite passes.\n\nRemoves: the hand reconciliation an operator performs between a landing and the next cut, and the stale `ready to slice` rendering. Net: +250.",
+      "topic": "agent-system-git-surface",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_reconcile_landed_milestones_at_invocation",
+          "project_number": null,
+          "title": "Reconcile landed slices and milestones when /slice starts"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 22,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 910,
+      "project_name": "slice_squash_and_pr_landing_modes_remembered",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Add --squash and --pr landing modes to /slice, defaulting to the last one used",
+      "description": "Give `/slice` a landing mode chosen by flag and remembered per repository. Today the command has one terminal path -- push a slice branch, then open a pull request against the target -- so a repository that lands each slice as one commit directly on the target does the last step by hand, outside the command, and the series document never learns the slice landed.\n\nCHANGE:\n(1) `--pr`: the present behaviour, unchanged -- the slice branch is pushed and STEP 7 opens the request.\n(2) `--squash`: the built slice (already one commit on the target's tip) is landed on the target branch itself. The command prints the one typed `/please push` line that sends that commit to the target branch, opens no request, skips the reviewer and body gates, and on the next invocation records the slice `merged` once the target contains it. A dependent slice is built on the target only after its predecessor has landed, so no stack and no force push arises in this mode.\n(3) The two flags are mutually exclusive and are refused together by name. Each composes with `--plan`, `--skip-review`, `--local-greenness` and a free-text description.\n(4) With neither flag, the mode is the one this repository last used, read from a durable per-repo record written whenever an invocation resolves a mode. With no record, the mode is `--pr`, and the command says so. STEP 1's resolution block prints the mode and where it came from (`flag`, `last used`, or `default`).\n(5) A series in flight keeps the mode it was started in; naming the other flag on a continue is refused with the reason.\n\nResearch settles: where the record lives (a tracked declaration beside `slice_plan_dir` in `.claude-extensions.json`, or runtime state under `specs/.orchestration/`), and what the push guard requires for a non-force push of a slice commit to the default branch under an existing `/please` grant class. No new grant class, no autonomous push, and `/slice` stays user-only.\n\nEDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh`, `agent-system/extensions/git/scripts/tests/test-slice-series.sh`, `agent-system/extensions/core/context/standards/repo-level-declarations.md`, `agent-system/extensions/git/README.md`.\n\nDONE WHEN: each flag selects its path; both together refuse; a bare `/slice` repeats the last mode and prints its source; a squash-mode series reaches every slice `merged` with no forge write made; the suite passes.\n\nRemoves: the manual landing step and the hand edit of slice state after it. Net: +350.",
+      "topic": "agent-system-git-surface",
+      "dependencies": [
+        909
+      ],
+      "artifacts": [],
+      "dependency_rationale": {
+        "909": {
+          "kind": "file overlap",
+          "consumes": "the reconcile pass that marks a slice merged once the target contains it, which squash mode relies on to record a landing; both tasks edit slice.md, slice-series.sh and test-slice-series.sh"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/git/README.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_squash_and_pr_landing_modes_remembered",
+          "project_number": null,
+          "title": "Add --squash and --pr landing modes to /slice, defaulting to the last one used"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 52,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
     }
   ],
   "completed_projects": [],
@@ -9338,6 +9414,13 @@
           ],
           "description": "Slice series after the first run: stacking and assignment landed, the cut-mode additions held",
           "rationale": "Completed 749, 879 and 881 stay so the done-count means something. 880 carries 655's generated-path declaration (the clause moved here from M4's gate) and 866's re-cut; its edge on 862 was removed when 862 was abandoned on 2026-12-18, so it waits only on its own hold. 862 (candidacy verdict, notice, one approval) and 858 (priority ordering, file-scope lifecycle, /promote, /review placement) were both abandoned that day: the announce-and-approve clause left M22's aim and gate, 858's own batch was retired, and the milestone-offer clause was narrowed to the five creation surfaces 881 wired, since /review placement was 858's part four. The eager-load clause was dropped earlier: 769 was abandoned on a measurement showing gate 20 passes (80,521 B against an 80,700 B baseline)."
+        },
+        {
+          "task_ids": [
+            909,
+            910
+          ],
+          "description": "shares slice.md, slice-series.sh and its suite with M22 members 879 and 880"
         }
       ]
     },

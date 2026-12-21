@@ -1,20 +1,20 @@
 ---
-next_project_number: 909
+next_project_number: 911
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-20. Generated from state.json dependency graph.*
+*Updated 2026-12-21. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,909 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891,910 | 533,887,888,909 | orchestrator, agent-system, agent-system-git-surface, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -56,6 +56,11 @@ next_project_number: 909
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
 904 [NOT STARTED] — Spool and replay Sapience postflight notes so a vault outage...
 
+### Agent System Git Surface
+
+909 [NOT STARTED] — Reconcile landed slices and milestones when /slice starts
+  └─ 910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
+
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
@@ -74,6 +79,54 @@ next_project_number: 909
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 909
+
+**Description**: Give `/slice` a landing mode chosen by flag and remembered per repository. Today the command has one terminal path -- push a slice branch, then open a pull request against the target -- so a repository that lands each slice as one commit directly on the target does the last step by hand, outside the command, and the series document never learns the slice landed.
+
+CHANGE:
+(1) `--pr`: the present behaviour, unchanged -- the slice branch is pushed and STEP 7 opens the request.
+(2) `--squash`: the built slice (already one commit on the target's tip) is landed on the target branch itself. The command prints the one typed `/please push` line that sends that commit to the target branch, opens no request, skips the reviewer and body gates, and on the next invocation records the slice `merged` once the target contains it. A dependent slice is built on the target only after its predecessor has landed, so no stack and no force push arises in this mode.
+(3) The two flags are mutually exclusive and are refused together by name. Each composes with `--plan`, `--skip-review`, `--local-greenness` and a free-text description.
+(4) With neither flag, the mode is the one this repository last used, read from a durable per-repo record written whenever an invocation resolves a mode. With no record, the mode is `--pr`, and the command says so. STEP 1's resolution block prints the mode and where it came from (`flag`, `last used`, or `default`).
+(5) A series in flight keeps the mode it was started in; naming the other flag on a continue is refused with the reason.
+
+Research settles: where the record lives (a tracked declaration beside `slice_plan_dir` in `.claude-extensions.json`, or runtime state under `specs/.orchestration/`), and what the push guard requires for a non-force push of a slice commit to the default branch under an existing `/please` grant class. No new grant class, no autonomous push, and `/slice` stays user-only.
+
+EDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh`, `agent-system/extensions/git/scripts/tests/test-slice-series.sh`, `agent-system/extensions/core/context/standards/repo-level-declarations.md`, `agent-system/extensions/git/README.md`.
+
+DONE WHEN: each flag selects its path; both together refuse; a bare `/slice` repeats the last mode and prints its source; a squash-mode series reaches every slice `merged` with no forge write made; the suite passes.
+
+Removes: the manual landing step and the hand edit of slice state after it. Net: +350.
+
+---
+
+### 909. Reconcile landed slices and milestones when /slice starts
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.
+
+MEASURED DEFECT (a deployed repository, 2026-12-21): four slices of series `integration-work-to-main` were squash-landed on `origin/main` -- each slice's built commit is an ancestor of the target -- yet the series document records all four `state: "built"`, three of their milestones render `completed, ready to slice` in `specs/ROADMAP.md`, and `milestone_maturity_candidate` returned a milestone whose first cut had already landed. A milestone's `progress.note` also named a member as researched after it had completed.
+
+The only merged marking today sits in STEP 6, reached on the continue path alone, and no script closes a milestone when its slice lands.
+
+CHANGE: a reconciliation pass that runs first in STEP 1, ahead of the admission check, on every invocation. For each series document whose work ref is the current one, apply the content test `status` already uses for `merged=yes` (so a squash landing counts) and mark landed slices `merged`. For each milestone whose slice is merged and whose members are all terminal, set its `progress.status` and `review.state` to the closed values the roadmap generator and `milestone-maturity-lib.sh` already read. Then regenerate the roadmap through its existing caller contract. Print one line per slice and milestone changed, or one line saying nothing was stale. A milestone with open members whose earlier cut landed must stay open and must stop resolving as already-cut work; research settles how that is recorded. The pass is local only: writes through `state-write.sh`, one scoped commit, no push and no forge write.
+
+EDIT TARGETS: `agent-system/extensions/git/commands/slice.md`, `agent-system/extensions/git/scripts/slice-series.sh` (a reconcile subcommand beside `status`), `agent-system/extensions/git/scripts/tests/test-slice-series.sh`; read-only consumers to confirm against: `agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh`, `agent-system/extensions/core/scripts/roadmap-integration.sh`.
+
+DONE WHEN: a fixture series whose slice content is on the target is marked merged and its fully-terminal milestone closed by one invocation, with the roadmap regenerated; a second invocation changes nothing and says so; a milestone with an open member is left open; the suite passes.
+
+Removes: the hand reconciliation an operator performs between a landing and the next cut, and the stale `ready to slice` rendering. Net: +250.
+
+---
 
 ### 908. Fail fast git credential prompt in agent shells
 - **Status**: [NOT STARTED]
