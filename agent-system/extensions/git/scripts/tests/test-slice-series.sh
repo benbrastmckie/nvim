@@ -3996,13 +3996,19 @@ if [ -n "$step1_start_line" ] && [ -n "$step2_start_line" ]; then
   step1_body="$(sed -n "${step1_start_line},$((step2_start_line - 1))p" "$CMD")"
   reconcile_call_line="$(printf '%s\n' "$step1_body" | grep -n 'bash .claude/scripts/slice-series.sh reconcile' | head -1 | cut -d: -f1 || true)"
   admission_source_line="$(printf '%s\n' "$step1_body" | grep -n 'source .claude/scripts/lib/batch-admission-lib.sh' | head -1 | cut -d: -f1 || true)"
-  commit_call_hit="$(printf '%s\n' "$step1_body" | grep -F 'git-commit-scoped.sh' || true)"
+  # Native bash substring test, not a piped grep, on the "git-commit-scoped.sh" branch
+  # specifically: a piped `grep` on a line that also names that script trips the
+  # scoped-commit boundary lint's piped-invocation rule, even though this is a content
+  # assertion over captured text, never an actual script invocation (same precedent as the
+  # STEP 2.5 apply-arm static check above).
+  commit_call_hit=0
+  [[ "$step1_body" == *'git-commit-scoped.sh'* ]] && commit_call_hit=1
   commit_message_hit="$(printf '%s\n' "$step1_body" | grep -F '"slice: reconcile landed milestones"' || true)"
   dirty_guard_hit="$(printf '%s\n' "$step1_body" | grep -F 'git status --porcelain -- specs/state.json specs/ROADMAP.md' || true)"
   step1_forbidden_hits="$(printf '%s\n' "$step1_body" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
   if [ -n "$reconcile_call_line" ] && [ -n "$admission_source_line" ] \
     && [ "$reconcile_call_line" -lt "$admission_source_line" ] \
-    && [ -n "$commit_call_hit" ] && [ -n "$commit_message_hit" ] && [ -n "$dirty_guard_hit" ] \
+    && [ "$commit_call_hit" -eq 1 ] && [ -n "$commit_message_hit" ] && [ -n "$dirty_guard_hit" ] \
     && [ -z "$step1_forbidden_hits" ]; then
     common_test_pass "reconcile: commands/slice.md STEP 1 runs the reconcile call strictly before the admission check's own source line, gates its commit on dirtiness over exactly state.json/ROADMAP.md, and introduces no push/forge-write invocation"
   else
