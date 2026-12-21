@@ -527,7 +527,7 @@ should be reported rather than committed here.
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [IN PROGRESS]
 
 **Goal**: The source-store edits reach the deployed tree, and the whole gate set is accounted
 for.
