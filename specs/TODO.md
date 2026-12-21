@@ -58,7 +58,7 @@ next_project_number: 911
 
 ### Agent System Git Surface
 
-909 [NOT STARTED] — Reconcile landed slices and milestones when /slice starts
+909 [RESEARCHED] — Reconcile landed slices and milestones when /slice starts
   └─ 910 [NOT STARTED] — Add --squash and --pr landing modes to /slice, defaulting to...
 
 ### Cloud Offload
@@ -82,7 +82,7 @@ next_project_number: 911
 
 ### 910. Add --squash and --pr landing modes to /slice, defaulting to the last one used
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #909 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 909
@@ -107,10 +107,11 @@ Removes: the manual landing step and the hand edit of slice state after it. Net:
 ---
 
 ### 909. Reconcile landed slices and milestones when /slice starts
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [909_slice_reconcile_landed_milestones_at_invocation/reports/01_reconcile-landed-milestones.md]
 
 **Description**: Make `/slice` bring the milestone layer up to date before it reads it. Today the command resolves its cut candidate from `roadmap_milestones` and the series document as they were last written, so work that has landed on the target is still offered as work to cut.
 
