@@ -284,7 +284,7 @@ rm -rf "$S9"
 # last sentence boundary, so the stored text is both accepted by the writer and speakable.
 # =====================================================================
 S10="$(build_sandbox)"
-LONG10="The resolver now walks upward to find the script. $(for i in $(seq 1 80); do printf 'padding '; done)"
+LONG10="The resolver now walks upward to find the script. $(for _ in $(seq 1 80); do printf 'padding '; done)"
 write_transcript "$T_DIR/c10.jsonl" true "$LONG10"
 run_hook "$S10" "cc_case10" "$T_DIR/c10.jsonl" >/dev/null
 F10="$(recap_file "$S10" "cc_case10")"
