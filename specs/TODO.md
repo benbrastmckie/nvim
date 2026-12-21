@@ -86,6 +86,7 @@ next_project_number: 911
 - **Dependencies**: Task 909
 - **Research**: [910_slice_squash_and_pr_landing_modes_remembered/reports/01_slice-landing-modes-research.md]
 - **Plan**: [910_slice_squash_and_pr_landing_modes_remembered/plans/01_slice-landing-modes.md]
+- **Summary**: [910_slice_squash_and_pr_landing_modes_remembered/summaries/01_slice-landing-modes-summary.md]
 
 **Description**: Give `/slice` a landing mode chosen by flag and remembered per repository. Today the command has one terminal path -- push a slice branch, then open a pull request against the target -- so a repository that lands each slice as one commit directly on the target does the last step by hand, outside the command, and the series document never learns the slice landed.
 

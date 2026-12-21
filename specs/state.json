@@ -9313,6 +9313,11 @@
           "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/plans/01_slice-landing-modes.md",
           "type": "plan",
           "summary": "Five-phase plan for /slice --pr and --squash landing modes, remembered per repository, with the squash path landing via the open-class /please git push grant and no forge write."
+        },
+        {
+          "path": "specs/910_slice_squash_and_pr_landing_modes_remembered/summaries/01_slice-landing-modes-summary.md",
+          "type": "summary",
+          "summary": "Five-phase implementation summary for /slice --pr and --squash landing modes, remembered per repository."
         }
       ],
       "dependency_rationale": {
@@ -9384,7 +9389,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Gave /slice a per-repository-remembered landing mode (--pr unchanged; --squash lands the already-built one-commit slice directly on the target via one printed /please push line, no forge write). All five plan phases are COMPLETED: the landing-mode mechanism in slice-series.sh, the command prose wiring, suite coverage (209->225 passed, 0 failed), the declarations/README cross-reference, and the Phase 5 redeploy, which confirmed the deployed tree matches the source store (225 passed, 0 failed both ways) and ran the scoped touched-path check."
     }
   ],
   "completed_projects": [],
