@@ -13,7 +13,7 @@ next_project_number: 913
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,908,912 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -49,7 +49,6 @@ next_project_number: 913
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-908 [IMPLEMENTING] — Make a missing git credential fail loudly in agent shells...
 
 ### Sapience
 
@@ -98,7 +97,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 908. Fail fast git credential prompt in agent shells
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

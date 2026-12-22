@@ -1,7 +1,7 @@
 # Implementation Plan: Task #908
 
 - **Task**: 908 - Fail fast git credential prompt in agent shells
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md
