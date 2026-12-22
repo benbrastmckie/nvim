@@ -242,6 +242,18 @@ if pg_grant_consume "$ACTION_CLASS" "$REMOTE" "$MATCH_REF" "$FORCE" "guard-git-p
   exit 0
 fi
 
+# Series-scoped slice-branch grant (push_slice_series): a push of refs/heads/slice/<series>/<id>
+# may also be authorized by a grant minted for the whole series from one typed `/slice --pr`.
+# Tried only AFTER the class-specific push_branch lookup above has failed, so no existing
+# push_branch grant's own matching behaviour changes; and only for a ref that is actually
+# slice-shaped, so no other push can reach this class. The categorical-exclusion check above has
+# already run unconditionally, and this class additionally refuses every force form outright
+# (pg_categorical_excluded), so no force push can reach here whatever is live.
+if [ "$ACTION_CLASS" = "push_branch" ] \
+  && pg_grant_consume push_slice_series "$REMOTE" "$MATCH_REF" "$FORCE" "guard-git-push.sh"; then
+  exit 0
+fi
+
 # Open-class fallback: a live git_command grant whose canonicalized ARGV equals this exact
 # command also authorizes it -- the open class's whole point is to reach a push form the closed
 # push_branch/push_tag grammar above could not produce a matching grant for. Tried only AFTER
