@@ -1,105 +1,41 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md",
-      "summary": "Verifies all ten /slice defects against live code and the measurement repository, refutes one sub-claim in defect 5, finds a sixth blocking gap (content-landed slices are unreconcilable), and names the dependency order plus the matcher and grant-class constraints that bound each fix."
+      "type": "plan",
+      "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
+      "summary": "Six-phase plan across four waves fixing all ten /slice landing requirements plus the research round's sixth unnamed gap, spanning the git and core extension source stores and both coupled test suites."
     }
   ],
-  "next_steps": "Run /orchestrate 911 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797897084_bb0267_911",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "research",
-      "general-research-agent"
-    ],
-    "findings_count": 11
-  },
-  "dispatch_seq": 1,
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Ten requirements across four source files in two extensions plus two test suites, two hooks, a library and a redeploy, with a real dependency order: the all-ready drafter must land before --plan's bootstrap fix, the pin before glob emission, and --stack before --pr's new grant class.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research round that confirmed every numbered item against live code; all premises re-derived at plan time, all gate and suite baselines measured, no further research, revision, or division needed.",
     "evidence": [
-      "edit targets span agent-system/extensions/git and .../core: commands/slice.md, scripts/slice-series.sh, hooks/please-grant.sh, hooks/guard-git-push.sh, scripts/lib/push-grant-lib.sh, scripts/lib/milestone-maturity-lib.sh, rules/pr-prohibition.md",
-      "description item 2's fix is unreachable until item 1/6's drafter change lands (the contiguous-ready-run drafter yields a zero-slice draft on a refusing first candidate)",
-      "item 8's pin must be a separate resolution, not a swapped preference, or ss_cmd_reconcile:2280 silently skips every series",
-      "item 7 splits cleanly: --stack needs no grant work at all; --pr needs a new push-grant action class because push_branch binds a per-ref head_sha a wildcard cannot satisfy",
-      "two coupled test suites (test-slice-series.sh 4272 lines, test-please-grant.sh 901 lines) plus a static no-push/checkout/merge grep assertion the new ref-moving code must keep green",
-      ".claude/** is a deploy mirror and .claude/CLAUDE.md is generated from merge-sources, so a redeploy step must come last"
+      "Every load-bearing code citation in reports/02 re-derived verbatim at ea24718bf with zero drift",
+      "Gate baselines measured green at the starting commit: gates 3, 4, 22, 31 all PASS",
+      "Suite baselines measured green under CORE_TEST_SUBJECT_MODE=source-store: test-guard-git-push.sh, test-milestone-maturity-lib.sh, test-slice-series.sh, test-please-grant.sh",
+      "validate-artifact.sh reports PASS with 0 warnings; plan-file-scope-harvest.sh harvests 18 paths cleanly including the __WHOLE_TREE__ sentinel",
+      "Phase 5 (the --pr series grant) is declared severable, so a cost overrun there still ships the whole measured --stack win"
     ]
   },
-  "claim_invalidations": [
-    {
-      "declaration_names": [
-        "guard-git-push.sh",
-        "pg_categorical_excluded"
-      ],
-      "kind": "refutation",
-      "claim": "A pipe appended to the printed squash push line does NOT trip guard-git-push.sh's multi-refspec exclusion: the segment regex's own [^;&|]* terminates the segment at the '|' before the pipeline's words are tokenized. Only a redirection that survives segment extraction (2>&1, >file, >>file, 2>file) adds the extra refspec token, and it does so for every decorated push in the repository, not only /slice's colon-bearing line.",
-      "evidence_path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/probes/push-guard-tokenization.sh"
-    }
-  ],
   "memory_candidates": [
     {
-      "content": "slice-series.sh consumes a slice's `paths` entries through TWO different matchers with different semantics: ss_check_assignment_and_globs/_ss_path_matches_glob uses bash `[[ \"$path\" == $pat ]]`, where `*` crosses `/`; ss_slice_diff_entries (build) and ss_slice_content_matches_target (merged test) pass the same entries as git `:(glob)` pathspecs, where `*` does NOT cross `/`. Measured: `dir/` and `dir/**` agree in both; `dir/*` claims nested paths at check time and silently excludes them from the built tree. Any generator emitting globs into `paths` must emit the trailing-slash form.",
-      "category": "PATTERN",
-      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "slice-series",
-        "glob-pathspec",
-        "path-matcher",
-        "silent-drop",
-        "trailing-slash"
-      ]
-    },
-    {
-      "content": "push-grant-lib.sh's pg_grant_find_match resolves a grant's bound head_sha from `refs/heads/<ref>` when action_class is push_branch, and from `git rev-parse HEAD` for every other class, at both mint and consume time. This is why /tag's `refs/tags/*` wildcard grant works and why a wildcard push_branch grant (e.g. slice/<series>/*) is structurally unsatisfiable: the ref does not resolve at mint, and N branches carry N different commits that one head_sha cannot cover. A wildcard-ref grant needs a NEW action class, not a new grammar form on push_branch.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "push-grant",
-        "action-class",
-        "head_sha-binding",
-        "wildcard-ref",
-        "please-grant"
-      ]
-    },
-    {
-      "content": "slice-series.sh's `reconcile` can only mark a slice merged when a LOCAL slice ref resolves: it reads `git rev-parse refs/heads/slice/<series>/<id>` before ever calling the content test. A slice whose content is demonstrably on the target but which was never built locally (or whose branch was deleted after landing) is unreconcilable by any code path, and STEP 6 of slice.md has no build arm for a `proposed` slice either, so such a series document is stuck with no command-driven exit short of `abandon`.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "slice-series",
-        "reconcile",
-        "proposed-slice",
-        "stuck-series",
-        "local-ref-gate"
-      ]
+      "content": "In this agent system's source store, every shell test suite resolves its subject through common_test_resolve_subject in deploy-tree-first mode, which returns the DEPLOYED .claude/** copy whenever one exists. A suite run during any pre-redeploy phase of a meta task therefore verifies stale deployed code, not the source-store edit just made -- and still exits 0, so the phase passes while proving nothing (the function emits a stderr staleness WARNING but deliberately does not change the returned path or the exit code). Exporting CORE_TEST_SUBJECT_MODE=source-store is the sanctioned true-read override. Running the source-store COPY of run-all.sh does not supply it: resolution mode and runner copy are independent axes. Any plan whose phases edit source-store scripts or hooks before its redeploy phase must mandate this variable in every phase's verification criteria, or its entire pre-redeploy verification is vacuous.",
+    "category": "INSIGHT",
+    "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
+    "confidence": 0.9,
+    "suggested_keywords": ["source-store-verification", "CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "stale-subject-resolution", "pre-redeploy", "meta-task-planning"]
     }
   ],
-  "proposed_file_scope": [
-    "agent-system/extensions/git/commands/slice.md",
-    "agent-system/extensions/git/scripts/slice-series.sh",
-    "agent-system/extensions/git/hooks/please-grant.sh",
-    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
-    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
-    "agent-system/extensions/git/README.md",
-    "agent-system/extensions/core/hooks/guard-git-push.sh",
-    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
-    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
-    "agent-system/extensions/core/rules/pr-prohibition.md",
-    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
-    "agent-system/extensions/core/context/standards/git-workflow-narrative.md"
-  ],
-  "modified_files": [
-    "specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md",
-    "specs/911_slice_is_unusable_in_practice_five_blocking_defect/probes/push-guard-tokenization.sh"
-  ]
+  "metadata": {
+    "session_id": "sess_1797897084_bb0267_911",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 22,
+    "dependency_waves": [[1, 2, 3], [4], [5], [6]]
+  },
+  "next_steps": "Run /orchestrate 911 to execute the plan",
+  "dispatch_seq": 2
 }

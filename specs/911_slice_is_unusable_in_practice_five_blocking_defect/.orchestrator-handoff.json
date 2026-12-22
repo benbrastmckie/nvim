@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase, four-wave plan covering all ten /slice landing requirements plus the research round's sixth unnamed gap (content-landed slices are unreconcilable), across the git and core extension source stores. Every load-bearing citation in reports/02 was re-derived verbatim at ea24718bf with zero drift, and one carried figure was corrected: 4 of the 8 files matching --squash carry gh pr merge/git merge --squash, an unrelated token, so the real flag surface is 4 files and a blind rename would corrupt the gh merge-method guard. Gate baselines (3, 4, 22, 31) and four suite baselines were measured green at the starting commit and recorded in the plan. The dispatch's most consequential finding: all three relevant suites resolve subjects in deploy-tree-first mode, so CORE_TEST_SUBJECT_MODE=source-store is now mandated in every pre-redeploy phase's criteria or the plan's verification would be vacuous.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
+      "summary": "Six-phase plan across four waves fixing all ten /slice landing requirements plus the research round's sixth unnamed gap, spanning the git and core extension source stores and both coupled test suites."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research round that confirmed every numbered item against live code; all premises re-derived at plan time, all gate and suite baselines measured, no further research, revision, or division needed.",
+    "evidence": [
+      "Every load-bearing code citation in reports/02 re-derived verbatim at ea24718bf with zero drift",
+      "Gate baselines measured green at the starting commit: gates 3, 4, 22, 31 all PASS",
+      "Suite baselines measured green under CORE_TEST_SUBJECT_MODE=source-store: test-guard-git-push.sh, test-milestone-maturity-lib.sh, test-slice-series.sh, test-please-grant.sh",
+      "validate-artifact.sh reports PASS with 0 warnings; plan-file-scope-harvest.sh harvests 18 paths cleanly including the __WHOLE_TREE__ sentinel",
+      "Phase 5 (the --pr series grant) is declared severable, so a cost overrun there still ships the whole measured --stack win"
+    ]
+  },
+  "dispatch_seq": 2
+}

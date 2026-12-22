@@ -58,7 +58,7 @@ next_project_number: 912
 
 ### Agent System Git Surface
 
-911 [RESEARCHED] — /slice is unusable in practice: five blocking defects...
+911 [PLANNED] — /slice is unusable in practice: five blocking defects...
 
 ### Cloud Offload
 
@@ -80,11 +80,12 @@ next_project_number: 912
 ## Tasks
 
 ### 911. /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md]
+- **Plan**: [911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md]
 
 **Description**: /slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.
 
