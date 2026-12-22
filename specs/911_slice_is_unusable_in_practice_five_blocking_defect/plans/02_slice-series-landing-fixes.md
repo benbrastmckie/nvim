@@ -528,52 +528,82 @@ landing model both modes implement is written down once rather than reconstructe
 files.
 
 **Tasks**:
-- [ ] Add a NEW push-grant action class for a series-scoped slice-branch push, resolving
+- [x] Add a NEW push-grant action class for a series-scoped slice-branch push, resolving
       `head_sha` the `push_tag` way rather than from `refs/heads/<ref>`. A `push_branch` grant
       with `REF=slice/<series>/*` cannot mint at all (`git rev-parse refs/heads/slice/<series>/*`
       resolves to nothing) and could not cover N differently-committed branches if it did — this
-      is a new class, not a new grammar form on an existing one.
-- [ ] Bind the new class's `head_sha` to the PINNED work commit (Phase 2's resolution), not to
+      is a new class, not a new grammar form on an existing one. *(completed: `push_slice_series`,
+      with `pg_series_ref_matches_pattern` admitting only a concrete slice ref inside the
+      pattern's own series)*
+- [x] Bind the new class's `head_sha` to the PINNED work commit (Phase 2's resolution), not to
       `HEAD`. A `HEAD`-bound grant dies the moment a concurrent commit moves the work ref, which
-      is the exact case the pin exists to tolerate.
-- [ ] Bound the grant to non-force pushes of `slice/<series_id>/*` only.
-- [ ] Resolve the single-use problem: prefer N grants minted from one prompt over a counted-uses
+      is the exact case the pin exists to tolerate. *(completed: `pg_series_pinned_commit`, called
+      identically from the mint hook and the matcher, resolving from the series' own document)*
+- [x] Bound the grant to non-force pushes of `slice/<series_id>/*` only. *(completed: a
+      categorical exclusion refusing EVERY force form for this class, not merely the FORCE-field
+      equality the matcher already applies)*
+- [x] Resolve the single-use problem: prefer N grants minted from one prompt over a counted-uses
       field. `pg_grant_consume` both deletes the grant file and appends its HMAC to a `.consumed`
       ledger precisely so re-materialising the bytes cannot re-authorize, so a counted field is a
       schema widening on a file whose every field is "required exactly once", with HMAC
       implications. If the counted field proves unavoidable, treat its HMAC coverage as a
-      first-class part of this phase's tests rather than an afterthought.
-- [ ] Give the new class its own expiry window longer than `PG_EXPIRY_WINDOW`'s 600s default,
+      first-class part of this phase's tests rather than an afterthought. *(completed: N grants
+      from one prompt; the counted field was NOT needed. The HMAC hazard appeared anyway, in a
+      place the plan did not anticipate — N byte-identical grants share ONE HMAC, so the
+      `.consumed` ledger marked the whole set consumed on the first push, measured as the second
+      push of a two-slice series being blocked with one grant still on disk. Closed by varying
+      `REQUEST_TEXT` per grant, a field that is HMAC-covered and matched on by nothing, so the
+      set is distinguishable with no schema change and no change to `pg_grant_verify`'s own
+      exactly-once field list. The N-then-blocked consume row is the regression test)*
+- [x] Give the new class its own expiry window longer than `PG_EXPIRY_WINDOW`'s 600s default,
       which a review pass plus an approval plus ten pushes can exceed. Do not widen the global
-      default.
-- [ ] Add the new mint source to `please-grant.sh`, whose header documents "exactly three
+      default. *(completed: `PG_SERIES_EXPIRY_WINDOW`, 5400s, via `pg_grant_expiry_window`; the
+      global default is asserted unchanged for every other class)*
+- [x] Add the new mint source to `please-grant.sh`, whose header documents "exactly three
       prefixes" (`/please`, `/tag`, `/pr`) and whose `case` statement enumerates them. A typed
       `/slice --pr` becomes a fourth, minting from repo state at prompt time — the `/tag` and
-      `/pr` precedent — with no free-text parsing.
-- [ ] Update `core/rules/pr-prohibition.md` §3's scoped-exception text to name the new source, and
+      `/pr` precedent — with no free-text parsing. *(completed: recognition is conditional on the
+      `--pr` token as its own word, so `--stack`, a bare `/slice` and `--plan` all mint nothing;
+      zero or more than one matching in-flight series mints nothing and names the count)*
+- [x] Update `core/rules/pr-prohibition.md` §3's scoped-exception text to name the new source, and
       §5's user-only `/slice` clause to state that `--pr`'s opens need no mint because `gh pr
       create` is not hook-guarded, while its pushes do. Confirmed at authoring time that both
       sections exist; if either has moved, locate it by heading and record the discrepancy.
-- [ ] Update `core/context/standards/push-consent-relay.md` to cover the new class alongside the
-      existing push, merge, `git_command` and `task_status_write` classes.
-- [ ] State the per-class `head_sha` binding in `push-grant-lib.sh`'s own `PG_ACTION_CLASSES`
+      *(completed: both sections present and unmoved; §5's new paragraph states the open-versus-push
+      asymmetry as a fact about the enforcement surface, not an endorsement — the prohibition on
+      an agent opening a request holds by rule rather than by hook)*
+- [x] Update `core/context/standards/push-consent-relay.md` to cover the new class alongside the
+      existing push, merge, `git_command` and `task_status_write` classes. *(completed: including
+      why ONE typed line minting N grants is still exactly one authorization)*
+- [x] State the per-class `head_sha` binding in `push-grant-lib.sh`'s own `PG_ACTION_CLASSES`
       comment — today the difference is derivable only by reading `pg_grant_find_match`'s
       conditional, and it is the fact that decides whether any future wildcard class is possible.
-- [ ] In `--pr` mode, push every ready slice branch and open its request in the same run. State
+      *(completed: a three-row per-class binding table in the `PG_ACTION_CLASSES` comment)*
+- [x] In `--pr` mode, push every ready slice branch and open its request in the same run. State
       the `base_slice` stack's retarget cost for dependent chains up front rather than discovering
-      it at open time; independent slices base on the target and carry none of it.
-- [ ] Write `git/context/contracts/slice-landing-modes.md`: for each mode, what is pushed, by
+      it at open time; independent slices base on the target and carry none of it. *(completed:
+      STEP 5's `--pr` branch now builds the whole series with no `--only` selector and states the
+      up-to-nine-retargets cost for a ten-slice dependent chain, with the actual count for the
+      series in hand)*
+- [x] Write `git/context/contracts/slice-landing-modes.md`: for each mode, what is pushed, by
       whom, under what grant, and what marks a slice merged. The landing model currently lives
-      only inside `slice.md` and `slice-series.sh`'s schema comment.
-- [ ] Register the new note in `git/index-entries.json` (path, domain, subdomain, summary,
+      only inside `slice.md` and `slice-series.sh`'s schema comment. *(completed: 157 lines)*
+- [x] Register the new note in `git/index-entries.json` (path, domain, subdomain, summary,
       `line_count`, keywords, topics, `load_when`, `on_demand`), matching the shape the two
-      existing `contracts/` entries use.
-- [ ] Add the new note to `git/README.md`'s Membership list, which enumerates
+      existing `contracts/` entries use. *(completed)*
+- [x] Add the new note to `git/README.md`'s Membership list, which enumerates
       `context/contracts/slice-greenness-check.md` and `context/contracts/slice-ci-tracker.md`
       today. Separately, correct that file's Landing Modes claim that squash-mode landing
       "consumes the **open** `git_command` grant class ... no new grant class" — this phase
       overturns it directly. Reach a stated conclusion on `git/index-entries.json`'s existing
-      summaries too, rather than assuming they are unaffected.
+      summaries too, rather than assuming they are unaffected. *(completed: the Membership list
+      gains the new note, the `please-grant.sh` line names all four mint prefixes, and the
+      Landing Modes claim is corrected — `--stack` needs no grant class because it pushes no
+      slice branch, while `--pr` mints the new one. STATED CONCLUSION on the two existing
+      `git/index-entries.json` summaries: NEITHER requires a change.
+      `contracts/slice-greenness-check.md` and `contracts/slice-ci-tracker.md` describe the
+      greenness facility and the CI tracker; neither summary mentions a landing mode, a grant
+      class, or a push form, so nothing in either became inaccurate)*
 
 **Timing**: 6 hours
 
