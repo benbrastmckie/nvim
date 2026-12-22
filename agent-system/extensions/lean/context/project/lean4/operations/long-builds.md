@@ -154,6 +154,11 @@ inventing a process scan to fill the gap.
 - **`VmRSS` trend** — `grep VmRSS /proc/<PID>/status`, sampled over time, is both a progress signal
   (steady growth is normal during elaboration) and an early OOM warning (a sudden spike toward the
   machine's available memory).
+- **Descendant process check for a credential prompt** — a `git`, `ssh`, or `git-remote-https`
+  descendant of the holder PID while accumulated CPU time is flat at zero is a credential prompt
+  on a bumped private pin (a lazy promisor fetch falling through to an askpass dialog), not a Lake
+  workspace lock. List the PID's descendants (e.g. `pstree -p <PID>` or walking
+  `/proc/<PID>/task/*/children`) to rule this in or out before suspecting a lock.
 
 **Never `pgrep -f` for the guard, the watcher, or the wrapper script itself.** Any such pattern
 matches the polling shell's own argv (the pattern text appears in the command line of the shell
@@ -165,7 +170,7 @@ genuinely needed, use a non-self-matching bracket-trick pattern instead, e.g.
 
 ### The liveness caveat
 
-All four checks prove **liveness**, never **termination**. A process burning CPU with steadily
+These checks prove **liveness**, never **termination**. A process burning CPU with steadily
 growing RSS can still be stuck in a divergent tactic search that will never finish on its own.
 These checks are for interim observability between the start of a detached build and the bounded
 wait that actually resolves it — they are not a substitute for that wait, and they must never be
