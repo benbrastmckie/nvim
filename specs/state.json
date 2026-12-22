@@ -71,6 +71,11 @@
           "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/plans/01_fail-fast-git-credential-prompt.md",
           "type": "plan",
           "summary": "Light-tier two-phase plan: three fail-fast git env guards in both core settings generators plus a lean diagnostic bullet, then a propagation assertion."
+        },
+        {
+          "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
+          "type": "summary",
+          "summary": "Both settings generators carry the three fail-fast git env guards; lean build-hang guidance carries the new diagnostic bullet; a new deploy-propagation assertion proves the keys land in a freshly-deployed settings.json. Both phases closed COMPLETED WITH EXCLUSIONS against a documented, pre-existing, unrelated regression."
         }
       ],
       "next_artifact_number": 2,
@@ -86,7 +91,8 @@
         "agent-system/extensions/lean/README.md",
         "agent-system/extensions/lean/context/project/lean4/operations/long-builds.md",
         "agent-system/extensions/lean/index-entries.json"
-      ]
+      ],
+      "completion_summary": "Added the three fail-fast git env guards to both core settings generators (merge-sources/settings-hooks.json and root-files/settings.json), added a build-hang diagnostic bullet to the lean extension's long-builds.md with its liveness-caveat count reconciled and index-entries.json line_count regenerated, and added a new Assertion I to test-deploy-propagation.sh proving the three keys reach a freshly-deployed settings.json."
     },
     {
       "project_number": 907,

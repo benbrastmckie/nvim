@@ -24,21 +24,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["git-commit-phase.sh", "objective-id", "files_touched", "scoped-commit", "follow-up-commit"]
+      "suggested_keywords": [
+        "git-commit-phase.sh",
+        "objective-id",
+        "files_touched",
+        "scoped-commit",
+        "follow-up-commit"
+      ]
     },
     {
       "content": "Piping a timeout-wrapped long-running shell invocation (e.g. run-all.sh) through `| tail -N` drops all captured output if the outer timeout kills the process before it flushes, because tail buffers. Redirect to a log file instead so partial output survives a kill for diagnosis.",
       "category": "PATTERN",
       "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["timeout", "tail", "output-buffering", "bounded-wait", "log-file"]
+      "suggested_keywords": [
+        "timeout",
+        "tail",
+        "output-buffering",
+        "bounded-wait",
+        "log-file"
+      ]
     },
     {
       "content": "In this repo, a settings.json protection meant to reach every already-deployed repository must edit agent-system/extensions/core/merge-sources/settings-hooks.json (deep-merges additively on resync); editing only root-files/settings.json (install-once, first-deploy-only) silently misses the existing fleet. Both files should be edited together when the protection must cover both first-deploy and already-deployed populations.",
       "category": "CONFIG",
       "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["settings-hooks.json", "root-files", "deep_merge", "deploy-propagation", "env-guard"]
+      "suggested_keywords": [
+        "settings-hooks.json",
+        "root-files",
+        "deep_merge",
+        "deploy-propagation",
+        "env-guard"
+      ]
     }
   ],
   "sapience_notes": [
@@ -91,8 +109,14 @@
     "session_id": "sess_1797914560_3d6578",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 2,
     "phases_total": 2
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
