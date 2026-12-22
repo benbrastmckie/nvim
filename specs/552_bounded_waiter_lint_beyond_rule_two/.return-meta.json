@@ -1,12 +1,148 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md",
+      "summary": "All 3 phases completed: both wait-pattern files re-aimed/shrunk around the confirmed 600s measurement, the bounded-wait bullet pair converted to a pointer across 25 agent contracts with the lint and its test reconciled, batch-gate-stage.md's output-capture form stated explicitly, and the deployed tree redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote bounded-build-waiter.md and external-process-wait.md around the confirmed 600s-ceiling measurement (both files shrunk), converted the literal bounded-wait MUST/MUST-NOT bullet pair to a short pointer across 25 agent contracts, reconciled lint-agent-contracts.sh Checks H/M and its test, stated batch-gate-stage.md's output-capture form explicitly, and redeployed the core extension, discharging pre-existing drift."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/agents/books-implementation-agent.md",
+    "agent-system/extensions/books/agents/books-research-agent.md",
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/agents/general-research-agent.md",
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+    "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
+    "agent-system/extensions/core/context/patterns/external-process-wait.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
+    "agent-system/extensions/cslib/agents/cslib-research-agent.md",
+    "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
+    "agent-system/extensions/email/agents/email-implementation-agent.md",
+    "agent-system/extensions/latex/agents/latex-implementation-agent.md",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md",
+    "agent-system/extensions/nix/agents/nix-implementation-agent.md",
+    "agent-system/extensions/nix/agents/nix-research-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-implementation-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-research-agent.md",
+    "agent-system/extensions/python/agents/python-implementation-agent.md",
+    "agent-system/extensions/python/agents/python-research-agent.md",
+    "agent-system/extensions/rust/agents/rust-implementation-agent.md",
+    "agent-system/extensions/rust/agents/rust-research-agent.md",
+    "agent-system/extensions/solver/agents/solver-implementation-agent.md",
+    "agent-system/extensions/solver/agents/solver-research-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-research-agent.md",
+    "agent-system/extensions/typst/agents/typst-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-implementation-agent.md",
+    "agent-system/extensions/web/agents/web-research-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a lint checks presence of an exact literal multi-line bullet/text block by grepping a 'copy this exact text' source-of-truth file, converting from a full-text literal-copy propagation scheme to a short-pointer scheme is cheap IF every call site (fixtures included) interpolates a shared variable/constant for the expected text rather than hardcoding a second copy. In this case, updating just two bash variable definitions (BOUNDED_WAIT_MUST_LINE/MUSTNOT_LINE) in a 1868-line test file propagated correctly to every fixture that used them, with zero per-fixture edits needed; only independently-hardcoded 'near-miss paraphrase' and 'missing bullet' fixtures were untouched by design (correctly, since they test different states).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-fixture-interpolation",
+        "generated-copy-source",
+        "pointer-conversion",
+        "test-fixture-variables",
+        "literal-copy-propagation"
+      ]
+    },
+    {
+      "content": "A dead-command-recommendation lint (scanning for slash-command-shaped text with no matching definition file) can false-positive on ordinary hyphenated prose: a literal substring like '/outer-`timeout`' (a slash immediately preceding a bare word, from phrasing such as 'pid/kill-0/outer-timeout idiom') gets misparsed as a dead slash-command reference. When authoring prose near code-like backtick-wrapped terms separated by slashes, prefer 'and'/commas over a bare '/' to avoid this class of false positive, and always re-run the project's dead-command lint after editing prose in a context/patterns/ or similar documentation file before redeploying.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "dead-command-recommendation-lint",
+        "false-positive",
+        "slash-in-prose",
+        "markdown-authoring-hazard"
+      ]
+    },
+    {
+      "content": "A git worktree checkout of a commit is a reliable way to establish whether a test failure is pre-existing (reproduces identically against an earlier commit) versus introduced by the current change -- but ONLY for tests whose fixtures are fully determined by tracked, version-controlled content. A test whose fixture depends on an untracked, gitignored artifact (e.g. a deployed .claude/ tree built by deploy-headless.sh, never checked into git) will behave differently in a fresh worktree (which has no such artifact at all) than in the live working tree, producing a worse or different failure mode that is NOT a valid pre-existing-vs-new comparison. Use the worktree technique only for script-corpus-scanning or pure-git-content tests; for deploy-tree-dependent tests, reason from direct evidence in the live tree instead (e.g. whether the specific finding names a file the current task never touched, committed well before the task started).",
+      "category": "PATTERN",
+      "source_artifact": "specs/552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "git-worktree-baseline-check",
+        "pre-existing-failure-triage",
+        "gitignored-deploy-artifact",
+        "test-fixture-determinism"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Claude Code harness Bash tool auto-backgrounding threshold",
+      "value": "Measured 2026-12-21 on this harness: a plain foreground sleep 240 and the canonical timeout 540 bash -c 'sleep 600' form both returned synchronously (elapsed time matching the request, inner exit 124 for the second), with the Bash tool's own timeout parameter raised to 600000. This confirms a prior 2026-11-12 measurement of the same 600s ceiling and directly falsifies a ~180s auto-background claim that had been carried into a task description as CARRIED-UNVERIFIED.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/external-process-wait.md"
+    },
+    {
+      "subject": "Sub-600s Bash-tool backgrounding diagnostic",
+      "value": "A call auto-backgrounded well short of the measured 600s ceiling is evidence that call's own Bash tool timeout parameter was not actually raised from its 120000ms default -- not evidence of a lower ceiling. Two independent after-the-fact stall reports in a consumer repository (BimodalLogic) inferring a ~180s ceiling both failed to reproduce under direct, bracketed re-measurement; the second is recorded as a named second recurrence of the first's same mis-derivation.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/external-process-wait.md"
+    },
+    {
+      "subject": "bounded-build-waiter.md output-capture rule",
+      "value": "A 540s detached writer piped through tail produced no output when killed and finished at 900s instead of 540s -- demonstrating that piping a detached command's output through tail -N (rather than a direct file redirect) both risks losing output on an early kill and substitutes tail's own 124 exit status for the writer's, masking which side actually timed out. Direct file redirect (cmd >log 2>&1) is the correct form.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
+    },
+    {
+      "subject": "Decision: bounded-wait bullet pointer-conversion design",
+      "value": "Converted the 25-agent-contract literal MUST/MUST-NOT bounded-wait bullet pair into a two-line pointer form (one line in the MUST list, one in MUST NOT), each naming bounded-build-waiter.md by path, rather than a single combined pointer line. Rationale: preserves each carrier's existing list numbering across 24 independently-structured files without a renumbering pass, and keeps the MUST/MUST-NOT semantic split legible.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
+    },
+    {
+      "subject": "lint-agent-contracts.sh Check K and pointer-form conversions",
+      "value": "Check K (the detach-then-await-notification absence check) required zero code changes when 24 agent contracts converted from a literal bullet pair to a short pointer: Check K's window predicate only fires when a backgrounding phrase (run_in_background: true / arm a Monitor) and the notification phrase co-occur in a file; since the pointer text contains neither phrase at all, the predicate trivially finds nothing to flag in any converted file.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
+    },
+    {
+      "subject": "no-task-references-in-deliverables.md write-time enforcement",
+      "value": "A plan's own task-list instruction to write a literal [CARRIED-UNVERIFIED: task N] citation into a deliverable file outside specs/** is mechanically blocked at write time by the PreToolUse Edit hook enforcing no-task-references-in-deliverables.md -- the rule overrides a plan's literal phrasing. The remedy is to state the same underlying fact without a task-number citation, which fully discharges the plan's intent (preserve the measured finding) without the citation.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/rules/no-task-references-in-deliverables.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797914560_3d6578",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
     "phases_total": 3
-  },
-  "dispatch_seq": 3
+  }
 }

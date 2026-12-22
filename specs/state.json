@@ -968,7 +968,7 @@
     {
       "project_number": 552,
       "project_name": "bounded_waiter_lint_beyond_rule_two",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
       "description": "Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.\n\nWHY. A foreground call is auto-backgrounded at about 180 s even with the Bash `timeout` raised to 600000, so the canonical waiter (`timeout 540 ... kill -0`) cannot run as documented.\n\nEDIT TARGETS (under `agent-system/extensions/`).\n- `core/context/patterns/bounded-build-waiter.md` (39,157 bytes) and `core/context/patterns/external-process-wait.md` (13,464 bytes): rewrite both around the measured cap and the harness's own background-plus-notification path, and shrink them.\n- The `pid=$!` bullet copied verbatim into 25 agent contracts under `*/agents/`: replace each copy with a pointer to the pattern file.\n- `core/scripts/lint/lint-agent-contracts.sh`: reconcile Checks H, K and M with the pointer form.\n- `core/context/contracts/batch-gate-stage.md`, where it prescribes an output-capture form.\n\nCARRIES (archived constituents).\n- 641: no number in either file that is not measured or flagged as a safety margin; no surviving claim of a 600 s foreground budget. Its chained-bounded-segments prescription is replaced by the ruling above.\n- 561: a bound is sized from the writer's worst case under concurrent load, not its solo runtime; output is captured by a direct file redirect, never a `tail -N` pipe, which also costs the `124` exit status.\n- 454: the result-needed-this-turn criterion for choosing the foreground form is stated; a notification that arrived but was not consumed before the turn ended is named as its own failure shape.\n- 642: no carrying contract holds a divergent copy, met by the pointer; `lint-agent-contracts.sh` passes.\n- 552's own lint extension (`hooks/validate-bounded-waiter.sh` beyond Rule 2) is not built unless a violation recurs after the rewrite.\n\nMEASURED FACTS.\n- Auto-background at about 180 s despite `timeout: 600000` [CARRIED-UNVERIFIED: task 641, citing iss_1794369582063_zvzSyC in BimodalLogic].\n- A 540 s run piped through `tail` gave no output when killed and finished at 900 s [CARRIED-UNVERIFIED: task 561].\n- One dispatched subagent resumed on the harness notification, 2026-12-17, one trial [CARRIED-UNVERIFIED: task 901].\n\nDONE WHEN. Both files state the measured cap and the notification path and are smaller than today; no agent contract carries a literal copy of the bullet; `lint-agent-contracts.sh` and `test-validate-bounded-waiter.sh` pass.",
@@ -1018,10 +1018,15 @@
           "path": "specs/552_bounded_waiter_lint_beyond_rule_two/plans/01_bounded-waiter-rewrite-pointer.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: re-aim and shrink the two wait-pattern files around re-derived harness measurements, convert the literal bounded-wait bullet in 25 agent contracts to a pointer with lint Checks H/K/M and the lint's own test reconciled, then fix batch-gate-stage.md's output-capture form and redeploy."
+        },
+        {
+          "path": "specs/552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for all 3 phases: pattern-file rewrite/shrink, pointer conversion, output-capture fix and redeploy."
         }
       ],
       "created": "2026-11-03T06:35:50Z",
-      "last_updated": "2026-12-22T05:09:50Z",
+      "last_updated": "2026-12-22T05:55:54Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 843,
@@ -1065,7 +1070,8 @@
         "overrides": 2,
         "consumed_seq": 1
       },
-      "session_id": "sess_1797914560_3d6578"
+      "session_id": "sess_1797914560_3d6578",
+      "completion_summary": "Rewrote bounded-build-waiter.md and external-process-wait.md around the confirmed 600s-ceiling measurement (both files shrunk), converted the literal bounded-wait MUST/MUST-NOT bullet pair to a short pointer across 25 agent contracts, reconciled lint-agent-contracts.sh Checks H/M and its test, stated batch-gate-stage.md's output-capture form explicitly, and redeployed the core extension, discharging pre-existing drift."
     },
     {
       "project_number": 593,

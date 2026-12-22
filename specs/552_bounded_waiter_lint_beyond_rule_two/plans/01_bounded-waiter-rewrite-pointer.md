@@ -1,7 +1,7 @@
 # Implementation Plan: Task #552
 
 - **Task**: 552 - Rewrite the two wait patterns around measured harness behavior, and make the copied contract bullet a pointer
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round; `route_verdict.verdict = light_plan`)

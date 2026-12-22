@@ -13,7 +13,7 @@ next_project_number: 913
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,908,912 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,908,912 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -42,7 +42,6 @@ next_project_number: 913
 533 [NOT STARTED] — Three Lean guard repairs: the stale env-lean replay, a...
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
-552 [IMPLEMENTING] — Rewrite the two wait patterns around the measured 180 s...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
@@ -599,11 +598,12 @@ DONE WHEN. All six rules are in `plan-format.md` with an enforcement level each;
 
 ### 552. Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [552_bounded_waiter_lint_beyond_rule_two/plans/01_bounded-waiter-rewrite-pointer.md]
+- **Summary**: [552_bounded_waiter_lint_beyond_rule_two/summaries/01_bounded-waiter-rewrite-pointer-summary.md]
 
 **Description**: Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.
 
