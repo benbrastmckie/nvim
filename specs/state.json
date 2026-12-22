@@ -2241,7 +2241,8 @@
         "note": "552 carries every remaining writer of the two wait patterns; 908 closes the other endless wait, a credential prompt behind a dialog."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-22"
       },
       "batches": [
         {
