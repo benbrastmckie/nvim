@@ -2379,8 +2379,6 @@ fi
 
 rm -f "$repo56/.git/hooks/pre-commit"
 
-# task-ref-ok:end
-
 # =====================================================================
 # Summary
 # =====================================================================
@@ -2470,6 +2468,8 @@ if ! echo "$out59" | grep -q "never named in any objective's files_touched"; the
 else
   common_test_fail "Case 59: expected no sweep warning with no declared file_scope; got rc=$rc59 out=$out59"
 fi
+
+# task-ref-ok:end
 
 echo "Results: $PASSED passed, $FAILED failed"
 
