@@ -94,6 +94,74 @@ else
   fail "candidate resolver: expected empty output when every milestone is closed, got '$cand_closed'"
 fi
 
+# ─── Case group 1b: milestone_maturity_candidates -- the PLURAL form ──────────────────────────
+info "=== Case group 1b: plural candidate resolver ==="
+
+cands="$(milestone_maturity_candidates "$S1" | tr '\n' ' ' | sed 's/ $//')"
+if [ "$cands" = "M1 M2" ]; then
+  pass "plural candidate resolver: returns EVERY non-closed id in array order, closed entries skipped"
+else
+  fail "plural candidate resolver: expected 'M1 M2', got '$cands'"
+fi
+
+cands_count="$(milestone_maturity_candidates "$S1" | wc -l | tr -d ' ')"
+if [ "$cands_count" = "2" ]; then
+  pass "plural candidate resolver: one id per line"
+else
+  fail "plural candidate resolver: expected 2 lines, got $cands_count"
+fi
+
+# The singular form's own behaviour is asserted UNCHANGED alongside the new plural one, on the
+# same fixture, rather than assumed: the plural addition must not have turned the singular form
+# into a wrapper whose first element could drift.
+cand_still="$(milestone_maturity_candidate "$S1")"
+cands_first="$(milestone_maturity_candidates "$S1" | head -1)"
+if [ "$cand_still" = "M1" ] && [ "$cands_first" = "M1" ]; then
+  pass "plural candidate resolver: the singular form still returns the first entry, and the two agree on it"
+else
+  fail "plural candidate resolver: singular='$cand_still' plural-first='$cands_first', expected both 'M1'"
+fi
+
+cands_missing="$(milestone_maturity_candidates "$TOP_WORKDIR/does-not-exist.json")"
+if [ -z "$cands_missing" ]; then
+  pass "plural candidate resolver: a missing state file prints nothing"
+else
+  fail "plural candidate resolver: expected empty output for a missing file, got '$cands_missing'"
+fi
+
+cands_closed="$(milestone_maturity_candidates "$S_AC")"
+if [ -z "$cands_closed" ]; then
+  pass "plural candidate resolver: every milestone closed prints nothing"
+else
+  fail "plural candidate resolver: expected empty output when every milestone is closed, got '$cands_closed'"
+fi
+
+# The motivating shape: a READY milestone sitting BEHIND a refusing one. The plural form must
+# reach it; the singular form, by contract, must not.
+STATE_BEHIND='{
+  "active_projects": [
+    {"project_number": 20, "title": "still open", "status": "planned"},
+    {"project_number": 21, "title": "done", "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "Mrefuse", "progress": {"status": "planned"}, "batches": [{"task_ids": [20]}]},
+    {"id": "Mready", "progress": {"status": "active"}, "batches": [{"task_ids": [21]}]}
+  ]
+}'
+read -r S_BEHIND A_BEHIND < <(write_fixture case1c "$STATE_BEHIND")
+behind_singular="$(milestone_maturity_candidate "$S_BEHIND")"
+behind_plural="$(milestone_maturity_candidates "$S_BEHIND" | tr '\n' ' ' | sed 's/ $//')"
+milestone_maturity_evaluate "$S_BEHIND" "$A_BEHIND" "Mrefuse"
+behind_refuse_verdict="$MILESTONE_MATURITY_VERDICT"
+milestone_maturity_evaluate "$S_BEHIND" "$A_BEHIND" "Mready"
+behind_ready_verdict="$MILESTONE_MATURITY_VERDICT"
+if [ "$behind_singular" = "Mrefuse" ] && [ "$behind_plural" = "Mrefuse Mready" ] \
+  && [ "$behind_refuse_verdict" = "refuse" ] && [ "$behind_ready_verdict" = "ready" ]; then
+  pass "plural candidate resolver: a READY milestone behind a refusing one is reachable through the plural form and unreachable through the singular one"
+else
+  fail "plural candidate resolver: singular='$behind_singular' plural='$behind_plural' refuse_verdict='$behind_refuse_verdict' ready_verdict='$behind_ready_verdict'"
+fi
+
 # ─── Case group 2: milestone_not_found ─────────────────────────────────────────────────────────
 info "=== Case group 2: milestone_not_found ==="
 
