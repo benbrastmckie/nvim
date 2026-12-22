@@ -4112,6 +4112,10 @@ rm -rf "$repo"
 # longer differ in how a tree is cut at all.
 # -----------------------------------------------------------------------
 repo="$(make_repo)"
+# /slice runs from the WORK branch, never the target. make_repo's own final checkout is the
+# target, which the stack-mode target advance refuses to move by name (42) -- its own row below
+# asserts that refusal directly, so this row moves the checkout to the realistic posture first.
+git -C "$repo" checkout -q "$BRANCH_WORK"
 doc="$(base_doc | jq '.landing_mode = "squash"')" # sliceB depends_on sliceA, both proposed
 printf '%s' "$doc" >"$repo/candidate.json"
 snapshot_repo "$repo"
@@ -4166,7 +4170,7 @@ rm -rf "$repo"
 # distinction the STEP 1 check's own forbidden-pattern scan has never needed before, because no
 # pre-910 printed line ever placed the word "git" immediately before "push".
 # -----------------------------------------------------------------------
-lm_mutex_line="$(grep -n 'Refused: --pr and --squash are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
+lm_mutex_line="$(grep -n 'Refused: --pr and --stack are mutually exclusive' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step1_line="$(grep -n '^### STEP 1:' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step2_line="$(grep -n '^### STEP 2:' "$CMD" | head -1 | cut -d: -f1 || true)"
 lm_step5_line="$(grep -n '^### STEP 5:' "$CMD" | head -1 | cut -d: -f1 || true)"
@@ -4194,30 +4198,46 @@ fi
 
 if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
   lm_step5_body="$(sed -n "${lm_step5_line},$((lm_step6_line - 1))p" "$CMD")"
-  # Isolate the "In squash mode" fenced code block specifically (the actual PRINTED example),
-  # never the surrounding prose that explains, in words, what the closed form looks like and
-  # why it is not used -- that explanatory sentence names the closed form's own grammar on
-  # purpose and would otherwise false-positive this check.
-  lm_squash_fence_start="$(printf '%s\n' "$lm_step5_body" | grep -n '\*\*In `squash` mode\*\*:' | head -1 | cut -d: -f1 || true)"
-  if [ -n "$lm_squash_fence_start" ]; then
-    lm_squash_fence_body="$(printf '%s\n' "$lm_step5_body" | tail -n "+${lm_squash_fence_start}" | sed -n '/^   ```$/,/^   ```$/p')"
+  # Isolate the "In --stack mode" fenced code block specifically (the actual PRINTED example),
+  # never the surrounding prose that explains, in words, which grammar is used and why.
+  #
+  # The expectation here is the INVERSE of what it was before the stack mode existed. The
+  # per-slice colon-bearing `src:dst` refspec needed the OPEN `git_command` grant class, because
+  # the closed `/please push <remote> <branch>` grammar resolves `refs/heads/${REF}` from one
+  # unsplit token and a colon-bearing token resolves to nothing. The stack mode pushes no slice
+  # branch at all -- it pushes the TARGET, whose ref is an ordinary branch name with no colon --
+  # so the closed grammar is now the correct form and the colon refspec must be absent.
+  lm_stack_fence_start="$(printf '%s\n' "$lm_step5_body" | grep -n '\*\*In `--stack` mode\*\*' | head -1 | cut -d: -f1 || true)"
+  if [ -n "$lm_stack_fence_start" ]; then
+    lm_stack_fence_body="$(printf '%s\n' "$lm_step5_body" | tail -n "+${lm_stack_fence_start}" | sed -n '/^   ```$/,/^   ```$/p')"
   else
-    lm_squash_fence_body=""
+    lm_stack_fence_body=""
   fi
-  lm_refspec_hit="$(printf '%s\n' "$lm_squash_fence_body" | grep -cF 'slice/<series_id>/a:<target-branch>' || true)"
-  lm_closed_hit="$(printf '%s\n' "$lm_squash_fence_body" | grep -cF 'push <remote> <branch>' || true)"
-  if [ "$lm_refspec_hit" -ge 1 ] && [ "$lm_closed_hit" -eq 0 ]; then
-    common_test_pass "static check: STEP 5's squash branch carries the colon-bearing refspec and no closed push <remote> <branch> form"
+  lm_refspec_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'slice/<series_id>/a:<target-branch>' || true)"
+  lm_closed_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'push <remote> <target-branch>' || true)"
+  lm_local_only_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF '(local only, not pushed)' || true)"
+  if [ "$lm_refspec_hit" -eq 0 ] && [ "$lm_closed_hit" -eq 1 ] && [ "$lm_local_only_hit" -ge 1 ]; then
+    common_test_pass "static check: STEP 5's --stack branch prints exactly ONE closed-grammar target push line, no colon refspec, and marks each slice local-only"
   else
-    common_test_fail "static check: STEP 5 squash refspec" "refspec_hit=${lm_refspec_hit} closed_hit=${lm_closed_hit}"
+    common_test_fail "static check: STEP 5 stack push line" "refspec_hit=${lm_refspec_hit} closed_target_hit=${lm_closed_hit} local_only_hit=${lm_local_only_hit}"
+  fi
+  # The undecorated-invocation warning accompanies that push line (Phase 1's belt-and-braces:
+  # the guard's own redirection filter makes a decorated line harmless on a current deploy, but
+  # the exclusion is checked before any grant lookup, so an older deployed hook still refuses it
+  # with a message that names refspec count rather than the decoration).
+  if printf '%s\n' "$lm_step5_body" | grep -qF 'with nothing appended' \
+    && printf '%s\n' "$lm_step5_body" | grep -qF 'SECOND REFSPEC'; then
+    common_test_pass "static check: STEP 5's --stack push line carries the run-it-undecorated warning"
+  else
+    common_test_fail "static check: STEP 5 undecorated warning" "$lm_step5_body"
   fi
 else
-  common_test_fail "static check: STEP 5 squash refspec" "could not locate STEP 5/STEP 6 headings in ${CMD}"
+  common_test_fail "static check: STEP 5 stack push line" "could not locate STEP 5/STEP 6 headings in ${CMD}"
 fi
 
 if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
   lm_step6_body="$(sed -n "${lm_step6_line},$((lm_step7_line - 1))p" "$CMD")"
-  lm_squash_bullet_start="$(printf '%s\n' "$lm_step6_body" | grep -n 'The squash-mode landing push' | head -1 | cut -d: -f1 || true)"
+  lm_squash_bullet_start="$(printf '%s\n' "$lm_step6_body" | grep -n 'The stack-mode landing push' | head -1 | cut -d: -f1 || true)"
   lm_squash_bullet_end="$(printf '%s\n' "$lm_step6_body" | grep -n 'The reviewer candidate pool' | head -1 | cut -d: -f1 || true)"
   if [ -n "$lm_squash_bullet_start" ] && [ -n "$lm_squash_bullet_end" ] && [ "$lm_squash_bullet_start" -lt "$lm_squash_bullet_end" ]; then
     lm_squash_bullet_body="$(printf '%s\n' "$lm_step6_body" | sed -n "${lm_squash_bullet_start},$((lm_squash_bullet_end - 1))p")"
@@ -4229,15 +4249,42 @@ if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
     lm_step6_forbidden_hits="$(printf '%s\n' "$lm_squash_bullet_filtered" | grep -nE '\bgit[[:space:]]+push\b|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' || true)"
     lm_reviewer_text_hit="$(printf '%s\n' "$lm_squash_bullet_body" | grep -cF 'Pick Reviewer' || true)"
     if [ -z "$lm_step6_forbidden_hits" ] && [ "$lm_reviewer_text_hit" -eq 0 ]; then
-      common_test_pass "static check: STEP 6's squash-mode landing-push bullet introduces no gh pr create/glab mr create/git push invocation and no reviewer-question text"
+      common_test_pass "static check: STEP 6's stack-mode landing-push bullet introduces no gh pr create/glab mr create/git push invocation and no reviewer-question text"
     else
-      common_test_fail "static check: STEP 6 squash branch forbidden patterns" "forbidden=${lm_step6_forbidden_hits} reviewer_text_hit=${lm_reviewer_text_hit}"
+      common_test_fail "static check: STEP 6 stack branch forbidden patterns" "forbidden=${lm_step6_forbidden_hits} reviewer_text_hit=${lm_reviewer_text_hit}"
     fi
   else
-    common_test_fail "static check: STEP 6 squash branch forbidden patterns" "could not locate the squash-mode landing push bullet in STEP 6"
+    common_test_fail "static check: STEP 6 stack branch forbidden patterns" "could not locate the stack-mode landing push bullet in STEP 6"
   fi
 else
-  common_test_fail "static check: STEP 6 squash branch forbidden patterns" "could not locate STEP 6/STEP 7 headings in ${CMD}"
+  common_test_fail "static check: STEP 6 stack branch forbidden patterns" "could not locate STEP 6/STEP 7 headings in ${CMD}"
+fi
+
+# The once-per-series merge-up bullet sits inside STEP 6, strictly ABOVE the stack-mode landing
+# push bullet: every later cut depends on the absorption, so it must run first.
+if [ -n "$lm_step6_line" ] && [ -n "$lm_step7_line" ]; then
+  lm_mergeup_abs="$(grep -n -F 'The once-per-series merge-up' "$CMD" | head -1 | cut -d: -f1 || true)"
+  lm_stackpush_abs="$(grep -n -F 'The stack-mode landing push' "$CMD" | head -1 | cut -d: -f1 || true)"
+  if [ -n "$lm_mergeup_abs" ] && [ -n "$lm_stackpush_abs" ] \
+    && [ "$lm_step6_line" -lt "$lm_mergeup_abs" ] && [ "$lm_mergeup_abs" -lt "$lm_stackpush_abs" ] \
+    && [ "$lm_stackpush_abs" -lt "$lm_step7_line" ] \
+    && grep -qF 'slice-series.sh merge-up specs/.orchestration/slices/<series_id>.json' "$CMD"; then
+    common_test_pass "static check: STEP 6's once-per-series merge-up bullet sits strictly above the stack-mode landing push bullet and names the merge-up invocation"
+  else
+    common_test_fail "static check: STEP 6 merge-up bullet placement" "step6=[${lm_step6_line}] mergeup=[${lm_mergeup_abs}] stackpush=[${lm_stackpush_abs}] step7=[${lm_step7_line}]"
+  fi
+fi
+
+# STEP 5's --stack branch builds the WHOLE series (no --only selector) -- the one-slice-per-
+# invocation shape this mode exists to replace.
+if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
+  lm_step5_body2="$(sed -n "${lm_step5_line},$((lm_step6_line - 1))p" "$CMD")"
+  if printf '%s\n' "$lm_step5_body2" | grep -qF 'build the WHOLE SERIES in this one invocation' \
+    && printf '%s\n' "$lm_step5_body2" | grep -qF 'No `--only` selector'; then
+    common_test_pass "static check: STEP 5's --stack branch builds the whole series in one invocation, with no --only selector"
+  else
+    common_test_fail "static check: STEP 5 whole-series build" "$lm_step5_body2"
+  fi
 fi
 
 # -----------------------------------------------------------------------
@@ -4711,6 +4758,216 @@ if [ "$ar_slash_code" -eq 0 ] && [ "$ar_dstar_code" -eq 0 ] && [ "$ar_star_code"
 else
   common_test_fail "all-ready: drafter glob forms" "slash=${ar_slash_code} dstar=${ar_dstar_code} star=${ar_star_code}"
 fi
+
+# =======================================================================
+# STACK MODE: the local target is fast-forwarded onto the last built slice, no slice branch is
+# pushed, and the command prints ONE target line for the whole series.
+# =======================================================================
+
+# make_stack_repo -- make_repo with the checkout moved to the WORK branch (the posture /slice
+# actually runs from) and a stack-mode candidate document already written. Echoes the repo path.
+make_stack_repo() {
+  local d
+  d="$(make_repo)"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  base_doc | jq '.landing_mode = "squash"' >"$d/candidate.json"
+  printf '%s' "$d"
+}
+
+repo="$(make_stack_repo)"
+st_target_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+run_ss "$repo" build candidate.json
+st_sliceB_commit="$(doc_field "$repo/candidate.json" sliceB commit)"
+st_target_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+st_line="$(printf '%s\n' "$LAST_OUT" | grep -c "^TARGET ${BRANCH_TARGET} advanced " || true)"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$st_sliceB_commit" ] \
+  && [ "$st_target_after" = "$st_sliceB_commit" ] \
+  && [ "$st_target_before" != "$st_target_after" ] \
+  && [ "${st_line:-0}" -eq 1 ]; then
+  common_test_pass "stack mode: the local target is fast-forwarded onto the LAST built slice, reported by exactly one TARGET line"
+else
+  common_test_fail "stack mode: target advance" "exit=${LAST_CODE} before=${st_target_before} after=${st_target_after} sliceB=${st_sliceB_commit} target_lines=${st_line} out=${LAST_OUT}"
+fi
+
+# No slice branch is pushed and no remote is contacted: the script contains no push invocation at
+# all (the suite's own static assertion above pins that over the whole file), and the fixture has
+# no remote configured, so a push attempt would have failed loudly rather than silently.
+repo="$(make_stack_repo)"
+run_ss "$repo" build candidate.json
+st_remotes="$(git -C "$repo" remote | wc -l | tr -d ' ')"
+st_remote_refs="$(git -C "$repo" for-each-ref --format='%(refname)' refs/remotes/ | wc -l | tr -d ' ')"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ "$st_remotes" -eq 0 ] && [ "$st_remote_refs" -eq 0 ]; then
+  common_test_pass "stack mode: the build advances the target and creates no remote-tracking ref -- nothing was pushed"
+else
+  common_test_fail "stack mode: no push" "exit=${LAST_CODE} remotes=${st_remotes} remote_refs=${st_remote_refs} out=${LAST_OUT}"
+fi
+
+# The worktree guard: with the target branch CHECKED OUT, the advance refuses by name rather
+# than moving a ref under it. The slices themselves are still built -- the refusal is on the
+# advance, which runs after the loop.
+repo="$(make_repo)" # make_repo's own final checkout is the target branch
+base_doc | jq '.landing_mode = "squash"' >"$repo/candidate.json"
+wg_target_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+run_ss "$repo" build candidate.json
+wg_target_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 42 ] \
+  && printf '%s' "$LAST_OUT" | grep -q 'REFUSED: slice-series.sh: target_checked_out_in_worktree:' \
+  && printf '%s' "$LAST_OUT" | grep -qF "refs/heads/${BRANCH_TARGET}" \
+  && [ "$wg_target_before" = "$wg_target_after" ]; then
+  common_test_pass "stack mode: the target advance refuses 42 BY NAME when the target branch is checked out, and moves the ref no further"
+else
+  common_test_fail "stack mode: worktree guard" "exit=${LAST_CODE} before=${wg_target_before} after=${wg_target_after} out=${LAST_OUT}"
+fi
+
+# The fast-forward guard. The resolved target is the REMOTE-TRACKING ref (ss_resolve_target_commit
+# prefers refs/remotes/<remote>/<branch>), so the ancestry check passes against it while the
+# LOCAL branch of the same name has moved somewhere else entirely -- the real-world shape of a
+# local target left behind by an earlier landing. The advance is refused (43), never forced.
+repo="$(make_repo)"
+git -C "$repo" checkout -q "$BRANCH_WORK"
+base_doc | jq --arg r "$REMOTE_NAME" '.landing_mode = "squash" | .target.remote = $r' >"$repo/candidate.json"
+git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/${BRANCH_TARGET}" "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" \
+  "$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+     git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}^{tree}")" \
+       -p "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")" -m "the local target diverges")"
+ff_target_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+run_ss "$repo" build candidate.json
+ff_target_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 43 ] \
+  && printf '%s' "$LAST_OUT" | grep -q 'REFUSED: slice-series.sh: target_advance_not_fast_forward:' \
+  && [ "$ff_target_before" = "$ff_target_after" ]; then
+  common_test_pass "stack mode: a non-fast-forward target advance refuses 43 and the local target is left where it was"
+else
+  common_test_fail "stack mode: fast-forward guard" "exit=${LAST_CODE} before=${ff_target_before} after=${ff_target_after} out=${LAST_OUT}"
+fi
+
+# `build --only <id>` never advances the target: it materializes one slice and must not imply
+# the whole chain has landed.
+repo="$(make_stack_repo)"
+only_target_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+run_ss "$repo" build --only sliceA candidate.json
+only_target_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+only_a_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$only_a_commit" ] \
+  && [ "$only_target_before" = "$only_target_after" ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^TARGET '; then
+  common_test_pass "stack mode: build --only <id> builds its one slice and leaves the target exactly where it was"
+else
+  common_test_fail "stack mode: --only does not advance" "exit=${LAST_CODE} before=${only_target_before} after=${only_target_after} sliceA=${only_a_commit} out=${LAST_OUT}"
+fi
+
+# `pr` mode never advances the target either: the advance is the stack mode's own mechanism.
+repo="$(make_repo)"
+git -C "$repo" checkout -q "$BRANCH_WORK"
+base_doc >"$repo/candidate.json" # landing_mode absent -- pr
+pr_target_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+run_ss "$repo" build candidate.json
+pr_target_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}")"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pr_target_before" = "$pr_target_after" ] \
+  && ! printf '%s' "$LAST_OUT" | grep -q '^TARGET '; then
+  common_test_pass "stack mode: pr mode leaves the target untouched -- the advance belongs to the stack mode alone"
+else
+  common_test_fail "stack mode: pr mode does not advance" "exit=${LAST_CODE} before=${pr_target_before} after=${pr_target_after} out=${LAST_OUT}"
+fi
+
+# A `landing_mode` of "stack" -- the FLAG's own spelling -- loads rather than refusing 10, and a
+# document carrying the stored "squash" value keeps working. The two are the same mode.
+repo="$(make_repo)"
+run_ss_stdin "$repo" "$(base_doc | jq '.landing_mode = "stack"')" check
+lm_stack_code="$LAST_CODE"
+run_ss_stdin "$repo" "$(base_doc | jq '.landing_mode = "squash"')" check
+lm_squash_code="$LAST_CODE"
+run_ss_stdin "$repo" "$(base_doc | jq '.landing_mode = "rebase"')" check
+lm_bad_code="$LAST_CODE"
+rm -rf "$repo"
+if [ "$lm_stack_code" -eq 0 ] && [ "$lm_squash_code" -eq 0 ] && [ "$lm_bad_code" -eq 10 ]; then
+  common_test_pass "stack mode: landing_mode accepts both the flag spelling 'stack' and the stored value 'squash', and still refuses an unrecognised value (10)"
+else
+  common_test_fail "stack mode: landing_mode vocabulary" "stack=${lm_stack_code} squash=${lm_squash_code} bad=${lm_bad_code}"
+fi
+
+# `landing-mode set stack` stores the CANONICAL value, so a record written by the new flag is
+# readable by anything still comparing against "squash".
+repo="$(make_repo)"
+run_ss "$repo" landing-mode set stack
+lm_set_code="$LAST_CODE"
+lm_recorded="$(jq -r '.mode' "$repo/specs/.orchestration/slice-landing-mode.json" 2>/dev/null || true)"
+run_ss "$repo" landing-mode get
+lm_get_out="$LAST_OUT"
+rm -rf "$repo"
+if [ "$lm_set_code" -eq 0 ] && [ "$lm_recorded" = "squash" ] && [ "$lm_get_out" = "mode=squash source=last-used" ]; then
+  common_test_pass "stack mode: 'landing-mode set stack' stores the canonical \"squash\" value and reads back as mode=squash"
+else
+  common_test_fail "stack mode: landing-mode set stack" "exit=${lm_set_code} recorded=${lm_recorded} get=[${lm_get_out}]"
+fi
+
+# =======================================================================
+# MERGE-UP: one tree-preserving merge of the target into the work ref, per series.
+# =======================================================================
+
+# Before any slice has landed the target is already an ancestor of the work ref, so merge-up is
+# a reported no-op that moves nothing.
+repo="$(make_stack_repo)"
+mu_work_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}")"
+run_ss "$repo" merge-up candidate.json
+mu_work_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}")"
+rm -rf "$repo"
+if [ "$LAST_CODE" -eq 0 ] && [ "$mu_work_before" = "$mu_work_after" ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^MERGE-UP not needed: '; then
+  common_test_pass "merge-up: a target already an ancestor of the work ref is a reported no-op that moves no ref"
+else
+  common_test_fail "merge-up: no-op case" "exit=${LAST_CODE} before=${mu_work_before} after=${mu_work_after} out=${LAST_OUT}"
+fi
+
+# The real case: a stack landing puts a NEW commit on the target that is a content subset of the
+# work ref and NOT in its ancestry, so `check` refuses 22 for every later cut. One merge-up makes
+# the target an ancestor again, KEEPS THE WORK REF'S TREE, and records two parents -- after which
+# `check` passes again. This is the whole per-landing hand merge, replaced by one command step.
+repo="$(make_stack_repo)"
+run_ss "$repo" build candidate.json # advances the local target onto sliceB
+mu_build_code="$LAST_CODE"
+# The remote-equivalent landing: a fresh commit on the target carrying the same content, with no
+# shared history -- the same squash-recognition shape make_reconcile_repo already uses.
+mu_landed="$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+  git -C "$repo" commit-tree "$(git -C "$repo" rev-parse "refs/heads/${BRANCH_TARGET}^{tree}")" -m "the target absorbs the series")"
+git -C "$repo" update-ref "refs/heads/${BRANCH_TARGET}" "$mu_landed"
+# Point the document at the local target branch so `check`/`merge-up` resolve the landed commit.
+run_ss "$repo" check candidate.json
+mu_check_before="$LAST_CODE"
+mu_work_tree_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}^{tree}")"
+mu_work_tip_before="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}")"
+run_ss "$repo" merge-up candidate.json
+mu_code="$LAST_CODE"
+mu_work_tip_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}")"
+mu_work_tree_after="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}^{tree}")"
+mu_parents="$(git -C "$repo" rev-list --parents -n1 "refs/heads/${BRANCH_WORK}" | wc -w | tr -d ' ')"
+mu_is_ancestor=1
+git -C "$repo" merge-base --is-ancestor "refs/heads/${BRANCH_TARGET}" "refs/heads/${BRANCH_WORK}" 2>/dev/null || mu_is_ancestor=0
+rm -rf "$repo"
+if [ "$mu_build_code" -eq 0 ] && [ "$mu_check_before" -eq 22 ] && [ "$mu_code" -eq 0 ] \
+  && [ "$mu_work_tree_before" = "$mu_work_tree_after" ] \
+  && [ "$mu_work_tip_before" != "$mu_work_tip_after" ] \
+  && [ "$mu_parents" -eq 3 ] \
+  && [ "$mu_is_ancestor" -eq 1 ]; then
+  common_test_pass "merge-up: a landed target that refused 22 becomes an ancestor again through ONE two-parent, tree-preserving merge commit"
+else
+  common_test_fail "merge-up: real case" "build=${mu_build_code} check_before=${mu_check_before} merge_up=${mu_code} tree_before=${mu_work_tree_before} tree_after=${mu_work_tree_after} tip_before=${mu_work_tip_before} tip_after=${mu_work_tip_after} parent_tokens=${mu_parents} is_ancestor=${mu_is_ancestor} out=${LAST_OUT}"
+fi
+
+# merge-up refuses a document recording no work_ref.name: there is no ref to move.
+repo="$(make_stack_repo)"
+mu_pin="$(git -C "$repo" rev-parse "refs/heads/${BRANCH_WORK}")"
+jq --arg c "$mu_pin" '.work_ref = {"name": "", "commit": $c}' "$repo/candidate.json" >"$repo/candidate2.json"
+run_ss "$repo" merge-up candidate2.json
+assert_refusal "merge-up: a document recording no work_ref.name refuses 21 work_ref_unresolvable" 21 work_ref_unresolvable
+rm -rf "$repo"
 
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"

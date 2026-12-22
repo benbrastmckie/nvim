@@ -879,13 +879,24 @@ default.
 
 ## The Landing-Mode Record (Not a Declaration)
 
-`/slice`'s per-repo landing-mode preference — which of `--pr`/`--squash` a bare `/slice`
+`/slice`'s per-repo landing-mode preference — which of `--pr`/`--stack` a bare `/slice`
 invocation resolves to when neither flag is named — lives at
-`specs/.orchestration/slice-landing-mode.json`, holding `{"mode": "pr"|"squash"}`. Its only
-writer is `scripts/slice-series.sh landing-mode set`, called from `commands/slice.md`'s STEP 1
-only when an invocation resolves its mode from an explicit `--pr`/`--squash` flag — every other
-resolution branch (an in-flight series' own recorded mode, or a read of this same record) is a
-read, never a write. Lifecycle: gitignored (under `specs/.orchestration/`, covered by the same
+`specs/.orchestration/slice-landing-mode.json`, holding `{"mode": "pr"|"squash"}`.
+
+**The FLAG and the STORED VALUE read differently, and both spellings are deliberate.** The
+operator-facing flag for the non-request mode is `--stack`, which names what the mode does: build
+a chain of local slice branches and fast-forward the local target onto the last. The value stored
+in this record, and in a series document's own `landing_mode`, stays `"squash"`.
+`ss_check_landing_mode` refuses an unrecognised value outright, so rewriting the stored value
+would make every record and series document written before the rename unloadable — a worse
+failure than two spellings. `scripts/slice-series.sh` additionally accepts `"stack"` on read and
+canonicalizes it to `"squash"` on write, so a hand-written record using the flag's spelling loads
+rather than bricking.
+
+Its only writer is `scripts/slice-series.sh landing-mode set`, called from `commands/slice.md`'s
+STEP 1 only when an invocation resolves its mode from an explicit `--pr`/`--stack` flag — every
+other resolution branch (an in-flight series' own recorded mode, or a read of this same record)
+is a read, never a write. Lifecycle: gitignored (under `specs/.orchestration/`, covered by the same
 `**/.orchestration/` pattern the paragraph above already names), machine-written, per-checkout;
 its absence reads as `pr` forever, with no retroactive migration of a record or a series document
 written before this field existed.

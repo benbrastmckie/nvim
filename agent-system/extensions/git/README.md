@@ -23,11 +23,18 @@ rewritten.
 
 ## Landing Modes
 
-`/slice` names its landing mode with `--pr` (push a slice branch, open a request) or `--squash`
-(land the built slice directly on the target, no request opened), remembered per repository when
-neither is named. Squash-mode landing consumes the **open** `git_command` grant class
-`please-grant.sh` already mints — no new grant class, and the "no agent ever pushes" enforcement
-in core is untouched.
+`/slice` names its landing mode with `--pr` (push every ready slice's branch, open its request)
+or `--stack` (build every ready slice as a local branch chained on its predecessor, fast-forward
+the LOCAL target onto the last of them, push nothing, and end with one typed push line for the
+target), remembered per repository when neither is named. Both modes cut a tree the same way;
+they differ only in what is pushed. The flag spells `--stack` while the STORED value in both
+durable stores stays `"squash"` — a flag-only rename, so no series document or preference record
+written before it becomes unloadable. See `context/contracts/slice-landing-modes.md` for the full
+model: what each mode pushes, under what grant, and what marks a slice merged.
+
+`--stack` needs no grant class of its own: it pushes no slice branch, and its single target push
+line is the **closed** `/please push <remote> <branch>` grammar `please-grant.sh` already mints.
+The "no agent ever pushes" enforcement in core is untouched by either mode.
 
 ## Reference Direction
 

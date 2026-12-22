@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
 allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
-argument-hint: "[--plan] [--skip-review] [--local-greenness] [--pr | --squash] [free-text description of what to slice]"
+argument-hint: "[--plan] [--skip-review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -39,7 +39,7 @@ forge CLI for the one call that opens a pull request.
 ## Usage
 
 ```
-/slice [--plan] [--skip-review] [--local-greenness] [--pr | --squash] [free-text description of what to slice]
+/slice [--plan] [--skip-review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]
 ```
 
 A description is optional and never required. When given, it steers both prompts: if it names
@@ -57,16 +57,25 @@ behaviour is exactly as if `--plan` had never been added to this command.
 already does. It suppresses STEP 2.5 (the review-and-revise pass) entirely rather than
 pre-answering its question — the step is not reached at all, not reached-and-skipped.
 
-`--pr` and `--squash` name this invocation's landing mode and compose with `--plan`,
+`--pr` and `--stack` name this invocation's landing mode and compose with `--plan`,
 `--skip-review`, `--local-greenness`, and a free-text description exactly as those flags compose
 with each other. They are mutually exclusive — naming both is refused by name, before STEP 1
-runs. `--pr` is today's unchanged path: a slice branch is pushed and STEP 7 opens a pull
-request. `--squash` lands the already-built, already-one-commit slice directly on the target: the
-command prints one typed `/please git push` line and stops, opening no request and reaching
-neither the reviewer pool nor the per-slice body gate. With neither flag named, the mode is the
-one this repository last resolved from a flag (read from a small per-repo record); with no such
-record, the mode is `pr`. A series already in flight keeps the mode it was started in; naming
-the other flag against it is refused with the reason.
+runs. `--pr` pushes every ready slice's branch and opens its request. `--stack` pushes nothing at
+all: every ready slice is built as a local branch chained on its predecessor, the LOCAL target is
+fast-forwarded onto the last of them by compare-and-swap, and the invocation ends with ONE typed
+push line — for the target, not for any slice — opening no request and reaching neither the
+reviewer pool nor the per-slice body gate. With neither flag named, the mode is the one this
+repository last resolved from a flag (read from a small per-repo record); with no such record,
+the mode is `pr`. A series already in flight keeps the mode it was started in; naming the other
+flag against it is refused with the reason.
+
+**The flag spells `--stack`; the STORED value stays `"squash"`.** Both durable stores — a series
+document's `landing_mode` and `specs/.orchestration/slice-landing-mode.json`'s `mode` — keep the
+value `"squash"` for this mode, and `slice-series.sh` additionally accepts `"stack"` on read.
+The rename is flag-only on purpose: `ss_check_landing_mode` refuses an unrecognised value
+outright (exit `10`), so rewriting the stored value would make every document and preference
+record written before the rename unloadable — a worse failure than a flag and a value that read
+differently. See `context/contracts/slice-landing-modes.md` for the full landing model.
 
 ---
 
@@ -83,14 +92,14 @@ If the invocation's argument text also contains a `--local-greenness` token as i
 this is a `--local-greenness` invocation; strip that token too, by the same mechanics, in the
 same place. If the invocation's argument text also contains a `--pr` token as its own word, this
 is a `--pr` invocation; strip that token too, by the same mechanics, in the same place. If the
-invocation's argument text also contains a `--squash` token as its own word, this is a `--squash`
+invocation's argument text also contains a `--stack` token as its own word, this is a `--stack`
 invocation; strip that token too, by the same mechanics, in the same place. Whatever free text
 remains after all five strips, if any, is still the optional description that steers STEP 2's
 prompt 1, exactly as without `--plan`.
 
 **Mutual-exclusion refusal (checked immediately after the strips above, before STEP 1 proper
-runs)**: when both a `--pr` token and a `--squash` token were present in the same invocation,
-print one line naming both — `Refused: --pr and --squash are mutually exclusive; name exactly
+runs)**: when both a `--pr` token and a `--stack` token were present in the same invocation,
+print one line naming both — `Refused: --pr and --stack are mutually exclusive; name exactly
 one, or neither to use the remembered mode.` — and **STOP**. Write nothing and resolve nothing.
 
 ### STEP 1: Resolution (printed, no question)
@@ -98,7 +107,7 @@ one, or neither to use the remembered mode.` — and **STOP**. Write nothing and
 **EXECUTE NOW, before anything else in this step, ahead of the admission check below**:
 reconcile the slice and milestone layers against the current checkout, unconditionally, on
 every invocation -- before anything else in this command reads `state.json`. This brings a
-squash-landed slice and its fully-terminal milestone up to date before the admission check or
+stack-landed slice and its fully-terminal milestone up to date before the admission check or
 any candidate resolution can be misled by a layer that is already stale. The pass is
 local-only: it never pushes and never writes to a forge. Series documents under
 `specs/.orchestration/slices/` need no commit of their own here, because that directory is
@@ -133,8 +142,9 @@ own `sess_slice_<series_id>` precedent for the same reason -- this call just has
 yet to compose one from.
 
 **EXECUTE NOW next**: resolve this invocation's landing mode. Resolution order:
-- If this invocation named `--pr` or `--squash` (the Argument-parsing strips above), that token
-  is the resolved mode, source `flag`.
+- If this invocation named `--pr` or `--stack` (the Argument-parsing strips above), that token
+  is the resolved mode, source `flag` — `--stack` resolving to the stored value `squash`, per the
+  flag-versus-stored-value note in Usage above.
 - Otherwise, check for an in-flight series for this work ref — the same glob-and-match STEP 2
   runs on its own account below (mirroring that detection, not reusing its result; list
   `specs/.orchestration/slices/*.json`, keep the one whose `.work_ref.name` resolves live, via
@@ -145,12 +155,13 @@ yet to compose one from.
   ```bash
   bash .claude/scripts/slice-series.sh landing-mode get
   ```
-  its one printed line, `mode=<pr|squash> source=<last-used|default>`, supplies both the
+  its one printed line, `mode=<pr|squash> source=<last-used|default>` (the stored value, which
+  the printed `landing` line below renders as `stack` for the `squash` value), supplies both the
   resolved mode and the source, mapped to the prose the printed block below uses: `last-used`
   reads as `from last used`, `default` reads as `default, no record yet`.
 
 **Series lock refusal**: when the in-flight-series branch above matched a document **and** this
-invocation named a flag (`--pr` or `--squash`) that differs from that document's own
+invocation named a flag (`--pr` or `--stack`) that differs from that document's own
 `landing_mode` (absent meaning `pr`), print one line naming the series id, its locked mode, and
 the flag named — `Refused: series <series_id> is locked to landing mode '<locked mode>'; a
 series in flight keeps the mode it was started in. --<named flag> was given. To change mode,
@@ -339,7 +350,7 @@ remote     <remote>
 fetched    <remote> just now   (or: fetch failed, figures are against the last fetch)
 tree       <dirty_paths> uncommitted paths are not sliced   (only when dirty_paths > 0)
 plan dir   <plan_dir>
-landing    <pr|squash>   (from flag | from series | from last used | default, no record yet)
+landing    <pr|stack>   (from flag | from series | from last used | default, no record yet)
 ```
 
 **IMMEDIATELY CONTINUE** to STEP 2.
@@ -1414,7 +1425,26 @@ added or dropped, no other locked slice's fields move, and the request stays ope
      code path that ever deletes a series document. The refusal is unchanged in this case:
      `check` on such a candidate refuses with exit `29 locked_slice_paths` exactly as it does
      today, and `abandon` keeps its exit `33` meaning.
-2. Ask which slice is next:
+2. **In `--stack` mode, build the WHOLE SERIES in this one invocation** — this is the mode's
+   entire point, and `next`/`build --only` one-at-a-time selection is not its driver:
+   ```bash
+   bash .claude/scripts/slice-series.sh build specs/.orchestration/slices/<series_id>.json
+   ```
+   No `--only` selector. Every ready slice is built as a local branch chained on its
+   predecessor's own freshly built commit from this same invocation, the local target is
+   fast-forwarded onto the last of them, and the script reports one `TARGET <branch> advanced
+   <old> -> <new> last_slice=<id> remote=<remote>` line for the series. Print every returned
+   `SLICE <id> built ...` line and that one `TARGET ...` line, then go to item 4 (greenness) and
+   item 5 (the single push line) — skipping the `next`-driven branch below entirely, which
+   exists only for `pr` mode.
+   Three refusals this build can report, each by name and each leaving refs where they were:
+   `42 target_checked_out_in_worktree` (the target branch is checked out somewhere — switch that
+   worktree off it), `43 target_advance_not_fast_forward` (the local target has diverged from the
+   resolved target — run `merge-up`, or reconcile the local branch with its remote, first), and
+   `30 ref_compare_and_swap_conflict` (a ref moved concurrently — re-run). Print the refusal
+   verbatim and **STOP**; never force a ref and never retry with a different form.
+
+   **In `pr` mode**, ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
    ```
@@ -1487,19 +1517,37 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    invocation under `--only`, so no `waits on` line is ever printed here. The closing
    `then: /slice` line is always printed, on every one of the three branches in item 2.
 
-   **In `squash` mode**:
+   **In `--stack` mode**: exactly ONE push line, for the TARGET, for the whole series — never
+   one per slice. Print each built slice's own report line first, then the single closing pair:
    ```
-   a  built  <short sha>   /please git push <remote> slice/<series_id>/a:<target-branch>
+   a  built  <short sha>   (local only, not pushed)
+   b  built  <short sha>   (local only, not pushed)
+   target  <target-branch>  advanced to <short sha of the last slice>
+                            /please push <remote> <target-branch>
    then: /slice
    ```
-   This is the **open** `git_command` grant form, with the colon-bearing `src:dst` refspec —
-   never the closed `/please push <remote> <branch>` grammar. The mechanical reason: the closed
-   grammar captures `REF` as one unsplit token and resolves `refs/heads/${REF}`, so a
-   colon-bearing token makes that lookup fail and mints nothing, while the open class matches on
-   exact canonicalised argv and `guard-git-push.sh` already splits `src:dst` itself. This push is
-   a plain non-force push onto a target the slice is exactly one commit ahead of, so a target
-   that advanced in the meantime makes it fail loudly as a non-fast-forward — the correct
-   fail-safe, unchanged from today's behaviour, not new handling.
+   This is the **closed** `/please push <remote> <branch>` grammar, not the open `git_command`
+   form the per-slice colon refspec needed: the ref being pushed is now an ordinary branch name
+   with no `src:dst` colon in it, which is exactly what the closed grammar resolves
+   (`refs/heads/${REF}`). The colon-bearing form is no longer printed in this mode at all,
+   because no slice branch is pushed in this mode at all.
+
+   **Print this warning immediately beneath that push line, every time**:
+   ```
+   run that line EXACTLY as printed, with nothing appended -- a trailing redirection
+   ('2>&1', '>file', '>>file') is counted by the push guard's argv scan as a SECOND REFSPEC,
+   and a multi-refspec push is never grant-authorizable
+   ```
+   The guard's own token loop now filters redirection-shaped tokens, so a decorated invocation
+   survives on a current deploy; the warning stays because the exclusion it describes is checked
+   BEFORE any grant lookup, so on a repository still running an older deployed hook a live,
+   correct grant cannot rescue a decorated line — and the symptom (a categorical refusal naming
+   refspec count, not the grant) gives no hint that the decoration is the cause.
+
+   This push is a plain non-force push of a local branch the remote target is strictly behind, so
+   a target that advanced on the remote in the meantime makes it fail loudly as a
+   non-fast-forward — the correct fail-safe. The remedy then is `slice-series.sh merge-up`
+   followed by a fresh `/slice`, not a force push.
 6. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.** This step
    ends with the operator holding one typed line, not with anything sent anywhere.
 
@@ -1548,9 +1596,9 @@ series exists and resolution found it unambiguous):
        **IMMEDIATELY CONTINUE** to STEP 4c with that milestone id and this step's own `status`
        output in hand. Omit this bullet entirely when the set is empty.
    - **A selection over slices eligible to open** (reached only when this series' resolved
-     `landing_mode` is `pr`; in `squash` mode this bullet, the reviewer candidate pool, the
+     `landing_mode` is `pr`; in the stack mode this bullet, the reviewer candidate pool, the
      per-slice body gate, the reviewer question nested in it, and the base-retarget bullet below
-     are all replaced by the squash-mode landing push bullet immediately below this one): build
+     are all replaced by the merge-up and stack-mode landing push bullets below this one): build
      the eligible set — every slice whose
      remote ref equals its recorded commit (`remote_matches_recorded=yes`, from this step's own
      `status` run above) and that has no `request_url` yet. Print the full eligible set first,
@@ -1580,22 +1628,39 @@ series exists and resolution found it unambiguous):
      - **Selected**: if it already carries `open_deferred` from a previous round, first run
        `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id> --clear`;
        then proceed, in order, to the per-slice body gate below.
-   - **The squash-mode landing push** (reached only when this series' resolved `landing_mode` is
-     `squash`; takes the place of the eligible-to-open selection above and of the reviewer
+   - **The once-per-series merge-up** (reached only when this series' resolved `landing_mode` is
+     the stack mode, and placed BEFORE the landing-push bullet below because every later cut
+     depends on it): when `status`'s own run above, or a `check` against this document, reports
+     the target is no longer an ancestor of the work ref (`22 target_not_ancestor`), run
+     ```bash
+     bash .claude/scripts/slice-series.sh merge-up specs/.orchestration/slices/<series_id>.json
+     ```
+     and print its one returned line verbatim — either `MERGE-UP not needed: ...` (the target is
+     still an ancestor; nothing moved) or `MERGE-UP <branch> <old> -> <new> tree=<tree>
+     absorbed=<commit>`. This replaces the per-landing hand merge the mode used to need once per
+     landed slice: a stack landing puts a new commit on the target that is a content subset of
+     the work ref and not in its ancestry, so without the absorption every later cut refuses 22.
+     It keeps the work ref's own tree by construction (two parents, one tree), so it cannot
+     conflict and is safe while the work branch is checked out — which it is.
+   - **The stack-mode landing push** (reached only when this series' resolved `landing_mode` is
+     the stack mode; takes the place of the eligible-to-open selection above and of the reviewer
      candidate pool, the per-slice body gate, the reviewer question nested in it, and the
      base-retarget bullet below, for this entire invocation — the reviewer pool is never
-     assembled and STEP 7 is never reached on this path, so STEP 7 needs no edit of its own): for
-     each slice whose remote ref equals its recorded commit (`remote_matches_recorded=yes`, from
-     this step's own `status` run above) and whose `state` is not yet `merged`, print:
+     assembled and STEP 7 is never reached on this path, so STEP 7 needs no edit of its own):
+     print each built slice's own line as local-only, then exactly ONE push line, for the TARGET,
+     for the whole series:
      ```
-     a  built  <short sha>   /please git push <remote> slice/<series_id>/a:<target-branch>
+     a  built  <short sha>   (local only, not pushed)
+     target  <target-branch>  advanced to <short sha of the last slice>
+                              /please push <remote> <target-branch>
      then: /slice
      ```
-     the same open `git_command` grant form, with the same colon-bearing `src:dst` refspec, STEP
-     5 prints on first build, for the same mechanical reason (the closed `/please push <remote>
-     <branch>` grammar cannot carry this refspec). Continue to the merged-marking, rebuild-due,
-     greenness, and tracked-CI-reconciliation bullets below exactly as today; skip the
-     base-retarget bullet entirely in this mode — there is no open request to retarget, since
+     the same closed `/please push <remote> <branch>` grammar STEP 5 prints on first build, for
+     the same reason (the ref is an ordinary branch name with no `src:dst` colon in it). Print
+     STEP 5's own undecorated-invocation warning immediately beneath it, every time — the
+     wording is given there and is not restated here. Continue to the merged-marking,
+     rebuild-due, greenness, and tracked-CI-reconciliation bullets below exactly as today; skip
+     the base-retarget bullet entirely in this mode — there is no open request to retarget, since
      this mode never opens one.
    - **The reviewer candidate pool** (reached only in `pr` mode, per the guard above; assembled ONCE per invocation, before the first slice's
      body gate below runs — never reassembled per slice): detect the platform exactly as STEP 2's
@@ -1694,7 +1759,8 @@ series exists and resolution found it unambiguous):
      question is skipped entirely for every slice this invocation — not asked, not retried — per
      that assembly step's own degrade line.
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
-     `merged` in the series document (a content test result, so a squash merge is recognised —
+     `merged` in the series document (a content test result, so a squash-style landing with no
+     shared history is recognised —
      no question needed, this is a factual update).
    - **A declared-but-unbuilt slice**: for each slice whose `state` is still `proposed` and
      whose `status` row reports `local_ref=absent` (it was declared by a `--plan` write, by an
@@ -1708,7 +1774,7 @@ series exists and resolution found it unambiguous):
      STEP 5 does on a first build. Omit this bullet entirely when every declared slice already
      carries a built commit.
      Without this bullet, STEP 6's only build arm was the `rebuild_due` one immediately below,
-     which presupposes a slice that has already been built once, and the squash landing bullet
+     which presupposes a slice that has already been built once, and the stack landing bullet
      above gates on `remote_matches_recorded=yes`, which a never-built slice can never reach:
      `continue` on a declared-but-unbuilt series therefore produced bookkeeping and no progress,
      with nothing in the printed report saying why.
@@ -1749,8 +1815,8 @@ series exists and resolution found it unambiguous):
      unauthenticated, rate-limited, or its output unparseable), never a greenness or CI claim.
      A `stale` line names a slice whose tracked request no longer matches its current built
      commit; re-opening or retargeting the slice re-records the tracker on the next STEP 7 pass.
-   - **A base retarget due** (reached only in `pr` mode — a squash-mode slice never carries a
-     `request_url`, so this bullet is skipped in that mode by the squash-mode landing push bullet
+   - **A base retarget due** (reached only in `pr` mode — a stack-mode slice never carries a
+     `request_url`, so this bullet is skipped in that mode by the stack-mode landing push bullet
      above, which never offers to retarget): for each slice that has a `request_url` and whose
      `status` line's
      `base_slice` differs from its own recorded `base_slice` in the series document (its
@@ -1851,18 +1917,31 @@ already-open request's own base retargeted to the target once its dependency mer
 as STEP 6's "A base retarget due" bullet and performed only from STEP 7's retarget action, on an
 explicit "yes", never automatically.
 
-**A squash-mode series never produces a stack.** `build` itself reports `waiting` for any slice
-with an unmerged dependency when the resolved `landing_mode` is `squash` (the no-stack gate in
-`ss_cmd_build`), so the early-build allowance "revise" can request at STEP 4 is unreachable in
-that mode regardless of what a hand-authored plan asks for — a dependent slice is built only
-after its predecessor has actually landed on the target. No visible stack and no
-`--force-with-lease` push can arise in squash mode.
+**A `--stack` series IS a stack — of LOCAL branches, which is why it needs no force push.** Both
+landing modes build the same way: slice *k* is one commit on slice *k-1*'s own built commit, the
+first of a chain on the target tip. What prevents a force push in `--stack` mode is not a gate
+withholding a stacked base (that gate existed, produced exactly one landed slice per invocation,
+and is gone) — it is that the mode pushes NO SLICE BRANCH AT ALL. The command fast-forwards the
+LOCAL target onto the last slice by compare-and-swap and ends with one typed push line for the
+target, so there is no remote slice ref whose history a rebuilt predecessor could diverge from,
+and nothing a force push could ever be needed for. A rebuilt dependent in `--stack` mode changes
+local refs only.
 
 **Re-derive, never rebase.** Every rebuild in this command (STEP 6) is a fresh overlay against
 the then-current base. There is no restack operation, no three-way merge of slice commits, and
-no conflict resolution performed anywhere in this command. A conflict between the target and the
-work ref is resolved once, by an ordinary merge of the target into the work branch, which this
-command waits for and never performs itself.
+no conflict resolution performed anywhere in this command.
+
+**The one merge the command DOES make: the once-per-series merge-up.** A stack landing puts a new
+commit on the target that is a content subset of the work ref and NOT in its ancestry, so
+`check`'s own ancestry test refuses (`22 target_not_ancestor`) every later cut until the target
+is absorbed back. `slice-series.sh merge-up` performs exactly that absorption, once per series,
+as `git commit-tree <work>^{tree} -p <work> -p <target>` followed by a three-argument
+compare-and-swap `git update-ref` — two parents, ONE tree, the work ref's own. It is not a
+content merge and cannot conflict: a plain `git merge` of the same two commits conflicted on 15
+files in the measured series, and `git merge` is forbidden outright by
+`context/patterns/ref-plumbing-landing.md`. Keeping the work ref's tree is also what makes the
+ref move safe while that branch is checked out, which it normally is. Everything else about
+target/work-ref reconciliation still belongs to the operator; this one operation does not.
 
 **A `pushed`/`open`/`merged` slice's declared `paths` are immutable while still declared
 (Decision D9).** A re-cut (a fresh STEP 4 draft against a `series_id` whose durable document

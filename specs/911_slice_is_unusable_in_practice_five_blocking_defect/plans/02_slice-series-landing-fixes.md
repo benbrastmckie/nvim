@@ -423,7 +423,7 @@ brittle literal enumerations; and STEP 6 can build a declared-but-unbuilt `propo
 
 ---
 
-### Phase 4: `--stack` Mode and the Once-Per-Series Merge-Up [NOT STARTED]
+### Phase 4: `--stack` Mode and the Once-Per-Series Merge-Up [COMPLETED]
 
 **Goal**: `--stack` cuts every ready slice as a chain of local branches, fast-forwards the local
 target to the last by compare-and-swap, pushes nothing, and ends with one printed push line for
@@ -431,46 +431,65 @@ the target; and the command makes one tree-preserving merge-up per series itself
 per-landing hand merge.
 
 **Tasks**:
-- [ ] Rename the flag `--squash` -> `--stack` as a FLAG-ONLY change, accepting the stored
+- [x] Rename the flag `--squash` -> `--stack` as a FLAG-ONLY change, accepting the stored
       `"squash"` value on read in both durable stores (in-flight series documents' `landing_mode`
       and `specs/.orchestration/slice-landing-mode.json`). `ss_check_landing_mode` refuses exit 10
-      on an unrecognised value, so a half-rename bricks every in-flight series.
-- [ ] Rename by REVIEWED OCCURRENCE across the measured 4-file real surface, never by sweep: 4 of
+      on an unrecognised value, so a half-rename bricks every in-flight series. *(completed:
+      `SS_LANDING_MODE` canonicalizes; `stack` additionally accepted on read, and
+      `landing-mode set stack` stores `squash`)*
+- [x] Rename by REVIEWED OCCURRENCE across the measured 4-file real surface, never by sweep: 4 of
       the 8 files matching `--squash` carry `gh pr merge --squash` or `git merge --squash`, an
-      unrelated token (see Premise Re-Validation). Keep `guard-gh-write.sh` and its suite untouched.
-- [ ] In `--stack` mode, keep every slice branch local, chain each on its predecessor's built
+      unrelated token (see Premise Re-Validation). Keep `guard-gh-write.sh` and its suite
+      untouched. *(completed: Scope Hypothesis CONFIRMED exactly — 8 files match `--squash`, 4 of
+      them the `/slice` flag; 5 match `"squash"`, 4 of them the landing-mode value.
+      `guard-gh-write.sh` and `test-guard-gh-write.sh` untouched and green)*
+- [x] In `--stack` mode, keep every slice branch local, chain each on its predecessor's built
       commit (the chaining Phase 2 enabled), and advance the LOCAL target with
       `git update-ref refs/heads/<target> <last-slice-commit> <old>` — three-argument
       compare-and-swap, tip read immediately before, retry on failure and never force, serialized
-      under `task-lock.sh commit-acquire`, per `ref-plumbing-landing.md`.
-- [ ] Guard the target advance with `git worktree list --porcelain` and refuse BY NAME when the
+      under `task-lock.sh commit-acquire`, per `ref-plumbing-landing.md`. *(completed:
+      `ss_advance_ref`, with a fast-forward refusal (43) beside the compare-and-swap (30))*
+- [x] Guard the target advance with `git worktree list --porcelain` and refuse BY NAME when the
       target branch is checked out in some worktree. No such guard exists in this script today.
-- [ ] Add the once-per-series merge-up as a command-made operation:
+      *(completed: `ss_worktree_guard`, exit 42)*
+- [x] Add the once-per-series merge-up as a command-made operation:
       `git commit-tree <work>^{tree} -p <work> -p <target>` then
       `git update-ref refs/heads/<work> <new> <old>`. It keeps the work ref's tree by
       construction, which is both what the requirement asks for and what makes it safe on a
       checked-out branch (index and working tree stay consistent across the ref move). Never
       `git merge`, which is prohibited by `ref-plumbing-landing.md` and asserted against by
-      `test-slice-series.sh`'s static grep.
-- [ ] Make `--stack` end with exactly ONE printed push line, for the target only, and annotate
+      `test-slice-series.sh`'s static grep. *(completed: the `merge-up` subcommand; its real-case
+      test asserts a 22-refusing target becomes an ancestor again through one two-parent,
+      tree-preserving commit, with the work ref's tree byte-identical across the move)*
+- [x] Make `--stack` end with exactly ONE printed push line, for the target only, and annotate
       that line with the warning that it must be run UNDECORATED — a `2>&1` or `>file` appended to
       it is counted as a second refspec. Phase 1 makes the decoration harmless; this warning is
-      belt-and-braces for a repository running an older deployed hook.
-- [ ] Update `git/README.md`'s Landing Modes section (confirmed present at authoring time): it
+      belt-and-braces for a repository running an older deployed hook. *(completed: the line is
+      the CLOSED `/please push <remote> <branch>` grammar now, since the target's ref carries no
+      `src:dst` colon; the colon-bearing open-class form is no longer printed in this mode at
+      all)*
+- [x] Update `git/README.md`'s Landing Modes section (confirmed present at authoring time): it
       names `--squash` and must name `--stack`. Leave its "no new grant class" sentence for
-      Phase 5, which is the phase that overturns it.
-- [ ] Update `core/context/standards/repo-level-declarations.md`'s landing-mode paragraph
+      Phase 5, which is the phase that overturns it. *(completed: the sentence was rewritten to
+      state that `--stack` needs no grant class of its own BECAUSE it pushes no slice branch —
+      true independently of Phase 5's `--pr` class, so it is not the claim Phase 5 overturns)*
+- [x] Update `core/context/standards/repo-level-declarations.md`'s landing-mode paragraph
       (confirmed present at authoring time, three `--squash` mentions): the flag spelling changes
       while the STORED value stays `"squash"`, and the paragraph must say both. If either target
       has moved by the time this phase runs, locate the landing-mode section by heading rather
-      than by line and record the discrepancy in place.
-- [ ] Review `core/index-entries.json`'s `summary` for `standards/repo-level-declarations.md`
+      than by line and record the discrepancy in place. *(completed: located by heading, `## The
+      Landing-Mode Record (Not a Declaration)`, present and unmoved; both the flag spelling and
+      the unchanged stored value are now stated)*
+- [x] Review `core/index-entries.json`'s `summary` for `standards/repo-level-declarations.md`
       against the rewritten content and reach a stated conclusion. That summary currently spells
       the landing-mode record as `{"mode": "pr"|"squash"}` verbatim, so the rename's
       flag-vs-stored-value distinction must either be reflected there or be explicitly recorded as
       not requiring a change. Confirmed at authoring time that neither `core/README.md` nor
       `git/README.md` carries a per-file table row for this note, so the `index-entries.json`
-      `summary` is its only registration description.
+      `summary` is its only registration description. *(completed: the summary was AMENDED rather
+      than recorded as unaffected — it now carries the flag-versus-stored-value distinction and
+      why both spellings are deliberate; `line_count` reconciled by
+      `generate-context-line-counts.sh --write`, 1 entry changed)*
 
 **Timing**: 5 hours
 

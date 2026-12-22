@@ -406,6 +406,16 @@
 #  41   content_commit_off_history  a slice's declared `content_commit` does not resolve to a
 #                                   commit, is not on the resolved work ref's history, or is not
 #                                   a descendant of the resolved target.
+#  42   target_checked_out_in_worktree   the stack-mode target advance would move
+#                                   refs/heads/<target branch> while that branch is checked out
+#                                   in some worktree of this repository. Refused by name rather
+#                                   than performed: moving a ref under a checked-out branch makes
+#                                   every differing path read as an uncommitted change nobody
+#                                   made.
+#  43   target_advance_not_fast_forward  the stack-mode target advance would not be a
+#                                   fast-forward of the local target branch (the last built
+#                                   slice's commit is not a descendant of the local branch's
+#                                   current tip). Refused rather than forced.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -446,6 +456,7 @@ ss_usage() {
   echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
   echo "       $0 reconcile" >&2
+  echo "       $0 merge-up <document-path>" >&2
   exit 2
 }
 
@@ -459,6 +470,13 @@ ss_refuse() {
 
 SS_DOC=""
 SS_OUT_DOC=""
+
+# SS_SESSION_ID -- the session id this invocation attributes its commit-mutex acquires to
+# (ss_advance_ref). Supplied by the caller through the environment (`SLICE_SESSION_ID`), since
+# this script's own argument grammar carries no session argument on any subcommand; a fixed
+# literal fallback keeps the acquire from failing on an unset variable, which is the same posture
+# commands/slice.md already takes for its own `sess_slice_<series_id>` attribution.
+SS_SESSION_ID="${SLICE_SESSION_ID:-sess_slice_unknown}"
 
 # SS_STANDING_NOT_LANDING -- the patterns held back from every slice of every series whether or
 # not a document declares them. `specs/**` is on this list because task-management artifacts are
@@ -491,19 +509,36 @@ ss_load_document() {
   fi
 }
 
+# SS_LANDING_MODE -- the CANONICAL resolved landing mode, set by ss_check_landing_mode below and
+# read by ss_cmd_build. Always one of exactly two values, `pr` or `squash`; `stack` is accepted
+# on READ and canonicalizes to `squash`.
+#
+# Why the flag and the stored value differ. The operator-facing flag is `--stack`, which names
+# what the mode actually does (build a chain of local slice branches and fast-forward the local
+# target onto the last). The STORED value in both durable stores -- a series document's
+# `landing_mode` and specs/.orchestration/slice-landing-mode.json's `mode` -- stays `squash`,
+# because ss_check_landing_mode refuses an unrecognised value outright (10): rewriting the
+# stored value would make every series document and preference record written before the rename
+# unloadable, which is a worse failure than a flag and a value that read differently. `stack` is
+# nonetheless accepted on read so a hand-written document using the flag's spelling loads rather
+# than bricking.
+SS_LANDING_MODE="pr"
+
 # ss_check_landing_mode -- validates the document's OPTIONAL landing_mode field, called by both
-# `check` and `build` right after ss_load_document's required-key test. Absent means "pr" and is
-# valid; "pr" and "squash" are the only recognised present values; anything else refuses (10,
+# `check` and `build` right after ss_load_document's required-key test, and sets
+# SS_LANDING_MODE. Absent means "pr" and is valid; "pr", "squash" and "stack" are the recognised
+# present values (`stack` canonicalizing to `squash`); anything else refuses (10,
 # document_invalid) naming the bad value -- never a silent default to "pr", because that would
-# make a squash series behave as a PR series with no diagnostic. landing_mode is deliberately NOT
+# make a stack series behave as a PR series with no diagnostic. landing_mode is deliberately NOT
 # added to ss_load_document's own required-key list above: it stays optional there.
 ss_check_landing_mode() {
   local mode
   mode="$(printf '%s' "$SS_DOC" | jq -r '.landing_mode // "pr"')"
   case "$mode" in
-  pr | squash) ;;
+  pr) SS_LANDING_MODE="pr" ;;
+  squash | stack) SS_LANDING_MODE="squash" ;;
   *)
-    ss_refuse 10 document_invalid "landing_mode must be \"pr\" or \"squash\" when present; got: ${mode}"
+    ss_refuse 10 document_invalid "landing_mode must be \"pr\", \"squash\" or \"stack\" when present; got: ${mode}"
     ;;
   esac
 }
@@ -1873,6 +1908,133 @@ ss_resolve_unmerged_base() {
   fi
 }
 
+# ss_worktree_guard <branch> <what> -- refuses (42) BY NAME when <branch> is checked out in some
+# worktree of this repository, including the primary one. Moving a ref out from under a checked-
+# out branch leaves that worktree's index and working tree describing a commit the branch no
+# longer points at: every path that differs between the two commits reads as an uncommitted
+# change nobody made. No such guard existed in this script before, because until the target
+# advance below no code here moved a ref a human might have checked out -- a slice ref is always
+# plumbing-built and never checked out.
+#
+# `git worktree list --porcelain` is the enumeration: it reports the primary worktree first and
+# then each linked one, with a `branch refs/heads/<name>` line for an attached worktree and a
+# `detached` line for a detached one, so a detached worktree correctly matches nothing here.
+ss_worktree_guard() {
+  local branch="$1" what="$2" line wt_path="" hit=""
+  while IFS= read -r line; do
+    case "$line" in
+    "worktree "*) wt_path="${line#worktree }" ;;
+    "branch refs/heads/${branch}")
+      hit="$wt_path"
+      break
+      ;;
+    esac
+  done < <(git worktree list --porcelain 2>/dev/null)
+  if [ -n "$hit" ]; then
+    ss_refuse 42 target_checked_out_in_worktree "${what} refuses to move refs/heads/${branch}: it is checked out in the worktree at '${hit}'. Moving a ref under a checked-out branch makes every differing path read as an uncommitted change nobody made. Switch that worktree off the branch, or run from a checkout that does not hold it."
+  fi
+}
+
+# ss_advance_ref <ref> <new-commit> <what> -- the three-argument compare-and-swap ref move this
+# script uses for every ref it advances other than a slice ref, per
+# context/patterns/ref-plumbing-landing.md's Idiom section: read the tip IMMEDIATELY before the
+# swap, pass it as the third argument, and refuse (30) rather than force on a mismatch. Never
+# `-f`, never the two-argument form. Serialized under scripts/task-lock.sh's `commit-acquire`
+# sibling mutex, so a concurrently dispatched writer's own ref move cannot interleave; a failed
+# acquire is non-blocking and fail-open with a named warning, matching git-commit-scoped.sh's own
+# posture for the same mutex. Echoes "<old> <new>" on success.
+ss_advance_ref() {
+  local ref="$1" new_commit="$2" what="$3"
+  local old token="" acquired=0 caserr rc
+
+  if [ -z "${COMMIT_MUTEX_HELD:-}" ]; then
+    if token="$(bash "${SCRIPT_DIR}/task-lock.sh" commit-acquire "${SS_SESSION_ID:-sess_slice_unknown}" 2>/dev/null)" && [ -n "$token" ]; then
+      acquired=1
+    else
+      echo "WARNING: slice-series.sh: ${what}: could not acquire the specs/.commit-lock mutex; proceeding unserialized (non-blocking, fail-open). The compare-and-swap below still refuses rather than forcing on a concurrent move." >&2
+    fi
+  fi
+
+  old="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
+  if [ -z "$old" ]; then
+    old="$(printf '0%.0s' $(seq 1 "${#new_commit}"))"
+  fi
+
+  caserr="$(mktemp)"
+  git update-ref "$ref" "$new_commit" "$old" 2>"$caserr"
+  rc=$?
+
+  if [ "$acquired" -eq 1 ]; then
+    bash "${SCRIPT_DIR}/task-lock.sh" commit-release "$token" >/dev/null 2>&1 || true
+  fi
+
+  if [ "$rc" -ne 0 ]; then
+    local errmsg
+    errmsg="$(cat "$caserr" 2>/dev/null)"
+    rm -f "$caserr"
+    ss_refuse 30 ref_compare_and_swap_conflict "${what}: ref '${ref}' moved concurrently since it was read: ${errmsg}"
+  fi
+  rm -f "$caserr"
+  printf '%s %s' "$old" "$new_commit"
+}
+
+# ss_cmd_merge_up <document-path> -- the ONCE-PER-SERIES merge-up: a merge of the resolved target
+# into the work ref that KEEPS THE WORK REF'S TREE by construction.
+#
+#   git commit-tree <work>^{tree} -p <work> -p <target>   then   git update-ref refs/heads/<work> <new> <old>
+#
+# Two parents, one tree -- the work ref's own. This is what the requirement asks for (the work
+# ref's content is authoritative; the merge records that the target's history is now contained)
+# and it is also what makes the ref move SAFE on a checked-out branch: the tree does not change,
+# so the index and working tree stay consistent across the move and nothing reads as an
+# uncommitted change. A plain `git merge` would instead attempt a content merge -- it conflicted
+# on 15 files in the measured series -- and is forbidden outright by
+# context/patterns/ref-plumbing-landing.md and asserted against by this script's own suite.
+#
+# Replaces the per-landing hand merge a stack series used to need: because a stack-landed slice
+# is a NEW commit on the target (a content subset of the work ref, not in its ancestry),
+# ss_check_ancestor refused (22) every later cut until the operator merged the target back by
+# hand. One merge-up per series, made by the command, is the whole remedy.
+#
+# A no-op (exit 0, one printed line, no ref move) when the target is already an ancestor of the
+# work ref -- the ordinary state before any slice has landed.
+ss_cmd_merge_up() {
+  ss_load_document "$1"
+  ss_check_landing_mode
+  ss_resolve_commits
+
+  local work_name work_branch
+  work_name="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.name // empty')"
+  [ -n "$work_name" ] || ss_refuse 21 work_ref_unresolvable "merge-up needs work_ref.name: a merge-up moves the work REF, and a document recording only work_ref.commit names no ref to move"
+  work_branch="$(git rev-parse --abbrev-ref "$work_name" 2>/dev/null || true)"
+  [ -n "$work_branch" ] || work_branch="${work_name#refs/heads/}"
+
+  local work_tip
+  work_tip="$(git rev-parse -q --verify "refs/heads/${work_branch}" 2>/dev/null || true)"
+  [ -n "$work_tip" ] || ss_refuse 21 work_ref_unresolvable "merge-up: refs/heads/${work_branch} does not resolve to a commit"
+
+  if git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$work_tip" 2>/dev/null; then
+    echo "MERGE-UP not needed: target ${SS_TARGET_COMMIT} is already an ancestor of ${work_branch} ${work_tip}"
+    return 0
+  fi
+
+  local tree new_commit
+  tree="$(git rev-parse "${work_tip}^{tree}" 2>/dev/null || true)"
+  [ -n "$tree" ] || ss_refuse 21 work_ref_unresolvable "merge-up: could not resolve ${work_branch}'s own tree"
+
+  new_commit="$(printf '%s\n' "merge-up: absorb target ${SS_TARGET_COMMIT} into ${work_branch}, keeping ${work_branch}'s tree" \
+    | git commit-tree "$tree" -p "$work_tip" -p "$SS_TARGET_COMMIT")"
+  [ -n "$new_commit" ] || ss_refuse 21 work_ref_unresolvable "merge-up: git commit-tree produced no commit"
+
+  # Deliberately NOT guarded by ss_worktree_guard: the whole point of the tree-preserving
+  # construction is that this ref move is safe on a checked-out branch, and the work ref is
+  # normally the branch /slice is run from. The guard exists for the TARGET advance, whose new
+  # commit carries a different tree.
+  local swap
+  swap="$(ss_advance_ref "refs/heads/${work_branch}" "$new_commit" "merge-up")"
+  echo "MERGE-UP ${work_branch} ${swap% *} -> ${swap#* } tree=${tree} absorbed=${SS_TARGET_COMMIT}"
+}
+
 # ss_cmd_build <document-path|-> [only-id] -- turns an approved series document into one commit
 # per buildable slice and moves each slice's ref by compare-and-swap. Refuses whatever `check`
 # refuses by calling the exact same validation functions `check` uses, never a duplicated
@@ -1912,6 +2074,8 @@ ss_cmd_build() {
 
   local series_id
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
+  local target_remote
+  target_remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
 
   if [ -n "$only_id" ]; then
     if ! printf '%s' "$SS_DOC" | jq -e --arg id "$only_id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
@@ -1925,6 +2089,9 @@ ss_cmd_build() {
   mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
 
   local -A commit_for=()
+  # The last slice this invocation built, in document order -- the commit the stack-mode target
+  # advance below fast-forwards the local target onto. Empty when nothing was built.
+  local last_built_commit="" last_built_id=""
 
   local id
   for id in "${ids[@]}"; do
@@ -2085,7 +2252,43 @@ ss_cmd_build() {
     ss_write_pr_body_if_absent "$series_id" "$id" "$title"
 
     echo "SLICE ${id} built commit=${new_commit} ref=${ref} base_commit=${parent} base_slice=${base_slice:--}"
+    last_built_commit="$new_commit"
+    last_built_id="$id"
   done
+
+  # --- Stack-mode target advance ------------------------------------------------------------
+  # In stack mode the command pushes NOTHING: every slice branch stays local, each chained on its
+  # predecessor's own built commit, and the LOCAL target branch is fast-forwarded onto the last
+  # of them. One push line for the target is then all the operator types, for the whole series --
+  # replacing N typed push lines for N slices.
+  #
+  # Three refusals, never a force: the branch must not be checked out in any worktree (42), the
+  # move must be a fast-forward (43), and the swap itself is the three-argument compare-and-swap
+  # that refuses (30) on a concurrent move. Skipped entirely under `--only <id>`, which
+  # materializes one slice and must not imply the whole chain has landed.
+  if [ "$SS_LANDING_MODE" = "squash" ] && [ -z "$only_id" ] && [ -n "$last_built_commit" ]; then
+    local target_branch
+    target_branch="$(printf '%s' "$SS_DOC" | jq -r '.target.branch // empty')"
+    if [ -z "$target_branch" ]; then
+      echo "TARGET not advanced: this document declares no target.branch, so there is no local branch to fast-forward; push slice/${series_id}/${last_built_id} to the target by hand." >&2
+    else
+      ss_worktree_guard "$target_branch" "the stack-mode target advance"
+      local target_tip
+      target_tip="$(git rev-parse -q --verify "refs/heads/${target_branch}" 2>/dev/null || true)"
+      if [ -n "$target_tip" ] && ! git merge-base --is-ancestor "$target_tip" "$last_built_commit" 2>/dev/null; then
+        ss_refuse 43 target_advance_not_fast_forward "the stack-mode target advance would not be a fast-forward: refs/heads/${target_branch} is at ${target_tip}, which is not an ancestor of the last built slice ${last_built_id} (${last_built_commit}). Run 'merge-up' or reconcile the local target with its remote before rebuilding; this script never forces a ref."
+      fi
+      local tswap
+      tswap="$(ss_advance_ref "refs/heads/${target_branch}" "$last_built_commit" "the stack-mode target advance")"
+      # The advance is reported; the PUSH LINE for the target is NOT printed here. This script
+      # names no remote, no branch, and no push invocation anywhere -- two static assertions in
+      # its own suite hold it to that, and the separation is the reason the whole landing model
+      # is readable: this file moves refs, commands/slice.md composes what the operator types.
+      # STEP 5's stack branch prints the single target push line, with its undecorated-invocation
+      # warning, from the remote and branch reported below.
+      echo "TARGET ${target_branch} advanced ${tswap% *} -> ${tswap#* } last_slice=${last_built_id} remote=${target_remote:--}"
+    fi
+  fi
 
   if [ "$input_path" != "-" ]; then
     printf '%s\n' "$SS_OUT_DOC" >"$input_path"
@@ -2780,8 +2983,14 @@ ss_cmd_landing_mode() {
         local recorded=""
         recorded="$(printf '%s' "$raw" | jq -r '.mode // empty' 2>/dev/null)"
         case "$recorded" in
-        pr | squash)
-          mode="$recorded"
+        pr)
+          mode="pr"
+          source="last-used"
+          ;;
+        squash | stack)
+          # `stack` canonicalizes to `squash` on read -- see SS_LANDING_MODE's own comment for
+          # why the flag spelling and the stored value differ.
+          mode="squash"
           source="last-used"
           ;;
         esac
@@ -2792,9 +3001,14 @@ ss_cmd_landing_mode() {
   set)
     local value="${2:-}"
     case "$value" in
-    pr | squash) ;;
+    pr) ;;
+    squash) ;;
+    stack)
+      # Accepted as the flag's own spelling, stored canonically as `squash`.
+      value="squash"
+      ;;
     *)
-      ss_refuse 2 usage_error "landing-mode set requires pr or squash; got: ${value}"
+      ss_refuse 2 usage_error "landing-mode set requires pr, squash or stack; got: ${value}"
       ;;
     esac
     mkdir -p "$(dirname "$SS_LANDING_MODE_RECORD")"
@@ -2856,6 +3070,11 @@ ss_main() {
     reconcile)
       ss_cmd_reconcile
       ;;
+    merge-up)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_merge_up "$1"
+      ;;
     landing-mode)
       shift
       [ "$#" -ge 1 ] || ss_usage
@@ -2864,10 +3083,10 @@ ss_main() {
       ss_cmd_landing_mode "$lm_action" "${1:-}"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
       ;;
   esac
 }

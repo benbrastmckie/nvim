@@ -9427,6 +9427,7 @@
         "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
         "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
         "agent-system/extensions/git/README.md",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
