@@ -2920,30 +2920,52 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797897084_bb0267",
-    "recorded_at": "2026-12-22T02:33:55Z",
+    "session_id": "sess_1797914560_3d6578",
+    "recorded_at": "2026-12-22T06:28:37Z",
     "tasks": [
       {
-        "number": 911,
-        "title": "/slice is unusable in practice: five blocking defects measured in one session",
+        "number": 552,
+        "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
         "outcome": "completed",
-        "milestone": "M22"
+        "milestone": "M17"
+      },
+      {
+        "number": 908,
+        "title": "fail_fast_git_credential_prompt_in_agent_shells",
+        "outcome": "completed",
+        "milestone": "M17"
       }
     ],
     "milestones": [
-      "M22"
+      "M17"
     ],
     "route_verdicts": [
       {
-        "task": 911,
-        "verdict": "phased_plan",
+        "task": 552,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 552,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 908,
+        "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 911,
+        "task": 908,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
