@@ -49,7 +49,7 @@ next_project_number: 913
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-908 [PLANNED] — Make a missing git credential fail loudly in agent shells...
+908 [IMPLEMENTING] — Make a missing git credential fail loudly in agent shells...
 
 ### Sapience
 
@@ -98,7 +98,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 908. Fail fast git credential prompt in agent shells
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

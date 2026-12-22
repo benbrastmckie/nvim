@@ -1,7 +1,7 @@
 # Implementation Plan: Task #908
 
 - **Task**: 908 - Fail fast git credential prompt in agent shells
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md
@@ -83,7 +83,7 @@ report and live state:
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Land the three env guards and the lean diagnostic bullet [NOT STARTED]
+### Phase 1: Land the three env guards and the lean diagnostic bullet [IN PROGRESS]
 
 **Goal**: Both settings generators carry the three guards; the lean guidance carries the new
 passive check with its in-file and generated coupled surfaces reconciled.
