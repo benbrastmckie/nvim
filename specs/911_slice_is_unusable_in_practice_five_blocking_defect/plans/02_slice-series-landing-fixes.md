@@ -1,7 +1,7 @@
 # Implementation Plan: Task #911
 
 - **Task**: 911 - /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 22 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md, specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/01_manual-slice-run-seed.md
@@ -239,26 +239,28 @@ Phase 6**.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Push-Guard Redirection-Token Filter [NOT STARTED]
+### Phase 1: Push-Guard Redirection-Token Filter [COMPLETED]
 
 **Goal**: A `git push` carrying an appended redirection no longer counts that redirection as a
 second refspec, so it reaches grant lookup instead of tripping the never-grantable multi-refspec
 exclusion. Fixes every decorated push in the repository, not only `/slice`'s printed line.
 
 **Tasks**:
-- [ ] Add a `continue` arm to `guard-git-push.sh`'s token loop, beside the existing `-*)` arm and
+- [x] Add a `continue` arm to `guard-git-push.sh`'s token loop, beside the existing `-*)` arm and
       before the `*)` arm, matching redirection-shaped tokens: a bare `>`/`>>`, a `>file`/`>>file`,
       a bare `N>` (the residue `2>&1` leaves once segment extraction truncates at the `&`), and an
-      `N>file`/`N>>file`. Do not match a token merely containing `>` elsewhere.
-- [ ] Document in the loop's own comment why the arm exists and which forms reach it, citing the
-      measured table rather than restating the mechanism in prose.
-- [ ] Extend `test-guard-git-push.sh` with the probe's eight-row table as the fixture: assert
+      `N>file`/`N>>file`. Do not match a token merely containing `>` elsewhere. *(completed)*
+- [x] Document in the loop's own comment why the arm exists and which forms reach it, citing the
+      measured table rather than restating the mechanism in prose. *(completed)*
+- [x] Extend `test-guard-git-push.sh` with the probe's eight-row table as the fixture: assert
       `refspecs=1` and reach-grant-lookup for the bare refspec, `2>&1`, `2>/tmp/e`, `>>/tmp/o`,
       `&>/tmp/o`, and `| tee /tmp/l`; and assert the genuine multi-refspec form still REFUSES.
-- [ ] Assert explicitly that the bare-pipe and `&>file` rows were already passing before this
+      *(completed: 8 rows added, plus a decorated two-refspec exclusion row)*
+- [x] Assert explicitly that the bare-pipe and `&>file` rows were already passing before this
       change (the research refuted the description's "or pipe" sub-claim), so the new arm is not
-      credited with fixing them.
-- [ ] Confirm no grant is minted, looked up, or consumed by the new test rows.
+      credited with fixing them. *(completed: verified against the HEAD copy of the hook, which
+      refuses only the `2>&1` / `2>file` / `>>file` rows)*
+- [x] Confirm no grant is minted, looked up, or consumed by the new test rows. *(completed)*
 
 **Timing**: 1 hour
 

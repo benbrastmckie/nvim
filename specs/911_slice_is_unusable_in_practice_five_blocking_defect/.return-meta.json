@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
-      "summary": "Six-phase plan across four waves fixing all ten /slice landing requirements plus the research round's sixth unnamed gap, spanning the git and core extension source stores and both coupled test suites."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research round that confirmed every numbered item against live code; all premises re-derived at plan time, all gate and suite baselines measured, no further research, revision, or division needed.",
-    "evidence": [
-      "Every load-bearing code citation in reports/02 re-derived verbatim at ea24718bf with zero drift",
-      "Gate baselines measured green at the starting commit: gates 3, 4, 22, 31 all PASS",
-      "Suite baselines measured green under CORE_TEST_SUBJECT_MODE=source-store: test-guard-git-push.sh, test-milestone-maturity-lib.sh, test-slice-series.sh, test-please-grant.sh",
-      "validate-artifact.sh reports PASS with 0 warnings; plan-file-scope-harvest.sh harvests 18 paths cleanly including the __WHOLE_TREE__ sentinel",
-      "Phase 5 (the --pr series grant) is declared severable, so a cost overrun there still ships the whole measured --stack win"
-    ]
-  },
-  "memory_candidates": [
-    {
-      "content": "In this agent system's source store, every shell test suite resolves its subject through common_test_resolve_subject in deploy-tree-first mode, which returns the DEPLOYED .claude/** copy whenever one exists. A suite run during any pre-redeploy phase of a meta task therefore verifies stale deployed code, not the source-store edit just made -- and still exits 0, so the phase passes while proving nothing (the function emits a stderr staleness WARNING but deliberately does not change the returned path or the exit code). Exporting CORE_TEST_SUBJECT_MODE=source-store is the sanctioned true-read override. Running the source-store COPY of run-all.sh does not supply it: resolution mode and runner copy are independent axes. Any plan whose phases edit source-store scripts or hooks before its redeploy phase must mandate this variable in every phase's verification criteria, or its entire pre-redeploy verification is vacuous.",
-    "category": "INSIGHT",
-    "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
-    "confidence": 0.9,
-    "suggested_keywords": ["source-store-verification", "CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "stale-subject-resolution", "pre-redeploy", "meta-task-planning"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1797897084_bb0267_911",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 22,
-    "dependency_waves": [[1, 2, 3], [4], [5], [6]]
-  },
-  "next_steps": "Run /orchestrate 911 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1797897084_bb0267",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

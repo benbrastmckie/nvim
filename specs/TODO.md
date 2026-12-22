@@ -58,7 +58,7 @@ next_project_number: 912
 
 ### Agent System Git Surface
 
-911 [PLANNED] — /slice is unusable in practice: five blocking defects...
+911 [IMPLEMENTING] — /slice is unusable in practice: five blocking defects...
 
 ### Cloud Offload
 
@@ -80,7 +80,7 @@ next_project_number: 912
 ## Tasks
 
 ### 911. /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None

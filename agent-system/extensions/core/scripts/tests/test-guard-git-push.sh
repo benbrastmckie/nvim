@@ -436,6 +436,87 @@ assert_excluded_with_grant "exclusion: :ref deletion refspec" feature-x 0 "git p
 assert_excluded_with_grant "exclusion: two refspecs" feature-x 0 "git push origin feature-x other-branch"
 
 # =====================================================================
+# Item 4b: a DECORATED push reaches grant lookup instead of tripping the
+# never-grantable multi-refspec exclusion.
+#
+# The guard's token loop used to classify every non-flag token as a refspec, so an appended
+# redirection became a second refspec and `pg_categorical_excluded` refused the push BEFORE any
+# grant lookup -- a refusal no grant could rescue. The rows below are the measured table from
+# the guard's own token-loop comment, asserted end-to-end.
+#
+# Deliberately NO grant is minted in any row here: the assertion is that the command reaches
+# grant lookup (and is then refused for the ordinary no-grant reason, naming the correctly
+# PARSED ref), not that it is authorized. A row that tripped the exclusion instead would carry
+# the exclusion's own stderr ("This exclusion applies even with an otherwise-valid grant") and
+# would never name a resolved ref. Asserting the grant store stays empty throughout keeps this
+# block honest: nothing is minted, matched, or consumed by any row.
+# =====================================================================
+
+# assert_reaches_grant_lookup <label> <expected_ref> <cmd>
+assert_reaches_grant_lookup() {
+  local label="$1" expected_ref="$2" cmd="$3" repo code err grants
+  repo="$(make_push_fixture)"
+  code="$(run_hook_in "$repo" "$cmd")"
+  err="$( ( cd "$repo" && jq -n --arg c "$cmd" '{tool_name:"Bash", tool_input: {command: $c}}' | bash "$HOOK" ) 2>&1 >/dev/null )"
+  grants="$(grant_count_in "$repo")"
+  rm -rf "$repo"
+  if [ "$code" -ne 2 ]; then
+    common_test_fail "$label: expected exit 2 (no-grant refusal), got $code"
+    return
+  fi
+  case "$err" in
+    *"has no matching grant"*) : ;;
+    *)
+      common_test_fail "$label: did not reach grant lookup -- stderr was: $err"
+      return
+      ;;
+  esac
+  case "$err" in
+    *"ref='${expected_ref}'"*) : ;;
+    *)
+      common_test_fail "$label: refspec mis-parsed, expected ref='${expected_ref}' -- stderr was: $err"
+      return
+      ;;
+  esac
+  if [ "$grants" -ne 0 ]; then
+    common_test_fail "$label: expected an empty grant store, found $grants grant file(s)"
+    return
+  fi
+  common_test_pass "$label: reached grant lookup with ref='${expected_ref}', exactly one refspec, no grant touched"
+}
+
+# Control: the undecorated form, so no decorated row below can pass merely because the
+# undecorated baseline was already broken.
+assert_reaches_grant_lookup "decorated push (control): bare refspec" feature-x \
+  "git push origin feature-x"
+
+# The four rows the new redirection arm actually fixes -- each was a second refspec before it.
+assert_reaches_grant_lookup "decorated push: 2>&1" feature-x \
+  "git push origin feature-x 2>&1"
+assert_reaches_grant_lookup "decorated push: 2>/tmp/e" feature-x \
+  "git push origin feature-x 2>/tmp/e"
+assert_reaches_grant_lookup "decorated push: >>/tmp/o" feature-x \
+  "git push origin feature-x >>/tmp/o"
+assert_reaches_grant_lookup "decorated push: >/tmp/o" feature-x \
+  "git push origin feature-x >/tmp/o"
+
+# The two rows that were ALREADY correct before the redirection arm existed, and are NOT
+# credited to it: the segment extractor truncates the command at the first `;&|`, so `&>` and a
+# trailing pipe never reach the token loop at all. Asserted so a future change to the segment
+# extractor cannot silently regress them, and labelled so the arm is not credited with a fix it
+# did not make.
+assert_reaches_grant_lookup "decorated push (pre-existing pass, not fixed by the redirection arm): &>/tmp/o" feature-x \
+  "git push origin feature-x &>/tmp/o"
+assert_reaches_grant_lookup "decorated push (pre-existing pass, not fixed by the redirection arm): | tee /tmp/l" feature-x \
+  "git push origin feature-x | tee /tmp/l"
+
+# The genuine multi-refspec form still REFUSES, decorated or not -- the redirection arm must not
+# have widened the exclusion's reach. (The undecorated twin is asserted above as
+# "exclusion: two refspecs".)
+assert_excluded_with_grant "exclusion: two refspecs, decorated with 2>&1" feature-x 0 \
+  "git push origin feature-x other-branch 2>&1"
+
+# =====================================================================
 # Item 5: valid-grant success case via the wrapper, against a real fixture remote
 # =====================================================================
 repo="$(make_push_fixture)"

@@ -139,6 +139,29 @@ for tok in "${TOKENS[@]:-}"; do
       esac
       continue
       ;;
+    '>'*|[0-9]'>'*|[0-9][0-9]'>'*)
+      # Shell redirection residue, NOT a refspec. The segment extractor above truncates the
+      # command at the first `;`, `&` or `|`, so only the redirection forms containing none of
+      # those three characters survive into this token list at all. Measured, per token, on
+      # `git push origin feature-x <decoration>`:
+      #
+      #   decoration     token reaching this loop   before this arm   after
+      #   2>&1           `2>`   (truncated at `&`)  2 refspecs        1
+      #   2>/tmp/e       `2>/tmp/e`                 2 refspecs        1
+      #   >>/tmp/o       `>>/tmp/o`                 2 refspecs        1
+      #   >file          `>file`                    2 refspecs        1
+      #   &>/tmp/o       (none -- whole decoration truncated at `&`)  1 -> 1
+      #   | tee /tmp/l   (none -- truncated at `|`)                   1 -> 1
+      #
+      # The last two rows were ALREADY correct before this arm existed and are not fixed by it;
+      # only the first four were counted as a second refspec and so tripped
+      # pg_categorical_excluded's never-grantable multi-refspec rule, which is checked BEFORE
+      # any grant lookup -- a live, correct grant could not rescue them.
+      #
+      # Anchored at the token's first character on purpose: a token merely CONTAINING `>`
+      # somewhere else (a refspec, a remote name) is left to the `*)` arm below, unchanged.
+      continue
+      ;;
     *)
       if [ -z "$REMOTE_ARG" ] && [ "${#REFSPECS[@]}" -eq 0 ]; then
         REMOTE_ARG="$tok"
