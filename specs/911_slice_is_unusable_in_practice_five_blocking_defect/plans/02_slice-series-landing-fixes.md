@@ -1,7 +1,7 @@
 # Implementation Plan: Task #911
 
 - **Task**: 911 - /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 22 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md, specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/01_manual-slice-run-seed.md

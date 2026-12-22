@@ -9395,7 +9395,7 @@
     {
       "project_number": 911,
       "project_name": "slice_is_unusable_in_practice_five_blocking_defect",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "/slice is unusable in practice: five blocking defects measured in one session",
       "description": "/slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.\n\nEDIT TARGETS (source stores): git/commands/slice.md, git/scripts/slice-series.sh, core/scripts/lib/milestone-maturity-lib.sh, core/hooks/guard-git-push.sh.\n\n1. ADMISSION RESOLVES ONE CANDIDATE, THE WRONG ONE. milestone_maturity_candidate returns the first open roadmap_milestones entry and the drafter stops at the first refuse, so a READY milestone behind a refusing one is unreachable. Measured: M2/M5/M8/M9/M11 refuse member_not_done, M6 READY, M7/M10 refuse milestone_not_dispatched.\n\n2. --plan CANNOT BOOTSTRAP PAST A REFUSAL. STEP 2's milestone-refuse branch STOPs on a zero-match plan lookup before STEP 4a can write, so --plan cannot create the plan whose existence makes its own carve-out fire. Only hand-authoring the plan, then `slice-series.sh check`, works.\n\n3. LITERAL-PATH PLANS GO STALE ON EVERY PARALLEL COMMIT. A 260-literal-path plan was invalidated three times running by one concurrent task landing new files (exit 23 path_unassigned each time). Fixed only by hand-converting churning slices to trailing-slash globs, which absorb new files. STEP 4's own file_scope-narrowing step produces the brittle literal form.\n\n4. SQUASH MODE SELF-BLOCKS AFTER EVERY LANDING. A squash-landed slice is a new commit on the target: content-subset of the work ref, not in its ancestry. After the first push, ss_check_ancestor refuses exit 22 for every later cut until the operator merges the target back by hand. Structural, recurs once per landing (9 more in this series), and /slice never merges. Other PR-only bullets are skipped by name in squash mode; this one is not. Remedy left open: relax the test for a content-contained target, detect content-equivalence, or name the merge-up.\n\n5. THE PRINTED SQUASH PUSH LINE TRIPS ITS OWN GUARD. guard-git-push.sh tokenizes after `git push` on whitespace and counts every non-flag token as a refspec, so an appended 2>&1 or pipe on the printed colon src:dst line becomes a second refspec and trips the never-grantable multi-refspec exclusion, checked before grant lookup. Grant survives and a bare retry works; nothing warns it must run undecorated.\n\nAlso observed, undiagnosed: only the fresh-target path reaches the build; STEP 6 never builds a declared-but-unbuilt proposed slice, so \"continue\" yields bookkeeping and no progress.\n\nDONE WHEN: a READY milestone behind a refusing one can be cut; --plan writes a plan on a refusing admission or says plainly it will not; the drafter emits a glob where a slice's territory is a directory; a squash series lands consecutive slices with no hand merge-up between each; the printed push line survives shell decoration or carries the warning.\n\nRemoves: five hand-interventions per series, one merge-up per landing. Net: +120 across slice.md and the two libraries; no outright deletion, each defect being a missing branch.\n\nREVISION 2026-12-21 (from landing the same series by hand in one pass; seed: specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/01_manual-slice-run-seed.md). Fixing 1-5 still leaves one slice per invocation: ten invocations, ten approvals and ten typed push lines for ten slices. The hand run landed 10 slices, 253 paths, with zero conflicts and one push. Required in addition:\n\n6. ALL READY, NOT NEXT. One invocation evaluates every candidate and cuts every slice that is ready; a refusing candidate is listed with its reason and blocks nothing. `next` / `build --only` one-at-a-time selection is not the driver, and squash mode's refusal to build a dependent before its predecessor has landed goes: slice k is built as one commit on slice k-1, the first on the target tip.\n\n7. TWO MODES, ONE APPROVAL EACH WHILE RUNNING. `--stack` (today `--squash`): every ready slice is a local branch, the local target is fast-forwarded to the last, no slice branch is pushed, the command pushes nothing and ends with ONE push line for the target; a later /slice marks slices merged and deletes their local branches once the remote target contains them. `--pr`: every ready slice branch is pushed and its request opened in the same run. guard-git-push.sh admits a push only on a grant, and please-grant.sh mints only for typed /please, /tag, /pr, so N pushes cost N typed lines today; the typed `/slice --pr` prompt must mint a series-scoped grant bounded to non-force pushes of slice/<series_id>/* (precedent: /tag and /pr mint from repo state at prompt time). rules/pr-prohibition.md names the new source.\n\n8. PINNED WORK COMMIT. check/build resolve work_ref.name, the moving tip, before the recorded work_ref.commit; cut from the commit fixed at approval so a concurrent commit changes nothing (the root of 3).\n\n9. HOLD BACK BY COMMIT, NOT ONLY BY PATH. 30 files carried finished work under an in-progress task's later commits; not_landing can only withhold the whole file. A path-grain slice must be able to read its content from a named earlier commit.\n\n10. ONE MERGE-UP PER SERIES, MADE BY THE COMMAND: a merge of the target into the work ref that keeps the work ref's tree (a plain merge conflicted on 15 files). Replaces 4's merge-up per landing.\n\nADDED EDIT TARGETS: git/hooks/please-grant.sh, core/scripts/lib/push-grant-lib.sh, core/rules/pr-prohibition.md, git/scripts/tests/test-slice-series.sh, git/scripts/tests/test-please-grant.sh.\n\nALSO DONE WHEN: one invocation with one approval cuts every ready slice of a ten-slice series; --stack ends with the local target advanced and one push line; --pr ends with every ready slice pushed and opened; a commit landing on the work ref mid-run changes nothing; the paths still different afterwards are exactly the held-back set.",
@@ -9411,13 +9411,19 @@
           "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md",
           "type": "plan",
           "summary": "Six-phase plan across four waves fixing all ten /slice landing requirements plus the research round's sixth unnamed gap, spanning the git and core extension source stores and both coupled test suites."
+        },
+        {
+          "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: what changed per file, the three implementation decisions that departed from or extended the plan, the full verification record including the gate-8 baseline fact, and the three criteria only a user-typed /slice can close."
         }
       ],
       "created": "2026-12-21T23:03:51Z",
-      "last_updated": "2026-12-22T00:21:59Z",
+      "last_updated": "2026-12-22T02:32:38Z",
       "file_scope": [
         ".claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
         "agent-system/extensions/core/context/standards/push-consent-relay.md",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
@@ -9433,6 +9439,7 @@
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
         "agent-system/extensions/git/hooks/please-grant.sh",
         "agent-system/extensions/git/index-entries.json",
+        "agent-system/extensions/git/manifest.json",
         "agent-system/extensions/git/scripts/slice-series.sh",
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
@@ -9487,7 +9494,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 2
-      }
+      },
+      "completion_summary": "Implemented all six phases of the slice-series landing plan across two extensions' source stores: a push-guard redirection-token filter, a pinned work commit with a reworked ref-independent reconcile, a divergence-conditioned dir/* refusal, a per-slice content_commit field, all-ready milestone admission and drafting with a --plan bootstrap, --stack mode with a compare-and-swap local target advance and a once-per-series tree-preserving merge-up, and a new series-scoped push_slice_series grant class minted by a typed /slice --pr. 264 + 77 + 55 regression rows pass; gates 3, 4, 5, 13, 20, 22 and 31 are green after the redeploy."
     },
     {
       "project_number": 912,

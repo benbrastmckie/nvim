@@ -1,6 +1,138 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md",
+      "summary": "Implementation summary for the six-phase slice-series landing fixes: all ten numbered requirements plus the undiagnosed sixth gap, across two extensions' source stores, with the deployed tree regenerated."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all six phases of the slice-series landing plan across two extensions' source stores: a push-guard redirection-token filter, a pinned work commit with a reworked ref-independent reconcile, a divergence-conditioned dir/* refusal, a per-slice content_commit field, all-ready milestone admission and drafting with a --plan bootstrap, --stack mode with a compare-and-swap local target advance and a once-per-series tree-preserving merge-up, and a new series-scoped push_slice_series grant class minted by a typed /slice --pr. 264 + 77 + 55 regression rows pass; gates 3, 4, 5, 13, 20, 22 and 31 are green after the redeploy."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/hooks/guard-git-push.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/manifest.json",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A grant store whose HMAC covers only the grant body's field content cannot hold N interchangeable grants: byte-identical fields produce one HMAC, and a consumed-HMAC ledger then marks the whole set consumed on the first use. The fix that needs no schema change is to vary a field that is HMAC-covered but matched on by nothing (a free-text request/description field), carrying a per-grant ordinal.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "hmac",
+        "grant-store",
+        "single-use",
+        "consumed-ledger",
+        "multiplicity",
+        "schema-widening"
+      ]
+    },
+    {
+      "content": "When a plan prescribes refusing an input SHAPE, check the existing fixture corpus for that shape before implementing: refusing a slice paths entry ending in /* outright failed 87 of 224 suite rows because the suite's own base fixture used one-level dir/* globs, which both matchers agree on. Conditioning the refusal on ACTUAL divergence (a claimed path nested deeper than one level) refuses exactly the harmful case, names the dropped paths, and leaves correct declarations alone.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "refusal-design",
+        "fixture-collision",
+        "glob-divergence",
+        "shape-versus-behaviour",
+        "scope-narrowing"
+      ]
+    },
+    {
+      "content": "A script carrying static self-assertions (no push invocation text, no literal default remote or branch name anywhere in the file) constrains where new output can be composed: the ref-moving script reports what it moved, and the command file composes the operator-facing push line from those fields. Check a target file's own static assertions before adding user-facing text to it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "static-assertion",
+        "separation-of-concerns",
+        "ref-plumbing",
+        "command-file",
+        "output-composition"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "push-grant-lib.sh per-class head_sha binding",
+      "predicate": "constraint is",
+      "value": "Whether a push-grant action class can carry a wildcard REF pattern is decided entirely by how that class resolves head_sha. push_branch resolves refs/heads/<ref> from the grant's own REF field, so a slice/<series>/* wildcard cannot mint at all (git rev-parse resolves nothing) and could not cover N differently-committed branches if it could. /tag's refs/tags/* wildcard works only because push_tag resolves HEAD instead. A new wildcard class therefore needs its own head_sha derivation, not a new grammar form on an existing class.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+    },
+    {
+      "subject": "grant-store HMAC and interchangeable grants",
+      "predicate": "correction is",
+      "value": "Minting N grants from one prompt is not simply N files: pg_grant_write's HMAC covers only field content, so N byte-identical grants share one HMAC and pg_grant_consume's .consumed ledger marks the whole set consumed on the first consume. Measured: the second push of a two-slice series was blocked with one grant still on disk. The schema-free fix is a per-grant ordinal in REQUEST_TEXT, which is HMAC-covered and matched on by nothing.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/hooks/please-grant.sh"
+    },
+    {
+      "subject": "git :(glob) versus bash [[ == ]] pattern semantics",
+      "predicate": "measured fact is",
+      "value": "For a path dir/sub/file.txt: a trailing-slash entry dir/ matches in both the bash check-time matcher and as a git :(glob) pathspec; dir/** matches in both; dir/* matches in bash (where an unquoted * crosses /) but NOT as a git :(glob) pathspec (where * stops at one level and ** is the any-depth wildcard). A validator using the first and a builder using the second therefore agree on two of the three shapes and silently disagree on dir/*, which passes validation as a complete partition while the build drops every nested path.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "pinning a work commit versus tracking a branch tip",
+      "predicate": "decision is",
+      "value": "Resolve the pin (a recorded commit first, the branch name only as fallback) as a SEPARATE function from the tip resolution (the branch name first), never as a swapped preference inside one function. check/build want the pin so a concurrent commit cannot invalidate an approved series; status/next/reconcile want the tip because they report current reality. Swapping the preference inside the shared resolver would have made reconcile skip every series the moment one commit landed, silently, via a bare continue producing no report line.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "tree-preserving merge via commit-tree",
+      "predicate": "finding is",
+      "value": "git commit-tree <work>^{tree} -p <work> -p <target> records a two-parent merge that keeps the work ref's tree by construction. It cannot conflict (a plain git merge of the same two commits conflicted on 15 files in the measured series), and because the tree does not change, the subsequent compare-and-swap update-ref is safe even while that branch is checked out: the index and working tree stay consistent across the move. This is what reduces a per-landing hand merge to one command-made operation per series.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/context/contracts/slice-landing-modes.md"
+    },
+    {
+      "subject": "eager-context budget locks as a design forcing function",
+      "predicate": "finding is",
+      "value": "A gate that locks the total byte size of eagerly-loaded rule files refuses documentation growth in a paths:\"**/*\" rule and forces the detail into an on-demand note instead. Measured here: a first draft cost 1830 B and was trimmed twice (to 1001 B, then 571 B) by relocating every derivable fact behind a pointer to a 157-line on-demand contract note; only the exception's existence, prefix, class name, bound and pointer remained. The residual growth was closed by a reviewed, dated baseline move following the config's own round-up-to-the-next-100-bytes convention.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "extension file registration versus deployment",
+      "predicate": "constraint is",
+      "value": "Registering a new context note in an extension's index-entries.json makes it DISCOVERABLE but does not DEPLOY it. The file must also be listed under the extension manifest's provides.context, or the manifest-driven parity gate reports it as missing context after a regeneration. Two separate registration surfaces, both required.",
+      "ko_type": "constraint",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/manifest.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797897084_bb0267",
     "agent_type": "general-implementation-agent",
@@ -9,7 +141,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",

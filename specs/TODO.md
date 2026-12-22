@@ -13,7 +13,7 @@ next_project_number: 913
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,911,912 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,912 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -57,10 +57,6 @@ next_project_number: 913
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
 904 [NOT STARTED] — Spool and replay Sapience postflight notes so a vault outage...
 
-### Agent System Git Surface
-
-911 [IMPLEMENTING] — /slice is unusable in practice: five blocking defects...
-
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
@@ -103,12 +99,13 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 911. /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md]
 - **Plan**: [911_slice_is_unusable_in_practice_five_blocking_defect/plans/02_slice-series-landing-fixes.md]
+- **Summary**: [911_slice_is_unusable_in_practice_five_blocking_defect/summaries/02_slice-series-landing-fixes-summary.md]
 
 **Description**: /slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.
 
