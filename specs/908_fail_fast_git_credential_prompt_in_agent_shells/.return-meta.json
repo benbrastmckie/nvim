@@ -1,32 +1,98 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 5,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/plans/01_fail-fast-git-credential-prompt.md",
-      "summary": "Light-tier two-phase plan: add three fail-fast git env guards to both core settings generators plus a lean build-hang diagnostic bullet, then assert propagation via the existing scratch-tree deploy harness."
+      "type": "summary",
+      "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
+      "summary": "Both settings generators carry GIT_TERMINAL_PROMPT=0/GIT_ASKPASS=\"\"/GIT_SSH_COMMAND='ssh -o BatchMode=yes'; lean build-hang guidance carries the new diagnostic bullet; a new deploy-propagation assertion proves the three keys land in a freshly-deployed settings.json. Both phases closed COMPLETED WITH EXCLUSIONS against a documented, pre-existing, unrelated regression."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with a corrected edit target and all three stated verification items already resolved; no further research, revision, or division needed.",
-    "evidence": [
-      "research report resolved all three description-stated verification items with primary-source evidence",
-      "edit target corrected from the install-once root-files/settings.json to merge-sources/settings-hooks.json and re-confirmed live this dispatch",
-      "Tier Justification selector run once over each phase's whole declared path set; measured output recorded in the plan",
-      "two coupled surfaces (liveness-caveat count, index-entries line_count) declared in the editing phase rather than deferred"
-    ]
+  "completion_data": {
+    "completion_summary": "Added the three fail-fast git env guards to both core settings generators (merge-sources/settings-hooks.json and root-files/settings.json), added a build-hang diagnostic bullet to the lean extension's long-builds.md with its liveness-caveat count reconciled and index-entries.json line_count regenerated, and added a new Assertion I to test-deploy-propagation.sh proving the three keys reach a freshly-deployed settings.json."
   },
-  "next_steps": "Run /orchestrate 908 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "modified_files": [
+    "agent-system/extensions/core/merge-sources/settings-hooks.json",
+    "agent-system/extensions/core/root-files/settings.json",
+    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+    "agent-system/extensions/lean/context/project/lean4/operations/long-builds.md",
+    "agent-system/extensions/lean/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "git-commit-phase.sh's --objective flag must exactly match a progress-file objective 'id' string; passing a range like '1-3' silently derives an empty files_touched stage list (no error), committing only the fixed task-directory scope and leaving the real edited files uncommitted. Detect by diffing git status --porcelain right after the call, not just scanning for the WARNING text, and land a direct git-commit-scoped.sh follow-up for the dropped paths.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-phase.sh", "objective-id", "files_touched", "scoped-commit", "follow-up-commit"]
+    },
+    {
+      "content": "Piping a timeout-wrapped long-running shell invocation (e.g. run-all.sh) through `| tail -N` drops all captured output if the outer timeout kills the process before it flushes, because tail buffers. Redirect to a log file instead so partial output survives a kill for diagnosis.",
+      "category": "PATTERN",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["timeout", "tail", "output-buffering", "bounded-wait", "log-file"]
+    },
+    {
+      "content": "In this repo, a settings.json protection meant to reach every already-deployed repository must edit agent-system/extensions/core/merge-sources/settings-hooks.json (deep-merges additively on resync); editing only root-files/settings.json (install-once, first-deploy-only) silently misses the existing fleet. Both files should be edited together when the protection must cover both first-deploy and already-deployed populations.",
+      "category": "CONFIG",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/summaries/01_fail-fast-git-credential-prompt-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["settings-hooks.json", "root-files", "deep_merge", "deploy-propagation", "env-guard"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-git-commit-phase.sh task-ref-ok exemption gap",
+      "value": "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh's '--task 999' fixture literals (lines 36, 72, 98) are not recognized by check-task-references.sh despite being inside the file's own task-ref-ok:begin/:end exemption block (lines 16-2382). This causes gate 4 of verify-deploy.sh to fail (deploy-headless.sh exits 3, RESULT=landed_verify_red) on every deploy run through this repository's harnesses. Confirmed present since commit 078070af8 (task 814 phase 1), an ancestor of task 908's own Starting Commit 6c77ec42c, so the regression predates and is unrelated to task 908.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh:36"
+    },
+    {
+      "subject": "GIT_ASKPASS empty-string behavior in Claude Code settings",
+      "value": "A set-but-empty GIT_ASKPASS value, written as a JSON empty string in a Claude Code settings.json env block, survives end-to-end through deploy-headless.sh and process env inheritance, and causes git to skip askpass entirely including the SSH_ASKPASS fallback -- confirmed by test-deploy-propagation.sh's new Assertion I passing on the first run with no 'true'-program fallback needed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "core settings env-guard deploy target asymmetry",
+      "value": "A protection added only to agent-system/extensions/core/root-files/settings.json never reaches an already-deployed repository, because that file is install-once (loader.lua's INSTALL_ONCE_ROOT_FILES). The file that deep-merges additively into every already-deployed repo on resync is agent-system/extensions/core/merge-sources/settings-hooks.json. Both must be edited together to cover both first-deploy and already-deployed populations.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "source-store maintenance script execution mode",
+      "value": "generate-context-line-counts.sh and check-task-references.sh refuse to run when invoked directly from the agent-system source-store directory, requiring invocation via the deployed .claude/scripts/ copy. That deployed copy then resolves and writes back to the real source-store file (not the deployed mirror) via .claude-extensions.json's source_dir indirection -- confirmed by generate-context-line-counts.sh --write updating agent-system/extensions/lean/index-entries.json, not any .claude/-tree copy.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-commit-phase.sh --objective argument matching",
+      "value": "git-commit-phase.sh's --objective argument must exactly match a progress-file objective id string. A non-matching value (e.g. a range like '1-3' when objectives are individually numbered 1, 2, 3) silently derives an empty files_touched stage list: the commit lands with only the fixed task-directory scope staged, and the real edited files are left dirty with a WARNING naming them -- recoverable via a direct git-commit-scoped.sh follow-up commit.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "deploy-headless.sh verify-fail does not imply files did not land",
+      "value": "deploy-headless.sh can exit non-zero (RESULT=landed_verify_red, exit 3) due to a fast-gate verify-deploy failure while the deploy's own file-copy step still succeeded and landed every file correctly. A test asserting on the deployed file's content directly (read from disk) rather than relying on deploy-headless.sh's exit code can still validate propagation despite an unrelated gate failure in the same verify-deploy run.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1797914560_3d6578_908",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 4
+    "session_id": "sess_1797914560_3d6578",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 2
+  }
 }
