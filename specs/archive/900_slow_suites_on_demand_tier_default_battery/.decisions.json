@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Task 900's bar says the on-demand tier must run green under its flag. The full run (verify-deploy.sh --include-slow --only-gate 8, 877.9 s) has 5 failing suites of 289, none caused by this change: 3 were failing at the starting commit, 1 fails on an ambient orphan file (.claude/tmp/mail-guard-audit.log), and test-gate-lock.sh fails whenever gate 8 holds the gate locks, at the starting commit too. Accept that as meeting the bar?",
+    "answer": "Accept: task 900 is complete; the two non-baseline failures go to follow-up records",
+    "cycle": 16,
+    "timestamp": "2026-12-18T12:56:20Z",
+    "description_fingerprint": "06e8d69d46336338520f7c9a37b8003af538e8130f9229d6df4c783a413b6b53",
+    "obligation": "The task's DONE WHEN clause 'the on-demand tier runs green under its flag', read as: no failing suite attributable to this change."
+  }
+]
