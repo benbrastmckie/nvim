@@ -196,6 +196,9 @@
     ]
   },
   "env": {
-    "SLASH_COMMAND_TOOL_CHAR_BUDGET": "50000"
+    "SLASH_COMMAND_TOOL_CHAR_BUDGET": "50000",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_ASKPASS": "",
+    "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"
   }
 }
