@@ -2014,12 +2014,29 @@
   ],
   "completed_projects": [],
   "repository_health": {
-    "last_assessed": "2026-12-13T12:06:16Z",
+    "last_assessed": "2026-12-22T03:57:11Z",
     "todo_count": 45,
     "fixme_count": 2,
     "build_errors": 0,
     "status": "healthy",
-    "phantom_paths": 0
+    "phantom_paths": 0,
+    "stranded_research_count": 2,
+    "stranded_research_tasks": [
+      {
+        "project_number": 679,
+        "project_name": "sapience_collaborator_setup_for_plain_claude_code",
+        "vehicle_artifact_paths": [
+          "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md"
+        ]
+      },
+      {
+        "project_number": 640,
+        "project_name": "guard_derived_percentage_claims",
+        "vehicle_artifact_paths": [
+          "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md"
+        ]
+      }
+    ]
   },
   "active_topics": [
     "extensions",
