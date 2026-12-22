@@ -15,7 +15,7 @@
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
   - M6: The handoff a dispatch writes, and what the next one may trust -- completed, ready to slice -- gate not met
-  - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- active -- 0/2 tasks done
+  - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M30: What a dispatch reports about itself, and what each phase costs -- completed, ready to slice
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
   - M28: A value the system was handed, silently discarded -- completed, ready to slice
@@ -48,12 +48,6 @@
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
 
 ## Available now
-
-**M17 batch 1** -- The only two records on an unbounded wait: the wait patterns, then a credential prompt failing fast
-
-```
-/orchestrate 552, 908
-```
 
 **M12 batch 2** -- One battery pass: the standing red, the concurrency collision, and a Lean path's coverage answer
 
@@ -131,19 +125,6 @@
 
 ```
 /orchestrate 546, 437, 912
-```
-
-<a id="milestone-m17"></a>
-## M17: The bounded wait: no stranded dispatch, no self-refusing contract
-
-Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, propagate the amended contract to every carrying agent, and make a missing credential fail instead of hang.
-
-**Batch 1** -- The only two records on an unbounded wait: the wait patterns, then a credential prompt failing fast
-
-```
-/orchestrate 552, 908
-552 ready           Rewrite the two wait patterns around the measured 180 s foreground cap, and r...
-908 ready           fail_fast_git_credential_prompt_in_agent_shells
 ```
 
 <a id="milestone-m12"></a>
