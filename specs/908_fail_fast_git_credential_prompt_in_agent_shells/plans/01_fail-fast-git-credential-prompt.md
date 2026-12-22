@@ -83,31 +83,33 @@ report and live state:
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Land the three env guards and the lean diagnostic bullet [IN PROGRESS]
+### Phase 1: Land the three env guards and the lean diagnostic bullet [COMPLETED]
 
 **Goal**: Both settings generators carry the three guards; the lean guidance carries the new
 passive check with its in-file and generated coupled surfaces reconciled.
 
 **Tasks**:
-- [ ] Add a top-level `"env"` object to `agent-system/extensions/core/merge-sources/settings-hooks.json`
+- [x] Add a top-level `"env"` object to `agent-system/extensions/core/merge-sources/settings-hooks.json`
       carrying `"GIT_TERMINAL_PROMPT": "0"`, `"GIT_ASKPASS": ""`, and
       `"GIT_SSH_COMMAND": "ssh -o BatchMode=yes"`. All values JSON strings, matching the
-      string-typed scalar convention already in this tree.
-- [ ] Add the same three keys to `agent-system/extensions/core/root-files/settings.json`'s existing
+      string-typed scalar convention already in this tree. *(completed)*
+- [x] Add the same three keys to `agent-system/extensions/core/root-files/settings.json`'s existing
       `env` block (alongside `SLASH_COMMAND_TOOL_CHAR_BUDGET`), so a first-ever deploy already
-      carries the protection.
-- [ ] Confirm both files still parse (`jq . <file> >/dev/null`) before proceeding.
-- [ ] Add one bullet to `long-builds.md`'s `## Passive progress checks` list, phrased like its
+      carries the protection. *(completed)*
+- [x] Confirm both files still parse (`jq . <file> >/dev/null`) before proceeding. *(completed)*
+- [x] Add one bullet to `long-builds.md`'s `## Passive progress checks` list, phrased like its
       siblings (PID sourced from the guard's `holder_pid`, no `pgrep -f` self-match): a `git`,
       `ssh`, or `git-remote-https` **descendant** of the holder PID while accumulated CPU time is
       flat at zero is a credential prompt on a bumped private pin, to be ruled out by listing the
-      PID's descendants before concluding a workspace lock.
-- [ ] Reconcile the same file's `### The liveness caveat` subsection, which currently opens
+      PID's descendants before concluding a workspace lock. *(completed)*
+- [x] Reconcile the same file's `### The liveness caveat` subsection, which currently opens
       "All four checks prove **liveness**" — a fifth bullet makes that count stale. Update the
-      count or reword to a count-free phrasing.
-- [ ] Regenerate the coupled `line_count` for this entry:
+      count or reword to a count-free phrasing. *(completed: reworded to "These checks prove",
+      count-free)*
+- [x] Regenerate the coupled `line_count` for this entry:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/lean/context/project/lean4/operations/long-builds.md`
       (the `--only` form deliberately avoids reflowing every other entry in the same file).
+      *(completed: 239 -> 244)*
 
 **Timing**: 45 minutes
 
@@ -156,7 +158,7 @@ this same phase; re-check `wc -l` before and after rather than trusting 239.
 
 ---
 
-### Phase 2: Assert the guards actually propagate to a deployed settings file [NOT STARTED]
+### Phase 2: Assert the guards actually propagate to a deployed settings file [IN PROGRESS]
 
 **Goal**: The existing scratch-tree propagation harness asserts the three env keys land in a
 freshly-resynced `.claude/settings.json`, rather than the claim resting on a reading of

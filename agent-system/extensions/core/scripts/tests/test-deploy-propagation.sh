@@ -196,6 +196,37 @@ else
   fi
 fi
 
+# =====================================================================
+# Assertion I (fail-fast git env guards): the three env keys added to
+# merge-sources/settings-hooks.json (GIT_TERMINAL_PROMPT=0, GIT_ASKPASS="", and
+# GIT_SSH_COMMAND="ssh -o BatchMode=yes") reach the deployed scratch target's settings.json
+# via the additively-deep-merged settings source -- proving the propagation claim rather than
+# resting on a reading of deep_merge.
+# =====================================================================
+common_test_info "Assertion I: fail-fast git env guards present in deployed settings.json"
+if [[ ! -f "$DEPLOYED_SETTINGS" ]]; then
+  common_test_fail "Assertion I: $DEPLOYED_SETTINGS missing after fresh deploy -- cannot check env guards"
+else
+  env_terminal_prompt=$(jq -r '.env.GIT_TERMINAL_PROMPT // "MISSING"' "$DEPLOYED_SETTINGS")
+  env_askpass_present=$(jq -r 'if (.env | has("GIT_ASKPASS")) then .env.GIT_ASKPASS else "MISSING_KEY" end' "$DEPLOYED_SETTINGS")
+  env_ssh_command=$(jq -r '.env.GIT_SSH_COMMAND // "MISSING"' "$DEPLOYED_SETTINGS")
+  if [[ "$env_terminal_prompt" == "0" ]]; then
+    common_test_pass "Assertion I: env.GIT_TERMINAL_PROMPT == \"0\" in deployed settings.json"
+  else
+    common_test_fail "Assertion I: env.GIT_TERMINAL_PROMPT expected \"0\", got \"$env_terminal_prompt\""
+  fi
+  if [[ "$env_askpass_present" == "" ]]; then
+    common_test_pass "Assertion I: env.GIT_ASKPASS present as an empty string in deployed settings.json"
+  else
+    common_test_fail "Assertion I: env.GIT_ASKPASS expected present+empty, got \"$env_askpass_present\""
+  fi
+  if [[ "$env_ssh_command" == "ssh -o BatchMode=yes" ]]; then
+    common_test_pass "Assertion I: env.GIT_SSH_COMMAND == \"ssh -o BatchMode=yes\" in deployed settings.json"
+  else
+    common_test_fail "Assertion I: env.GIT_SSH_COMMAND expected \"ssh -o BatchMode=yes\", got \"$env_ssh_command\""
+  fi
+fi
+
 # NOTE on "teeth" (plan verification requirement): a live re-break/re-run/restore cycle was
 # deliberately NOT performed here, because deploy-headless.sh always resolves extension SOURCE
 # content from the real `~/.config/nvim` checkout (see this file's header comment) -- there is
