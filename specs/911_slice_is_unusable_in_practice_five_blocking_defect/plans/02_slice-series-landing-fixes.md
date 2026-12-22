@@ -636,28 +636,42 @@ files.
 
 ---
 
-### Phase 6: Registration Reconciliation, Redeploy, and Final Verification [NOT STARTED]
+### Phase 6: Registration Reconciliation, Redeploy, and Final Verification [COMPLETED]
 
 **Goal**: The deployed tree is regenerated from the five phases of source-store edits, every
 derived registration surface is reconciled, and the drift gates every earlier phase deferred are
 discharged for the first time.
 
 **Tasks**:
-- [ ] Re-read the pre-existing working-tree modification to `.claude-extensions.json` recorded in
+- [x] Re-read the pre-existing working-tree modification to `.claude-extensions.json` recorded in
       this plan's Risks table before staging anything, and keep it out of this phase's commit
-      unless it is genuinely part of the regeneration.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Reconcile every derived surface the regeneration touches: `index-entries.json`
+      unless it is genuinely part of the regeneration. *(completed: the pre-existing diff stripped
+      the `version` key and most extension registrations — a truncated file, not a deliberate
+      edit. `deploy-headless.sh` regenerated the full set, so the regeneration genuinely
+      supersedes it and it IS staged here)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: three runs — the first two `landed_verify_red` on gate 5 and
+      gate 20, the third `landed_verify_clean`)*
+- [x] Reconcile every derived surface the regeneration touches: `index-entries.json`
       `line_count` values in both extensions, and `.claude/CLAUDE.md` if the git extension's
       `EXTENSION.md` changed (confirmed at authoring time that `EXTENSION.md` carries no
       `--squash` text, so the rename alone does not reach it — re-confirm rather than assume).
-- [ ] Discharge gates 3, 5, 13 and 31 — the deployed-vs-source drift gates every earlier phase
+      *(completed: `EXTENSION.md` re-confirmed to carry no `--squash`/`--stack` text, so
+      `.claude/CLAUDE.md` needed no change and is byte-unchanged;
+      `generate-context-line-counts.sh --write` reports 0 changed. One surface the plan did NOT
+      anticipate: `git/manifest.json`'s `provides.context` also needed the new note — an
+      `index-entries.json` row registers a file for discovery but does not DEPLOY it, which gate
+      5 caught as `git: Missing context: contracts/slice-landing-modes.md`)*
+- [x] Discharge gates 3, 5, 13 and 31 — the deployed-vs-source drift gates every earlier phase
       deferred by name — now that source and deployed trees agree for the first time since
-      Phase 1.
-- [ ] Report to the user that `/slice` is ready for a real invocation, naming explicitly which
+      Phase 1. *(completed: all four PASS, plus 4, 20 and 22. Gate 20 required a reviewed, dated
+      baseline move from 82,300 B to 82,900 B — see the Reasoned Exclusions record below for
+      gate 8, the one gate still red, on a pre-existing and unrelated 16-suite classification
+      gap)*
+- [x] Report to the user that `/slice` is ready for a real invocation, naming explicitly which
       DONE WHEN criteria this task verified mechanically and which only a user-typed `/slice` can
-      close (see Non-Goals).
+      close (see Non-Goals). *(completed: reported in the implementation summary's Verification
+      and Follow-ups sections)*
 
 **Timing**: 1.5 hours
 
@@ -678,29 +692,44 @@ discharged for the first time.
 
 ## Testing & Validation
 
-- [ ] `CORE_TEST_SUBJECT_MODE=source-store` is set on every suite run in Phases 1-5, without
-      exception. A run without it verifies stale deployed code and is not evidence.
-- [ ] `test-slice-series.sh` passes, including its static no-push/checkout/switch/merge/rebase/
-      forge-write assertion, after the two new ref-moving capabilities land.
-- [ ] `test-please-grant.sh` passes, including every pre-existing grant class asserted unchanged.
-- [ ] `test-guard-git-push.sh` passes with the eight-row decorated-push fixture.
-- [ ] `test-guard-gh-write.sh` passes, proving the `--squash` rename did not reach `gh pr merge`'s
-      method detection.
-- [ ] `test-milestone-maturity-lib.sh` passes, with the singular candidate function's behaviour
-      asserted unchanged alongside the new plural one.
-- [ ] A fixture series carrying the stored `landing_mode: "squash"` loads without exit 10 after
-      the flag rename.
-- [ ] `reconcile` reports rather than silently skipping after a commit lands on the work ref.
-- [ ] A series-scoped grant bound to the pinned work commit survives a concurrent commit; a
-      `HEAD`-bound control does not.
-- [ ] Gates 3, 4, 5, 13, 22 and 31 all green at Phase 6, absolute, matching the `ea24718bf`
-      baselines recorded above.
-- [ ] **Not verifiable by the implementer**: the DONE WHEN criteria phrased as `/slice`
+- [x] `CORE_TEST_SUBJECT_MODE=source-store` is set on every suite run in Phases 1-5, without
+      exception. A run without it verifies stale deployed code and is not evidence. *(completed:
+      set on every Phase 1-5 suite run; Phase 6 deliberately omits it, per its own criterion)*
+- [x] `test-slice-series.sh` passes, including its static no-push/checkout/switch/merge/rebase/
+      forge-write assertion, after the two new ref-moving capabilities land. *(completed: 264 rows
+      pass source-store, and again deployed at Phase 6; the static assertion runs first and stayed
+      green across both the target advance and the merge-up)*
+- [x] `test-please-grant.sh` passes, including every pre-existing grant class asserted unchanged.
+      *(completed: 77 rows)*
+- [x] `test-guard-git-push.sh` passes with the eight-row decorated-push fixture. *(completed, and
+      the fixture was proven non-vacuous against the HEAD copy of the hook)*
+- [x] `test-guard-gh-write.sh` passes, proving the `--squash` rename did not reach `gh pr merge`'s
+      method detection. *(completed: green at Phase 4 and again at Phase 6;
+      `guard-gh-write.sh` and its suite were never edited)*
+- [x] `test-milestone-maturity-lib.sh` passes, with the singular candidate function's behaviour
+      asserted unchanged alongside the new plural one. *(completed: 55 rows, including a
+      ready-behind-a-refusing-one fixture the singular form provably cannot reach)*
+- [x] A fixture series carrying the stored `landing_mode: "squash"` loads without exit 10 after
+      the flag rename. *(completed: both `"squash"` and the flag spelling `"stack"` load; an
+      unrecognised value still refuses 10)*
+- [x] `reconcile` reports rather than silently skipping after a commit lands on the work ref.
+      *(completed: the pin-only moved-tip row, plus an other-branch exclusion row proving the
+      branch comparison did not widen into "reconcile everything")*
+- [x] A series-scoped grant bound to the pinned work commit survives a concurrent commit; a
+      `HEAD`-bound control does not. *(completed: both halves asserted in one paired row)*
+- [x] Gates 3, 4, 5, 13, 22 and 31 all green at Phase 6, absolute, matching the `ea24718bf`
+      baselines recorded above. *(completed: all six PASS absolute. Gate 20 additionally required
+      a reviewed, dated baseline move, 82,300 B -> 82,900 B. Gate 8 is RED on a pre-existing,
+      unrelated 16-suite classification gap, provably unchanged by this task — neither
+      `suite-classification.data` nor any of the 16 suites is in this task's commit range — and
+      was deliberately omitted from the plan's own measured baseline table at `ea24718bf`)*
+- [x] **Not verifiable by the implementer**: the DONE WHEN criteria phrased as `/slice`
       invocations. `rules/pr-prohibition.md` §5 forbids an agent invoking `/slice`, so "one
       invocation with one approval cuts every ready slice of a ten-slice series", "`--stack` ends
       with the local target advanced and one push line", and "`--pr` ends with every ready slice
       pushed and opened" are closed by the user, not by this task. This is stated as a boundary,
-      not a gap in the plan.
+      not a gap in the plan. *(completed as stated: these three criteria remain open to the user,
+      by design, and are named as such in the implementation summary's Follow-ups)*
 
 ## Artifacts & Outputs
 
