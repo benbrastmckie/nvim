@@ -10294,12 +10294,12 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797880417_b816f4",
-    "recorded_at": "2026-12-21T19:39:45Z",
+    "session_id": "sess_1797897084_bb0267",
+    "recorded_at": "2026-12-22T02:33:55Z",
     "tasks": [
       {
-        "number": 910,
-        "title": "Add --squash and --pr landing modes to /slice, defaulting to the last one used",
+        "number": 911,
+        "title": "/slice is unusable in practice: five blocking defects measured in one session",
         "outcome": "completed",
         "milestone": "M22"
       }
@@ -10307,7 +10307,24 @@
     "milestones": [
       "M22"
     ],
-    "route_verdicts": [],
+    "route_verdicts": [
+      {
+        "task": 911,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 911,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      }
+    ],
     "spawned_tasks": []
   }
 }
