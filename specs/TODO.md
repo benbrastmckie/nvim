@@ -50,7 +50,7 @@ next_project_number: 913
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-908 [RESEARCHING] — Make a missing git credential fail loudly in agent shells...
+908 [RESEARCHED] — Make a missing git credential fail loudly in agent shells...
 
 ### Sapience
 
@@ -99,10 +99,11 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 908. Fail fast git credential prompt in agent shells
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md]
 
 **Description**: Make a missing git credential fail loudly in agent shells instead of hanging behind a graphical prompt: add `GIT_TERMINAL_PROMPT=0` and an empty `GIT_ASKPASS` to the `env` block of `agent-system/extensions/core/root-files/settings.json`, so every agent Bash call in every deployed repository inherits them. Motivating incident (lean-agents, 2026-12-20): a merge bumped four private Lake dependency pins; `lake build --no-build` then ran git's lazy promisor fetch over https with no credential helper configured, git fell through to `SSH_ASKPASS` (seahorse ssh-askpass, "Username for 'https://github.com'"), and the non-interactive shell waited on that dialog at zero CPU with no output. The certifier's hold check hung until `timeout` killed it (exit 124), each killed attempt left an orphaned git-fetch/askpass chain behind, and the hang was misdiagnosed as a Lake workspace lock held by `lake serve`. With the two variables set the same command would have failed at once with git's own "could not read Username" error. The machine-level cause is already fixed outside this repository (the home-manager git module now sets `credential.https://github.com.helper` to `gh auth git-credential`); this task is the defence for any machine, host or repository where a helper is absent or the token cannot reach the remote. Verify before landing: (1) that a set-but-empty `GIT_ASKPASS` makes git skip askpass entirely, including the `SSH_ASKPASS` fallback (a reading of git's prompt code, not yet tested), and that a Claude Code settings `env` entry can carry an empty string -- otherwise use a no-op program such as `true`; (2) whether ssh-transport remotes need the analogous guard (`GIT_SSH_COMMAND` with `-oBatchMode=yes`) or are deliberately left alone; (3) that no sanctioned agent flow depends on an interactive git prompt, the authorised-push path above all. Also add one diagnostic line to the lean extension's build-hang guidance: a `lake build` idle at zero CPU with a `git ... fetch` descendant is a credential prompt on a bumped private pin, to be found by listing the process's descendants before suspecting a lock.
 

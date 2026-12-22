@@ -1,0 +1,53 @@
+{
+  "status": "researched",
+  "dispatch_seq": 2,
+  "task_number": 908,
+  "findings_count": 7,
+  "metadata": {
+    "session_id": "sess_1797914560_3d6578_908",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md",
+      "summary": "Confirms GIT_ASKPASS=\"\" + GIT_TERMINAL_PROMPT=0 fail-fast behavior against git source, confirms Claude Code env empty-string pass-through against official docs, and finds that the task's literal edit target (root-files/settings.json) is install-once and never reaches any already-deployed repo -- the correct target is the already-registered merge-sources/settings-hooks.json, which deep-merges additively into every deployed repo on resync. Also recommends a GIT_SSH_COMMAND -oBatchMode=yes guard and locates the lean build-hang diagnostic insertion point."
+    }
+  ],
+  "next_steps": "Run /orchestrate 908 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "agent-system/extensions/core/root-files/settings.json is install-once (loader.lua's INSTALL_ONCE_ROOT_FILES): copied only on first deploy, never overwritten on resync/reload. Editing it to add/change a key has NO effect on any already-deployed repo. The file it governs can propagate to the existing fleet (12+ repos observed) only via agent-system/extensions/core/merge-sources/settings-hooks.json, the single registered merge_targets.settings source in manifest.json, deep-merged additively (add-only-if-absent for scalars, never overwrite) into every deployed .claude/settings.json on resync. Any future change meant to reach already-deployed repos (not just future ones) must go through the merge-sources file, not the root-files template, regardless of what a task description literally names.",
+      "category": "PATTERN",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["install-once", "settings.json", "merge-sources", "deep_merge", "loader.lua", "propagation"]
+    },
+    {
+      "content": "git's prompt.c resolves the askpass program via: GIT_ASKPASS env (NULL check only) -> core.askpass config -> SSH_ASKPASS env; the first non-NULL hit wins and short-circuits the rest, even if its value is an empty string (getenv() returns a non-NULL pointer to \"\"). So GIT_ASKPASS=\"\" alone blocks both core.askpass and SSH_ASKPASS from ever being consulted, and git_terminal_prompt() runs instead (or fails immediately if GIT_TERMINAL_PROMPT=0). Confirmed against git/git master prompt.c source, not assumed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git", "askpass", "GIT_ASKPASS", "SSH_ASKPASS", "GIT_TERMINAL_PROMPT", "credential"]
+    },
+    {
+      "content": "Claude Code settings.json's top-level env block passes an empty-string value through to Bash tool subprocesses unmodified (\"Claude Code copies these values into its environment as written... subprocesses still inherit the empty value\" -- code.claude.com/docs/en/env-vars). The 'empty is treated as unset' behavior is documented only for Anthropic's own provider-selection on/off variables, not as a general rule -- an arbitrary user-defined env key (e.g. GIT_ASKPASS) set to \"\" reaches the subprocess as a literal empty string, which is exactly what's needed for programs whose own C code tests only getenv() non-NULL.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/reports/01_fail-fast-git-credential-prompt.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["claude-code", "settings", "env", "empty-string", "subprocess"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, well-bounded change (two small JSON fragments plus one doc bullet) with no remaining ambiguity after research -- the only decision surfaced (edit target, SSH guard) was resolved with direct evidence, so a light plan rather than heavy planning or direct implementation is warranted to record the corrected edit target and sequencing before dispatch.",
+    "evidence": [
+      "single corrected edit target identified with code-level evidence (merge-sources/settings-hooks.json vs root-files/settings.json)",
+      "both of the task's own stated verification items resolved with primary-source evidence",
+      "no remaining open design question -- only a small number of concrete file edits to sequence",
+      "cross-task territory already confirmed disjoint from task 552"
+    ]
+  }
+}
