@@ -272,6 +272,31 @@
 # result is captured and never propagated into this script's own exit code (0-6, documented
 # below) -- never a refusal, never a build.
 #
+# UNNAMED-TERRITORY ADVISORY SWEEP
+# ---------------------------------
+# Runs immediately AFTER the derived-artifact staleness backstop above and BEFORE the post-commit
+# completeness check below, so it reaches every path that gets as far as a commit attempt --
+# including the one that exits 6. Where the completeness check asks "is every path we NAMED now
+# clean?", this sweep asks the converse: "is any path in the task's declared territory dirty that
+# we never named AT ALL?" The two are complementary and neither subsumes the other; a path absent
+# from `files_touched` is structurally invisible to the completeness check, because that check
+# iterates `files_touched` itself.
+#
+# Scope is the task's DECLARED `file_scope`, re-read straight from specs/state.json rather than
+# reusing `file_scope_arr` -- that array exists only inside the Containment Self-Check's own
+# conditional and is deliberately widened there with the four unconditionally-staged fixed paths,
+# which must not be swept. `specs/**` and `.claude/**` members are skipped for the same reason.
+# Fails open and silent on any missing, empty, unreadable or malformed `file_scope`.
+#
+# DETECTION ONLY, in the same sense the derived-artifact backstop above is: on a hit it emits one
+# named warn() line naming every offending path and writes a non-fatal `issue-record.sh` row under
+# the script's existing `staging gap` class. It NEVER changes this script's exit code (0-10), never
+# widens `stage_paths`, never retries the commit, and never stages anything -- a silently-short
+# stage list is reported to its caller, not repaired behind the caller's back, because the correct
+# repair is for the dispatch to record the path in `files_touched` and land a scoped follow-up
+# commit. Widening the stage list here would over-stage exactly the way
+# context/standards/git-staging-scope.md's fail-safe direction forbids.
+#
 # EXIT-CODE MAPPING
 # ------------------
 #   0-5  Passed through verbatim from git-commit-scoped.sh's own exit-code contract (see that
@@ -1082,6 +1107,53 @@ if declare -F derived_probe_run_all >/dev/null 2>&1; then
     bash "${SCRIPT_DIR}/issue-record.sh" --task "$task_number" --kind issue \
       --class "derived-surface staleness" --severity minor \
       --what-happened "derived_probe_run_all reported a stale declared derived-artifact surface at this phase commit (see the DERIVED-STALENESS line(s) on stderr naming the failing component, check_command, and exit code)." \
+      --phase implement \
+      >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
+  fi
+fi
+
+# --- Unnamed-territory advisory sweep (DETECTION ONLY; never affects this script's exit code).
+# The post-commit completeness check below iterates `files_touched` and therefore cannot see the
+# converse shape: a path inside the task's own declared territory that is dirty after the commit
+# because `files_touched` NEVER NAMED IT. That omission makes the derived stage list silently
+# short, and the commit reports success with the edit still in the working tree. Two measured
+# instances motivate this sweep: a `git mv` whose destination alone was recorded, leaving the
+# rename's old-path deletions unstaged, and a companion-surface edit that no objective recorded
+# at all. Sited BEFORE the completeness check so it still reports on the path that exits 6,
+# matching the derived-artifact backstop's own siting rationale above.
+#
+# Scope is the task's DECLARED `file_scope`, re-read here straight from specs/state.json rather
+# than reusing `file_scope_arr` -- that array is populated only inside the Containment
+# Self-Check's own conditional and is deliberately widened there with the four fixed paths, which
+# are staged unconditionally and must not be swept. Fails open and silent on any missing, empty,
+# unreadable or malformed `file_scope`, exactly as the Containment Self-Check does. ---
+sweep_scope_json="$(jq -r --argjson n "$task_number" \
+  '.active_projects[]? | select(.project_number == $n) | .file_scope // empty' \
+  specs/state.json 2>/dev/null || true)"
+if [ -n "$sweep_scope_json" ] && [ "$sweep_scope_json" != "null" ] && [ "$sweep_scope_json" != "[]" ]; then
+  unnamed_dirty=()
+  while IFS= read -r _sw; do
+    [ -n "$_sw" ] || continue
+    case "$_sw" in
+      specs/*|.claude/*) continue ;;
+    esac
+    _already_named=false
+    for _ft in ${files_touched[@]+"${files_touched[@]}"}; do
+      [ "$_ft" = "$_sw" ] && { _already_named=true; break; }
+    done
+    $_already_named && continue
+    _sw_status="$(git status --porcelain -- "$_sw" 2>/dev/null || true)"
+    [ -n "$_sw_status" ] && unnamed_dirty+=("$_sw")
+  done < <(printf '%s' "$sweep_scope_json" | jq -r '.[]?' 2>/dev/null || true)
+
+  if [ "${#unnamed_dirty[@]}" -gt 0 ]; then
+    warn "the following declared file_scope path(s) are dirty after this phase commit but were never named in any objective's files_touched, so the derived stage list omitted them -- record them and land them with a scoped follow-up commit:"
+    for _sw in "${unnamed_dirty[@]}"; do
+      echo "  ${_sw}" >&2
+    done
+    bash "${SCRIPT_DIR}/issue-record.sh" --task "$task_number" --kind issue \
+      --class "staging gap" --severity minor \
+      --what-happened "After this phase commit, ${#unnamed_dirty[@]} declared file_scope path(s) remained dirty while absent from every objective's files_touched, so git-commit-phase.sh's derived stage list omitted them: ${unnamed_dirty[*]}. Detection only -- the commit itself already landed and this sweep never changes the exit code." \
       --phase implement \
       >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
   fi

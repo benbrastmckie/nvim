@@ -2385,6 +2385,92 @@ rm -f "$repo56/.git/hooks/pre-commit"
 # Summary
 # =====================================================================
 echo ""
+# =====================================================================
+# Case 57 (unnamed-territory advisory sweep, fires): a declared file_scope path left dirty that
+# NO objective's files_touched ever named. src/a.txt is named and lands; src/b.txt is edited but
+# never recorded, so the derived stage list omits it and it survives the commit dirty. This is
+# the exact shape the post-commit completeness check cannot see, because that check iterates
+# files_touched and src/b.txt is absent from it. DETECTION ONLY: the warning and the issue row
+# fire, and the exit code stays whatever the commit itself returned.
+# =====================================================================
+common_test_info "=== Case 57: a dirty declared path absent from files_touched warns, without changing the exit code ==="
+
+repo57="$(build_repo)"
+write_progress "$repo57" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
+echo "modified a" > "$repo57/src/a.txt"
+echo "modified b -- never recorded anywhere" > "$repo57/src/b.txt"
+
+out57="$(run_phase_commit "$repo57" --task 999 --project probe --phase 1 --message "case57" --session sess_57 2>&1)"
+rc57=$?
+
+if echo "$out57" | grep -q "never named in any objective's files_touched" \
+   && echo "$out57" | grep -q "src/b.txt" \
+   && [ "$rc57" -ne 6 ]; then
+  common_test_pass "Case 57: the sweep names the unrecorded dirty path and does not hijack the exit code (rc=$rc57)"
+else
+  common_test_fail "Case 57: expected a sweep warning naming src/b.txt and rc != 6; got rc=$rc57 out=$out57"
+fi
+
+if echo "$out57" | grep -q "src/a.txt"; then
+  common_test_fail "Case 57: src/a.txt was named and committed, so the sweep must not report it; out=$out57"
+else
+  common_test_pass "Case 57: the named, successfully-committed path is not reported by the sweep"
+fi
+
+if [ -f "$repo57/specs/999_probe/issues.jsonl" ] \
+   && grep -q '"staging gap"' "$repo57/specs/999_probe/issues.jsonl"; then
+  common_test_pass "Case 57: a 'staging gap' issue row was recorded"
+else
+  common_test_fail "Case 57: expected a 'staging gap' issue row in issues.jsonl"
+fi
+
+# =====================================================================
+# Case 58 (unnamed-territory advisory sweep, no fire): every edited declared path IS named, so
+# the sweep finds nothing and stays silent. Guards against the sweep firing on the ordinary,
+# correct case -- a false positive here would warn on every well-formed phase commit.
+# =====================================================================
+common_test_info "=== Case 58: with every edited declared path named, the sweep stays silent ==="
+
+repo58="$(build_repo)"
+write_progress "$repo58" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt","src/b.txt"]}]'
+echo "modified a" > "$repo58/src/a.txt"
+echo "modified b" > "$repo58/src/b.txt"
+
+out58="$(run_phase_commit "$repo58" --task 999 --project probe --phase 1 --message "case58" --session sess_58 2>&1)"
+rc58=$?
+
+if [ "$rc58" -eq 0 ] && ! echo "$out58" | grep -q "never named in any objective's files_touched"; then
+  common_test_pass "Case 58: no sweep warning on a well-formed phase commit, rc=0"
+else
+  common_test_fail "Case 58: expected rc=0 and no sweep warning; got rc=$rc58 out=$out58"
+fi
+
+# =====================================================================
+# Case 59 (unnamed-territory advisory sweep, fail-open): a task whose state.json entry declares
+# no file_scope at all. The sweep has no scope to read and must stay silent rather than erroring
+# or sweeping the whole tree.
+# =====================================================================
+common_test_info "=== Case 59: a task declaring no file_scope fails the sweep open and silent ==="
+
+repo59="$(build_repo)"
+cat > "$repo59/specs/state.json" <<'STATE59_EOF'
+{"active_projects":[{"project_number":999,"project_name":"probe"}]}
+STATE59_EOF
+git -C "$repo59" add specs/state.json
+git -C "$repo59" commit -q -m "drop file_scope"
+write_progress "$repo59" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
+echo "modified a" > "$repo59/src/a.txt"
+echo "modified b -- unrecorded, but there is no declared scope to sweep" > "$repo59/src/b.txt"
+
+out59="$(run_phase_commit "$repo59" --task 999 --project probe --phase 1 --message "case59" --session sess_59 2>&1)"
+rc59=$?
+
+if ! echo "$out59" | grep -q "never named in any objective's files_touched"; then
+  common_test_pass "Case 59: an absent file_scope produces no sweep warning (rc=$rc59)"
+else
+  common_test_fail "Case 59: expected no sweep warning with no declared file_scope; got rc=$rc59 out=$out59"
+fi
+
 echo "Results: $PASSED passed, $FAILED failed"
 
 if [ "$FAILED" -gt 0 ]; then
