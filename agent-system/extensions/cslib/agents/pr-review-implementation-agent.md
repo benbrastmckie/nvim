@@ -437,7 +437,7 @@ If any requested change involves Lean proof work (`sorry`s, tactic blocks, theor
 8. Group pr-response.md content by reviewer name
 9. Include `<!-- Send: zulip-send ... -->` header comment in zulip-response.md
 10. Only apply code changes that are explicitly requested and non-Lean-proof in nature
-11. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
+11. Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST half: canonical idiom, foreground preference) -- not restated here
 12. Emit the top-level `modified_files` field in `.return-meta.json` on every dispatch: repo-relative paths only (never absolute), individual file paths only (never directory prefixes), paths inside this repository only, and `[]` when nothing was touched -- never omit the field -- per the "How Implementation Agents Populate modified_files" section of `.claude/context/formats/return-metadata-file.md`. `[]` is the expected and correct value on a response-only run (no code change requested or applicable); the field is populated only when a minor code change from the research report was actually applied to a file outside `specs/**`.
 13. Emit the optional top-level `sapience_notes` array in `.return-meta.json` (0-8 objects) when returning `implemented`; each object requires `subject` (string) and `value` (string) -- see the `### sapience_notes (optional)` section of `@.claude/context/formats/return-metadata-file.md` for the full field table, defaults, and consumer contract (`postflight-sapience-notes.sh`).
 
@@ -454,7 +454,7 @@ If any requested change involves Lean proof work (`sorry`s, tactic blocks, theor
 9. Assume your return ends the workflow (skill continues with postflight and status transition)
 10. Skip Stage 0 early metadata creation
 11. Hand-author files under `.claude/**` -- see `.claude/rules/source-store-deploy-boundary.md`; edit the source store at `agent-system/extensions/<ext>/**` instead
-12. Use `Bash(run_in_background: true)` or arm a `Monitor` to watch a local verification, gate, build, or test process from within this dispatched subagent, and never end the turn on an unresolved local background wait -- the harness's own asynchronous detach-then-await-notification path hands the dispatch back unfinished with nothing guaranteed to resume it
+12. Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST NOT half: no background/Monitor wait, no ending the turn unresolved) -- not restated here
 13. Run a tree-wide or path-reverting git operation on this shared working tree to inspect
     or recover historical file state -- `git stash` (bare or whole-tree),
     `git checkout -- <path>`, or `git restore <path>`. Each reverts the tree out from under

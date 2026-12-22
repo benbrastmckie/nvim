@@ -226,10 +226,10 @@ counterpart to the remote-wait discipline above applies here too -- see
 `@.claude/context/patterns/bounded-build-waiter.md` for the full mechanics.
 
 **MUST**:
-- Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
+- Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST half: canonical idiom, foreground preference) -- not restated here
 
 **MUST NOT**:
-- Use `Bash(run_in_background: true)` or arm a `Monitor` to watch a local verification, gate, build, or test process from within this dispatched subagent, and never end the turn on an unresolved local background wait -- the harness's own asynchronous detach-then-await-notification path hands the dispatch back unfinished with nothing guaranteed to resume it
+- Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST NOT half: no background/Monitor wait, no ending the turn unresolved) -- not restated here
 
 ### Stage 3.6: Handoff on Context Pressure
 

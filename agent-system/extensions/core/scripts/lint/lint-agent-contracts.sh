@@ -794,11 +794,10 @@ check_h_bounded_wait_contract_bullet() {
     return
   fi
 
-  # Extract both anchors from the fragment's fenced "Copy this exact text" block.
+  # Extract both anchors from the fragment's fenced "Copy this exact pointer text" block.
   local expected_must expected_mustnot
-  expected_must="$(grep -F 'canonical idiom VERBATIM' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
-  # shellcheck disable=SC2016
-  expected_mustnot="$(grep -F 'arm a `Monitor` to watch a local verification' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
+  expected_must="$(grep -F 'the MUST half: canonical idiom, foreground preference' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
+  expected_mustnot="$(grep -F 'the MUST NOT half: no background/Monitor wait, no ending the turn unresolved' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
   if [[ -z "$expected_must" || -z "$expected_mustnot" ]]; then
     log_fail "Check H: could not extract bullet text from fragment file"
     return
@@ -1537,9 +1536,8 @@ check_m_bounded_wait_research_contract_bullet() {
   # Reuses the identical two fragment anchors Check H extracts -- the research-agent propagation
   # is the same bullet pair, never a second, divergent copy.
   local expected_must expected_mustnot
-  expected_must="$(grep -F 'canonical idiom VERBATIM' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
-  # shellcheck disable=SC2016
-  expected_mustnot="$(grep -F 'arm a `Monitor` to watch a local verification' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
+  expected_must="$(grep -F 'the MUST half: canonical idiom, foreground preference' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
+  expected_mustnot="$(grep -F 'the MUST NOT half: no background/Monitor wait, no ending the turn unresolved' "$BOUNDED_WAIT_FRAGMENT" | head -n1)"
   if [[ -z "$expected_must" || -z "$expected_mustnot" ]]; then
     log_fail "Check M: could not extract bullet text from fragment file"
     return

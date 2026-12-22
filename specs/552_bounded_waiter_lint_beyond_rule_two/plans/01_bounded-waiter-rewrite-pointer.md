@@ -193,30 +193,48 @@ hypothesis — measure section sizes at HEAD before choosing what to cut.
 
 ---
 
-### Phase 2: Convert the literal copies to a pointer, reconcile the lint and its test [NOT STARTED]
+### Phase 2: Convert the literal copies to a pointer, reconcile the lint and its test [COMPLETED]
 
 **Goal**: One pointer form, propagated to every carrier, with Checks H/K/M and
 `test-lint-agent-contracts.sh` asserting the pointer instead of the literal bullet pair.
 
 **Tasks**:
-- [ ] Retarget `bounded-build-waiter.md`'s "Copy this exact text" block to a pointer source:
+- [x] Retarget `bounded-build-waiter.md`'s "Copy this exact text" block to a pointer source:
       the behavioral MUST/MUST-NOT core stays stated canonically in this file; what each agent
       body carries becomes a short pointer line naming this file by path. Keep the
       "Generated-Copy Source, Not an `@`-Import" reasoning — a pointer must still be literal text
-      in each agent body, because `@`-references do not resolve at subagent spawn time.
-- [ ] Replace the literal copy in each carrying agent contract with the pointer form.
-- [ ] Reconcile Check H: it currently extracts the two bullet anchors and requires both verbatim
+      in each agent body, because `@`-references do not resolve at subagent spawn time. *(completed:
+      section renamed "Copy this exact pointer text"; two short pointer lines, each naming
+      `context/patterns/bounded-build-waiter.md` by path, replace the old full bullets. Also
+      reconciled `core/agents/general-implementation-agent.md`'s own fuller elaboration with a
+      clarifying parenthetical per the file-list note, without deleting its prose.)*
+- [x] Replace the literal copy in each carrying agent contract with the pointer form. *(completed:
+      24 carriers converted, 2 lines each, 48 total replacements, list numbering preserved in
+      every file -- verified by script output and spot-checks)*
+- [x] Reconcile Check H: it currently extracts the two bullet anchors and requires both verbatim
       in each of 14 in-scope implementation agents — switch it to assert the pointer form.
-- [ ] Reconcile Check M: same two anchors, 9 in-scope research agents — same switch. Keep its
-      curated in-scope/exclusion arrays and Check N's completeness net intact.
-- [ ] Reconcile Check K: it reads the four forbidden-shape anchor lines from the same fenced
+      *(completed: `expected_must`/`expected_mustnot` now grep the two pointer-line anchor
+      substrings; all 14 in-scope implementation agents PASS)*
+- [x] Reconcile Check M: same two anchors, 9 in-scope research agents — same switch. Keep its
+      curated in-scope/exclusion arrays and Check N's completeness net intact. *(completed:
+      identical extraction fix; all 9 in-scope research agents PASS; in-scope/exclusion arrays
+      and Check N untouched)*
+- [x] Reconcile Check K: it reads the four forbidden-shape anchor lines from the same fenced
       block. The pointer form removes the prohibitive marker from each agent body, so re-verify
       that no converted file now trips Check K's window predicate; if any does, the pointer line
-      itself must carry a prohibitive marker rather than widening the predicate.
-- [ ] Update `test-lint-agent-contracts.sh`: `BOUNDED_WAIT_MUST_LINE` (line 140) and every Check
+      itself must carry a prohibitive marker rather than widening the predicate. *(completed: no
+      code change needed -- the pointer lines no longer contain either backgrounding phrase at
+      all, so Check K's window predicate finds zero matches in all 24 converted files; re-ran the
+      full lint, 0 FAIL, Check K clean. The four anchor lines themselves are untouched.)*
+- [x] Update `test-lint-agent-contracts.sh`: `BOUNDED_WAIT_MUST_LINE` (line 140) and every Check
       H/M/N fixture that asserts the literal-copy form, including the conforming-positive,
-      missing-bullet-negative and near-miss-paraphrase fixtures.
-- [ ] Regenerate line counts.
+      missing-bullet-negative and near-miss-paraphrase fixtures. *(completed: updated the two
+      constants only -- every fixture interpolates them via `$BOUNDED_WAIT_MUST_LINE`/
+      `$BOUNDED_WAIT_MUSTNOT_LINE` rather than hardcoding a second copy, so the conforming-positive
+      fixture updated automatically; the near-miss-paraphrase and missing-bullet fixtures use
+      independent hardcoded text by design and needed no change. Full suite: 80 passed, 0 failed.)*
+- [x] Regenerate line counts. *(completed: bounded-build-waiter.md 523 lines / 37,741 bytes --
+      still below its Phase 1 starting point and well below the original 541/39,157)*
 
 **Timing**: 2 hours
 
@@ -272,11 +290,26 @@ and the last — that red is expected, not a failure.
 
 **Verification**:
 - `grep -rln 'canonical idiom VERBATIM' agent-system/*/agents/ agent-system/extensions/*/agents/`
-  returns nothing (642's bar: no carrying contract holds a divergent copy).
+  returns nothing (642's bar: no carrying contract holds a divergent copy). *(verified with one
+  named caveat: `agent-system/*/agents/` does not exist in this repo (exit 2, as expected); the
+  `agent-system/extensions/*/agents/` form returns exactly one hit --
+  `core/agents/general-implementation-agent.md`, the file Classification Rule names as the
+  bullet pair's authoritative prose origin and the one explicitly-recorded Check H exclusion, not
+  a carrying contract -- so 642's bar (no CARRYING contract holds a divergent copy) is met.)*
 - `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` passes (the DONE WHEN
   bar). Run the source-store copy — it resolves `AGENTS_ROOT` to
   `$REPO_ROOT/agent-system/extensions`, so it reads these edits directly with no redeploy.
-- The narrowed suite run named in Tier Justification passes.
+  *(verified: 0 FAIL, Checks H/K/M all clean)*
+- The narrowed suite run named in Tier Justification passes. *(verified with two named,
+  non-blocking exceptions: (1) `test-gate-cache-equivalence.sh` fails exactly as the run-all.sh
+  roster already marks EXPECTED, unrelated to this task; (2) `test-run-all-selection.sh`'s 4
+  failures (case1/case1b/case3/case-fixture-b, all about a dynamically-derived
+  zero-text-reference-script fixture, `coupled-surface-lib.sh`, landed 2026-12-09) and
+  `test-verify-deploy-context-budget.sh`'s 1 failure (cascading from the deployed-vs-source drift
+  gate, gate5) reproduce identically against the Phase 1 commit in an isolated `git worktree`
+  checkout -- confirmed pre-existing and independent of this phase's edits. The drift-gate
+  failure is additionally the exact case this plan's own "Drift gate deferred by name to Phase 3"
+  bullet (below) already anticipates; Phase 3's redeploy discharges it, same as Phase 1.)*
 - Drift gate deferred by name to Phase 3, as in Phase 1.
 
 ---

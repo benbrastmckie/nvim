@@ -186,13 +186,16 @@ outer `timeout`. The prohibition that file defers to this contract layer:
 liveness loop, and an outer `timeout N`, all inside **one** Bash call that does not return
 control until the wait resolves. This shape is load-bearing, not stylistic: it never surfaces a
 "wait for a notification" choice point, so there is no point at which the turn could end
-mid-wait.
+mid-wait. (This paragraph is this contract's own elaboration of `bounded-build-waiter.md`'s
+canonical MUST, not one of the short pointer lines propagated to every other carrying agent --
+see that file's Classification Rule for why this file is the recorded exclusion.)
 
 **MUST NOT** use `Bash(run_in_background: true)` or arm a `Monitor` to watch a local
 verification, gate, build, or test process from within this dispatched subagent -- the local-case
 sibling of the MUST NOT above that already forbids the same for a CI/remote wait. Both instances
 of this one rule exist because the harness's own asynchronous detach-then-await-notification
-path hands the dispatch back unfinished with nothing guaranteed to resume it.
+path hands the dispatch back unfinished with nothing guaranteed to resume it. (Likewise this
+contract's own elaboration of the canonical MUST NOT, not a propagated pointer line.)
 
 **MUST** prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits
 within the Bash tool's own ceiling, reaching for the detach-plus-waiter shape above only when it

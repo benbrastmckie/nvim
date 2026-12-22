@@ -202,24 +202,28 @@ spawn time; see "Generated-Copy Source, Not an `@`-Import" above); and per-agent
 no canonical source at all (the anti-proliferation failure this change exists to close). The
 agent template (`core/context/templates/agent-template.md`) is adopted as a forward-looking
 complement only: it covers a newly authored agent, not the already-existing ones, which still
-need the direct propagation this section's "Copy this exact text" block below describes.
+need the direct propagation this section's "Copy this exact pointer text" block below describes.
 
-### Copy this exact text
+### Copy this exact pointer text
 
-Copy both bullets below, verbatim and each on a single physical line, into the target agent's
+Copy both lines below, verbatim and each on a single physical line, into the target agent's
 `## Critical Requirements` MUST and MUST NOT lists respectively, as the next sequential item of
-each. Do not renumber or reword any surrounding bullet.
+each. Do not renumber or reword any surrounding bullet. Each is a pointer, not a restatement: the
+behavioral MUST / MUST NOT core (the captured-`pid`/`kill -0`/outer-`timeout` idiom; the
+`run_in_background`/Monitor/unresolved-turn-end prohibition) stays stated canonically in
+"Required Rules" and "The Canonical Idiom" above — not duplicated in each agent body, which is
+what made 25 independently-drifting literal copies a maintenance hazard in the first place.
 
-MUST bullet:
-
-```
-Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
-```
-
-MUST NOT bullet:
+MUST pointer line:
 
 ```
-Use `Bash(run_in_background: true)` or arm a `Monitor` to watch a local verification, gate, build, or test process from within this dispatched subagent, and never end the turn on an unresolved local background wait -- the harness's own asynchronous detach-then-await-notification path hands the dispatch back unfinished with nothing guaranteed to resume it
+Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST half: canonical idiom, foreground preference) -- not restated here
+```
+
+MUST NOT pointer line:
+
+```
+Whenever a local verification/gate/build/test process is backgrounded at all, follow `context/patterns/bounded-build-waiter.md`'s canonical agent-contract bullet pair in full (the MUST NOT half: no background/Monitor wait, no ending the turn unresolved) -- not restated here
 ```
 
 ### Forbidden-Shape Lint Anchor
@@ -253,11 +257,14 @@ background phrase both occur within a small sliding window of each other (wide e
 single word-wrapped markdown sentence or list-item paragraph, narrow enough that two unrelated
 mentions elsewhere in a long file do not collide) and that SAME window carries none of
 `PROHIBITIVE_MARKER_PATTERN`. A window carrying a prohibitive marker PASSes regardless of how
-closely the two phrases sit -- this is what keeps this pattern document's own "Copy this exact
-text" block above, and `agents/general-implementation-agent.md`'s MUST/MUST NOT prose (the
-bullet pair's authoritative home), from self-tripping: both carry the notification phrase and a
+closely the two phrases sit -- this is what keeps `agents/general-implementation-agent.md`'s
+MUST/MUST NOT prose (the bullet pair's authoritative home, scanned by Check K like every other
+dispatchable agent contract) from self-tripping: it carries the notification phrase and a
 background phrase in the same file, but always inside a sentence stating the prohibition, never
-an instruction to do it.
+an instruction to do it. This pattern document's own pointer-source block above is not itself
+scanned by Check K at all (it lives under `context/patterns/`, not `*/agents/*.md`), and no
+longer carries either background phrase verbatim regardless, since the pointer text names this
+file by path instead of repeating the prohibition.
 
 **Curated exclusions, not a widened predicate**: `CHECK_K_EXCLUDED_RELATIVE_PATHS` is currently
 empty. `lean/agents/lean-implementation-agent.md` and `lean/agents/lean-implementation-hard-agent.md`
@@ -271,7 +278,7 @@ weakening the predicate.
 ### Rule 5 Non-Propagation Ruling
 
 Required Rule 5 (single-writer discipline, above) is **not** added to the bullet pair this
-section propagates, and the "Copy this exact text" block above is unchanged. Adding it would
+section propagates, and the "Copy this exact pointer text" block above is unchanged. Adding it would
 require a fresh literal-copy pass across every carrying agent file plus a
 `lint-agent-contracts.sh` in-scope-array addition — not treated as a gap in this change. Rule 5
 is reached the same way the rest of this file already is for every dispatch: the dispatch-level
@@ -329,7 +336,7 @@ per-domain `-hard`-suffixed research agents measured below (`books-research-hard
 than left dangling. Read each file's own `## Allowed Tools` / tool-grant section,
 then grep the full file body for a concrete local build/test invocation actually named anywhere
 (not merely implied by a generic phrase). The single-physical-line convention and the
-no-divergent-second-copy constraint stated in "Copy this exact text" above apply identically to
+no-divergent-second-copy constraint stated in "Copy this exact pointer text" above apply identically to
 this propagation — this section references that block rather than repeating it.
 
 **In scope (9) — a concrete local build/test command is named, or Bash is wholly unrestricted**:
