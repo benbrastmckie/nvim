@@ -494,7 +494,7 @@
     },
     {
       "path": "project/lean4/operations/long-builds.md",
-      "line_count": 239,
+      "line_count": 244,
       "load_when": {
         "agents": [
           "lean-implementation-agent"
