@@ -257,21 +257,42 @@ and needs no separate refusal message of its own.
     STEP 4 to read, and **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution
     below, **skipping** the milestone-grain bullets immediately below.
 - **If `goal_token` is empty**: no goal id was named; proceed exactly as today, unaffected. Record
-  `slice_grain="milestone"` and resolve the milestone candidate:
+  `slice_grain="milestone"` and resolve the milestone candidates — **every** open entry, never
+  only the first:
 
 ```bash
-candidate="$(milestone_maturity_candidate "$state_file")"
+mapfile -t candidates < <(milestone_maturity_candidates "$state_file")
 ```
 
-  - **No candidate at all**: if `candidate` is empty (every `roadmap_milestones` entry is
+  Evaluating only the first open entry made a READY milestone sitting behind a refusing one
+  unreachable by any argument: a measured ten-slice series had five entries refusing
+  `member_not_done` ahead of one READY entry, and the command could not be driven to it. The
+  singular `milestone_maturity_candidate` still exists and is still correct for a caller that
+  acts on exactly one milestone; this step is not that caller. **A refusing candidate blocks
+  nothing**: it is reported with its clause and evaluation continues to the next one.
+
+  - **No candidate at all**: if `candidates` is empty (every `roadmap_milestones` entry is
     `closed`, or no milestone layer exists), print one line — `No open milestone to resolve as
     the cut candidate; nothing is ready to propose.` — and **STOP**.
   - **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
-    "$candidate"`.
-    - On `refuse`: print `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text),
-      then the per-member report from `milestone_maturity_member_report "$state_file"
-      "$archive_file" "$candidate"`, printing each returned line verbatim, then exactly one route
-      line selected by `$MILESTONE_MATURITY_CLAUSE`:
+    "<id>"` for **every** entry of `candidates`, in array order, printing one verdict line per
+    candidate as it is evaluated:
+    - `ready` — `milestone   <id> is ready to cut`
+    - `refuse` — `milestone   <id> refused: <$MILESTONE_MATURITY_CLAUSE>`
+
+    Collect `ready_ids` (every candidate whose verdict is `ready`, in array order) and
+    `refused_ids` (every candidate whose verdict is `refuse`, with its clause). Then:
+    - **At least one entry in `ready_ids`**: record `slice_target_id="${ready_ids[0]}"` (the
+      first, for every downstream step that still names a single milestone) and the whole array
+      as `slice_target_ids` (for STEP 4's all-ready drafter), record
+      `admission_verdict="ready"`, and **IMMEDIATELY CONTINUE** into the rest of this step
+      below. The refusing candidates are already reported above by their own verdict lines and
+      are carried no further — they gate nothing.
+    - **Every candidate refuses**: for the FIRST refusing candidate in array order, print
+      `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then the per-member
+      report from `milestone_maturity_member_report "$state_file" "$archive_file" "<that id>"`,
+      printing each returned line verbatim, then exactly one route line selected by that
+      candidate's `$MILESTONE_MATURITY_CLAUSE`:
       - `member_partial_or_blocked` — `route: decompose the obstructing member with /spawn before
         retrying.`
       - `member_not_done` — `route: continue that member's own lifecycle (research, plan, or
@@ -280,14 +301,13 @@ candidate="$(milestone_maturity_candidate "$state_file")"
         populate this milestone before retrying.`
       - `milestone_not_found` — `route: this names a data error in the state layer; resolve the
         milestone id before retrying.`
-      Set `admission_verdict="refuse"` and record the headline, the per-member report lines, and
-      the selected route line as `admission_message` — the STOP that text used to trigger here
-      is deferred to STEP 2, which binds it only on the fresh-target path (a continue path needs
-      no milestone verdict at all). **IMMEDIATELY CONTINUE** into the rest of this step below
-      exactly as the `ready` branch does.
-    - On `ready`: print one resolution line — `milestone   <candidate> is ready to cut`, record
-      `slice_target_id="$candidate"` and `admission_verdict="ready"`, and **IMMEDIATELY
-      CONTINUE** into the rest of this step below.
+      Set `admission_verdict="refuse"` and record the headline, the per-member report lines, the
+      selected route line, and every other refusing candidate's own verdict line as
+      `admission_message` — the operator sees the whole open set and its clauses, not only the
+      first. The STOP that text used to trigger here is deferred to STEP 2, which binds it only
+      on the fresh-target path (a continue path needs no milestone verdict at all).
+      **IMMEDIATELY CONTINUE** into the rest of this step below exactly as the `ready` branch
+      does.
 
 ```bash
 work_ref="$(git branch --show-current)"
@@ -416,8 +436,21 @@ read, so the `ready` path above never reads `plan_dir` at all. List `<plan_dir>/
 select every document whose `work_ref.name` resolves to the current work ref by a live
 `git rev-parse` comparison (the same rule STEP 4 states for its own lookup below) **and** whose
 `target.remote`/`target.branch` equal the target just chosen above. Four outcomes:
-- **Zero matches**: print `$admission_message` and **STOP**, exactly as today — the
-  milestone-derived refusal is unchanged.
+- **Zero matches**: print `$admission_message` and **STOP** — unless `--plan` was given on this
+  invocation, in which case **IMMEDIATELY CONTINUE** to STEP 2.5 with the refusal text still
+  printed, so STEP 4/4a can write the plan whose existence makes the carve-out above fire.
+  Without `--plan`, the milestone-derived refusal is unchanged and the printed STOP says plainly
+  that no plan will be written: add the line `no plan written: re-run with --plan to author one
+  for this work-ref/target pair.` beneath `$admission_message`.
+  This branch exists because the refusal and the plan that lifts it were mutually blocking: the
+  zero-match STOP fired before STEP 4a could ever write a plan, so `--plan` could not create the
+  document whose existence is the carve-out's own precondition, and only hand-authoring the plan
+  and then validating it by hand, through the command named in "Hand-authored and declared
+  plans" below, could break the cycle. `--plan` is a terminal
+  step (STEP 4a) that writes the plan and stops without cutting anything, so continuing past a
+  refusal under it cannot land a slice the refusal was protecting against; the refusal still
+  binds every non-`--plan` invocation, including the very next one if the written plan does not
+  pass `check`.
 - **Exactly one match, `check` passes** (the same validation STEP 4's own "Validate the
   candidate document" step runs): the carve-out. Print `$admission_message` — the refusal that
   no longer stops the operator — **then** one line naming the plan being cut instead
@@ -606,12 +639,19 @@ directory structure of the changed paths. The drafting source branches on `slice
 (STEP 1's own recorded value):
 
 **When `slice_grain == "milestone"`** (today's default, from the declared roadmap milestones):
-- Enumerate `roadmap_milestones` in array order (the declared series order), skipping every
-  entry whose `progress.status` is `closed`. Starting at `candidate` (STEP 1's own already
-  resolved value), include the contiguous run of entries
-  `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returns `ready` for,
-  stopping at the first `refuse`. A single ready milestone yields a single slice — the common
-  case, not a special case — though a mature branch can carry several in a row.
+- Include **every** entry of `slice_target_ids` (STEP 1's own already-resolved all-ready array:
+  every non-closed `roadmap_milestones` entry whose
+  `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"` returned `ready`), in
+  `roadmap_milestones` array order — the declared series order. **A refusing candidate is
+  listed with its clause and blocks nothing**: it is not included as a slice, and it does not
+  stop the enumeration at its own position. Do NOT re-evaluate here — STEP 1 already evaluated
+  every candidate and recorded the verdicts; re-running the predicate would only risk
+  disagreeing with the verdict lines the operator has already read.
+  A single ready milestone yields a single slice — the common case, not a special case — and a
+  mature branch commonly carries several, which need not be contiguous. The
+  stop-at-the-first-refusal rule this replaces produced a ZERO-slice draft whenever the first
+  open entry refused, which is the ordinary case on a branch carrying several milestones'
+  finished work.
 - Declare exactly one slice per included milestone: `id` derived from the milestone `id`,
   `title` from the milestone `title`, `paths` from
   `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<milestone id>" <target> ${work_ref}`
@@ -634,6 +674,24 @@ directory structure of the changed paths. The drafting source branches on `slice
   fire on a milestone whose declarations are entirely accurate: a milestone already contained in
   one target still differs against another, so its union is correct for both cuts while its
   `paths` can only ever be correct for the cut in hand.
+- **Emit the TRAILING-SLASH directory form where a slice's territory is a directory, never
+  `dir/*` and never a literal enumeration of that directory's current members.** When every
+  surviving entry under some directory belongs to this one slice and no other slice claims
+  anything beneath it, declare the single entry `dir/` rather than one entry per file. Two
+  reasons, both measured:
+  - A literal enumeration goes stale on every parallel commit. A 260-literal-path plan was
+    invalidated three times running by one concurrent task landing new files beneath an already
+    declared directory: each new path belonged to no slice and refused `23 path_unassigned`. A
+    trailing-slash entry absorbs such a path. (The pinned work commit — `work_ref.commit`, which
+    `check`/`build` resolve before the moving tip — is the other half of this fix: the pin stops
+    an already-approved series from being invalidated at all, and the glob stops the NEXT draft
+    from being brittle in the same way.)
+  - `dir/*` is the one shape that passes `check` and silently drops content at `build`: the
+    check-time matcher crosses `/` while git's `:(glob)` pathspec matches one level only, so a
+    `dir/*` entry claims every nested path at validation and carries none of them into the
+    slice's tree. `slice-series.sh` refuses that divergence by name (`40
+    glob_drops_nested_paths`) when it is actual, but the drafter must not produce the shape at
+    all. Use `dir/` for the any-depth claim, or `dir/**` where an explicit glob reads better.
 - Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
 
 The grouping is declared by the milestone, not judged at draft time: no directory-structure
@@ -1638,6 +1696,22 @@ series exists and resolution found it unambiguous):
    - **A merged marking**: for each slice `status` reports `merged=yes`, mark its `state` as
      `merged` in the series document (a content test result, so a squash merge is recognised —
      no question needed, this is a factual update).
+   - **A declared-but-unbuilt slice**: for each slice whose `state` is still `proposed` and
+     whose `status` row reports `local_ref=absent` (it was declared by a `--plan` write, by an
+     earlier STEP 4c append, or by a build that refused partway), run
+     ```bash
+     bash .claude/scripts/slice-series.sh build specs/.orchestration/slices/<series_id>.json
+     ```
+     over the whole series — not `build --only <id>` per slice, since a chain's later slices take
+     their parent from the predecessor's own freshly built commit in the SAME invocation — and
+     print the resulting `SLICE <id> built ...` lines plus each slice's push line exactly as
+     STEP 5 does on a first build. Omit this bullet entirely when every declared slice already
+     carries a built commit.
+     Without this bullet, STEP 6's only build arm was the `rebuild_due` one immediately below,
+     which presupposes a slice that has already been built once, and the squash landing bullet
+     above gates on `remote_matches_recorded=yes`, which a never-built slice can never reach:
+     `continue` on a declared-but-unbuilt series therefore produced bookkeeping and no progress,
+     with nothing in the printed report saying why.
    - **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run
      `build --only <id>` for that one slice (re-derive, never rebase — a fresh overlay against
      the current base, never a restack or a three-way merge) and print the push line again: a

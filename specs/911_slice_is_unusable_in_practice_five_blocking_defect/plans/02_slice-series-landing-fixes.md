@@ -360,36 +360,45 @@ predecessor chaining in place of squash mode's no-stack gate.
 
 ---
 
-### Phase 3: All-Ready Candidate Set, All-Ready Drafter, `--plan` Bootstrap, Glob Emission, and the Proposed-Slice Build Arm [NOT STARTED]
+### Phase 3: All-Ready Candidate Set, All-Ready Drafter, `--plan` Bootstrap, Glob Emission, and the Proposed-Slice Build Arm [COMPLETED]
 
 **Goal**: One invocation evaluates every open milestone candidate and drafts every ready slice;
 `--plan` can write a plan on a refusing admission; the drafter emits directory globs rather than
 brittle literal enumerations; and STEP 6 can build a declared-but-unbuilt `proposed` slice.
 
 **Tasks**:
-- [ ] Add `milestone_maturity_candidates` beside the existing `milestone_maturity_candidate`,
+- [x] Add `milestone_maturity_candidates` beside the existing `milestone_maturity_candidate`,
       returning the whole non-closed set in array order. Leave the singular function's contract
       untouched — its own doc comment already frames it as "the first entry in array ORDER (no
-      ranking, no scoring)". `milestone_maturity_evaluate` is already per-id and needs no change.
-- [ ] Change `slice.md` STEP 1 to evaluate every candidate and print one verdict line each,
-      instead of evaluating only the first and deferring a single STOP to STEP 2.
-- [ ] Change STEP 4's drafter from "the contiguous run of ready entries, stopping at the first
+      ranking, no scoring)". `milestone_maturity_evaluate` is already per-id and needs no change. *(completed:
+      singular form left byte-unchanged; its behaviour asserted unchanged by new rows beside the
+      plural ones)*
+- [x] Change `slice.md` STEP 1 to evaluate every candidate and print one verdict line each,
+      instead of evaluating only the first and deferring a single STOP to STEP 2. *(completed)*
+- [x] Change STEP 4's drafter from "the contiguous run of ready entries, stopping at the first
       refuse" to "every ready candidate; a refusing candidate is listed with its clause and blocks
-      nothing".
-- [ ] Branch STEP 2's "Zero matches" outcome on `--plan`: continue to STEP 2.5/4/4a with the
+      nothing". *(completed: the drafter reads STEP 1's recorded `slice_target_ids` rather than
+      re-evaluating)*
+- [x] Branch STEP 2's "Zero matches" outcome on `--plan`: continue to STEP 2.5/4/4a with the
       admission refusal text still printed, and STOP only without the flag. State in the bullet
       that without `--plan` the command says plainly it will not write a plan, so the description's
-      own escape clause is satisfied either way.
-- [ ] Change STEP 4's narrowing step to emit the TRAILING-SLASH form (`dir/`) where a slice's
+      own escape clause is satisfied either way. *(completed)*
+- [x] Change STEP 4's narrowing step to emit the TRAILING-SLASH form (`dir/`) where a slice's
       territory is a directory, never `dir/*`, and state in the step why: `dir/*` passes `check`'s
-      bash matcher and silently drops every nested path from `build`'s `:(glob)` tree.
-- [ ] Add a STEP 6 build arm for a declared-but-unbuilt `proposed` slice. Today STEP 6's only
+      bash matcher and silently drops every nested path from `build`'s `:(glob)` tree. *(completed)*
+- [x] Add a STEP 6 build arm for a declared-but-unbuilt `proposed` slice. Today STEP 6's only
       build arm is the `rebuild_due` bullet, which presupposes a built commit, and its squash
       landing bullet gates on `remote_matches_recorded=yes` — so "continue" currently yields
-      bookkeeping and no progress.
-- [ ] Verify the new drafter against the live measurement repository READ-ONLY: confirm it would
+      bookkeeping and no progress. *(completed: the new arm builds the WHOLE series, since a
+      chain's later slices need the predecessor's commit from the same invocation)*
+- [x] Verify the new drafter against the live measurement repository READ-ONLY: confirm it would
       reach M6 (ready behind four `member_not_done` refusals) rather than producing a zero-slice
-      draft. No write of any kind to that repository.
+      draft. No write of any kind to that repository. *(completed: Scope Hypothesis PARTLY
+      DISCONFIRMED — the carried candidate table drifted by one entry. Live now: M2/M5/M9/M11
+      refuse `member_not_done`, M7/M10 refuse `milestone_not_dispatched`, and BOTH M6 and M8 are
+      ready (M8 was refusing at research time). The singular resolver still returns M2, so the
+      old contiguous-run drafter still yields a zero-slice draft; the new rule yields two. Only
+      the worked example changed, never the fix, exactly as the hypothesis anticipated)*
 
 **Timing**: 3 hours
 

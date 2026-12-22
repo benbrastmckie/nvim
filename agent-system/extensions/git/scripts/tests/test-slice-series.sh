@@ -4592,6 +4592,126 @@ run_ss_stdin "$repo" "$(base_doc | jq --arg c "$cc_side" '.slices[0].content_com
 assert_refusal "content_commit: a commit off the work ref's history refuses 41 content_commit_off_history" 41 content_commit_off_history
 rm -rf "$repo"
 
+# =====================================================================
+# Static assertions over commands/slice.md: ALL READY, NOT NEXT. One invocation evaluates every
+# open milestone candidate and drafts every ready one; a refusing candidate is reported with its
+# clause and blocks nothing. Plus: --plan can bootstrap past a refusing admission, the drafter
+# emits the trailing-slash directory form, and STEP 6 can build a declared-but-unbuilt slice.
+# =====================================================================
+
+ar_step1_line="$(grep -n '^### STEP 1: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step2_line="$(grep -n '^### STEP 2: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step4_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step4b_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step6_line="$(grep -n '^### STEP 6:' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_step7_line="$(grep -n '^### STEP 7:' "$CMD" | head -1 | cut -d: -f1 || true)"
+
+# 1. STEP 1's admission block resolves the PLURAL candidate set, and no longer resolves the
+#    singular one -- the "resolves one candidate, the wrong one" defect.
+if [ -n "$ar_step1_line" ] && [ -n "$ar_step2_line" ]; then
+  ar_step1_body="$(sed -n "${ar_step1_line},$((ar_step2_line - 1))p" "$CMD")"
+  ar_plural_hits="$(printf '%s\n' "$ar_step1_body" | grep -c 'milestone_maturity_candidates "\$state_file"' || true)"
+  ar_singular_hits="$(printf '%s\n' "$ar_step1_body" | grep -c 'candidate="\$(milestone_maturity_candidate ' || true)"
+  if [ "${ar_plural_hits:-0}" -ge 1 ] && [ "${ar_singular_hits:-0}" -eq 0 ]; then
+    common_test_pass "all-ready: STEP 1 resolves the plural candidate set and no longer resolves only the first candidate"
+  else
+    common_test_fail "all-ready: STEP 1 candidate resolution" "plural_hits=${ar_plural_hits} singular_hits=${ar_singular_hits}"
+  fi
+  # 2. A refusing candidate explicitly blocks nothing, and the all-refuse branch still sets the
+  #    SAME shared admission_verdict mechanism (assertion 12 above pins the count at 2).
+  if printf '%s\n' "$ar_step1_body" | grep -qF 'A refusing candidate blocks' \
+    && printf '%s\n' "$ar_step1_body" | grep -qF 'ready_ids' \
+    && printf '%s\n' "$ar_step1_body" | grep -qF 'slice_target_ids'; then
+    common_test_pass "all-ready: STEP 1 states a refusing candidate blocks nothing and records the all-ready array for STEP 4"
+  else
+    common_test_fail "all-ready: STEP 1 all-ready recording" "$ar_step1_body"
+  fi
+else
+  common_test_fail "all-ready: could not bound STEP 1 against STEP 2" "step1=[${ar_step1_line}] step2=[${ar_step2_line}]"
+fi
+
+# 3. STEP 2's zero-match outcome branches on --plan: the bootstrap. The pre-existing STOP text
+#    (assertion 16/21 above pin its presence and ordering) is retained, with the --plan
+#    continuation and the plain no-plan-written statement added beside it.
+ar_zero_line="$(grep -n -F '**Zero matches**: print `$admission_message` and **STOP**' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$ar_zero_line" ]; then
+  ar_zero_body="$(sed -n "${ar_zero_line},$((ar_zero_line + 16))p" "$CMD")"
+  if printf '%s\n' "$ar_zero_body" | grep -qF 'unless `--plan` was given' \
+    && printf '%s\n' "$ar_zero_body" | grep -qF 'no plan written: re-run with --plan'; then
+    common_test_pass "all-ready: STEP 2's zero-match outcome continues under --plan and otherwise says plainly that no plan will be written"
+  else
+    common_test_fail "all-ready: STEP 2 --plan bootstrap" "$ar_zero_body"
+  fi
+else
+  common_test_fail "all-ready: could not locate STEP 2's zero-match outcome" ""
+fi
+
+# 4. STEP 4's drafter includes EVERY ready candidate and no longer stops at the first refusal.
+if [ -n "$ar_step4_line" ] && [ -n "$ar_step4b_line" ]; then
+  ar_step4_body="$(sed -n "${ar_step4_line},$((ar_step4b_line - 1))p" "$CMD")"
+  ar_stop_at_first="$(printf '%s\n' "$ar_step4_body" | grep -c 'stopping at the first `refuse`' || true)"
+  if [ "${ar_stop_at_first:-0}" -eq 0 ] \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'Include **every** entry of `slice_target_ids`' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'blocks nothing'; then
+    common_test_pass "all-ready: STEP 4's drafter includes every ready candidate and no longer carries the stop-at-the-first-refusal rule"
+  else
+    common_test_fail "all-ready: STEP 4 drafter" "stop_at_first_hits=${ar_stop_at_first}"
+  fi
+  # 5. The drafter emits the trailing-slash directory form and names the dir/* silent drop.
+  if printf '%s\n' "$ar_step4_body" | grep -qF 'TRAILING-SLASH directory form' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'and never a literal enumeration' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF 'glob_drops_nested_paths'; then
+    common_test_pass "all-ready: STEP 4's narrowing step emits the trailing-slash form and names the dir/* silent drop by its refusal code"
+  else
+    common_test_fail "all-ready: STEP 4 glob emission" "$ar_step4_body"
+  fi
+else
+  common_test_fail "all-ready: could not bound STEP 4 against STEP 4b" "step4=[${ar_step4_line}] step4b=[${ar_step4b_line}]"
+fi
+
+# 6. STEP 6 carries a build arm for a declared-but-unbuilt proposed slice, placed strictly above
+#    the pre-existing rebuild-due bullet (which presupposes an already-built commit).
+ar_unbuilt_line="$(grep -n -F '**A declared-but-unbuilt slice**' "$CMD" | head -1 | cut -d: -f1 || true)"
+ar_rebuild_line="$(grep -n -F '**A rebuild due**' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$ar_unbuilt_line" ] && [ -n "$ar_rebuild_line" ] && [ -n "$ar_step6_line" ] && [ -n "$ar_step7_line" ] \
+  && [ "$ar_step6_line" -lt "$ar_unbuilt_line" ] && [ "$ar_unbuilt_line" -lt "$ar_rebuild_line" ] \
+  && [ "$ar_rebuild_line" -lt "$ar_step7_line" ]; then
+  common_test_pass "all-ready: STEP 6's declared-but-unbuilt build arm sits inside STEP 6, strictly above the rebuild-due bullet"
+else
+  common_test_fail "all-ready: STEP 6 unbuilt build arm placement" "step6=[${ar_step6_line}] unbuilt=[${ar_unbuilt_line}] rebuild=[${ar_rebuild_line}] step7=[${ar_step7_line}]"
+fi
+
+# 7. That arm builds the WHOLE series rather than one slice at a time -- a chain's later slices
+#    take their parent from the predecessor's commit built in the same invocation, which
+#    `build --only <id>` cannot supply.
+if [ -n "$ar_unbuilt_line" ]; then
+  ar_unbuilt_body="$(sed -n "${ar_unbuilt_line},$((ar_unbuilt_line + 16))p" "$CMD")"
+  if printf '%s\n' "$ar_unbuilt_body" | grep -qF 'over the whole series' \
+    && printf '%s\n' "$ar_unbuilt_body" | grep -qF 'not `build --only <id>` per slice'; then
+    common_test_pass "all-ready: the declared-but-unbuilt arm builds the whole series, never one slice at a time"
+  else
+    common_test_fail "all-ready: unbuilt arm build scope" "$ar_unbuilt_body"
+  fi
+fi
+
+# 8. Behavioural backstop for the drafter's own glob choice: a trailing-slash entry and a
+#    dir/** entry both validate against a nested-path fixture, while the dir/* form the drafter
+#    must never emit refuses. (The library-level proof that a READY milestone behind a refusing
+#    one is now reachable lives in test-milestone-maturity-lib.sh's plural-resolver group.)
+repo="$(make_nested_repo)"
+run_ss_stdin "$repo" "$(base_doc | jq '.slices[0].paths = ["sliceA/"]')" check
+ar_slash_code="$LAST_CODE"
+run_ss_stdin "$repo" "$(base_doc | jq '.slices[0].paths = ["sliceA/**"]')" check
+ar_dstar_code="$LAST_CODE"
+run_ss_stdin "$repo" "$(base_doc)" check
+ar_star_code="$LAST_CODE"
+rm -rf "$repo"
+if [ "$ar_slash_code" -eq 0 ] && [ "$ar_dstar_code" -eq 0 ] && [ "$ar_star_code" -eq 40 ]; then
+  common_test_pass "all-ready: against a nested-path fixture the two forms the drafter may emit validate and the one it must never emit refuses 40"
+else
+  common_test_fail "all-ready: drafter glob forms" "slash=${ar_slash_code} dstar=${ar_dstar_code} star=${ar_star_code}"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

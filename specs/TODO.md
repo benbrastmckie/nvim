@@ -1,5 +1,5 @@
 ---
-next_project_number: 912
+next_project_number: 913
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 912
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,911 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,552,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,905,906,907,908,911,912 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891 | 533,887,888 | orchestrator, agent-system, cloud-offload, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -26,6 +26,7 @@ next_project_number: 912
 ### Literature
 
 437 [NOT STARTED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
+912 [NOT STARTED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
 
@@ -78,6 +79,28 @@ next_project_number: 912
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 912. Cmex10 delimiter glyph normalizer
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: literature
+- **Dependencies**: None
+
+**Description**: Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, "Polynomial Functors and Shannon Entropy", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading "(A,B) tensor ( (A1,B1)+(A2,B2) )" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.
+
+OCR is the wrong remedy: these are born-digital PDFs with a good text layer, and rasterizing a 372-page category-theory book would lose far more mathematics than the delimiters it repaired.
+
+Precedent to mirror, not duplicate: scripts/literature_combining_overlay.py already handles the sibling TeX-encoding defect (combining solidus overlays) as a shared module imported by both literature-convert.sh and its own fixture self-test, restricted by an explicit base whitelist. Build the delimiter normalizer the same way.
+
+The full CMEX10 layout is two 16-slot banks, 0x00-0x0F at size 1 and 0x10-0x1F at size 2, each in the order ( ) [ ] floor-left floor-right ceil-left ceil-right { } angle-left angle-right bar doublebar slash backslash; only the four parenthesis slots were verified by rendering, so confirm the remaining 28 against the font before mapping them.
+
+Design point to resolve first: the normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text("blocks") and carries no font information; per-span fonts are available only on the get_text("dict") path used for heading detection. Decide whether to plumb span fonts into the blocks path, normalize at span level in both paths, or gate on the document font list, and say which was chosen and why.
+
+Verify by reconverting all three blocked documents (arXiv 2312.00990 Niu and Spivak, arXiv 1803.05316 Fong and Spivak, EPTCS ACT2022.19 Spivak) and reading the repaired display-math passages against the rendered PDF, never on the strength of a green gate alone.
+
+Related but separate gate observation, not in scope here: the sentence-boundary-glue check fires on legitimate bibliography text in these same documents, matching arXiv category labels and DOI prefixes under its period-only lowercase-dot-uppercase rule.
+
+---
 
 ### 911. /slice is unusable in practice: five blocking defects measured in one session
 - **Status**: [IMPLEMENTING]

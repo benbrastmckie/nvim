@@ -50,6 +50,19 @@
 #       `progress.status` is not `closed` (no ranking, no scoring); prints nothing when every
 #       entry is closed, the milestone layer is absent, or the file is missing/unparseable.
 #
+#   milestone_maturity_candidates <state_file>
+#       The PLURAL form: prints the `id` of EVERY non-closed `roadmap_milestones` entry, one per
+#       line, in the same array ORDER (still no ranking, no scoring). Prints nothing in exactly
+#       the same cases the singular form prints nothing.
+#
+#       The two exist side by side deliberately and neither replaces the other. The singular
+#       form answers "which milestone comes next", which is the right question for a caller that
+#       acts on exactly one. The plural form answers "which milestones are open at all", which
+#       is the right question for a caller that evaluates every one of them and acts on each
+#       verdict independently -- /slice's admission step, where a READY milestone sitting behind
+#       a refusing one was unreachable precisely because only the first was ever evaluated.
+#       `milestone_maturity_evaluate` is already per-id and serves both callers unchanged.
+#
 #   milestone_maturity_evaluate <state_file> <archive_file> <milestone_id>
 #       The predicate itself, mirroring `batch_admission_evaluate`'s result-variable contract.
 #       Sets, always returning 0:
@@ -230,6 +243,18 @@ milestone_maturity_candidate() {
   [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
   jq -r '(.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring)' \
     "$state_file" 2>/dev/null | head -1
+  return 0
+}
+
+# milestone_maturity_candidates <state_file> -- the plural form: every non-closed id, one per
+# line, in array order. The SAME jq filter the singular form uses, without its `head -1`; the
+# singular form is deliberately left byte-unchanged rather than reimplemented in terms of this
+# one, so no caller of it can be affected by this addition.
+milestone_maturity_candidates() {
+  local state_file="${1:-}"
+  [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
+  jq -r '(.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring)' \
+    "$state_file" 2>/dev/null
   return 0
 }
 
