@@ -83,7 +83,7 @@ report and live state:
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Land the three env guards and the lean diagnostic bullet [COMPLETED]
+### Phase 1: Land the three env guards and the lean diagnostic bullet [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Both settings generators carry the three guards; the lean guidance carries the new
 passive check with its in-file and generated coupled surfaces reconciled.
@@ -114,6 +114,12 @@ passive check with its in-file and generated coupled surfaces reconciled.
 **Timing**: 45 minutes
 
 **Depends on**: none
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| The enumerated suite set exiting 0 as a whole under `run-all.sh --only ...` | `test-deploy-propagation.sh` is one of the 17 enumerated suites and fails for a pre-existing, out-of-scope reason unrelated to this phase's edits -- see Phase 2's own `#### Reasoned Exclusions` record for the full root-cause evidence (an ancestor-commit regression in an unrelated test fixture's task-reference-lint exemption, confirmed present at this task's own Starting Commit). | `run-all.sh --only <the 17 suites>` reported `15 passed, 2 failed (1 expected, 1 NEW)`; the second failure (`test-gate-cache-equivalence.sh`) is independently rostered `EXPECTED` in `known-failures.txt`, leaving only the one documented exclusion. |
 
 **Verification Tier**: interface
 
@@ -158,33 +164,45 @@ this same phase; re-check `wc -l` before and after rather than trusting 239.
 
 ---
 
-### Phase 2: Assert the guards actually propagate to a deployed settings file [IN PROGRESS]
+### Phase 2: Assert the guards actually propagate to a deployed settings file [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The existing scratch-tree propagation harness asserts the three env keys land in a
 freshly-resynced `.claude/settings.json`, rather than the claim resting on a reading of
 `deep_merge`.
 
 **Tasks**:
-- [ ] Before running anything, re-read `test-deploy-propagation.sh`'s target resolution and confirm
+- [x] Before running anything, re-read `test-deploy-propagation.sh`'s target resolution and confirm
       it still deploys into a `mktemp` scratch repo discarded on exit. If it resolves any
-      non-scratch target, STOP and report rather than running it.
-- [ ] Add one assertion to `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh`
+      non-scratch target, STOP and report rather than running it. *(completed: confirmed
+      `WORKDIR="$(mktemp -d)"` / `TARGET="$WORKDIR/scratch-repo"`)*
+- [x] Add one assertion to `agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh`
       in the shape of its existing assertions: after the real headless deploy, the scratch
       target's `.claude/settings.json` carries `env.GIT_TERMINAL_PROMPT == "0"`,
       `env.GIT_ASKPASS == ""` (an empty string, present as a key), and
-      `env.GIT_SSH_COMMAND == "ssh -o BatchMode=yes"`.
-- [ ] Run the source-store copy of the harness directly —
+      `env.GIT_SSH_COMMAND == "ssh -o BatchMode=yes"`. *(completed: added as "Assertion I", three
+      sub-checks)*
+- [x] Run the source-store copy of the harness directly —
       `bash agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh` — never the
       deployed `.claude/scripts/tests/` mirror, which is a pre-edit copy of this very file and
       would prove nothing about the change (this is the phase's declared true-read mechanism).
       Use the bounded-wait idiom: `timeout 540 bash ...` with the Bash tool `timeout` raised to
-      600000ms, per `context/patterns/external-process-wait.md` Rule 1.
-- [ ] If the empty-string `GIT_ASKPASS` assertion fails at the deployed-value layer, fall back to
+      600000ms, per `context/patterns/external-process-wait.md` Rule 1. *(completed: all three
+      Assertion I sub-checks PASS; overall suite still exits non-zero due to a pre-existing,
+      unrelated regression in Assertions A/B -- see Deviation note in Testing & Validation)*
+- [x] If the empty-string `GIT_ASKPASS` assertion fails at the deployed-value layer, fall back to
       `"true"` in both Phase 1 files per the description's own stated alternative, and re-run.
+      *(completed: not needed -- the empty-string assertion passed on the first run)*
 
 **Timing**: 45 minutes
 
 **Depends on**: 1
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-deploy-propagation.sh` exiting 0 as a whole suite | Assertions A and B (pre-existing, unrelated to this task's env-key change) fail because `deploy-headless.sh` exits 3 (`landed_verify_red`): gate 4 of `verify-deploy.sh` reports a task-reference-lint finding in `test-git-commit-phase.sh` that predates this task and is out of its scope. The new "Assertion I" sub-checks for the three env keys pass cleanly against the deployed file. | `git merge-base --is-ancestor 078070af8 6c77ec42c` exits 0 (the regression-introducing commit is an ancestor of this task's own Starting Commit); a detached worktree at `6c77ec42c` shows `test-git-commit-phase.sh` byte-identical to HEAD; full run log at the time of this phase's verification recorded "Assertion I" PASS x3, "Assertion A"/"Assertion B" FAIL, `Results: 10 passed, 6 failed`; issue recorded via `issue-record.sh` (class: pre-existing unrelated regression blocks clean suite exit). |
+| Phase 1's enumerated suite set exiting 0 as a whole (`run-all.sh --only ...`) | Same root cause: `test-deploy-propagation.sh` is one of the 17 enumerated suites and fails for the identical pre-existing, out-of-scope reason. | Same `run-all.sh --only` invocation reported `15 passed, 2 failed (1 expected, 1 NEW)`; the second failure (`test-gate-cache-equivalence.sh`) is independently rostered `EXPECTED` in `known-failures.txt`, leaving only the one pre-existing, now-documented exclusion above. |
 
 **Verification Tier**: full
 
@@ -211,11 +229,31 @@ before the first run, as the first task above requires.
 
 ## Testing & Validation
 
-- [ ] Both settings JSON files parse.
-- [ ] `generate-context-line-counts.sh --check` clean for the edited lean entry.
-- [ ] The enumerated Phase 1 suite set passes under a direct source-store `run-all.sh --only` run.
-- [ ] `test-deploy-propagation.sh` passes, including the three new env-key assertions, run from the
-      source-store copy.
+- [x] Both settings JSON files parse. *(completed)*
+- [x] `generate-context-line-counts.sh --check` clean for the edited lean entry. *(completed)*
+- [x] The enumerated Phase 1 suite set passes under a direct source-store `run-all.sh --only` run.
+      *(completed with exclusion: 15 of 17 pass; the other 2
+      (`test-deploy-propagation.sh`, `test-gate-cache-equivalence.sh`) are pre-existing,
+      unrelated failures -- see deviation note below)*
+- [x] `test-deploy-propagation.sh` passes, including the three new env-key assertions, run from the
+      source-store copy. *(completed with exclusion: the three new env-key sub-checks
+      ("Assertion I") PASS; the suite's overall exit is non-zero because of a pre-existing,
+      unrelated regression -- see deviation note below)*
+
+**Deviation note**: `test-deploy-propagation.sh`'s Assertions A and B (pre-existing, unrelated to
+this task) fail because `deploy-headless.sh` exits 3 (`landed_verify_red`) on every deploy in this
+harness: gate 4 of `verify-deploy.sh` (`check-task-references.sh`) reports 3 findings in
+`agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh` (lines 36, 72, 98 --
+`--task 999` fixture literals) that its own `task-ref-ok:begin`/`:end` exemption block, spanning
+lines 16-2382, fails to cover. Confirmed present at this task's own Starting Commit (`6c77ec42c`)
+via a detached worktree diff showing neither that fixture file nor the task-reference lint/library
+has changed since; `git log` traces the regression to `078070af8` ("task 814 phase 1: mechanize the
+plan linkage self-check in git-commit-phase.sh"), an ancestor of the starting commit. The deployed
+settings file itself (read directly off disk, independent of `deploy-headless.sh`'s exit code)
+carries the three new env keys correctly -- this is what Assertion I verifies and what passes.
+Out of scope for this task; recorded via `issue-record.sh` rather than fixed here. The pre-existing
+`test-gate-cache-equivalence.sh` failure is separately and independently rostered as `EXPECTED` in
+`agent-system/extensions/core/scripts/tests/known-failures.txt`.
 
 ## Artifacts & Outputs
 
