@@ -4103,10 +4103,13 @@ fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
-# build: the squash no-stack gate (910) -- a two-slice document with "landing_mode": "squash"
-# where sliceB depends_on sliceA and sliceA is not merged reports waiting and builds no ref for
-# sliceB; the same document with landing_mode absent (the pr path) still resolves the stacked
-# base and builds sliceB, byte-unchanged.
+# build: BOTH landing modes chain -- the stack-mode no-stack gate is gone. A two-slice document
+# with "landing_mode": "squash" where sliceB depends_on sliceA and sliceA is not merged now
+# builds BOTH slices in one invocation, with sliceB's base_commit equal to sliceA's own built
+# commit (slice k is one commit on slice k-1, the first on the target tip) -- the behaviour the
+# gate used to suppress, which made a stack series land exactly one slice per invocation. The
+# same document with landing_mode absent (the pr path) behaves identically, so the two modes no
+# longer differ in how a tree is cut at all.
 # -----------------------------------------------------------------------
 repo="$(make_repo)"
 doc="$(base_doc | jq '.landing_mode = "squash"')" # sliceB depends_on sliceA, both proposed
@@ -4116,16 +4119,22 @@ run_ss "$repo" build candidate.json
 lm_sliceA_state="$(doc_field "$repo/candidate.json" sliceA state)"
 lm_sliceB_state="$(doc_field "$repo/candidate.json" sliceB state)"
 lm_sliceB_ref="$(doc_field "$repo/candidate.json" sliceB ref)"
+lm_sliceA_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+lm_sliceB_base="$(doc_field "$repo/candidate.json" sliceB base_commit)"
+lm_sliceB_base_slice="$(doc_field "$repo/candidate.json" sliceB base_slice)"
 if [ "$LAST_CODE" -eq 0 ] \
-  && printf '%s' "$LAST_OUT" | grep -qF 'SLICE sliceB waiting unmerged_depends_on=sliceA' \
+  && ! printf '%s' "$LAST_OUT" | grep -qF 'SLICE sliceB waiting' \
   && [ "$lm_sliceA_state" = "built" ] \
-  && [ "$lm_sliceB_state" = "proposed" ] \
-  && [ -z "$lm_sliceB_ref" ]; then
-  common_test_pass "build: squash mode reports waiting and builds no ref for a slice whose dependency is not merged"
+  && [ "$lm_sliceB_state" = "built" ] \
+  && [ "$lm_sliceB_ref" = "refs/heads/slice/s1/sliceB" ] \
+  && [ -n "$lm_sliceA_commit" ] \
+  && [ "$lm_sliceB_base" = "$lm_sliceA_commit" ] \
+  && [ "$lm_sliceB_base_slice" = "sliceA" ]; then
+  common_test_pass "build: stack mode builds every ready slice in one invocation, chaining sliceB on sliceA's own built commit"
 else
-  common_test_fail "build: squash no-stack gate" "exit=${LAST_CODE} sliceA_state=${lm_sliceA_state} sliceB_state=${lm_sliceB_state} sliceB_ref=${lm_sliceB_ref} out=${LAST_OUT}"
+  common_test_fail "build: stack-mode chaining" "exit=${LAST_CODE} sliceA_state=${lm_sliceA_state} sliceB_state=${lm_sliceB_state} sliceB_ref=${lm_sliceB_ref} sliceA_commit=${lm_sliceA_commit} sliceB_base=${lm_sliceB_base} sliceB_base_slice=${lm_sliceB_base_slice} out=${LAST_OUT}"
 fi
-assert_untouched "$repo" "squash no-stack build leaves HEAD, the shared index, and the working tree unchanged"
+assert_untouched "$repo" "stack-mode chaining build leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
 
 repo="$(make_repo)"
@@ -4133,10 +4142,13 @@ doc="$(base_doc)" # same shape, landing_mode absent -- the pr path
 printf '%s' "$doc" >"$repo/candidate.json"
 run_ss "$repo" build candidate.json
 lm_sliceB_state_pr="$(doc_field "$repo/candidate.json" sliceB state)"
-if [ "$LAST_CODE" -eq 0 ] && [ "$lm_sliceB_state_pr" = "built" ]; then
-  common_test_pass "build: the same shape with landing_mode absent (pr) still resolves the stacked base and builds sliceB"
+lm_sliceB_base_pr="$(doc_field "$repo/candidate.json" sliceB base_commit)"
+lm_sliceA_commit_pr="$(doc_field "$repo/candidate.json" sliceA commit)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$lm_sliceB_state_pr" = "built" ] \
+  && [ -n "$lm_sliceA_commit_pr" ] && [ "$lm_sliceB_base_pr" = "$lm_sliceA_commit_pr" ]; then
+  common_test_pass "build: the pr path chains identically -- the two landing modes no longer differ in how a tree is cut"
 else
-  common_test_fail "build: pr path unchanged" "exit=${LAST_CODE} sliceB_state=${lm_sliceB_state_pr} out=${LAST_OUT}"
+  common_test_fail "build: pr path unchanged" "exit=${LAST_CODE} sliceB_state=${lm_sliceB_state_pr} sliceB_base=${lm_sliceB_base_pr} sliceA_commit=${lm_sliceA_commit_pr} out=${LAST_OUT}"
 fi
 rm -rf "$repo"
 
@@ -4262,6 +4274,323 @@ if [ -n "$step1_start_line" ] && [ -n "$step2_start_line" ]; then
 else
   common_test_fail "reconcile: STEP 1 wiring static check" "could not locate STEP 1/STEP 2 headings in ${CMD}"
 fi
+
+# =======================================================================
+# PINNED WORK COMMIT: check/build resolve work_ref.commit (the commit fixed at approval)
+# before work_ref.name (the moving tip), so a concurrent commit landing a brand-new path on
+# the work ref cannot invalidate an already-approved series.
+# =======================================================================
+
+# land_concurrent_path <repo> -- commits a brand-new top-level path on $BRANCH_WORK that no
+# slice of base_doc claims and no not_landing entry holds back, then returns the checkout to
+# $BRANCH_TARGET. Against the moving tip this path trips path_unassigned (23); against the pin
+# it is not in the difference at all.
+land_concurrent_path() {
+  local repo="$1"
+  git -C "$repo" checkout -q "$BRANCH_WORK"
+  mkdir -p "$repo/concurrent"
+  echo new >"$repo/concurrent/landed.txt"
+  git -C "$repo" add concurrent >/dev/null 2>&1
+  git -C "$repo" commit -q -m "a concurrent task lands a new path" >/dev/null 2>&1
+  git -C "$repo" checkout -q "$BRANCH_TARGET"
+}
+
+repo="$(make_repo)"
+pin_commit="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+doc="$(base_doc | jq --arg c "$pin_commit" '.work_ref.commit = $c')"
+printf '%s' "$doc" >"$repo/candidate.json"
+land_concurrent_path "$repo"
+run_ss "$repo" check candidate.json
+pin_work_line="$(printf '%s\n' "$LAST_OUT" | grep -oE "work_ref=[0-9a-f]+" | cut -d= -f2)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$pin_work_line" = "$pin_commit" ]; then
+  common_test_pass "pin: check resolves work_ref.commit, so a concurrent commit landing a new path changes nothing"
+else
+  common_test_fail "pin: check against the pin" "exit=${LAST_CODE} work_ref=${pin_work_line} pin=${pin_commit} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The control that proves the row above is not vacuous: the SAME document with no recorded
+# work_ref.commit falls back to the moving tip and refuses path_unassigned (23) on exactly the
+# concurrently-landed path.
+repo="$(make_repo)"
+doc="$(base_doc)" # work_ref.commit is "" -- tip resolution
+printf '%s' "$doc" >"$repo/candidate.json"
+land_concurrent_path "$repo"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 23 ] && printf '%s' "$LAST_OUT" | grep -qF "concurrent/landed.txt"; then
+  common_test_pass "pin (control): with no recorded work_ref.commit the tip is resolved and the concurrently-landed path refuses 23"
+else
+  common_test_fail "pin control: tip resolution" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# build cuts from the pin too, not only check: the concurrently-landed path must not appear in
+# any built slice's tree, and the build must not refuse.
+repo="$(make_repo)"
+pin_commit="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+doc="$(base_doc | jq --arg c "$pin_commit" '.work_ref.commit = $c')"
+printf '%s' "$doc" >"$repo/candidate.json"
+land_concurrent_path "$repo"
+run_ss "$repo" build candidate.json
+pin_b_commit="$(doc_field "$repo/candidate.json" sliceB commit)"
+pin_b_has_concurrent="$(git -C "$repo" ls-tree -r --name-only "${pin_b_commit:-HEAD}" 2>/dev/null | grep -cF "concurrent/landed.txt" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$pin_b_commit" ] && [ "$pin_b_has_concurrent" -eq 0 ]; then
+  common_test_pass "pin: build cuts from the pin, and the concurrently-landed path is in no built slice's tree"
+else
+  common_test_fail "pin: build against the pin" "exit=${LAST_CODE} sliceB_commit=${pin_b_commit} concurrent_in_tree=${pin_b_has_concurrent} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# status keeps the TIP resolution -- it reports current reality and must not silently answer
+# about the approval snapshot. Probed through own_path_drift, which is computed against
+# SS_WORK_COMMIT: build from the pin, then rewrite one of sliceA's OWN declared paths on the
+# work ref. Resolving the tip, status must report own_path_drift=yes; resolving the pin it
+# would report no, which is exactly the misreport this row exists to prevent.
+repo="$(make_repo)"
+pin_commit="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+doc="$(base_doc | jq --arg c "$pin_commit" '.work_ref.commit = $c')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+pin_build_code="$LAST_CODE"
+git -C "$repo" checkout -q "$BRANCH_WORK"
+echo drifted >"$repo/sliceA/f1.txt"
+git -C "$repo" add sliceA >/dev/null 2>&1
+git -C "$repo" commit -q -m "a later commit rewrites one of sliceA's own declared paths" >/dev/null 2>&1
+git -C "$repo" checkout -q "$BRANCH_TARGET"
+tip_commit="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+run_ss "$repo" status candidate.json
+pin_drift="$(status_field "$LAST_OUT" sliceA own_path_drift)"
+if [ "$pin_build_code" -eq 0 ] && [ "$LAST_CODE" -eq 0 ] && [ "$tip_commit" != "$pin_commit" ] \
+  && [ "$pin_drift" = "yes" ]; then
+  common_test_pass "pin: status still resolves the moving tip, not the pin (own_path_drift sees a later commit the pin does not)"
+else
+  common_test_fail "pin: status resolves the tip" "build_exit=${pin_build_code} exit=${LAST_CODE} pin=${pin_commit} tip=${tip_commit} drift=${pin_drift} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =======================================================================
+# RECONCILE: the identity guard and the ref-independent content test.
+# =======================================================================
+
+# A document recording only a PINNED work_ref.commit (no work_ref.name) is still reconciled
+# after a commit lands on the work ref. The equality comparison this replaced read the landed
+# commit as "a different series" and skipped it with a bare `continue` -- no report line, no
+# write, and no command path able to advance the series afterwards.
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+rc_pin="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+jq --arg c "$rc_pin" '.work_ref = {"name": "", "commit": $c}' \
+  "$repo/specs/.orchestration/slices/s1.json" >"$repo/specs/.orchestration/slices/s1.json.tmp"
+mv "$repo/specs/.orchestration/slices/s1.json.tmp" "$repo/specs/.orchestration/slices/s1.json"
+echo later >"$repo/unrelated-later.txt"
+git -C "$repo" add unrelated-later.txt >/dev/null 2>&1
+git -C "$repo" commit -q -m "a commit lands on the work ref after approval" >/dev/null 2>&1
+run_ss "$repo" reconcile
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF "SLICE s1 m1 marked merged"; then
+  common_test_pass "reconcile: a pin-only document still REPORTS after a commit lands on the work ref, rather than skipping silently"
+else
+  common_test_fail "reconcile: moved-tip regression" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The ref-independent content test: a slice whose local branch no longer exists, but whose
+# declared content is on the target, is marked merged via the WORK REF. Before this, the test
+# required a built commit to compare and such a series could never be advanced at all.
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+git -C "$repo" update-ref -d "refs/heads/slice/s1/m1"
+rc_ref_gone="$(git -C "$repo" rev-parse -q --verify "refs/heads/slice/s1/m1" 2>/dev/null || true)"
+run_ss "$repo" reconcile
+rc_state="$(jq -r '.slices[0].state' "$repo/specs/.orchestration/slices/s1.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$rc_ref_gone" ] \
+  && printf '%s' "$LAST_OUT" | grep -qF "SLICE s1 m1 marked merged via=content" \
+  && [ "$rc_state" = "merged" ]; then
+  common_test_pass "reconcile: a slice with no local ref whose content is on the target is marked merged via=content"
+else
+  common_test_fail "reconcile: ref-independent content test" "exit=${LAST_CODE} ref_gone=[${rc_ref_gone}] state=${rc_state} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The pre-existing built-commit route is preserved, and distinguishable: with the local ref in
+# place the report names via=ref, not via=content.
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+run_ss "$repo" reconcile
+if [ "$LAST_CODE" -eq 0 ] && printf '%s' "$LAST_OUT" | grep -qF "SLICE s1 m1 marked merged via=ref"; then
+  common_test_pass "reconcile: with the local ref present the built-commit route is used and reported as via=ref"
+else
+  common_test_fail "reconcile: built-commit route preserved" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The identity guard still EXCLUDES a document belonging to another branch: the branch
+# comparison must not have widened into "reconcile every document it can find".
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+git -C "$repo" branch "someone-elses-work" >/dev/null 2>&1
+jq '.work_ref.name = "someone-elses-work"' \
+  "$repo/specs/.orchestration/slices/s1.json" >"$repo/specs/.orchestration/slices/s1.json.tmp"
+mv "$repo/specs/.orchestration/slices/s1.json.tmp" "$repo/specs/.orchestration/slices/s1.json"
+run_ss "$repo" reconcile
+rc_other_state="$(jq -r '.slices[0].state' "$repo/specs/.orchestration/slices/s1.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "RECONCILE nothing stale" ] && [ "$rc_other_state" = "open" ]; then
+  common_test_pass "reconcile: a document whose work_ref names ANOTHER branch is still excluded by the identity guard"
+else
+  common_test_fail "reconcile: other-branch exclusion" "exit=${LAST_CODE} state=${rc_other_state} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =======================================================================
+# GLOB SHAPE: a `dir/*` entry claiming a path nested deeper than one level is refused (40),
+# because the check-time bash matcher claims it and build's git `:(glob)` pathspec drops it.
+# =======================================================================
+
+# make_nested_repo -- make_repo plus one path nested two levels under sliceA/ on the work ref.
+make_nested_repo() {
+  local d
+  d="$(make_repo)"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceA/nested"
+  echo deep >"$d/sliceA/nested/deep.txt"
+  git -C "$d" add sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m "a nested path appears under sliceA/" >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+repo="$(make_nested_repo)"
+run_ss_stdin "$repo" "$(base_doc)" check
+if [ "$LAST_CODE" -eq 40 ] \
+  && printf '%s' "$LAST_OUT" | grep -q 'REFUSED: slice-series.sh: glob_drops_nested_paths:' \
+  && printf '%s' "$LAST_OUT" | grep -qF 'sliceA/nested/deep.txt' \
+  && printf '%s' "$LAST_OUT" | grep -qF "Declare 'sliceA/'"; then
+  common_test_pass "glob shape: a sliceA/* entry claiming a two-level-deep path refuses 40, naming the dropped path and the trailing-slash fix"
+else
+  common_test_fail "glob shape: dir/* divergence refusal" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The trailing-slash form absorbs the nested path in BOTH matchers: check passes, and build
+# actually carries the nested path into the slice's tree (the half a `dir/*` entry drops).
+repo="$(make_nested_repo)"
+doc="$(base_doc | jq '.slices[0].paths = ["sliceA/"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+gs_a_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+gs_has_nested="$(git -C "$repo" ls-tree -r --name-only "${gs_a_commit:-HEAD}" 2>/dev/null | grep -cF "sliceA/nested/deep.txt" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$gs_a_commit" ] && [ "$gs_has_nested" -eq 1 ]; then
+  common_test_pass "glob shape: the trailing-slash form passes check AND carries the nested path into the built tree"
+else
+  common_test_fail "glob shape: trailing-slash form" "exit=${LAST_CODE} sliceA_commit=${gs_a_commit} nested_in_tree=${gs_has_nested} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# `dir/**` is accepted unchanged -- the refusal is scoped to the `/*` shape alone.
+repo="$(make_nested_repo)"
+run_ss_stdin "$repo" "$(base_doc | jq '.slices[0].paths = ["sliceA/**"]')" check
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "glob shape: a sliceA/** entry is accepted unchanged"
+else
+  common_test_fail "glob shape: dir/** accepted" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# A `dir/*` entry whose match set is only one level deep is matched identically by both
+# matchers and is refused by nothing -- the refusal is conditioned on ACTUAL divergence, never
+# on the entry's shape alone.
+repo="$(make_repo)"
+run_ss_stdin "$repo" "$(base_doc)" check
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "glob shape: a one-level sliceA/* entry is not refused (the refusal is divergence-conditioned, not shape-conditioned)"
+else
+  common_test_fail "glob shape: one-level dir/* accepted" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =======================================================================
+# content_commit: a path-grain slice reads its declared paths' content from a NAMED EARLIER
+# COMMIT, so finished work sitting under an in-progress task's later commits can be held back
+# at path grain instead of withholding the whole file.
+# =======================================================================
+
+# make_content_commit_repo -- make_repo plus a LATER commit on the work ref that rewrites
+# sliceA/f1.txt. Echoes two lines: the repo path, then the earlier commit (where f1.txt still
+# reads "one").
+make_content_commit_repo() {
+  local d earlier
+  d="$(make_repo)"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  earlier="$(git -C "$d" rev-parse HEAD)"
+  echo two >"$d/sliceA/f1.txt"
+  git -C "$d" add sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m "an in-progress task's later commit rewrites f1.txt" >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s\n' "$d"
+  printf '%s\n' "$earlier"
+}
+
+mapfile -t cc_fixture < <(make_content_commit_repo)
+repo="${cc_fixture[0]}"
+cc_earlier="${cc_fixture[1]}"
+doc="$(base_doc | jq --arg c "$cc_earlier" '.slices[0].content_commit = $c')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+cc_a_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+cc_f1_content="$(git -C "$repo" show "${cc_a_commit:-HEAD}:sliceA/f1.txt" 2>/dev/null || true)"
+cc_tip_content="$(git -C "$repo" show "${BRANCH_WORK}:sliceA/f1.txt" 2>/dev/null || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$cc_a_commit" ] \
+  && [ "$cc_f1_content" = "one" ] && [ "$cc_tip_content" = "two" ]; then
+  common_test_pass "content_commit: the built slice carries the NAMED EARLIER commit's content, not the work tip's"
+else
+  common_test_fail "content_commit: earlier content" "exit=${LAST_CODE} sliceA_commit=${cc_a_commit} built_f1=[${cc_f1_content}] tip_f1=[${cc_tip_content}] out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# The control: the SAME fixture with no content_commit builds the work tip's content, so the
+# row above is attributable to the field and not to the fixture.
+mapfile -t cc_fixture < <(make_content_commit_repo)
+repo="${cc_fixture[0]}"
+printf '%s' "$(base_doc)" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+cc_a_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+cc_f1_content="$(git -C "$repo" show "${cc_a_commit:-HEAD}:sliceA/f1.txt" 2>/dev/null || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$cc_f1_content" = "two" ]; then
+  common_test_pass "content_commit (control): with no content_commit the slice carries the work tip's content"
+else
+  common_test_fail "content_commit control" "exit=${LAST_CODE} built_f1=[${cc_f1_content}] out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# content_commit composes with paths rather than replacing them: it is NOT refused as a mixed
+# series the way cut_commit alongside a non-empty paths is (39).
+mapfile -t cc_fixture < <(make_content_commit_repo)
+repo="${cc_fixture[0]}"
+cc_earlier="${cc_fixture[1]}"
+run_ss_stdin "$repo" "$(base_doc | jq --arg c "$cc_earlier" '.slices[0].content_commit = $c')" check
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "content_commit: composes with a non-empty paths, never refused as mixed_series_cut_commit (39)"
+else
+  common_test_fail "content_commit: composes with paths" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# An unresolvable content_commit refuses 41.
+repo="$(make_repo)"
+run_ss_stdin "$repo" "$(base_doc | jq '.slices[0].content_commit = "0000000000000000000000000000000000000000"')" check
+assert_refusal "content_commit: an unresolvable commit refuses 41 content_commit_off_history" 41 content_commit_off_history
+rm -rf "$repo"
+
+# A content_commit off the work ref's history refuses 41.
+repo="$(make_repo)"
+git -C "$repo" checkout -q -b sidebranch "$BRANCH_TARGET"
+echo side >"$repo/side.txt"
+git -C "$repo" add side.txt >/dev/null 2>&1
+git -C "$repo" commit -q -m "a commit on a side branch" >/dev/null 2>&1
+cc_side="$(git -C "$repo" rev-parse HEAD)"
+git -C "$repo" checkout -q "$BRANCH_TARGET"
+run_ss_stdin "$repo" "$(base_doc | jq --arg c "$cc_side" '.slices[0].content_commit = $c')" check
+assert_refusal "content_commit: a commit off the work ref's history refuses 41 content_commit_off_history" 41 content_commit_off_history
+rm -rf "$repo"
 
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"

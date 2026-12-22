@@ -281,7 +281,7 @@ exclusion. Fixes every decorated push in the repository, not only `/slice`'s pri
 
 ---
 
-### Phase 2: Pinned Work Commit, Reconcile Rework, Glob Refusal, `content_commit`, and the Stack Gate [NOT STARTED]
+### Phase 2: Pinned Work Commit, Reconcile Rework, Glob Refusal, `content_commit`, and the Stack Gate [COMPLETED]
 
 **Goal**: `slice-series.sh` gains every script-side capability the later phases consume: cutting
 from the pinned work commit, a `reconcile` that can advance a series with no local slice refs, a
@@ -289,38 +289,53 @@ refusal on the silent-drop `dir/*` entry shape, a path-grain `content_commit` fi
 predecessor chaining in place of squash mode's no-stack gate.
 
 **Tasks**:
-- [ ] Add a pin resolution SEPARATE from `ss_resolve_work_ref_commit` — a new
+- [x] Add a pin resolution SEPARATE from `ss_resolve_work_ref_commit` — a new
       `ss_resolve_work_ref_pin` (or an explicit mode argument), never a swapped preference inside
-      the existing function — and consume it from `check` and `build`.
-- [ ] Rework `ss_cmd_reconcile`'s identity guard to compare the work ref's branch REF against the
+      the existing function — and consume it from `check` and `build`. *(completed: added
+      `ss_resolve_work_ref_pin` plus an optional `ss_resolve_commits [pin|tip]` mode, default
+      `tip`; `check`/`build` pass `pin`, `status`/`next`/`reconcile` keep the tip)*
+- [x] Rework `ss_cmd_reconcile`'s identity guard to compare the work ref's branch REF against the
       current branch rather than comparing resolved commits. Without this, pinning makes
       `reconcile` skip every series the moment one commit lands on the work ref, silently, via a
-      bare `continue` that produces no report line.
-- [ ] Give `reconcile` a ref-independent content test: compare the slice's declared `paths`
+      bare `continue` that produces no report line. *(completed: `_ss_reconcile_series_is_current`
+      compares branch identity, with an ANCESTOR commit fallback replacing the equality test)*
+- [x] Give `reconcile` a ref-independent content test: compare the slice's declared `paths`
       between the work ref (or pin) and the target, rather than between a built slice commit and
       the target, so a content-landed slice with no local ref can be marked `merged`. Preserve the
-      existing built-commit path for slices that do have a ref.
-- [ ] Make that same test reachable for a `cut_commit` slice, which `ss_slice_content_matches_target`
-      currently returns false for because it has no `paths`.
-- [ ] Add a `check`-time refusal on a `paths` entry of the form `dir/*` (a trailing `/*`), naming
+      existing built-commit path for slices that do have a ref. *(completed: reported as
+      `via=ref` / `via=content`)*
+- [x] Make that same test reachable for a `cut_commit` slice, which `ss_slice_content_matches_target`
+      currently returns false for because it has no `paths`. *(completed: `_ss_slice_content_pathspecs`
+      derives a literal set from the cut base..cut_commit diff, minus the same holdback filter
+      `ss_cut_commit_tree` applies)*
+- [x] Add a `check`-time refusal on a `paths` entry of the form `dir/*` (a trailing `/*`), naming
       the trailing-slash form as the fix. Reuse an existing refusal code or allocate one, and
       record it in the exit-code table.
-- [ ] Document the two-matcher asymmetry in `_ss_path_matches_glob`'s own header and in the
+      *(deviation: altered — the refusal is conditioned on ACTUAL divergence (a claimed path
+      nested deeper than one level), not on the entry shape alone; refusing the shape outright
+      failed 87 of 224 existing suite rows built on correct one-level globs. New code 40,
+      `glob_drops_nested_paths`, recorded in the exit-code table)*
+- [x] Document the two-matcher asymmetry in `_ss_path_matches_glob`'s own header and in the
       schema comment for `paths`, including the measured three-row table (`dir/` agrees, `dir/**`
-      agrees, `dir/*` diverges).
-- [ ] Add a per-slice `content_commit` field to the document schema: when present, substitute it
+      agrees, `dir/*` diverges). *(completed)*
+- [x] Add a per-slice `content_commit` field to the document schema: when present, substitute it
       for `SS_WORK_COMMIT` at `ss_slice_diff_entries`'s diff endpoints and at
-      `ss_overlay_slice_tree`'s `git ls-tree` source. Do not extend `cut_commit`.
-- [ ] State in the schema comment that a `content_commit` slice can leave the work-ref version of
-      its paths unassigned, and that `not_landing` is the correct carrier for that residue.
-- [ ] Remove the squash-mode no-stack gate and route squash mode through the `pr` path's
+      `ss_overlay_slice_tree`'s `git ls-tree` source. Do not extend `cut_commit`. *(completed:
+      both substitutions route through `_ss_slice_content_source`; `cut_commit` untouched. Scope
+      Hypothesis CONFIRMED — those are the only two content-sourcing uses of `SS_WORK_COMMIT`;
+      every other use is check-time measurement, ancestry, or reporting. Also added
+      `ss_check_content_commit` (exit 41) so an unresolvable or off-history value refuses rather
+      than building silent nonsense)*
+- [x] State in the schema comment that a `content_commit` slice can leave the work-ref version of
+      its paths unassigned, and that `not_landing` is the correct carrier for that residue. *(completed)*
+- [x] Remove the squash-mode no-stack gate and route squash mode through the `pr` path's
       `ss_resolve_unmerged_base` chaining, so slice *k* is one commit on slice *k-1* and the first
-      is on the target tip. The commit-cut arm immediately above it is the in-file precedent.
-- [ ] Rewrite the schema comment that justified the gate: state what now prevents a force push
-      (`--stack` pushes nothing) rather than deleting the rationale.
-- [ ] Extend `test-slice-series.sh` for each of the above, including the named regression the
+      is on the target tip. The commit-cut arm immediately above it is the in-file precedent. *(completed)*
+- [x] Rewrite the schema comment that justified the gate: state what now prevents a force push
+      (`--stack` pushes nothing) rather than deleting the rationale. *(completed)*
+- [x] Extend `test-slice-series.sh` for each of the above, including the named regression the
       research prescribes: land a commit on the work ref mid-series and confirm `reconcile` still
-      reports.
+      reports. *(completed: 17 new rows, 242 passed / 0 failed)*
 
 **Timing**: 5 hours
 

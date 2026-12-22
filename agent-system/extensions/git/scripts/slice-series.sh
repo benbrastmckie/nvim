@@ -18,13 +18,20 @@
 #                               slice/milestone layers up to date before anything else reads
 #                               them. Degrades and skips (never refuses) a document that fails to
 #                               parse, is missing a required key, or whose target/work_ref fail to
-#                               resolve live, and keeps only documents whose resolved work_ref
-#                               commit equals the current checkout. For each kept document,
+#                               resolve live, and keeps only documents belonging to the current
+#                               checkout -- by BRANCH identity (the work ref's branch against the
+#                               current branch), falling back to "the pinned work commit is
+#                               reachable from HEAD" for a document recording no work_ref.name or
+#                               for a detached checkout. For each kept document,
 #                               generalizes the content-based `merged=yes` test `status` already
 #                               computes (ss_slice_content_matches_target) from a reported fact to
 #                               a write, for every slice not already `state == "merged"`; rewrites
 #                               the document in place only when at least one slice actually
-#                               changed. Then, over every `merged` slice id (fresh or
+#                               changed. A slice with a local ref is tested at its own built
+#                               commit (reported `via=ref`); a slice with NO local ref is tested
+#                               at the work ref over the same pathspec set (`via=content`), which
+#                               is what lets a series whose content landed without surviving
+#                               local refs be advanced at all. Then, over every `merged` slice id (fresh or
 #                               already-recorded) matching a `roadmap_milestones[]` entry not
 #                               already `progress.status == "closed"`, tests all-members-terminal
 #                               via `lib/milestone-maturity-lib.sh`'s shared
@@ -123,8 +130,19 @@
 #   work_ref: {
 #     name               string, a ref name resolved live when non-empty (e.g. a branch, or
 #                         "HEAD"); may be "".
-#     commit             string, the work ref's resolved commit as of the last build (may be
-#                         ""); used as a fallback when name does not resolve live.
+#     commit             string, the work ref's PINNED commit -- the commit this series was
+#                         approved against (may be ""). Two resolutions read this pair, and
+#                         which one a subcommand uses is load-bearing:
+#                           * `check` and `build` resolve the PIN (ss_resolve_work_ref_pin):
+#                             `commit` first, `name` only as a fallback. A slice cut from the
+#                             moving tip is invalidated by any concurrent commit that adds a
+#                             file -- the new path belongs to no slice and trips
+#                             path_unassigned (23) -- so an approved series is cut from the
+#                             commit fixed at approval and a concurrent commit changes nothing.
+#                           * `status`, `next` and `reconcile` resolve the TIP
+#                             (ss_resolve_work_ref_commit): `name` first, `commit` only as a
+#                             fallback. These report current reality and must track the branch,
+#                             not the approval snapshot.
 #   }
 #   bar: {
 #     lines              number, the lines-added threshold.
@@ -134,12 +152,14 @@
 #   }
 #   landing_mode         string, optional, one of "pr" | "squash"; absent means "pr". Set once,
 #                         at this document's first durable write, and never rewritten by a
-#                         re-cut, an append, or a repair. In "squash" mode, `build` refuses to
-#                         resolve an unmerged-base for any slice with an unmerged dependency
-#                         (reporting the same `waiting` output `check`/`build` already use for a
-#                         dependency that has not landed), so no stack and no force push can
-#                         arise in that mode. An unrecognised value refuses (10,
-#                         document_invalid) at validation time, in both `check` and `build`.
+#                         re-cut, an append, or a repair. BOTH modes build the same way: slice k
+#                         is one commit on slice k-1's own built commit, the first of a chain on
+#                         the target tip. The modes differ in what is PUSHED, not in how a tree
+#                         is cut -- see context/contracts/slice-landing-modes.md. A force push
+#                         cannot arise in the stack mode because that mode pushes no slice
+#                         branch at all, not because `build` withholds a stacked base. An
+#                         unrecognised value refuses (10, document_invalid) at validation time,
+#                         in both `check` and `build`.
 #   not_landing          array of path globs (shell-style wildcards, plus the directory-shaped
 #                         trailing-slash form documented at _ss_path_matches_glob); a diff path
 #                         matching one
@@ -217,6 +237,35 @@
 #                         cut_commit_out_of_order). Immutable on the same footing as `paths` for a
 #                         `pushed`/`open`/`merged` slice (29, locked_slice_paths; composes with,
 #                         never bypasses, the narrow re-cut-in-place allowance `paths` has).
+#     content_commit     string, optional, a commit between the resolved target and the resolved
+#                         work ref: the commit this slice READS its declared paths' content
+#                         from, in place of the work commit. A PATH-GRAIN field that composes
+#                         with `paths` -- the exact opposite of `cut_commit`, whose contract is
+#                         "in place of `paths`" and which is refused alongside a non-empty
+#                         `paths` (39). The two choose different things: `cut_commit` chooses
+#                         which TREE a slice is; `content_commit` chooses which commit a
+#                         path-grain slice reads from.
+#                         Exactly two build-path sites substitute it (_ss_slice_content_source):
+#                         ss_slice_diff_entries's diff endpoint and ss_overlay_slice_tree's
+#                         `git ls-tree` source. Every other work-commit reference stays the work
+#                         commit -- the series as a whole is still measured against one
+#                         work commit, and the per-path partition `check` validates is still the
+#                         target->work-ref difference.
+#                         THE RESIDUE IS THE CALLER'S PROBLEM, AND `not_landing` IS ITS CARRIER:
+#                         a slice reading an EARLIER commit leaves the work-ref version of its
+#                         own declared paths unclaimed by anything, because the partition is
+#                         measured against the work commit while this slice contributes the
+#                         earlier content. Those paths must be declared in the document's
+#                         `not_landing`, or they trip path_unassigned (23). This is the intended
+#                         shape, not a workaround: the point of the field is to land finished
+#                         work that sits under an in-progress task's later commits, and the
+#                         later commits' version of those same paths is exactly what is being
+#                         held back.
+#                         Refused (41, content_commit_off_history) when it does not resolve, is
+#                         off the work ref's history, or is not a descendant of the target.
+#                         Absent or empty reads as "the work commit"; a document with no
+#                         content_commit key at all is checked and built exactly as before this
+#                         field existed.
 #     over_bar_reason     one of "single_file" | "generated_tree" | "" (unset); the only two
 #                         accepted escapes from the size bar (a single file that cannot be
 #                         divided, and a declared generated or mechanical tree landing alone).
@@ -342,6 +391,21 @@
 #                                   alongside at least one paths-bearing slice. Mixed
 #                                   path-grain/commit-cut series are out of scope for this
 #                                   addition; a successor may resolve the interaction later.
+#  40   glob_drops_nested_paths    a slice `paths` entry ending in `/*` claims a difference path
+#                                   nested more than one level under its own directory prefix --
+#                                   the one shape the check-time bash matcher and the build-time
+#                                   git `:(glob)` pathspec disagree on (see
+#                                   _ss_path_matches_glob's two-matcher table). Such a document
+#                                   validates as a complete partition while `build` silently
+#                                   drops every such path. Conditioned on the divergence being
+#                                   ACTUAL, never on the entry's shape alone: a `dir/*` entry
+#                                   claiming only one-level paths is matched identically by both
+#                                   matchers and is refused by nothing. The refusal names the
+#                                   dropped paths and the trailing-slash form (`dir/`) as the
+#                                   fix; `dir/**` is accepted unchanged.
+#  41   content_commit_off_history  a slice's declared `content_commit` does not resolve to a
+#                                   commit, is not on the resolved work ref's history, or is not
+#                                   a descendant of the resolved target.
 #
 # REFUSAL CONVENTION (decision: one named reason, one exit code, per class above)
 # -----------------------------------------------------------------------------------
@@ -477,13 +541,49 @@ ss_resolve_work_ref_commit() {
   printf '%s' "$resolved"
 }
 
-# ss_resolve_commits -- sets SS_TARGET_COMMIT / SS_WORK_COMMIT, or refuses with 20/21.
+# ss_resolve_work_ref_pin -- echoes the work ref's PINNED commit, or empty. The deliberate
+# mirror image of ss_resolve_work_ref_commit above: that function prefers `.work_ref.name` (the
+# MOVING tip, resolved live) and falls back to `.work_ref.commit`; this one prefers
+# `.work_ref.commit` (the commit fixed when the series was approved) and falls back to the name
+# only when no commit is recorded or the recorded one no longer resolves in this repository.
+#
+# A SEPARATE function, never a swapped preference inside ss_resolve_work_ref_commit: that
+# function's tip semantics are what `status`, `next` and `reconcile` want -- a report about
+# current reality -- and silently redefining them would make `reconcile` stop recognising a
+# series the moment one commit landed. `check` and `build` want the pin instead: a slice cut
+# from a moving tip is invalidated by any concurrent commit that adds a file, since the new path
+# belongs to no slice and trips path_unassigned (23). Pinning is what makes a concurrent commit
+# change nothing about an already-approved series.
+ss_resolve_work_ref_pin() {
+  local name commit resolved=""
+  commit="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.commit // empty')"
+  if [ -n "$commit" ]; then
+    resolved="$(git rev-parse -q --verify "${commit}^{commit}" 2>/dev/null || true)"
+  fi
+  if [ -z "$resolved" ]; then
+    name="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.name // empty')"
+    if [ -n "$name" ]; then
+      resolved="$(git rev-parse -q --verify "${name}^{commit}" 2>/dev/null || true)"
+    fi
+  fi
+  printf '%s' "$resolved"
+}
+
+# ss_resolve_commits [pin|tip] -- sets SS_TARGET_COMMIT / SS_WORK_COMMIT, or refuses with 20/21.
+# The optional mode selects WHICH work-ref resolution is used, defaulting to `tip` so every
+# existing caller that passes no argument behaves exactly as before this parameter existed.
+# `check` and `build` pass `pin`; `status` (a report about current reality) does not.
 SS_TARGET_COMMIT=""
 SS_WORK_COMMIT=""
 ss_resolve_commits() {
+  local mode="${1:-tip}"
   SS_TARGET_COMMIT="$(ss_resolve_target_commit)"
   [ -n "$SS_TARGET_COMMIT" ] || ss_refuse 20 target_unresolvable "target.remote/target.branch/target.commit did not resolve to a commit"
-  SS_WORK_COMMIT="$(ss_resolve_work_ref_commit)"
+  if [ "$mode" = "pin" ]; then
+    SS_WORK_COMMIT="$(ss_resolve_work_ref_pin)"
+  else
+    SS_WORK_COMMIT="$(ss_resolve_work_ref_commit)"
+  fi
   [ -n "$SS_WORK_COMMIT" ] || ss_refuse 21 work_ref_unresolvable "work_ref.name/work_ref.commit did not resolve to a commit"
 }
 
@@ -563,6 +663,126 @@ ss_check_cut_commit_mode() {
   done
 }
 
+# ss_check_content_commit -- validates every slice's optional `content_commit`: it must resolve
+# to a commit in this repository, must be on the resolved work ref's history, and must be a
+# descendant of the resolved target (41, content_commit_off_history). A slice declaring no
+# `content_commit` is a no-op here, so every pre-existing document is validated exactly as
+# before this field existed.
+#
+# `content_commit` is a PATH-GRAIN field and composes with `paths` -- unlike `cut_commit`, whose
+# whole contract is "in place of paths" and which is refused alongside a non-empty `paths` (39).
+# The two are not alternatives at different grains of the same idea: `cut_commit` chooses which
+# TREE a slice is, `content_commit` chooses which commit a path-grain slice READS its declared
+# paths' content from.
+ss_check_content_commit() {
+  local -a entries
+  mapfile -d '' -t entries < <(printf '%s' "$SS_DOC" | jq -j '
+    def sep: "\u001f";
+    (.slices[] | select((.content_commit // "") != "") | .id + sep + .content_commit)
+    | . + "\u0000"')
+  local entry id cc resolved
+  for entry in "${entries[@]}"; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r id cc <<<"$entry"
+    resolved="$(git rev-parse -q --verify "${cc}^{commit}" 2>/dev/null || true)"
+    if [ -z "$resolved" ]; then
+      ss_refuse 41 content_commit_off_history "slice '${id}' content_commit '${cc}' does not resolve to a commit in this repository"
+    fi
+    if ! git merge-base --is-ancestor "$resolved" "$SS_WORK_COMMIT" 2>/dev/null; then
+      ss_refuse 41 content_commit_off_history "slice '${id}' content_commit '${cc}' is not on the resolved work ref's history"
+    fi
+    if ! git merge-base --is-ancestor "$SS_TARGET_COMMIT" "$resolved" 2>/dev/null; then
+      ss_refuse 41 content_commit_off_history "slice '${id}' content_commit '${cc}' is not a descendant of the resolved target ${SS_TARGET_COMMIT}"
+    fi
+  done
+}
+
+# _ss_slice_content_source <id> -- the commit a path-grain slice READS its declared paths'
+# content from: its own `content_commit` when it declares one (validated by
+# ss_check_content_commit above), otherwise SS_WORK_COMMIT. Exactly two call sites substitute
+# it, and they are the only two places a slice's content is sourced from a commit at all:
+# ss_slice_diff_entries's diff endpoint (which status/path pairs the overlay applies) and
+# ss_overlay_slice_tree's `git ls-tree` source (which blob each applied path takes). Every other
+# SS_WORK_COMMIT reference in this file is check-time measurement, ancestry, or reporting, and
+# must NOT be substituted -- the whole series is still measured against one work commit.
+_ss_slice_content_source() {
+  local id="$1" cc
+  cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .content_commit // ""')"
+  if [ -n "$cc" ]; then
+    local resolved
+    resolved="$(git rev-parse -q --verify "${cc}^{commit}" 2>/dev/null || true)"
+    if [ -n "$resolved" ]; then
+      printf '%s' "$resolved"
+      return 0
+    fi
+  fi
+  printf '%s' "$SS_WORK_COMMIT"
+}
+
+# ss_check_path_glob_shapes -- refuses (40) a slice `paths` entry ending in `/*` that ACTUALLY
+# diverges between the two matchers documented at _ss_path_matches_glob below: one whose
+# check-time match set contains a path git's `:(glob)` pathspec would not reach, i.e. a path
+# nested more than one level under the entry's own directory prefix. Such a document validates
+# as a complete partition while `build` silently drops every such path from the slice's
+# overlaid tree -- a slice that passes validation and carries less than it declared.
+#
+# CONDITIONED ON ACTUAL DIVERGENCE, not on the entry's shape alone. `dir/*` claiming only
+# `dir/file.txt` is matched identically by both matchers and is refused by nothing: it is a
+# correct, if fragile, declaration, and refusing it would reject a large body of existing
+# documents that never hit the divergence. The refusal fires exactly where the silent drop is
+# real, and names the dropped paths so the diagnosis is not left to the reader.
+#
+# The fragility of a non-diverging `dir/*` is real but LATENT: a nested path added later would
+# be claimed here and dropped at build, with no refusal at the moment the document was written.
+# The trailing-slash form (`dir/`) absorbs such a path in both matchers and is what the refusal
+# text, the drafter (commands/slice.md STEP 4) and the `paths` schema key all name as the form
+# to declare.
+#
+# Scoped to a slice's own `paths` deliberately. `not_landing`, `generated_paths` and
+# SS_STANDING_NOT_LANDING are matched ONLY by _ss_path_matches_glob and never become git
+# pathspecs, so the divergence cannot arise for them; `old_path_claims` entries are literal by
+# contract and are appended as `:(literal)`, never `:(glob)`. Self-contained: runs its own
+# `git diff --name-only` enumeration rather than reusing ss_check_assignment_and_globs's, which
+# is computed later and whose well-covered behaviour carries no risk from this addition.
+ss_check_path_glob_shapes() {
+  local -a entries diff_paths
+  mapfile -d '' -t entries < <(printf '%s' "$SS_DOC" | jq -j '
+    def sep: "\u001f";
+    (.slices[] | .id as $id | (.paths // [])[] | select(endswith("/*") and (endswith("/**") | not))
+      | $id + sep + .) | . + "\u0000"')
+  [ "${#entries[@]}" -gt 0 ] || return 0
+  local have_entry=0 e
+  for e in "${entries[@]}"; do
+    [ -n "$e" ] && have_entry=1
+  done
+  [ "$have_entry" -eq 1 ] || return 0
+
+  mapfile -d '' -t diff_paths < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+
+  local entry id pat prefix p rest dropped
+  for entry in "${entries[@]}"; do
+    [ -n "$entry" ] || continue
+    IFS=$'\x1f' read -r id pat <<<"$entry"
+    prefix="${pat%\*}"
+    dropped=""
+    for p in "${diff_paths[@]}"; do
+      [ -n "$p" ] || continue
+      case "$p" in
+      "${prefix}"*) rest="${p#"$prefix"}" ;;
+      *) continue ;;
+      esac
+      # One level is what git `:(glob)` reaches; a remaining `/` means a deeper path this
+      # entry claims here and `build` would drop.
+      case "$rest" in
+      */*) dropped="${dropped}${dropped:+, }${p}" ;;
+      esac
+    done
+    if [ -n "$dropped" ]; then
+      ss_refuse 40 glob_drops_nested_paths "slice '${id}' paths entry '${pat}' claims ${dropped} at check time, but git ':(glob)' matches only one level, so build would silently drop them from this slice's tree. Declare '${prefix}' (trailing slash) to claim the directory at any depth, or '${pat}*' for the explicit any-depth glob."
+    fi
+  done
+}
+
 # _ss_path_matches_glob <path> <glob> -- the shared shell-glob membership test
 # ss_check_assignment_and_globs and ss_check_no_unclaimed_deletions both call, rather than each
 # inlining its own copy of the intentional unquoted-RHS idiom.
@@ -576,6 +796,28 @@ ss_check_cut_commit_mode() {
 # pathname expansion, so it crosses `/` and no `globstar` shopt is needed for the any-depth reach.
 # The trailing slash is the only shape normalized here; every other pattern is passed through
 # unchanged, so an explicitly declared `dir/*` or `dir/**` behaves exactly as it always has.
+#
+# THE TWO-MATCHER ASYMMETRY (read this before adding or widening any pattern shape).
+# The SAME `paths` entries are matched twice, by two matchers with different `*` semantics:
+# here, by bash `[[ == ]]`, where a bare `*` on the unquoted right-hand side CROSSES `/`; and at
+# build time, as git `:(glob)` pathspecs (ss_slice_diff_entries, ss_slice_content_matches_*),
+# where `*` does NOT cross `/` -- that is git's own documented `:(glob)` rule, where `**` is the
+# any-depth wildcard instead. Measured, for a path `dir/sub/file.txt`:
+#
+#   entry      this matcher (check time)   git :(glob) (build time)   verdict
+#   dir/       matches (normalized to      matches (git treats a      AGREE
+#              dir/*, which crosses `/`)   trailing-slash pathspec
+#                                          as a directory prefix)
+#   dir/**     matches                     matches                    AGREE
+#   dir/*      matches (crosses `/`)       does NOT match (one level)  DIVERGE
+#
+# The `dir/*` row is a SILENT-DROP bug, not a cosmetic difference: `check` validates the
+# document as a complete partition (every nested path is claimed) while `build` drops every
+# nested path from the slice's overlaid tree, producing a slice that passes validation and
+# carries less than it declared. ss_check_path_glob_shapes refuses (40) exactly the case where
+# that drop is ACTUAL -- a `dir/*` entry claiming a path nested deeper than one level -- rather
+# than leaving it to be discovered at build time. A `dir/*` entry whose match set happens to be
+# one level deep is matched identically by both matchers and is refused by nothing.
 _ss_path_matches_glob() {
   local _pat="$2"
   case "$_pat" in
@@ -1294,9 +1536,11 @@ ss_print_generated_line() {
 ss_cmd_check() {
   ss_load_document "$1"
   ss_check_landing_mode
-  ss_resolve_commits
+  ss_resolve_commits pin
   ss_check_ancestor
   ss_check_cut_commit_mode
+  ss_check_path_glob_shapes
+  ss_check_content_commit
   ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
@@ -1359,7 +1603,9 @@ ss_slice_diff_entries() {
     pathspecs+=(":(literal)${g}")
   done
   [ "${#pathspecs[@]}" -gt 0 ] || return 0
-  git diff --no-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null
+  local content_source
+  content_source="$(_ss_slice_content_source "$id")"
+  git diff --no-renames --name-status -z "$SS_TARGET_COMMIT" "$content_source" -- "${pathspecs[@]}" 2>/dev/null
 }
 
 # ss_overlay_slice_tree <id> <base-treeish> -- the overlay primitive, written fresh and
@@ -1371,6 +1617,8 @@ ss_slice_diff_entries() {
 # HEAD, the shared index, and the working tree are untouched by every command here.
 ss_overlay_slice_tree() {
   local id="$1" base_treeish="$2"
+  local content_source
+  content_source="$(_ss_slice_content_source "$id")"
   local idx
   idx="$(mktemp)"
   GIT_INDEX_FILE="$idx" git read-tree "$base_treeish" >/dev/null
@@ -1381,7 +1629,7 @@ ss_overlay_slice_tree() {
       GIT_INDEX_FILE="$idx" git update-index --force-remove -- "$path" >/dev/null
     else
       local line mode oid
-      line="$(git ls-tree "$SS_WORK_COMMIT" -- "$path")"
+      line="$(git ls-tree "$content_source" -- "$path")"
       mode="$(printf '%s' "$line" | awk '{print $1}')"
       oid="$(printf '%s' "$line" | awk '{print $3}')"
       if [ -n "$mode" ] && [ -n "$oid" ]; then
@@ -1647,9 +1895,11 @@ ss_cmd_build() {
   local only_id="${2:-}"
   ss_load_document "$input_path"
   ss_check_landing_mode
-  ss_resolve_commits
+  ss_resolve_commits pin
   ss_check_ancestor
   ss_check_cut_commit_mode
+  ss_check_path_glob_shapes
+  ss_check_content_commit
   ss_check_no_unclaimed_deletions
   ss_check_assignment_and_globs
   ss_check_locked_slice_paths
@@ -1662,9 +1912,6 @@ ss_cmd_build() {
 
   local series_id
   series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id')"
-
-  local landing_mode
-  landing_mode="$(printf '%s' "$SS_DOC" | jq -r '.landing_mode // "pr"')"
 
   if [ -n "$only_id" ]; then
     if ! printf '%s' "$SS_DOC" | jq -e --arg id "$only_id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
@@ -1738,17 +1985,20 @@ ss_cmd_build() {
         [ "$dstate" = "merged" ] || unmerged_deps+=("$d")
       done
 
-      # Squash-mode no-stack gate (910): a squash-mode series lands each slice directly on the
-      # target, so a dependency that has not landed yet must never be resolved as a stacked
-      # base -- that would build this slice on top of an unmerged ref instead of on the target
-      # itself. Report the same `waiting` output `ss_resolve_unmerged_base` would have reported
-      # for an unresolvable dependency, and skip this slice entirely, never calling
-      # ss_resolve_unmerged_base. The `pr` path below is byte-unchanged.
-      if [ "$landing_mode" = "squash" ] && [ "${#unmerged_deps[@]}" -gt 0 ]; then
-        echo "SLICE ${id} waiting unmerged_depends_on=${unmerged_deps[0]}"
-        continue
-      fi
-
+      # Both landing modes now take the SAME chaining path below: slice k is built as one
+      # commit on slice k-1's own built commit, and the first slice of a chain on the target
+      # tip. The stack-mode no-stack gate that used to sit here -- skipping any slice with an
+      # unmerged dependency and reporting `waiting` -- is removed, because it made a stack-mode
+      # series land exactly one slice per invocation: every dependent waited for its
+      # predecessor to reach `merged`, which cannot happen until a human has pushed and the
+      # remote target has absorbed it.
+      #
+      # What prevented a force push before was that gate; what prevents one now is that stack
+      # mode pushes NOTHING. No slice branch is pushed at all -- the command advances the LOCAL
+      # target to the last slice by compare-and-swap and prints one push line for the target --
+      # so there is no remote slice ref whose history a rebuilt predecessor could diverge from,
+      # and therefore nothing a force push could be needed for. The hazard the gate guarded
+      # against does not exist in a mode that never pushes a slice branch.
       if [ "${#unmerged_deps[@]}" -gt 0 ]; then
         local resolution outcome rcommit rowner
         resolution="$(ss_resolve_unmerged_base "$id" commit_for "${unmerged_deps[@]}")"
@@ -1845,24 +2095,95 @@ ss_cmd_build() {
   fi
 }
 
-# ss_slice_content_matches_target <id> <slice-commit> -- the content-based merged test: true
-# (exit 0) when this slice's own declared paths are byte-identical at the slice's own built
-# commit and at the target's current tip. A content test, never a commit-ancestry test, so a
-# squash merge (no shared history, identical resulting content) is recognised.
-ss_slice_content_matches_target() {
-  local id="$1" slice_commit="$2"
-  local -a globs pathspecs
+# _ss_cut_base_for <id> -- the commit a cut_commit-bearing slice's own content is measured
+# AGAINST: the immediately-preceding cut_commit-bearing slice's own cut_commit in DOCUMENT
+# order, or SS_TARGET_COMMIT when this is the first. Recomputed from SS_DOC here rather than
+# read out of SS_CUT_PARENT, because the callers that need it (`status`, `reconcile`) never run
+# ss_check_cut_commit_mode and so never populate that map. ss_check_cut_commit_mode's own
+# chaining is unchanged and still authoritative for the ancestry/ordering refusals.
+_ss_cut_base_for() {
+  local id="$1" prev="" cur cc
+  while IFS= read -r -d '' cur; do
+    [ -n "$cur" ] || continue
+    cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$cur" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+    [ -n "$cc" ] || continue
+    if [ "$cur" = "$id" ]; then
+      printf '%s' "${prev:-$SS_TARGET_COMMIT}"
+      return 0
+    fi
+    prev="$cc"
+  done < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+  printf '%s' "$SS_TARGET_COMMIT"
+}
+
+# _ss_slice_content_pathspecs <id> -- NUL-delimited git pathspecs naming the content this slice
+# carries, for the two content-comparison tests below. Two shapes, by slice kind:
+#
+#   * A PATH-GRAIN slice (a non-empty `paths`): one `:(glob)<entry>` per declared entry, exactly
+#     as both tests assembled inline before this helper existed.
+#   * A COMMIT-CUT slice (`cut_commit`, no `paths`): one `:(literal)<path>` per path of the
+#     diff from this slice's own cut base (_ss_cut_base_for) to its cut_commit, minus every path
+#     the document's `not_landing` globs or the standing SS_STANDING_NOT_LANDING set hold back --
+#     the same holdback filter ss_cut_commit_tree applies when BUILDING that slice's tree, so
+#     the comparison set and the built content agree. Without this arm a commit-cut slice had no
+#     pathspecs at all, so both tests returned false unconditionally and such a slice could
+#     never be recognised as landed, however plainly its content was on the target.
+_ss_slice_content_pathspecs() {
+  local id="$1" cc base p g any=0 held
+  local -a globs not_landing_globs
   mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
     .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
-  pathspecs=()
-  local g
   for g in "${globs[@]}"; do
     [ -n "$g" ] || continue
-    pathspecs+=(":(glob)${g}")
+    printf ':(glob)%s\0' "$g"
+    any=1
   done
-  [ "${#pathspecs[@]}" -gt 0 ] || return 1
+  [ "$any" -eq 0 ] || return 0
+
+  cc="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .cut_commit // ""')"
+  [ -n "$cc" ] || return 0
+  base="$(_ss_cut_base_for "$id")"
+  [ -n "$base" ] || return 0
+
+  mapfile -d '' -t not_landing_globs < <(printf '%s' "$SS_DOC" | jq -j '
+    (.not_landing // [])[] | . + "\u0000"')
+
+  while IFS= read -r -d '' p; do
+    [ -n "$p" ] || continue
+    held=0
+    for g in "${not_landing_globs[@]}" "${SS_STANDING_NOT_LANDING[@]}"; do
+      [ -n "$g" ] || continue
+      if _ss_path_matches_glob "$p" "$g"; then
+        held=1
+        break
+      fi
+    done
+    [ "$held" -eq 1 ] && continue
+    printf ':(literal)%s\0' "$p"
+  done < <(git diff --name-only -z "$base" "$cc" 2>/dev/null)
+}
+
+# ss_slice_content_matches_target <id> <content-commit> -- the content-based merged test: true
+# (exit 0) when the content this slice carries (_ss_slice_content_pathspecs) is byte-identical
+# at <content-commit> and at the target's current tip. A content test, never a commit-ancestry
+# test, so a squash merge (no shared history, identical resulting content) is recognised.
+#
+# <content-commit> is ordinarily the slice's own BUILT commit. It may also be the work ref
+# itself: `reconcile` passes the work commit for a slice that has no local ref at all, which is
+# how a series whose content landed without local refs surviving is still recognised. The
+# function makes no assumption either way -- it compares two trees over one pathspec set.
+ss_slice_content_matches_target() {
+  local id="$1" slice_commit="$2"
+  local -a pathspecs
+  mapfile -d '' -t pathspecs < <(_ss_slice_content_pathspecs "$id")
+  local -a filtered=()
+  local ps
+  for ps in "${pathspecs[@]}"; do
+    [ -n "$ps" ] && filtered+=("$ps")
+  done
+  [ "${#filtered[@]}" -gt 0 ] || return 1
   local diff_out
-  diff_out="$(git diff --name-only "$slice_commit" "$SS_TARGET_COMMIT" -- "${pathspecs[@]}" 2>/dev/null)"
+  diff_out="$(git diff --name-only "$slice_commit" "$SS_TARGET_COMMIT" -- "${filtered[@]}" 2>/dev/null)"
   [ -z "$diff_out" ]
 }
 
@@ -1873,18 +2194,16 @@ ss_slice_content_matches_target() {
 # false means the slice's own declared paths have drifted on the work ref since it was built.
 ss_slice_content_matches_work_ref() {
   local id="$1" slice_commit="$2"
-  local -a globs pathspecs
-  mapfile -d '' -t globs < <(printf '%s' "$SS_DOC" | jq -j --arg id "$id" '
-    .slices[] | select(.id == $id) | (.paths // [])[] | . + "\u0000"')
-  pathspecs=()
-  local g
-  for g in "${globs[@]}"; do
-    [ -n "$g" ] || continue
-    pathspecs+=(":(glob)${g}")
+  local -a pathspecs
+  mapfile -d '' -t pathspecs < <(_ss_slice_content_pathspecs "$id")
+  local -a filtered=()
+  local ps
+  for ps in "${pathspecs[@]}"; do
+    [ -n "$ps" ] && filtered+=("$ps")
   done
-  [ "${#pathspecs[@]}" -gt 0 ] || return 1
+  [ "${#filtered[@]}" -gt 0 ] || return 1
   local diff_out
-  diff_out="$(git diff --name-only "$slice_commit" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null)"
+  diff_out="$(git diff --name-only "$slice_commit" "$SS_WORK_COMMIT" -- "${filtered[@]}" 2>/dev/null)"
   [ -z "$diff_out" ]
 }
 
@@ -2245,9 +2564,45 @@ ss_cmd_defer() {
 # degrade-and-skip, mirroring ss_cmd_status's own never-refuse-on-report philosophy, because the
 # whole point of this subcommand is to run unconditionally on every invocation without ever
 # being the reason `/slice` stops.
+# _ss_reconcile_series_is_current <current-branch> <current-commit> <resolved-work-commit> --
+# the identity guard deciding whether the series document now in SS_DOC belongs to the checkout
+# `reconcile` is running in.
+#
+# Compares the work ref's BRANCH against the current branch, not two resolved commits. The
+# commit comparison it replaces answered a different question -- "is this series' work ref
+# currently at the same commit as HEAD" -- which is false for every series the moment one commit
+# lands on the work ref, and false for every series whose document records only a pinned
+# `work_ref.commit`. Either case made `reconcile` skip the series silently, via a bare
+# `continue` producing no report line at all: the symptom was a series whose content had plainly
+# landed and which no command path could ever advance.
+#
+# A commit comparison is retained as the fallback for a document that records no
+# `work_ref.name`, and for a detached checkout (no current branch to compare against) -- in
+# both cases there is no branch identity to test. It is an ANCESTOR test, not the equality test
+# it replaces: a series whose pinned work commit is reachable from the current HEAD belongs to
+# this checkout, and the commits that have landed on top of it since are exactly what the
+# equality test wrongly read as "a different series".
+_ss_reconcile_series_is_current() {
+  local current_branch="$1" current_commit="$2" work_commit="$3" name doc_branch
+  name="$(printf '%s' "$SS_DOC" | jq -r '.work_ref.name // empty')"
+  if [ -n "$name" ] && [ -n "$current_branch" ]; then
+    doc_branch="$(git rev-parse --abbrev-ref "$name" 2>/dev/null || true)"
+    [ -n "$doc_branch" ] || doc_branch="${name#refs/heads/}"
+    [ "$doc_branch" = "$current_branch" ]
+    return $?
+  fi
+  [ -n "$current_commit" ] || return 1
+  git merge-base --is-ancestor "$work_commit" "$current_commit" 2>/dev/null
+}
+
 ss_cmd_reconcile() {
-  local current_commit=""
+  local current_commit="" current_branch=""
   current_commit="$(git rev-parse HEAD 2>/dev/null || true)"
+  current_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  # A detached checkout reports the literal string "HEAD"; treat that as "no current branch" so
+  # the guard above falls back to its commit comparison rather than matching a document whose
+  # own work_ref.name happens to be "HEAD".
+  [ "$current_branch" = "HEAD" ] && current_branch=""
 
   local -a doc_files=()
   shopt -s nullglob
@@ -2277,7 +2632,7 @@ ss_cmd_reconcile() {
     [ -n "$target_commit" ] || continue
     work_commit="$(ss_resolve_work_ref_commit)"
     [ -n "$work_commit" ] || continue
-    [ -n "$current_commit" ] && [ "$work_commit" = "$current_commit" ] || continue
+    _ss_reconcile_series_is_current "$current_branch" "$current_commit" "$work_commit" || continue
 
     SS_TARGET_COMMIT="$target_commit"
     SS_WORK_COMMIT="$work_commit"
@@ -2299,12 +2654,34 @@ ss_cmd_reconcile() {
         ref="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .ref // ""')"
         [ -n "$ref" ] || ref="refs/heads/slice/${series_id}/${id}"
         local_commit="$(git rev-parse -q --verify "$ref" 2>/dev/null || true)"
-        if [ -n "$local_commit" ] && ss_slice_content_matches_target "$id" "$local_commit"; then
+        # Two routes to the same content verdict, and the ROUTE is what the local ref decides:
+        #
+        #   * ref present   -- compare the slice's own BUILT commit against the target. The
+        #                      pre-existing behaviour, unchanged.
+        #   * ref absent    -- compare the WORK REF against the target over the same pathspec
+        #                      set. A slice whose content has landed but whose local branch was
+        #                      deleted (or was never created in this checkout) has no built
+        #                      commit to compare, so the pre-existing route returned false
+        #                      unconditionally and the series could never be advanced by any
+        #                      command path. The work ref carries the same declared content by
+        #                      construction, which is why it is a sound stand-in here and not a
+        #                      weaker test.
+        local landed=0 via=""
+        if [ -n "$local_commit" ]; then
+          if ss_slice_content_matches_target "$id" "$local_commit"; then
+            landed=1
+            via="ref"
+          fi
+        elif ss_slice_content_matches_target "$id" "$work_commit"; then
+          landed=1
+          via="content"
+        fi
+        if [ "$landed" -eq 1 ]; then
           SS_DOC="$(printf '%s' "$SS_DOC" | jq --arg id "$id" '
             .slices |= map(if .id == $id then .state = "merged" else . end)')"
           state="merged"
           doc_changed=1
-          report_lines+=("SLICE ${series_id} ${id} marked merged")
+          report_lines+=("SLICE ${series_id} ${id} marked merged via=${via}")
         fi
       fi
       [ "$state" = "merged" ] && merged_ids+=("$id")
