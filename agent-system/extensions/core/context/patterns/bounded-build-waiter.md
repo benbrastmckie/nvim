@@ -209,8 +209,8 @@ need the direct propagation this section's "Copy this exact pointer text" block 
 Copy both lines below, verbatim and each on a single physical line, into the target agent's
 `## Critical Requirements` MUST and MUST NOT lists respectively, as the next sequential item of
 each. Do not renumber or reword any surrounding bullet. Each is a pointer, not a restatement: the
-behavioral MUST / MUST NOT core (the captured-`pid`/`kill -0`/outer-`timeout` idiom; the
-`run_in_background`/Monitor/unresolved-turn-end prohibition) stays stated canonically in
+behavioral MUST / MUST NOT core (the captured-`pid`, `kill -0`, and outer-`timeout` idiom; the
+`run_in_background`, Monitor, and unresolved-turn-end prohibition) stays stated canonically in
 "Required Rules" and "The Canonical Idiom" above — not duplicated in each agent body, which is
 what made 25 independently-drifting literal copies a maintenance hazard in the first place.
 

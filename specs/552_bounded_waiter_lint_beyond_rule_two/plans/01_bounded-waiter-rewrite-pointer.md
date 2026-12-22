@@ -314,29 +314,42 @@ and the last — that red is expected, not a failure.
 
 ---
 
-### Phase 3: Output-capture form, redeploy, and close [NOT STARTED]
+### Phase 3: Output-capture form, redeploy, and close [COMPLETED]
 
 **Goal**: `batch-gate-stage.md` prescribes a direct file redirect; the deployed tree is current;
 the task's own gates are green.
 
 **Tasks**:
-- [ ] Re-read `batch-gate-stage.md`'s detached-launch prescription (the `nohup ... &` step with
+- [x] Re-read `batch-gate-stage.md`'s detached-launch prescription (the `nohup ... &` step with
       the pid written to `specs/.orchestration/.batch-gate-pid-${session_id}`, around line 703,
       plus its "Detachment Mechanics" section) and bring it in line with 561's ruling: output is
       captured by a direct file redirect, never a `tail -N` pipe. Measured at authoring time: the
       file contains no `tail -N` pipe today — every "tail" occurrence is the prose sense ("the
       script's own tail"). Confirm at HEAD, then state the redirect explicitly on the launch form
-      if it is absent, rather than inventing a defect.
-- [ ] Review the `batch-gate-stage.md` `index-entries.json` summary against the edit; regenerate
-      line counts.
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`. The dispatch
+      if it is absent, rather than inventing a defect. *(completed: confirmed at HEAD -- no defect
+      existed; `SKILL.md`'s own launch already used a direct redirect. Added an explicit statement
+      of the direct-redirect requirement to both step 2's prose and a new Detachment Mechanics
+      bullet in `batch-gate-stage.md`, since its prose previously elided the capture form entirely
+      with "...".)*
+- [x] Review the `batch-gate-stage.md` `index-entries.json` summary against the edit; regenerate
+      line counts. *(completed: summary reviewed, confirmed accurate as written -- it describes
+      the gate's purpose, not this implementation-level detail; line_count regenerated 825->831)*
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`. The dispatch
       reports core as STALE relative to the source store before this task's edits, so this
       discharges pre-existing drift as well as this task's own. Use the plain foreground form
       with the Bash tool's `timeout` parameter raised to `600000` — measured today to work
-      exactly as documented (see Overview).
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh` from whichever path
+      exactly as documented (see Overview). *(completed: the plain foreground form ran exactly as
+      documented. First attempt landed but surfaced a genuine self-introduced
+      dead-command-recommendation lint FAIL -- bounded-build-waiter.md's new pointer-source prose
+      wrote the literal substring "/outer-`timeout`", misparsed as a dead slash-command; fixed by
+      rewording, confirmed 0 violations, then redeployed again. The second deploy's only remaining
+      fast-gate FAIL is task-reference lint on `test-git-commit-phase.sh`'s literal `--task 999`
+      CLI-flag fixture -- a file this task never touched, committed well before this task started,
+      confirmed pre-existing and out of scope.)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh` from whichever path
       resolves (source store: `agent-system/extensions/core/scripts/tests/`) to confirm the hook
-      is unregressed — expected green and untouched, since no phase edits the hook.
+      is unregressed — expected green and untouched, since no phase edits the hook. *(completed:
+      33 passed, 0 failed, exactly as expected)*
 
 **Timing**: 0.5 hours
 
@@ -353,22 +366,36 @@ the task's own gates are green.
 - Under `/orchestrate`, this phase's own in-dispatch obligation is the scoped touched-path check
   — `bash .claude/scripts/verify-touched.sh <this task's touched paths>` — plus an explicit
   deferral of the complete gate set to the orchestration close (Move 4's batch gate). It does not
-  invoke the full battery itself.
-- `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` passes.
-- `test-validate-bounded-waiter.sh` passes.
+  invoke the full battery itself. *(completed: `verify-touched.sh --task-dir ... <3 touched
+  paths>` -- 17 suite(s) selected, 0 project gate(s), 0 owed, 0 no-suite-by-class -- 17 passed, 0
+  failed)*
+- `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` passes. *(completed:
+  0 FAIL, 12 warnings unrelated to this task, against both the source-store and deployed copies)*
+- `test-validate-bounded-waiter.sh` passes. *(completed: 33 passed, 0 failed)*
 - The deployed-vs-source drift gate, deferred by name from Phases 1 and 2, is discharged here by
   the redeploy. Measure its HEAD baseline before claiming a clean pass; this plan records none.
+  *(completed: redeployed via `deploy-headless.sh`'s plain foreground form; fast-gate battery
+  landed at 1 of 43 checks failing -- the pre-existing, out-of-scope task-reference finding named
+  above, confirmed unrelated to this task's own edits. The gate5 drift findings this task's own
+  edits would have produced, plus the pre-existing drift the dispatch's own deploy-freshness-context
+  already flagged before this task started, are both discharged: deployed content for every file
+  this task touched now matches source verbatim.)*
 
 ## Testing & Validation
 
-- [ ] Both pattern files are smaller than at HEAD and state only measured numbers or
-      explicitly-flagged safety margins.
-- [ ] Both state the harness's actual behavior: the 600 s foreground ceiling with the tool
+- [x] Both pattern files are smaller than at HEAD and state only measured numbers or
+      explicitly-flagged safety margins. *(verified: bounded-build-waiter.md 541->523 lines,
+      39,157->37,753 bytes; external-process-wait.md 206->203 lines, 13,464->13,039 bytes)*
+- [x] Both state the harness's actual behavior: the 600 s foreground ceiling with the tool
       `timeout` parameter raised, confirmed 2026-12-21, and the sub-600s-backgrounding diagnostic.
-- [ ] No agent contract carries a literal copy of the bullet pair.
-- [ ] `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` passes.
-- [ ] `test-validate-bounded-waiter.sh` passes.
-- [ ] `test-lint-agent-contracts.sh` passes.
+      *(verified)*
+- [x] No agent contract carries a literal copy of the bullet pair. *(verified with the one named
+      caveat: `general-implementation-agent.md`, the explicitly-excluded authoritative prose
+      home, still carries its own independent elaboration -- not a carrying contract)*
+- [x] `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` passes. *(verified:
+      0 FAIL against both the source-store and the redeployed copy)*
+- [x] `test-validate-bounded-waiter.sh` passes. *(verified: 33 passed, 0 failed)*
+- [x] `test-lint-agent-contracts.sh` passes. *(verified: 80 passed, 0 failed)*
 
 ## Artifacts & Outputs
 

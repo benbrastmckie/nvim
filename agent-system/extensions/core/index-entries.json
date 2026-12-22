@@ -1655,7 +1655,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 1091,
+      "line_count": 1146,
       "keywords": [
         "state",
         "schema",
@@ -2740,7 +2740,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Batch gate stage (Move 4): the once-per-invocation shared verify-deploy.sh gate run, with confirmation and per-task finding attribution, for a multi-task /orchestrate batch; single-task/bare-implement invariance; coexistence boundary with the conclusion stage",
-      "line_count": 825,
+      "line_count": 831,
       "keywords": [
         "batch-gate-stage",
         "move-4",

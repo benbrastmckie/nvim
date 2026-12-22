@@ -700,7 +700,10 @@ that file for the exact fire-and-forget launch. In outline:
 1. Resolve `mt_state_file` (already in scope at this point in Move 4 — the same file Move 1 seeded
    and every cycle's postflight has been accumulating into).
 2. Launch `scripts/orchestrate-batch-gate.sh --session "$session_id" --state-file "$mt_state_file"`
-   fire-and-forget: a plain foreground Bash call's `nohup ... &`, pid captured to
+   fire-and-forget: a plain foreground Bash call's `nohup ... &`, with its output captured by a
+   direct file redirect (`>"$bg_log" 2>&1`) on the same launch line — never a `tail -N` pipe,
+   which also substitutes `tail`'s own exit status for the launcher's (see
+   `context/patterns/bounded-build-waiter.md`'s Rule 1 for why) — and the pid captured to
    `specs/.orchestration/.batch-gate-pid-${session_id}` for operator diagnostics only, with no
    wait of any kind following it — see "Detachment Mechanics" below for the full contract this
    launch form must satisfy. The script's own durable side effect — a `batch_gate` key added to
@@ -736,6 +739,9 @@ launch form carries contractual weight, not merely a shell-idiom preference:
 - **The launch MUST be a plain foreground Bash call's `nohup ... &`.** A plain backgrounded
   child process is reparented away from the harness's own process tree within about a second,
   which is what lets it survive the orchestrating session's own exit.
+- **The launch MUST capture output with a direct file redirect, never a `tail -N` pipe.** The
+  redirect (`>"$bg_log" 2>&1`) sits on the same `nohup ... &` line, so the battery's own stdout/
+  stderr is never lost regardless of when a caller later reads `$bg_log`.
 - **The launch MUST NOT be issued via `Bash(run_in_background: true)`.** A harness-tracked
   background task's whole process tree is killed on `TaskStop` — using that mode here would kill
   the battery the moment this session ends, defeating the entire point of detaching it.
