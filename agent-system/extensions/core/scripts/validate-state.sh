@@ -964,6 +964,7 @@ KNOWN_ENTRY_FIELDS=(
   effort_budget depth_budget route_verdict_usage
   split_depth hold_until_condition
   blocked_cause
+  audit_verdict audit_override
 )
 unknown_entry=$(jq -r '.active_projects[] | keys[]' "$STATE_FILE" 2>/dev/null | sort -u | while IFS= read -r k; do
   known=0

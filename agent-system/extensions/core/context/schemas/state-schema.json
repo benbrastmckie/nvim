@@ -697,6 +697,61 @@
           "type": "boolean",
           "description": "Documented-optional. When true, roadmap-integration.sh renders the EXT-BLOCKED status token for this task, ahead of the dependency-derived token."
         },
+        "audit_verdict": {
+          "type": "object",
+          "description": "Documented-optional, written once at task creation by state-write.sh's --audit-verdict FILE arm: the durable record of the pre-creation overlap audit for this entry's own proposal. A SUMMARY of the matched verdict object, never that object verbatim -- see that script's own audit_verdict_summarize() for the reduction it applies. An entry the verdict file did not match carries audit_override instead; the two are mutually exclusive by construction and never both appear.",
+          "properties": {
+            "proposal": {
+              "type": "object",
+              "description": "The audited proposal's identity, copied verbatim from the verdict file.",
+              "properties": {
+                "id": { "type": "string", "description": "The proposal id the verdict was matched on -- this entry's own project_name." },
+                "project_number": { "type": ["number", "null"], "description": "Null as written: the number is allocated after the audit runs." },
+                "title": { "type": "string", "description": "The proposal's title as audited." }
+              },
+              "additionalProperties": true
+            },
+            "verdict_counts": {
+              "type": "object",
+              "description": "Each verdict string the audit produced, mapped to its occurrence count. Keys are the auditor's own verdict vocabulary and are deliberately NOT enumerated here, so adding a verdict class never retroactively invalidates an entry already written.",
+              "additionalProperties": { "type": "number" }
+            },
+            "verdicts_detail": {
+              "type": "array",
+              "description": "The actionable verdicts alone (duplicate-of-open, subset-of-open, superset-of-open, overlaps-open, narrow-open), capped at the writer's own detail_cap of 25. Elements pass through from the verdict file rather than being reshaped, so additional keys are permitted by design.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "verdict": { "type": "string" },
+                  "project_number": { "type": ["number", "null"] },
+                  "project_name": { "type": "string" },
+                  "shared_paths": { "type": "array", "items": { "type": "string" } },
+                  "mechanical_class": { "type": "string" },
+                  "semantic_score": { "type": "number" }
+                },
+                "additionalProperties": true
+              }
+            },
+            "passes": {
+              "type": "object",
+              "description": "Whether each audit layer ran to completion.",
+              "properties": {
+                "mechanical": { "type": "boolean" },
+                "semantic": { "type": "boolean" }
+              },
+              "additionalProperties": true
+            },
+            "degradations_count": {
+              "type": "number",
+              "description": "How many degradations the audit recorded. A count only -- the degradation objects themselves are deliberately not carried into specs/state.json."
+            }
+          },
+          "additionalProperties": false
+        },
+        "audit_override": {
+          "type": "string",
+          "description": "Documented-optional, written once at task creation by state-write.sh's --audit-override REASON arm, and mutually exclusive with audit_verdict. Names why creation proceeded for an entry the verdict file did not match."
+        },
         "milestone_disposition": {
           "type": "object",
           "description": "Documented-optional. Records ONLY a deliberate decision that this task belongs to no milestone, and NEVER a positive membership (which lives in roadmap_milestones[].batches[].task_ids and is made unique there by validate-state.sh Check 13(b)). ABSENT means the question was never asked; present means it was asked and answered none. Written at task-creation time by the surfaces listed in context/patterns/milestone-assignment-pattern.md.",
