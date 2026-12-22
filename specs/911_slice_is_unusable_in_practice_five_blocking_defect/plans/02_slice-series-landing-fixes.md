@@ -520,7 +520,7 @@ per-landing hand merge.
 
 ---
 
-### Phase 5: `--pr` Series-Scoped Push Grant and the Landing-Modes Contract [NOT STARTED]
+### Phase 5: `--pr` Series-Scoped Push Grant and the Landing-Modes Contract [COMPLETED]
 
 **Goal**: One typed `/slice --pr` mints a series-scoped grant sufficient for every ready slice's
 push, bound to the pinned work commit so a concurrent commit cannot invalidate it; and the

@@ -61,6 +61,19 @@ registered) holds in every load state. `/please git <any subcommand>` (the open 
 class) reaches the SAME exception a second way, bound to the exact argv — not a wider one; see
 `commands/please.md`.
 
+**Second scoped exception, user-invoked `/slice --pr`** (`hooks/please-grant.sh`'s fourth mint
+prefix, after `/please`, `/tag` and `/pr`): it mints the series-scoped `push_slice_series` class
+— one grant per unmerged slice of the ONE in-flight series for the current work ref, each bound
+to that series' `slice/<series_id>/*` ref pattern and to its pinned work commit, consumed one at
+a time by `guard-git-push.sh`. This is the only prefix that mints more than one grant from one
+typed line, and it is still exactly one authorization: the operator typed one line naming one
+series. Bounded to non-force pushes of that one series' slice refs — every force form is
+categorically excluded for this class, and no other series' ref, no nested id, and no ordinary
+branch can match its pattern. Every other `/slice` invocation (`--stack`, a bare `/slice`,
+`--plan`) mints nothing at all, because those paths push no slice branch. See
+`context/standards/push-consent-relay.md` and
+`agent-system/extensions/git/context/contracts/slice-landing-modes.md`.
+
 ### 4. Submitting or Altering a Review or Comment
 
 Agents MUST NOT submit a pull-request review, a pull-request comment, or an issue comment:
@@ -94,6 +107,16 @@ bounds the staleness; it does not eliminate it.
 ### 5. Autonomous /slice Invocation
 
 Agents MUST NOT invoke the `/slice` command. The `/slice` command may only be invoked directly by the user after explicit approval of the changes.
+
+**What a typed `/slice --pr` does and does not need a grant for.** Its PUSHES need one: a slice
+branch reaching a remote is a push like any other, and `guard-git-push.sh` admits it only on a
+live, matching, fresh grant — which is why `/slice --pr` is itself a mint prefix (§3's second
+scoped exception above). Its OPENS need none: `gh pr create` / `glab mr create` are not
+hook-guarded at all, so nothing is consumed when a request is opened. That asymmetry is a
+statement of the enforcement surface as it stands, not an endorsement — the prohibition on an
+AGENT opening a request (§1 above) is unchanged and unconditional, and holds by rule rather than
+by hook. In `--stack` mode no slice branch is pushed and no request is opened, so that mode
+needs no grant of either kind.
 
 ## Required Behavior
 

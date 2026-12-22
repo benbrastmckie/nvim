@@ -125,6 +125,13 @@ PG_EVENTS_APPEND="${PG_SCRIPTS_DIR}/events-append.sh"
 source "${PG_LIB_DIR}/common.sh" 2>/dev/null || true
 
 PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
+
+# PG_SERIES_EXPIRY_WINDOW -- the freshness window for push_slice_series grants alone. The global
+# 600s default is shorter than a review pass plus an approval plus ten pushes, which is the exact
+# shape this class exists to serve; widening the GLOBAL default to suit it would lengthen every
+# other class's window too, including the single-push ones the short window protects. A
+# per-class window is the narrower change.
+PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # gh_review is the one class that is not a git action: it authorizes exactly one outward
 # GitHub submission (a pull-request review, a pull-request comment or an issue comment), and is
 # consumed by hooks/guard-gh-write.sh. Its fields are reused, not reinterpreted: REMOTE holds
@@ -170,7 +177,36 @@ PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
 # existing hatch at all). PHASE 0.5 is deliberately NOT a consume point -- see
 # update-task-status.sh's own PHASE 0.5 header for why that gate's remedy is already
 # agent-reachable without a grant.
-PG_ACTION_CLASSES="push_branch push_tag reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
+# push_slice_series -- /slice --pr's SERIES-SCOPED slice-branch push. The one class whose stored
+# REF is a WILDCARD PATTERN (`slice/<series_id>/*`) matched against a concrete ref at consume
+# time, and the one class whose HEAD_SHA binds to neither `refs/heads/<ref>` nor `HEAD`.
+#
+# PER-CLASS HEAD_SHA BINDING -- the fact that decides whether any future wildcard class is
+# possible at all, stated here rather than left derivable only from pg_grant_find_match's own
+# conditional:
+#   push_branch         -> `refs/heads/<ref>`, resolved from the grant's own REF field.
+#   push_slice_series   -> the PINNED WORK COMMIT of the series the ref names
+#                          (pg_series_pinned_commit), resolved from that series' own document.
+#   every other class   -> `HEAD`.
+# A `push_branch` grant could never have carried a `slice/<series>/*` wildcard, for two
+# independent reasons: `git rev-parse refs/heads/slice/<series>/*` resolves to nothing, so such
+# a grant cannot MINT at all; and even if it could, one bound HEAD_SHA cannot cover N
+# differently-committed slice branches. `/tag`'s own `refs/tags/*` wildcard works only because
+# push_tag resolves HEAD instead. So this is a NEW CLASS, never a new grammar form on an
+# existing one.
+#
+# Binding to the pin rather than to HEAD is what makes the grant survive the case it exists for:
+# a concurrent commit landing on the work ref moves HEAD, and a HEAD-bound grant would die on
+# it -- exactly the invalidation the pin was introduced to tolerate. Both sides resolve the pin
+# the same way from the same document, so mint and consume agree without threading any state.
+#
+# Single-use is handled by minting N grants from ONE typed prompt -- one per ready slice -- not
+# by a counted-uses field: pg_grant_consume both deletes the grant file and appends its HMAC to
+# the `.consumed` ledger precisely so re-materialising the bytes cannot re-authorize, and a
+# counted field would be a schema widening on a file whose every field is "required exactly
+# once", with its own HMAC coverage to get right. N separate files, N separate HMACs, N
+# consumes.
+PG_ACTION_CLASSES="push_branch push_tag push_slice_series reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
 
 # PG_TARGET_REPO_SAME -- the sentinel TARGET_REPO value written whenever no explicit
 # cross-repository target was named at mint or match time. An empty TARGET_REPO value is never
@@ -439,6 +475,14 @@ pg_categorical_excluded() {
     echo "bare --force/-f is never grant-authorizable, on any ref"
     return 0
   fi
+  if [ "$action_class" = "push_slice_series" ] && [ "$force" != "0" ]; then
+    # A series-scoped grant covers N pushes from one typed prompt; admitting a force form into
+    # that multiplicity is a different and much larger authorization than the operator typed.
+    # Bounded to non-force pushes outright, not merely by the FORCE-field equality the matcher
+    # already applies.
+    echo "a force form is never grant-authorizable for a series-scoped slice-branch push (push_slice_series)"
+    return 0
+  fi
   if [ "$force" = "lease" ]; then
     if pg_is_default_branch "$remote" "$ref"; then
       echo "any force form (including --force-with-lease) on the default branch is never grant-authorizable"
@@ -482,6 +526,91 @@ pg_categorical_excluded() {
   esac
   echo ""
   return 1
+}
+
+# --- push_slice_series helpers ----------------------------------------------------------------
+
+# pg_series_id_from_ref <ref> -- echoes the series id embedded in a slice ref, or empty. Accepts
+# both the CONCRETE form a guard sees at consume time (`slice/<series_id>/<slice_id>`) and the
+# WILDCARD form a grant stores (`slice/<series_id>/*`). Echoes nothing for any other shape, which
+# is what makes every non-slice ref unreachable by this class.
+pg_series_id_from_ref() {
+  local ref="$1" rest sid
+  case "$ref" in
+    slice/*/*) ;;
+    *) return 1 ;;
+  esac
+  rest="${ref#slice/}"
+  sid="${rest%%/*}"
+  [ -n "$sid" ] || return 1
+  case "$sid" in
+    *'*'*|*'?'*|*'['*) return 1 ;;   # the series id itself is never a pattern
+  esac
+  printf '%s' "$sid"
+}
+
+# pg_series_ref_matches_pattern <concrete-ref> <stored-pattern> -- true when the concrete ref is
+# inside the pattern's own series and the pattern is the exact `slice/<series_id>/*` shape. A
+# deliberately NARROW test: the only wildcard admitted is a trailing `*` in the slice-id
+# position, so a stored pattern can never widen past one series, and never past a slice ref at
+# all.
+pg_series_ref_matches_pattern() {
+  local ref="$1" pattern="$2" pat_sid ref_sid slice_id
+  case "$pattern" in
+    slice/*/'*') ;;
+    *) return 1 ;;
+  esac
+  pat_sid="$(pg_series_id_from_ref "$pattern")" || return 1
+  ref_sid="$(pg_series_id_from_ref "$ref")" || return 1
+  [ "$pat_sid" = "$ref_sid" ] || return 1
+  # The concrete ref's slice-id component must be a real, non-empty, non-nested id.
+  slice_id="${ref#slice/${ref_sid}/}"
+  [ -n "$slice_id" ] || return 1
+  case "$slice_id" in
+    */*) return 1 ;;
+    '*') return 1 ;;
+  esac
+  return 0
+}
+
+# pg_series_pinned_commit <ref> [target_repo] -- echoes the PINNED WORK COMMIT of the series the
+# given slice ref names, or empty. Resolved from that series' own durable document
+# (specs/.orchestration/slices/<series_id>.json): `.work_ref.commit` first -- the commit fixed
+# when the series was approved -- falling back to `.work_ref.name` only when no commit is
+# recorded or the recorded one no longer resolves. This is the SAME preference order
+# slice-series.sh's own ss_resolve_work_ref_pin applies, so the grant binds to exactly the commit
+# `check`/`build` cut from.
+#
+# Called identically at mint time (please-grant.sh) and at match time (pg_grant_find_match), so
+# the two sides compare the same derivation of the same document rather than one side trusting
+# the other's snapshot.
+pg_series_pinned_commit() {
+  local ref="$1" target_repo="${2:-}"
+  local sid doc recorded resolved root
+  sid="$(pg_series_id_from_ref "$ref")" || return 1
+
+  if [ -n "$target_repo" ] && [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
+    root="$target_repo"
+  else
+    root="$(pg_project_root)" || root=""
+  fi
+  [ -n "$root" ] || return 1
+  doc="${root}/specs/.orchestration/slices/${sid}.json"
+  [ -f "$doc" ] || return 1
+
+  recorded="$(jq -r '.work_ref.commit // empty' "$doc" 2>/dev/null)" || recorded=""
+  if [ -n "$recorded" ]; then
+    resolved="$(git -C "$root" rev-parse -q --verify "${recorded}^{commit}" 2>/dev/null)" || resolved=""
+    if [ -n "$resolved" ]; then
+      printf '%s' "$resolved"
+      return 0
+    fi
+  fi
+  recorded="$(jq -r '.work_ref.name // empty' "$doc" 2>/dev/null)" || recorded=""
+  [ -n "$recorded" ] || return 1
+  resolved="$(git -C "$root" rev-parse -q --verify "${recorded}^{commit}" 2>/dev/null)" || return 1
+  [ -n "$resolved" ] || return 1
+  printf '%s' "$resolved"
 }
 
 # --- Grant mint / verify / match / consume ---------------------------------------------------
@@ -624,12 +753,28 @@ pg_grant_verify() {
 
 # pg_grant_fresh <timestamp> -- 0 iff 0 <= (now - timestamp) <= PG_EXPIRY_WINDOW. A future-dated
 # timestamp (negative age) fails, same shape as guard-destructive-git.sh's 120s marker check.
+# pg_grant_expiry_window [action_class] -- echoes the freshness window, in seconds, that applies
+# to the given action class: PG_SERIES_EXPIRY_WINDOW for push_slice_series, PG_EXPIRY_WINDOW for
+# every other class and for an omitted argument. One function, so the mint path's own echoed
+# "expires in Ns" line and the match path's freshness test can never disagree.
+pg_grant_expiry_window() {
+  if [ "${1:-}" = "push_slice_series" ]; then
+    printf '%s' "$PG_SERIES_EXPIRY_WINDOW"
+  else
+    printf '%s' "$PG_EXPIRY_WINDOW"
+  fi
+}
+
+# pg_grant_fresh <timestamp> [action_class] -- the <action_class> argument is OPTIONAL and
+# selects the per-class window above; omitted, it resolves to the global PG_EXPIRY_WINDOW, so
+# every existing single-argument call site behaves exactly as before this parameter existed.
 pg_grant_fresh() {
-  local ts="$1" now age
+  local ts="$1" action_class="${2:-}" now age window
   case "$ts" in ''|*[!0-9]*) return 1 ;; esac
   now="$(date -u +%s)" || return 1
   age=$(( now - ts ))
-  [ "$age" -ge 0 ] && [ "$age" -le "$PG_EXPIRY_WINDOW" ]
+  window="$(pg_grant_expiry_window "$action_class")"
+  [ "$age" -ge 0 ] && [ "$age" -le "$window" ]
 }
 
 # pg_grant_find_match <action_class> <remote> <ref> <force> [target_repo] -- picks the newest
@@ -660,6 +805,10 @@ pg_grant_find_match() {
     else
       head_sha="$(git rev-parse --verify --quiet "refs/heads/${ref}" 2>/dev/null)" || return 1
     fi
+  elif [ "$action_class" = "push_slice_series" ]; then
+    # Neither refs/heads/<ref> nor HEAD -- the PINNED WORK COMMIT of the series the ref names.
+    # See PG_ACTION_CLASSES' own per-class binding table for why.
+    head_sha="$(pg_series_pinned_commit "$ref" "$target_repo")" || return 1
   else
     if [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
       head_sha="$(git -C "$target_repo" rev-parse HEAD 2>/dev/null)" || return 1
@@ -674,7 +823,7 @@ pg_grant_find_match() {
     [ -e "$f" ] || continue
     pg_grant_verify "$f" || continue
     pg_hmac_already_consumed "$PG_F_HMAC" && continue
-    pg_grant_fresh "$PG_F_TIMESTAMP" || continue
+    pg_grant_fresh "$PG_F_TIMESTAMP" "$action_class" || continue
     [ "$PG_F_ACTION_CLASS" = "$action_class" ] || continue
     [ "$PG_F_REMOTE" = "$remote" ] || continue
     [ "$PG_F_FORCE" = "$force" ] || continue
@@ -683,6 +832,8 @@ pg_grant_find_match() {
     if [ "$action_class" = "push_tag" ]; then
       case "$ref" in refs/tags/*) ;; *) continue ;; esac
       [ "$PG_F_REF" = "refs/tags/*" ] || continue
+    elif [ "$action_class" = "push_slice_series" ]; then
+      pg_series_ref_matches_pattern "$ref" "$PG_F_REF" || continue
     else
       [ "$PG_F_REF" = "$ref" ] || continue
     fi

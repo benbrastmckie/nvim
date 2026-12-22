@@ -1444,7 +1444,28 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    `30 ref_compare_and_swap_conflict` (a ref moved concurrently — re-run). Print the refusal
    verbatim and **STOP**; never force a ref and never retry with a different form.
 
-   **In `pr` mode**, ask which slice is next:
+   **In `--pr` mode, build the WHOLE SERIES too**, for the same reason: STEP 4 drafted every
+   ready milestone, and a `--pr` run pushes every ready slice's branch and opens its request in
+   the same run.
+   ```bash
+   bash .claude/scripts/slice-series.sh build specs/.orchestration/slices/<series_id>.json
+   ```
+   No `--only` selector, and no target advance — that is the stack mode's own mechanism and
+   `build` performs it only in that mode. Print every returned `SLICE <id> built ...` line, then
+   go to item 4 (greenness, per slice) and item 5 (one push line per slice).
+
+   **THE DEPENDENT-CHAIN RETARGET COST, STATED HERE AND NOT DISCOVERED AT OPEN TIME**: a slice
+   with a `base_slice` opens its request against its PREDECESSOR'S branch, not against the
+   target. Each time a predecessor merges, every dependent's already-open request must be
+   retargeted to the target (STEP 6's "A base retarget due" bullet offers it; STEP 7 performs it,
+   only on an explicit yes). A ten-slice dependent chain therefore costs up to nine retargets
+   over the series' life. An INDEPENDENT slice bases on the target directly and carries none of
+   it. Print this cost, with the actual count for this series, alongside the proposal — the
+   operator chooses `--pr` or `--stack` knowing it, rather than meeting it one retarget at a
+   time.
+
+   **In `pr` mode, the one-slice-at-a-time path** remains available for a single-slice
+   continuation; ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
    ```
@@ -1506,16 +1527,32 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    followed by the always-printed closing line. The printed push line branches on this
    invocation's resolved landing mode (STEP 1).
 
-   **In `pr` mode** (unchanged):
+   **In `--pr` mode**: one line per built slice, and ONE typed line for the whole series.
+   ```
+   a  built  <short sha>   push: slice/<series_id>/a -> <remote>
+   b  built  <short sha>   push: slice/<series_id>/b -> <remote>   (base slice a)
+   grant: /slice --pr        mints one series-scoped grant per unmerged slice
+   then: /slice
+   ```
+   `<short sha>` is the first 7-12 characters of the slice's built commit.
+
+   **The typed line is `/slice --pr` itself, not N separate `/please push` lines.** A typed
+   `/slice --pr` is `hooks/please-grant.sh`'s fourth mint prefix and mints the series-scoped
+   `push_slice_series` class: one grant per unmerged slice of this series, each bound to this
+   series' `slice/<series_id>/*` ref pattern and to its PINNED work commit, consumed one at a
+   time by `guard-git-push.sh`. One typed line authorizes the whole series' pushes, where the
+   closed `push_branch` grammar would have cost one typed line per slice.
+   `guard-git-push.sh` still admits each push only on a live, matching, fresh grant: a force
+   form, a ref outside `slice/<series_id>/*`, and any ref in another series are all refused
+   whatever is live. Run each push UNDECORATED, per the warning below.
+
+   For a single-slice continuation reached through `next`/`--only`, the pre-existing closed form
+   is still correct and unchanged:
    ```
    a  built  <short sha>   /please push <remote> slice/<series_id>/a
    then: /slice
    ```
-   `<short sha>` is the first 7-12 characters of the slice's built commit. The exact
-   `/please push <remote> slice/<series_id>/<id>` line is what the operator types next — this
-   command never pushes it itself. There is never a second slice to report in the same
-   invocation under `--only`, so no `waits on` line is ever printed here. The closing
-   `then: /slice` line is always printed, on every one of the three branches in item 2.
+   The closing `then: /slice` line is always printed, on every branch in item 2.
 
    **In `--stack` mode**: exactly ONE push line, for the TARGET, for the whole series — never
    one per slice. Print each built slice's own report line first, then the single closing pair:
@@ -1619,6 +1656,12 @@ series exists and resolution found it unambiguous):
        ]
      }
      ```
+     **In a `--pr` run that has just pushed, every eligible slice is offered in this same
+     invocation and every selected one is opened in this same invocation** — the mode's whole
+     point is that pushing and opening happen together, not one slice per `/slice`. The chunking
+     above exists to respect `AskUserQuestion`'s own 2-4 option ceiling, never to spread one
+     series' opens across several invocations.
+
      **Disposition, for every eligible slice, whether selected or not**:
      - **Not selected**: run
        `bash .claude/scripts/slice-series.sh defer specs/.orchestration/slices/<series_id>.json <id>`

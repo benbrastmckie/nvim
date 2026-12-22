@@ -14,9 +14,11 @@ and is unconditionally registered, independent of whether this extension is load
 - `scripts/tests/test-slice-series.sh`, `scripts/tests/test-slice-greenness.sh`,
   `scripts/tests/test-slice-gate-forecast.sh`, `scripts/tests/test-slice-ci-tracker.sh`,
   `scripts/tests/test-please-grant.sh`
-- `hooks/please-grant.sh` (the sole mint path for every grant type `/please` and `/tag` issue)
+- `hooks/please-grant.sh` (the sole mint path for every grant type `/please`, `/tag`, `/pr`
+  and `/slice --pr` issue)
 - `skills/skill-tag/SKILL.md`
-- `context/contracts/slice-greenness-check.md`, `context/contracts/slice-ci-tracker.md`
+- `context/contracts/slice-greenness-check.md`, `context/contracts/slice-ci-tracker.md`,
+  `context/contracts/slice-landing-modes.md`
 
 Every moved surface keeps the flat deployed path it had in core: no consumer reference was
 rewritten.
@@ -34,7 +36,11 @@ model: what each mode pushes, under what grant, and what marks a slice merged.
 
 `--stack` needs no grant class of its own: it pushes no slice branch, and its single target push
 line is the **closed** `/please push <remote> <branch>` grammar `please-grant.sh` already mints.
-The "no agent ever pushes" enforcement in core is untouched by either mode.
+`--pr` does: a typed `/slice --pr` is `please-grant.sh`'s fourth mint prefix and mints the
+series-scoped `push_slice_series` class — one grant per unmerged slice of the one in-flight
+series, each bound to that series' `slice/<series_id>/*` ref pattern and to its pinned work
+commit, consumed one at a time. The "no agent ever pushes" enforcement in core is untouched by
+either mode.
 
 ## Reference Direction
 

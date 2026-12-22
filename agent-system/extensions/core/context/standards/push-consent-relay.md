@@ -25,9 +25,23 @@ Nothing in this mechanism is push-specific in its mechanics: a dispatched agent'
 call `AskUserQuestion` or mint a grant itself holds identically whatever class the sanctioned
 endpoint needs, and `/please`'s own mint path (`hooks/please-grant.sh`) is the same single
 literal-human-prompt-submission channel for every grant class it recognizes — `push_branch`/
-`push_tag`, the six destructive classes, `gh_review`, the open `git_command` class, and the
+`push_tag`, the series-scoped `push_slice_series` class, the six destructive classes,
+`gh_review`, the open `git_command` class, and the
 `merge`/`base_retarget`/`delete_merged_branch`/`close_without_merging` remote-write classes
-alike. This document is titled and exemplified around push only because push was the first,
+alike.
+
+**`push_slice_series` is the one class whose single typed prompt mints MORE THAN ONE grant**, and
+the relay shape is unchanged by that. A typed `/slice --pr` mints one grant per unmerged slice of
+the one in-flight series for the current work ref, each bound to the same series-scoped
+`slice/<series_id>/*` ref pattern and the same pinned work commit, each with its own file and its
+own HMAC. There is exactly one AUTHORIZATION — the operator typed one line, naming one series —
+exercised N times; `pg_grant_consume` deletes each grant and ledgers its HMAC, so N grants
+authorize at most N pushes and never N+1. The relay's own contract (`blocking: true`, a
+`user_decision` naming the exact line, nothing minting until the human types it) applies to that
+one line exactly as it does to a single-push class. Two bounds make the multiplicity safe to
+grant: every force form is categorically excluded for this class, and the stored pattern admits
+only a concrete slice ref inside its own series — never another series, never a nested id, never
+an ordinary branch. This document is titled and exemplified around push only because push was the first,
 motivating case; the pattern generalizes with **no mechanism change** — the same `user_decision`
 shape, the same `blocking: true` requirement, the same "a YES tells the human the exact
 `/please` line, nothing mints until they type it themselves" return leg, and the same

@@ -891,6 +891,257 @@ else
 fi
 
 # =====================================================================
+# =====================================================================
+# push_slice_series: the series-scoped slice-branch grant minted by a typed `/slice --pr`.
+#
+# A NEW action class, not a new grammar form: its stored REF is a `slice/<series_id>/*` wildcard
+# pattern matched against a concrete ref at consume time, and its HEAD_SHA binds to the series'
+# PINNED WORK COMMIT rather than to `refs/heads/<ref>` (which a wildcard never resolves) or to
+# `HEAD` (which any concurrent commit moves).
+# =====================================================================
+
+# make_series_fixture [series_id] [extra_series_id] -- make_fixture plus a durable series
+# document declaring two unmerged slices (`a`, `b`) and a third already `merged`, with both
+# unmerged slice branches built by plumbing, and `work_ref.commit` recorded as the PIN. When a
+# second series id is given, a second document is written for it too (same work ref), which the
+# mint path must then refuse as ambiguous. Echoes the repo path.
+make_series_fixture() {
+  local sid="${1:-s1}" extra_sid="${2:-}" repo pin tree
+  repo="$(make_fixture)"
+  pin="$(git -C "$repo" rev-parse HEAD)"
+  tree="$(git -C "$repo" rev-parse 'HEAD^{tree}')"
+  local sl
+  for sl in a b; do
+    git -C "$repo" update-ref "refs/heads/slice/${sid}/${sl}" \
+      "$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+         git -C "$repo" commit-tree "$tree" -p "$pin" -m "slice ${sl}")"
+  done
+  mkdir -p "${repo}/specs/.orchestration/slices"
+  cat >"${repo}/specs/.orchestration/slices/${sid}.json" <<EOF
+{
+  "series_id": "${sid}",
+  "target": {"remote": "origin", "branch": "master", "commit": ""},
+  "work_ref": {"name": "feature-x", "commit": "${pin}"},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "a", "title": "A", "paths": ["tracked.txt"], "depends_on": [], "state": "built", "ref": "refs/heads/slice/${sid}/a"},
+    {"id": "b", "title": "B", "paths": ["other.txt"], "depends_on": ["a"], "state": "built", "ref": "refs/heads/slice/${sid}/b"},
+    {"id": "c", "title": "C", "paths": ["done.txt"], "depends_on": [], "state": "merged"}
+  ]
+}
+EOF
+  if [ -n "$extra_sid" ]; then
+    sed "s/\"series_id\": \"${sid}\"/\"series_id\": \"${extra_sid}\"/" \
+      "${repo}/specs/.orchestration/slices/${sid}.json" >"${repo}/specs/.orchestration/slices/${extra_sid}.json"
+  fi
+  echo "$repo"
+}
+
+# run_mint_series_in <repo> <prompt> -- run_mint_in with PUSH_GRANT_PROJECT_ROOT pinned to the
+# fixture, which is what makes pg_series_pinned_commit resolve the FIXTURE's series document
+# rather than this real repository's (the same documented test-only override the nested-repo
+# cases above already rely on).
+run_mint_series_in() {
+  local repo="$1" prompt="$2"
+  ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" jq -n --arg p "$prompt" '{prompt:$p}' | PUSH_GRANT_PROJECT_ROOT="$repo" bash "$PHOOK" 2>&1 )
+}
+
+# run_guard_series_in <repo> <command> -- echoes the guard's exit code, with the same override.
+run_guard_series_in() {
+  local repo="$1" cmd="$2" code
+  ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" jq -n --arg c "$cmd" '{tool_name:"Bash", tool_input:{command:$c}}' \
+    | PUSH_GRANT_PROJECT_ROOT="$repo" bash "$GHOOK" ) >/dev/null 2>/dev/null
+  code=$?
+  echo "$code"
+}
+
+# --- mint ---------------------------------------------------------------------------------
+repo="$(make_series_fixture s1)"
+pin_sha="$(git -C "$repo" rev-parse HEAD)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+ps_n="$(grant_count_in "$repo")"
+ps_file="$(grant_files_in "$repo" | head -n1)"
+ps_action="$(field_in "$ps_file" ACTION_CLASS)"
+ps_remote="$(field_in "$ps_file" REMOTE)"
+ps_ref="$(field_in "$ps_file" REF)"
+ps_force="$(field_in "$ps_file" FORCE)"
+ps_sha="$(field_in "$ps_file" HEAD_SHA)"
+rm -rf "$repo"
+if [ "$ps_n" -eq 2 ] && [ "$ps_action" = "push_slice_series" ] && [ "$ps_remote" = "origin" ] \
+  && [ "$ps_ref" = "slice/s1/*" ] && [ "$ps_force" = "0" ] && [ "$ps_sha" = "$pin_sha" ]; then
+  common_test_pass "push_slice_series mint: /slice --pr mints ONE grant per unmerged slice (2 of 3), each bound to the series' pinned work commit with a slice/<series_id>/* ref pattern"
+else
+  common_test_fail "push_slice_series mint" "n=$ps_n action=$ps_action remote=$ps_remote ref=$ps_ref force=$ps_force sha=$ps_sha expected_pin=$pin_sha"
+fi
+
+# Every other /slice invocation mints NOTHING -- the fourth prefix's recognition is conditional
+# on the `--pr` token as its own word, and `--stack` pushes no slice branch at all.
+for prompt in "/slice" "/slice --stack" "/slice --plan" "/slice --preposterous" "/slice land the --prefix work"; do
+  repo="$(make_series_fixture s1)"
+  run_mint_series_in "$repo" "$prompt" >/dev/null
+  n="$(grant_count_in "$repo")"
+  rm -rf "$repo"
+  if [ "$n" -eq 0 ]; then
+    common_test_pass "push_slice_series mint: '$prompt' mints nothing"
+  else
+    common_test_fail "push_slice_series mint: '$prompt' minted $n grant(s)"
+  fi
+done
+
+# Zero or more than one matching in-flight series mints nothing, naming the count.
+repo="$(make_fixture)" # no series document at all
+out="$(run_mint_series_in "$repo" "/slice --pr")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qF "found 0"; then
+  common_test_pass "push_slice_series mint: no in-flight series mints nothing and names the count"
+else
+  common_test_fail "push_slice_series mint: no series" "n=$n out=$out"
+fi
+
+repo="$(make_series_fixture s1 s2)"
+out="$(run_mint_series_in "$repo" "/slice --pr")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qF "found 2"; then
+  common_test_pass "push_slice_series mint: two in-flight series for the same work ref mints nothing rather than guessing which"
+else
+  common_test_fail "push_slice_series mint: ambiguous series" "n=$n out=$out"
+fi
+
+# --- consume ------------------------------------------------------------------------------
+repo="$(make_series_fixture s1)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+ps_before="$(grant_count_in "$repo")"
+ps_code_a="$(run_guard_series_in "$repo" "git push origin slice/s1/a")"
+ps_mid="$(grant_count_in "$repo")"
+ps_code_b="$(run_guard_series_in "$repo" "git push origin slice/s1/b")"
+ps_after="$(grant_count_in "$repo")"
+ps_code_third="$(run_guard_series_in "$repo" "git push origin slice/s1/a")"
+rm -rf "$repo"
+if [ "$ps_before" -eq 2 ] && [ "$ps_code_a" -eq 0 ] && [ "$ps_mid" -eq 1 ] \
+  && [ "$ps_code_b" -eq 0 ] && [ "$ps_after" -eq 0 ] && [ "$ps_code_third" -eq 2 ]; then
+  common_test_pass "push_slice_series consume: N grants from one prompt authorize exactly N slice pushes; the N+1-th is blocked"
+else
+  common_test_fail "push_slice_series consume: N-then-blocked" "before=$ps_before a=$ps_code_a mid=$ps_mid b=$ps_code_b after=$ps_after third=$ps_code_third"
+fi
+
+# A ref in ANOTHER series is refused: the stored pattern never widens past its own series.
+repo="$(make_series_fixture s1)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+git -C "$repo" update-ref "refs/heads/slice/other/a" "$(git -C "$repo" rev-parse refs/heads/slice/s1/a)"
+ps_other="$(run_guard_series_in "$repo" "git push origin slice/other/a")"
+ps_left="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$ps_other" -eq 2 ] && [ "$ps_left" -eq 2 ]; then
+  common_test_pass "push_slice_series consume: a slice ref in another series is blocked and leaves every grant live"
+else
+  common_test_fail "push_slice_series consume: other-series ref" "code=$ps_other remaining=$ps_left"
+fi
+
+# A non-slice branch is unreachable by this class entirely.
+repo="$(make_series_fixture s1)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+ps_plain="$(run_guard_series_in "$repo" "git push origin feature-x")"
+ps_left="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$ps_plain" -eq 2 ] && [ "$ps_left" -eq 2 ]; then
+  common_test_pass "push_slice_series consume: an ordinary branch push is blocked and leaves every grant live -- the class is unreachable by a non-slice ref"
+else
+  common_test_fail "push_slice_series consume: non-slice ref" "code=$ps_plain remaining=$ps_left"
+fi
+
+# --- the pin, which is the whole reason for the new class -----------------------------------
+# A grant bound to the PINNED work commit still matches after a commit lands on the work ref.
+# The HEAD-bound control (an ordinary push_branch grant) does not -- which is exactly the
+# invalidation this class's binding exists to avoid.
+repo="$(make_series_fixture s1)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+echo "a concurrent task commits" >>"${repo}/tracked.txt"
+git -C "$repo" add tracked.txt
+git -C "$repo" commit -q -m "a commit lands on the work ref after the grant was minted"
+ps_after_commit="$(run_guard_series_in "$repo" "git push origin slice/s1/a")"
+rm -rf "$repo"
+
+repo="$(make_series_fixture s1)"
+run_mint_in "$repo" "/please push origin feature-x" >/dev/null
+echo "a concurrent task commits" >>"${repo}/tracked.txt"
+git -C "$repo" add tracked.txt
+git -C "$repo" commit -q -m "a commit lands on the work ref after the grant was minted"
+ps_control="$(run_guard_series_in "$repo" "git push origin feature-x")"
+rm -rf "$repo"
+
+if [ "$ps_after_commit" -eq 0 ] && [ "$ps_control" -eq 2 ]; then
+  common_test_pass "push_slice_series pin: a series grant survives a commit landing on the work ref, while the ref-bound control grant does not"
+else
+  common_test_fail "push_slice_series pin" "series_grant=$ps_after_commit control=$ps_control (expected 0 and 2)"
+fi
+
+# --- bounds and per-class window -------------------------------------------------------------
+
+# lib_call <function> [args...] -- runs one push-grant-lib.sh function in a throwaway subshell
+# with a scratch CWD, echoing whatever it echoes. One helper rather than six inline
+# `source "$LIB"` subshells, so the library's dynamic path carries ONE shellcheck source
+# directive instead of one per call site.
+lib_call() {
+  (
+    set +u
+    cd "$(mktemp -d -p "$WORKDIR")" || exit 1
+    # shellcheck source=/dev/null
+    source "$LIB" >/dev/null 2>&1
+    "$@"
+  )
+}
+
+ps_force_reason="$(lib_call pg_categorical_excluded push_slice_series origin "slice/s1/*" lease 0 0 0 0 0 1)"
+ps_force_bare="$(lib_call pg_categorical_excluded push_slice_series origin "slice/s1/*" bare 0 0 0 0 0 1)"
+ps_nonforce_reason="$(lib_call pg_categorical_excluded push_slice_series origin "slice/s1/*" 0 0 0 0 0 0 1)"
+if printf '%s' "$ps_force_reason" | grep -qF "never grant-authorizable" \
+  && printf '%s' "$ps_force_bare" | grep -qF "never grant-authorizable" \
+  && [ -z "$ps_nonforce_reason" ]; then
+  common_test_pass "push_slice_series bounds: every force form (bare AND lease) is categorically excluded, while the non-force form is admitted"
+else
+  common_test_fail "push_slice_series bounds: force exclusion" "lease=[$ps_force_reason] bare=[$ps_force_bare] nonforce=[$ps_nonforce_reason]"
+fi
+
+ps_window_series="$(lib_call pg_grant_expiry_window push_slice_series)"
+ps_window_branch="$(lib_call pg_grant_expiry_window push_branch)"
+ps_window_default="$(lib_call pg_grant_expiry_window)"
+if [ "$ps_window_series" -gt "$ps_window_branch" ] && [ "$ps_window_branch" = "$ps_window_default" ]; then
+  common_test_pass "push_slice_series window: the class has its own, longer freshness window, and every other class keeps the global default unchanged"
+else
+  common_test_fail "push_slice_series window" "series=$ps_window_series branch=$ps_window_branch default=$ps_window_default"
+fi
+
+# The pattern matcher is narrow by construction: only a trailing `*` in the slice-id position,
+# never a wider pattern and never a non-slice ref.
+ps_matcher_ok=1
+while IFS='|' read -r mref mpat mexp; do
+  [ -n "$mref" ] || continue
+  if lib_call pg_series_ref_matches_pattern "$mref" "$mpat"; then
+    mgot=match
+  else
+    mgot=no
+  fi
+  [ "$mgot" = "$mexp" ] || { ps_matcher_ok=0; echo "    matcher row mismatch: ref='$mref' pattern='$mpat' expected=$mexp got=$mgot" >&2; }
+done <<'ROWS'
+slice/s1/a|slice/s1/*|match
+slice/s1/b|slice/s1/*|match
+slice/other/a|slice/s1/*|no
+slice/s1/a/b|slice/s1/*|no
+feature-x|slice/s1/*|no
+slice/s1/a|slice/*/*|no
+slice/s1/a|*|no
+slice/s1/a|slice/s1/a|no
+slice/s1/*|slice/s1/*|no
+ROWS
+if [ "$ps_matcher_ok" -eq 1 ]; then
+  common_test_pass "push_slice_series matcher: only a concrete slice ref inside the pattern's own series matches; a wider pattern, a nested id, a non-slice ref and a non-wildcard pattern all do not"
+else
+  common_test_fail "push_slice_series matcher: one or more rows mismatched" ""
+fi
+
 # Summary
 # =====================================================================
 echo ""

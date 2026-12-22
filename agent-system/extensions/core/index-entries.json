@@ -3513,7 +3513,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "How a dispatched agent (which cannot call AskUserQuestion) requests any /please-grantable action -- a push, a merge or other remote-write form, the open git_command class, or the non-git task_status_write class -- via a blocking user_decision, why a YES never mints a grant, and why the .decisions.json replay hazard is closed by construction -- including the cross-repository --repo-dir form that binds a TARGET_REPO field into the grant and its store-siting decision, and the disposition of every operator-only hatch",
-      "line_count": 335,
+      "line_count": 349,
       "keywords": [
         "push-consent",
         "please-grant",

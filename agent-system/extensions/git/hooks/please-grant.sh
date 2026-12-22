@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # please-grant.sh — UserPromptSubmit hook: the ONE tamper-resistant mint path for a push grant.
 #
-# Recognises exactly three literal prompt prefixes -- /please, /tag, /pr -- and mints
+# Recognises exactly four literal prompt prefixes -- /please, /tag, /pr, /slice --pr -- and mints
 # nothing at all for any other prompt (including one that merely mentions "push" or "/please"
 # without being one). This is the mint path's whole security property: a UserPromptSubmit hook
 # fires only on this Claude Code session's own prompt-submission pipeline. Two facts verified
@@ -155,6 +155,20 @@ case "$STRIPPED" in
   /pr|/pr[[:space:]]*)
     MINT_SOURCE="pr"
     ;;
+  /slice[[:space:]]*)
+    # The FOURTH mint prefix, and the only one whose recognition is conditional on the prompt's
+    # own flags: a typed `/slice --pr` mints the series-scoped slice-branch grant, while every
+    # other `/slice` invocation -- `--stack`, a bare `/slice`, `--plan` -- mints nothing at all
+    # and leaves this hook a silent no-op, because those paths push no slice branch. Mints from
+    # repo state at prompt time with no free-text parsing, the same posture /tag and /pr already
+    # take; the `--pr` token is matched as its OWN WORD, never as a substring.
+    # The word is wrapped in spaces on BOTH sides, so one space-delimited pattern suffices and
+    # a trailing-token alternative would be unreachable.
+    case " ${STRIPPED} " in
+      *" --pr "*) MINT_SOURCE="slice_pr" ;;
+      *) exit_ok ;;
+    esac
+    ;;
   *)
     # Covers both "doesn't start with any of the three prefixes" and an agent-relayed message
     # wrapped in <agent-message ...> tags -- neither is one of our three prefixes, so this
@@ -164,8 +178,54 @@ case "$STRIPPED" in
     ;;
 esac
 
-# --- /tag, /pr: mint from repo state at prompt time, no free-text parsing -------------------
-if [ "$MINT_SOURCE" = "pr" ]; then
+# --- /tag, /pr, /slice --pr: mint from repo state at prompt time, no free-text parsing -------
+if [ "$MINT_SOURCE" = "slice_pr" ]; then
+  # Resolve the ONE in-flight series for the current work ref, exactly as commands/slice.md's own
+  # STEP 1/STEP 2 detection does: glob the durable documents, keep the one whose `.work_ref.name`
+  # resolves live to the current branch. Zero or more than one match mints nothing -- a
+  # series-scoped grant must name exactly one series, and guessing which is never correct.
+  SLICE_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || SLICE_BRANCH=""
+  [ -n "$SLICE_BRANCH" ] && [ "$SLICE_BRANCH" != "HEAD" ] || exit_ok
+  SLICE_ROOT="$(pg_project_root)" || SLICE_ROOT=""
+  [ -n "$SLICE_ROOT" ] || exit_ok
+  SLICE_SERIES_ID=""
+  SLICE_MATCHES=0
+  for _slice_doc in "${SLICE_ROOT}"/specs/.orchestration/slices/*.json; do
+    [ -e "$_slice_doc" ] || continue
+    _slice_wr="$(jq -r '.work_ref.name // empty' "$_slice_doc" 2>/dev/null)" || _slice_wr=""
+    [ -n "$_slice_wr" ] || continue
+    _slice_wr_abbrev="$(git -C "$SLICE_ROOT" rev-parse --abbrev-ref "$_slice_wr" 2>/dev/null)" || _slice_wr_abbrev="${_slice_wr#refs/heads/}"
+    [ "$_slice_wr_abbrev" = "$SLICE_BRANCH" ] || continue
+    _slice_sid="$(jq -r '.series_id // empty' "$_slice_doc" 2>/dev/null)" || _slice_sid=""
+    [ -n "$_slice_sid" ] || continue
+    SLICE_SERIES_ID="$_slice_sid"
+    SLICE_MATCHES=$(( SLICE_MATCHES + 1 ))
+  done
+  if [ "$SLICE_MATCHES" -ne 1 ]; then
+    echo "please-grant: /slice --pr minted nothing -- expected exactly one in-flight series" \
+      "document whose work_ref.name resolves to '${SLICE_BRANCH}', found ${SLICE_MATCHES}." \
+      "Approve the series first (/slice writes the document at STEP 5), then type /slice --pr."
+    exit_ok
+  fi
+  # How MANY grants: one per slice this series declares that is not already `merged`, which is
+  # the number of pushes a --pr run performs. N grants from ONE typed prompt, each with its own
+  # file and its own HMAC -- see push-grant-lib.sh's PG_ACTION_CLASSES comment for why this is
+  # preferred over a counted-uses field on a schema whose every field is required exactly once.
+  SLICE_GRANT_COUNT="$(jq -r '[(.slices // [])[] | select((.state // "") != "merged")] | length' \
+    "${SLICE_ROOT}/specs/.orchestration/slices/${SLICE_SERIES_ID}.json" 2>/dev/null)" || SLICE_GRANT_COUNT=""
+  case "$SLICE_GRANT_COUNT" in
+    ''|*[!0-9]*) SLICE_GRANT_COUNT=0 ;;
+  esac
+  if [ "$SLICE_GRANT_COUNT" -lt 1 ]; then
+    echo "please-grant: /slice --pr minted nothing -- series '${SLICE_SERIES_ID}' declares no" \
+      "unmerged slice to push."
+    exit_ok
+  fi
+  ACTION_CLASS="push_slice_series"
+  REMOTE="origin"
+  REF="slice/${SLICE_SERIES_ID}/*"
+  FORCE="0"
+elif [ "$MINT_SOURCE" = "pr" ]; then
   ACTION_CLASS="push_branch"
   REMOTE="origin"
   REF="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || REF=""
@@ -555,6 +615,12 @@ if [ "$ACTION_CLASS" = "push_branch" ]; then
   else
     HEAD_SHA="$(git rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
   fi
+elif [ "$ACTION_CLASS" = "push_slice_series" ]; then
+  # Neither refs/heads/<ref> (the REF here is a wildcard pattern that resolves to nothing) nor
+  # HEAD (which a concurrent commit moves, killing the grant on exactly the case the pin exists
+  # to tolerate): the series' own PINNED WORK COMMIT, resolved by the SAME library function the
+  # matcher calls, from the same document.
+  HEAD_SHA="$(pg_series_pinned_commit "$REF" "${TARGET_REPO_RESOLVED:-}" 2>/dev/null)" || HEAD_SHA=""
 else
   HEAD_SHA="$(git rev-parse HEAD 2>/dev/null)" || HEAD_SHA=""
 fi
@@ -578,6 +644,46 @@ fi
 
 # At most one grant is ever live.
 pg_grant_revoke || true
+
+if [ "$ACTION_CLASS" = "push_slice_series" ]; then
+  # N grants from ONE typed prompt -- the at-most-one-live convention above is deliberately
+  # relaxed for this class alone, and only in the multiplicity it was minted with: every grant
+  # in the set is identical in class, remote, ref pattern, force and bound pin, so there is
+  # exactly one authorization here, exercised N times. pg_grant_consume deletes each file and
+  # records its HMAC, so N grants authorize at most N pushes and never N+1.
+  SLICE_MINTED=0
+  _slice_i=0
+  while [ "$_slice_i" -lt "$SLICE_GRANT_COUNT" ]; do
+    _slice_i=$(( _slice_i + 1 ))
+    # The per-grant ordinal goes into REQUEST_TEXT, and it is LOAD-BEARING, not decorative.
+    # pg_grant_write's HMAC covers the grant body's own field content, and pg_grant_consume
+    # records each consumed HMAC in the `.consumed` ledger precisely so re-materialising the
+    # bytes cannot re-authorize. N grants with byte-identical fields therefore share one HMAC,
+    # and consuming the first would mark the whole set consumed -- measured: the second push of
+    # a two-slice series was blocked with one grant still on disk. Varying REQUEST_TEXT, a field
+    # that is base64-encoded into the body, covered by the HMAC, and matched on by nothing,
+    # makes each grant's HMAC distinct with NO schema change and no change to pg_grant_verify's
+    # own exactly-once field list -- which is the whole reason N-grants-from-one-prompt was
+    # preferred over a counted-uses field in the first place.
+    if GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" \
+      "${REQUEST_TEXT} [series ${SLICE_SERIES_ID} grant ${_slice_i} of ${SLICE_GRANT_COUNT}]" "$MINT_SOURCE")" \
+      && [ -n "$GRANT_PATH" ]; then
+      SLICE_MINTED=$(( SLICE_MINTED + 1 ))
+    fi
+  done
+  if [ "$SLICE_MINTED" -lt 1 ]; then
+    echo "please-grant: failed to mint a grant (internal error). No grant minted."
+    exit_ok
+  fi
+  SHORT_SHA="${HEAD_SHA:0:7}"
+  echo "please-grant: granted ${SLICE_MINTED} series-scoped push(es) of ${REMOTE} ${REF}" \
+    "(pinned work commit ${SHORT_SHA}, force=0), expiring in $(pg_grant_expiry_window "$ACTION_CLASS")s." \
+    "Each push is consumed one at a time by hooks/guard-git-push.sh; a force form, a ref outside" \
+    "${REF}, and any ref in another series are all refused whatever is live. Run each push" \
+    "UNDECORATED -- a trailing redirection is counted as a second refspec and a multi-refspec" \
+    "push is never grant-authorizable."
+  exit_ok
+fi
 
 if [ "${OPEN_MATCHED:-0}" -eq 1 ]; then
   GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "" "$OPEN_ARGV")"
