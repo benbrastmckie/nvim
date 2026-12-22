@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a light-tier two-phase implementation plan. Phase 1 adds GIT_TERMINAL_PROMPT=0, an empty GIT_ASKPASS, and GIT_SSH_COMMAND=\"ssh -o BatchMode=yes\" to both of core's settings generators (the merge source that reaches already-deployed repos and the install-once root file for first deploys), adds the lean build-hang diagnostic bullet, and reconciles two coupled surfaces found at plan time: long-builds.md's own \"All four checks\" count and the lean index-entries.json line_count. Phase 2 extends the existing scratch-tree deploy-propagation harness to assert the three keys land in a freshly-deployed settings file. The description's literal edit target was corrected per research (root-files/settings.json is install-once and reaches no already-deployed repo); no phase redeploys this tree or declares __WHOLE_TREE__.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/908_fail_fast_git_credential_prompt_in_agent_shells/plans/01_fail-fast-git-credential-prompt.md",
+      "summary": "Light-tier two-phase plan: three fail-fast git env guards in both core settings generators plus a lean diagnostic bullet, then a propagation assertion."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with a corrected edit target and all three stated verification items already resolved; no further research, revision, or division needed.",
+    "evidence": [
+      "research report resolved all three description-stated verification items with primary-source evidence",
+      "edit target corrected from the install-once root-files/settings.json to merge-sources/settings-hooks.json and re-confirmed live this dispatch",
+      "Tier Justification selector run once over each phase's whole declared path set; measured output recorded in the plan",
+      "two coupled surfaces (liveness-caveat count, index-entries line_count) declared in the editing phase rather than deferred"
+    ]
+  },
+  "dispatch_seq": 4
+}
