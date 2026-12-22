@@ -6,7 +6,7 @@ next_project_number: 912
 
 ## Task Order
 
-*Updated 2026-12-21. Generated from state.json dependency graph.*
+*Updated 2026-12-22. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
@@ -58,7 +58,7 @@ next_project_number: 912
 
 ### Agent System Git Surface
 
-911 [NOT STARTED] — /slice is unusable in practice: five blocking defects...
+911 [RESEARCHED] — /slice is unusable in practice: five blocking defects...
 
 ### Cloud Offload
 
@@ -80,10 +80,11 @@ next_project_number: 912
 ## Tasks
 
 ### 911. /slice is unusable in practice: five blocking defects measured in one session
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [911_slice_is_unusable_in_practice_five_blocking_defect/reports/02_slice-series-landing-defects.md]
 
 **Description**: /slice could not be driven to land one slice without five hand-interventions. Measured on lean-agents, integration/work -> origin/main: 263-path diff, 10-slice plan.
 
@@ -104,6 +105,22 @@ Also observed, undiagnosed: only the fresh-target path reaches the build; STEP 6
 DONE WHEN: a READY milestone behind a refusing one can be cut; --plan writes a plan on a refusing admission or says plainly it will not; the drafter emits a glob where a slice's territory is a directory; a squash series lands consecutive slices with no hand merge-up between each; the printed push line survives shell decoration or carries the warning.
 
 Removes: five hand-interventions per series, one merge-up per landing. Net: +120 across slice.md and the two libraries; no outright deletion, each defect being a missing branch.
+
+REVISION 2026-12-21 (from landing the same series by hand in one pass; seed: specs/911_slice_is_unusable_in_practice_five_blocking_defect/reports/01_manual-slice-run-seed.md). Fixing 1-5 still leaves one slice per invocation: ten invocations, ten approvals and ten typed push lines for ten slices. The hand run landed 10 slices, 253 paths, with zero conflicts and one push. Required in addition:
+
+6. ALL READY, NOT NEXT. One invocation evaluates every candidate and cuts every slice that is ready; a refusing candidate is listed with its reason and blocks nothing. `next` / `build --only` one-at-a-time selection is not the driver, and squash mode's refusal to build a dependent before its predecessor has landed goes: slice k is built as one commit on slice k-1, the first on the target tip.
+
+7. TWO MODES, ONE APPROVAL EACH WHILE RUNNING. `--stack` (today `--squash`): every ready slice is a local branch, the local target is fast-forwarded to the last, no slice branch is pushed, the command pushes nothing and ends with ONE push line for the target; a later /slice marks slices merged and deletes their local branches once the remote target contains them. `--pr`: every ready slice branch is pushed and its request opened in the same run. guard-git-push.sh admits a push only on a grant, and please-grant.sh mints only for typed /please, /tag, /pr, so N pushes cost N typed lines today; the typed `/slice --pr` prompt must mint a series-scoped grant bounded to non-force pushes of slice/<series_id>/* (precedent: /tag and /pr mint from repo state at prompt time). rules/pr-prohibition.md names the new source.
+
+8. PINNED WORK COMMIT. check/build resolve work_ref.name, the moving tip, before the recorded work_ref.commit; cut from the commit fixed at approval so a concurrent commit changes nothing (the root of 3).
+
+9. HOLD BACK BY COMMIT, NOT ONLY BY PATH. 30 files carried finished work under an in-progress task's later commits; not_landing can only withhold the whole file. A path-grain slice must be able to read its content from a named earlier commit.
+
+10. ONE MERGE-UP PER SERIES, MADE BY THE COMMAND: a merge of the target into the work ref that keeps the work ref's tree (a plain merge conflicted on 15 files). Replaces 4's merge-up per landing.
+
+ADDED EDIT TARGETS: git/hooks/please-grant.sh, core/scripts/lib/push-grant-lib.sh, core/rules/pr-prohibition.md, git/scripts/tests/test-slice-series.sh, git/scripts/tests/test-please-grant.sh.
+
+ALSO DONE WHEN: one invocation with one approval cuts every ready slice of a ten-slice series; --stack ends with the local target advanced and one push line; --pr ends with every ready slice pushed and opened; a commit landing on the work ref mid-run changes nothing; the paths still different afterwards are exactly the held-back set.
 
 ---
 
