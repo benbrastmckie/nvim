@@ -1,0 +1,39 @@
+{
+  "task_number": 552,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier 3-phase plan for task 552. The task's stated WHY was flagged CARRIED-UNVERIFIED and was re-derived at plan time: a ~180s foreground auto-background cap is FALSE on this harness -- a 240s call and the exact disputed canonical form 'timeout 540 bash -c sleep 600' both returned synchronously with exact elapsed time and inner exit 124, confirming the 2026-11-12 measurement the target file already records. The plan is re-aimed accordingly: both pattern files record the confirming measurement and keep the measured 600s budget and the chained-bounded-segments section rather than being rewritten around a 180s cap, and the cited BimodalLogic stall is treated as the second recurrence of the mis-derivation that file's own diagnostic already names. Carried constituent 641 is partly void on that basis; 561, 454 and 642 are implemented as written. Two paths absent from the task's declared file_scope were found necessary and added: scripts/tests/test-lint-agent-contracts.sh (it hardcodes the bullet verbatim) and agent-template.md as a declared contingency.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/552_bounded_waiter_lint_beyond_rule_two/plans/01_bounded-waiter-rewrite-pointer.md",
+      "summary": "Light-tier 3-phase plan: re-aim and shrink the two wait-pattern files, pointer-ize the bullet across 25 agent contracts with lint Checks H/K/M and the lint's own test reconciled, then fix batch-gate-stage.md's output-capture form and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against targets confirmed on disk; the one unverified premise was re-derived at plan time and the plan re-aimed around the measurement, so nothing further is owed to research, revision, or division.",
+    "evidence": [
+      "All named edit targets confirmed present on disk; 25 literal bullet carriers measured by grep",
+      "Task premise (~180s auto-background cap) measured FALSE twice on 2026-12-21: 240s and the canonical timeout-540 form both returned synchronously with exact elapsed time and inner exit 124",
+      "Tier Justification selector run once per phase over each phase's whole declared path set; validate-artifact.sh passes with only the light-tier size WARN",
+      "plan-file-scope-harvest.sh returns 33 clean entries including __WHOLE_TREE__ and two paths absent from the task's declared file_scope"
+    ]
+  },
+  "user_decision": {
+    "question": "Task 552's stated WHY -- that foreground Bash auto-backgrounds at about 180 s despite timeout:600000, so the canonical 'timeout 540 ... kill -0' waiter cannot run as documented -- was re-derived at plan time and measured false (240 s and the exact canonical 540 s form both returned synchronously, inner exit 124). The task is therefore no longer fixing a live defect, though its other constituents (shrink both files, replace 25 literal bullet copies with a pointer, reconcile the lint, fix batch-gate-stage.md's capture form) remain real work. Proceed on the re-aimed plan, or reconsider the task?",
+    "options": [
+      "Proceed on the re-aimed plan -- record the confirming measurement, keep the measured 600 s budget and the chained-segments section, and do the pointer/shrink/lint work as planned",
+      "Rewrite the files around the 180 s figure as the description literally asks -- rejected here because the measurement contradicts it",
+      "Pause the task and reconsider its scope now that its WHY is void"
+    ],
+    "recommended": "Proceed on the re-aimed plan -- record the confirming measurement, keep the measured 600 s budget and the chained-segments section, and do the pointer/shrink/lint work as planned",
+    "blocking": false,
+    "obligation": "The plan's own DONE WHEN bar minus the void clause: both files smaller than today and stating only measured-or-flagged numbers, no agent contract holding a literal copy of the bullet, and lint-agent-contracts.sh plus test-validate-bounded-waiter.sh passing. The 'state the measured cap' clause is discharged by recording the measured 600 s ceiling and the sub-600s diagnostic, not a 180 s cap."
+  },
+  "session_id": "sess_1797914560_3d6578_552",
+  "dispatch_seq": 1
+}

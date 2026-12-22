@@ -42,7 +42,7 @@ next_project_number: 913
 533 [NOT STARTED] — Three Lean guard repairs: the stale env-lean replay, a...
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
-552 [NOT STARTED] — Rewrite the two wait patterns around the measured 180 s...
+552 [PLANNED] — Rewrite the two wait patterns around the measured 180 s...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
@@ -50,7 +50,7 @@ next_project_number: 913
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-908 [NOT STARTED] — Make a missing git credential fail loudly in agent shells...
+908 [RESEARCHING] — Make a missing git credential fail loudly in agent shells...
 
 ### Sapience
 
@@ -99,7 +99,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 908. Fail fast git credential prompt in agent shells
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -598,10 +598,11 @@ DONE WHEN. All six rules are in `plan-format.md` with an enforcement level each;
 
 ### 552. Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [552_bounded_waiter_lint_beyond_rule_two/plans/01_bounded-waiter-rewrite-pointer.md]
 
 **Description**: Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.
 

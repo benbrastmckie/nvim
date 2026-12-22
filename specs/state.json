@@ -5,7 +5,7 @@
     {
       "project_number": 908,
       "project_name": "fail_fast_git_credential_prompt_in_agent_shells",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Make a missing git credential fail loudly in agent shells instead of hanging behind a graphical prompt: add `GIT_TERMINAL_PROMPT=0` and an empty `GIT_ASKPASS` to the `env` block of `agent-system/extensions/core/root-files/settings.json`, so every agent Bash call in every deployed repository inherits them. Motivating incident (lean-agents, 2026-12-20): a merge bumped four private Lake dependency pins; `lake build --no-build` then ran git's lazy promisor fetch over https with no credential helper configured, git fell through to `SSH_ASKPASS` (seahorse ssh-askpass, \"Username for 'https://github.com'\"), and the non-interactive shell waited on that dialog at zero CPU with no output. The certifier's hold check hung until `timeout` killed it (exit 124), each killed attempt left an orphaned git-fetch/askpass chain behind, and the hang was misdiagnosed as a Lake workspace lock held by `lake serve`. With the two variables set the same command would have failed at once with git's own \"could not read Username\" error. The machine-level cause is already fixed outside this repository (the home-manager git module now sets `credential.https://github.com.helper` to `gh auth git-credential`); this task is the defence for any machine, host or repository where a helper is absent or the token cannot reach the remote. Verify before landing: (1) that a set-but-empty `GIT_ASKPASS` makes git skip askpass entirely, including the `SSH_ASKPASS` fallback (a reading of git's prompt code, not yet tested), and that a Claude Code settings `env` entry can carry an empty string -- otherwise use a no-op program such as `true`; (2) whether ssh-transport remotes need the analogous guard (`GIT_SSH_COMMAND` with `-oBatchMode=yes`) or are deliberately left alone; (3) that no sanctioned agent flow depends on an interactive git prompt, the authorised-push path above all. Also add one diagnostic line to the lean extension's build-hang guidance: a `lake build` idle at zero CPU with a `git ... fetch` descendant is a credential prompt on a bumped private pin, to be found by listing the process's descendants before suspecting a lock.",
       "topic": "agent-system",
@@ -16,7 +16,7 @@
         "rationale": "no dependency, shared path, or uniquely-resolving topic"
       },
       "created": "2026-12-20T16:51:31Z",
-      "last_updated": "2026-12-20T16:51:31Z",
+      "last_updated": "2026-12-22T04:43:16Z",
       "audit_verdict": {
         "proposal": {
           "id": "fail_fast_git_credential_prompt_in_agent_shells",
@@ -33,7 +33,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "session_id": "sess_1797914560_3d6578_908"
     },
     {
       "project_number": 907,
@@ -935,7 +936,7 @@
     {
       "project_number": 552,
       "project_name": "bounded_waiter_lint_beyond_rule_two",
-      "status": "not_started",
+      "status": "planned",
       "task_type": "meta",
       "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
       "description": "Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.\n\nWHY. A foreground call is auto-backgrounded at about 180 s even with the Bash `timeout` raised to 600000, so the canonical waiter (`timeout 540 ... kill -0`) cannot run as documented.\n\nEDIT TARGETS (under `agent-system/extensions/`).\n- `core/context/patterns/bounded-build-waiter.md` (39,157 bytes) and `core/context/patterns/external-process-wait.md` (13,464 bytes): rewrite both around the measured cap and the harness's own background-plus-notification path, and shrink them.\n- The `pid=$!` bullet copied verbatim into 25 agent contracts under `*/agents/`: replace each copy with a pointer to the pattern file.\n- `core/scripts/lint/lint-agent-contracts.sh`: reconcile Checks H, K and M with the pointer form.\n- `core/context/contracts/batch-gate-stage.md`, where it prescribes an output-capture form.\n\nCARRIES (archived constituents).\n- 641: no number in either file that is not measured or flagged as a safety margin; no surviving claim of a 600 s foreground budget. Its chained-bounded-segments prescription is replaced by the ruling above.\n- 561: a bound is sized from the writer's worst case under concurrent load, not its solo runtime; output is captured by a direct file redirect, never a `tail -N` pipe, which also costs the `124` exit status.\n- 454: the result-needed-this-turn criterion for choosing the foreground form is stated; a notification that arrived but was not consumed before the turn ended is named as its own failure shape.\n- 642: no carrying contract holds a divergent copy, met by the pointer; `lint-agent-contracts.sh` passes.\n- 552's own lint extension (`hooks/validate-bounded-waiter.sh` beyond Rule 2) is not built unless a violation recurs after the rewrite.\n\nMEASURED FACTS.\n- Auto-background at about 180 s despite `timeout: 600000` [CARRIED-UNVERIFIED: task 641, citing iss_1794369582063_zvzSyC in BimodalLogic].\n- A 540 s run piped through `tail` gave no output when killed and finished at 900 s [CARRIED-UNVERIFIED: task 561].\n- One dispatched subagent resumed on the harness notification, 2026-12-17, one trial [CARRIED-UNVERIFIED: task 901].\n\nDONE WHEN. Both files state the measured cap and the notification path and are smaller than today; no agent contract carries a literal copy of the bullet; `lint-agent-contracts.sh` and `test-validate-bounded-waiter.sh` pass.",
@@ -944,17 +945,20 @@
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/hooks/validate-bounded-waiter.sh",
-        "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
-        "agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh",
-        "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
-        "agent-system/extensions/core/index-entries.json",
-        "agent-system/extensions/core/context/patterns/external-process-wait.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/books/agents/books-implementation-agent.md",
         "agent-system/extensions/books/agents/books-research-agent.md",
         "agent-system/extensions/core/agents/general-implementation-agent.md",
         "agent-system/extensions/core/agents/general-research-agent.md",
+        "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+        "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
+        "agent-system/extensions/core/context/patterns/external-process-wait.md",
+        "agent-system/extensions/core/context/templates/agent-template.md",
+        "agent-system/extensions/core/hooks/validate-bounded-waiter.sh",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh",
         "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
         "agent-system/extensions/cslib/agents/cslib-research-agent.md",
         "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
@@ -977,9 +981,15 @@
         "agent-system/extensions/web/agents/web-implementation-agent.md",
         "agent-system/extensions/web/agents/web-research-agent.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/552_bounded_waiter_lint_beyond_rule_two/plans/01_bounded-waiter-rewrite-pointer.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: re-aim and shrink the two wait-pattern files around re-derived harness measurements, convert the literal bounded-wait bullet in 25 agent contracts to a pointer with lint Checks H/K/M and the lint's own test reconciled, then fix batch-gate-stage.md's output-capture form and redeploy."
+        }
+      ],
       "created": "2026-11-03T06:35:50Z",
-      "last_updated": "2026-12-18T08:17:59Z",
+      "last_updated": "2026-12-22T05:05:13Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 843,
@@ -993,12 +1003,13 @@
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
       "dependency_rationale": {},
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Prose rewrite of two named pattern files plus a mechanical pointer swap in 25 named contracts; the content is settled by the consolidation ruling, so no research phase is owed.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against targets confirmed on disk; the one unverified premise was re-derived at plan time and the plan re-aimed around the measurement, so nothing further is owed to research, revision, or division.",
         "evidence": [
-          "Edit sites are named: bounded-build-waiter.md, external-process-wait.md, 25 agent contracts, lint-agent-contracts.sh",
-          "The 180 s cap and the notification path are recorded in the description as the settled basis",
-          "No lint is built unless a violation recurs"
+          "All named edit targets confirmed present on disk; 25 literal bullet carriers measured by grep",
+          "Task premise (~180s auto-background cap) measured FALSE twice on 2026-12-21: 240s and the canonical timeout-540 form both returned synchronously with exact elapsed time and inner exit 124",
+          "Tier Justification selector run once per phase over each phase's whole declared path set; validate-artifact.sh passes with only the light-tier size WARN",
+          "plan-file-scope-harvest.sh returns 33 clean entries including __WHOLE_TREE__ and two paths absent from the task's declared file_scope"
         ]
       },
       "route_verdict_history": [
@@ -1008,8 +1019,21 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:17:59Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-22T05:05:13Z",
+          "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1797914560_3d6578"
     },
     {
       "project_number": 593,
