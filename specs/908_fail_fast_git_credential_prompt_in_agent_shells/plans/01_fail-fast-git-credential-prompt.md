@@ -204,6 +204,18 @@ freshly-resynced `.claude/settings.json`, rather than the claim resting on a rea
 | `test-deploy-propagation.sh` exiting 0 as a whole suite | Assertions A and B (pre-existing, unrelated to this task's env-key change) fail because `deploy-headless.sh` exits 3 (`landed_verify_red`): gate 4 of `verify-deploy.sh` reports a task-reference-lint finding in `test-git-commit-phase.sh` that predates this task and is out of its scope. The new "Assertion I" sub-checks for the three env keys pass cleanly against the deployed file. | `git merge-base --is-ancestor 078070af8 6c77ec42c` exits 0 (the regression-introducing commit is an ancestor of this task's own Starting Commit); a detached worktree at `6c77ec42c` shows `test-git-commit-phase.sh` byte-identical to HEAD; full run log at the time of this phase's verification recorded "Assertion I" PASS x3, "Assertion A"/"Assertion B" FAIL, `Results: 10 passed, 6 failed`; issue recorded via `issue-record.sh` (class: pre-existing unrelated regression blocks clean suite exit). |
 | Phase 1's enumerated suite set exiting 0 as a whole (`run-all.sh --only ...`) | Same root cause: `test-deploy-propagation.sh` is one of the 17 enumerated suites and fails for the identical pre-existing, out-of-scope reason. | Same `run-all.sh --only` invocation reported `15 passed, 2 failed (1 expected, 1 NEW)`; the second failure (`test-gate-cache-equivalence.sh`) is independently rostered `EXPECTED` in `known-failures.txt`, leaving only the one pre-existing, now-documented exclusion above. |
 
+**Batch Gate Deferral discharge**: per this dispatch's own Batch Gate Deferral directive, this
+phase's `full`-tier obligation was discharged via the scoped narrowing invocation —
+`bash .claude/scripts/verify-touched.sh --task-dir "specs/908_fail_fast_git_credential_prompt_in_agent_shells" agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh`
+— rather than an independent full gate sweep. That narrowing resolved to 5 suites
+(`test-consumer-freshness.sh`, `test-deploy-freshness.sh`, `test-deploy-orphans.sh`,
+`test-deploy-propagation.sh`, `test-run-all-shared-fixture.sh`) against the deployed mirror; 4
+passed and `test-deploy-propagation.sh` failed for the same pre-existing, documented reason above
+(the deployed mirror run does not re-exercise the new Assertion I sub-checks, since it is a
+pre-redeploy copy -- those were already proven via the direct source-store run per this phase's
+own stated true-read mechanism). The complete gate set is deferred to the once-per-batch close,
+never forgiven.
+
 **Verification Tier**: full
 
 **Scope Hypothesis**: The harness is asserted to deploy only into a throwaway `mktemp` scratch git
