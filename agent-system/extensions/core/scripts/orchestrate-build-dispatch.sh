@@ -153,6 +153,11 @@
 # built with no warning (the common case -- a clean tree, or state-territory-only dirt) stays
 # byte-identical to one built before this flag existed.
 #
+# --dirty-warning-file PATH: the same warning object, read from PATH instead of taken inline.
+# The caller uses it for a warning too large to pass as one argument (the kernel caps a single
+# argument string at 128 KiB on Linux); the rendered section is identical either way. An
+# unreadable or empty PATH yields no section, the same as an empty --dirty-warning.
+#
 # --phase-number N (implement phase only, hard mode's per-phase dispatch -- Decision Structure H1
 # in the task that ported single-task features into the batch engine): records the SINGLE plan
 # phase this dispatch is scoped to. Adds a "## Phase Mission" section to the dispatch file naming
@@ -264,7 +269,7 @@ Usage: orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
          [--clean] [--lit] [--compare] [--gate] [--batch-gate-deferral] [--hard] [--fast]
          [--model M] [--focus "..."] [--territory "..."] [--offload-ceiling N] [--phase-number N]
          [--dispatch-start-ts TS] [--allow-terminal] [--pending-gate-finding "..."]
-         [--dirty-warning "..."]
+         [--dirty-warning "..." | --dirty-warning-file PATH]
 
 <phase> is one of: research | plan | implement
 USAGE
@@ -334,6 +339,7 @@ while [ "$#" -gt 0 ]; do
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
     --dirty-warning) dirty_warning="${2:-}"; shift 2 ;;
+    --dirty-warning-file) dirty_warning="$(cat -- "${2:-}" 2>/dev/null || true)"; shift 2 ;;
     --spec-from-report) spec_from_report_flag="true"; shift ;;
     --spec-from-description) spec_from_description_flag="true"; shift ;;
     --plan-tier)

@@ -376,11 +376,14 @@ _bal_write_record() {
     return 0
   fi
   tmp="${record}.tmp.$$"
-  if jq -n \
+  # The warning object arrives on stdin, never as an argument: it grows with the number of dirty
+  # paths, and a single argument over the kernel's per-string limit (128 KiB on Linux) makes the
+  # exec itself fail.
+  if printf '%s' "$dirty_warning_json" | jq \
       --arg session_id "$session_id" --arg orch_id "$orch_id" --argjson tasks "$tasks_json" \
       --arg admitted_at "$now" --arg branch "$branch" --arg declared "$declared" \
-      --arg tip "$tip" --arg isolation "$isolation" --argjson dirty_tree_warning "$dirty_warning_json" \
-      '{
+      --arg tip "$tip" --arg isolation "$isolation" \
+      '. as $dirty_tree_warning | {
         schema: 1,
         session_id: $session_id,
         orchestration_id: (if $orch_id == "" then null else $orch_id end),
@@ -613,11 +616,18 @@ batch_admission_evaluate() {
         paths_json="$(_bal_compose_dirty_paths_json "$root" "${_dirty_arr[@]}")"
         if [ -n "$territory_json" ] && [ -n "$paths_json" ]; then
           # shellcheck disable=SC2034  # result variable, read by the sourcing caller
-          BATCH_ADMISSION_DIRTY_WARNING="$(jq -n -c \
+          # The paths array arrives on stdin, never as an argument: it grows with the number
+          # of dirty paths, and a single argument over the kernel's per-string limit (128 KiB
+          # on Linux) makes the exec itself fail. A failed composition degrades to a named
+          # advisory -- this step is a warning, never a refusal, so it must not end the caller.
+          BATCH_ADMISSION_DIRTY_WARNING="$(printf '%s' "$paths_json" | jq -c \
             --arg computed_at "$computed_at" --argjson count "$count" \
-            --argjson territory "$territory_json" --argjson paths "$paths_json" \
+            --argjson territory "$territory_json" \
             '{computed_at: $computed_at, first_cycle: true, replayed: false, count: $count,
-              state_territory: $territory, paths: $paths}' 2>/dev/null)"
+              state_territory: $territory, paths: .}' 2>/dev/null || true)"
+          if [ -z "$BATCH_ADMISSION_DIRTY_WARNING" ]; then
+            echo "ADVISORY: batch-admission-lib.sh: could not compose the dirty-tree warning for ${count} dirty path(s); admission proceeds without it. Dispatch commits must still never stage a path they did not write." >&2
+          fi
         fi
       fi
     elif [ -n "$record" ] && [ -f "$record" ]; then

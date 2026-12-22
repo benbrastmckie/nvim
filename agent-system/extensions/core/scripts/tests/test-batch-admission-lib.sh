@@ -842,6 +842,42 @@ fi
 expect_no_record "(22c) an admit-with-warning presentation call writes no batch record" "$r"
 
 # =====================================================================
+common_test_info "=== Case 23: a warning larger than one argument string still admits, warns and records ==="
+# =====================================================================
+# The kernel caps a single argument string at 128 KiB on Linux; a warning object over that size
+# must never be handed to jq as an argument, or the exec fails and takes the caller down with it.
+r="$(mkrepo)"
+big_pad="$(printf 'p%.0s' $(seq 1 120))"
+big_files=()
+for big_i in $(seq 1 700); do
+  big_f="src/big/${big_pad}_${big_i}.txt"
+  big_files+=("$big_f")
+done
+mkdir -p "$r/src/big"
+for big_f in "${big_files[@]}"; do echo 'seed' > "$r/$big_f"; done
+fgit -C "$r" add -- "${big_files[@]}"
+fgit -C "$r" commit -q -m "seed many"
+for big_f in "${big_files[@]}"; do echo 'dirty' > "$r/$big_f"; done
+evaluate "$r"
+expect_verdict "(23) an oversized dirty set still admits" admit
+if [ "${#BATCH_ADMISSION_DIRTY_WARNING}" -gt 131072 ]; then
+  common_test_pass "(23) the fixture's warning exceeds one argument string (${#BATCH_ADMISSION_DIRTY_WARNING} chars)"
+else
+  common_test_fail "(23) the fixture's warning exceeds one argument string" "  length: ${#BATCH_ADMISSION_DIRTY_WARNING}"
+fi
+if [ "$(printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -r '.count' 2>/dev/null)" = "700" ] \
+   && [ "$(printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -r '.paths | length' 2>/dev/null)" = "700" ]; then
+  common_test_pass "(23) the oversized warning names every dirty path"
+else
+  common_test_fail "(23) the oversized warning names every dirty path" "  count/paths: $(printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -c '[.count, (.paths | length)]' 2>/dev/null)"
+fi
+if [ "$(jq -r '.dirty_tree_warning.count' "$(record_of "$r")" 2>/dev/null)" = "700" ]; then
+  common_test_pass "(23) the batch record persists the oversized warning"
+else
+  common_test_fail "(23) the batch record persists the oversized warning" "  record: $(record_of "$r")"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

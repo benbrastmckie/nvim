@@ -1044,11 +1044,15 @@ emit_and_exit() {
   if [ -z "$dirty_warning_json" ] || ! printf '%s' "$dirty_warning_json" | jq -e '.' >/dev/null 2>&1; then
     dirty_warning_json="null"
   fi
-  plan_json=$(jq -n -c --argjson cycle "$cycle_val" --argjson dispatch "$dispatch_json" \
+  # The dispatch rows and the dirty-tree warning arrive on stdin (slurped, in that order), never
+  # as arguments: the warning grows with the number of dirty paths (and a --dry-run row embeds
+  # it), and a single argument over the kernel's per-string limit (128 KiB on Linux) makes the
+  # exec itself fail.
+  plan_json=$(printf '%s\n%s\n' "$dispatch_json" "$dirty_warning_json" | jq -c -s \
+    --argjson cycle "$cycle_val" \
     --argjson aux_dispatch "$aux_dispatch_json" \
     --argjson deferred "$deferred_json" --argjson blocked "$blocked_json" --argjson stop "$stop_json" \
-    --argjson dirty_tree_warning "$dirty_warning_json" \
-    '{cycle: $cycle, dispatch: $dispatch, aux_dispatch: $aux_dispatch, deferred: $deferred, blocked: $blocked, stop: $stop, dirty_tree_warning: $dirty_tree_warning}')
+    '{cycle: $cycle, dispatch: .[0], aux_dispatch: $aux_dispatch, deferred: $deferred, blocked: $blocked, stop: $stop, dirty_tree_warning: .[1]}')
 
   # Item (b): write plan_cache ONLY when this composition actually built >=1 REAL dispatch row
   # (i.e. actually charged a task's per-task budget) -- a no-dispatch composition already
@@ -1079,8 +1083,10 @@ emit_and_exit() {
   # cache-writing path that does not route through this exact guard.
   if [ "$dry_run" != "true" ] && [ "$no_plan_cache" != "true" ] && \
      [ "${#out_dispatch_rows[@]}" -gt 0 ]; then
-    mt_set --argjson plan "$plan_json" --argjson fp "$canonical_force_phases_json" \
-      '.plan_cache = {dispatch_seq_counter: (.dispatch_seq_counter // 0), force_phases: $fp, plan: $plan}'
+    # Not mt_set: the plan carries the dirty-tree warning, so it is slurped from stdin beside
+    # the state object instead of riding an argument past the kernel's per-string limit.
+    mt_json=$(printf '%s\n%s\n' "$mt_json" "$plan_json" | jq -c -s --argjson fp "$canonical_force_phases_json" \
+      '.[1] as $plan | .[0] | .plan_cache = {dispatch_seq_counter: (.dispatch_seq_counter // 0), force_phases: $fp, plan: $plan}')
     mt_save
   fi
 
@@ -1147,6 +1153,11 @@ emit_and_exit() {
 # below (both the live build_args block and the --dry-run row builder) and into plan_json's own
 # additive `dirty_tree_warning` key -- see Decisions D2: this is the SAME first-cycle-computed
 # (or later-cycle-replayed) object `batch_admission_evaluate` returns, never re-derived here.
+# DIRTY_WARNING_INLINE_MAX: the largest warning (in characters) the live build_args block still
+# passes inline as `--dirty-warning`; a larger one goes through `--dirty-warning-file`, because
+# the kernel caps a single argument string at 128 KiB on Linux. Set well under that cap so a
+# multi-byte path name cannot push the byte length over it.
+DIRTY_WARNING_INLINE_MAX=32768
 invocation_dirty_warning=""
 cycle_plan_admission() {
   local tasks_json
@@ -4118,8 +4129,8 @@ if [ "$dry_run" = "true" ]; then
     if [ -z "$dry_dirty_warning_json" ] || ! printf '%s' "$dry_dirty_warning_json" | jq -e '.' >/dev/null 2>&1; then
       dry_dirty_warning_json="null"
     fi
-    out_dispatch_rows+=("$(jq -n -c --argjson t "$t" --arg p "$g" --arg a "$agent" --argjson force "$dry_force_json" --arg focus "$dry_focus" --argjson adv "$dry_adv_frag" --argjson dw "$dry_dirty_warning_json" \
-      '{task: $t, phase: $p, agent: $a, model: null, dispatch_file: null, force: $force, focus: $focus, dirty_tree_warning: $dw} + $adv')")
+    out_dispatch_rows+=("$(printf '%s' "$dry_dirty_warning_json" | jq -c --argjson t "$t" --arg p "$g" --arg a "$agent" --argjson force "$dry_force_json" --arg focus "$dry_focus" --argjson adv "$dry_adv_frag" \
+      '. as $dw | {task: $t, phase: $p, agent: $a, model: null, dispatch_file: null, force: $force, focus: $focus, dirty_tree_warning: $dw} + $adv')")
   done
   convergence_guard_evaluate
   emit_and_exit "$cycle_count"
@@ -4427,14 +4438,26 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   # above, threaded unmodified into EVERY dispatch row of this invocation (first cycle and
   # later cycles alike -- a later cycle replays the same first-cycle snapshot rather than
   # re-deriving it). Empty-value-skips-flag, the same convention as --focus/--territory above.
+  # A warning too large to ride one argument (the kernel caps a single argument string at
+  # 128 KiB on Linux, and an over-limit argument makes the exec itself fail) is handed over
+  # through a temporary file via --dirty-warning-file instead; the file is removed as soon as
+  # the builder returns.
+  dirty_warning_handoff_file=""
   if [ -n "${invocation_dirty_warning:-}" ]; then
-    build_args+=(--dirty-warning "$invocation_dirty_warning")
+    if [ "${#invocation_dirty_warning}" -gt "$DIRTY_WARNING_INLINE_MAX" ]; then
+      dirty_warning_handoff_file=$(mktemp "${TMPDIR:-/tmp}/orchestrate-dirty-warning.XXXXXX")
+      printf '%s' "$invocation_dirty_warning" > "$dirty_warning_handoff_file"
+      build_args+=(--dirty-warning-file "$dirty_warning_handoff_file")
+    else
+      build_args+=(--dirty-warning "$invocation_dirty_warning")
+    fi
   fi
   if run_capture_stdout dispatch_json bash "$SCRIPT_DIR/orchestrate-build-dispatch.sh" "$t" "$g" "${build_args[@]}"; then
     build_exit=0
   else
     build_exit=$?
   fi
+  [ -n "$dirty_warning_handoff_file" ] && rm -f "$dirty_warning_handoff_file"
   if [ "$build_exit" -ne 0 ]; then
     echo "[orchestrate] WARNING: orchestrate-build-dispatch.sh failed for task #$t (exit $build_exit): ${CAPTURE_DIAG:-$dispatch_json}" >&2
     out_deferred_rows+=("$(jq -n -c --argjson t "$t" '{task: $t, reason: "orchestrate-build-dispatch.sh failed; deferring to a later cycle"}')")
