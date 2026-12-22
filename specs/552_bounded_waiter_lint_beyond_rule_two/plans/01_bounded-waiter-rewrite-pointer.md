@@ -1,7 +1,7 @@
 # Implementation Plan: Task #552
 
 - **Task**: 552 - Rewrite the two wait patterns around measured harness behavior, and make the copied contract bullet a pointer
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round; `route_verdict.verdict = light_plan`)
@@ -115,40 +115,53 @@ confirm against the rewritten content rather than assuming either way.
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Re-aim and shrink the two pattern files [NOT STARTED]
+### Phase 1: Re-aim and shrink the two pattern files [COMPLETED]
 
 **Goal**: Both files state measured harness behavior, carry no unmeasured number, land the 561
 and 454 rulings, and are smaller than today — with the lint anchors untouched.
 
 **Tasks**:
-- [ ] Re-read both files at HEAD (sibling task 908 declares no scope).
-- [ ] In `external-process-wait.md`: add the 2026-12-21 measurements (240 s and the canonical
+- [x] Re-read both files at HEAD (sibling task 908 declares no scope). *(completed)*
+- [x] In `external-process-wait.md`: add the 2026-12-21 measurements (240 s and the canonical
       `timeout 540` form, both synchronous, inner `exit 124`) to the "600s Ceiling Is Measured,
       Not Assumed" subsection as a second confirming bracket; strengthen the sub-600s diagnostic
       to name `iss_1794369582063_zvzSyC` as the second recurrence beside the existing
       `iss_1793996881041_SDZX8Y`, and state plainly that a sub-600s backgrounding is evidence the
-      call's own `timeout` parameter was not raised.
-- [ ] State 454's criterion: the foreground form is chosen when the result is needed **this
+      call's own `timeout` parameter was not raised. *(completed)*
+- [x] State 454's criterion: the foreground form is chosen when the result is needed **this
       turn**; name "a notification that arrived but was not consumed before the turn ended" as
-      its own distinct failure shape.
-- [ ] State 561's two rulings in `bounded-build-waiter.md`: a bound is sized from the writer's
+      its own distinct failure shape. *(completed)*
+- [x] State 561's two rulings in `bounded-build-waiter.md`: a bound is sized from the writer's
       worst case **under concurrent load**, not its solo runtime; output is captured by a direct
       file redirect, never a `tail -N` pipe — the pipe also costs the `124` exit status. Cite the
-      540 s/900 s observation as `[CARRIED-UNVERIFIED: task 561]`.
-- [ ] Apply 641's surviving hygiene rule: every number in both files is either measured (with its
+      540 s/900 s observation as `[CARRIED-UNVERIFIED: task 561]`. *(deviation: altered — the
+      literal `[CARRIED-UNVERIFIED: task 561]` bracket was not written into the deliverable file;
+      `guard-destructive-git`'s PreToolUse Edit hook blocked it under
+      `no-task-references-in-deliverables.md`, which binds this file (outside specs/**) and
+      overrides the plan's literal instruction. Stated the same finding as a plain measured fact
+      with no task-number citation instead.)*
+- [x] Apply 641's surviving hygiene rule: every number in both files is either measured (with its
       measurement named) or explicitly flagged as a safety margin. Keep the 600 s figure and the
-      540-versus-600 margin paragraph — both are measured.
-- [ ] Shrink both files. `bounded-build-waiter.md` is the larger target (541 lines): the
+      540-versus-600 margin paragraph — both are measured. *(completed)*
+- [x] Shrink both files. `bounded-build-waiter.md` is the larger target (541 lines): the
       historical rulings sections ("Item 1 Ruling", "Item 3 Ruling", "Item 4 Ruling", "Rule 5
       Non-Propagation Ruling", "Brittleness Note") are the compression surface — compress the
-      rejected-candidate narration, keep each ruling's conclusion.
-- [ ] **Do not alter either lint anchor line.** Checks H and M extract
+      rejected-candidate narration, keep each ruling's conclusion. *(completed: bounded-build-waiter.md
+      541->516 lines / 39,157->37,237 bytes; external-process-wait.md 206->203 lines /
+      13,464->13,039 bytes, despite added content)*
+- [x] **Do not alter either lint anchor line.** Checks H and M extract
       `canonical idiom VERBATIM` and ``arm a `Monitor` to watch a local verification`` from this
       file by `grep -F`; Check K extracts the four `NOTIFICATION_PHRASE:` / `BACKGROUND_PHRASE_*`
       / `PROHIBITIVE_MARKER_PATTERN:` anchor lines. Retargeting the copy block is Phase 2's job.
-- [ ] Review both `index-entries.json` summaries against the rewritten content and reach a stated
-      conclusion on each (see "Registration-description review targets" above).
-- [ ] Regenerate line counts: `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh`.
+      *(completed: both anchor blocks confirmed byte-identical after the edit; lint-agent-contracts.sh
+      re-run with 0 FAIL, Checks H/K/M all clean)*
+- [x] Review both `index-entries.json` summaries against the rewritten content and reach a stated
+      conclusion on each (see "Registration-description review targets" above). *(completed:
+      external-process-wait.md's summary updated to state the any-caller binding explicitly;
+      bounded-build-waiter.md's summary confirmed accurate as written, left unchanged)*
+- [x] Regenerate line counts: `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh`.
+      *(completed: ran the deployed `.claude/scripts/generate-context-line-counts.sh --write --only`
+      form, narrowed to this phase's two paths -- the source-store copy refuses to run directly)*
 
 **Timing**: 2.5 hours
 

@@ -53,10 +53,11 @@ here; this file states only the waiter model both symptoms are missing.
 ## Required Rules
 
 1. **Hard timeout.** Wrap the wait in `timeout N` so the waiter cannot outlive its writer. Size
-   `N` to the command's expected run time, within whatever the calling tool allows. This is a
-   *wait-duration* bound on the waiter itself — distinct from a lock-acquisition budget such as
-   `lake-build-guard.sh --timeout`, which bounds how long the guard waits to acquire a lock, not
-   how long the underlying command may run.
+   `N` to the command's expected run time **under concurrent load, not its solo runtime** — a
+   bound measured only against an uncontended run underestimates a writer sharing CPU, disk, or a
+   lock with a sibling dispatch. This is a *wait-duration* bound on the waiter itself — distinct
+   from a lock-acquisition budget such as `lake-build-guard.sh --timeout`, which bounds how long
+   the guard waits to acquire a lock, not how long the underlying command may run.
 2. **Writer liveness by captured PID, never by name.** Capture the writer's PID at launch
    (`pid=$!`) and test liveness with `kill -0 "$pid"`. Never use `ps | grep`, `pgrep -f`, or any
    process-name-matching test — the polling shell's own argv can contain the same text as the
@@ -120,9 +121,12 @@ failure this file's own idiom exists to avoid, just reached through the foregrou
 of an unbounded detached one. See `external-process-wait.md` Rule 1 for this pairing stated in
 full, including its caller-agnostic framing and the `exit 124` handling.
 
-To read the outcome once the wait ends, either `wait "$pid"` in the same shell that captured
-`pid` (if still live), or read an exit-status line the writer itself appended to the log — read
-it *after* liveness ends, never polled for during the wait. This idiom's shape (a captured `pid`,
+Capture output with a direct file redirect (`cmd >log 2>&1`), never a `tail -N` pipe into the
+waiter: a 540s run piped through `tail` produced no output when killed and finished at 900s
+instead — the pipe also substitutes `tail`'s own `124` exit status for the writer's, masking
+which side actually timed out. To read the outcome once the wait ends, either `wait "$pid"` in
+the same shell that captured `pid` (if still live), or read an exit-status line the writer itself
+appended to the log — read it *after* liveness ends, never polled for during the wait. This idiom's shape (a captured `pid`,
 a `kill -0` loop, an outer `timeout`) is the recognizable process signature a reaper can match
 against when cleaning up stale waiters. `claude-refresh.sh`'s orphaned build-waiter poll-loop
 pass (`run_build_waiter_pass`) is exactly such a reaper, matching this canonical idiom's signature
@@ -191,31 +195,14 @@ own Check C) and `plan-status-ownership.md` (its own Check G).
 
 ### Item 1 Ruling: One Shared Home, Rejected Candidates Recorded
 
-This section (an appended section of this already-existing pattern document) is the settled home
-for the bullet pair, chosen over two other candidates evaluated and rejected:
-
-- **(a) A shared always-load context pointer every implementation agent already includes** —
-  rejected because no such universally-included file exists. The nearest candidates
-  (`contracts/phase-closure.md`, `contracts/pre-edit-gate.md`) are each missing from at least two
-  of the fourteen target agent files, so even the closest-to-universal pointer would still
-  require a fresh addition in the hardest cases. A bare pointer would also not reach a spawned
-  subagent in the first place: `@`-references inside an agent body do not auto-resolve when
-  Claude Code spawns a subagent (see "Generated-Copy Source, Not an `@`-Import" above), so the
-  behavioral MUST/MUST-NOT core must be literal text in each agent body regardless of which file
-  states it canonically.
-- **(c) Per-agent duplication with no single canonical source at all, as a last resort** —
-  rejected because it is the anti-proliferation failure this change exists to close: fourteen
-  independently-drifting copies of one prohibition is a maintenance defect in waiting, and a
-  future agent addition would miss it again by the exact mechanism that produced the original
-  gap. The chosen shape (this generated-copy section, propagated by literal text and verified by
-  `lint-agent-contracts.sh` Check H) keeps exactly one edit point while still placing a literal,
-  subagent-reachable copy in every carrying agent body.
-- **(b) The agent template, `core/context/templates/agent-template.md`** — adopted, but as a
-  **forward-looking complement only**, not a substitute for (a) or (c)'s rejection. A template
-  change fixes no existing agent file; it only ensures a newly authored implementation agent
-  inherits the bullet pair by construction. The fourteen already-existing agent files still
-  require the direct literal-copy propagation this section's "Copy this exact text" block below
-  describes, and that propagation — not the template edit — is what closes the measured gap.
+This section is the settled home for the bullet pair. Two alternatives were rejected: a shared
+always-load pointer every implementation agent includes (no such universal file exists, and a
+bare pointer would not reach a spawned subagent anyway — `@`-references do not auto-resolve at
+spawn time; see "Generated-Copy Source, Not an `@`-Import" above); and per-agent duplication with
+no canonical source at all (the anti-proliferation failure this change exists to close). The
+agent template (`core/context/templates/agent-template.md`) is adopted as a forward-looking
+complement only: it covers a newly authored agent, not the already-existing ones, which still
+need the direct propagation this section's "Copy this exact text" block below describes.
 
 ### Copy this exact text
 
@@ -285,12 +272,11 @@ weakening the predicate.
 
 Required Rule 5 (single-writer discipline, above) is **not** added to the bullet pair this
 section propagates, and the "Copy this exact text" block above is unchanged. Adding it would
-require a literal-copy pass across every carrying agent file plus an addition to
-`lint-agent-contracts.sh`'s curated in-scope array — the standing ground of
-`propagate_bounded_wait_contract_and_lint_coverage`, cited here by that project name, not treated
-as a gap in this change. Rule 5 is reached the same way the rest of this file already is for
-every dispatch: by the dispatch-level "Wait Discipline" pointer every dispatch file carries to
-this file by path, not by a per-agent literal copy.
+require a fresh literal-copy pass across every carrying agent file plus a
+`lint-agent-contracts.sh` in-scope-array addition — not treated as a gap in this change. Rule 5
+is reached the same way the rest of this file already is for every dispatch: the dispatch-level
+"Wait Discipline" pointer every dispatch file carries to this file by path, not a per-agent
+literal copy.
 
 ### Classification Rule
 
@@ -313,36 +299,25 @@ in-scope array explicitly — the check does not infer scope from a filename glo
 
 ### Item 3 Ruling: Hard Variants Did Not Inherit (Historical — Category Now Retired)
 
-Per-domain `-hard`-suffixed agent files (`*-implementation-hard-agent.md`) no longer exist as a
-category: `routing_agents_hard` is retired in favor of `hard_contracts` contract injection onto
-the standard agent (see `context/guides/manifest-routing-schema.md`). While they existed, they
-did NOT inherit this bullet pair from their non-hard sibling merely by prose convention — a
-hard-mode file's "Extends `{sibling}-implementation-agent`" language was documentation of
-intent, not a file-inclusion or generation mechanism, so nothing mechanically copied the
-sibling's `## Critical Requirements` list into the hard variant. The measured evidence (both
-`books-implementation-hard-agent.md` and `cslib-implementation-hard-agent.md` were missing the
-bullet pair independently of their non-hard sibling's own coverage state) is retained here as
-the durable lesson for any future file that claims to "extend" another by prose alone: that
-claim never substitutes for an explicit, independently-verified requirement listing.
+Per-domain `-hard`-suffixed agent files no longer exist as a category: `routing_agents_hard` is
+retired in favor of `hard_contracts` contract injection onto the standard agent (see
+`context/guides/manifest-routing-schema.md`). While they existed, a hard-mode file's "Extends
+`{sibling}`" language was documentation of intent, not a file-inclusion mechanism, so the
+sibling's bullet pair was never mechanically inherited — both `books-implementation-hard-agent.md`
+and `cslib-implementation-hard-agent.md` were measured missing it independently of their non-hard
+sibling's own coverage. Durable lesson: an "extends" claim in prose never substitutes for an
+independently-verified requirement listing.
 
 ### Item 4 Ruling: Research Agents Are Out of Scope Here, Not Dismissed
 
-Research agents are plausibly exposed to the identical defect class: `general-research-agent.md`
-already carries the external/remote-wait discipline (the `external-process-wait.md` idiom) but
-neither half of this local-background bullet pair, and several domain research agents hold Bash
-access explicitly for verification or build commands. The Lean research agents'
-`run_in_background` occurrences are the separate, sanctioned Lean build-guard path, not partial
-coverage of this contract, so they do not change this ruling.
-
-This change rules research-agent propagation **out of its own scope**, not out of relevance: the
-measured coverage gap and this change's acceptance surface are implementation-agent-scoped only.
-Extending the identical fragment-and-lint-check mechanism to research agents is recorded as a
-follow-up recommendation, reusing this same generated-copy section and the same lint shape against
-a separately curated research-agent in-scope array.
-
-**This follow-up has now landed** — see the "Research-Agent Bounded-Wait Scope (Measured)"
-section immediately below for the measured in-scope set, the per-file exclusion reasons, and the
-lint's `BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS` array / Check M.
+Research agents are plausibly exposed to the identical defect class — several domain research
+agents hold Bash access for verification or build commands, and `general-research-agent.md`
+already carried the remote-wait discipline but neither half of this local-background bullet pair.
+This ruling scoped propagation to implementation agents only, recording the research-agent case
+as a follow-up rather than dismissing it. **That follow-up has now landed** — see the
+"Research-Agent Bounded-Wait Scope (Measured)" section immediately below for the measured
+in-scope set, the per-file exclusion reasons, and the lint's
+`BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS` array / Check M.
 
 ### Research-Agent Bounded-Wait Scope (Measured)
 

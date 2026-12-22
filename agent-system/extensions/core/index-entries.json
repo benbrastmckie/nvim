@@ -946,8 +946,8 @@
       "path": "patterns/external-process-wait.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Bounded-wait discipline for a subagent blocked on a long external process (CI runs, remote jobs)",
-      "line_count": 206,
+      "summary": "Bounded-wait discipline for any caller -- a dispatched subagent or an orchestrator session -- blocked on a long external process (CI runs, remote jobs)",
+      "line_count": 203,
       "keywords": [
         "external-process",
         "bounded-wait",
@@ -973,7 +973,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Bounded, PID-liveness, one-waiter-per-log idiom for blocking on a detached local command",
-      "line_count": 541,
+      "line_count": 516,
       "keywords": [
         "bounded-wait",
         "kill-0",

@@ -63,6 +63,12 @@ the call.
 
 **(4) Repeat the pair only while the reported `status` is `in_progress` or `queued`.**
 
+**Choosing this foreground form at all.** The foreground, bounded-poll form is chosen over any
+backgrounded or Monitor-armed alternative precisely when the result is needed **this turn** —
+the dispatch cannot usefully proceed past the wait without it. A notification that arrives but is
+never consumed before the turn ends is its own distinct failure shape, separate from the
+unbounded-wait defect above: the result existed, the agent simply was not present to read it.
+
 **Two sub-cases, with different remedies.** Step (2) resolves a call that fits under the 600s
 ceiling but was left at the 120000ms default (sub-case 3a) — raising the parameter is sufficient.
 It does **not** resolve a call that cannot fit under the 600s ceiling at all (sub-case 3b):
@@ -72,33 +78,30 @@ redirect to a log, launch with a captured PID, and resolve with a sequence of bo
 `kill -0` waits. See `bounded-build-waiter.md`'s shape-taxonomy section for the full three-shapes
 distinction this sub-case split is part of.
 
-**Why 540 < 600**: the inner `timeout 540` (540s) must fire and return control to the agent
-*before* the harness's own 600000ms (600s) Bash-tool ceiling is reached. If the inner command
-runs uninterrupted past 600s, the harness auto-backgrounds the call instead of returning it to
-the foreground — exactly the failure mode in step 2 of the defect above. The roughly 60-second
-margin between 540 and 600 covers the trailing `gh run view` call and ordinary process overhead,
-so the pair reliably completes and reports before the harness would otherwise intervene. This
-paragraph explains only the 60-second margin between the two numbers; it does not carry the
-obligation itself, which is stated in full as step (2) above.
+**Why 540 < 600**: the inner `timeout 540` must fire and return control *before* the harness's
+own 600000ms (600s) Bash-tool ceiling is reached, or the harness auto-backgrounds the call
+instead of returning it to the foreground — step 2 of the defect above. The roughly 60-second
+margin covers the trailing `gh run view` call and ordinary process overhead.
 
 #### The 600s Ceiling Is Measured, Not Assumed
 
-On harness Claude Code 2.1.322, measured 2026-11-12 (UTC): foreground Bash calls of 10s, 170s,
-190s, 350s, and 590s, each issued with the tool's own `timeout` parameter raised to `600000`,
-all completed synchronously with elapsed time matching the requested duration exactly. A 620s
-call under the same parameter was moved to the background at the 600s mark, with the harness's
-own message naming "600s" verbatim. The `timeout` parameter is honoured by the harness, not
-inert: step (2) above is a live remedy, and the 600s figure throughout this file is this
-measured boundary, not an inferred one.
+Measured 2026-11-12 (UTC) on harness Claude Code 2.1.322: foreground Bash calls of 10s, 170s,
+190s, 350s, and 590s, each with the tool's own `timeout` parameter raised to `600000`, all
+completed synchronously with elapsed time matching the request exactly; a 620s call under the
+same parameter backgrounded at the 600s mark, the harness's own message naming "600s" verbatim.
+**Confirmed again 2026-12-21** (this harness, same parameter): a 240s `sleep` and the exact
+canonical `timeout 540 bash -c 'sleep 600'` form both returned synchronously with elapsed time
+matching the request and, for the second call, inner `exit 124`. The `timeout` parameter is
+honoured, not inert — step (2) above is a live remedy, and 600s throughout this file is this
+measured boundary, confirmed twice.
 
 **Diagnostic for a sub-600s backgrounding.** A call backgrounded well short of 600s is evidence
-that *that call's own* `timeout` parameter was not actually raised from its `120000`ms default —
-it is not evidence of a lower ceiling. The correct response is to check the offending call's own
-parameter value; inferring a lower ceiling from the stall and rebasing this file's figures on it
-is the mis-derivation this measurement exists to head off. One such inference — a roughly 180s
-ceiling with the parameter characterized as ignored outright — was recorded as an after-the-fact
-stall explanation in issue entry `iss_1793996881041_SDZX8Y` in a consumer repository named
-`BimodalLogic`, and did not reproduce under the bracketed measurement above.
+that *that call's own* `timeout` parameter was not actually raised — not evidence of a lower
+ceiling. Check the offending call's own parameter value before rebasing this file's figures on
+the stall; two inferences of a lower ceiling (a roughly 180s cap, parameter characterized as
+ignored outright) have each been recorded as after-the-fact stall explanations rather than
+reproducing under the bracketed measurements above: `iss_1793996881041_SDZX8Y` (repository
+`BimodalLogic`) and its second recurrence, `iss_1794369582063_zvzSyC` (same repository).
 
 ### 2. No no-op filler
 
@@ -124,16 +127,10 @@ local build/gate/test run — see "Local vs. Remote Waits" below for which idiom
 and consult `bounded-build-waiter.md` for the local idiom itself.
 
 **Contract home for this prohibition.** This file is the single home for the no-op-filler
-prohibition, including the repeated-read extension above; it is not restated in a third or fourth
-document. Two other candidates were evaluated and rejected: `bounded-build-waiter.md`, because it
-already cross-references this file's filler rule as shared infrastructure rather than duplicating
-it, and moving the prohibition there would invert that existing one-way reference and leave the
-remote-wait case pointing at a local-wait document; and `context/contracts/orchestrator-discipline.md`,
-rejected on audience — its own opening sentence states it binds the orchestrator role itself, not
-the agents it dispatches, and its content concerns the orchestrator's own inline reasoning during
-the state-machine loop, a different defect class from a dispatched subagent's own tool-call
-behavior. Widening that stated audience was out of scope for the change that added this ruling, so
-the rejection is recorded here rather than silently assumed.
+prohibition, including the repeated-read extension above — not restated elsewhere.
+`bounded-build-waiter.md` cross-references it as shared infrastructure rather than duplicating
+it; `context/contracts/orchestrator-discipline.md` was rejected on audience (it binds the
+orchestrator role itself, not the agents it dispatches).
 
 ### 3. No `run_in_background` and no Monitor for CI waits inside a subagent
 

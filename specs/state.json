@@ -5,7 +5,7 @@
     {
       "project_number": 908,
       "project_name": "fail_fast_git_credential_prompt_in_agent_shells",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "Make a missing git credential fail loudly in agent shells instead of hanging behind a graphical prompt: add `GIT_TERMINAL_PROMPT=0` and an empty `GIT_ASKPASS` to the `env` block of `agent-system/extensions/core/root-files/settings.json`, so every agent Bash call in every deployed repository inherits them. Motivating incident (lean-agents, 2026-12-20): a merge bumped four private Lake dependency pins; `lake build --no-build` then ran git's lazy promisor fetch over https with no credential helper configured, git fell through to `SSH_ASKPASS` (seahorse ssh-askpass, \"Username for 'https://github.com'\"), and the non-interactive shell waited on that dialog at zero CPU with no output. The certifier's hold check hung until `timeout` killed it (exit 124), each killed attempt left an orphaned git-fetch/askpass chain behind, and the hang was misdiagnosed as a Lake workspace lock held by `lake serve`. With the two variables set the same command would have failed at once with git's own \"could not read Username\" error. The machine-level cause is already fixed outside this repository (the home-manager git module now sets `credential.https://github.com.helper` to `gh auth git-credential`); this task is the defence for any machine, host or repository where a helper is absent or the token cannot reach the remote. Verify before landing: (1) that a set-but-empty `GIT_ASKPASS` makes git skip askpass entirely, including the `SSH_ASKPASS` fallback (a reading of git's prompt code, not yet tested), and that a Claude Code settings `env` entry can carry an empty string -- otherwise use a no-op program such as `true`; (2) whether ssh-transport remotes need the analogous guard (`GIT_SSH_COMMAND` with `-oBatchMode=yes`) or are deliberately left alone; (3) that no sanctioned agent flow depends on an interactive git prompt, the authorised-push path above all. Also add one diagnostic line to the lean extension's build-hang guidance: a `lake build` idle at zero CPU with a `git ... fetch` descendant is a credential prompt on a bumped private pin, to be found by listing the process's descendants before suspecting a lock.",
       "topic": "agent-system",
@@ -16,7 +16,7 @@
         "rationale": "no dependency, shared path, or uniquely-resolving topic"
       },
       "created": "2026-12-20T16:51:31Z",
-      "last_updated": "2026-12-22T05:05:21Z",
+      "last_updated": "2026-12-22T05:09:56Z",
       "audit_verdict": {
         "proposal": {
           "id": "fail_fast_git_credential_prompt_in_agent_shells",
@@ -34,7 +34,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797914560_3d6578",
+      "session_id": "sess_1797914560_3d6578_908",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Self-contained, well-bounded change (two small JSON fragments plus one doc bullet) with no remaining ambiguity after research -- the only decision surfaced (edit target, SSH guard) was resolved with direct evidence, so a light plan rather than heavy planning or direct implementation is warranted to record the corrected edit target and sequencing before dispatch.",
@@ -61,7 +61,12 @@
           "summary": "Confirms GIT_ASKPASS=\"\" + GIT_TERMINAL_PROMPT=0 fail-fast behavior against git source, confirms Claude Code env empty-string pass-through against official docs, and finds that the task's literal edit target (root-files/settings.json) is install-once and never reaches any already-deployed repo -- the correct target is the already-registered merge-sources/settings-hooks.json, which deep-merges additively into every deployed repo on resync. Also recommends a GIT_SSH_COMMAND -oBatchMode=yes guard and locates the lean build-hang diagnostic insertion point."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 907,
@@ -963,7 +968,7 @@
     {
       "project_number": 552,
       "project_name": "bounded_waiter_lint_beyond_rule_two",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
       "description": "Rewrite the two wait patterns around what the harness was measured to do, and make the copied contract bullet a pointer so re-propagation stops existing.\n\nWHY. A foreground call is auto-backgrounded at about 180 s even with the Bash `timeout` raised to 600000, so the canonical waiter (`timeout 540 ... kill -0`) cannot run as documented.\n\nEDIT TARGETS (under `agent-system/extensions/`).\n- `core/context/patterns/bounded-build-waiter.md` (39,157 bytes) and `core/context/patterns/external-process-wait.md` (13,464 bytes): rewrite both around the measured cap and the harness's own background-plus-notification path, and shrink them.\n- The `pid=$!` bullet copied verbatim into 25 agent contracts under `*/agents/`: replace each copy with a pointer to the pattern file.\n- `core/scripts/lint/lint-agent-contracts.sh`: reconcile Checks H, K and M with the pointer form.\n- `core/context/contracts/batch-gate-stage.md`, where it prescribes an output-capture form.\n\nCARRIES (archived constituents).\n- 641: no number in either file that is not measured or flagged as a safety margin; no surviving claim of a 600 s foreground budget. Its chained-bounded-segments prescription is replaced by the ruling above.\n- 561: a bound is sized from the writer's worst case under concurrent load, not its solo runtime; output is captured by a direct file redirect, never a `tail -N` pipe, which also costs the `124` exit status.\n- 454: the result-needed-this-turn criterion for choosing the foreground form is stated; a notification that arrived but was not consumed before the turn ended is named as its own failure shape.\n- 642: no carrying contract holds a divergent copy, met by the pointer; `lint-agent-contracts.sh` passes.\n- 552's own lint extension (`hooks/validate-bounded-waiter.sh` beyond Rule 2) is not built unless a violation recurs after the rewrite.\n\nMEASURED FACTS.\n- Auto-background at about 180 s despite `timeout: 600000` [CARRIED-UNVERIFIED: task 641, citing iss_1794369582063_zvzSyC in BimodalLogic].\n- A 540 s run piped through `tail` gave no output when killed and finished at 900 s [CARRIED-UNVERIFIED: task 561].\n- One dispatched subagent resumed on the harness notification, 2026-12-17, one trial [CARRIED-UNVERIFIED: task 901].\n\nDONE WHEN. Both files state the measured cap and the notification path and are smaller than today; no agent contract carries a literal copy of the bullet; `lint-agent-contracts.sh` and `test-validate-bounded-waiter.sh` pass.",
@@ -1016,7 +1021,7 @@
         }
       ],
       "created": "2026-11-03T06:35:50Z",
-      "last_updated": "2026-12-22T05:05:13Z",
+      "last_updated": "2026-12-22T05:09:50Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 843,
@@ -1057,8 +1062,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 1
       },
       "session_id": "sess_1797914560_3d6578"
     },

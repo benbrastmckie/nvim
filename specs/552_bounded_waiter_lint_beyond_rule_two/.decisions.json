@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Task 552's stated WHY -- that foreground Bash auto-backgrounds at about 180 s despite timeout:600000, so the canonical 'timeout 540 ... kill -0' waiter cannot run as documented -- was re-derived at plan time and measured false (240 s and the exact canonical 540 s form both returned synchronously, inner exit 124). The task is therefore no longer fixing a live defect, though its other constituents (shrink both files, replace 25 literal bullet copies with a pointer, reconcile the lint, fix batch-gate-stage.md's capture form) remain real work. Proceed on the re-aimed plan, or reconsider the task?",
+    "answer": "Proceed on the re-aimed plan -- record the confirming measurement, keep the measured 600 s budget and the chained-segments section, and do the pointer/shrink/lint work as planned",
+    "cycle": 1,
+    "timestamp": "2026-12-22T05:09:42Z",
+    "description_fingerprint": "9211e82a71f1981a95d8f574947dd925ce5ac3683c7059e580373ef0c8137966",
+    "obligation": "The plan's own DONE WHEN bar minus the void clause: both files smaller than today and stating only measured-or-flagged numbers, no agent contract holding a literal copy of the bullet, and lint-agent-contracts.sh plus test-validate-bounded-waiter.sh passing. The 'state the measured cap' clause is discharged by recording the measured 600 s ceiling and the sub-600s diagnostic, not a 180 s cap."
+  }
+]
