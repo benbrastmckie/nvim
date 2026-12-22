@@ -17,7 +17,8 @@
     "rules": [],
     "context": [
       "contracts/slice-greenness-check.md",
-      "contracts/slice-ci-tracker.md"
+      "contracts/slice-ci-tracker.md",
+      "contracts/slice-landing-modes.md"
     ],
     "scripts": [
       "slice-series.sh",
