@@ -1,0 +1,32 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/913_correct_slice_command_text_against_its_scripts/plans/01_correct-slice-command-text.md",
+      "summary": "Two-phase light-tier plan: one editing phase resolving all seven slice.md findings at named anchors, then a redeploy phase closing the deployed-vs-source drift it creates."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every edit site is located and named against the scripts it must match; no research, revision, or division is needed.",
+    "evidence": [
+      "Both wrong check signatures confirmed at slice.md:1247 and :1330 against ss_usage (slice-series.sh:453-461) and the real dispatch (3026-3089)",
+      "ss_check_locked_slice_paths (slice-series.sh:1108-1130) confirms dropping a merged id is permitted, grounding the new STEP 5 item 1 arm",
+      "milestone_maturity_evaluate and goal_maturity_evaluate both set globals and print nothing (milestone-maturity-lib.sh:262-269, 486-491)",
+      "suite_selection_select over the declared path set returned four real suites, grounding Phase 1's Tier Justification"
+    ]
+  },
+  "next_steps": "Run /orchestrate 913 to execute the plan",
+  "phase_count": 2,
+  "estimated_hours": 3,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798054251_cc9e2a_913",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 1
+}

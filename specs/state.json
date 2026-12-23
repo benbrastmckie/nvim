@@ -2102,19 +2102,27 @@
     {
       "project_number": 913,
       "project_name": "correct_slice_command_text_against_its_scripts",
-      "status": "not_started",
+      "status": "planned",
       "task_type": "meta",
       "title": "Correct /slice command text against its own scripts and cut per-invocation cost",
       "description": "Seven of twelve measured /slice defects: correct commands/slice.md against the scripts it drives, and cut what one invocation re-pays. Measured over three /slice runs on integration/work (631 commits ahead of origin/main; 703 files, 110,422 insertions) cutting milestone M21.\n\nEdit target: agent-system/extensions/git/commands/slice.md. Read-only: that extension's scripts/slice-series.sh, core's scripts/lib/milestone-maturity-lib.sh.\n\nCONTRADICTIONS WITH ITS OWN TOOLS\n(4) STEP 5 item 1's append/repair/refusal taxonomy has no arm for an all-merged durable document plus a draft that drops those ids and declares a new one. The text routes that to \"Refusal branch ... STOP\", but ss_check_locked_slice_paths exempts dropping a merged slice and check returned exit 0 on that candidate. The doc's own later section agrees, so STEP 5 item 1 is the defective text. Add the arm: nothing pushed/open and the draft drops only merged ids -> write and build.\n(5) Two wrong check signatures, slice.md:1247 and :1330, both `check <target> ${work_ref} <path>`. The script takes `check <document-path|->`, reading target and work_ref from the document; the written form produced \"REFUSED: document_unreadable: no such file: origin/main\". Audit every example against the usage block at slice-series.sh:454-459.\n(11) The text calls milestone_maturity_evaluate and branches \"On ready:\"/\"On refuse:\" as if a verdict returned on stdout. It sets MILESTONE_MATURITY_VERDICT/_CLAUSE/_MESSAGE as globals, printing nothing (milestone-maturity-lib.sh:262-269); the first loop printed fifteen empty verdicts. State the globals at the call site; check goal_maturity_evaluate too.\n\nPER-INVOCATION COST\n(6) STEP 2.5 mandates reviewing the whole target..work_ref diff in-command with no subagent. At 703 files that is not performable: the operator improvised an ad hoc heuristic and reported \"nothing found\" on an undefined basis. Needs a scoping rule, a loud-degrading threshold, or leave to delegate. It re-ran three times over one diff.\n(7) The target question was asked all three times with one candidate and no in-flight series. A single-candidate set should print-and-continue, as a free-text match does.\n(10) The --plan -> /slice round trip re-ran STEP 1-4 identically, fifteen maturity evaluations and the review pass included.\n(12) greenness UNVERIFIABLE printed every invocation and was restated twice, in a repo declaring neither closing_gate nor project_gates. Say it once, or name the declaration that fixes it.\n\nDONE WHEN: every invocation example matches slice-series.sh's usage block; STEP 5 item 1 names the all-merged continuation arm; both maturity call sites state their globals; items 6, 7, 10 and 12 each changed or carry a stated reason to stay.\n\nRemoves: four redundant per-invocation surfaces (re-asked single-candidate question, thrice-restated greenness block, duplicated STEP 1-4 pass, unscoped whole-diff review) and two wrong code examples. Net: about -40 lines, the STEP 5 arm adding 10 back.",
       "topic": "agent-system",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/913_correct_slice_command_text_against_its_scripts/plans/01_correct-slice-command-text.md",
+          "type": "plan",
+          "summary": "Two-phase light-tier plan: one editing phase resolving all seven slice.md findings at named anchors, then a redeploy phase closing the deployed-vs-source drift it creates."
+        }
+      ],
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained description naming one file with several independent edit sites (STEP 5 item 1's missing arm, two wrong signature lines, two maturity call sites, STEP 2.5, the target question, the --plan round trip, the greenness line); the sites still need naming explicitly before implementation.",
+        "verdict": "implement",
+        "rationale": "Every edit site is located and named against the scripts it must match; no research, revision, or division is needed.",
         "evidence": [
-          "file_scope names exactly one file path",
-          "description enumerates seven independently-sited findings"
+          "Both wrong check signatures confirmed at slice.md:1247 and :1330 against ss_usage (slice-series.sh:453-461) and the real dispatch (3026-3089)",
+          "ss_check_locked_slice_paths (slice-series.sh:1108-1130) confirms dropping a merged id is permitted, grounding the new STEP 5 item 1 arm",
+          "milestone_maturity_evaluate and goal_maturity_evaluate both set globals and print nothing (milestone-maturity-lib.sh:262-269, 486-491)",
+          "suite_selection_select over the declared path set returned four real suites, grounding Phase 1's Tier Justification"
         ]
       },
       "route_verdict_history": [
@@ -2124,9 +2132,17 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-23T02:49:56Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-23T19:37:47Z",
+          "disposition": "accepted"
         }
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md"
       ],
       "audit_verdict": {
@@ -2145,7 +2161,14 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "last_updated": "2026-12-23T19:37:47Z",
+      "session_id": "sess_1798054251_cc9e2a"
     },
     {
       "project_number": 914,
