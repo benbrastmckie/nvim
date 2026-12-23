@@ -105,41 +105,51 @@ one, or neither to use the remembered mode.` — and **STOP**. Write nothing and
 ### STEP 1: Resolution (printed, no question)
 
 **EXECUTE NOW, before anything else in this step, ahead of the admission check below**:
-reconcile the slice and milestone layers against the current checkout, unconditionally, on
-every invocation -- before anything else in this command reads `state.json`. This brings a
-stack-landed slice and its fully-terminal milestone up to date before the admission check or
-any candidate resolution can be misled by a layer that is already stale. The pass is
-local-only: it never pushes and never writes to a forge. Series documents under
+reconcile the slice, milestone, AND plan layers against the current checkout, unconditionally,
+on every invocation -- before anything else in this command reads `state.json`. This brings a
+stack-landed slice, its fully-terminal milestone, and a spent plan document up to date before
+the admission check or any candidate resolution can be misled by a layer that is already stale.
+The pass is local-only: it never pushes and never writes to a forge. Series documents under
 `specs/.orchestration/slices/` need no commit of their own here, because that directory is
-gitignored.
+gitignored; a plan document under `plan_dir` is different -- it is TRACKED, so a `PLAN
+<series_id> retired reason=<...> path=<...>` line names a file this step's own commit below must
+name explicitly.
 
 ```bash
-bash .claude/scripts/slice-series.sh reconcile
+reconcile_out="$(bash .claude/scripts/slice-series.sh reconcile)"
 ```
 
-Print its output verbatim -- one `SLICE <series_id> <id> marked merged` / `MILESTONE <id>
-closed` line per change it made, or its single `RECONCILE nothing stale` line. Then, gate a
-single commit on dirtiness, mirroring `commands/todo.md`'s Step 6.6.4 only-commit-if-dirty
-guard, over exactly the two tracked files `reconcile` can touch (`specs/state.json` and the
-generated `specs/ROADMAP.md` -- never the gitignored series documents, which this step commits
-nothing for):
+Print `$reconcile_out` verbatim -- one `SLICE <series_id> <id> marked merged` / `MILESTONE <id>
+closed` / `PLAN <series_id> retired reason=<reason> path=<path>` line per change it made, or its
+single `RECONCILE nothing stale` line (which now means all three layers are current, not only
+the series layer). Then, gate a single commit on dirtiness, mirroring `commands/todo.md`'s Step
+6.6.4 only-commit-if-dirty guard, over exactly the tracked files `reconcile` can touch
+(`specs/state.json`, the generated `specs/ROADMAP.md`, and every path named by a `PLAN ...
+retired ... path=...` line just printed -- never the gitignored series documents, which this
+step commits nothing for):
 
 ```bash
-if [ -n "$(git status --porcelain -- specs/state.json specs/ROADMAP.md)" ]; then
+mapfile -t plan_retired_paths < <(printf '%s\n' "$reconcile_out" | sed -n 's/^PLAN [^ ]* retired .*path=//p')
+if [ -n "$(git status --porcelain -- specs/state.json specs/ROADMAP.md "${plan_retired_paths[@]}")" ]; then
   bash .claude/scripts/git-commit-scoped.sh \
     --message "slice: reconcile landed milestones" --session "sess_slice_reconcile" \
-    -- specs/state.json specs/ROADMAP.md
+    -- specs/state.json specs/ROADMAP.md "${plan_retired_paths[@]}"
 fi
 ```
 
+Every entry of `plan_retired_paths` is an explicit, literal file path parsed verbatim from a
+printed `path=` field -- never a directory pathspec and never a glob over `plan_dir`
+(`rules/git-workflow.md`'s over-staging prohibitions). An all-clean invocation leaves the array
+empty, which composes with the two fixed paths exactly as today.
+
 The commit lives here, not in `slice-series.sh`, which never calls `git-commit-scoped.sh` --
-`reconcile` only ever writes through `state-write.sh`, the same mutex-guarded writer every other
-`state.json` mutation in this codebase goes through. `--session` is a literal, not this
-command's own session id (it has none to thread here): `git-commit-scoped.sh` requires only that
-`--session` be non-empty for commit-message attribution, and a fixed literal needs no extra
-grant beyond this command's already-declared `allowed-tools`, matching STEP 4a's and STEP 5's
-own `sess_slice_<series_id>` precedent for the same reason -- this call just has no series id
-yet to compose one from.
+`reconcile` only ever writes series/plan documents directly and the milestone layer through
+`state-write.sh`, the same mutex-guarded writer every other `state.json` mutation in this
+codebase goes through. `--session` is a literal, not this command's own session id (it has none
+to thread here): `git-commit-scoped.sh` requires only that `--session` be non-empty for
+commit-message attribution, and a fixed literal needs no extra grant beyond this command's
+already-declared `allowed-tools`, matching STEP 4a's and STEP 5's own `sess_slice_<series_id>`
+precedent for the same reason -- this call just has no series id yet to compose one from.
 
 **EXECUTE NOW next**: resolve this invocation's landing mode. Resolution order:
 - If this invocation named `--pr` or `--stack` (the Argument-parsing strips above), that token
@@ -218,9 +228,11 @@ STEP 1's maturity loop (the measured cost: fifteen `milestone_maturity_evaluate`
 identically) or STEP 2.5's review pass (a second full diff review of the same, already-reviewed
 content) a second time for no new information. Enumerate `<plan_dir>/*.json` and keep every
 document whose `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison (the
-same test STEP 2's in-flight-series detection and STEP 4's own plan lookup already use) —
-**target is not part of this filter**, since no target has been resolved yet at this point in
-STEP 1. Fire the short-circuit only when:
+same test STEP 2's in-flight-series detection and STEP 4's own plan lookup already use) **and**
+that carries no `retired` key — a spent plan (`reconcile`, STEP 1 above, sets the field) must
+never fire this short-circuit on the strength of a dead division; it falls through to the full
+maturity loop below exactly as a zero-match lookup does. **Target is not part of this filter**,
+since no target has been resolved yet at this point in STEP 1. Fire the short-circuit only when:
 - **exactly one** document matches the work ref this way, **and**
 - **either** this invocation's free-text description (after `--plan`/`--skip-review` token
   stripping) is empty or names nothing that plausibly identifies a different branch/remote,
@@ -336,7 +348,9 @@ mapfile -t candidates < <(milestone_maturity_candidates "$state_file")
       as `slice_target_ids` (for STEP 4's all-ready drafter), record
       `admission_verdict="ready"`, and **IMMEDIATELY CONTINUE** into the rest of this step
       below. The refusing candidates are already reported above by their own verdict lines and
-      are carried no further — they gate nothing.
+      are carried no further toward gating this cut — a refusing candidate gates nothing here —
+      but `refused_ids` itself is **not** discarded: it is carried forward, non-closed-milestone
+      ids only, to STEP 4's defect-detector fold below, which is the only place that reads it.
     - **Every candidate refuses**: for the FIRST refusing candidate in array order, print
       `$MILESTONE_MATURITY_MESSAGE` as the headline line (unchanged text), then the per-member
       report from `milestone_maturity_member_report "$state_file" "$archive_file" "<that id>"`,
@@ -494,8 +508,15 @@ If `admission_verdict == "refuse"` **and** `slice_grain == "milestone"`: this is
 STOP, now conditional on a plan lookup — the guard is evaluated here, before any plan-directory
 read, so the `ready` path above never reads `plan_dir` at all. List `<plan_dir>/*.json` and
 select every document whose `work_ref.name` resolves to the current work ref by a live
-`git rev-parse` comparison (the same rule STEP 4 states for its own lookup below) **and** whose
-`target.remote`/`target.branch` equal the target just chosen above. Four outcomes:
+`git rev-parse` comparison (the same rule STEP 4 states for its own lookup below), whose
+`target.remote`/`target.branch` equal the target just chosen above, **and** that carries no
+`retired` key (the same third conjunct STEP 4's own lookup applies, and for the same reason: a
+spent plan must never carve out this refusal, since a carve-out reused unchanged at STEP 4 would
+hand it the retired document as its candidate without ever reaching STEP 4's own exclusion). A
+plan excluded here only by `retired` is not itself specially reported at this point — it simply
+does not count toward the match below, falling through to the Zero-matches outcome exactly as
+"no plan at all" would; STEP 4's own retired-match disclosure is what names the fact and the
+route when a fresh draft is produced from there. Four outcomes:
 - **Zero matches**: print `$admission_message` and **STOP** — unless `--plan` was given on this
   invocation, in which case **IMMEDIATELY CONTINUE** to STEP 2.5 with the refusal text still
   printed, so STEP 4/4a can write the plan whose existence makes the carve-out above fire.
@@ -686,14 +707,23 @@ predicted gate:
 `admission_verdict == "refuse"` and `slice_grain == "milestone"` carried a carve-out through
 STEP 2's **Otherwise** branch above, the same lookup was already performed there — reuse that
 match, do not re-run it. Otherwise, perform it now: list `<plan_dir>/*.json`
-(the directory `plan_dir` resolved in STEP 1); for each document found, select it when **both**:
+(the directory `plan_dir` resolved in STEP 1); for each document found, select it when **all
+three**:
 - its `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison
   (mirroring STEP 2's own in-flight-series detection, so a renamed branch still matches), **and**
-- its `target.remote` and `target.branch` equal the target resolved in STEP 2.
+- its `target.remote` and `target.branch` equal the target resolved in STEP 2, **and**
+- it carries no `retired` key. This is what stops an all-landed plan from becoming the mandated
+  candidate — `reconcile` (STEP 1 above) is what sets the field, the moment every one of a plan's
+  slices has landed on the target.
 
 Three outcomes:
-- **Zero matches**: no plan is present for this work-ref/target pair. Proceed to "Draft a
-  candidate series document" below, exactly as if `--plan` had never been added to this command.
+- **Zero matches**: no LIVE plan is present for this work-ref/target pair. Before proceeding to
+  "Draft a candidate series document" below, separately check whether exactly one document in
+  `<plan_dir>/*.json` matches the first two conjuncts above (work ref and target) **and does**
+  carry `retired` — a plan that matched this cut but is spent, excluded only by the third
+  conjunct. On a match, print the retired-match reporting branch below; either way (a retired
+  match found, or no document at all), proceed to "Draft a candidate series document" exactly as
+  if `--plan` had never been added to this command.
 - **Exactly one match**: the matched document **is** the candidate document — do **not**
   re-derive from `roadmap_milestones`. Skip the drafting paragraph below entirely and go straight
   to "Validate the candidate document", with that document in hand. A hand-authored plan whose
@@ -702,6 +732,21 @@ Three outcomes:
 - **More than one match**: refuse by name — print every matching path — and **STOP**. Write
   nothing, and never fall back to picking one or to re-deriving from milestones; silently picking
   one is the exact failure mode this plan exists to close.
+
+**The retired-match reporting branch** (reached only from the "Zero matches" bullet above, when
+a retired document matches the work ref and target). Print, on its own labeled lines, the real
+fact and the route out, then proceed to fresh drafting in the SAME invocation:
+```
+ plan       <plan_dir>/<series_id>.json matched this work ref and target, but is retired
+            (<reason>: its content is already on <target>)
+ route      proceeding with a fresh cut; the retired plan is left on disk and claims nothing
+```
+This is not a refusal, costs no second invocation, and in particular is **not** `22
+target_not_ancestor` — that code was the wrong fact, computed against the plan's pinned
+`work_ref.commit` (a dead draft tip) rather than the live tip, and it is now unreachable on this
+branch because a retired document never becomes the candidate whose pinned commit `check` would
+resolve. (See this same note repeated against the `22 target_not_ancestor` bullet below, so the
+two statements cannot drift.)
 
 Whichever branch supplies the candidate document (plan-sourced or freshly drafted below),
 declare `<plan_dir>/**` on it as an entry in its own, already-existing `not_landing` array
@@ -863,6 +908,19 @@ enumerated into `not_landing` by this draft step nor reported as a defect; the s
 land a `specs/` path in a slice regardless is to declare it in that slice's own `paths`, which
 always wins over the standing holdback.
 
+**Partition the fold-eligible set in two before it is reported, without changing `check`
+behavior at all.** For each non-closed milestone named in `refused_ids` (STEP 1's own carried-forward
+array, every milestone whose maturity verdict this invocation already computed as `refuse`),
+compute `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<id>" <target>
+${work_ref}`. A fold-eligible path matched by the union of these per-milestone results is
+*claimed by a declared but not-yet-ready milestone*; a fold-eligible path matched by no such
+union is *genuinely unclaimed*. Both halves still go into the document's `not_landing` array
+exactly as before — `check` sees one array either way, and this partition changes nothing about
+what `check` validates — this is purely a *reporting* split, computed once here and carried
+forward to the proposal table, trigger (B)'s arming condition, and the prep-task payload below.
+The attribution is per-path: record which milestone id (or ids, if more than one union matches
+the same path) claims each path in the first half, so the table and the payload can name it.
+
 **Placement rule for a declared path the narrowing cannot keep in `paths`** (both branches
 alike). While intersecting a union against the live difference above, a declared entry whose
 difference status is `D`, or that is absent from both refs entirely, goes into that slice's own
@@ -905,7 +963,11 @@ path_in_two_slices`, slice-kind `25 glob_empty`, and `36 unclaimed_deletion_or_r
 `scripts/slice-series.sh`, and that script's own exit-code table, for the full semantics each
 code carries) — every other declared code is unreachable on this branch:
 - `20 target_unresolvable` / `21 work_ref_unresolvable` / `22 target_not_ancestor` are already
-  resolved at STEP 1 and STEP 2, before STEP 4 ever runs.
+  resolved at STEP 1 and STEP 2, before STEP 4 ever runs. In particular, `22
+  target_not_ancestor` is not how a retired plan is ever reported: the plan lookup's own
+  retired-match reporting branch above names the real fact (content already landed) and the
+  route out directly, and a retired document never becomes the candidate whose pinned commit
+  `check` would resolve against in the first place.
 - `23 path_unassigned` stays unreachable, but no longer because this step's own defect-detector
   fold pre-empts it for every diff path: the fold above now declares into `not_landing` only a
   modified or added path matched by no included slice, while a `D`-status path and the old half
@@ -968,7 +1030,8 @@ Once `check` succeeds, print the proposal:
  assigned     <assigned> of <diff_total> changed paths      unassigned <unassigned>   in two slices <in_two_slices>
  not landing  <not_landing> paths                            (listed on request)
  specs excluded  <standing_hits> paths (standing; task artifacts never land in a slice)
- defect       <defect> paths attributable to no task          (listed on request)
+ pending      <n> paths claimed by a declared milestone not yet ready: <id>, ...   (listed on request)
+ defect       <defect> paths attributable to no task at all   (listed on request)
  generated    none declared; every path counts toward the bar
  cost         <n> slices: <n> typed pushes and <n> /slice invocations, one slice at a time
 
@@ -1024,9 +1087,11 @@ alone.
 footer is a rendering of the `AskUserQuestion` options below, never a second source of truth for
 which arms are offered — the options array below is what actually determines what the operator
 can choose.)
-Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
-`generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
-count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
+Every one of the seven fixed lines (`assigned`, `not landing`, `specs excluded`, `pending`,
+`defect`, `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a
+zero count. `pending` is the fold's own not-yet-ready half, computed by the partition above
+— zero and no milestone ids listed whenever `refused_ids` is empty or claims no fold-eligible
+path. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
 reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table, a
 one-line back-reference to the greenness state STEP 3 already printed and explained in full —
 never a second restatement of it:
@@ -1047,9 +1112,16 @@ number the `defect` line above already prints — the size of the drafter's own 
 fold, excluding both the standing `specs/**` holdback (counted separately as `specs excluded`
 above) and the declared `<plan_dir>/**` `not_landing` entry (Decision D3, above) — never a new
 computation, and never `check`'s own `not_landing=` field, which additionally counts every
-declared `not_landing` glob hit, standing or otherwise. A nonzero `defect` here means real diff
-content is attributable to no task; trigger (B) is what offers a remedy for that below, rather
-than reporting only a printed number.
+declared `not_landing` glob hit, standing or otherwise. Since the partition above, `defect` is
+the genuinely-unclaimed half of the fold ONLY — explicitly **not** the whole fold, and **not**
+the `pending` line's own count, which arms nothing. A nonzero `defect` here means real diff
+content is attributable to no task at all; trigger (B) is what offers a remedy for that below,
+rather than reporting only a printed number. A nonzero `pending` count alone, with `defect` at
+zero, does **not** arm trigger (B): fifteen paths measured on one mature integration branch
+belonged to fourteen other open milestones whose members were simply not terminal yet — the
+ordinary state of such a branch, for which a prep task is the wrong remedy, since the
+preparation those paths need is the ordinary completion of their own milestones, never a task
+this command should offer to create.
 
 **With `--plan` on this invocation and a plan already matched** (a re-run of an existing plan,
 Decision D5): print, immediately below the table and above the approve question, a moved block
@@ -1130,7 +1202,10 @@ everything the preparation work needs without ever re-running `/slice`:
 2. The trigger kind that caused this offer — `(A)` or `(B)`.
 3. **For trigger (A)**: `check`'s own refusal reason and message verbatim, plus the implicated
    slice id(s) and the milestone id(s) they derive from.
-4. **For trigger (B)**: the full `not_landing`-folded defect path list, plus `diff_total`.
+4. **For trigger (B)**: the genuinely-unclaimed half of the `not_landing`-folded defect path
+   list only (the `defect` line's own count, never the whole fold), plus `diff_total`, plus the
+   pending count and the not-yet-ready milestone ids the `pending` line named — so a reader can
+   see what was deliberately excluded from this offer and why.
 5. The derived `series_id`.
 6. A closing statement of what "prepared" means for this trigger: for (A), a corrected
    `file_scope` declaration on the implicated task(s); for (B), a stated disposition for every
@@ -1243,8 +1318,22 @@ handling reached "approve"):
 
 1. Allocate a `series_id` by the same work-ref-and-target derivation STEP 5 uses below — never a
    task number — so the plan and the series it may later become share one identity.
+   **Re-identification, checked before using it**: check whether `<plan_dir>/<series_id>.json`
+   already exists AND carries a `retired` key. When it does, that base id is spent — allocate
+   `<series_id>-<n>` instead, trying the lowest `n >= 2` whose own derived path either does not
+   exist or exists without `retired`, and use that id for the rest of this step. The derivation
+   inputs are unchanged — (work ref, target), never content, never a task number — the suffix is
+   a collision discriminator only, satisfying both halves of the description's own ask:
+   re-identification is possible once every slice of the matched plan has merged, and
+   `series_id` still carries no more than (work ref, target). An existing document at the
+   derived path that does **not** carry `retired` keeps today's behavior verbatim: item 2 below
+   overwrites it with the `slice: update plan <series_id>` message.
 2. Attach `"landing_mode": "<resolved mode>"` (STEP 1's resolution) to the approved candidate
-   document before it is written — this is the field's only write: set once, at the document's
+   document before it is written. **Write the STORED value only** — `"pr"` or `"squash"`, never
+   the flag token `"stack"` (`context/contracts/slice-landing-modes.md`'s own stored-value row
+   already rules this way): STEP 1's resolution already resolves `--stack` to the stored value
+   `squash` before this point, so this attach is a literal copy of that already-resolved value,
+   never a re-derivation from the flag spelling. This is the field's only write: set once, at the document's
    first durable write, and never rewritten by a re-run of an already-matched plan, an append
    (STEP 4c), or a repair (STEP 4d). Create `plan_dir` if it does not already exist, and write
    the approved candidate document to
@@ -1443,11 +1532,22 @@ added or dropped, no other locked slice's fields move, and the request stays ope
 **EXECUTE NOW** (reached only when this invocation does **not** carry `--plan`):
 
 1. Allocate a `series_id` (short, stable, derived from the work ref and target — never a task
-   number). **Before writing anything** (Decision D8): check whether
-   `specs/.orchestration/slices/<series_id>.json` already exists.
+   number). **Before anything else** (the same re-identification check STEP 4a item
+   1 performs on its own write): check whether `<plan_dir>/<series_id>.json` already exists AND
+   carries a `retired` key. When it does, that base id is spent — allocate `<series_id>-<n>`
+   instead, trying the lowest `n >= 2` whose own derived plan path either does not exist or
+   exists without `retired`, and use that id for the rest of this step. This keeps the plan and
+   series namespaces sharing one identity even after a retirement, and is the only new behavior
+   this item introduces when no plan at the base id is retired — the ordinary case, where this
+   check changes nothing and today's behavior continues verbatim below. **Before writing
+   anything** (Decision D8): check whether `specs/.orchestration/slices/<series_id>.json` (the
+   id as settled by the re-identification check just above) already exists.
 
-   **When it does not exist**: attach `"landing_mode": "<resolved mode>"` (STEP 1's resolution)
-   to the approved candidate document, then write it to that durable path. This is the field's
+   **When it does not exist**: attach `"landing_mode": "<resolved mode>"` — the STORED value
+   only, `"pr"` or `"squash"`, never the flag token `"stack"` (same cross-reference as STEP 4a
+   item 2: `context/contracts/slice-landing-modes.md`'s stored-value row; STEP 1's resolution is
+   already this stored value, so this attach is a literal copy, never a re-derivation) — to the
+   approved candidate document, then write it to that durable path. This is the field's
    only write — set once, at the document's first durable write, and never rewritten by a
    re-cut, an append (STEP 4c), or a repair (STEP 4d). This is the first durable write of this
    invocation. Continue to item 2.
@@ -2128,7 +2228,8 @@ second series, started by a second `/slice` invocation choosing a different targ
 ## Hand-authored and declared plans
 
 A plan is a series document at the proposed stage — `series_id`, `target`, `work_ref`, `bar`,
-`not_landing`, `slices`, every slice `state: "proposed"` — nothing more; this is exactly what
+`not_landing`, `slices`, every slice `state: "proposed"` — nothing more at authoring time; this
+is exactly what
 ```bash
 bash .claude/scripts/slice-series.sh check <document-path-or- "-" for stdin>
 ```
@@ -2141,6 +2242,13 @@ diff-shaped or directory-structure-shaped heuristic is reintroduced by this. Suc
 carve past an otherwise-refusing milestone admission verdict on a fresh cut (STEP 2's
 **Otherwise** branch) — see the residual stated there for what that means for the milestone
 layer's own view of what has landed on the branch.
+
+Once every slice of a plan has landed, `reconcile` (STEP 1) adds one further key in place,
+`retired: {"at": "<date>", "reason": "all_slices_merged" | "content_landed"}` — the only field
+this command's own machinery ever adds to a plan document after authoring. A retired plan is
+never selected by the plan-resume short-circuit (STEP 1), STEP 2's carve-out lookup, or STEP 4's
+own lookup; it stays on disk, inert, until an operator deletes it or it is superseded by a fresh
+plan at a suffixed id.
 
 ---
 

@@ -220,7 +220,7 @@ phase's commit message.
 
 ---
 
-### Phase 2: The lookup, the named route out, re-identification, and the defect vocabulary [NOT STARTED]
+### Phase 2: The lookup, the named route out, re-identification, and the defect vocabulary [COMPLETED]
 
 **Goal**: `slice.md` stops treating a spent plan as its mandated candidate, names the real fact and
 the route out at the point of exclusion, allocates a fresh plan identity rather than overwriting a
@@ -228,20 +228,25 @@ spent one, writes `landing_mode`'s stored value, and reports not-yet-ready miles
 from genuinely unclaimed content.
 
 **Tasks**:
-- [ ] STEP 1, `reconcile` block: state that the pass now covers two layers, that a `PLAN
+- [x] STEP 1, `reconcile` block: state that the pass now covers two layers, that a `PLAN
       <series_id> retired reason=<...> path=<...>` line names a TRACKED file, and extend the
       existing dirtiness-gated commit to name each such reported path as an additional explicit
       single-file pathspec alongside `specs/state.json` and `specs/ROADMAP.md`. An explicit file
       list only -- never a directory pathspec or a glob over `plan_dir` (`rules/git-workflow.md`'s
       over-staging prohibitions). Keep the existing guard shape: commit only when
-      `git status --porcelain --` over that exact list is non-empty.
-- [ ] STEP 1, plan-resume short-circuit: add `retired` absence as a filter conjunct alongside the
+      `git status --porcelain --` over that exact list is non-empty. *(completed)*
+- [x] STEP 1, plan-resume short-circuit: add `retired` absence as a filter conjunct alongside the
       existing work-ref resolution, so a spent plan cannot fire the short-circuit and skip the
-      maturity loop on the strength of a dead division.
-- [ ] STEP 4, the plan lookup: add a third selection conjunct -- the document carries no `retired`
+      maturity loop on the strength of a dead division. *(completed)*
+- [x] STEP 4, the plan lookup: add a third selection conjunct -- the document carries no `retired`
       key. State in the same paragraph that this is what stops an all-landed plan from becoming the
-      mandated candidate, and name `reconcile` (STEP 1) as what sets the field.
-- [ ] STEP 4, new reporting branch for a matched-but-retired document: print, on its own labeled
+      mandated candidate, and name `reconcile` (STEP 1) as what sets the field. *(completed;
+      additionally extended STEP 2's own Otherwise-branch carve-out lookup with the identical
+      third conjunct -- not separately itemized above, but required for correctness: STEP 4's own
+      comment says it reuses STEP 2's match unchanged when a carve-out already ran, so a retired
+      plan excluded only at STEP 4 would otherwise still reach STEP 4 as the reused candidate via
+      that side door)*
+- [x] STEP 4, new reporting branch for a matched-but-retired document: print, on its own labeled
       lines, the real fact and the route out, then proceed to fresh drafting in the SAME
       invocation:
       ```
@@ -255,53 +260,60 @@ from genuinely unclaimed content.
       unreachable on this branch because a retired document never becomes the candidate whose
       pinned commit `check` would resolve. Add the same note to STEP 4's own
       "`22 target_not_ancestor` ... already resolved at STEP 1 and STEP 2" bullet so the two
-      statements cannot drift.
-- [ ] STEP 4a item 1 and STEP 5 item 1, `series_id` allocation (D4): when the derived path exists
+      statements cannot drift. *(completed)*
+- [x] STEP 4a item 1 and STEP 5 item 1, `series_id` allocation (D4): when the derived path exists
       AND carries `retired`, allocate `<series_id>-<n>` for the lowest free integer `n >= 2`. State
       that the derivation inputs are unchanged -- (work ref, target), never content, never a task
       number -- and that the suffix is a collision discriminator only. An existing NON-retired
       document at the derived path keeps today's behavior verbatim: STEP 4a overwrites it with the
       `slice: update plan <series_id>` message, STEP 5 takes its append/repair/refusal branches.
-- [ ] STEP 4a item 2 and STEP 5 item 1, the `landing_mode` attach: write the STORED value, named
+      *(completed -- labeled in prose without a "(Decision D4)" tag: this file already uses
+      "Decision D4" for a different, pre-existing decision, the plan lookup itself)*
+- [x] STEP 4a item 2 and STEP 5 item 1, the `landing_mode` attach: write the STORED value, named
       explicitly as one of `"pr"` or `"squash"`, never the flag token `stack`. Cross-reference
       `context/contracts/slice-landing-modes.md`'s own stored-value row, which already rules this
-      way and needs no edit.
-- [ ] STEP 1's milestone loop: carry `refused_ids` (already collected, with each clause) forward
+      way and needs no edit. *(completed)*
+- [x] STEP 1's milestone loop: carry `refused_ids` (already collected, with each clause) forward
       to STEP 4 instead of discarding it. Replace the "they are carried no further -- they gate
       nothing" sentence with a statement that they gate no cut but DO supply STEP 4's attribution
-      partition, so the two uses are not confused.
-- [ ] STEP 4, the defect-detector fold: partition the fold-eligible set in two before it is
+      partition, so the two uses are not confused. *(completed)*
+- [x] STEP 4, the defect-detector fold: partition the fold-eligible set in two before it is
       reported. For each non-closed milestone named in `refused_ids`, compute
       `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<id>" <target>
       ${work_ref}` and treat a fold path matched by that union as *claimed by a declared but
       not-yet-ready milestone*; a fold path matched by no such union is *genuinely unclaimed*.
       State that both halves still go into `not_landing` -- the partition is a reporting split, so
       `check` behavior is unchanged -- and that the attribution is per-path, naming the milestone
-      id.
-- [ ] STEP 4, the proposal table: add one fixed line between `specs excluded` and `defect`,
+      id. *(completed)*
+- [x] STEP 4, the proposal table: add one fixed line between `specs excluded` and `defect`,
       printed always with zeros shown as zeros like its five siblings:
       ```
        pending     <n> paths claimed by a declared milestone not yet ready: <id>, ...   (listed on request)
       ```
       Redefine the existing `defect` line's count as the genuinely-unclaimed half only, and amend
-      its trailing prose to `paths attributable to no task at all`.
-- [ ] STEP 4, trigger (B): redefine its arming condition as a nonzero count of the
+      its trailing prose to `paths attributable to no task at all`. *(completed)*
+- [x] STEP 4, trigger (B): redefine its arming condition as a nonzero count of the
       genuinely-unclaimed half, explicitly not the whole fold. Record why, in one sentence: 15
       paths on a mature integration branch belonged to the 14 other open milestones whose members
       are not terminal yet -- the ordinary state of such a branch, for which a prep task is the
       wrong remedy, since the preparation those paths need is the ordinary completion of their own
-      milestones.
-- [ ] STEP 4's `create prep task` description payload, item 4: narrow "the full `not_landing`-folded
+      milestones. *(completed)*
+- [x] STEP 4's `create prep task` description payload, item 4: narrow "the full `not_landing`-folded
       defect path list" to the genuinely-unclaimed half, and add the pending-milestone count and
       the milestone ids as context so a reader can see what was deliberately excluded from the
-      offer.
-- [ ] Reach and record a conclusion on the two registration descriptions for the touched surfaces:
+      offer. *(completed)*
+- [x] Reach and record a conclusion on the two registration descriptions for the touched surfaces:
       the git extension's `README.md` row for `/slice`, and this extension's
       `index-entries.json`. Read both against the new text. `index-entries.json` registers three
       context contracts only (`slice-greenness-check.md`, `slice-ci-tracker.md`,
       `slice-landing-modes.md`), none of which this phase rewrites, and the `README.md` row
       describes the command's purpose rather than its lookup semantics -- the expected conclusion
       is that neither needs a change, but record it as a read conclusion, not an assumption.
+      *(completed: read both files directly -- README.md's `/slice` row (lines 3-21) lists
+      surfaces and purpose only, no lookup/defect-vocabulary semantics, and index-entries.json's
+      three entries cover the three listed context contracts only, none touched by this phase.
+      Conclusion confirmed as hypothesized: neither file needs a change. The contingency path is
+      NOT taken.)*
 
 **Timing**: 1.5 hours
 
