@@ -1,0 +1,27 @@
+{
+  "task_number": 914,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1798054251_cc9e2a_914",
+  "dispatch_seq": 3,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase plan for the five design-decision /slice defects. The four plan-lifecycle defects (1, 2, 3, 8) resolve against one new concept: a spent-plan verdict computed once in slice-series.sh, written durably by reconcile as a retired field, and read as a third conjunct by STEP 4's plan lookup -- which is also what makes the exclusion report the real fact and the route out in the same invocation. Defect 9 is a separate reporting partition of the drafter's own unmatched-path fold, resolved entirely above check with no new exit code. All named gates (test-slice-series.sh, verify-deploy gates 3/4/5) were measured green at starting commit 881f19327; gate 5 is deferred by name to the redeploy phase.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md",
+      "summary": "Three phases: slice-series.sh spent-plan verdict and reconcile plan layer; slice.md lookup, route, identity and defect vocabulary; redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the description's own measured defect set and a direct read of both edit targets; every design decision is grounded in a specific passage, and all named gates were measured green at the starting commit.",
+    "evidence": [
+      "validate-artifact.sh plan: PASS, 0 warnings",
+      "run-all.sh --only test-slice-series.sh measured GREEN at 881f19327",
+      "verify-deploy.sh --only-gate 3,4,5 measured PASS at 881f19327"
+    ]
+  }
+}

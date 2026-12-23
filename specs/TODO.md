@@ -49,7 +49,7 @@ next_project_number: 916
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-914 [NOT STARTED] — Give /slice plan files a post-merge lifecycle and separate...
+914 [PLANNED] — Give /slice plan files a post-merge lifecycle and separate...
 
 ### Sapience
 
@@ -81,7 +81,7 @@ next_project_number: 916
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #914 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #914 (planned)
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
@@ -103,10 +103,11 @@ Removes: one unconditional prompt per run, and the blind linear chain that force
 ---
 
 ### 914. Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 913
+- **Plan**: [914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md]
 
 **Description**: Five of twelve measured /slice defects, the ones needing a design decision rather than a text correction: a plan file and its series_id have no lifecycle once the series merges, and not-yet-ready milestone content is reported as a defect. Measured over three /slice runs on integration/work cutting milestone M21; about half the session's wasted effort traces to items 1-3.
 
