@@ -1,7 +1,7 @@
 # Implementation Plan: Task #913
 
 - **Task**: 913 - Correct /slice command text against its own scripts and cut per-invocation cost
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light tier; the task description carries the measured evidence)

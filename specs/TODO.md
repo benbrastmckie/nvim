@@ -13,9 +13,8 @@ next_project_number: 916
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,913 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906,914 | 533,877,887,888,913 | extensions, orchestrator, agent-system, ... |
-| 3 | 915 | 914 | slice target auto-resolution and dependency-minimal stacking |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,914 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891,905,906,915 | 533,877,887,888,914 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -50,8 +49,7 @@ next_project_number: 916
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-913 [IMPLEMENTING] — Correct /slice command text against its own scripts and cut...
-  └─ 914 [NOT STARTED] — Give /slice plan files a post-merge lifecycle and separate...
+914 [NOT STARTED] — Give /slice plan files a post-merge lifecycle and separate...
 
 ### Sapience
 
@@ -83,7 +81,7 @@ next_project_number: 916
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #914 (not_started)
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
@@ -105,8 +103,7 @@ Removes: one unconditional prompt per run, and the blind linear chain that force
 ---
 
 ### 914. Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 913
@@ -131,11 +128,12 @@ Removes: one whole failure mode (a merged plan hijacking the next cut) and its t
 ---
 
 ### 913. Correct /slice command text against its own scripts and cut per-invocation cost
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [913_correct_slice_command_text_against_its_scripts/plans/01_correct-slice-command-text.md]
+- **Summary**: [913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md]
 
 **Description**: Seven of twelve measured /slice defects: correct commands/slice.md against the scripts it drives, and cut what one invocation re-pays. Measured over three /slice runs on integration/work (631 commits ahead of origin/main; 703 files, 110,422 insertions) cutting milestone M21.
 

@@ -1,27 +1,19 @@
 {
   "task_number": 913,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 1,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 2,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Wrote a two-phase light-tier plan for slice.md. Phase 1 resolves all seven findings at named anchors: the two wrong check signatures (1247, 1330) plus a full example audit against the script's nine-subcommand dispatch, STEP 5 item 1's missing all-merged continuation arm, both maturity call sites' globals, and the four per-invocation surfaces (STEP 2.5 scoping threshold, single-candidate print-and-continue, a plan-resume short-circuit, and a say-it-once greenness collapse). Phase 2 redeploys and closes the gate-5 drift Phase 1 deliberately creates. Issue log: one minor entry (light-tier size WARN kept deliberately) and one win (ss_usage's landing-mode omission found at plan time, recorded for task 914 rather than mis-corrected here).",
+  "plan_markers_verified": true,
+  "summary": "Corrected all seven measured defects in agent-system/extensions/git/commands/slice.md against slice-series.sh and milestone-maturity-lib.sh (wrong check-command examples, a missing STEP 5 continuation branch, unstated maturity-evaluate globals, an unscoped STEP 2.5 review, a missing single-candidate shortcut, a missing plan-resume short-circuit, and collapsed thrice-printed greenness text), then redeployed via deploy-headless.sh so the deployed .claude/commands/slice.md matches byte-for-byte, with gate 5 going from 6 findings pre-redeploy to 0 post-redeploy.",
   "blockers": [],
+  "continuation_path": null,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/913_correct_slice_command_text_against_its_scripts/plans/01_correct-slice-command-text.md",
-      "summary": "Two-phase light-tier plan: one editing phase resolving all seven slice.md findings at named anchors, then a redeploy phase closing the deployed-vs-source drift it creates."
+      "type": "summary",
+      "path": "specs/913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md",
+      "summary": "Both phases completed: slice.md corrected against its scripts, deployed tree redeployed and confirmed byte-identical, gate 5 clean post-redeploy."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Every edit site is located and named against the scripts it must match; no research, revision, or division is needed.",
-    "evidence": [
-      "Both wrong check signatures confirmed at slice.md:1247 and :1330 against ss_usage (slice-series.sh:453-461) and the real dispatch (3026-3089)",
-      "ss_check_locked_slice_paths (slice-series.sh:1108-1130) confirms dropping a merged id is permitted, grounding the new STEP 5 item 1 arm",
-      "milestone_maturity_evaluate and goal_maturity_evaluate both set globals and print nothing",
-      "suite_selection_select over the declared path set returned four real suites"
-    ]
-  }
+  ]
 }

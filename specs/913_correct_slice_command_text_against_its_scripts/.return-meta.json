@@ -1,6 +1,92 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md",
+      "summary": "Both phases completed: slice.md corrected against its scripts (7 findings resolved), deployed tree redeployed and confirmed byte-identical, gate 5 clean post-redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected all seven measured defects in agent-system/extensions/git/commands/slice.md against slice-series.sh and milestone-maturity-lib.sh (two wrong check-command examples, a missing STEP 5 continuation branch, unstated maturity-evaluate globals, an unscoped STEP 2.5 review, a missing single-candidate shortcut, a missing plan-resume short-circuit, and thrice-printed greenness text collapsed to one back-reference), then redeployed so .claude/commands/slice.md matches, with gate 5 going from 6 findings to 0."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    "specs/913_correct_slice_command_text_against_its_scripts/plans/01_correct-slice-command-text.md",
+    ".claude-extensions.json",
+    "specs/913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Before collapsing or rewording explanatory prose in a markdown command file driven by scripts (e.g. agent-system/extensions/*/commands/*.md), grep the exact literal phrases and bold-header fork markers (like `--flag` present/absent) that the extension's own test suite asserts against first. A static test suite commonly encodes literal-phrase and branch-count invariants against the command file's exact text (e.g. test-slice-greenness.sh counting `--local-greenness` present/absent occurrences, or asserting a literal phrase like \"claim was made\" survives) -- a semantically-equivalent rewrite that drops the literal text or a branch header will silently fail these checks even though the underlying behavior described is unchanged.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "static test",
+        "literal phrase",
+        "markdown command file",
+        "slice.md",
+        "test invariant"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check drops any files_touched path not contained in the task's declared file_scope from a phase commit (warn + issue-record + proposed_file_scope deposit), rather than failing the commit. The resolution is two steps: (1) widen file_scope via `update-task-status.sh preflight <N> implement <session_id> --file-scope-add='[\"<path>\"]'` (a no-status-transition call), then (2) land a SEPARATE scoped follow-up commit of that one path via git-commit-scoped.sh directly (or commit-source-store-path.sh if source_store_classify reports SOURCE_STORE) -- never a second git-commit-phase.sh call for the same path, since that would re-run the same now-satisfied check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/913_correct_slice_command_text_against_its_scripts/summaries/01_correct-slice-command-text-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-commit-phase.sh",
+        "file_scope",
+        "containment check",
+        "proposed_file_scope",
+        "follow-up commit"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git extension's test-slice-greenness.sh and test-slice-series.sh",
+      "value": "Both encode literal-phrase and branch-count static invariants against commands/slice.md's exact prose: test-slice-greenness.sh requires at least four `--local-greenness` present and four absent bold-header forks across STEP 3/4/5/6, and at least two occurrences of the literal phrase \"claim was made\"; test-slice-series.sh requires the literal phrase \"this repository's undeclared greenness means\" to survive in both STEP 3 and STEP 4. A rewording or collapse of that prose that preserves the described behavior but drops these exact strings/structures fails the suite.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh, test-slice-series.sh"
+    },
+    {
+      "subject": "slice-series.sh's check subcommand argument contract",
+      "value": "`check` takes exactly one positional argument (a document path, or `-` for stdin); it reads `target` and `work_ref` from the document's own fields, never from additional CLI arguments. commands/slice.md had carried two wrong invocation examples passing `check <target> ${work_ref} <candidate-path>`, which never matched the real dispatch (ss_main's case statement) and produced a live \"document_unreadable: no such file: origin/main\" failure.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:3026-3089"
+    },
+    {
+      "subject": "milestone-maturity-lib.sh's evaluate functions",
+      "value": "goal_maturity_evaluate and milestone_maturity_evaluate both print nothing on stdout; they set VERDICT/CLAUSE/MESSAGE globals (overwritten on each call, in a loop), which the caller must read immediately after each call rather than treating the function's return as carrying a value.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh:240-271,480-500"
+    },
+    {
+      "subject": "ss_check_locked_slice_paths's merged-id exemption",
+      "value": "Decision D9's lock on a slice's declared paths/old_path_claims applies while the slice is pushed, open, or merged AND still declared in the candidate -- but dropping a merged slice's id entirely from a candidate is explicitly NOT refused (only dropping a pushed/open id is), because a merged slice carries no outstanding review. This asymmetry is what grounds a legitimate all-merged-document continuation re-cut.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:1108-1137"
+    },
+    {
+      "subject": "test-batch-admission-lib.sh's (21e) subprocess-count assertion",
+      "value": "This assertion (\"layer 3 issues exactly one git subprocess, regardless of dirty-path count\") is flaky/broken independent of any git-extension change: measured counts were in the thousands and varied run to run (1632/1745, then 1627/1617, then 1823/1798) rather than the expected small fixed count, and central-errors.jsonl already carried 33 prior occurrences of the same failure signature before this task ran.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh:756-777"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798054251_cc9e2a",
     "agent_type": "general-implementation-agent",
@@ -9,7 +95,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   },
   "proposed_file_scope": [
     ".claude-extensions.json"
