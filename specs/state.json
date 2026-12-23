@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 915,
+  "next_project_number": 916,
   "active_projects": [
     {
       "project_number": 908,
@@ -2209,6 +2209,95 @@
         },
         "degradations_count": 50
       }
+    },
+    {
+      "project_number": 915,
+      "project_name": "slice_auto_target_and_declared_edge_stacking",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Resolve /slice's target automatically; stack only on declared edges",
+      "description": "/slice STEP 2 asks \"Choose Target\" on every invocation, and STEP 4's drafter declares depends_on naming the immediately-preceding slice unconditionally. Both contradict the operator's standing answer, retyped into free entry every run: resolve the target without asking, and stack only where a slice genuinely builds on an earlier one.\n\nEdit target: agent-system/extensions/git/commands/slice.md. Read-only: that extension's scripts/slice-series.sh -- its check codes and the proposal table's `depends on` column already admit independent slices, so it needs no change.\n\n(1) STEP 2 AUTO-RESOLUTION. STEP 2 builds its candidate set from three live sources plus free entry and always asks. Make the question conditional: when NO in-flight series matches this work ref and exactly one candidate is admissible (ancestor of the work ref, non-empty difference), print the resolved target line and continue without asking -- the same suppression STEP 2 already grants an unambiguous free-text description. Keep asking when an in-flight unmerged series for this work ref exists (the one genuinely ambiguous case), when two or more fresh candidates are admissible, or when none is.\n\n(2) DEPENDENCY-MINIMAL STACKING. Both drafter branches -- milestone-grain (\"Declare exactly one slice per included milestone\") and goal-grain (\"one slice per returned group\") -- declare depends_on naming only the immediately preceding slice or group. Replace that with: declare an edge from B to A only when a member task of B's milestone carries a recorded dependency edge on a member task of A's milestone, or the milestone/goal layer declares that order. Otherwise no edge, and the slice opens against the target. The grain stays declared, never judged at draft time, matching the command's existing \"no directory-structure heuristic, no regrouping by what reviews well together\" rule; a textual content-reference heuristic was considered and rejected against it.\n\nCarry the consequences through the same file: STEP 4's claim that depends_on_unknown and depends_on_cycle are \"impossible by construction\" because the drafter declares at most one edge per slice no longer holds, since a declared order can give a slice several predecessors -- restate what still bounds those codes. STEP 5's retarget accounting (\"a ten-slice dependent chain therefore costs up to nine retargets\") is the cost this removes; state the new shape. Commit-cut slices already declare no edges -- leave that branch alone.\n\nDone when: a /slice run on an unambiguous work ref prints its resolved target and proposes with no question asked, and the proposal table shows `-` under `depends on` for every slice whose milestone members declare no edge.\n\nRemoves: one unconditional prompt per run, and the blind linear chain that forces up to n-1 retargets per series. Net: roughly +25 lines in slice.md -- the conditional and the edge rule, against the unconditional-chain text and the retarget-cost paragraph they invalidate.",
+      "topic": "slice target auto-resolution and dependency-minimal stacking",
+      "dependencies": [
+        913,
+        914
+      ],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained, one file, but three independent edit sites still need naming before implementation: STEP 2's conditional, both drafter branches' depends_on rule, and the consequence text in STEP 4 and STEP 5.",
+        "evidence": [
+          "agent-system/extensions/git/commands/slice.md"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-23T19:23:27Z",
+          "disposition": "accepted"
+        }
+      ],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-23T19:23:27Z",
+        "decided_by": "/meta",
+        "rationale": "no open milestone covers /slice; siblings 913 and 914 also carry none"
+      },
+      "dependency_rationale": {
+        "913": {
+          "kind": "semantic",
+          "consumes": "the corrected commands/slice.md text that task 913 lands -- both tasks edit the same file, and this task's own edits to STEP 2, STEP 4 and STEP 5 must sit on top of 913's corrections rather than race them"
+        },
+        "914": {
+          "kind": "semantic",
+          "consumes": "task 914's changes to STEP 4's plan lookup and defect vocabulary in the same file; this task restates STEP 4's depends_on_unknown/depends_on_cycle claim, which 914's defect-vocabulary work also touches"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_auto_target_and_declared_edge_stacking",
+          "project_number": null,
+          "title": "Resolve /slice's target automatically; stack only on declared edges"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 25,
+          "duplicate-of-open": 1,
+          "scope-blind": 50,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "duplicate-of-open",
+            "project_number": 913,
+            "project_name": "correct_slice_command_text_against_its_scripts",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "exact",
+            "semantic_score": 0.11838888873337991
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 914,
+            "project_name": "slice_plan_post_merge_lifecycle_and_defect_vocab",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.13762993822567926
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
     }
   ],
   "completed_projects": [],
@@ -2249,7 +2338,8 @@
     "solver-extension",
     "git",
     "cloud-offload",
-    "nix-extension"
+    "nix-extension",
+    "slice target auto-resolution and dependency-minimal stacking"
   ],
   "vault_count": 1,
   "vault_history": [
