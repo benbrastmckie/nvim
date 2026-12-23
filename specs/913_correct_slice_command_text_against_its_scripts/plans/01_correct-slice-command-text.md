@@ -140,7 +140,9 @@ content and stay accurate.
       repeating "CI is the sole authority"; STEP 6's own cross-reference wording kept in sync;
       grepped each removed phrase for other consumers before editing — none found beyond the
       STEP 6 cross-reference, which was updated to match)*
-- [ ] Verify the net line change against the plan's hypothesis and record the measured figure.
+- [x] Verify the net line change against the plan's hypothesis and record the measured figure.
+      *(completed: measured +76 net lines (120+/44-) against a -40 hypothesis; divergence
+      recorded in the Scope Hypothesis block above and via issue-record.sh, not forced)*
 
 **Timing**: 2.5 hours
 
@@ -151,6 +153,8 @@ content and stay accurate.
 **Tier Justification**: `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-orchestrate-build-dispatch.sh,test-slice-greenness.sh,test-slice-series.sh` is the covering check — the four suites `suite_selection_select` returned for this phase's whole declared path set, named in its source-store form because `verify-touched.sh` would run them against the not-yet-redeployed deployed mirror and prove nothing about this edit.
 
 **Scope Hypothesis**: Seven edit sites in one file, net about -40 lines with the STEP 5 arm adding roughly 10 back; the line numbers above are from the starting commit. The implementer re-locates each site by its anchor text at HEAD, measures the real net with `git diff --shortstat`, and records any divergence rather than forcing the estimate.
+
+**Measured (divergence recorded)**: `git diff --shortstat 346108dfc -- agent-system/extensions/git/commands/slice.md` reports `122 insertions(+), 39 deletions(-)`, a net of **+83 lines**, the opposite sign from the -40 hypothesis (the figure grew slightly from an initial +76 measurement once the two static-test regressions caught during Phase 1's own verification run were fixed by restoring the STEP 4 present/absent fork pair and the "claim was made" phrasing rather than by reverting the collapse). The three per-invocation-cost items that add new control flow (6's threshold, 7's single-candidate rule, 10's plan-resume short-circuit) are each net-new explanatory prose, not pure deletions, and item 12's collapse (now 26 insertions/28 deletions after those fixes) is close to a wash because its replacement back-reference text — and the literal phrases two existing static tests require verbatim — is itself non-trivial. Recorded via `issue-record.sh` (class: scope hypothesis divergence) rather than forced to match the original estimate.
 
 **Files to modify**:
 - `agent-system/extensions/git/commands/slice.md` - all seven corrections above
@@ -165,7 +169,16 @@ content and stay accurate.
 - `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/core/scripts/tests/run-all.sh
   --only test-batch-admission-lib.sh,test-orchestrate-build-dispatch.sh,test-slice-greenness.sh,test-slice-series.sh`
   passes (the mode export is required so the pre-redeploy source-store edit, not the deployed
-  mirror, is the subject).
+  mirror, is the subject). **Measured**: test-orchestrate-build-dispatch.sh,
+  test-slice-greenness.sh, and test-slice-series.sh all pass fully (47 + 264 assertions, 0
+  failed). test-batch-admission-lib.sh passes 144/145, with its one failure ((21e), a
+  git-subprocess-count assertion in core's batch-admission-lib.sh, unrelated to this phase's
+  sole edit target and already carrying 33 prior occurrences in `central-errors.jsonl`)
+  confirmed pre-existing and recorded via `issue-record.sh` rather than treated as a regression.
+  Two static-test regressions were caught and fixed during this measurement: STEP 4's
+  `--local-greenness` present/absent fork pair (collapsed away, then restored in short form) and
+  the literal "claim was made" phrasing (briefly reworded to "is made", then reverted) — both
+  existing invariants test-slice-greenness.sh/test-slice-series.sh already encode.
 - Gate 5 (deployed-vs-source content-hash equality) is **deferred by name to Phase 2** — it
   cannot be clean here, because this phase commits a correct-but-undeployed source-store edit.
 

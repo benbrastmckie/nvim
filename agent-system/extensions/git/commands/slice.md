@@ -216,8 +216,8 @@ re-derives and is unaffected). A prior `/slice --plan` already paid for one full
 and wrote its conclusion durably; a bare `/slice` continuing that same plan should not re-run
 STEP 1's maturity loop (the measured cost: fifteen `milestone_maturity_evaluate` calls re-run
 identically) or STEP 2.5's review pass (a second full diff review of the same, already-reviewed
-content) a second time for no new information. List `<plan_dir>/*.json` and keep every document
-whose `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison (the
+content) a second time for no new information. Enumerate `<plan_dir>/*.json` and keep every
+document whose `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison (the
 same test STEP 2's in-flight-series detection and STEP 4's own plan lookup already use) —
 **target is not part of this filter**, since no target has been resolved yet at this point in
 STEP 1. Fire the short-circuit only when:
@@ -1027,12 +1027,19 @@ can choose.)
 Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
 `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
 count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
-reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
-per-slice check ran; nothing here proves slice `b` builds or passes without slice `c` — see the
-`greenness` line STEP 3 already printed above for what this repository's declared state does or
-does not let `/slice` confirm." This is a back-reference to STEP 3's already-printed,
-already-branched greenness statement, never a second restatement of which of its four states
-applies — STEP 3 printed that once, and this line does not repeat it.
+reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table, a
+one-line back-reference to the greenness state STEP 3 already printed and explained in full —
+never a second restatement of it:
+- **Neither declared**: "No per-slice check ran; nothing here proves slice `b` builds or passes
+  without slice `c` — see STEP 3's greenness line above: this repository's undeclared greenness means
+  `/slice` could never confirm it even after a build either."
+- **`project_gates` present, `closing_gate` absent**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c` — see STEP 3's greenness line above, and
+  the per-slice predicted-gate-status report below."
+- **`closing_gate` present, `--local-greenness` present**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c` — see STEP 3's greenness line above."
+- **`closing_gate` present, `--local-greenness` absent**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c` — see STEP 3's greenness line above."
 **Nothing is written before approve.**
 
 **Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
@@ -1580,7 +1587,7 @@ added or dropped, no other locked slice's fields move, and the request stays ope
        the latter).
      - **A skipped-no-command report** (exit `20`): print the report verbatim. This is exactly
        the undeclared-`closing_gate` state STEP 3's greenness line already named before this
-       build ran — back-reference it rather than re-explaining: **no greenness claim is made**
+       build ran — back-reference it rather than re-explaining: **no greenness claim was made**
        for this slice, consistent with that line, never let the absence of a verdict read as
        green.
      This call performs no push, no forge call, and no write outside its own cache directory
@@ -1914,7 +1921,7 @@ series exists and resolution found it unambiguous):
        never one invocation per slice, which would re-pay every shared base's capture — and
        print each returned per-slice line. A skipped-no-command report (no declared
        `verification_scope.closing_gate` in this repository) prints verbatim with the same
-       explicit "no greenness claim is made" statement STEP 5 uses, once for the whole series
+       explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
        rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
        non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
        line, distinct from a plain red: the operator action it calls for is to amend the series
