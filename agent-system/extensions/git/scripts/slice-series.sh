@@ -482,6 +482,7 @@ ss_usage() {
   echo "       $0 abandon <document-path>" >&2
   echo "       $0 reconcile" >&2
   echo "       $0 merge-up <document-path>" >&2
+  echo "       $0 landing-mode {get|set} [pr|squash]" >&2
   exit 2
 }
 
