@@ -119,13 +119,16 @@ content and stay accurate.
       never counted, and no in-flight series was found), print the resolved target line and skip
       the `AskUserQuestion` entirely. *(completed: rule added immediately after the free-text
       match, with the non-ancestor/empty-difference exclusion and empty-set fallback stated)*
-- [ ] (10) Add a plan-resume short-circuit so the `--plan` -> `/slice` round trip does not re-run
+- [x] (10) Add a plan-resume short-circuit so the `--plan` -> `/slice` round trip does not re-run
       STEP 1's maturity loop and STEP 2.5's review pass. Fire it only when exactly one
       `<plan_dir>/*.json` matches the current work ref by live `git rev-parse` **and** either no
       target was named on this invocation or the named target equals the plan's own recorded
       `target`; then print one line naming the plan being resumed, adopt its recorded target, and
       skip both surfaces. State plainly that a mismatched or ambiguous lookup falls through to
-      the full path unchanged.
+      the full path unchanged. *(completed: short-circuit added in STEP 1 after the
+      integration-branch check and before the goal/milestone maturity work; adopts the matched
+      plan's target/slice_grain and jumps to STEP 4, skipping STEP 2.5; fall-through stated for
+      zero/multiple matches or a disagreeing named target)*
 - [ ] (12) Collapse the thrice-printed "neither declared" greenness text: STEP 3's block
       (`:580-587`) states it once and names the declaration that lifts it
       (`verification_scope.closing_gate` / `project_gates`); STEP 4's bar-report sentence

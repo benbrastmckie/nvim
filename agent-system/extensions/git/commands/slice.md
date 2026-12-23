@@ -210,6 +210,35 @@ written to or read from, and it is used by both the `--plan` path and the no-fla
   is not declared; the branch half of admission is not tested.`) and continue — matching the
   declaration's own documented undeclared-fallback guarantee.
 
+**Plan-resume short-circuit** (checked here, after the integration-branch half above and before
+the goal/milestone maturity work below, and only on a **no-flag** invocation — `--plan` always
+re-derives and is unaffected). A prior `/slice --plan` already paid for one full admission pass
+and wrote its conclusion durably; a bare `/slice` continuing that same plan should not re-run
+STEP 1's maturity loop (the measured cost: fifteen `milestone_maturity_evaluate` calls re-run
+identically) or STEP 2.5's review pass (a second full diff review of the same, already-reviewed
+content) a second time for no new information. List `<plan_dir>/*.json` and keep every document
+whose `work_ref.name` resolves to the current work ref by a live `git rev-parse` comparison (the
+same test STEP 2's in-flight-series detection and STEP 4's own plan lookup already use) —
+**target is not part of this filter**, since no target has been resolved yet at this point in
+STEP 1. Fire the short-circuit only when:
+- **exactly one** document matches the work ref this way, **and**
+- **either** this invocation's free-text description (after `--plan`/`--skip-review` token
+  stripping) is empty or names nothing that plausibly identifies a different branch/remote,
+  **or** it does name one, and that name equals the matched document's own recorded
+  `target.remote`/`target.branch`.
+
+On a fire: print one line — `resuming plan <matched-path> (work_ref=<work_ref>,
+target=<target.remote>/<target.branch>) -- skipping the maturity loop and the review pass` —
+adopt the matched document's recorded `target` and `slice_grain` as if STEP 2 had just resolved
+them, set `admission_verdict="ready"`, and **IMMEDIATELY CONTINUE** to STEP 4 (the no-flag plan
+lookup there finds this same document again and proceeds from "Validate the candidate document"
+— STEP 2.5 is never reached on this path, exactly as the `continue <series_id>` branch below
+already skips it for an in-flight series). Zero matches, more than one match, or a named target
+that disagrees with the matched document's own target is **not** a short-circuit condition at
+all — it is a plain fall-through to the full path below, unchanged: the goal/milestone maturity
+loop runs, STEP 2 asks its question (or print-and-continues) normally, and STEP 2.5 reviews
+normally. An ambiguous or mismatched lookup is never itself refused; it is simply not resumed.
+
 **Goal-grain branch, checked first.** Before resolving a milestone candidate, check the
 invocation's own free-text description (the text remaining after `--plan` token stripping, per
 "Argument parsing (before STEP 1)" above) for a whitespace-delimited token that resolves to a
