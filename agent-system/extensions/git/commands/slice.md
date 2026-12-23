@@ -249,8 +249,12 @@ milestone-grain path below exactly as if no token had matched; the collision cas
 and needs no separate refusal message of its own.
 
 - **If `goal_token` is non-empty**: this invocation targets a goal. Run `goal_maturity_evaluate
-  "$state_file" "$archive_file" "$goal_token"`.
-  - On `refuse`: print `$GOAL_MATURITY_MESSAGE` as the headline line, then exactly one route line
+  "$state_file" "$archive_file" "$goal_token"`. The function prints nothing; it sets
+  `GOAL_MATURITY_VERDICT` (`ready` or `refuse`), `GOAL_MATURITY_CLAUSE`, and
+  `GOAL_MATURITY_MESSAGE` as globals, and the two branches below are selected by reading
+  `$GOAL_MATURITY_VERDICT` after the call returns.
+  - On `refuse` (`$GOAL_MATURITY_VERDICT = refuse`): print `$GOAL_MATURITY_MESSAGE` as the
+    headline line, then exactly one route line
     selected by `$GOAL_MATURITY_CLAUSE`:
     - `no_declared_members` or `milestone_id_unresolved` — `route: use /roadmap to populate or
       correct this goal's milestone_ids before retrying.`
@@ -263,7 +267,7 @@ and needs no separate refusal message of its own.
     binds it only on the fresh-target path (a continue path needs no goal verdict at all).
     **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution below exactly as the
     `ready` branch does, **skipping** the milestone-grain bullets immediately below.
-  - On `ready`: print one resolution line — `goal        <goal_token> is ready to cut` — record
+  - On `ready` (`$GOAL_MATURITY_VERDICT = ready`): print one resolution line — `goal        <goal_token> is ready to cut` — record
     `slice_grain="goal"`, `slice_target_id="$goal_token"`, and `admission_verdict="ready"` for
     STEP 4 to read, and **IMMEDIATELY CONTINUE** into the shared work-ref/remote resolution
     below, **skipping** the milestone-grain bullets immediately below.
@@ -285,11 +289,16 @@ mapfile -t candidates < <(milestone_maturity_candidates "$state_file")
   - **No candidate at all**: if `candidates` is empty (every `roadmap_milestones` entry is
     `closed`, or no milestone layer exists), print one line — `No open milestone to resolve as
     the cut candidate; nothing is ready to propose.` — and **STOP**.
-  - **Maturity half**: otherwise, run `milestone_maturity_evaluate "$state_file" "$archive_file"
-    "<id>"` for **every** entry of `candidates`, in array order, printing one verdict line per
-    candidate as it is evaluated:
-    - `ready` — `milestone   <id> is ready to cut`
-    - `refuse` — `milestone   <id> refused: <$MILESTONE_MATURITY_CLAUSE>`
+  - **Maturity half**: otherwise, for **every** entry of `candidates`, in array order, run
+    `milestone_maturity_evaluate "$state_file" "$archive_file" "<id>"`. The function prints
+    nothing; it sets `MILESTONE_MATURITY_VERDICT` (`ready` or `refuse`),
+    `MILESTONE_MATURITY_CLAUSE`, and `MILESTONE_MATURITY_MESSAGE` as globals for that one
+    candidate, overwritten on the next loop iteration. The command composes and prints one
+    verdict line per candidate immediately after each call, reading those globals — never an
+    echo of the function's own output, since it produces none:
+    - `$MILESTONE_MATURITY_VERDICT = ready` — print `milestone   <id> is ready to cut`
+    - `$MILESTONE_MATURITY_VERDICT = refuse` — print `milestone   <id> refused:
+      <$MILESTONE_MATURITY_CLAUSE>`
 
     Collect `ready_ids` (every candidate whose verdict is `ready`, in array order) and
     `refused_ids` (every candidate whose verdict is `refuse`, with its clause). Then:

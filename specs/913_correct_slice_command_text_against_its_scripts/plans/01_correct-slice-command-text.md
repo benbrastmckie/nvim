@@ -97,12 +97,14 @@ content and stay accurate.
       Narrow the refusal branch's "every other case ... drops a locked id" so it no longer
       swallows this shape. *(completed: continuation branch added between repair and refusal;
       refusal branch's drop condition narrowed to "drops a pushed/open id")*
-- [ ] (11) At both maturity call sites — `slice.md:251-253` (`goal_maturity_evaluate`) and
+- [x] (11) At both maturity call sites — `slice.md:251-253` (`goal_maturity_evaluate`) and
       `:288-292` (`milestone_maturity_evaluate`) — state at the call site that the function
       prints nothing and sets `GOAL_MATURITY_VERDICT`/`MILESTONE_MATURITY_VERDICT` (plus `_CLAUSE`,
       `_MESSAGE`) as globals, and that the `ready`/`refuse` branch is selected by reading that
       variable. Make the per-candidate verdict line in the milestone loop explicitly a line the
-      command composes from the globals, never an echo of the function's output.
+      command composes from the globals, never an echo of the function's output. *(completed:
+      both call sites now state the globals explicitly; the milestone loop's two verdict lines
+      are now explicitly keyed off $MILESTONE_MATURITY_VERDICT)*
 - [ ] (6) Give STEP 2.5 a scoping rule and a loud-degrading threshold: a stated measured
       threshold over the `git diff --shortstat <target> ${work_ref}` figures STEP 2 already
       computes, above which the pass declares itself degraded **by name**, states the narrower
