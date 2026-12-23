@@ -71,7 +71,7 @@ content and stay accurate.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Correct slice.md against its scripts and cut the re-paid surfaces [IN PROGRESS]
+### Phase 1: Correct slice.md against its scripts and cut the re-paid surfaces [COMPLETED]
 
 **Goal**: All seven findings resolved in the one source-store file.
 
@@ -184,15 +184,20 @@ content and stay accurate.
 
 ---
 
-### Phase 2: Redeploy and close [NOT STARTED]
+### Phase 2: Redeploy and close [IN PROGRESS]
 
 **Goal**: The corrected command text reaches the deployed tree an operator's `/slice` actually
 reads, and the drift Phase 1 deliberately created is closed.
 
 **Tasks**:
-- [ ] Measure gate 5 at HEAD **before** redeploying and record the result verbatim — the repo's
+- [x] Measure gate 5 at HEAD **before** redeploying and record the result verbatim — the repo's
       deploy-freshness context reports `core` already stale, so a non-green starting state is
-      expected, not a new failure.
+      expected, not a new failure. *(completed: `bash .claude/scripts/verify-deploy.sh
+      --only-gate 5` reports FAIL, 6 findings -- 5 pre-existing `core` paths
+      (scripts/lib/batch-admission-lib.sh, scripts/orchestrate-build-dispatch.sh,
+      scripts/orchestrate-cycle-plan.sh, scripts/tests/test-batch-admission-lib.sh,
+      scripts/tests/test-git-commit-phase.sh) plus the expected `git: commands/slice.md` finding
+      this phase's own Phase 1 edit produced)*
 - [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
 - [ ] Re-measure gate 5 and confirm the post-redeploy result names no path belonging to the git
