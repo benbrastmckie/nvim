@@ -24,7 +24,7 @@
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 4/6 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- active -- 4/7 tasks done
 
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 
@@ -101,6 +101,12 @@
 
 ```
 /orchestrate 640, 798
+```
+
+**M18 batch 2** -- Filed at creation; /slice command text disagrees with the scripts it drives
+
+```
+/orchestrate 913
 ```
 
 **M32 batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
@@ -241,6 +247,13 @@ Make the system self-description trustworthy: a topic taxonomy that classifies r
 798 ready           A task can name a prerequisite in another repository, surfaced but never gating
 ```
 
+**Batch 2** -- Filed at creation; /slice command text disagrees with the scripts it drives
+
+```
+/orchestrate 913
+913 ready           Correct /slice command text against its own scripts and cut per-invocation cost
+```
+
 <a id="milestone-m32"></a>
 ## M32: The translation extension is built, loaded and verified end to end
 
@@ -295,4 +308,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818
+818, 914

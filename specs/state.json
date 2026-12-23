@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 913,
+  "next_project_number": 915,
   "active_projects": [
     {
       "project_number": 908,
@@ -2098,6 +2098,117 @@
         },
         "degradations_count": 50
       }
+    },
+    {
+      "project_number": 913,
+      "project_name": "correct_slice_command_text_against_its_scripts",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Correct /slice command text against its own scripts and cut per-invocation cost",
+      "description": "Seven of twelve measured /slice defects: correct commands/slice.md against the scripts it drives, and cut what one invocation re-pays. Measured over three /slice runs on integration/work (631 commits ahead of origin/main; 703 files, 110,422 insertions) cutting milestone M21.\n\nEdit target: agent-system/extensions/git/commands/slice.md. Read-only: that extension's scripts/slice-series.sh, core's scripts/lib/milestone-maturity-lib.sh.\n\nCONTRADICTIONS WITH ITS OWN TOOLS\n(4) STEP 5 item 1's append/repair/refusal taxonomy has no arm for an all-merged durable document plus a draft that drops those ids and declares a new one. The text routes that to \"Refusal branch ... STOP\", but ss_check_locked_slice_paths exempts dropping a merged slice and check returned exit 0 on that candidate. The doc's own later section agrees, so STEP 5 item 1 is the defective text. Add the arm: nothing pushed/open and the draft drops only merged ids -> write and build.\n(5) Two wrong check signatures, slice.md:1247 and :1330, both `check <target> ${work_ref} <path>`. The script takes `check <document-path|->`, reading target and work_ref from the document; the written form produced \"REFUSED: document_unreadable: no such file: origin/main\". Audit every example against the usage block at slice-series.sh:454-459.\n(11) The text calls milestone_maturity_evaluate and branches \"On ready:\"/\"On refuse:\" as if a verdict returned on stdout. It sets MILESTONE_MATURITY_VERDICT/_CLAUSE/_MESSAGE as globals, printing nothing (milestone-maturity-lib.sh:262-269); the first loop printed fifteen empty verdicts. State the globals at the call site; check goal_maturity_evaluate too.\n\nPER-INVOCATION COST\n(6) STEP 2.5 mandates reviewing the whole target..work_ref diff in-command with no subagent. At 703 files that is not performable: the operator improvised an ad hoc heuristic and reported \"nothing found\" on an undefined basis. Needs a scoping rule, a loud-degrading threshold, or leave to delegate. It re-ran three times over one diff.\n(7) The target question was asked all three times with one candidate and no in-flight series. A single-candidate set should print-and-continue, as a free-text match does.\n(10) The --plan -> /slice round trip re-ran STEP 1-4 identically, fifteen maturity evaluations and the review pass included.\n(12) greenness UNVERIFIABLE printed every invocation and was restated twice, in a repo declaring neither closing_gate nor project_gates. Say it once, or name the declaration that fixes it.\n\nDONE WHEN: every invocation example matches slice-series.sh's usage block; STEP 5 item 1 names the all-merged continuation arm; both maturity call sites state their globals; items 6, 7, 10 and 12 each changed or carry a stated reason to stay.\n\nRemoves: four redundant per-invocation surfaces (re-asked single-candidate question, thrice-restated greenness block, duplicated STEP 1-4 pass, unscoped whole-diff review) and two wrong code examples. Net: about -40 lines, the STEP 5 arm adding 10 back.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained description naming one file with several independent edit sites (STEP 5 item 1's missing arm, two wrong signature lines, two maturity call sites, STEP 2.5, the target question, the --plan round trip, the greenness line); the sites still need naming explicitly before implementation.",
+        "evidence": [
+          "file_scope names exactly one file path",
+          "description enumerates seven independently-sited findings"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-23T02:49:56Z",
+          "disposition": "accepted"
+        }
+      ],
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "correct_slice_command_text_against_its_scripts",
+          "project_number": null,
+          "title": "Correct /slice command text against its own scripts and cut per-invocation cost"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 25,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 914,
+      "project_name": "slice_plan_post_merge_lifecycle_and_defect_vocab",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects",
+      "description": "Five of twelve measured /slice defects, the ones needing a design decision rather than a text correction: a plan file and its series_id have no lifecycle once the series merges, and not-yet-ready milestone content is reported as a defect. Measured over three /slice runs on integration/work cutting milestone M21; about half the session's wasted effort traces to items 1-3.\n\nEdit targets: agent-system/extensions/git/commands/slice.md and scripts/slice-series.sh, both in that extension.\n\nPLAN LIFECYCLE AFTER A MERGE\n(1) STEP 4's plan lookup matches on (work_ref.name, target.remote, target.branch) alone, never content. A plan whose two slices were both state=merged, and whose declared paths all already existed on the target, matched and became the mandated candidate (\"the matched document IS the candidate document\"), making the one ready milestone unreachable. Nothing retires a plan when its series merges. Wants a retirement path, a predicate excluding an all-landed plan, or a lookup saying so.\n(2) The refusal named the wrong fact: \"target_not_ancestor\", computed against the plan's pinned work_ref.commit (a dead draft tip), not the live tip. The real problem was that its content had already landed. The printed remedy, re-run with --plan, cost a second invocation.\n(3) reconcile printed \"RECONCILE nothing stale\" all three times over exactly this: a fully merged series whose live plan file still sat in the lookup path.\n(8) Because a --plan re-run \"overwrites the same path it was read from\", M21's content now lives under a series_id naming M14-M16, in both .slice-plans/ and specs/.orchestration/slices/. There is no rename, retire, or new-id path. Either allow re-identification when every slice of the matched plan is merged, or make series_id carry no more than (work ref, target). Related: the durable document held landing_mode \"stack\" though Usage says it is always \"squash\".\n\nDEFECT VOCABULARY\n(9) 15 paths were reported as \"attributable to no task\" and armed trigger (B)'s prep-task offer. They belonged to the 14 other open milestones whose members are not terminal yet -- the ordinary state of a mature integration branch, so a prep task was wrong. Separate \"claimed by a declared but not-yet-ready milestone\" from \"claimed by nothing at all\", count them apart, and let only the genuinely unclaimed set arm trigger (B).\n\nDONE WHEN: an all-merged plan can no longer hijack a fresh cut and the route out is named at the refusal rather than needing a second invocation; reconcile reports that state; series_id is re-identifiable or content-independent; and the proposal table separates not-yet-ready milestone content from genuinely unclaimed content, trigger (B) armed only by the latter.\n\nRemoves: one whole failure mode (a merged plan hijacking the next cut) and its two-invocation workaround, plus a misleading defect count and the wrong remedy it offered. Net: about +30 lines across the two files -- the lifecycle rule is new text whose absence is the defect.",
+      "topic": "agent-system",
+      "dependencies": [
+        913
+      ],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Self-contained description naming two files with a real dependency order: the plan-file lifecycle model must be decided before either the command text or slice-series.sh's match/reconcile logic can be edited, and the defect-vocabulary change is a separately scoped piece.",
+        "evidence": [
+          "file_scope names two file paths",
+          "description implies decide-then-apply ordering across commands/slice.md and scripts/slice-series.sh"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-23T02:50:30Z",
+          "disposition": "accepted"
+        }
+      ],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-23T02:50:30Z",
+        "decided_by": "/meta",
+        "rationale": "Precedent: six prior closed /slice tasks (880, 879, 909, 910, 869, 861) all carry no milestone. M4 (which paths a commit and admission honour) is adjacent but the evidence is title-level and weak."
+      },
+      "dependency_rationale": {
+        "913": {
+          "kind": "semantic",
+          "consumes": "the corrected STEP 4 / STEP 5 command text Task 1 lands, which Task 2's plan-lifecycle rule is written against; the two also share commands/slice.md as file territory"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/slice-series.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_plan_post_merge_lifecycle_and_defect_vocab",
+          "project_number": null,
+          "title": "Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 25,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
     }
   ],
   "completed_projects": [],
@@ -2448,6 +2559,12 @@
           ],
           "description": "Self-description: the census bug class, and a cross-repo prerequisite named but not gating",
           "rationale": "Completed members kept for the done-count. 798 added: admission reported the offload transport ready behind its local chain alone while its real prerequisite was a record in another repository, a false account of backlog readiness. 818 (Jev) deliberately left unplaced: a research-first evaluation whose no-integration verdict is success, serving no gate. The --deep clause moved to M7 with 593, which absorbed 566."
+        },
+        {
+          "task_ids": [
+            913
+          ],
+          "description": "Filed at creation; /slice command text disagrees with the scripts it drives"
         }
       ]
     },

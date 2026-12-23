@@ -1,20 +1,20 @@
 ---
-next_project_number: 913
+next_project_number: 915
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-22. Generated from state.json dependency graph.*
+*Updated 2026-12-23. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,913 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891,905,906,914 | 533,877,887,888,913 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -49,6 +49,8 @@ next_project_number: 913
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
+913 [NOT STARTED] — Correct /slice command text against its own scripts and cut...
+  └─ 914 [NOT STARTED] — Give /slice plan files a post-merge lifecycle and separate...
 
 ### Sapience
 
@@ -73,6 +75,59 @@ next_project_number: 913
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 914. Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 913
+
+**Description**: Five of twelve measured /slice defects, the ones needing a design decision rather than a text correction: a plan file and its series_id have no lifecycle once the series merges, and not-yet-ready milestone content is reported as a defect. Measured over three /slice runs on integration/work cutting milestone M21; about half the session's wasted effort traces to items 1-3.
+
+Edit targets: agent-system/extensions/git/commands/slice.md and scripts/slice-series.sh, both in that extension.
+
+PLAN LIFECYCLE AFTER A MERGE
+(1) STEP 4's plan lookup matches on (work_ref.name, target.remote, target.branch) alone, never content. A plan whose two slices were both state=merged, and whose declared paths all already existed on the target, matched and became the mandated candidate ("the matched document IS the candidate document"), making the one ready milestone unreachable. Nothing retires a plan when its series merges. Wants a retirement path, a predicate excluding an all-landed plan, or a lookup saying so.
+(2) The refusal named the wrong fact: "target_not_ancestor", computed against the plan's pinned work_ref.commit (a dead draft tip), not the live tip. The real problem was that its content had already landed. The printed remedy, re-run with --plan, cost a second invocation.
+(3) reconcile printed "RECONCILE nothing stale" all three times over exactly this: a fully merged series whose live plan file still sat in the lookup path.
+(8) Because a --plan re-run "overwrites the same path it was read from", M21's content now lives under a series_id naming M14-M16, in both .slice-plans/ and specs/.orchestration/slices/. There is no rename, retire, or new-id path. Either allow re-identification when every slice of the matched plan is merged, or make series_id carry no more than (work ref, target). Related: the durable document held landing_mode "stack" though Usage says it is always "squash".
+
+DEFECT VOCABULARY
+(9) 15 paths were reported as "attributable to no task" and armed trigger (B)'s prep-task offer. They belonged to the 14 other open milestones whose members are not terminal yet -- the ordinary state of a mature integration branch, so a prep task was wrong. Separate "claimed by a declared but not-yet-ready milestone" from "claimed by nothing at all", count them apart, and let only the genuinely unclaimed set arm trigger (B).
+
+DONE WHEN: an all-merged plan can no longer hijack a fresh cut and the route out is named at the refusal rather than needing a second invocation; reconcile reports that state; series_id is re-identifiable or content-independent; and the proposal table separates not-yet-ready milestone content from genuinely unclaimed content, trigger (B) armed only by the latter.
+
+Removes: one whole failure mode (a merged plan hijacking the next cut) and its two-invocation workaround, plus a misleading defect count and the wrong remedy it offered. Net: about +30 lines across the two files -- the lifecycle rule is new text whose absence is the defect.
+
+---
+
+### 913. Correct /slice command text against its own scripts and cut per-invocation cost
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Seven of twelve measured /slice defects: correct commands/slice.md against the scripts it drives, and cut what one invocation re-pays. Measured over three /slice runs on integration/work (631 commits ahead of origin/main; 703 files, 110,422 insertions) cutting milestone M21.
+
+Edit target: agent-system/extensions/git/commands/slice.md. Read-only: that extension's scripts/slice-series.sh, core's scripts/lib/milestone-maturity-lib.sh.
+
+CONTRADICTIONS WITH ITS OWN TOOLS
+(4) STEP 5 item 1's append/repair/refusal taxonomy has no arm for an all-merged durable document plus a draft that drops those ids and declares a new one. The text routes that to "Refusal branch ... STOP", but ss_check_locked_slice_paths exempts dropping a merged slice and check returned exit 0 on that candidate. The doc's own later section agrees, so STEP 5 item 1 is the defective text. Add the arm: nothing pushed/open and the draft drops only merged ids -> write and build.
+(5) Two wrong check signatures, slice.md:1247 and :1330, both `check <target> ${work_ref} <path>`. The script takes `check <document-path|->`, reading target and work_ref from the document; the written form produced "REFUSED: document_unreadable: no such file: origin/main". Audit every example against the usage block at slice-series.sh:454-459.
+(11) The text calls milestone_maturity_evaluate and branches "On ready:"/"On refuse:" as if a verdict returned on stdout. It sets MILESTONE_MATURITY_VERDICT/_CLAUSE/_MESSAGE as globals, printing nothing (milestone-maturity-lib.sh:262-269); the first loop printed fifteen empty verdicts. State the globals at the call site; check goal_maturity_evaluate too.
+
+PER-INVOCATION COST
+(6) STEP 2.5 mandates reviewing the whole target..work_ref diff in-command with no subagent. At 703 files that is not performable: the operator improvised an ad hoc heuristic and reported "nothing found" on an undefined basis. Needs a scoping rule, a loud-degrading threshold, or leave to delegate. It re-ran three times over one diff.
+(7) The target question was asked all three times with one candidate and no in-flight series. A single-candidate set should print-and-continue, as a free-text match does.
+(10) The --plan -> /slice round trip re-ran STEP 1-4 identically, fifteen maturity evaluations and the review pass included.
+(12) greenness UNVERIFIABLE printed every invocation and was restated twice, in a repo declaring neither closing_gate nor project_gates. Say it once, or name the declaration that fixes it.
+
+DONE WHEN: every invocation example matches slice-series.sh's usage block; STEP 5 item 1 names the all-merged continuation arm; both maturity call sites state their globals; items 6, 7, 10 and 12 each changed or carry a stated reason to stay.
+
+Removes: four redundant per-invocation surfaces (re-asked single-candidate question, thrice-restated greenness block, duplicated STEP 1-4 pass, unscoped whole-diff review) and two wrong code examples. Net: about -40 lines, the STEP 5 arm adding 10 back.
+
+---
 
 ### 912. Cmex10 delimiter glyph normalizer
 - **Status**: [NOT STARTED]
