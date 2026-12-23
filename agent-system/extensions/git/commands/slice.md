@@ -523,8 +523,26 @@ cite `context/standards/interactive-selection.md`'s `## Option Rendering Helper`
 for how each finding is rendered — never inline a truncation width literal or a lowercase
 severity token.
 
-**Zero findings**: print one line — `reviewed <target>..<work_ref>; nothing found.` — ask no
-question at all, and **IMMEDIATELY CONTINUE** to STEP 3.
+**Scoping rule and loud-degrading threshold**: read the chosen target's own `files`/`lines`
+figures from the `git diff --shortstat "<candidate>" "$work_ref"` STEP 2 already computed for it
+— never recompute them here. At or under **50 files and 2,000 changed lines**, this pass
+reviews the whole `<target>..${work_ref}` diff and the paragraphs below apply unmodified. Above
+that threshold, a whole-diff in-command review with no subagent is not performable (a measured
+703-file, 110,422-insertion diff produced an unscoped "nothing found" on no stated basis, not a
+real review) — **degrade by name, immediately, before reviewing anything**: print `review
+degraded: <files> files / <lines> changed lines exceeds the 50-file/2,000-line in-command review
+threshold`, then narrow the subject to this task's own declared `file_scope`/plan-named files
+when one applies, else to the most-recently-committed 50 files in the diff
+(`git diff --name-status "<candidate>" "$work_ref"` ordered by `git log -1 --format=%cd --
+<path>`, taking the first 50), and review only that narrower, named subject. Name the narrower
+subject's path list in the output alongside the degradation line.
+
+**Zero findings**: when the pass covered its **whole** subject (at or under the threshold, no
+degradation), print one line — `reviewed <target>..<work_ref>; nothing found.` — ask no question
+at all, and **IMMEDIATELY CONTINUE** to STEP 3. This bare line is **forbidden** when the pass
+degraded: a degraded pass with no findings in its narrower subject instead prints `reviewed
+<n>-file narrowed subject (degraded, full <target>..<work_ref> diff exceeds threshold); nothing
+found there.` — ask no question, and **IMMEDIATELY CONTINUE** to STEP 3.
 
 **One or more findings**: print a block, one line per finding (id, Title-Case severity,
 location, one-clause description), followed by a footer line:

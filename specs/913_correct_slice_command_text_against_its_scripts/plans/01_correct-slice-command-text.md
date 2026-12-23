@@ -105,12 +105,15 @@ content and stay accurate.
       command composes from the globals, never an echo of the function's output. *(completed:
       both call sites now state the globals explicitly; the milestone loop's two verdict lines
       are now explicitly keyed off $MILESTONE_MATURITY_VERDICT)*
-- [ ] (6) Give STEP 2.5 a scoping rule and a loud-degrading threshold: a stated measured
+- [x] (6) Give STEP 2.5 a scoping rule and a loud-degrading threshold: a stated measured
       threshold over the `git diff --shortstat <target> ${work_ref}` figures STEP 2 already
       computes, above which the pass declares itself degraded **by name**, states the narrower
       subject it actually reviewed, and is forbidden from printing the bare
       `reviewed <target>..<work_ref>; nothing found.` line. Keep the zero-findings line only for a
-      pass that actually covered its whole subject.
+      pass that actually covered its whole subject. *(completed: 50-file/2,000-line threshold
+      added, reusing STEP 2's own shortstat figures; degraded pass names itself, narrows to
+      declared file_scope or the 50 most-recently-touched files, and prints a distinct
+      zero-findings line scoped to that narrower subject)*
 - [ ] (7) In STEP 2, add the single-candidate print-and-continue rule beside the existing
       free-text rule: when the selectable candidate set holds exactly one member (free entry is
       never counted, and no in-flight series was found), print the resolved target line and skip
