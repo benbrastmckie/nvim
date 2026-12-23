@@ -13,7 +13,7 @@ next_project_number: 916
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,915 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912 | -- | extensions, literature, neovim, ... |
 | 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -65,10 +65,6 @@ next_project_number: 916
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
-### Slice Target Auto Resolution And Dependency Minimal Stacking
-
-915 [IMPLEMENTING] — Resolve /slice's target automatically; stack only on declared...
-
 ### Core Agent System
 
 888 [NOT STARTED] — Translation extension: the five root files and the twelve...
@@ -79,11 +75,12 @@ next_project_number: 916
 ## Tasks
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
 - **Plan**: [915_slice_auto_target_and_declared_edge_stacking/plans/01_auto-target-declared-edges.md]
+- **Summary**: [915_slice_auto_target_and_declared_edge_stacking/summaries/01_auto-target-declared-edges-summary.md]
 
 **Description**: /slice STEP 2 asks "Choose Target" on every invocation, and STEP 4's drafter declares depends_on naming the immediately-preceding slice unconditionally. Both contradict the operator's standing answer, retyped into free entry every run: resolve the target without asking, and stack only where a slice genuinely builds on an earlier one.
 

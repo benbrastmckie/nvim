@@ -1,10 +1,81 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/915_slice_auto_target_and_declared_edge_stacking/summaries/01_auto-target-declared-edges-summary.md",
+      "summary": "Two-phase implementation of /slice's conditional STEP 2 target question and dependency-minimal depends_on stacking, redeployed and verified clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Reordered /slice's STEP 2 so the Ask-via-AskUserQuestion block is reached only when neither existing suppression rule (free-text match, single-candidate print-and-continue) applies, and replaced both STEP 4 drafter branches' blind immediately-preceding-slice depends_on rule with a dependency-minimal rule read from member tasks' own recorded dependencies[] projected onto the milestone/goal layer. Updated the consequent 26/27 claim (27 depends_on_cycle is now reachable) and STEP 5's retarget-cost paragraph (now bounded by declared edges, not series length). Redeployed and verified clean (gate 5, diff -q, full deploy-headless.sh sweep)."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "/slice STEP 2 target-resolution suppression ordering",
+      "value": "The /slice command's STEP 2 already carried both suppression rules (free-text match, single-candidate print-and-continue) that make the target-resolution question conditional, but the unconditional 'Ask via AskUserQuestion:' imperative was textually ABOVE both rules, so an agent executing top-to-bottom would ask the question before ever reaching the rule that should have suppressed it. The description's defect report (framed as 'STEP 2 always asks') was authored against this ordering defect, not against a missing suppression rule -- the fix was pure text reordering, never new logic.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md STEP 2"
+    },
+    {
+      "subject": "roadmap_milestones array position vs. dependency declaration",
+      "value": "In this repo's roadmap/milestone schema, array position inside roadmap_milestones[] or roadmap_milestones[].batches[] is render/series order only and is never itself a dependency declaration -- the sole carrier of a dependency edge is a task's own recorded dependencies[] field, read from active_projects[] (live) and the archive's flattened arrays (archived). A rule that tried to read 'the milestone/goal layer declares that order' as an additional edge-carrier would silently collapse back into treating every array position as an edge, re-introducing the blind chain the rule exists to remove.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "context/standards/repo-level-declarations.md; roadmap-format.md"
+    },
+    {
+      "subject": "slice-series.sh depends_on_cycle (exit 27) reachability",
+      "value": "scripts/slice-series.sh's check already detects a milestone/goal-layer dependency cycle (exit 27 depends_on_cycle) even though, before this change, the drafter in commands/slice.md could never produce an edge pattern that would trigger it (it declared at most one edge per slice, naming only the immediately-preceding slice). After switching the drafter to a dependency-minimal depends_on rule (edges read from member tasks' own dependencies[], projected onto the milestone/goal layer), a task-layer-acyclic pair of cross-milestone dependencies can now project onto a genuine milestone-layer two-cycle, making exit 27 reachable for the first time via the drafter -- no new cycle-detection logic was needed in the command itself, since check already covered it and the existing response loop (trigger A) already handles the refusal.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh (ss_check*, exit 27); test-slice-series.sh"
+    },
+    {
+      "subject": ".claude/ gitignore status in this repo's deploy model",
+      "value": "In this repository, the deployed .claude/** tree is gitignored (a disposable deploy artifact regenerated from the agent-system/extensions source store), so running deploy-headless.sh after a source-store edit leaves git status clean for .claude/** itself -- only repo-root tracked files like .claude-extensions.json (which deploy-headless.sh updates with source_content_digest/source_git_head) show as dirty. A phase declaring __WHOLE_TREE__ as its file scope therefore does not require staging anything under .claude/** at commit time; the commit wrapper's derived stage list from files_touched already captures the real dirty surface.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": ".claude-extensions.json; .claude/rules/source-store-deploy-boundary.md"
+    },
+    {
+      "subject": "test-batch-admission-lib.sh case (21e) git-subprocess-count flake",
+      "value": "test-batch-admission-lib.sh's case (21e) ('layer 3 issues exactly one git subprocess, regardless of dirty-path count') is flaky in this environment: three independent standalone runs produced wildly different, large (1000s-magnitude) and non-deterministic counts (e.g. 1834/1805, 2068/1591, 1807/1424) instead of the asserted '1' for both count_1 and count_10, even though the test spins up its own fresh mkrepo fixture and the test file itself was never touched by this or any concurrent change. This failure is environmental/pre-existing, not caused by a markdown-only edit elsewhere in the repo, and should not be treated as a regression signal when it appears alongside an unrelated diff.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh case (21e)"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding on default 120s timeout, resolved via captured PID kill -0",
+      "value": "When a Bash tool call with the default 120000ms timeout runs a long local verification command (here, verify-touched.sh invoking a 45-suite run-all.sh battery) past that mark, the harness auto-backgrounds it and the output file stays empty until flush, which can look like a hang. The recovery that worked: use `ps -eo pid,etimes,cmd | grep <script-name>` once to find the actual running process's PID (never relying on a captured $! since the backgrounding was harness-initiated, not self-initiated), then run a bounded `kill -0 \"$pid\"` liveness loop until the process exits, then read the now-complete output file. The battery took roughly 8 minutes wall-clock for 45 suites under --jobs auto.",
+      "predicate": "technique is",
+      "ko_type": "technique",
+      "confidence": 0.8,
+      "source_loc": "context/patterns/bounded-build-waiter.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798054251_cc9e2a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

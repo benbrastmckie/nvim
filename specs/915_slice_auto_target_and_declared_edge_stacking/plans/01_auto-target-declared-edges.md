@@ -1,7 +1,7 @@
 # Implementation Plan: Task #915
 
 - **Task**: 915 - slice_auto_target_and_declared_edge_stacking
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report; stored route verdict is `light_plan`, and the
