@@ -184,7 +184,7 @@ content and stay accurate.
 
 ---
 
-### Phase 2: Redeploy and close [IN PROGRESS]
+### Phase 2: Redeploy and close [COMPLETED]
 
 **Goal**: The corrected command text reaches the deployed tree an operator's `/slice` actually
 reads, and the drift Phase 1 deliberately created is closed.
