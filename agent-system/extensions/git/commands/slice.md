@@ -1244,8 +1244,10 @@ blocking request.
    ```bash
    jq --argjson new "$new_slice" '.slices += [$new]' \
      specs/.orchestration/slices/<series_id>.json > <candidate-path>
-   bash .claude/scripts/slice-series.sh check <target> ${work_ref} <candidate-path>
+   bash .claude/scripts/slice-series.sh check <candidate-path>
    ```
+   `check` takes exactly one positional argument, the document path (or `-` for stdin); it reads
+   `target` and `work_ref` from the document itself, never from a second or third argument.
    **Never draft a milestone-derived document and write it over the durable path.**
    `ss_check_locked_slice_paths` compares a candidate's locked slices against the durable
    document on `paths` and `old_path_claims` only — never `state`, `commit`, `ref`,
@@ -1327,8 +1329,10 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    `base_slice`, `request_url` — is carried through byte for byte.
 2. **`check` the candidate before anything else**:
    ```bash
-   bash .claude/scripts/slice-series.sh check <target> ${work_ref} <candidate-path>
+   bash .claude/scripts/slice-series.sh check <candidate-path>
    ```
+   `check` takes exactly one positional argument, the document path (or `-` for stdin); it reads
+   `target` and `work_ref` from the document itself, never from a second or third argument.
    A candidate this arm was reached with already satisfies the repair branch's own admission
    test (STEP 5 item 1), so this `check` is confirmation, not discovery — but it still must run
    and still must pass before anything is written.
@@ -1417,14 +1421,26 @@ added or dropped, no other locked slice's fields move, and the request stays ope
      per the narrow allowance Decision D9 below documents). **IMMEDIATELY CONTINUE** to STEP 4d,
      carrying the durable document, the one repaired slice's id, and the locked-slice diagnosis
      just printed. Nothing is written before STEP 4d's own approval.
-   - **Refusal branch** — every other case, including a draft that drops a locked id, adds more
-     than one id, or changes a locked slice's `paths`/`old_path_claims` in a way the repair
-     branch above does not admit (a live addition, a path moved to a different slice, a
-     `depends_on` change, or a retarget). Direct the operator to the escape above and **STOP**.
-     Write nothing; this is a pure read-then-stop, never a deletion — `abandon` remains the only
-     code path that ever deletes a series document. The refusal is unchanged in this case:
-     `check` on such a candidate refuses with exit `29 locked_slice_paths` exactly as it does
-     today, and `abandon` keeps its exit `33` meaning.
+   - **Continuation branch** — reached when no slice in the durable document is `pushed` or
+     `open` (every declared slice is `merged`), the draft drops only `merged` ids relative to the
+     durable document, and every id the draft retains carries a byte-identical `paths` array and
+     a byte-identical `old_path_claims` array. `ss_check_locked_slice_paths`
+     (`slice-series.sh:1108-1130`) is the authority for admitting this: dropping a `merged` id is
+     permitted outright — a merged slice carries no outstanding review, so there is nothing this
+     check locks against its removal — while a *retained* id's `paths`/`old_path_claims` stay
+     immutable in all three states (`pushed`, `open`, and `merged` alike). Because nothing locked
+     is being touched in place, this draft is neither an append (it drops ids, which the append
+     branch never does) nor a repair (it is not a superset-by-deletion-only redeclaration of one
+     still-locked slice): **write the approved candidate over the durable path and build
+     normally**, continuing to item 2 below, rather than routing through STEP 4c or STEP 4d.
+   - **Refusal branch** — every other case, including a draft that drops a `pushed`/`open` id,
+     adds more than one id without matching the append branch above, or changes a locked slice's
+     `paths`/`old_path_claims` in a way the repair branch above does not admit (a live addition, a
+     path moved to a different slice, a `depends_on` change, or a retarget). Direct the operator
+     to the escape above and **STOP**. Write nothing; this is a pure read-then-stop, never a
+     deletion — `abandon` remains the only code path that ever deletes a series document. The
+     refusal is unchanged in this case: `check` on such a candidate refuses with exit `29
+     locked_slice_paths` exactly as it does today, and `abandon` keeps its exit `33` meaning.
 2. **In `--stack` mode, build the WHOLE SERIES in this one invocation** — this is the mode's
    entire point, and `next`/`build --only` one-at-a-time selection is not its driver:
    ```bash

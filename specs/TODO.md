@@ -50,7 +50,7 @@ next_project_number: 916
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-913 [PLANNED] — Correct /slice command text against its own scripts and cut...
+913 [IMPLEMENTING] — Correct /slice command text against its own scripts and cut...
   └─ 914 [NOT STARTED] — Give /slice plan files a post-merge lifecycle and separate...
 
 ### Sapience
@@ -83,7 +83,7 @@ next_project_number: 916
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (implementing)
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
@@ -106,7 +106,7 @@ Removes: one unconditional prompt per run, and the blind linear chain that force
 
 ### 914. Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #913 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 913
@@ -131,7 +131,7 @@ Removes: one whole failure mode (a merged plan hijacking the next cut) and its t
 ---
 
 ### 913. Correct /slice command text against its own scripts and cut per-invocation cost
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

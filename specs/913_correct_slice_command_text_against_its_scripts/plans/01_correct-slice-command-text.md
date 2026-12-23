@@ -1,7 +1,7 @@
 # Implementation Plan: Task #913
 
 - **Task**: 913 - Correct /slice command text against its own scripts and cut per-invocation cost
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light tier; the task description carries the measured evidence)
@@ -71,12 +71,12 @@ content and stay accurate.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Correct slice.md against its scripts and cut the re-paid surfaces [NOT STARTED]
+### Phase 1: Correct slice.md against its scripts and cut the re-paid surfaces [IN PROGRESS]
 
 **Goal**: All seven findings resolved in the one source-store file.
 
 **Tasks**:
-- [ ] (5) Audit **every** `slice-series.sh` invocation example against the script's real argument
+- [x] (5) Audit **every** `slice-series.sh` invocation example against the script's real argument
       contract. Fix the two known-wrong ones — `check <target> ${work_ref} <candidate-path>` at
       roughly `slice.md:1247` (STEP 4c item 1) and `:1330` (STEP 4d item 2) — to the real form
       `check <document-path|->`, stating that `check` reads target and work_ref from the document.
@@ -84,15 +84,19 @@ content and stay accurate.
       dispatch (`slice-series.sh:3026-3089`), which accepts nine subcommands; `ss_usage` itself
       omits `landing-mode`, so `slice.md`'s `landing-mode get`/`set` examples are correct and must
       not be "corrected" away. Record that `ss_usage` omission as a finding for task 914 via
-      `issue-record.sh`; do not edit the script.
-- [ ] (4) Add STEP 5 item 1's missing fourth arm, between the repair and refusal branches:
+      `issue-record.sh`; do not edit the script. *(completed: both wrong check examples fixed to
+      the one-argument form; every other invocation example in the file audited against
+      ss_main's real dispatch and ss_usage and already matched; landing-mode omission recorded
+      via issue-record.sh for task 914)*
+- [x] (4) Add STEP 5 item 1's missing fourth arm, between the repair and refusal branches:
       **continuation branch** — reached when no slice in the durable document is `pushed` or
       `open`, the draft drops only `merged` ids, and every id the draft retains carries a
       byte-identical `paths` and `old_path_claims` array. Write and build. Cite
       `ss_check_locked_slice_paths` (`slice-series.sh:1108-1130`) as the authority: dropping a
       `merged` id is permitted, while a retained id's arrays stay immutable in all three states.
       Narrow the refusal branch's "every other case ... drops a locked id" so it no longer
-      swallows this shape.
+      swallows this shape. *(completed: continuation branch added between repair and refusal;
+      refusal branch's drop condition narrowed to "drops a pushed/open id")*
 - [ ] (11) At both maturity call sites — `slice.md:251-253` (`goal_maturity_evaluate`) and
       `:288-292` (`milestone_maturity_evaluate`) — state at the call site that the function
       prints nothing and sets `GOAL_MATURITY_VERDICT`/`MILESTONE_MATURITY_VERDICT` (plus `_CLAUSE`,
