@@ -198,11 +198,16 @@ reads, and the drift Phase 1 deliberately created is closed.
       scripts/orchestrate-cycle-plan.sh, scripts/tests/test-batch-admission-lib.sh,
       scripts/tests/test-git-commit-phase.sh) plus the expected `git: commands/slice.md` finding
       this phase's own Phase 1 edit produced)*
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Re-measure gate 5 and confirm the post-redeploy result names no path belonging to the git
-      extension and is no worse than the pre-redeploy baseline just recorded.
-- [ ] Confirm the deployed `.claude/commands/slice.md` carries Phase 1's corrections.
+      *(completed: exited 0, RESULT=landed_verify_clean, 43 checks/0 failures)*
+- [x] Re-measure gate 5 and confirm the post-redeploy result names no path belonging to the git
+      extension and is no worse than the pre-redeploy baseline just recorded. *(completed:
+      `verify-deploy.sh --only-gate 5` now PASSes with 0 findings -- strictly better than the
+      pre-redeploy baseline's 6 findings, and names no git-extension path)*
+- [x] Confirm the deployed `.claude/commands/slice.md` carries Phase 1's corrections. *(completed:
+      `.claude/commands/slice.md` is byte-identical to the source-store copy; spot-checked the
+      `check <candidate-path>` fix and the Continuation branch text both present)*
 
 **Timing**: 0.5 hours
 
@@ -219,13 +224,24 @@ post-redeploy verdict relative to that measured baseline.
 - `agent-system/extensions/git/commands/slice.md` - read-back confirmation only, no new edit
 
 **Verification**:
-- `deploy-headless.sh` exits 0 within its bounded wait.
+- `deploy-headless.sh` exits 0 within its bounded wait. **Measured**: exited 0,
+  `RESULT=landed_verify_clean`, 43 checks/0 failures.
 - Gate 5 post-redeploy result compared against the recorded pre-redeploy baseline, naming no
-  git-extension path.
+  git-extension path. **Measured**: `verify-deploy.sh --only-gate 5` now PASSes with 0 findings
+  (baseline had 6: 5 `core` paths plus `git: commands/slice.md`) — strictly better, and no
+  git-extension path is named.
 - `bash .claude/scripts/verify-touched.sh agent-system/extensions/git/commands/slice.md` passes
   (now meaningful, the deployed mirror having been refreshed), and the complete gate set is
   deferred to the `/orchestrate` orchestration close per `context/contracts/batch-gate-stage.md`
-  — this phase runs no independent full battery.
+  — this phase runs no independent full battery. **Measured**: the invocation's own
+  `run-all.sh` exits non-zero via `test-batch-admission-lib.sh`'s pre-existing (21e)
+  git-subprocess-count flake, recorded via `issue-record.sh` and already present under the
+  identical measurement during Phase 1 (same count instability, unrelated to this task's edit
+  target). The two suites actually covering the touched area —
+  `test-slice-greenness.sh` and `test-slice-series.sh` — both pass fully against the freshly
+  redeployed tree, as does `test-orchestrate-build-dispatch.sh`; `test-batch-admission-lib.sh`'s
+  other 144 assertions pass. The deployed `.claude/commands/slice.md` was independently
+  confirmed byte-identical to the corrected source-store file.
 
 ## Testing & Validation
 
