@@ -3221,28 +3221,34 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797914560_3d6578",
-    "recorded_at": "2026-12-22T06:28:37Z",
+    "session_id": "sess_1798054251_cc9e2a",
+    "recorded_at": "2026-12-23T22:09:38Z",
     "tasks": [
       {
-        "number": 552,
-        "title": "Rewrite the two wait patterns around the measured 180 s foreground cap, and replace the copied agent-contract bullet with a pointer",
+        "number": 913,
+        "title": "Correct /slice command text against its own scripts and cut per-invocation cost",
         "outcome": "completed",
-        "milestone": "M17"
+        "milestone": "M18"
       },
       {
-        "number": 908,
-        "title": "fail_fast_git_credential_prompt_in_agent_shells",
+        "number": 914,
+        "title": "Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects",
         "outcome": "completed",
-        "milestone": "M17"
+        "milestone": null
+      },
+      {
+        "number": 915,
+        "title": "Resolve /slice's target automatically; stack only on declared edges",
+        "outcome": "completed",
+        "milestone": null
       }
     ],
     "milestones": [
-      "M17"
+      "M18"
     ],
     "route_verdicts": [
       {
-        "task": 552,
+        "task": 913,
         "verdict": "light_plan",
         "phase": "creation",
         "from_group": "research",
@@ -3250,7 +3256,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 552,
+        "task": 913,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -3258,15 +3264,31 @@
         "disposition": "accepted"
       },
       {
-        "task": 908,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "task": 914,
+        "verdict": "phased_plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 908,
+        "task": 914,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 915,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 915,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
