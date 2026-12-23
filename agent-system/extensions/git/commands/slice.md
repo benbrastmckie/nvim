@@ -435,6 +435,17 @@ question instead.)
 If a free-text description was given and it names exactly one candidate unambiguously, print
 the resolved target line directly and skip the question.
 
+**Single-candidate print-and-continue**: beside that free-text rule, when no free-text
+description was given but the selectable candidate set holds **exactly one** member — free
+entry is never counted toward this, and this applies only when no in-flight series was found
+for this work ref (an in-flight series is always offered as `continue <series_id>` first, which
+would make the set hold two members) — print that one candidate's resolved target line directly,
+exactly as the free-text match above does, and skip `AskUserQuestion` entirely. A candidate
+excluded from the selectable list for being a non-ancestor, or for an empty difference, is not a
+member of this count; its own line (the merge-up note, or `nothing to slice`) still prints, and
+if excluding it leaves the set empty, the question is asked as normal with only "another branch"
+offered.
+
 **If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
 **Otherwise**: a fresh target was chosen (or named via free entry) instead of continuing an
 in-flight series, and the target is now known. If `admission_verdict == "ready"`, record the

@@ -114,10 +114,11 @@ content and stay accurate.
       added, reusing STEP 2's own shortstat figures; degraded pass names itself, narrows to
       declared file_scope or the 50 most-recently-touched files, and prints a distinct
       zero-findings line scoped to that narrower subject)*
-- [ ] (7) In STEP 2, add the single-candidate print-and-continue rule beside the existing
+- [x] (7) In STEP 2, add the single-candidate print-and-continue rule beside the existing
       free-text rule: when the selectable candidate set holds exactly one member (free entry is
       never counted, and no in-flight series was found), print the resolved target line and skip
-      the `AskUserQuestion` entirely.
+      the `AskUserQuestion` entirely. *(completed: rule added immediately after the free-text
+      match, with the non-ancestor/empty-difference exclusion and empty-set fallback stated)*
 - [ ] (10) Add a plan-resume short-circuit so the `--plan` -> `/slice` round trip does not re-run
       STEP 1's maturity loop and STEP 2.5's review pass. Fire it only when exactly one
       `<plan_dir>/*.json` matches the current work ref by live `git rev-parse` **and** either no
