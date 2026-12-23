@@ -156,22 +156,28 @@ exactly that contingency), never deferred.
 
 ---
 
-### Phase 2: Redeploy and close [NOT STARTED]
+### Phase 2: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed `.claude/**` tree carries Phase 1's text and the deferred drift gate is
 clean.
 
 **Tasks**:
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm `diff -q .claude/commands/slice.md agent-system/extensions/git/commands/slice.md`
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean,
+      43/43 checks passed)*
+- [x] Confirm `diff -q .claude/commands/slice.md agent-system/extensions/git/commands/slice.md`
       reports no difference — the first point in this plan at which reading the deployed copy is
-      meaningful.
-- [ ] Re-run Phase 1's `Tier Justification` suite set now that the deployed subject carries the new
-      text, so the deploy-tree-first static assertions actually exercise it.
-- [ ] Confirm gate 5 is clean, closing the drift Phase 1 deferred here:
+      meaningful. *(completed: confirmed no difference)*
+- [x] Re-run Phase 1's `Tier Justification` suite set now that the deployed subject carries the new
+      text, so the deploy-tree-first static assertions actually exercise it. *(completed: 6/7
+      suites pass; the 7th, test-batch-admission-lib.sh, fails only its pre-existing/environmental
+      case (21e) subprocess-count flake, unrelated to this task's edits and present before this
+      task's phases ran -- see progress file and issues.jsonl)*
+- [x] Confirm gate 5 is clean, closing the drift Phase 1 deferred here:
       `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 5 --skip-unchanged`.
-- [ ] Record the redeploy digest in `.claude-extensions.json` only if `deploy-headless.sh` does not
+      *(completed: PASS -- 1 check(s), 0 failure(s))*
+- [x] Record the redeploy digest in `.claude-extensions.json` only if `deploy-headless.sh` does not
       write it itself (it normally does, updating `source_content_digest` and `source_git_head`).
+      *(confirmed: deploy-headless.sh wrote it itself; no separate hand-edit needed)*
 
 **Timing**: 0.5 hours
 
