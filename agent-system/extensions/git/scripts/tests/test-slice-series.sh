@@ -3988,6 +3988,159 @@ fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
+# reconcile: the PLAN layer (914, D1-D3). A plan document under the default plan_dir
+# (.slice-plans, no slice_plan_dir declared) whose every slice carries state == "merged" is
+# retired with reason=all_slices_merged, reported by its own tracked path.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+mkdir -p "$repo/.slice-plans"
+cat >"$repo/.slice-plans/p1.json" <<EOF
+{
+  "series_id": "p1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "x1", "title": "All-merged plan fixture", "paths": ["anywhere/*"], "depends_on": [], "over_bar_reason": "", "state": "merged"}
+  ]
+}
+EOF
+run_ss "$repo" reconcile
+plan_retired_line="$(printf '%s' "$LAST_OUT" | grep -F "PLAN p1 retired reason=all_slices_merged path=.slice-plans/p1.json" || true)"
+plan_retired_reason="$(jq -r '.retired.reason // ""' "$repo/.slice-plans/p1.json" 2>/dev/null)"
+plan_retired_at="$(jq -r '.retired.at // ""' "$repo/.slice-plans/p1.json" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$plan_retired_line" ] \
+  && [ "$plan_retired_reason" = "all_slices_merged" ] && [ -n "$plan_retired_at" ]; then
+  common_test_pass "reconcile: an all-merged plan document is retired with reason=all_slices_merged and reported by its tracked path"
+else
+  common_test_fail "reconcile: plan layer all_slices_merged case" "exit=${LAST_CODE} out=${LAST_OUT} reason=${plan_retired_reason} at=${plan_retired_at}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: a plan document whose slice states are all "proposed" but whose declared paths
+# match zero paths of the live target..work_ref difference (content already on the target) is
+# retired with reason=content_landed -- D3's second, content-derived limb, reused from
+# ss_slice_content_matches_target rather than a re-derived diff comparison.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+mkdir -p "$repo/.slice-plans"
+cat >"$repo/.slice-plans/p2.json" <<EOF
+{
+  "series_id": "p2",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "x2", "title": "Content-landed plan fixture", "paths": ["sliceM/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+run_ss "$repo" reconcile
+plan_retired_line="$(printf '%s' "$LAST_OUT" | grep -F "PLAN p2 retired reason=content_landed path=.slice-plans/p2.json" || true)"
+plan_retired_reason="$(jq -r '.retired.reason // ""' "$repo/.slice-plans/p2.json" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$plan_retired_line" ] && [ "$plan_retired_reason" = "content_landed" ]; then
+  common_test_pass "reconcile: a plan with proposed-state slices whose declared paths are already byte-identical on the target is retired with reason=content_landed"
+else
+  common_test_fail "reconcile: plan layer content_landed case" "exit=${LAST_CODE} out=${LAST_OUT} reason=${plan_retired_reason}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: a plan with one slice whose content has landed and one slice whose content has
+# NOT (a path declared only on the work ref, absent from the target) is left untouched and
+# unreported -- D3 requires EVERY slice to satisfy a limb, never just one.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+mkdir -p "$repo/sliceOnly"
+echo unlanded >"$repo/sliceOnly/f1.txt"
+git -C "$repo" add sliceOnly >/dev/null 2>&1
+git -C "$repo" commit -q -m "unlanded content on work ref only" >/dev/null 2>&1
+mkdir -p "$repo/.slice-plans"
+cat >"$repo/.slice-plans/p3.json" <<EOF
+{
+  "series_id": "p3",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "x3a", "title": "Landed half", "paths": ["sliceM/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "x3b", "title": "Unlanded half", "paths": ["sliceOnly/*"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}
+  ]
+}
+EOF
+plan_before="$(cat "$repo/.slice-plans/p3.json")"
+run_ss "$repo" reconcile
+plan_after="$(cat "$repo/.slice-plans/p3.json")"
+plan_retired_line="$(printf '%s' "$LAST_OUT" | grep -F "PLAN p3 retired" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$plan_retired_line" ] && [ "$plan_before" = "$plan_after" ]; then
+  common_test_pass "reconcile: a plan with one unlanded slice is left untouched and unreported, since D3 requires every slice to satisfy a limb, never any"
+else
+  common_test_fail "reconcile: plan layer one-unlanded-slice case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: an already-retired plan document is skipped -- no second PLAN report line, and the
+# document is left byte-identical (no rewrite at all, not merely an unchanged `retired` value).
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+mkdir -p "$repo/.slice-plans"
+cat >"$repo/.slice-plans/p4.json" <<EOF
+{
+  "series_id": "p4",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "x4", "title": "Already-retired plan fixture", "paths": ["anywhere/*"], "depends_on": [], "over_bar_reason": "", "state": "merged"}
+  ],
+  "retired": {"at": "2020-01-01", "reason": "all_slices_merged"}
+}
+EOF
+plan_before="$(cat "$repo/.slice-plans/p4.json")"
+run_ss "$repo" reconcile
+plan_after="$(cat "$repo/.slice-plans/p4.json")"
+plan_retired_line="$(printf '%s' "$LAST_OUT" | grep -F "PLAN p4 retired" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$plan_retired_line" ] && [ "$plan_before" = "$plan_after" ]; then
+  common_test_pass "reconcile: an already-retired plan document is skipped without a second report line, left byte-identical"
+else
+  common_test_fail "reconcile: plan layer already-retired case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile: a malformed plan document is skipped silently without refusing -- the series layer's
+# own SLICE/MILESTONE reconciliation still runs to completion in the same invocation.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+mkdir -p "$repo/.slice-plans"
+printf '{not valid json' >"$repo/.slice-plans/malformed.json"
+cat >"$repo/.slice-plans/missing-keys.json" <<'EOF'
+{"series_id": "p5"}
+EOF
+run_ss "$repo" reconcile
+reconcile_slice_line="$(printf '%s' "$LAST_OUT" | grep -F "SLICE s1 m1 marked merged" || true)"
+reconcile_milestone_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+plan_refusal_line="$(printf '%s' "$LAST_OUT" | grep -F "PLAN" || true)"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -n "$reconcile_milestone_line" ] \
+  && [ -z "$plan_refusal_line" ]; then
+  common_test_pass "reconcile: a malformed and a keys-missing plan document are both skipped silently without refusing, while the series layer still reconciles normally"
+else
+  common_test_fail "reconcile: plan layer degrade-and-skip case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
 # landing-mode subcommand (910): get/set over the per-repo record at
 # specs/.orchestration/slice-landing-mode.json.
 # -----------------------------------------------------------------------

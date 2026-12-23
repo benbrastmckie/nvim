@@ -13,16 +13,25 @@
 # SUBCOMMANDS (exactly eight; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
 #   reconcile                  Takes NO document-path argument (the one exception to the
-#                               CANDIDATE-DOCUMENT convention below): globs every durable series
-#                               document under specs/.orchestration/slices/*.json and brings the
-#                               slice/milestone layers up to date before anything else reads
-#                               them. Degrades and skips (never refuses) a document that fails to
-#                               parse, is missing a required key, or whose target/work_ref fail to
-#                               resolve live, and keeps only documents belonging to the current
-#                               checkout -- by BRANCH identity (the work ref's branch against the
-#                               current branch), falling back to "the pinned work commit is
-#                               reachable from HEAD" for a document recording no work_ref.name or
-#                               for a detached checkout. For each kept document,
+#                               CANDIDATE-DOCUMENT convention below): brings TWO layers up to
+#                               date before anything else reads them. The SERIES layer globs
+#                               every durable series document under
+#                               specs/.orchestration/slices/*.json; the PLAN layer (D1) globs
+#                               every durable plan document under the resolved `plan_dir` (see
+#                               `batch_admission_slice_plan_dir`). The plan layer is TRACKED,
+#                               unlike the gitignored series documents, so a `PLAN ... retired
+#                               ... path=...` line below names a file this subcommand's caller
+#                               must commit by path -- `reconcile` itself never commits anything.
+#                               `RECONCILE nothing stale` now means both layers are current, not
+#                               only the series layer.
+#
+#                               SERIES layer: degrades and skips (never refuses) a document that
+#                               fails to parse, is missing a required key, or whose target/work_ref
+#                               fail to resolve live, and keeps only documents belonging to the
+#                               current checkout -- by BRANCH identity (the work ref's branch
+#                               against the current branch), falling back to "the pinned work
+#                               commit is reachable from HEAD" for a document recording no
+#                               work_ref.name or for a detached checkout. For each kept document,
 #                               generalizes the content-based `merged=yes` test `status` already
 #                               computes (ss_slice_content_matches_target) from a reported fact to
 #                               a write, for every slice not already `state == "merged"`; rewrites
@@ -39,11 +48,27 @@
 #                               passes, setting both `progress.status` and `review.state` through
 #                               exactly one `state-write.sh --regen-todo` call (which chains the
 #                               roadmap regeneration through its own existing caller contract).
-#                               Prints one `SLICE`/`MILESTONE` line per change, or exactly one
-#                               nothing-stale line and zero writes on an all-clean invocation.
+#
+#                               PLAN layer: degrades and skips (never refuses) a plan document
+#                               that fails to parse, is missing a required key, whose target/
+#                               work_ref fail to resolve live, or that already carries `retired`
+#                               (no second report line for an already-settled plan). For each
+#                               kept document, `_ss_plan_is_spent` (D3) tests whether every slice
+#                               carries `state == "merged"`, or every slice's own content is
+#                               already byte-identical between the live target and the live work
+#                               ref; on either verdict, writes the D2 `retired` object
+#                               (`{"at": ..., "reason": "all_slices_merged" | "content_landed"}`)
+#                               in place and reports `PLAN <series_id> retired reason=<reason>
+#                               path=<path>`. A plan with one unlanded slice is left untouched and
+#                               unreported.
+#
+#                               Prints one `SLICE`/`MILESTONE`/`PLAN` line per change, or exactly
+#                               one nothing-stale line and zero writes on an all-clean invocation.
 #                               Never pushes, never opens or closes anything on a forge, and
 #                               writes no series document outside specs/.orchestration/ (which is
-#                               itself gitignored, so this subcommand commits nothing).
+#                               itself gitignored, so this subcommand commits nothing for that
+#                               layer); the plan layer's own writes ARE to a tracked path, reported
+#                               by path for exactly that reason.
 #   check <document-path|->    Validates a series document without writing anything:
 #                               (a) the target is an ancestor of the work ref; (b) every path
 #                               in the target->work-ref difference is in exactly one slice,
@@ -2761,12 +2786,14 @@ ss_cmd_defer() {
   fi
 }
 
-# ss_cmd_reconcile -- brings the slice and milestone layers up to date BEFORE anything reads
-# them; see this subcommand's own doc comment at the top of this file for the full contract.
-# Takes no argument. Never calls ss_refuse: every malformed/unresolvable document is a silent
-# degrade-and-skip, mirroring ss_cmd_status's own never-refuse-on-report philosophy, because the
-# whole point of this subcommand is to run unconditionally on every invocation without ever
-# being the reason `/slice` stops.
+# ss_cmd_reconcile -- brings the slice, milestone, AND plan layers up to date BEFORE anything
+# reads them; see this subcommand's own doc comment at the top of this file for the full
+# contract. Takes no argument. Never calls ss_refuse: every malformed/unresolvable document, in
+# either the series or the plan layer, is a silent degrade-and-skip, mirroring ss_cmd_status's
+# own never-refuse-on-report philosophy, because the whole point of this subcommand is to run
+# unconditionally on every invocation without ever being the reason `/slice` stops. The plan
+# layer's writes ARE to a tracked path (unlike the gitignored series documents below), so each
+# such write is reported by path in `report_lines` for the caller to commit by name.
 # _ss_reconcile_series_is_current <current-branch> <current-commit> <resolved-work-commit> --
 # the identity guard deciding whether the series document now in SS_DOC belongs to the checkout
 # `reconcile` is running in.
@@ -2796,6 +2823,58 @@ _ss_reconcile_series_is_current() {
   fi
   [ -n "$current_commit" ] || return 1
   git merge-base --is-ancestor "$work_commit" "$current_commit" 2>/dev/null
+}
+
+# _ss_plan_is_spent <plan-json> <target_commit> <work_commit> -- D3's spent-plan verdict for a
+# single plan document (never a series document; see the `reconcile` plan-layer pass in
+# ss_cmd_reconcile below, the only caller). Echoes one of two non-empty verdicts, or empty
+# (not spent) on stdout; never refuses, never writes. Sets the SAME globals
+# ss_slice_content_matches_target already reads (SS_DOC, SS_TARGET_COMMIT) -- this function is
+# called only from the plan-layer pass, after that pass's own series-document loop has finished
+# with those globals for the invocation, so overwriting them here is safe and mirrors
+# ss_cmd_reconcile's own existing per-document assignment.
+#
+# Limb 1 (D3, D2 reason "all_slices_merged"): every declared slice carries state == "merged".
+# Vacuously false on a document with no slices at all -- an empty array must never read as "every
+# slice satisfies X" and retire a document that was never usable as a plan.
+#
+# Limb 2 (D3, D2 reason "content_landed"): every declared slice's own content
+# (ss_slice_content_matches_target's existing pathspec machinery, never a re-derived diff) is
+# already byte-identical between the live work ref and the live target -- i.e. each slice's own
+# declared paths match zero paths of the live <target>..<work_ref> difference, the same fact
+# `ss_check_assignment_and_globs`'s `25 glob_empty` reports per slice at check time, read here as
+# a retirement signal instead of a refusal. A slice with no declared paths at all makes the whole
+# limb false (ss_slice_content_matches_target returns false on an empty pathspec set) -- never
+# vacuously true.
+#
+# Either limb alone is sufficient (D3); this function tries limb 1 first, falling through to
+# limb 2 only when limb 1 does not hold.
+_ss_plan_is_spent() {
+  local plan_json="$1" target_commit="$2" work_commit="$3"
+  SS_DOC="$plan_json"
+  SS_TARGET_COMMIT="$target_commit"
+
+  local all_merged=""
+  all_merged="$(printf '%s' "$SS_DOC" | jq -r '
+    [.slices[]?.state // ""] as $states
+    | if ($states | length) > 0 and (($states | map(select(. != "merged"))) | length) == 0
+      then "yes" else "no" end' 2>/dev/null)"
+  if [ "$all_merged" = "yes" ]; then
+    printf 'all_slices_merged'
+    return 0
+  fi
+
+  local -a ids=()
+  mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[]?.id // empty | . + "\u0000"' 2>/dev/null)
+  [ "${#ids[@]}" -gt 0 ] || { printf ''; return 1; }
+
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    ss_slice_content_matches_target "$id" "$work_commit" || { printf ''; return 1; }
+  done
+  printf 'content_landed'
+  return 0
 }
 
 ss_cmd_reconcile() {
@@ -2891,6 +2970,62 @@ ss_cmd_reconcile() {
     done
 
     [ "$doc_changed" -eq 1 ] && printf '%s\n' "$SS_DOC" >"$f"
+  done
+
+  # Plan layer (D1): a plan document under plan_dir is a SEPARATE, TRACKED layer from the
+  # gitignored series documents above -- see commands/slice.md's "Plan" vocabulary entry. Resolve
+  # plan_dir lazily, mirroring milestone-maturity-lib.sh's own lazy-source precedent just below:
+  # this subcommand degrades to the library's own documented default (.slice-plans) rather than
+  # failing when slice_plan_dir is undeclared.
+  # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
+  source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
+  local plan_dir=""
+  plan_dir="$(batch_admission_slice_plan_dir .)"
+
+  local -a plan_files=()
+  shopt -s nullglob
+  plan_files=("${plan_dir}"/*.json)
+  shopt -u nullglob
+
+  local pf
+  for pf in "${plan_files[@]}"; do
+    [ -f "$pf" ] || continue
+
+    local praw=""
+    praw="$(cat "$pf" 2>/dev/null)" || continue
+    if ! printf '%s' "$praw" | jq -e 'type == "object"' >/dev/null 2>&1; then
+      continue
+    fi
+    # Already retired: nothing further to compute, and no second report line -- the same
+    # skip-silently-on-a-settled-fact shape the series loop above already gives a slice whose
+    # own state is already "merged".
+    if printf '%s' "$praw" | jq -e 'has("retired")' >/dev/null 2>&1; then
+      continue
+    fi
+    local pmissing=""
+    pmissing="$(printf '%s' "$praw" | jq -r '
+      ["series_id","target","work_ref","slices"] - keys | .[]' 2>/dev/null)"
+    [ -z "$pmissing" ] || continue
+
+    SS_DOC="$praw"
+    local ptarget_commit="" pwork_commit=""
+    ptarget_commit="$(ss_resolve_target_commit)"
+    [ -n "$ptarget_commit" ] || continue
+    pwork_commit="$(ss_resolve_work_ref_commit)"
+    [ -n "$pwork_commit" ] || continue
+
+    local pseries_id="" pverdict=""
+    pseries_id="$(printf '%s' "$praw" | jq -r '.series_id // ""')"
+    pverdict="$(_ss_plan_is_spent "$praw" "$ptarget_commit" "$pwork_commit")"
+    if [ -n "$pverdict" ]; then
+      local ptoday=""
+      ptoday="$(common_timestamp_date)"
+      local pretired_doc=""
+      pretired_doc="$(printf '%s' "$praw" | jq --arg at "$ptoday" --arg reason "$pverdict" '
+        .retired = {"at": $at, "reason": $reason}')"
+      printf '%s\n' "$pretired_doc" >"$pf"
+      report_lines+=("PLAN ${pseries_id} retired reason=${pverdict} path=${pf}")
+    fi
   done
 
   # Milestone closing: only reached when at least one merged slice id exists to test, and only

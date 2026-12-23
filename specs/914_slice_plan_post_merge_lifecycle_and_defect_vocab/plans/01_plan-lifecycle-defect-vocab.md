@@ -1,7 +1,7 @@
 # Implementation Plan: Task #914
 
 - **Task**: 914 - slice_plan_post_merge_lifecycle_and_defect_vocab
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: 913 (discharged -- `[COMPLETED]` at commit 881f19327)
 - **Research Inputs**: None (no research round ran; the task description carries the measured
@@ -142,41 +142,42 @@ source-store edits.
 
 ---
 
-### Phase 1: The spent-plan verdict and `reconcile`'s plan layer [NOT STARTED]
+### Phase 1: The spent-plan verdict and `reconcile`'s plan layer [COMPLETED]
 
 **Goal**: `slice-series.sh` can decide whether a plan document is spent, and `reconcile` records
 and reports that verdict over `plan_dir` -- so the plan layer stops being invisible to the one
 pass that runs on every invocation.
 
 **Tasks**:
-- [ ] Add `_ss_plan_is_spent <plan-json> <target_commit> <work_commit>` next to
+- [x] Add `_ss_plan_is_spent <plan-json> <target_commit> <work_commit>` next to
       `_ss_reconcile_series_is_current`. Echo `all_slices_merged`, `content_landed`, or empty
       (not spent), implementing D3's two limbs in that order. Reuse
       `ss_slice_content_matches_target`'s existing pathspec machinery for the second limb rather
-      than re-deriving a diff comparison.
-- [ ] Resolve `plan_dir` inside `ss_cmd_reconcile` by lazily sourcing
+      than re-deriving a diff comparison. *(completed)*
+- [x] Resolve `plan_dir` inside `ss_cmd_reconcile` by lazily sourcing
       `${SCRIPT_DIR}/lib/batch-admission-lib.sh` and calling `batch_admission_slice_plan_dir .`,
       following the file's own existing precedent for `milestone-maturity-lib.sh` (sourced inside
       `ss_cmd_reconcile`, not at the top). The library's documented default is `.slice-plans`, and
-      it always returns 0, so no absence case needs handling here.
-- [ ] Add the plan-layer pass to `ss_cmd_reconcile`, after the series-document loop and before the
+      it always returns 0, so no absence case needs handling here. *(completed)*
+- [x] Add the plan-layer pass to `ss_cmd_reconcile`, after the series-document loop and before the
       milestone-closing block. For each `<plan_dir>/*.json`: skip it when it already carries
       `retired`; otherwise load it under the same degrade-and-skip posture the series loop uses
       (unreadable, non-object, missing required keys, unresolvable target or work commit -> bare
       `continue`, no report line); call `_ss_plan_is_spent`; on a non-empty verdict write the D2
-      `retired` object through the file's own `printf '%s\n' ... >"$f"` convention.
-- [ ] Emit one report line per retirement, carrying the path so STEP 1 can commit it by name:
-      `PLAN <series_id> retired reason=<verdict> path=<plan_dir>/<series_id>.json`.
-- [ ] Extend the subcommand's own doc comment (the `reconcile` entry in the header block around
+      `retired` object through the file's own `printf '%s\n' ... >"$f"` convention. *(completed)*
+- [x] Emit one report line per retirement, carrying the path so STEP 1 can commit it by name:
+      `PLAN <series_id> retired reason=<verdict> path=<plan_dir>/<series_id>.json`. *(completed)*
+- [x] Extend the subcommand's own doc comment (the `reconcile` entry in the header block around
       line 15, and `ss_cmd_reconcile`'s function comment) to state that the pass now covers two
       layers, that the plan layer is TRACKED (unlike the gitignored series documents) and
       therefore reports its path for the caller to commit, and that `RECONCILE nothing stale` now
-      means both layers are current.
-- [ ] Add coverage to `scripts/tests/test-slice-series.sh` for: an all-merged plan retired with
+      means both layers are current. *(completed)*
+- [x] Add coverage to `scripts/tests/test-slice-series.sh` for: an all-merged plan retired with
       `reason=all_slices_merged`; a plan whose slice states are `proposed` but whose declared
       paths match zero difference paths retired with `reason=content_landed`; a plan with one
       unlanded slice left untouched and unreported; an already-`retired` plan skipped without a
       second report line; and a malformed plan document skipped silently without refusing.
+      *(completed: 5 new cases added)*
 
 **Timing**: 1.5 hours
 

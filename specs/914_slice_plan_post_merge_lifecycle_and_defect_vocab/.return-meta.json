@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md",
-      "summary": "Three phases: a spent-plan verdict plus reconcile's plan layer in slice-series.sh; slice.md's lookup conjunct, named route out, identity re-allocation, landing-mode correction and defect-vocabulary partition; redeploy and close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the description's own measured defect set and a direct read of both edit targets; every design decision is grounded in a specific passage, and all named gates were measured green at the starting commit.",
-    "evidence": [
-      "validate-artifact.sh plan: PASS, 0 warnings",
-      "run-all.sh --only test-slice-series.sh measured GREEN at 881f19327",
-      "verify-deploy.sh --only-gate 3,4,5 measured PASS at 881f19327",
-      "suite_selection_select run once per phase over each phase's whole declared Files to modify set"
-    ]
-  },
-  "memory_candidates": [
-    {
-      "content": "A plan document under /slice's plan_dir had no post-merge state, and four of five measured defects (a merged plan hijacking a fresh cut, a refusal naming target_not_ancestor instead of 'content already landed', reconcile reporting 'nothing stale' over it, and a series_id with no rename/retire path) are all one missing concept rather than four patches. The decisive structural fact: ss_cmd_reconcile globs specs/.orchestration/slices/*.json only and has never read plan_dir at all -- the plan layer was not stale-but-unnoticed, it was outside the pass entirely. The lesson generalizes: when a reporting pass claims a layer is current, check whether that layer is in the pass's glob before treating the report as a staleness bug.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["slice", "reconcile", "plan-lifecycle", "stale-report", "glob-coverage", "retirement-predicate"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1798054251_cc9e2a_914",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3.5,
-    "dependency_waves": 3
+    "session_id": "sess_1798054251_cc9e2a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "next_steps": "Run /orchestrate 914 to execute the plan",
-  "dispatch_seq": 3
+  "dispatch_seq": 4
 }
