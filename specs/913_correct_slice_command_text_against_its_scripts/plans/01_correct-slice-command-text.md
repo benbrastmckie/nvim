@@ -129,12 +129,17 @@ content and stay accurate.
       integration-branch check and before the goal/milestone maturity work; adopts the matched
       plan's target/slice_grain and jumps to STEP 4, skipping STEP 2.5; fall-through stated for
       zero/multiple matches or a disagreeing named target)*
-- [ ] (12) Collapse the thrice-printed "neither declared" greenness text: STEP 3's block
+- [x] (12) Collapse the thrice-printed "neither declared" greenness text: STEP 3's block
       (`:580-587`) states it once and names the declaration that lifts it
       (`verification_scope.closing_gate` / `project_gates`); STEP 4's bar-report sentence
       (`:967-968`) and STEP 5 item 4's not-measured line (`:1509-1522`) become one-line
       back-references to it rather than restatements. Before deleting any sentence, grep the terms
-      it carries for other consumers.
+      it carries for other consumers. *(completed: STEP 3 kept as the sole canonical statement;
+      STEP 4's four-branch restatement collapsed to one back-reference line; STEP 5 item 4's
+      skipped-no-command and not-measured lines reworded to back-reference STEP 3 instead of
+      repeating "CI is the sole authority"; STEP 6's own cross-reference wording kept in sync;
+      grepped each removed phrase for other consumers before editing — none found beyond the
+      STEP 6 cross-reference, which was updated to match)*
 - [ ] Verify the net line change against the plan's hypothesis and record the measured figure.
 
 **Timing**: 2.5 hours

@@ -1027,23 +1027,12 @@ can choose.)
 Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
 `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
 count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
-reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table,
-naming the resolved greenness state from STEP 3 rather than implying a confirmation that will
-not run:
-- **Neither declared**: "No per-slice check ran; nothing here proves slice `b` builds or passes
-  without slice `c`, and this repository's undeclared greenness means `/slice` could never
-  confirm it even after a build either."
-- **`project_gates` present, `closing_gate` absent**: "No per-slice check ran; nothing here
-  proves slice `b` builds or passes without slice `c`. This repository declares no
-  `verification_scope.closing_gate`, so no post-build whole-tree confirmation will run either --
-  see the per-slice predicted-gate-status report below instead."
-- **`closing_gate` present, `--local-greenness` present**: "No per-slice check ran; nothing here
-  proves slice `b` builds or passes without slice `c`. STEP 5 runs `slice-greenness.sh` after
-  each build to answer that for the slice just built."
-- **`closing_gate` present, `--local-greenness` absent**: "No per-slice check ran; nothing here
-  proves slice `b` builds or passes without slice `c`. STEP 5 will NOT run `slice-greenness.sh`
-  this invocation -- no local verdict will be taken; CI is the sole authority. Pass
-  `--local-greenness` to reproduce today's behavior."
+reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
+per-slice check ran; nothing here proves slice `b` builds or passes without slice `c` — see the
+`greenness` line STEP 3 already printed above for what this repository's declared state does or
+does not let `/slice` confirm." This is a back-reference to STEP 3's already-printed,
+already-branched greenness statement, never a second restatement of which of its four states
+applies — STEP 3 printed that once, and this line does not repeat it.
 **Nothing is written before approve.**
 
 **Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
@@ -1589,9 +1578,11 @@ added or dropped, no other locked slice's fields move, and the request stays ope
      - **A new-regression or undeclared-dependency verdict** (exit `30` or `31`): print the
        line(s) as-is, which already name the finding class (`[UNDECLARED-DEPENDENCY: ...]` for
        the latter).
-     - **A skipped-no-command report** (exit `20`, no `verification_scope.closing_gate` declared
-       in this repository): print the report verbatim and state explicitly that **no greenness
-       claim was made** for this slice — never let the absence of a verdict read as green.
+     - **A skipped-no-command report** (exit `20`): print the report verbatim. This is exactly
+       the undeclared-`closing_gate` state STEP 3's greenness line already named before this
+       build ran — back-reference it rather than re-explaining: **no greenness claim is made**
+       for this slice, consistent with that line, never let the absence of a verdict read as
+       green.
      This call performs no push, no forge call, and no write outside its own cache directory
      under `specs/.orchestration/slices/<series_id>/greenness/` — it is read-only with respect
      to the series document and the working tree, so it introduces no new mutation surface to
@@ -1599,10 +1590,12 @@ added or dropped, no other locked slice's fields move, and the request stays ope
      The verdict is **printed, never gating**: the `/please push` line in item 5 below is still
      printed on every outcome, including a red one — the operator decides whether to push a
      slice with a known new regression, now knowing rather than not knowing.
-   - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line:
+   - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line,
+     back-referencing STEP 3's own `--local-greenness`-absent branch rather than repeating its
+     "CI is the sole authority" clause a second time:
      ```
-     greenness  not measured for <id> this invocation (no --local-greenness) -- CI is the sole
-                authority for this slice's greenness
+     greenness  not measured for <id> this invocation (no --local-greenness) -- see STEP 3's
+                greenness line above
      ```
      and continue to item 5, whose `/please push` line is unchanged and still prints on every
      outcome.
@@ -1921,7 +1914,7 @@ series exists and resolution found it unambiguous):
        never one invocation per slice, which would re-pay every shared base's capture — and
        print each returned per-slice line. A skipped-no-command report (no declared
        `verification_scope.closing_gate` in this repository) prints verbatim with the same
-       explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
+       explicit "no greenness claim is made" statement STEP 5 uses, once for the whole series
        rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
        non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
        line, distinct from a plain red: the operator action it calls for is to amend the series
