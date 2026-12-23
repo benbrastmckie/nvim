@@ -1,27 +1,18 @@
 {
   "task_number": 914,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1798054251_cc9e2a_914",
-  "dispatch_seq": 3,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1798054251_cc9e2a",
+  "dispatch_seq": 4,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase plan for the five design-decision /slice defects. The four plan-lifecycle defects (1, 2, 3, 8) resolve against one new concept: a spent-plan verdict computed once in slice-series.sh, written durably by reconcile as a retired field, and read as a third conjunct by STEP 4's plan lookup -- which is also what makes the exclusion report the real fact and the route out in the same invocation. Defect 9 is a separate reporting partition of the drafter's own unmatched-path fold, resolved entirely above check with no new exit code. All named gates (test-slice-series.sh, verify-deploy gates 3/4/5) were measured green at starting commit 881f19327; gate 5 is deferred by name to the redeploy phase.",
+  "summary": "Implemented all three phases of the plan. slice-series.sh gained a spent-plan verdict (_ss_plan_is_spent) and a plan-layer retirement pass inside reconcile, reported by tracked path. commands/slice.md's lookups (STEP 1 plan-resume short-circuit, STEP 2's own carve-out lookup, STEP 4's proposal lookup) all exclude a retired plan, STEP 4 names the real fact and route out at the point of exclusion, series_id re-identifies by suffix when a plan is spent, landing_mode is written as the stored value only (never the flag token stack), and the defect-detector fold now separates not-yet-ready-milestone content from genuinely unclaimed content so trigger (B) arms only on the latter. Redeployed via deploy-headless.sh (RESULT=landed_verify_clean); the deployed tree matches the source store byte-for-byte and Gate 5 is clean.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md",
-      "summary": "Three phases: slice-series.sh spent-plan verdict and reconcile plan layer; slice.md lookup, route, identity and defect vocabulary; redeploy and close."
+      "type": "summary",
+      "path": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/summaries/01_lifecycle-defect-vocab-summary.md",
+      "summary": "Implementation summary covering all three phases, decisions, deviations, and verification."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the description's own measured defect set and a direct read of both edit targets; every design decision is grounded in a specific passage, and all named gates were measured green at the starting commit.",
-    "evidence": [
-      "validate-artifact.sh plan: PASS, 0 warnings",
-      "run-all.sh --only test-slice-series.sh measured GREEN at 881f19327",
-      "verify-deploy.sh --only-gate 3,4,5 measured PASS at 881f19327"
-    ]
-  }
+  ]
 }

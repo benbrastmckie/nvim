@@ -13,8 +13,8 @@ next_project_number: 916
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,914 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906,915 | 533,877,887,888,914 | extensions, orchestrator, agent-system, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,915 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -49,7 +49,6 @@ next_project_number: 916
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-914 [IMPLEMENTING] — Give /slice plan files a post-merge lifecycle and separate...
 
 ### Sapience
 
@@ -80,8 +79,7 @@ next_project_number: 916
 ## Tasks
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #914 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
@@ -103,11 +101,12 @@ Removes: one unconditional prompt per run, and the blind linear chain that force
 ---
 
 ### 914. Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 913
 - **Plan**: [914_slice_plan_post_merge_lifecycle_and_defect_vocab/plans/01_plan-lifecycle-defect-vocab.md]
+- **Summary**: [914_slice_plan_post_merge_lifecycle_and_defect_vocab/summaries/01_lifecycle-defect-vocab-summary.md]
 
 **Description**: Five of twelve measured /slice defects, the ones needing a design decision rather than a text correction: a plan file and its series_id have no lifecycle once the series merges, and not-yet-ready milestone content is reported as a defect. Measured over three /slice runs on integration/work cutting milestone M21; about half the session's wasted effort traces to items 1-3.
 

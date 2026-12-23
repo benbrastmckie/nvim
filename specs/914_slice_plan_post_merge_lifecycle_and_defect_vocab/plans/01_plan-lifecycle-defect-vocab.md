@@ -1,7 +1,7 @@
 # Implementation Plan: Task #914
 
 - **Task**: 914 - slice_plan_post_merge_lifecycle_and_defect_vocab
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: 913 (discharged -- `[COMPLETED]` at commit 881f19327)
 - **Research Inputs**: None (no research round ran; the task description carries the measured

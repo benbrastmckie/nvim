@@ -1,10 +1,108 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/summaries/01_lifecycle-defect-vocab-summary.md",
+      "summary": "All three phases completed: a spent-plan verdict and reconcile's plan layer in slice-series.sh; slice.md's lookup conjunct, named route out, re-identification, landing-mode correction, and defect-vocabulary partition; redeploy and close."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all three phases of the plan: slice-series.sh gained a spent-plan verdict (_ss_plan_is_spent) and a plan-layer retirement pass inside reconcile; commands/slice.md's lookups (STEP 1 short-circuit, STEP 2 carve-out, STEP 4 proposal lookup) now exclude a retired plan and name the route out at the point of exclusion, series_id re-identifies by suffix when a plan is spent, landing_mode is written as the stored value only, and the defect-detector fold now separates not-yet-ready-milestone content from genuinely unclaimed content so trigger (B) arms only on the latter. Redeployed and verified: deployed tree matches source store byte-for-byte, Gate 5 clean, and the wider verification suite sets pass (one pre-existing, unrelated test-batch-admission-lib.sh failure excepted)."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Testing whether a declared path-set's content already matches between two git refs (an 'already landed' test) can reuse a slice's existing single-pathspec diff-equality helper (here, ss_slice_content_matches_target) by passing the LIVE source ref's commit in place of a built commit, rather than re-deriving a diff comparison -- generalizes any 'has this content already landed elsewhere' predicate to reuse existing pathspec machinery instead of duplicating it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/summaries/01_lifecycle-defect-vocab-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "pathspec-diff",
+        "content-equality",
+        "reuse-not-duplicate",
+        "merged-test"
+      ]
+    },
+    {
+      "content": "When verifying a source-store edit under agent-system/extensions/** before its redeploy phase, run the suite via `CORE_TEST_SUBJECT_MODE=source-store bash .../run-all.sh --only <suites>` -- otherwise common_test_resolve_subject's default 'deploy-tree-first' mode silently resolves to the STALE deployed copy whenever one exists on disk (a near-certainty in any checked-out repo), making the verification run exercise unchanged behavior and pass trivially regardless of the edit's correctness.",
+      "category": "CONFIG",
+      "source_artifact": "specs/914_slice_plan_post_merge_lifecycle_and_defect_vocab/summaries/01_lifecycle-defect-vocab-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "deploy-tree-first",
+        "stale-verification",
+        "pre-redeploy"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "ss_cmd_reconcile two-layer extension pattern",
+      "value": "Adding a second, structurally-parallel tracked-document layer (a plan_dir pass) to an existing gitignored-document reconcile pass is cleanest as a second loop reusing the SAME globals the first loop already sets per-document (SS_DOC, SS_TARGET_COMMIT, SS_WORK_COMMIT) and the same resolver functions (ss_resolve_target_commit/ss_resolve_work_ref_commit), rather than writing a parallel resolution path.",
+      "predicate": "finding is",
+      "ko_type": "pattern",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:ss_cmd_reconcile"
+    },
+    {
+      "subject": "common_test_resolve_subject deploy-tree-first staleness hazard",
+      "value": "scripts/lib/common.sh's common_test_resolve_subject, in its default 'deploy-tree-first' mode, resolves to the deployed copy whenever it exists on disk regardless of content -- even when the source-store copy is strictly newer. It does emit a WARNING to stderr naming the staleness and the CORE_TEST_SUBJECT_MODE=source-store escape hatch, but a caller that does not read stderr (e.g. only checking exit code) will not notice its verification ran against stale code.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh:common_test_resolve_subject"
+    },
+    {
+      "subject": "verify-deploy.sh TARGET_REPO contract",
+      "value": "verify-deploy.sh's TARGET_REPO argument must be a repository root that is simultaneously a deploy consumer (has .claude/) and the source store (has agent-system/extensions) -- passing a source-store subdirectory such as agent-system/extensions as TARGET always exits 2 at gate0 before --only-gate selection is even consulted, regardless of which gates are named.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh is not pure doc-lint",
+      "value": "check-extension-docs.sh (verify-deploy.sh gate 3) performs deployed-vs-source content-drift comparison per extension IN ADDITION to doc-lint proper. It legitimately reports FAIL for any source-store script edited but not yet redeployed, the same class of expected pre-redeploy drift gate 5 (manifest parity) already produces. A plan that defers gate 5 by name but not this sub-finding of gate 3 will still hit an unexpected-looking (but actually expected) gate 3 failure mid-implementation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/check-extension-docs.sh"
+    },
+    {
+      "subject": "Decision-letter numbering convention in commands/slice.md",
+      "value": "commands/slice.md (and slice-series.sh) reuse a LOCAL, per-task-round 'Decision Dn' numbering convention (e.g. D1 through D9 observed), not a globally unique cross-file registry -- the same letter+number can refer to entirely unrelated decisions from different historical task rounds in different functions/sections of the same file, disambiguated only by surrounding context. A new task's own plan-local Design Decisions numbering (which independently restarts at D1 for every new plan) should NOT be injected verbatim as a '(Decision Dn)' tag into this file's prose without first checking for a collision in the SAME nearby block, where proximity (unlike the file's existing far-apart collisions) would actually confuse a reader.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "batch_admission_slice_plan_dir default-safety",
+      "value": "batch_admission_slice_plan_dir (core's batch-admission-lib.sh) always returns 0 and resolves to the documented default '.slice-plans' whenever .claude-extensions.json is absent, unreadable, or does not declare slice_plan_dir -- safe to lazily source and call unconditionally inside a reconcile-style pass with no absence-handling branch needed, matching the existing precedent of milestone-maturity-lib.sh's own lazy-source-inside-the-function pattern in the same codebase.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh:batch_admission_slice_plan_dir"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798054251_cc9e2a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 4
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
