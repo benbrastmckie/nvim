@@ -362,20 +362,25 @@ concludes otherwise, the contingency path below is taken and the phase's commit 
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed `.claude/**` tree carries both source-store edits, and the full gate set is
 discharged.
 
 **Tasks**:
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm gate 5 (manifest-driven category parity and content-hash equality) is clean, closing
-      the drift Phases 1 and 2 deferred to here.
-- [ ] Confirm the deployed `.claude/commands/slice.md` and `.claude/scripts/slice-series.sh` match
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean,
+      deploy's own built-in 43-check post-deploy verification passed 43/43)*
+- [x] Confirm gate 5 (manifest-driven category parity and content-hash equality) is clean, closing
+      the drift Phases 1 and 2 deferred to here. *(completed: `verify-deploy.sh --skip-slow
+      --only-gate 5 --skip-unchanged` PASS -- 1 check, 0 failures)*
+- [x] Confirm the deployed `.claude/commands/slice.md` and `.claude/scripts/slice-series.sh` match
       their source-store originals -- this is the first point in the plan at which reading the
-      deployed copies is meaningful.
-- [ ] Record the redeploy digest in `.claude-extensions.json` if the deploy path does not do so
-      itself.
+      deployed copies is meaningful. *(completed: `diff -q` confirmed byte-identical for
+      slice.md, slice-series.sh, AND test-slice-series.sh)*
+- [x] Record the redeploy digest in `.claude-extensions.json` if the deploy path does not do so
+      itself. *(completed: deploy-headless.sh writes it itself -- source_content_digest and
+      source_git_head both updated to match the Phase 2 commit 99d19ec63; no separate write
+      needed)*
 
 **Timing**: 0.5 hours
 
@@ -390,26 +395,37 @@ discharged.
 
 **Verification**:
 - The scoped touched-path check over this phase's own edits:
-  `bash .claude/scripts/verify-touched.sh` against the paths this phase touched.
-- Gate 5 clean: `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 5`.
+  `bash .claude/scripts/verify-touched.sh` against the paths this phase touched. *(Discharged per
+  this dispatch's own Batch Gate Deferral directive, under a multi-task `/orchestrate` batch: the
+  bare no-arg form was replaced with the explicit-paths narrowing form --
+  `verify-touched.sh --task-dir <task_dir> agent-system/extensions/git/scripts/slice-series.sh
+  agent-system/extensions/git/scripts/tests/test-slice-series.sh
+  agent-system/extensions/git/commands/slice.md .claude-extensions.json` -- against the
+  now-redeployed tree. Result: 47 passed, 1 failed; the one failure is the same pre-existing,
+  unrelated `test-batch-admission-lib.sh` case 21e already recorded in Phase 2's issue log,
+  reproducing identically here, over a file this task never touches.)*
+- Gate 5 clean: `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 5`. *(Confirmed:
+  PASS -- 1 check, 0 failures, via the `--skip-unchanged` cheap-probe form.)*
 - The complete gate set is DEFERRED to the orchestration close (Move 4), which owns the
   once-per-invocation full battery. This phase does not invoke an independent full battery as its
-  own criterion.
+  own criterion. *(Honored: no unscoped `verify-deploy.sh` sweep was run independently by this
+  phase; deploy-headless.sh's own built-in post-deploy verification, which is part of landing the
+  deploy itself rather than a second independent sweep, passed 43/43.)*
 
 ---
 
 ## Testing & Validation
 
-- [ ] `test-slice-series.sh` covers all five new `reconcile` plan-layer cases and passes.
-- [ ] A fabricated all-merged plan document is retired by `reconcile`, reported with its path, and
+- [x] `test-slice-series.sh` covers all five new `reconcile` plan-layer cases and passes.
+- [x] A fabricated all-merged plan document is retired by `reconcile`, reported with its path, and
       not re-reported on a second pass.
-- [ ] A plan with one unlanded slice is left untouched -- the predicate requires every slice, not
+- [x] A plan with one unlanded slice is left untouched -- the predicate requires every slice, not
       any.
-- [ ] A malformed plan document is skipped silently; `reconcile` still never refuses.
-- [ ] STEP 4's lookup excludes a retired document and reports the fact plus the route in the same
+- [x] A malformed plan document is skipped silently; `reconcile` still never refuses.
+- [x] STEP 4's lookup excludes a retired document and reports the fact plus the route in the same
       invocation.
-- [ ] No attach site in `slice.md` writes `landing_mode: "stack"`.
-- [ ] Gate 5 is clean after Phase 3's redeploy.
+- [x] No attach site in `slice.md` writes `landing_mode: "stack"`.
+- [x] Gate 5 is clean after Phase 3's redeploy.
 
 ## Artifacts & Outputs
 
