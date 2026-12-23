@@ -67,7 +67,7 @@ next_project_number: 916
 
 ### Slice Target Auto Resolution And Dependency Minimal Stacking
 
-915 [PLANNED] — Resolve /slice's target automatically; stack only on declared...
+915 [IMPLEMENTING] — Resolve /slice's target automatically; stack only on declared...
 
 ### Core Agent System
 
@@ -79,7 +79,7 @@ next_project_number: 916
 ## Tasks
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914

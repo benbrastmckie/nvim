@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/915_slice_auto_target_and_declared_edge_stacking/plans/01_auto-target-declared-edges.md",
-      "summary": "Two-phase light plan: one editing phase over commands/slice.md (STEP 2's conditional question, both drafter branches' dependency-derived depends_on rule, the 26/27 restatement, STEP 5's retarget shape) and a redeploy-and-close phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Every edit site is named with its replacement rule in one file; the one description ambiguity is resolved as a stated decision, and no question remains that an agent's investigation or the user's judgment must answer.",
-    "evidence": [
-      "agent-system/extensions/git/commands/slice.md STEP 2 / STEP 4 / STEP 5 read directly",
-      "part (1) found substantially landed at commit 9a2475c5c; plan narrows it to the text-order residual",
-      "26 stays impossible by construction, 27 becomes reachable via mutual milestone projection -- check already detects it (exit 27, covered by test-slice-series.sh)"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 915 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": [[1], [2]],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1798054251_cc9e2a_915",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1798054251_cc9e2a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #915
 
 - **Task**: 915 - slice_auto_target_and_declared_edge_stacking
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report; stored route verdict is `light_plan`, and the
@@ -70,43 +70,45 @@ conditional fact to be dropped.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: The conditional question and the declared edge [NOT STARTED]
+### Phase 1: The conditional question and the declared edge [COMPLETED]
 
 **Goal**: `slice.md` asks for a target only when it is genuinely ambiguous, declares a
 `depends_on` edge only where a task-layer dependency crosses a milestone boundary, and carries the
 two consequence statements that change with it.
 
 **Tasks**:
-- [ ] **STEP 2 reordering.** State the resolution-first shape above the `Ask via AskUserQuestion:`
+- [x] **STEP 2 reordering.** State the resolution-first shape above the `Ask via AskUserQuestion:`
       block and make that imperative conditional ("ask only when neither suppression rule above
       applies"). Keep both existing suppression paragraphs (free-text match, single-candidate
       print-and-continue) as the normative rules they already are — do not restate, renumber, or
-      reword their conditions.
-- [ ] **Milestone-grain edge rule.** Replace "`depends_on` naming only the slice immediately before
+      reword their conditions. *(completed)*
+- [x] **Milestone-grain edge rule.** Replace "`depends_on` naming only the slice immediately before
       it in this series order (none for the first included slice)" with: declare an edge from slice
       B to slice A only when some member task of B's milestone carries, in its own recorded
       `dependencies[]`, a predecessor that is a member task of A's milestone *and* A's milestone is
       itself included in this draft. Name the two stores the edge is read from, give member
       enumeration as the `batches[].task_ids` union it already is, and state that series position
       alone is never such a declaration. Otherwise no edge: the slice opens against the target.
-- [ ] **Goal-grain edge rule.** Same rule for the goal branch's "`depends_on` naming only the
+      *(completed)*
+- [x] **Goal-grain edge rule.** Same rule for the goal branch's "`depends_on` naming only the
       **immediately preceding group's** slice", with the one adjustment its grain needs:
       `goal_maturity_member_groups` returns groups of *milestone* ids, so an edge from group B to
       group A holds when a member task of any milestone in B depends on a member task of any
       milestone in A. Keep the branch's "different grouping INPUT, never a different grouping
-      POLICY" framing — both branches now share one policy.
-- [ ] **The `26`/`27` restatement.** Rewrite the bullet claiming both codes are "impossible by
+      POLICY" framing — both branches now share one policy. *(completed)*
+- [x] **The `26`/`27` restatement.** Rewrite the bullet claiming both codes are "impossible by
       construction ... at most one `depends_on` edge per slice" per Decisions above, and extend the
       "All three reachable codes are task-*declaration* data-quality problems" sentence to four,
       routing the mutual cross-milestone edge pair to the same STEP 4b prep-task remedy as
-      `24`/`25`/`36`.
-- [ ] **STEP 5 retarget shape.** Amend the dependent-chain cost paragraph so the printed count is
+      `24`/`25`/`36`. *(completed: also updated trigger (A)'s "reachable refusal set" sentence to
+      list 27, since that sentence makes the same now-superseded claim)*
+- [x] **STEP 5 retarget shape.** Amend the dependent-chain cost paragraph so the printed count is
       the number of slices carrying a declared edge whose predecessor is still unmerged — at most
       one retarget per declared edge, commonly zero — rather than `n-1` for every series of `n`
       slices. Leave the conditional fact and the "print this cost, with the actual count for this
-      series" instruction intact.
-- [ ] Leave STEP 4c's append-arm stacking and the commit-cut branch's no-edges rule untouched (see
-      Non-Goals).
+      series" instruction intact. *(completed)*
+- [x] Leave STEP 4c's append-arm stacking and the commit-cut branch's no-edges rule untouched (see
+      Non-Goals). *(confirmed untouched)*
 
 **Timing**: 1 hour
 

@@ -457,7 +457,22 @@ git diff --shortstat "<candidate>" "$work_ref"            # files / lines
 - A candidate sharing the work ref's own name is never, by itself, a reason to exclude it — only
   an empty difference or a non-ancestor relationship disqualifies a candidate.
 
-Ask via `AskUserQuestion`:
+If a free-text description was given and it names exactly one candidate unambiguously, print
+the resolved target line directly and skip the question.
+
+**Single-candidate print-and-continue**: beside that free-text rule, when no free-text
+description was given but the selectable candidate set holds **exactly one** member — free
+entry is never counted toward this, and this applies only when no in-flight series was found
+for this work ref (an in-flight series is always offered as `continue <series_id>` first, which
+would make the set hold two members) — print that one candidate's resolved target line directly,
+exactly as the free-text match above does, and skip `AskUserQuestion` entirely. A candidate
+excluded from the selectable list for being a non-ancestor, or for an empty difference, is not a
+member of this count; its own line (the merge-up note, or `nothing to slice`) still prints, and
+if excluding it leaves the set empty, the question is asked as normal with only "another branch"
+offered.
+
+**Otherwise** (ask only when neither suppression rule above applies — no free-text match, and
+the selectable candidate set is empty or holds two or more members), ask via `AskUserQuestion`:
 ```json
 {
   "question": "Slice <work_ref> for review against which branch?",
@@ -474,20 +489,6 @@ Ask via `AskUserQuestion`:
 (Omit the `continue` option when no in-flight series exists for this work ref. Omit a
 non-ancestor candidate from the selectable list entirely, printing its merge-up line above the
 question instead.)
-
-If a free-text description was given and it names exactly one candidate unambiguously, print
-the resolved target line directly and skip the question.
-
-**Single-candidate print-and-continue**: beside that free-text rule, when no free-text
-description was given but the selectable candidate set holds **exactly one** member — free
-entry is never counted toward this, and this applies only when no in-flight series was found
-for this work ref (an in-flight series is always offered as `continue <series_id>` first, which
-would make the set hold two members) — print that one candidate's resolved target line directly,
-exactly as the free-text match above does, and skip `AskUserQuestion` entirely. A candidate
-excluded from the selectable list for being a non-ancestor, or for an empty difference, is not a
-member of this count; its own line (the merge-up note, or `nothing to slice`) still prints, and
-if excluding it leaves the set empty, the question is asked as normal with only "another branch"
-offered.
 
 **If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
 **Otherwise**: a fresh target was chosen (or named via free entry) instead of continuing an
@@ -783,8 +784,17 @@ directory structure of the changed paths. The drafting source branches on `slice
   `.return-meta.json` and is deleted along with the task directory at archival — resolved
   through the live `<target>`->`${work_ref}` rename map, so a declaration authored at a path's
   pre-rename location emits its current location instead of a dead path nothing matches), and
-  `depends_on` naming only the slice immediately before it in this series order (none for the
-  first included slice).
+  `depends_on` declared dependency-minimally: an edge from slice B to slice A exists only when
+  some member task of B's milestone carries, in its own recorded `dependencies[]` (read from
+  `active_projects[]` and the archive's flattened arrays — the same two stores
+  `milestone_maturity_member_file_scope` already reads), a predecessor that is a member task of
+  A's milestone, *and* A's milestone is itself included in this draft. A milestone's own member
+  tasks are the `roadmap_milestones[].batches[].task_ids` union it already carries — the same
+  membership source `milestone_maturity_member_file_scope` resolves against, never a
+  re-enumeration. Series position alone is never such a declaration (array position is render
+  and series order only — see `roadmap-format.md` — never a dependency) — a slice with no
+  qualifying predecessor declares no `depends_on` at all and opens against the target, never
+  against the slice before it.
 - **Narrow that union to the live difference before it becomes `paths`.** The
   `milestone_maturity_member_file_scope` output is a drafting **input**, never the answer:
   intersect it with the live
@@ -877,9 +887,14 @@ HOW the boundary is expressed, never WHICH content belongs to which milestone.
   `context/standards/repo-level-declarations.md`'s union/overlap subsection: an overlapping
   path is never split across two slices, because `ss_check_assignment_and_globs`'s
   `path_in_two_slices` refusal, slice-series.sh:381, exit 24, is independent of any `depends_on`
-  edge, so ordering could never have resolved it instead), and `depends_on` naming only the
-  **immediately preceding group's** slice in this series order (none for the first group). One
-  group yields a single slice — the common case, not a special case, exactly as a single
+  edge, so ordering could never have resolved it instead), and `depends_on` declared by the same
+  dependency-minimal policy the milestone branch states above, adjusted for this grain:
+  `goal_maturity_member_groups` returns groups of *milestone* ids, so an edge from group B to
+  group A exists only when a member task of any milestone in B carries a recorded
+  `dependencies[]` predecessor that is a member task of any milestone in A, *and* A's group is
+  itself included in this draft. Series position alone is never such a declaration here either —
+  a group with no qualifying predecessor declares no `depends_on` and opens against the target.
+  One group yields a single slice — the common case, not a special case, exactly as a single
   milestone does in the branch above.
 - Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default,
   exactly as the milestone branch does.
@@ -958,10 +973,11 @@ reason tells you what to fix before a table can even be shown:
 **Trigger (A): a refusing `check` on the fresh-draft branch** (STEP 4's plan lookup above found
 zero matching documents, so the candidate document was freshly drafted from `roadmap_milestones`
 rather than read from `<plan_dir>`). The reachable refusal set here is exactly `24
-path_in_two_slices`, slice-kind `25 glob_empty`, and `36 unclaimed_deletion_or_rename` (see
-`ss_check_assignment_and_globs` and `ss_check_no_unclaimed_deletions` in
-`scripts/slice-series.sh`, and that script's own exit-code table, for the full semantics each
-code carries) — every other declared code is unreachable on this branch:
+path_in_two_slices`, slice-kind `25 glob_empty`, `27 depends_on_cycle`, and `36
+unclaimed_deletion_or_rename` (see `ss_check_assignment_and_globs` and
+`ss_check_no_unclaimed_deletions` in `scripts/slice-series.sh`, and that script's own exit-code
+table, for the full semantics each code carries) — every other declared code is unreachable on
+this branch:
 - `20 target_unresolvable` / `21 work_ref_unresolvable` / `22 target_not_ancestor` are already
   resolved at STEP 1 and STEP 2, before STEP 4 ever runs. In particular, `22
   target_not_ancestor` is not how a retired plan is ever reported: the plan lookup's own
@@ -976,18 +992,27 @@ code carries) — every other declared code is unreachable on this branch:
   this fix's own implementation plan), so it is refused there, as `36`, before `23` ever gets a
   chance to see it — `23` stays unreachable on this branch for a different reason than before,
   never because the path is undeclared.
-- `26 depends_on_unknown` / `27 depends_on_cycle` are impossible by construction: the drafter
-  above declares at most one `depends_on` edge per slice, naming only the slice immediately
-  preceding it in series order.
+- `26 depends_on_unknown` stays impossible by construction, now for a narrower reason: the
+  dependency-minimal rule above declares an edge only when its predecessor milestone (or, at the
+  goal grain, predecessor group) is itself included in this draft, so the drafter can never name
+  an edge whose target it did not itself declare. `27 depends_on_cycle` is no longer impossible:
+  a task in milestone A depending on a task in milestone B, while a different task in B depends
+  on a different task in A, is acyclic at the task layer but becomes a two-cycle once the
+  dependency-minimal rule projects it onto milestones (or groups). `check` already detects this
+  projected cycle (exit `27`, covered by `test-slice-series.sh`), and trigger (A)'s own shared
+  loop below already handles the refusal — no new cycle detector is added to this command.
 
-All three reachable codes are task-*declaration* data-quality problems, never something
+All four reachable codes are task-*declaration* data-quality problems, never something
 `/slice` itself should fix in place: `24` means another task's recorded `file_scope` overlaps a
 path this milestone's own member also claims; `25` means a declared slice's milestone member
-`file_scope` has gone stale against the live diff; `36` means a deletion, or the old half of a
-rename, in the live diff is claimed by no slice's own `paths` at all. Resolving `24` or `25`
-means editing a task's own `file_scope` declaration; resolving `36` means declaring the deleted
-or renamed path in the owning slice's own `paths` so it lands with the content it belongs to,
-never a `not_landing` entry — each is work outside this command's remit, which is why the remedy
+`file_scope` has gone stale against the live diff; `27` means a pair of member tasks' own
+recorded `dependencies[]` edges, read straight through, project onto a milestone- or
+goal-layer cycle; `36` means a deletion, or the old half of a rename, in the live diff is
+claimed by no slice's own `paths` at all. Resolving `24` or `25` means editing a task's own
+`file_scope` declaration; resolving `27` means editing the offending task's own `dependencies[]`
+entry so the projected edge no longer cycles; resolving `36` means declaring the deleted or
+renamed path in the owning slice's own `paths` so it lands with the content it belongs to, never
+a `not_landing` entry — each is work outside this command's remit, which is why the remedy
 offered below (STEP 4's new "create prep task" arm) is a created task, never an in-command fix.
 STEP 4b and STEP 2.5 are distinct surfaces: STEP 2.5 reviews the branch's own code before any
 division is proposed; STEP 4b answers a task-declaration-layer `file_scope` defect discovered
@@ -1637,11 +1662,14 @@ added or dropped, no other locked slice's fields move, and the request stays ope
    with a `base_slice` opens its request against its PREDECESSOR'S branch, not against the
    target. Each time a predecessor merges, every dependent's already-open request must be
    retargeted to the target (STEP 6's "A base retarget due" bullet offers it; STEP 7 performs it,
-   only on an explicit yes). A ten-slice dependent chain therefore costs up to nine retargets
-   over the series' life. An INDEPENDENT slice bases on the target directly and carries none of
-   it. Print this cost, with the actual count for this series, alongside the proposal — the
-   operator chooses `--pr` or `--stack` knowing it, rather than meeting it one retarget at a
-   time.
+   only on an explicit yes). Since `depends_on` is now declared dependency-minimally rather than
+   as a blind chain, the cost is bounded by the number of slices that actually carry a declared
+   edge to a still-unmerged predecessor — at most one retarget per declared edge, commonly zero
+   for a series whose milestones cross no dependency boundary, and never the `n-1` a blind
+   ten-slice chain used to cost regardless of content. An INDEPENDENT slice bases on the target
+   directly and carries none of it. Print this cost, with the actual count for this series,
+   alongside the proposal — the operator chooses `--pr` or `--stack` knowing it, rather than
+   meeting it one retarget at a time.
 
    **In `pr` mode, the one-slice-at-a-time path** remains available for a single-slice
    continuation; ask which slice is next:
