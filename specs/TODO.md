@@ -1,5 +1,5 @@
 ---
-next_project_number: 916
+next_project_number: 918
 ---
 
 # TODO
@@ -14,7 +14,8 @@ next_project_number: 916
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906 | 533,877,887,888 | extensions, orchestrator, agent-system, ... |
+| 2 | 540,815,883,891,905,906,916 | 533,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
+| 3 | 917 | 916 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -65,6 +66,11 @@ next_project_number: 916
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
+### In Session Clearable Consent Gates
+
+916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
+  └─ 917 [NOT STARTED] — Landing verification recognizes the gitignored-specs posture...
+
 ### Core Agent System
 
 888 [NOT STARTED] — Translation extension: the five root files and the twelve...
@@ -73,6 +79,48 @@ next_project_number: 916
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 917. Landing verification recognizes the gitignored-specs posture instead of refusing unsatisfiably
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (not_started)
+- **Task Type**: meta
+- **Topic**: in-session-clearable consent gates
+- **Dependencies**: Task 916, Task 798, Task 896
+
+**Description**: `agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own start timestamp. In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable IS `specs/state.json` can never produce such a commit, so the check is structurally unsatisfiable and refuses every task of that shape.
+
+VERIFIED EVIDENCE: in a consumer repository that excludes `/specs` via `.git/info/exclude`, a task whose work was complete and verified (all plan phases closed, the repo's own `validate-state.sh` holding at its recorded baseline) was refused with `LANDING-REFUSED task <N> [V2 attribution]: no non-merge commit on 'integration/work' ... has a subject starting 'task <N>:'`. The working tree was clean and there was nothing committable: every file the task touched was under the ignored `specs/` tree. Every per-cycle commit during that task had already reported the same condition as a non-failure skip.
+
+THE FIX HAS AN EXISTING PRECEDENT TO REUSE, not invent: `agent-system/extensions/core/scripts/git-commit-scoped.sh` already detects this exact condition and reports it as a non-failure skip — exit 8, with a diagnostic naming it as the repository's own configuration rather than a staging failure (its "Verified Finding V13" path). The landing check should recognize the same condition through the same predicate rather than refuse. Prefer extracting or reusing the existing detection over writing a second, independently-maintained copy.
+
+CONSTRAINT THAT DOES NOT MOVE: the landing check's purpose — confirming a task's work actually landed on the integration branch before its completion is recorded — stays intact for every repository where landing is observable. This task narrows the check to recognize a configuration in which landing CANNOT be observed, never to skip verification where it can be.
+
+DONE WHEN: a task whose entire deliverable is `specs/state.json`, in a repository whose `specs/` tree is wholly gitignored, completes without a landing refusal and without any grant or override; and a task in a repository where `specs/` IS tracked is still refused when its commit is genuinely absent, demonstrated by tests covering both postures.
+
+---
+
+### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (not_started)
+- **Task Type**: meta
+- **Topic**: in-session-clearable consent gates
+- **Dependencies**: Task 798, Task 896
+
+**Description**: Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.
+
+DEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled "Non-Git Open Form (`task-status`): No Execution From This Command", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.
+
+DEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.
+
+VERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.
+
+Candidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.
+
+CONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.
+
+DONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write.
+
+---
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
 - **Status**: [COMPLETED]
