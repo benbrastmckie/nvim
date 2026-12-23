@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a two-phase light plan for task 915 over agent-system/extensions/git/commands/slice.md. Phase 1 carries all four edit sites (STEP 2's conditional question and its text ordering, both drafter branches' dependency-derived depends_on rule, the 26/27 impossibility restatement, STEP 5's retarget accounting); Phase 2 redeploys and closes the deferred drift gate. Two findings were recorded to the issue log: part (1) of the description is substantially landed already at commit 9a2475c5c, so the plan narrows it to the surviving text-order defect, and the description's 'or the milestone/goal layer declares that order' clause would collapse the rule back into a blind chain if read against roadmap-format.md's array-position-is-order statement, so the plan resolves it as a stated decision.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/915_slice_auto_target_and_declared_edge_stacking/plans/01_auto-target-declared-edges.md",
+      "summary": "Two-phase light plan: one editing phase over commands/slice.md and a redeploy-and-close phase."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 2,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every edit site is named with its replacement rule in one file; the one description ambiguity is resolved as a stated decision, and no question remains that an agent's investigation or the user's judgment must answer.",
+    "evidence": [
+      "agent-system/extensions/git/commands/slice.md STEP 2 / STEP 4 / STEP 5 read directly",
+      "part (1) found substantially landed at commit 9a2475c5c; plan narrows it to the text-order residual",
+      "26 stays impossible by construction, 27 becomes reachable via mutual milestone projection -- check already detects it (exit 27, covered by test-slice-series.sh)"
+    ]
+  },
+  "next_action_hint": "Dispatch the implement phase against plans/01_auto-target-declared-edges.md",
+  "dispatch_seq": 5
+}

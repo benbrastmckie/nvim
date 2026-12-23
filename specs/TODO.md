@@ -67,7 +67,7 @@ next_project_number: 916
 
 ### Slice Target Auto Resolution And Dependency Minimal Stacking
 
-915 [NOT STARTED] — Resolve /slice's target automatically; stack only on declared...
+915 [PLANNED] — Resolve /slice's target automatically; stack only on declared...
 
 ### Core Agent System
 
@@ -79,10 +79,11 @@ next_project_number: 916
 ## Tasks
 
 ### 915. Resolve /slice's target automatically; stack only on declared edges
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: slice target auto-resolution and dependency-minimal stacking
 - **Dependencies**: Task 913, Task 914
+- **Plan**: [915_slice_auto_target_and_declared_edge_stacking/plans/01_auto-target-declared-edges.md]
 
 **Description**: /slice STEP 2 asks "Choose Target" on every invocation, and STEP 4's drafter declares depends_on naming the immediately-preceding slice unconditionally. Both contradict the operator's standing answer, retyped into free entry every run: resolve the target without asking, and stack only where a slice genuinely builds on an earlier one.
 
