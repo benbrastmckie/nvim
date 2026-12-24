@@ -215,7 +215,7 @@ expected outcome of this phase, not a skipped phase.
 
 ---
 
-### Phase 2: Machine-Readable Readiness Verdict [NOT STARTED]
+### Phase 2: Machine-Readable Readiness Verdict [COMPLETED]
 
 **Goal**: Replace the readiness block's three human-readable `key: value` verdict lines with one
 line of valid JSON carrying the same facts plus the index-degradation signal, so a degraded or
@@ -224,31 +224,35 @@ skip. The interpretation prose beneath the verdict stays byte-identical.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh` immediately
-      before editing (shared tree, concurrent siblings).
-- [ ] In `emit_dispatch_block()`, replace the `Lean project root:` / `lean-lsp MCP registration:`
+- [x] Re-read `agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh` immediately
+      before editing (shared tree, concurrent siblings). *(completed)*
+- [x] In `emit_dispatch_block()`, replace the `Lean project root:` / `lean-lsp MCP registration:`
       / `lean-lsp server reachability:` lines with exactly one line of valid JSON carrying, at
       minimum: the project root, the registration status, the reachability tier, and an explicit
       field naming what the `index` field can be expected to report under that tier (so a
       `not_reachable` or `unknown` tier surfaces the degraded-index possibility in the same
-      object, rather than leaving the reader to infer it from the prose).
-- [ ] Leave every line of the interpretation prose beneath the verdict unchanged, byte for byte.
-      The task description is explicit that only the verdict line changes.
-- [ ] Preserve the probe's whole contract: always exits 0; the no-flag mode still warns and never
+      object, rather than leaving the reader to infer it from the prose). *(completed: one
+      `jq -nc` compact JSON line with `project_root`, `registration`, `reachability`,
+      `index_expected` — the last "warming_or_consulted" when reachable, "unavailable"
+      otherwise)*
+- [x] Leave every line of the interpretation prose beneath the verdict unchanged, byte for byte.
+      The task description is explicit that only the verdict line changes. *(completed)*
+- [x] Preserve the probe's whole contract: always exits 0; the no-flag mode still warns and never
       blocks and is still silent on success; `--dispatch-block` outside a Lean project is still
-      byte-empty.
-- [ ] Update `test-lean-mcp-preflight-check.sh` fixtures J, K and L, whose assertions currently
+      byte-empty. *(completed: fixtures M and N confirm)*
+- [x] Update `test-lean-mcp-preflight-check.sh` fixtures J, K and L, whose assertions currently
       grep for the literal `reachability: reachable` / `reachability: not_reachable` strings, to
       assert against the JSON shape instead — including that the emitted line **parses** (pipe it
       through `jq -e .`, not a substring match alone) and that the field carrying the tier holds
-      the expected value.
-- [ ] Add a failing-first case: a targeted mutation of the verdict-emitting line that makes the
+      the expected value. *(completed: new `verdict_line`/`verdict_field` helpers; J/K/L and
+      Mutation 3's two controls all updated)*
+- [x] Add a failing-first case: a targeted mutation of the verdict-emitting line that makes the
       JSON invalid (or drops the degradation field), asserted to turn the new parse assertion red
       while leaving fixture M's byte-empty case untouched. The suite's existing Mutation 1/2/3
-      idiom is the model.
-- [ ] Confirm fixture M (byte-empty outside a Lean project, exit 0) and fixture A (no-flag mode
-      unchanged) still pass.
-- [ ] Record issues and wins as they arise.
+      idiom is the model. *(completed: Mutation 4, trailing-garbage corruption)*
+- [x] Confirm fixture M (byte-empty outside a Lean project, exit 0) and fixture A (no-flag mode
+      unchanged) still pass. *(completed: both pass, plus fixture N's regression check)*
+- [x] Record issues and wins as they arise. *(completed)*
 
 **Timing**: 1.5 hours
 

@@ -189,12 +189,39 @@ probe_reachability() {
 
 # emit_dispatch_block -- prints the complete <lean-readiness-context> block using the already-
 # resolved PROJECT_ROOT, REG_STATUS and TIER.
+#
+# Verdict line (line 2 of the block, between the opening tag and the blank line): one line of
+# valid JSON, not the three human-readable `key: value` lines this replaced. Fields:
+#   project_root    -- same value as the old "Lean project root:" line.
+#   registration    -- same value as the old "lean-lsp MCP registration:" line
+#                       (registered / project_path_mismatch / not_registered).
+#   reachability    -- same value as the old "lean-lsp server reachability:" line
+#                       (reachable / not_reachable / unknown).
+#   index_expected  -- NEW: what lean_local_search's own `index` field can be expected to report
+#                       under this reachability tier, so a degraded-index possibility reaches a
+#                       machine reader in the same object rather than only in the prose below.
+#                       "unavailable" for not_reachable/unknown (no live matching server, so the
+#                       index cannot be consulted); "warming_or_consulted" for reachable (a live
+#                       matching server exists, but whether its index has finished loading is not
+#                       knowable from this probe alone -- the caller still has to read the tool's
+#                       own result to tell warming from consulted).
+# The interpretation prose beneath the verdict is unchanged, byte for byte.
 emit_dispatch_block() {
+    local index_expected
+    case "$TIER" in
+        reachable) index_expected="warming_or_consulted" ;;
+        *) index_expected="unavailable" ;;
+    esac
+    local verdict_json
+    verdict_json="$(jq -nc \
+        --arg root "$PROJECT_ROOT" \
+        --arg reg "$REG_STATUS" \
+        --arg tier "$TIER" \
+        --arg idx "$index_expected" \
+        '{project_root: $root, registration: $reg, reachability: $tier, index_expected: $idx}')"
     cat <<BLOCK_EOF
 <lean-readiness-context>
-Lean project root: $PROJECT_ROOT
-lean-lsp MCP registration: $REG_STATUS
-lean-lsp server reachability: $TIER
+$verdict_json
 
 A live lean-lsp-mcp process is a NECESSARY but not SUFFICIENT condition for reachability: a
 live-but-hung server still reports "reachable" here, since this probe checks process presence

@@ -44,7 +44,7 @@
 # server process (start_fake_lean_lsp_server) whose own script filename contains the literal
 # substring `lean-lsp-mcp`, captured in FAKE_SERVER_PIDS and killed by the file's trap EXIT.
 #
-# Falsifiability / mutation check (recorded, not merely claimed): THREE independent mutations,
+# Falsifiability / mutation check (recorded, not merely claimed): FOUR independent mutations,
 # each targeting a DIFFERENT specific check the new per-project fixtures depend on:
 #
 #   MUTATION 1 (wrapper-level, pre-existing): a mutated copy of lean-mcp-preflight-check.sh that
@@ -70,6 +70,13 @@
 #   actually exercises the environ cross-check, not some other check. Fixtures J (matching
 #   server, already `reachable`) and K (no server, no candidate row to promote) are asserted
 #   UNAFFECTED -- the targeted controls.
+#
+#   MUTATION 4 (wrapper-level, new): a mutated copy of lean-mcp-preflight-check.sh with
+#   emit_dispatch_block()'s own verdict line corrupted -- trailing non-JSON text appended after
+#   the JSON object -- run against fixture K's config. Pre-mutation the verdict line parses
+#   under `jq -e .`; post-mutation it must fail to parse -- proving the new parse assertion is
+#   load-bearing. Fixture M's byte-empty case (never reaches emit_dispatch_block() at all) is
+#   asserted UNAFFECTED -- the targeted control.
 #
 # Fixtures F and G's "should PASS" assertions are inherently non-vacuous by construction rather
 # than by an artificial mutation: they assert that DIFFERENT project paths resolve to DIFFERING
@@ -292,6 +299,22 @@ run_wrapper_dispatch_block_isolated() {
   make_isolated_ps_stub
   (cd "$repo" && HOME="$home" PATH="$WORKDIR/stubbin:$PATH" bash "$tool" --dispatch-block) > "$outfile" 2>&1
   RUN_RC=$?
+}
+
+# verdict_field BLOCK_OUTPUT JQ_FILTER -- reads line 2 of a --dispatch-block OUTPUT (the JSON
+# verdict line, immediately after the opening <lean-readiness-context> tag) and extracts FILTER
+# via `jq -r`. Returns empty string, never a crash, when line 2 is not valid JSON at all -- the
+# caller's own `jq -e .` parse check (run separately) is what actually asserts well-formedness;
+# this helper exists only to pull one field out once that is established.
+verdict_field() {
+  local output="$1" filter="$2"
+  printf '%s\n' "$output" | sed -n '2p' | jq -r "$filter" 2>/dev/null
+}
+
+# verdict_line BLOCK_OUTPUT -- returns line 2 (the JSON verdict line) of a --dispatch-block
+# OUTPUT, for a direct `jq -e .` parse-validity check.
+verdict_line() {
+  printf '%s\n' "$1" | sed -n '2p'
 }
 
 CANON_ARGS='["lean-lsp-mcp"]'
@@ -581,10 +604,13 @@ run_wrapper_dispatch_block "$TOOL_SRC" "$REPO_J" "$HOME_J" "$OUTFILE_J"
 RC_J="$RUN_RC"
 OUT_J="$(cat "$OUTFILE_J")"
 
-if [ "$RC_J" -eq 0 ] && echo "$OUT_J" | grep -q "<lean-readiness-context>" && echo "$OUT_J" | grep -q "reachability: reachable"; then
-  pass "Fixture J (--dispatch-block, matching live server): wrapper exit 0, block reports reachable"
+if [ "$RC_J" -eq 0 ] && echo "$OUT_J" | grep -q "<lean-readiness-context>" \
+   && echo "$(verdict_line "$OUT_J")" | jq -e . >/dev/null 2>&1 \
+   && [ "$(verdict_field "$OUT_J" '.reachability')" = "reachable" ] \
+   && [ "$(verdict_field "$OUT_J" '.index_expected')" = "warming_or_consulted" ]; then
+  pass "Fixture J (--dispatch-block, matching live server): wrapper exit 0, verdict line parses as JSON and reports reachability=reachable, index_expected=warming_or_consulted"
 else
-  fail "Fixture J: expected exit 0 and a block reporting 'reachable'; got rc=$RC_J output:
+  fail "Fixture J: expected exit 0 and a JSON verdict line reporting reachability=reachable; got rc=$RC_J output:
 $OUT_J"
 fi
 
@@ -603,10 +629,14 @@ run_wrapper_dispatch_block "$TOOL_SRC" "$REPO_K" "$HOME_K" "$OUTFILE_K"
 RC_K="$RUN_RC"
 OUT_K="$(cat "$OUTFILE_K")"
 
-if [ "$RC_K" -eq 0 ] && echo "$OUT_K" | grep -q "reachability: not_reachable" && echo "$OUT_K" | grep -q "unavailable" && echo "$OUT_K" | grep -q "warming" && echo "$OUT_K" | grep -q "consulted"; then
-  pass "Fixture K (--dispatch-block, no server running): wrapper exit 0, block reports not_reachable and carries the unavailable/warming/consulted interpretation sentence"
+if [ "$RC_K" -eq 0 ] \
+   && echo "$(verdict_line "$OUT_K")" | jq -e . >/dev/null 2>&1 \
+   && [ "$(verdict_field "$OUT_K" '.reachability')" = "not_reachable" ] \
+   && [ "$(verdict_field "$OUT_K" '.index_expected')" = "unavailable" ] \
+   && echo "$OUT_K" | grep -q "unavailable" && echo "$OUT_K" | grep -q "warming" && echo "$OUT_K" | grep -q "consulted"; then
+  pass "Fixture K (--dispatch-block, no server running): wrapper exit 0, JSON verdict line reports reachability=not_reachable and index_expected=unavailable, and the prose still carries the unavailable/warming/consulted interpretation sentence unchanged"
 else
-  fail "Fixture K: expected exit 0, 'not_reachable', and the interpretation sentence; got rc=$RC_K output:
+  fail "Fixture K: expected exit 0, a JSON verdict line with not_reachable/unavailable, and the interpretation sentence; got rc=$RC_K output:
 $OUT_K"
 fi
 
@@ -632,10 +662,12 @@ run_wrapper_dispatch_block "$TOOL_SRC" "$REPO_L" "$HOME_L" "$OUTFILE_L"
 RC_L="$RUN_RC"
 OUT_L="$(cat "$OUTFILE_L")"
 
-if [ "$RC_L" -eq 0 ] && echo "$OUT_L" | grep -q "reachability: not_reachable"; then
-  pass "Fixture L (--dispatch-block, wrong-project live server): wrapper exit 0, block reports not_reachable (not reachable) -- environ cross-check is load-bearing"
+if [ "$RC_L" -eq 0 ] \
+   && echo "$(verdict_line "$OUT_L")" | jq -e . >/dev/null 2>&1 \
+   && [ "$(verdict_field "$OUT_L" '.reachability')" = "not_reachable" ]; then
+  pass "Fixture L (--dispatch-block, wrong-project live server): wrapper exit 0, JSON verdict line reports reachability=not_reachable (not reachable) -- environ cross-check is load-bearing"
 else
-  fail "Fixture L: expected exit 0 and not_reachable; got rc=$RC_L output:
+  fail "Fixture L: expected exit 0 and a JSON verdict line reporting not_reachable; got rc=$RC_L output:
 $OUT_L"
 fi
 
@@ -845,14 +877,14 @@ else
   run_wrapper_dispatch_block_isolated "$MUTATED_REACH_TOOL" "$REPO_K" "$HOME_K" "$WORKDIR/mut_out_k.txt"
   MUT_OUT_K="$(cat "$WORKDIR/mut_out_k.txt")"
 
-  if echo "$MUT_OUT_L" | grep -q "reachability: reachable"; then
+  if [ "$(verdict_field "$MUT_OUT_L" '.reachability')" = "reachable" ]; then
     pass "Mutation 3: with the environ cross-check deleted, fixture L's wrong-project server now reports 'reachable' (was 'not_reachable' pre-mutation) -- fixture L is discriminative for the environ cross-check specifically"
   else
     fail "Mutation 3: expected fixture L to flip to 'reachable' with the cross-check deleted; got:
 $MUT_OUT_L"
   fi
 
-  if echo "$MUT_OUT_J" | grep -q "reachability: reachable" && echo "$MUT_OUT_K" | grep -q "reachability: not_reachable"; then
+  if [ "$(verdict_field "$MUT_OUT_J" '.reachability')" = "reachable" ] && [ "$(verdict_field "$MUT_OUT_K" '.reachability')" = "not_reachable" ]; then
     pass "Mutation 3 control: fixtures J and K are unaffected by the mutation (J stays reachable, K stays not_reachable) -- confirms the mutation is targeted, not overly broad"
   else
     fail "Mutation 3 control: expected J=reachable, K=not_reachable (unaffected); got J:
@@ -860,6 +892,47 @@ $MUT_OUT_J
 K:
 $MUT_OUT_K"
   fi
+fi
+
+# =====================================================================
+# Mutation check 4 (wrapper-level, new): a mutated copy of lean-mcp-preflight-check.sh with
+# emit_dispatch_block()'s own verdict line corrupted -- trailing non-JSON text appended right
+# after the JSON object on line 2 of the block, so the line no longer parses under `jq -e .`.
+# Run against fixture K's config: pre-mutation the verdict line parses cleanly; post-mutation
+# the new parse assertion must go RED -- proving that assertion is load-bearing, not vacuous.
+# Fixture M's byte-empty case (outside a Lean project, never reaches emit_dispatch_block() at
+# all) is the control, asserted unaffected.
+# =====================================================================
+MUTATED_JSON_TOOL="$WORKDIR/mutated-lean-mcp-preflight-check-json.sh"
+sed 's/^\$verdict_json$/${verdict_json}TRAILING_GARBAGE_NOT_JSON/' "$TOOL_SRC" > "$MUTATED_JSON_TOOL"
+chmod +x "$MUTATED_JSON_TOOL"
+
+if grep -qF 'TRAILING_GARBAGE_NOT_JSON' "$MUTATED_JSON_TOOL"; then
+  run_wrapper_dispatch_block "$MUTATED_JSON_TOOL" "$REPO_K" "$HOME_K" "$WORKDIR/mut_out_json_k.txt"
+  MUT_RC_JSON_K=$RUN_RC
+  MUT_OUT_JSON_K="$(cat "$WORKDIR/mut_out_json_k.txt")"
+
+  if [ "$MUT_RC_JSON_K" -eq 0 ] && ! echo "$(verdict_line "$MUT_OUT_JSON_K")" | jq -e . >/dev/null 2>&1; then
+    pass "Mutation 4: corrupting the verdict line with trailing non-JSON text turns the new 'jq -e .' parse assertion red (was green pre-mutation) -- the parse check is load-bearing, not vacuous"
+  else
+    fail "Mutation 4: expected the corrupted verdict line to fail 'jq -e .' (rc=$MUT_RC_JSON_K); got:
+$MUT_OUT_JSON_K"
+  fi
+
+  # Control: fixture M's byte-empty case (outside a Lean project, never reaches
+  # emit_dispatch_block() at all) is unaffected by this mutation.
+  run_wrapper_dispatch_block "$MUTATED_JSON_TOOL" "$REPO_M" "$HOME_M" "$WORKDIR/mut_out_json_m.txt"
+  MUT_RC_JSON_M=$RUN_RC
+  MUT_OUT_JSON_M="$(cat "$WORKDIR/mut_out_json_m.txt")"
+
+  if [ "$MUT_RC_JSON_M" -eq 0 ] && [ -z "$MUT_OUT_JSON_M" ]; then
+    pass "Mutation 4 control: fixture M's byte-empty output (outside a Lean project) is unaffected by the verdict-line corruption -- confirms the mutation is targeted to emit_dispatch_block(), not overly broad"
+  else
+    fail "Mutation 4 control: expected fixture M's output to remain byte-empty; got rc=$MUT_RC_JSON_M output:
+$MUT_OUT_JSON_M"
+  fi
+else
+  fail "Mutation 4 setup: sed substitution did not find/replace the expected verdict_json line in $TOOL_SRC -- mutation check did not run"
 fi
 
 # =====================================================================
