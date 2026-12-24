@@ -2,16 +2,16 @@
   "_comment": "Byte ceiling for shape-(a) claudemd merge sources (manifest.merge_targets.claudemd.source == 'merge-sources/claudemd.md'), enforced by check-extension-docs.sh. Derivation formula for each named ceiling: round the post-cut measured value up to the next 500 B, then add ~5% headroom. Re-derive after any further intentional cut so the ceiling tracks the new floor rather than staying frozen at a stale, looser value.",
   "extensions": {
     "core": {
-      "ceiling_bytes": 19950,
-      "measured_bytes": 18952,
-      "measured_at": "2026-08-12",
-      "derivation": "18,952 B rounded up to 19,000 B, plus 5% headroom (950 B) = 19,950 B"
+      "ceiling_bytes": 17850,
+      "measured_bytes": 16536,
+      "measured_at": "2026-12-24",
+      "derivation": "16,536 B rounded up to 17,000 B, plus 5% headroom (850 B) = 17,850 B"
     },
     "literature": {
-      "ceiling_bytes": 5250,
-      "measured_bytes": 4908,
-      "measured_at": "2026-08-12",
-      "derivation": "4,908 B rounded up to 5,000 B, plus 5% headroom (250 B) = 5,250 B"
+      "ceiling_bytes": 3675,
+      "measured_bytes": 3465,
+      "measured_at": "2026-12-24",
+      "derivation": "3,465 B rounded up to 3,500 B, plus 5% headroom (175 B) = 3,675 B"
     }
   },
   "default_ceiling_bytes": 8000,
