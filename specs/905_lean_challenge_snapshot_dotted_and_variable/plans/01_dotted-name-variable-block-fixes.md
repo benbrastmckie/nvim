@@ -135,7 +135,7 @@ confirms all three by grep/`jq` at HEAD before editing rather than trusting thes
 
 ---
 
-### Phase 2: One regression case per defect, with mutation and no-name pairings [IN PROGRESS]
+### Phase 2: One regression case per defect, with mutation and no-name pairings [COMPLETED]
 
 **Goal**: Each defect has a case that is RED on the unfixed script and green on the fixed one,
 in the existing suite's idiom.
