@@ -171,17 +171,17 @@ source-store copies (the pre-redeploy true read), which is also the in-phase lin
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: Every edited source-store file reaches the deployed tree, the drift gate deferred by Phases 1
 and 2 is discharged, and the task's verification closes.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Re-run the deployed-vs-source content-parity gate and `generate-context-line-counts.sh --check`.
-- [ ] Confirm the deployed `literature-briefing.sh` banner gate and its three variant strings are
-      byte-identical to the source store's.
-- [ ] Confirm no landed `agent-system/**` file carries an originating-run query string or count.
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed: ran twice -- once after Phases 1/2, once more after fixing an illustrative-example leak found by the originating-run-string check below; both landed)*
+- [x] Re-run the deployed-vs-source content-parity gate and `generate-context-line-counts.sh --check`. *(completed: literature entry 0 mismatch; the deploy's own manifest-driven content-hash check reported findings only for core/lean sibling-task files, resolved by the second deploy run, never literature)*
+- [x] Confirm the deployed `literature-briefing.sh` banner gate and its three variant strings are
+      byte-identical to the source store's. *(completed: diff reports byte-identical)*
+- [x] Confirm no landed `agent-system/**` file carries an originating-run query string or count. *(completed: found and fixed one leak -- the fts5-query-semantics.md OOV illustrative example originally used "quasimodel", echoing the originating report's HWZ quasimodel query; replaced with a neutral "lattice homomorphism frobnicator" example. Re-grepped clean afterward.)*
 
 **Timing**: 45 minutes
 

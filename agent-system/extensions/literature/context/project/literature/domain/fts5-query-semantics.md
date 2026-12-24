@@ -35,9 +35,9 @@ Neither rung is a general recall improvement for long queries; both exist for sy
 The bareword-AND ceiling above is usually framed as a long-query problem, but the same
 all-terms-required rule bites a short, hand-typed query just as hard when even one of its 2-6
 terms is out-of-vocabulary for the corpus (a misspelling, a term from a different sub-field, or a
-word the corpus's source material never uses). A query like `"construction algorithm quasimodel"`
+word the corpus's source material never uses). A query like `"lattice homomorphism frobnicator"`
 returns zero rows in full if the corpus never uses that exact spelling anywhere, even when
-`"construction"` and `"algorithm"` are both richly present — the single absent term vetoes every
+`"lattice"` and `"homomorphism"` are both richly present — the single absent term vetoes every
 row a bareword AND would otherwise match. This is the same mechanism as the long-query case
 above, just triggered by one bad term instead of many; it is not a separate defect and is not
 fixed by `sanitize_query()`, which only neutralizes syntax hazards, never vocabulary mismatch.
