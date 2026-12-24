@@ -31,6 +31,7 @@ Extensions add domain-specific elements:
 | nix | nix | NixOS and Home Manager configuration | [README](nix/README.md) |
 | web | web | Astro/Tailwind web development | [README](web/README.md) |
 | typescript | typescript | Generic TypeScript language, tooling, and configuration support | [README](typescript/README.md) |
+| translation | typescript:port | Shell-to-TypeScript port pipeline: staged port research, phase sizing, equivalence case lists, and module-layering discipline, layered over typescript | [README](translation/README.md) |
 | solver | solver | SMT solver development (z3, cvc5) | [README](solver/README.md) |
 | epidemiology | epi, epi:study | Epidemiology research with R, /epi command | [README](epidemiology/README.md) |
 | formal | formal, logic, math, physics | Formal verification domains | [README](formal/README.md) |
