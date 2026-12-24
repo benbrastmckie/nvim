@@ -3456,7 +3456,7 @@
     {
       "project_number": 918,
       "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
       "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nEFFICIENCY CLASS: (c) recurring per-edit and per-Bash-call cost -- DONE WHEN already owes the timings and the unchanged-verdicts check.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
@@ -3476,15 +3476,21 @@
         "agent-system/extensions/core/scripts/check-task-references.sh",
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
+        "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh",
         "agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh",
         "agent-system/extensions/core/scripts/tests/test-check-staged-citations.sh",
         "agent-system/extensions/core/scripts/tests/test-check-task-references.sh",
         "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+        "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
         "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
         "agent-system/extensions/core/scripts/tests/test-hook-timeout-registration.sh",
         "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/tests/test-validate-no-record-versioning.sh",
         "agent-system/extensions/core/scripts/tests/test-validate-no-task-references.sh",
         "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
@@ -3500,6 +3506,11 @@
           "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
           "type": "plan",
           "summary": "Six-phase plan: commit-time added-lines scan, ranked scout list, bypass-coverage Bash hook, per-edit registration removal, explicit hook timeouts with a visible expiry report, and a redeploy-and-measure close."
+        },
+        {
+          "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923."
         }
       ],
       "milestone_disposition": {
@@ -3509,7 +3520,7 @@
         "rationale": "no open milestone covers hook cost or agent-system speed"
       },
       "created": "2026-12-24T02:04:51Z",
-      "last_updated": "2026-12-24T20:23:57Z",
+      "last_updated": "2026-12-24T22:46:48Z",
       "audit_verdict": {
         "proposal": {
           "id": "move_task_number_check_off_edits_and_speed_up_agent_system",
@@ -3586,7 +3597,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 2
-      }
+      },
+      "completion_summary": "Implemented all 6 plan phases: a commit-time added-lines-only citation/record-versioning scanner (scripts/check-staged-citations.sh) wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh); dropped both citation hooks' PreToolUse:Write|Edit registrations entirely (the measurement gate found the Write path also not negligible, not just Edit); wrapped all 27 remaining hook-registration command entries in both settings surfaces with an explicit timeout and an inner report-on-timeout guard; redeployed, fixing 4 distinct deploy-pipeline gaps and extending 5 more scratch-repo test suites that shared Phase 1's missing-dependency gap; verified end-to-end at ~5.7 MB scale."
     },
     {
       "project_number": 919,

@@ -1,26 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan moving citation and record-versioning enforcement from every Edit to commit time over added lines only, with a bypass-coverage PreToolUse:Bash hook for the bare 'git add + git commit -m' path no current guard intercepts. Enforcement lands and verifies before the per-edit registration is dropped, so no unchecked window exists. Two of the research report's design sketches were corrected at plan time: system-defect-record.sh's closed 19-value --defect-class enum would refuse HOOK_TIMEOUT, and the naive timeout-wrapper shape would collapse every wrapped registration onto one hook_identity.lua identity. Baseline measured at 0f9dd7425: all 10 named suites and gates 2/21 green, so phase criteria are absolute, with drift gates 3/5/13 deferred by name to the redeploy phase.",
-  "blockers": [],
+  "summary": "Moved task-number citation and record-versioning enforcement from a per-edit write-time hook to a commit-time, added-lines-only scan (scripts/check-staged-citations.sh), wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh). Both citation hooks were unregistered entirely from both settings surfaces (the measurement gate found the Write path also not negligible, not just Edit). Every remaining hook registration in both settings surfaces now carries an explicit timeout plus an inner visible-report-on-timeout wrapper. Redeployed successfully; verified end-to-end refusal at ~5.7 MB scale through both the direct-commit and bare-commit-bypass paths. All 6 plan phases complete and committed.",
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923."
+    },
     {
       "type": "plan",
       "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
-      "summary": "Six-phase plan: commit-time added-lines scan, ranked scout list, bypass-coverage Bash hook, per-edit registration removal, explicit hook timeouts with a visible expiry report, and a redeploy-and-measure close."
+      "summary": "All 6 phases marked [COMPLETED] with detailed per-task completion annotations and a recorded deviation note under Phase 4."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with every named gate and suite measured green at the starting commit and both of the report's unsafe design sketches corrected at plan time; no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh exits 0 with 0 warnings on the plan",
-      "baseline measured at 0f9dd7425: 10 named suites PASS, gates 2 and 21 PASS (4 checks, 0 failures)",
-      "suite_selection_select run once per phase over each phase's whole declared Files to modify set",
-      "the two large scout-list tracks are already the declared scope of dependent task 923"
-    ]
-  },
-  "dispatch_seq": 2
+  "blockers": [],
+  "continuation_path": null
 }

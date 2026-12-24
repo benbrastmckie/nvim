@@ -1,14 +1,140 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "summary": "Moved citation/record-versioning enforcement from a per-edit write-time hook to a commit-time, added-lines-only scan; unregistered both hooks entirely per the measurement gate's own branch; bounded every hook registration with an explicit timeout and a visible-report wrapper; redeployed and verified end-to-end at multi-megabyte scale."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all 6 plan phases: a commit-time added-lines-only citation/record-versioning scanner (scripts/check-staged-citations.sh) wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh); dropped both citation hooks' PreToolUse:Write|Edit registrations entirely (the measurement gate found the Write path also not negligible, not just Edit); wrapped all 27 remaining hook-registration command entries in both settings surfaces with an explicit timeout and an inner report-on-timeout guard; redeployed, fixing 4 distinct deploy-pipeline gaps and extending 5 more scratch-repo test suites that shared Phase 1's missing-dependency gap; verified end-to-end at ~5.7 MB scale."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/hooks/guard-commit-citations.sh",
+    "agent-system/extensions/core/hooks/validate-no-record-versioning.sh",
+    "agent-system/extensions/core/hooks/validate-no-task-references.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/merge-sources/settings-hooks.json",
+    "agent-system/extensions/core/root-files/settings.json",
+    "agent-system/extensions/core/scripts/check-staged-citations.sh",
+    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh",
+    "agent-system/extensions/core/scripts/tests/test-check-staged-citations.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-no-record-versioning.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-no-task-references.sh",
+    "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When one script must source two shared libraries that define same-named functions with different semantics (e.g. two libraries each exporting is_exempt_path/strip_exempt_regions), source one at top level normally and route every call into the other through a `( . \"$LIB\"; function_call )` subshell wrapper. The subshell's function definitions never leak back to the parent shell, so neither library's logic is reimplemented and neither clobbers the other's top-level functions.",
+      "category": "PATTERN",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "subshell",
+        "function-collision",
+        "library-sourcing",
+        "name-clash"
+      ]
+    },
+    {
+      "content": "When a widely-reused subject-under-test script (e.g. git-commit-scoped.sh) gains a new load-bearing sibling dependency, every test suite that scaffolds a scratch repo by copying that script into an isolated .claude/scripts/ tree silently breaks (the new dependency is simply absent, producing a confusing downstream error, not a clear 'missing file' signal). Grep the whole source-store test corpus for every `cp .../git-commit-scoped.sh` (or equivalent) occurrence rather than trusting that only the one suite which happened to surface a failure needs fixing -- in this task, fixing only the first discovered suite left 5 more silently broken until a later, broader regression sweep caught them.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "scratch-repo-fixture",
+        "test-dependency-drift",
+        "regression-sweep",
+        "git-commit-scoped"
+      ]
+    },
+    {
+      "content": "A bash test fixture building a JSON settings.json snippet via a raw heredoc, when the embedded command-text value itself contains literal double quotes, silently produces invalid JSON (the embedded quotes terminate the surrounding JSON string literal early) -- downstream jq-based tooling then degrades to '0 rows processed' rather than erroring loudly, which is easy to mistake for a passing/empty-input case. Build such fixtures via `jq -n --arg name \"$value\" '...'` instead of a bare heredoc whenever the embedded value's own content is not fully under the test author's control (e.g. a real wrapped shell command string).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "jq",
+        "json-fixture",
+        "heredoc-escaping",
+        "test-fixture-construction"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq payload-size scaling",
+      "value": "jq's parsing cost scales with the size of the whole JSON document being parsed, regardless of which field a `-r '.field'` filter ultimately extracts -- a PreToolUse/PostToolUse hook that reads only `.tool_input.file_path` (never `.content`) still costs hundreds of milliseconds on a multi-megabyte Write payload, because jq must tokenize the entire document tree first. Measured directly: 4 'metadata-only' hooks in this codebase cost 270-362 ms each on a 5.5 MB payload, not the previously-cited 15-18 ms (which was apparently measured at a much smaller payload size).",
+      "predicate": "finding is",
+      "ko_type": "measured_fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/hooks/validate-handoff-location.sh"
+    },
+    {
+      "subject": "hook_identity.lua identity resolution scope",
+      "value": "hook_identity.lua's identity resolution takes the text after the LAST `.claude/` occurrence in a command string, UP TO THE END OF THE INVOKED `*.sh` TOKEN ONLY -- not the entire remainder of the command string. This means a command like `timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/foo.sh; rc=$?; echo \"HOOK TIMEOUT: foo exceeded 8s\" >&2; exit $rc` still resolves to the single identity `command:hooks/foo.sh`, confirmed directly against the Lua module via its CLI bridge -- a wrapped/compound command does not need a second, separate exclusion mechanism as long as it contains exactly one `.claude/` substring.",
+      "predicate": "measured fact is",
+      "ko_type": "measured_fact",
+      "confidence": 0.9,
+      "source_loc": "lua/neotex/plugins/ai/shared/extensions/hook_identity.lua"
+    },
+    {
+      "subject": "decision: drop both Write and Edit hook registrations, not narrow to Write-only",
+      "value": "The original plan expected to narrow validate-no-task-references.sh's and validate-no-record-versioning.sh's PreToolUse registration from Write|Edit to Write only, keeping a per-Write check (the research report's own measurement found the Write path 'payload-only and size-independent, 15-76 ms'). A fresh measurement at implementation time, specifically testing a FULL-CONTENT Write payload (not an Edit's small new_string fragment) at 5.5 MB, found the Write path is ALSO not negligible for either hook (~1.1-1.3 s) -- several separate jq re-parses of the same large JSON payload, not the Edit path's disk-reconstruction cost. Both registrations were therefore dropped entirely instead of narrowed, per the plan's own pre-authorized 'drop the Write matcher too' branch.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/hooks/validate-no-task-references.sh"
+    },
+    {
+      "subject": "frozen exemplar test fixtures drift when a declared hook registration is retired",
+      "value": "A test suite that asserts a hardcoded, frozen JSON settings.json snapshot (a 'measured-clean exemplar' captured from a real consumer repo at a point in time) produces zero lint findings against the LIVE declared hook set will start failing whenever a core hook registration it still embeds is retired from that live declared set -- the frozen snapshot now reads as 'undeclared'. The correct fix is to update the embedded snapshot itself (drop the retired registration from it), matching the existing precedent already documented inline in the suite for an earlier hook retirement (memory-nudge.sh) -- never to treat the exemplar's own content as untouchable history.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh"
+    },
+    {
+      "subject": "naive .sh-suffix substring extraction in advisory lints collides with repeated hook names in wrapper messages",
+      "value": "Two separate checks in this codebase (check-extension-docs.sh's duplicate-hook-registration advisory, and verify-deploy.sh's STRICT_CORE_DEPLOY event-file count) extract `.sh`-suffixed basenames from raw command TEXT via a naive regex (grep -oE '[A-Za-z0-9_.-]+\\.sh'), then count duplicates/occurrences across the whole settings file. A hook-timeout wrapper message that repeats the hook's OWN basename+.sh suffix inside its own command string (e.g. 'HOOK TIMEOUT: foo.sh exceeded 8s') is counted as a SECOND occurrence of that same hook name within one registration, producing cascading false positives in both checks. Fix: never repeat a hook's own `name.sh` token a second time inside its own wrapped command string's message text -- drop the `.sh` suffix (or omit the name) in any echoed diagnostic.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "a hook registration's own echoed diagnostic text can trip the same-codebase lints that scan command text",
+      "value": "lint-scoped-commit-boundary.sh's bare-git-commit detector scans raw command TEXT for the literal substring 'git commit -m', including inside PROSE comments and test-fixture string literals, not only real executable invocations -- a hook header comment explaining the hazard it guards against, or a test suite's own synthetic payload strings, both trip it and require an explicit file-level allowlist entry with inline reasoning (matching the pre-existing guard-destructive-git.sh/test-guard-destructive-git.sh precedent), never a rewording that avoids the detector's pattern.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798142286_914793",
     "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
     "delegation_path": [
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",

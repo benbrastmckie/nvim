@@ -13,8 +13,8 @@ next_project_number: 924
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,919,923 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917 | 887,888,916 | cloud-offload, in-session-clearable consent gates, core-agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -42,9 +42,8 @@ next_project_number: 924
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
-918 [IMPLEMENTING] — Move the task-number check off every edit, and speed up the...
-  └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
+923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 
 ### Sapience
 
@@ -73,8 +72,7 @@ next_project_number: 924
 ## Tasks
 
 ### 923. Hook and dispatch latency programme
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 918
@@ -228,12 +226,13 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 ---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
 - **Research**: [918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md]
 - **Plan**: [918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md]
+- **Summary**: [918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md]
 
 **Description**: Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.
 
