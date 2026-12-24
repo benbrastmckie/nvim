@@ -97,39 +97,47 @@ This plan is itself an over-target `light` plan and belongs in the surveyed set.
 
 ---
 
-### Phase 2: Land All Six Rules in plan-format.md [NOT STARTED]
+### Phase 2: Land All Six Rules in plan-format.md [COMPLETED]
 
 **Goal**: One pass over `plan-format.md` adding all six rules, each with its own enforcement-level
 subsection in the file's established style.
 
 **Tasks**:
-- [ ] **A1 measured pins** (`## Lean Challenge Statements`): define `measured` operationally — the
+- [x] **A1 measured pins** (`## Lean Challenge Statements`): define `measured` operationally — the
       `--dry-run --compile` command, the evidence (exit status plus the compile verdict), and where
       it is recorded (beside the pinned declarations) — plus `unpinned` and `gate-dependent` for
       the SKIP and no-toolchain branches, and what the compliance checker does with an unmeasured
       pin. State that Statement Fidelity is unchanged: the point is to surface disagreement at plan
-      time, never to license weakening a pin.
-- [ ] **A2 symmetric pairs** (`## Implementation Phases (format)`): a phase claiming both
+      time, never to license weakening a pin. *(completed: new `### Measured, Unpinned, and
+      Gate-Dependent Pins` subsection plus a `<!-- lean-challenge-pin-status:... -->` marker
+      convention)*
+- [x] **A2 symmetric pairs** (`## Implementation Phases (format)`): a phase claiming both
       directions of a pair, a biconditional, or a round trip sizes and schedules each direction
       separately; an iteration or closure obligation on an already-landed primitive is its own
-      named task item.
-- [ ] **A3 decision gates** (`## Goal Polarity`): name the existing explicit non-`refutation` value
+      named task item. *(completed: new `### Symmetric-pair phase sizing obligation` subsection)*
+- [x] **A3 decision gates** (`## Goal Polarity`): name the existing explicit non-`refutation` value
       plus its `skipped` verdict as the sanctioned route (Decision 1). Add no enum value; leave
-      `refutation` and mixed-polarity text unchanged.
-- [ ] **A4 generated files** (`### Counts-are-hypotheses obligation` and the Files-to-modify
+      `refutation` and mixed-polarity text unchanged. *(completed: no enum value added)*
+- [x] **A4 generated files** (`### Counts-are-hypotheses obligation` and the Files-to-modify
       obligations): separate generator-written files from hand-edited read-only ones as distinct
       categories, and settle how a generator-written file meets the Scope-Hypothesis obligation and
       a sibling's `file_scope` claim — so a risk table and a phase's regeneration surface cannot
-      disagree.
-- [ ] **A5 enumerated plans** (`## Plan Tiers`): apply Phase 1's chosen route. If the route is the
-      checker, guidance and implementation must state the same figure.
-- [ ] **A6 `--deep`**: a verification criterion citing the dependency-cycle check must name
+      disagree. *(completed: new `### Generated files are a distinct category from hand-edited
+      files` subsection)*
+- [x] **A5 enumerated plans** (`## Plan Tiers`): apply Phase 1's chosen route. If the route is the
+      checker, guidance and implementation must state the same figure. *(completed: route (c), no
+      change; "Light-tier size target" paragraph now records the survey's outcome)*
+- [x] **A6 `--deep`**: a verification criterion citing the dependency-cycle check must name
       `validate-state.sh --deep`, because the dependency-graph integrity check runs only in the deep
-      block (Decision 2). Change nothing about which checks run in which mode.
-- [ ] Add one `### Enforcement level (...)` subsection per rule: blocking or advisory, `--strict`
+      block (Decision 2). Change nothing about which checks run in which mode. *(completed: worked
+      instance added under "Naming a tool's entry point in verification criteria", citing the check
+      by description rather than by a lettered ID)*
+- [x] Add one `### Enforcement level (...)` subsection per rule: blocking or advisory, `--strict`
       behaviour, promotion criterion, and a residue stated as measured or UNMEASURED with its reason.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` and commit the refreshed
-      `line_count` row for `formats/plan-format.md` in this same phase.
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` and commit the refreshed
+      `line_count` row for `formats/plan-format.md` in this same phase. *(completed: ran
+      `--write --only agent-system/extensions/core/context/formats/plan-format.md`; 1 changed,
+      `--check` now reports CHECK PASSED)*
 
 **Timing**: 2 hours
 

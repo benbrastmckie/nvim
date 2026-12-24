@@ -88,6 +88,21 @@ non-terminal, plan-linked task under `specs/` shows zero `light` plans newly war
 future task to execute; see `## Verification Tiers`'s own `### Enforcement level (Tier
 Justification measurement)` subsection for the identical shape).
 
+**Chosen route: no change (measured).** A dedicated survey of the live, non-terminal,
+plan-linked task set measured both `light`-tier plans present at survey time: enumerated regions
+(per-phase `Files to modify` lists, task checklists, and dependency tables) were a consistent
+~28% of plan bytes in both, never the dominant contributor prose was. Subtracting the entire
+enumerated region from each still left both over the ~10KB target — one by single-digit percent,
+the other by roughly half again as much — so neither an enumeration allowance in this guidance
+nor a `validate-artifact.sh` change measuring the plan minus its enumerated regions would bring
+the observed `light` plans under target; both routes were considered and rejected on this
+evidence. The target and the checker are left exactly as they stand; see
+`specs/593_pinned_lean_challenge_signature_measurement/records/light-tier-size-survey.md` for the
+full per-plan figures and reasoning this decision rests on. **The 10KB figure is not raised**:
+the instruction governing this choice was to raise it only once the observed size fits, and the
+survey's own most-generous computation (every byte of enumerated region excluded) still did not
+bring either surveyed plan under target.
+
 **Light-tier measurement rule** (cross-reference, not a parallel mechanism): a `light` plan does
 not measure gate or suite baselines at plan time and does not re-verify its research report's
 findings — it states counts, file lists, and scope estimates as `**Scope Hypothesis**:` lines per
@@ -486,6 +501,37 @@ recovery-count and `next_phase` greps (both effort modes, one engine). Reference
 script/skill and function/stage name, never by line number — line numbers drift on every edit and
 are not a stable anchor.
 
+### Symmetric-pair phase sizing obligation
+
+A phase that claims BOTH directions of a symmetric relationship — a biconditional, a round trip,
+or any other pair where "forward" and "backward" are each their own body of work — MUST NOT size
+and schedule the pair as a single undifferentiated task. Each direction is sized and scheduled
+SEPARATELY: its own `**Scope Hypothesis**:` estimate (where it asserts a count or file list, per
+the `### Counts-are-hypotheses obligation` above) and its own entry in the phase's task list,
+even when both directions land in the same phase and the same `Files to modify` block. The
+failure this rule closes is a phase whose Goal and Tasks name the pair once — "prove `f` is a
+left inverse of `g` and vice versa" — while only one direction's actual proof obligation is sized,
+leaving the other direction to be discovered, unsized, during implementation.
+
+**An iteration or closure obligation on an already-landed primitive is its own named task item,
+never folded into the item that landed the primitive.** A phase that lands a primitive and ALSO
+needs a second pass over it (to close a loop, iterate to a fixed point, or generalize a special
+case already proven) states that second pass as its own `- [ ]` task line, with its own scope,
+rather than treating "iterate until closed" as an implicit tail of the task that first produced
+the primitive. This mirrors the Scope-Hypothesis / task-list self-consistency obligation's
+general principle — an author who writes one task covering two separable obligations cannot
+verify either against a `**Scope Hypothesis**:` line that was written against only one of them.
+
+**Enforcement level (Symmetric-pair phase sizing)**: advisory prose only, with no corresponding
+`scripts/validate-artifact.sh` check — detecting a pair-shaped claim ("biconditional", "both
+directions", "round trip", "iff") and verifying that each side has its own task line is a
+natural-language judgment this task does not attempt to mechanize. **Promotion criterion**: a
+future mechanical check is plausible (a plan-text scan for pair-indicating vocabulary cross-
+checked against task-list cardinality) but is not specified here, since the detection vocabulary
+itself would need its own false-positive survey before landing — the same caution the Cross-phase
+ceiling consistency obligation's stop-words list above was built from. Residue: UNMEASURED: no
+check exists to measure a residue against.
+
 ## Dependency Analysis (format)
 
 Place a **Dependency Analysis** wave table immediately after `## Implementation Phases` and before the first `### Phase`. Columns: **Wave** (execution order), **Phases** (can run in parallel within wave), **Blocked by** (prerequisite phases, `--` for none). Generate from per-phase `Depends on` fields. For fully sequential plans, each wave contains one phase.
@@ -845,6 +891,56 @@ prose about a claim to confirm, not a structured file enumeration; the structure
 phase's file list is `Files to modify` (see "Consumers of this field" above), and
 `plan-file-scope-harvest.sh` reads only that field.
 
+### Generated files are a distinct category from hand-edited files
+
+A **generator-written file** — a path whose content a named script deterministically derives
+from other source paths, such as `index-entries.json`'s `line_count` field (regenerated by
+`scripts/generate-context-line-counts.sh`) — is a DIFFERENT category from a hand-edited file,
+even one that is effectively read-only by convention. This matters for three obligations this
+document already defines, each of which treats the two categories differently:
+
+- **The Counts-are-hypotheses obligation above does not apply to a generator-written file's own
+  derived VALUE.** A `**Scope Hypothesis**:` line states a hypothesis the author made and the
+  implementer must confirm; a generator-written value is not a hypothesis at all — it is whatever
+  the named generator computes, deterministically, from the sources the phase actually edits. A
+  phase does not need a `**Scope Hypothesis**:` line asserting what a regenerated `line_count`
+  will be; it needs the Coupled-generated-surface declaration obligation above (declare the
+  generated path in `Files to modify` and schedule the regeneration step), which this subsection
+  does not relax. What a `**Scope Hypothesis**:` line legitimately covers instead is WHETHER a
+  given source edit triggers regeneration of a declared generated file at all — that remains a
+  genuine hypothesis (does this edit move the measured quantity?) distinct from the generated
+  value itself.
+- **A phase's Risks & Mitigations (or equivalent risk framing) and that same phase's own
+  regeneration surface (its `Files to modify` declaration of the generated path, per the
+  Coupled-generated-surface declaration obligation above) MUST NOT disagree.** If a risk table
+  names a generated file as a drift or collision risk, that file MUST also appear in the same
+  phase's `Files to modify` as a declared, regenerated surface — a risk named but left
+  undeclared is not mitigated, only noted. Conversely, a generated file already declared and
+  scheduled for regeneration in `Files to modify` is not independently re-flagged as an
+  unaddressed risk elsewhere in the same plan; doing so contradicts the phase's own declared
+  surface about the same file.
+- **A sibling task's `file_scope` claim on the SAME generator-written path is still an ordinary
+  overlap for admission-gate purposes** (`scopes_overlap_first` fires exactly as it would for any
+  other shared path — this subsection grants no exemption from the territory contract), but the
+  RECOVERY from a collision differs by category. Two sibling tasks each hand-editing the same
+  prose file require manual reconciliation of their two edits. Two sibling tasks each triggering
+  regeneration of the same generator-written file do not: the generator is deterministic and
+  idempotent over its own source inputs, so the correct recovery is re-running the generator once
+  both sibling source edits have landed, never a manual merge of the generated file's own
+  content. A plan phase that declares a generator-written path in `Files to modify` alongside a
+  sibling's overlapping declaration of the same path states this expectation (regeneration, not
+  manual merge, resolves the overlap) rather than treating the overlap as a blocking conflict.
+
+**Enforcement level (Generated files)**: advisory prose only, with no corresponding
+`scripts/validate-artifact.sh` check. Detecting a risk-table/regeneration-surface disagreement
+requires correlating free-form Risks & Mitigations prose against a specific `Files to modify`
+path — a natural-language judgment this task does not attempt to mechanize, the same caution the
+Symmetric-pair phase sizing obligation's own enforcement-level subsection states for a
+structurally similar detection problem. **Promotion criterion**: a future mechanical check
+remains plausible (reading `context/standards/repo-level-declarations.md`'s
+`coupled_generated_surfaces` registrations against each plan's Risks & Mitigations text) but is
+not specified here. Residue: UNMEASURED — no check exists yet to measure a residue against.
+
 ### Scope-Hypothesis contingency-path declaration obligation
 
 The obligation above governs a `**Scope Hypothesis**:` line that asserts a count, file list, or
@@ -1155,6 +1251,17 @@ broken identically on both sides of that diff makes "no new findings" vacuously 
 nothing distinguishes that from a genuine clean pass. **Enforcement level**: advisory prose only
 — there is no corresponding `scripts/validate-artifact.sh` check today.
 
+**Worked instance: the dependency-cycle check runs only under `--deep`.** A verification
+criterion that cites the dependency-graph integrity check (dangling dependencies,
+self-references, or cycles among `active_projects`) MUST name `validate-state.sh --deep` as the
+entry point, never a bare `validate-state.sh` invocation — this check is gated behind that flag
+and a plain base-mode run never reaches it. Name it by description ("the dependency-graph
+integrity check") rather than by a specific lettered check ID: this script's own check letters
+have already been renumbered once in its history (a prior `--deep`-only check was promoted to
+base mode, leaving its old letter referring to nothing), so a letter frozen into a plan's prose
+is not a stable anchor the way `--deep` itself is. Which checks run in which mode — base vs.
+`--deep` — is unchanged by this rule; it only corrects how a criterion names the one it invokes.
+
 ### Baseline-relative criteria for a gate that is not green at the starting commit
 
 **WHEN this rule binds**: a phase's verification criterion invokes a gate whose scope exceeds
@@ -1419,6 +1526,75 @@ Three contrasts distinguish this shape from its neighbors:
 See `context/project/lean4/domain/challenge-snapshot.md`'s Exit-Code Vocabulary table for exit
 code `72` and its Zero-Goal Marker subsection for the full recognition mechanics.
 
+### Measured, Unpinned, and Gate-Dependent Pins
+
+A pinned Lean Challenge signature is a claim about the real tree, not merely a stated intent, so
+a plan declares at plan time whether that claim was actually checked. **"Measured" is defined
+operationally**: the command `lean-challenge-snapshot.sh <task> <project_root> --dry-run
+--compile` was run against this plan's own `## Lean Challenge Statements` block, and the evidence
+— the command's exit status plus whichever of the two possible verdicts it reached (compiles
+sorry-free, or a compile failure at exit `74`) — is recorded beside the pinned declarations, via
+one comment-line marker per status, using the same `<!-- key:value -->` HTML-comment convention
+the Zero-Lean-Goals marker above already establishes:
+
+```
+<!-- lean-challenge-pin-status:measured -->
+```
+
+placed in this section, outside the ```` ```lean ```` fenced block(s), applying to every
+identifier named under `- **Goals**:` unless overridden per-identifier:
+
+```
+<!-- lean-challenge-pin-status:measured comm -->
+<!-- lean-challenge-pin-status:unpinned assoc -->
+```
+
+**The three values.**
+- **`measured`**: the `--dry-run --compile` command was run and the assembled module compiled
+  sorry-free. The evidence (exit status, command invoked, and when it was run) belongs beside this
+  marker or under the plan's `## Decisions` section — either location is acceptable, but one of
+  them MUST name the evidence; the marker alone, with no evidence anywhere in the plan, is not a
+  measured claim.
+- **`unpinned`**: the default when no marker is present at all, and the explicit value for a pin
+  the author has not yet run the command against. This is the conservative default — a plan never
+  gets to claim `measured` by omission.
+- **`gate-dependent`**: `lean-challenge-snapshot.sh --dry-run --compile` announces a SKIP, with
+  its exit status unchanged, when no toolchain or Lake project is detectable in the environment it
+  ran in (see this task's plan `## Decisions`, Decision 3). This is neither a clean measurement
+  nor an author's failure to measure — it is an environment gate the plan author cannot resolve by
+  trying harder — so it takes its own value rather than collapsing into `unpinned`.
+
+**What this does NOT change.** Statement Fidelity (the identifier-set agreement between
+`- **Goals**:` and this section's fenced blocks) is unaffected: this subsection governs whether a
+pin's compile claim was checked, never whether a disagreement may be weakened or suppressed once
+found. A `measured` marker next to a pin that does not compile is a contradiction in the plan
+itself, not evidence the pin may be relaxed — the point of measuring is to surface that
+disagreement at plan time, while it is still cheap to fix, never to license weakening the pin to
+make it pass.
+
+**What the compliance checker does with an unmeasured pin.** `lean-plan-compliance-check.sh`'s
+Final Verification Stage spot-check (see `lean/rules/plan-compliance.md`'s Statement Fidelity
+subsection, amended alongside this rule) reads this marker and reports, per identifier: a
+`measured` pin with no corresponding evidence is reported exactly like `unpinned` (the marker
+alone is not evidence); an `unpinned` or absent marker is reported as an advisory finding naming
+the identifier and recommending the `--dry-run --compile` command; a `gate-dependent` marker is
+reported as a distinct advisory finding naming the environment gate rather than suggesting the
+author re-run a command that will SKIP again in the same environment. None of the three values
+causes the spot-check itself to fail the plan.
+
+**Enforcement level (Measured pins)**: advisory-first. `lean-plan-compliance-check.sh` emits a
+warning for an `unpinned` or absent marker (including a `measured` marker lacking recorded
+evidence) and for a `gate-dependent` marker, never a failure — so a lean/lean4 plan authored
+before this marker vocabulary existed, or one whose environment genuinely cannot run the compile
+check, continues to pass. **Promotion criterion**: promote the `unpinned`/absent-marker warning to
+a failure once a default-mode sweep of every non-terminal lean/lean4 plan under `specs/` shows
+zero plans with an unmeasured pin and no outstanding `gate-dependent` case. Never promote the
+`gate-dependent` warning on the same schedule — it tracks environment availability, not authoring
+diligence, and promoting it would fail a plan for a condition no amount of author effort can fix.
+Residue: UNMEASURED at this rule's introduction — the check this promotion criterion measures
+against does not exist until this task's own Phase 3 lands it; re-measure once it does, rather
+than assuming a residue of zero.
+
 ## Goal Polarity (optional, lean/lean4 plans)
 
 An optional plan-level metadata line, consumed by `lean-plan-compliance-check.sh`'s Final
@@ -1457,6 +1633,29 @@ wrongly apply must-exist semantics to an identifier that must be absent, or leav
 spot-check's response to any explicitly declared, non-`refutation` value is to record
 `compliance_check: "skipped"` with a stated reason, rather than guessing — the honest outcome a
 human previously had to reach by hand, now reached mechanically.
+
+**This is also the sanctioned route for a decision-gated plan.** A phase whose Goal Polarity
+genuinely depends on a decision the plan has not yet made — for example, a plan that commits to
+proving `comm` only if a separate choice resolves one way, and to refuting it if the choice
+resolves the other way — is a THIRD case, distinct from both `refutation` and mixed-polarity: the
+polarity is not fixed at plan-authoring time at all. No `conditional` enum value is added for
+this case; the existing explicit non-`refutation` value (e.g. `mixed`, or any other value the
+author chooses that is not literally `refutation`) already reaches the honest outcome via the
+same `compliance_check: "skipped"` response documented immediately above. Adding a dedicated
+`conditional` value would require new check semantics in `lean-plan-compliance-check.sh` plus new
+fixtures, for a plan that already resolves correctly today: the spot-check cannot evaluate a
+polarity that is not yet fixed, however the field spells the reason, so `skipped` is the right
+verdict whether the author wrote `mixed`, `conditional`, or any other non-`refutation` string.
+**Author guidance**: name the actual reason in the plan's own `## Decisions` section (which
+decision the polarity awaits, and under what condition each branch resolves) — the field's own
+value is read as a boolean gate (`refutation` vs. everything else), not as a vocabulary the
+checker interprets further.
+
+**Enforcement level (Decision gates)**: unchanged from the Mixed-polarity ruling above — this
+is a usage clarification of existing, already-implemented behavior, not a new check. The
+`refutation` value and `compliance_check: "skipped"` response for any other explicit value are
+both already live in `lean-plan-compliance-check.sh`; this rule adds no new field, no new enum
+value, and no new code path for `validate-artifact.sh` or the compliance checker to grow.
 
 ## Reasoned Exclusions (format)
 
