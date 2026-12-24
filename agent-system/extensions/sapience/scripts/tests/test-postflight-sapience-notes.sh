@@ -1375,7 +1375,7 @@ run_psn_real_writer() {
   write_return_meta "$scratch" "$notes"
 
   fail_stub="$(build_ingest_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "fail")"
-  out1="$(run_psn_real_writer "$scratch" "$fail_stub" 2>/dev/null)"
+  run_psn_real_writer "$scratch" "$fail_stub" >/dev/null 2>&1
   rc1=$?
   mid_count="$(spool_entry_count "$scratch")"
   mid_has_subject="false"
@@ -1383,7 +1383,7 @@ run_psn_real_writer() {
 
   write_return_meta "$scratch" "[]"
   succeed_stub="$(build_ingest_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "succeed")"
-  out2="$(run_psn_real_writer "$scratch" "$succeed_stub" 2>/dev/null)"
+  run_psn_real_writer "$scratch" "$succeed_stub" >/dev/null 2>&1
   rc2=$?
   post_count="$(spool_entry_count "$scratch")"
 
