@@ -767,7 +767,12 @@ auto_serialization_edge() {
   local op="${pair% *}" target="${pair#* }"
 
   local add_out add_rc=0
-  add_out=$(bash "$SCRIPT_DIR/update-task-status.sh" "$op" "$rt" "$target" "$session_id" --depends-on-add="[$ctn]" 2>&1) || add_rc=$?
+  # --state-file "$STATE_FILE" (Phase 2, Part 3): this run's own resolved state file, never the
+  # hardcoded live default update-task-status.sh would otherwise write through -- so a run
+  # pointed at a non-default --state-file (a test fixture, or any other isolated target) has its
+  # auto-serialization edge land there too, not in the real specs/state.json. In ordinary
+  # operation $STATE_FILE already IS the live default, so this is a no-op passthrough then.
+  add_out=$(bash "$SCRIPT_DIR/update-task-status.sh" "$op" "$rt" "$target" "$session_id" --depends-on-add="[$ctn]" --state-file="$STATE_FILE" 2>&1) || add_rc=$?
   if [ "$add_rc" -ne 0 ]; then
     echo "[orchestrate] WARNING: auto-serialization-edge FAILED for task #$rt -> #$ctn (overlap at $ov_path, update-task-status.sh exit $add_rc): $add_out" >&2
     return 0

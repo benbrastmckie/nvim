@@ -130,21 +130,30 @@ it. The `+40` net-line figure is likewise a hypothesis; measure the diff.
 
 ---
 
-### Phase 2: Route the live edge write to the given state file [NOT STARTED]
+### Phase 2: Route the live edge write to the given state file [COMPLETED]
 
 **Goal**: a live run pointed at a non-default `--state-file` writes the edge to that file, never
 to the live `specs/state.json`; live edge behavior is otherwise unchanged.
 
 **Tasks**:
-- [ ] Re-read `update-task-status.sh` and `state-write.sh` at HEAD (a sibling may have moved
+- [x] Re-read `update-task-status.sh` and `state-write.sh` at HEAD (a sibling may have moved
       either), confirming `STATE_FILE` is still hardcoded and `--state-file` still unsupported.
-- [ ] Add `--state-file PATH` to `update-task-status.sh`, forwarded to `state-write.sh
+      *(completed: confirmed at HEAD after sibling task 798's concurrent edits -- STATE_FILE was
+      still hardcoded, no --state-file flag existed, update-task-status.sh's --depends-on-add
+      call site was still the live write path -- Scope Hypothesis's CONTINGENCY path confirmed)*
+- [x] Add `--state-file PATH` to `update-task-status.sh`, forwarded to `state-write.sh
       --state-file`, defaulting to today's value when absent, with the `--regen-todo` step made
-      conditional on the resolved target being the default live path.
-- [ ] Pass `--state-file "$STATE_FILE"` from the live arm of the edge helper.
-- [ ] Add suite cases: the live run over Phase 1's colliding pair still adds the edge, and the
+      conditional on the resolved target being the default live path. *(completed:
+      --state-file=PATH, equals-joined to fit this script's single-token arg loop, threaded
+      through all 9 state-write.sh call sites in update_state_json())*
+- [x] Pass `--state-file "$STATE_FILE"` from the live arm of the edge helper. *(completed)*
+- [x] Add suite cases: the live run over Phase 1's colliding pair still adds the edge, and the
       edge lands in the `--state-file` target with the live `specs/state.json` untouched.
-- [ ] Run the source-store suites for both changed scripts and confirm green.
+      *(completed: Group 48 Case F in test-orchestrate-cycle-plan.sh)*
+- [x] Run the source-store suites for both changed scripts and confirm green. *(completed:
+      test-orchestrate-cycle-plan.sh and test-update-task-status.sh both 1 passed/0 failed,
+      run directly from the source store -- see the phase's own Verification notes for the
+      verify-touched.sh contamination-guard caveat)*
 
 **Timing**: 1.5 hours
 
