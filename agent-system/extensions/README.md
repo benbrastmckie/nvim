@@ -26,6 +26,7 @@ Extensions add domain-specific elements:
 | cslib | cslib | CSLib Lean 4 computer science library formalization support | [README](cslib/README.md) |
 | latex | latex | LaTeX document preparation | [README](latex/README.md) |
 | typst | typst | Modern document typesetting | [README](typst/README.md) |
+| logos | logos | House rules for a Logos manual written in Typst: numbered rule inventory, nine-lint checker, path-scoped rule file, layered over typst | [README](logos/README.md) |
 | python | python | Python development | [README](python/README.md) |
 | rust | rust | Rust development | [README](rust/README.md) |
 | nix | nix | NixOS and Home Manager configuration | [README](nix/README.md) |

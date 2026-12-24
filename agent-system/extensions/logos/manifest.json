@@ -1,0 +1,56 @@
+{
+  "name": "logos",
+  "version": "1.0.0",
+  "description": "House rules for a Logos manual written in Typst: a numbered rule inventory, a nine-lint checker, and a path-scoped rule file layered over the typst extension",
+  "task_type": "logos",
+  "dependencies": ["core", "typst"],
+  "provides": {
+    "agents": [],
+    "skills": [],
+    "commands": [],
+    "rules": ["logos-manual.md"],
+    "context": ["project/logos"],
+    "scripts": [
+      "logos-manual-lint.sh",
+      "logos-verify.sh",
+      "lib/logos-prose-stream.awk",
+      "lib/logos-lint-harness.typ",
+      "lib/logos-lean-index.awk",
+      "tests/test-logos-manual-lint.sh"
+    ],
+    "hooks": []
+  },
+  "routing_agents": {
+    "research": { "logos": "typst-research-agent" },
+    "plan": { "logos": "planner-agent" },
+    "implement": { "logos": "typst-implementation-agent" }
+  },
+  "hooks": {
+    "verification": "scripts/logos-verify.sh"
+  },
+  "keyword_overrides": {
+    "logos": {
+      "keywords": [
+        "logos manual",
+        "logos house style",
+        "logos house rules",
+        "logos writing style",
+        "veil manual",
+        "logos typst manual",
+        "manual house rules"
+      ],
+      "aliases": []
+    }
+  },
+  "merge_targets": {
+    "claudemd": {
+      "source": "EXTENSION.md",
+      "target": ".claude/CLAUDE.md",
+      "section_id": "extension_logos"
+    },
+    "index": {
+      "source": "index-entries.json",
+      "target": ".claude/context/index.json"
+    }
+  }
+}

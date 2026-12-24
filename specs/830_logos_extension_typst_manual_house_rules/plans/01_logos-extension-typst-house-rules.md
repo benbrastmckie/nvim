@@ -367,7 +367,7 @@ read at HEAD of the consumer repository, and by counting the suite's reported ca
 
 ---
 
-### Phase 3: Manifest, Rule File, Docs, and Registration [NOT STARTED]
+### Phase 3: Manifest, Rule File, Docs, and Registration [COMPLETED]
 
 **Goal**: Wire the extension: the manifest with its validated routing shape, the path-scoped rule
 file, `EXTENSION.md`, `README.md`, the row in `agent-system/extensions/README.md`,
@@ -375,7 +375,7 @@ file, `EXTENSION.md`, `README.md`, the row in `agent-system/extensions/README.md
 `engine-written-state-paths-lib.sh`.
 
 **Tasks**:
-- [ ] Write `manifest.json`: `name: "logos"`, `version: "1.0.0"`, `task_type: "logos"`,
+- [x] Write `manifest.json`: `name: "logos"`, `version: "1.0.0"`, `task_type: "logos"`,
       `dependencies: ["core", "typst"]`; `provides.agents: []`, `provides.skills: []`,
       `provides.commands: []`, `provides.rules: ["logos-manual.md"]`,
       `provides.context: ["project/logos"]`, `provides.scripts` listing all three Phase 2 scripts
@@ -386,21 +386,21 @@ file, `EXTENSION.md`, `README.md`, the row in `agent-system/extensions/README.md
       `hooks: {verification: "scripts/logos-verify.sh"}`; `keyword_overrides.logos` with the
       Logos-manual keyword set; `merge_targets` with `claudemd`
       (`section_id: "extension_logos"`) and `index` only — no `opencode_json`.
-- [ ] Write `rules/logos-manual.md` with YAML frontmatter `paths: ["typst/**/*.typ"]` and a
+- [x] Write `rules/logos-manual.md` with YAML frontmatter `paths: ["typst/**/*.typ"]` and a
       condensed, numbered restatement of Phase 1's inventory, each entry pointing at its owning
       context file. This is the only channel that reaches a `typst` dispatch without a discovery
       step, so it must be self-sufficient for the rules an agent must not break while editing.
-- [ ] Write `EXTENSION.md` as a pointer surface under the 60-line Rule U limit: the task-type
+- [x] Write `EXTENSION.md` as a pointer surface under the 60-line Rule U limit: the task-type
       routing table, the rule file's name and glob, and the context pointers. Confirm with
       `wc -l` before moving on.
-- [ ] Write `README.md`: purpose, the rule inventory's location, the lint and hook entry points,
+- [x] Write `README.md`: purpose, the rule inventory's location, the lint and hook entry points,
       the `typst` dependency and why the routing points at another extension's agents, and the
       per-document-`STYLE.md` boundary (research Decision 5). Mention every declared script by
       basename — `check-extension-docs.sh` checks declared observers against README mentions.
-- [ ] Add the `logos` row to `agent-system/extensions/README.md`'s "Available Extensions" table,
+- [x] Add the `logos` row to `agent-system/extensions/README.md`'s "Available Extensions" table,
       in the position the existing `typst` row's neighbourhood suggests, with the `[README](logos/README.md)`
       docs link in the established shape.
-- [ ] Write `index-entries.json` with one entry per Phase 1 context file: canonical `project/logos/...`
+- [x] Write `index-entries.json` with one entry per Phase 1 context file: canonical `project/logos/...`
       paths (never a `.claude/` or `context/` prefix), `domain: "project"`,
       `subdomain: "logos"`, a `summary`, a `line_count`, and `load_when` using only the allowed
       keys (`agents`, `commands`, `task_types`, `always`). Set `load_when.task_types` to
@@ -408,22 +408,22 @@ file, `EXTENSION.md`, `README.md`, the row in `agent-system/extensions/README.md
       `planner-agent` to any entry's `load_when.agents` — the adaptive query ORs its dimensions,
       so naming the shared planner would load this domain's content into every other domain's
       plan dispatch.
-- [ ] Fill `line_count` by running
+- [x] Fill `line_count` by running
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, never
       by hand.
-- [ ] **Immediately before editing, re-read both of the following** (task 888 is making the
+- [x] **Immediately before editing, re-read both of the following** (task 888 is making the
       identical registration for `translation` on this same working tree this same cycle):
       `agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh` and
       `agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh`.
-- [ ] Add exactly one literal, `"agent-system/extensions/logos/index-entries.json"`, to
+- [x] Add exactly one literal, `"agent-system/extensions/logos/index-entries.json"`, to
       `engine_written_state_paths()`'s array in alphabetical position (between `literature` and
       `nix`), changing no other member.
-- [ ] Update the test's hardcoded expected member count (28 at the starting commit) to the
+- [x] Update the test's hardcoded expected member count (28 at the starting commit) to the
       **observed** length of the array as it stands after the edit —
       `bash -c 'source agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh; engine_written_state_paths | jq "length"'`
       — never to a number carried from this plan. If 888 has already landed its own literal, the
       observed length will be 30, not 29.
-- [ ] Review the one registered context note whose content this phase touches: `logos`'s own
+- [x] Review the one registered context note whose content this phase touches: `logos`'s own
       `index-entries.json` `summary` fields are authored here together with the context files, and
       `agent-system/extensions/README.md`'s new row is this extension's registration description.
       Reach and record a stated conclusion that each `summary` matches the file it describes,

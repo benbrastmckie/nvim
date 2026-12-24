@@ -116,6 +116,7 @@ engine_written_state_paths() {
 '"agent-system/extensions/latex/index-entries.json",'\
 '"agent-system/extensions/lean/index-entries.json",'\
 '"agent-system/extensions/literature/index-entries.json",'\
+'"agent-system/extensions/logos/index-entries.json",'\
 '"agent-system/extensions/nix/index-entries.json",'\
 '"agent-system/extensions/nvim/index-entries.json",'\
 '"agent-system/extensions/present/index-entries.json",'\

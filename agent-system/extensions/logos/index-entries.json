@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "path": "project/logos/README.md",
+      "line_count": 100,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Navigation index and the authoritative numbered rule inventory (L1-L41)",
+      "keywords": ["logos", "house rules", "rule inventory"]
+    },
+    {
+      "path": "project/logos/standards/writing-style.md",
+      "line_count": 171,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Sentence, paragraph, punctuation, and economy rules (L1-L13)",
+      "keywords": ["logos", "writing style", "sentence rules", "economy"]
+    },
+    {
+      "path": "project/logos/standards/statement-environments.md",
+      "line_count": 109,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "The nine-environment decision procedure and label/numbering scheme (L14-L17)",
+      "keywords": ["logos", "statement environments", "decision procedure", "labels"]
+    },
+    {
+      "path": "project/logos/standards/proofs-in-appendix.md",
+      "line_count": 56,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Proofs confined to the appendix (L18-L20)",
+      "keywords": ["logos", "proofs", "appendix"]
+    },
+    {
+      "path": "project/logos/standards/ordering-and-references.md",
+      "line_count": 99,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Term order, forward references, and the #gloss escape mechanism (L21-L25)",
+      "keywords": ["logos", "forward references", "term order", "gloss"]
+    },
+    {
+      "path": "project/logos/standards/tables-and-figures.md",
+      "line_count": 54,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Table size, figure/table labels (L26-L28)",
+      "keywords": ["logos", "tables", "figures"]
+    },
+    {
+      "path": "project/logos/standards/manual-structure.md",
+      "line_count": 51,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Chapter/section/appendix hierarchy, imports, the main file (L29-L31)",
+      "keywords": ["logos", "manual structure", "chapters", "imports"]
+    },
+    {
+      "path": "project/logos/standards/notation.md",
+      "line_count": 55,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Notation macros and their introduction order (L32-L34)",
+      "keywords": ["logos", "notation", "macros"]
+    },
+    {
+      "path": "project/logos/standards/terminology.md",
+      "line_count": 64,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "The five reserved words, and the term registry check (L35-L36)",
+      "keywords": ["logos", "terminology", "reserved words", "term registry"]
+    },
+    {
+      "path": "project/logos/standards/lean-citation.md",
+      "line_count": 63,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "Lean pointers and the correspondence table (L37-L39)",
+      "keywords": ["logos", "lean citation", "correspondence table"]
+    },
+    {
+      "path": "project/logos/standards/revision-protocol.md",
+      "line_count": 78,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "The seven-pass revision protocol (L40)",
+      "keywords": ["logos", "revision protocol"]
+    },
+    {
+      "path": "project/logos/standards/typst-overrides.md",
+      "line_count": 37,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "What this extension overrides in the typst extension, by rule number (L41)",
+      "keywords": ["logos", "typst overrides"]
+    },
+    {
+      "path": "project/logos/patterns/appendix-proof-pattern.md",
+      "line_count": 51,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "The #proof-of call, the prf: label, one proof per statement",
+      "keywords": ["logos", "proof-of", "appendix proof pattern"]
+    },
+    {
+      "path": "project/logos/templates/chapter-template.md",
+      "line_count": 76,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "A copy-ready chapter skeleton",
+      "keywords": ["logos", "chapter template"]
+    },
+    {
+      "path": "project/logos/templates/appendix-template.md",
+      "line_count": 52,
+      "load_when": {
+        "agents": ["typst-research-agent", "typst-implementation-agent"],
+        "task_types": ["logos", "typst"]
+      },
+      "domain": "project",
+      "subdomain": "logos",
+      "summary": "A copy-ready appendix skeleton",
+      "keywords": ["logos", "appendix template"]
+    }
+  ]
+}
