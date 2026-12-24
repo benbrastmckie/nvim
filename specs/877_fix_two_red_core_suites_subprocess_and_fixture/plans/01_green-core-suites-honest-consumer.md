@@ -1,7 +1,7 @@
 # Implementation Plan: Task #877
 
 - **Task**: 877 - Make the core suite battery green in the source store and honest in a deploy consumer
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: None
 - **Research Inputs**: None — no research round ran this cycle; the description is itself a specification carrying measured evidence, and its one open verdict was re-derived during planning (see Overview)

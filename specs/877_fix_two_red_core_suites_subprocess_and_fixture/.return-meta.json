@@ -1,10 +1,124 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/summaries/01_green-core-suites-honest-consumer-summary.md",
+      "summary": "Repaired case 21e's own counting instrument (not the library), isolated the context-budget fixture from the live deployed tree, fixed the mixed-posture gitignore predicate, rostered 4 (not 6) source-store-only suites, added an orphan prune to deploy-headless.sh, and confirmed all of it in a substitute consumer (sapience-app) after redeploying."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Made test-batch-admission-lib.sh and test-verify-deploy-context-budget.sh reliably green in the source store, fixed a mixed-posture gitignore false-FAIL, extended the source-store-only skip roster with 4 measured suites, added a deployed-tree orphan prune to deploy-headless.sh, and confirmed all four fixes in a real consumer after redeploying both this repo and the consumer."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
+    "agent-system/extensions/core/scripts/deploy-headless.sh",
+    "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
+    "agent-system/extensions/core/scripts/tests/known-failures.txt",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-orphans.sh",
+    "agent-system/extensions/core/scripts/tests/test-run-all-selection.sh",
+    "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+    "agent-system/extensions/core/scripts/tests/test-specs-ignore-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh",
+    "agent-system/extensions/core/scripts/verify-touched.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo's test corpus, common.sh defines a git() safety-guard FUNCTION whenever the top-level script's basename matches test-*.sh (common.sh:682). This shadows the real git binary at the bash function-resolution level. Any test shim that captures a real executable path via `command -v <name>` instead of `type -P <name>` will silently capture a function/alias/builtin name instead of a path if that name happens to be shadowed -- exec'ing that captured 'path' then re-resolves via PATH, which can self-recurse if a fakebin shim prepended to PATH is still live. Use `type -P` whenever a shim needs to call through to the real underlying binary, never `command -v`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/summaries/01_green-core-suites-honest-consumer-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "command -v",
+        "type -P",
+        "bash function shadowing",
+        "test shim",
+        "git guard"
+      ]
+    },
+    {
+      "content": "git check-ignore -q (index-aware) answers 'is this tree excluded' wrongly for a mixed posture (tree excluded in .gitignore, one or more files force-tracked beneath it): it reports 'not ignored' the instant any path beneath the tree is tracked. git check-ignore --no-index -q answers purely from .gitignore pattern-matching, never consulting the index, so it stays correct for the tree-level question regardless of individual tracked exceptions. Use --no-index for a tree-level 'is this whole directory excluded' predicate; keep the index-aware form for a single-path 'is this specific file ignored' predicate, since those need the index.",
+      "category": "PATTERN",
+      "source_artifact": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/summaries/01_green-core-suites-honest-consumer-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git check-ignore",
+        "--no-index",
+        "mixed posture",
+        "gitignore",
+        "specs tree"
+      ]
+    },
+    {
+      "content": "When a Lua/bash deploy pipeline has an existing DETECTION-only function (here: manager.find_orphans(), used by a verification gate) that already implements a full exclusion contract (runtime artifacts, merged/generated paths, .syncprotect), the cheapest way to add an ACTING version (here: an actual prune) is to call the same detection function unchanged and act on its result, rather than reimplementing or widening the exclusion logic at the new call site. Verified via a dedicated plant-then-redeploy fixture, not just the pre-existing detection-only test.",
+      "category": "PATTERN",
+      "source_artifact": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/summaries/01_green-core-suites-honest-consumer-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-headless.sh",
+        "find_orphans",
+        "detection vs action",
+        "reuse",
+        "orphan prune"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-batch-admission-lib.sh case 21e",
+      "predicate": "root cause is",
+      "value": "A bash function named git(), defined by common.sh whenever a sourcing script's own basename matches test-*.sh, shadows the real git binary. The case's own instrument captured `real_git=$(command -v git)`, which returned the bare function name 'git' rather than an absolute path; execing that name inside a freshly-spawned #!/usr/bin/env bash child (where the function is not defined) re-resolved via PATH straight back to the fakebin shim itself -- a same-PID self-exec loop bounded only by the surrounding `timeout 5`. Fixed by switching to `type -P git`, which bypasses function/alias/builtin resolution unconditionally.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh:756"
+    },
+    {
+      "subject": "git check-ignore index-awareness",
+      "predicate": "measured fact",
+      "value": "git check-ignore -q -- <dir> (index-aware) reports rc 1 (not ignored) for a directory matched by a .gitignore rule the instant ANY file beneath that directory is tracked, even when the directory-level exclusion itself is unambiguous. git check-ignore --no-index -q -- <dir> correctly reports rc 0 for the same mixed posture, since it answers purely from pattern-matching and never consults the index. Confirmed directly in a throwaway fixture repo (specs/ wholly ignored, one file force-added).",
+      "confidence": 0.95
+    },
+    {
+      "subject": "run-all.sh SOURCE_STORE_REQUIRED_BASENAMES roster",
+      "predicate": "correction",
+      "value": "A task description claimed 7 candidate suites and asserted 6 of them need a local agent-system/extensions/ source store to run. Direct measurement in a real consumer (sapience-app) showed only 4 actually fail there: test-deploy-propagation.sh, test-gate-cache-equivalence.sh, test-routing-resolution.sh, test-verify-deploy-gate-selection.sh. test-git-commit-scoped.sh and test-source-store-path-lib.sh genuinely pass in a consumer and should never be rostered as source-store-required.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh orphan pruning",
+      "predicate": "design decision",
+      "value": "deploy-headless.sh's default (non-wipe) mode now calls the pre-existing, already-tested manager.find_orphans() Lua function (previously detection-only, used by verify-deploy.sh gate 13) and deletes every path it returns via vim.fn.delete(path, 'rf'), reporting each removal by name. No new exclusion logic was added: find_orphans() already excludes runtime artifacts, merged/generated paths (settings.json, settings.local.json, context/index.json, CLAUDE.md), and every .syncprotect-listed path before returning its orphans list. --wipe mode is untouched since its rm-rf-then-regenerate sequence cannot leave an orphan behind.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": ".syncprotect path format",
+      "predicate": "measured fact",
+      "value": ".syncprotect entries are target_dir-relative (e.g. 'context/repo/project-overview.md'), NOT project-root-relative with a '.claude/' prefix. Confirmed against the real repo's own .syncprotect file and against loader.lua's copy_file() rel_path convention (e.g. 'extensions/<name>/manifest.json', no '.claude/' prefix). A test fixture that plants a .syncprotect entry with the wrong prefix will see the planted path pruned/unprotected instead of preserved.",
+      "confidence": 0.9,
+      "source_loc": ".syncprotect"
+    },
+    {
+      "subject": "/home/benjamin/Projects/Sapience",
+      "predicate": "measured fact",
+      "value": "This directory has no .git at its root, despite carrying its own .claude-extensions.json and deployed .claude tree (last deployed 2026-12-16, core + other extensions active). deploy-headless.sh refuses to deploy there ('Refusing to deploy the extension tree outside a repository'). A real, git-backed nested consumer exists at /home/benjamin/Projects/Sapience/sapience-app (core + 6 other extensions, no local agent-system/) and was used as the substitute consumer for task 877's Phase 6 confirmations instead.",
+      "confidence": 0.95
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 15
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

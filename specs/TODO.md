@@ -13,10 +13,9 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,877,887,888,898,905,912 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,896,906,918,919 | 593,877,887,888 | agent-system, cloud-offload, core-agent-system |
-| 3 | 916 | 896 | in-session-clearable consent gates |
-| 4 | 917 | 916,918 | in-session-clearable consent gates |
+| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,887,888,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,916,919 | 593,887,888,896 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 3 | 917 | 916,918 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -47,9 +46,8 @@ next_project_number: 921
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-877 [IMPLEMENTING] — A green core battery in the source store and in a deploy...
-  └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
-  └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
+906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
+918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
 
 ### Sapience
 
@@ -74,8 +72,8 @@ next_project_number: 921
 
 888 [NOT STARTED] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 896 [NOT STARTED] — Admission reads what a dispatch will write: a subtractive...
+898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -134,8 +132,7 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 ---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
@@ -162,7 +159,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (not_started)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -347,8 +344,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 906. Verify touched lean path coverage
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
@@ -435,8 +431,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -553,11 +548,12 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 877. A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [877_fix_two_red_core_suites_subprocess_and_fixture/plans/01_green-core-suites-honest-consumer.md]
+- **Summary**: [877_fix_two_red_core_suites_subprocess_and_fixture/summaries/01_green-core-suites-honest-consumer-summary.md]
 
 **Description**: Make the core suite battery green in the source store and honest in a deploy consumer: one red suite here, and three defects that make a consumer repository report a false red or a false skip.
 
