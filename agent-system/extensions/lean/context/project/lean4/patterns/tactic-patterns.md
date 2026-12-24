@@ -37,6 +37,35 @@ exported alias rather than a root-level declaration, so no `_root_.`-prefixed es
 Use `==` (`BEq`) for the Boolean comparison instead — it is the same test, with no change to the
 surrounding statement.
 
+**Pitfall — nested `Finset`-quantified `Decidable` instances don't combine as a nested `iff`.** A
+membership test stated as an `iff` against a further `Finset`-quantified test — for example
+`a ∈ s ↔ (∃ x ∈ t, q x)` — will not synthesize a single `Decidable` instance for the whole `iff`
+automatically, even though each side is independently decidable on its own. The failure surfaces
+as a bare "failed to synthesize instance" on the whole `iff`, with nothing pointing at which side
+is the problem. Decide each side to a `Bool` separately (`decide (a ∈ s)`, `decide (∃ x ∈ t, q
+x)`) and compare the two resulting `Bool`s with `==` instead of asking `Decidable` to combine the
+`iff` directly; factor each clause of a structure predicate built this way into its own named
+helper rather than inlining the quantifier. Pin this in advance rather than discovering it
+mid-proof — the two-`Bool`-comparison rewrite is a different proof shape from the one a
+straight-line `iff` statement suggests, and discovering that only after the direct form fails to
+elaborate costs a rewrite of every lemma already stated in the direct shape.
+
+### native_decide vs. `set_option maxRecDepth`
+`native_decide` closes a decidable goal by compiling and running native code, and its proof term
+carries the `Lean.ofReduceBool` axiom as a result (visible under `#print axioms`) — in contrast
+with plain `decide`, which stays axiom-free because it finishes by kernel reduction alone. Raising
+`set_option maxRecDepth <n>` to let that kernel reduction finish adds no axiom either; it only
+lifts an elaboration/kernel recursion-depth ceiling.
+
+A `maxRecDepth` budget overrun is therefore a hazard distinct from the goal's search-space size: a
+goal can be small enough to decide quickly once the ceiling is raised, or large enough that no
+practical ceiling finishes it — raising the budget only ever addresses the first case. Treat a
+`maxRecDepth` failure as "the ceiling was too low for a goal that was always going to finish" and
+a search-space failure as "no ceiling will make this goal finish," and diagnose which one is in
+front of you before reaching for either `native_decide` or a larger budget. See
+`domain/lean4-syntax.md`'s `set_option ... in` ordering pitfall for the syntax this option must
+follow when combined with a docstring.
+
 ### aesop
 Automated proof search.
 ```lean

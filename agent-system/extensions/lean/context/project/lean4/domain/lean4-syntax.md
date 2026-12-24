@@ -151,3 +151,30 @@ Chained `set_option ... in` lines are otherwise unproblematic. Separately, Mathl
 `maxHeartbeats` style linter requires an explanatory comment between the `set_option
 maxHeartbeats` line and the declaration it guards — omitting it triggers a style-lint failure
 independent of the parse-order issue above.
+
+**Axiom cost of `maxRecDepth` vs. `native_decide`**: raising this budget to let `decide` finish by
+kernel reduction adds no axiom; `native_decide` does, via `Lean.ofReduceBool`. See
+`patterns/tactic-patterns.md`'s `native_decide vs. set_option maxRecDepth` entry for the full
+contrast and why a budget overrun and a search-space problem are distinct hazards.
+
+### A Class at a Coerced Carrier Does Not Synthesize
+
+Instance search runs at *reducible* transparency, so a class instance stated for a carrier reached
+only through a non-reducible (or merely semireducible) coercion or `def` will not be found by
+plain `inferInstance`, even when the instance genuinely exists for the underlying type. The
+diagnostic shape is the generic "failed to synthesize instance" error — for an instance the reader
+knows exists — which is the tell that the problem is transparency, not a missing instance.
+Remedy: pass the instance positionally with `inferInstanceAs` at every application site
+(`inferInstanceAs (SomeClass ActualCarrier)`), rather than relying on unification to unfold the
+coercion during search.
+
+### Structural Recursion Over a Multi-Index Inductive Does Not Reduce by `rfl`
+
+A `def` compiled by structural recursion over an inductive family indexed by more than one
+argument goes through the equation compiler's `brecOn` machinery rather than reducing directly, so
+`rfl` does not close an equation about it — even though the definition is total and the equation
+is true. The discriminating observation: a *non-recursive* sibling `def` over the same inductive
+family still reduces by `rfl`, so the failure tracks the recursion, not the inductive's index
+count by itself. Remedy: add one `@[simp]`-tagged equation lemma per constructor (the
+auto-generated `.eq_n` lemmas, or a hand-stated and `simp`-tagged equivalent) and rewrite with
+`simp` instead of reaching for `rfl`.

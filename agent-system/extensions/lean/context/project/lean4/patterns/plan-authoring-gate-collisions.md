@@ -271,3 +271,76 @@ Goal's proof will not read pre-authorizes the narrow ledger-row remedy at author
 naming the ledger file, the hand-insert technique, and the adjacent existing row — and carries
 the ledger file in its own file scope. It does not name `runLinter --update` as a remedy, and
 does not reach for a `set_option` for this category.
+
+## Condition 11 — A Build-Shaped Verification Tier Is Silent About Marker, Index, and Linter-Baseline Gates
+
+**Trigger, checkable before the criterion is written**: a phase's declared Verification Tier
+names only build-shaped checks (`lake build`, `lake-build-guard.sh build`, a target-scoped `lake
+build Foo.Bar`) and nothing else. A full build exercises none of the three gate families below,
+so a build-only Tier is silent about all three at once, not merely under-scoped on one:
+
+1. **Phase-heading and checklist markers** — the `### Phase N: ... [STATUS]` heading and its
+   `- [ ]`/`- [x]` checklist items are never touched by a build; marking them is a separate,
+   mechanical authoring duty a build does not substitute for.
+2. **Generated-index surfaces** — module-inventory blocks and any project-level index file
+   (Condition 1's surfaces, and this repository's own `index-entries.json` `line_count`/keyword
+   agreement) are regenerated and checked by their own dedicated scripts, never by `lake build`.
+3. **Linter-baseline deltas** — a repo-wide lint, sweep, or grep baseline (Condition 4) is its
+   own gate family, run by its own invocation; a clean build says nothing about whether that
+   baseline moved.
+
+**Plan-authoring consequence**: a phase whose own work touches a marker, an index, or a lint
+baseline must name the check for that family explicitly in its Verification Tier. A build-only
+Tier is read as covering the build and nothing else, never as implicitly covering these three by
+proximity.
+
+## Condition 12 — A Bundling Binder Plus a Prose Constraint Owes Its Own Marker Line, Checked Independently of the Binder's Own Marker
+
+A bracketed bundling binder — a declaration that groups several sub-obligations under one
+syntactic form — paired with a constraint stated only in prose owes an explicit marker line
+recording that constraint. The marker vocabulary `check-module-invariants.sh` accepts is closed,
+so an ad hoc phrase standing in for one of the recognized markers is not read as satisfying the
+duty at all.
+
+**The two checks are independent, not sequential.** Satisfying C34b — the bundling binder's own
+structural marker requirement — can still leave C34a failing, the separate check that the
+prose-stated constraint itself carries its own marker line. Treating C34b as a superset of C34a,
+on the assumption that a well-formed bundle already implies its constraint is marked, is the
+specific mistake this condition exists to name.
+
+**Plan-authoring consequence**: a plan introducing a bracketed bundling binder with any
+constraint named only in prose must schedule the marker line for that constraint as its own
+checklist item, never folded into the task that produces the binder's own structural marker —
+and must verify C34a and C34b independently, never inferring one from the other.
+
+## Condition 13 — `lake-build-guard.sh`'s Share Window Is Content- and Scope-Keyed, Not a Blanket Replay
+
+**Trigger, checkable before the criterion is written**: a phase's Verification Tier invokes
+`lake-build-guard.sh build` (directly, or via a wrapper) and the phase's own edits land within
+the guard's default 900 s share window of a prior build over the identical scope. The guard may
+REPLAY that prior result — stdout, stderr, and exit status — instead of running a fresh build,
+but only when every one of its sharing conditions holds together: the prior record reached
+`state == complete`; its recorded post-build fingerprint equals the current tree's fingerprint;
+its own pre- and post-build fingerprints agree with each other (nothing moved while that build
+was running); its recorded scope_key (the lake argument vector plus the content of every file
+argument) matches the current invocation's; the record is younger than the window; and
+`--no-share` was not passed.
+
+An ordinary edit that changes tracked file content already changes the fingerprint and falls
+through to a real build on its own — the window is not a blanket "always replay within the
+window" rule, and a plan should not state it as one. `--no-share` is the deliberate override for
+the cases the fingerprint comparison cannot be trusted to catch: the documented narrow edge in
+the guard's default fingerprint mode (a restore or edit that reproduces an identical file size
+and an identical nanosecond-resolution mtime), or any verification criterion that must guarantee
+a fresh compile regardless of whether the fingerprint happens to still match (for instance,
+re-confirming the surrounding environment itself, not merely the tracked tree, still passes).
+
+**Plan-authoring consequence**: state this condition as what it is — a content- and scope-keyed
+share window with one named, narrow blind spot — never as "the guard always replays within its
+window." Pass `--no-share` only where the criterion's own guarantee requires bypassing the share
+path, never as a default added to every invocation.
+
+No condition in this file duplicates Condition 1 or Condition 7: Condition 11 is about a
+Verification Tier's own silence regarding marker/index/lint gate families as a whole, not about
+the two generated surfaces a line-count change trips; Condition 13 is about the share window's
+sharing predicate, not about the `longFile` ceiling's acceptance-window arithmetic.

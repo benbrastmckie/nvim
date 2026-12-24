@@ -64,7 +64,7 @@
     },
     {
       "path": "project/lean4/domain/lean4-syntax.md",
-      "line_count": 153,
+      "line_count": 180,
       "load_when": {
         "agents": [
           "lean-research-agent",
@@ -76,16 +76,20 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Advanced Lean 4 syntax and metaprogramming",
+      "summary": "Advanced Lean 4 syntax and metaprogramming, plus elaboration-behaviour pitfalls: coerced-carrier instance synthesis at reducible transparency, and structural recursion over a multi-index inductive not reducing by rfl",
       "keywords": [
         "lean4",
         "syntax",
-        "metaprogramming"
+        "metaprogramming",
+        "reducible-transparency",
+        "inferInstanceAs",
+        "brecOn",
+        "equation-lemma"
       ]
     },
     {
       "path": "project/lean4/patterns/tactic-patterns.md",
-      "line_count": 159,
+      "line_count": 188,
       "load_when": {
         "agents": [
           "lean-implementation-agent"
@@ -96,11 +100,15 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Common proof patterns and tactics in Lean 4",
+      "summary": "Common proof patterns and tactics in Lean 4, including nested-Finset Decidable-iff synthesis and the native_decide-vs-maxRecDepth axiom contrast",
       "keywords": [
         "lean4",
         "proofs",
-        "tactics"
+        "tactics",
+        "decidable",
+        "finset",
+        "native_decide",
+        "maxRecDepth"
       ]
     },
     {
@@ -177,7 +185,7 @@
     },
     {
       "path": "project/lean4/patterns/plan-authoring-gate-collisions.md",
-      "line_count": 273,
+      "line_count": 346,
       "load_when": {
         "agents": [
           "lean-research-agent",
@@ -189,7 +197,7 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Ten gate surfaces a Lean plan author must enumerate before writing a verification criterion: generated-surface collisions, verify-deploy.sh target shape, unsatisfiable sweeps, baseline-delta lint criteria, plus the batch env-linter's unusedArguments ledger-row remedy",
+      "summary": "Thirteen gate surfaces a Lean plan author must enumerate before writing a verification criterion: generated-surface collisions, verify-deploy.sh target shape, unsatisfiable sweeps, baseline-delta lint criteria, the batch env-linter's unusedArguments ledger-row remedy, build-only Verification Tiers silent about marker/index/lint gates, bundling-binder marker independence, and lake-build-guard.sh's content/scope-keyed share window",
       "keywords": [
         "lean4",
         "plan-authoring",
@@ -200,7 +208,11 @@
         "verification-criteria",
         "nolints",
         "runLinter",
-        "unusedArguments"
+        "unusedArguments",
+        "verification-tier",
+        "marker-vocabulary",
+        "lake-build-guard",
+        "share-window"
       ]
     },
     {
