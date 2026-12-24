@@ -198,7 +198,7 @@ can route it.
 Phase 2 measures, ratchets and redeploys what Phase 1 lands, so it cannot start until Phase 1 is
 committed. The ten candidates inside Phase 1 share no ordering edge and are one phase.
 
-### Phase 1: Cut the ten candidates from the eager surface [IN PROGRESS]
+### Phase 1: Cut the ten candidates from the eager surface [COMPLETED]
 
 **Goal**: the source-store eager surface measures at or below 82,900 B, with every removed passage
 either already stated in, or moved to, a named non-eager file.
@@ -277,25 +277,25 @@ either already stated in, or moved to, a named non-eager file.
       (plan-time grep: `keyword_overrides` section, silent dependency loading, `## Lifecycle
       Hooks`); re-confirm the depth-limit-of-5 and circular-detection facts by grep and keep any
       that is absent. Est. 700 B. *(completed: 707 B reclaimed by C1 plus 77 B from the literature pointer sentence, which misdescribed the shortened section and was reworded shorter; core merge source 17,320 -> 16,536 B; depth-limit-of-5, circular detection, silent dependency loading, lifecycle hooks and keyword_overrides all confirmed present in the two guides)*
-- [ ] **Reconcile `line_count`** for the two context notes that received text:
+- [x] **Reconcile `line_count`** for the two context notes that received text:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/standards/git-workflow-narrative.md,agent-system/extensions/literature/context/project/literature/patterns/literature-command-modes.md`.
       The deployed copy of this generator is not edited by this plan and writes only to the source
-      store, so it gives a true result before the redeploy.
-- [ ] **Review both registration descriptions against the new content.** Read the `summary` field
+      store, so it gives a true result before the redeploy. *(completed: narrative 425 -> 449, command-modes 41 -> 86; --check passes with 0 mismatches)*
+- [x] **Review both registration descriptions against the new content.** Read the `summary` field
       of the `standards/git-workflow-narrative.md` entry in core's `index-entries.json` and of the
       `project/literature/patterns/literature-command-modes.md` entry in literature's, each
       against what the note now contains, and amend each so it names the added material (the
       literature summary currently reads "two-mode `/literature`, discovery tiers" and is expected
       to need the `--lit` flag reference added). Neither extension's `README.md` has a row for
       either note (plan-time `grep -c` returned 0 in both); re-confirm with the same grep and
-      record the conclusion in the record file.
-- [ ] **Re-measure** and append to the record file the after-bytes for each edited eager file, the
-      new TOTAL, and each candidate's actual reclaim beside its estimate.
-- [ ] **If the new TOTAL is above 82,900 B**: do not move the baseline and do not cut anything not
+      record the conclusion in the record file. *(completed: both summaries amended; neither README has a row for either note)*
+- [x] **Re-measure** and append to the record file the after-bytes for each edited eager file, the
+      new TOTAL, and each candidate's actual reclaim beside its estimate. *(completed: TOTAL 81,499 B, 1,401 B under the ceiling; 5,417 B reclaimed against 5,970 B estimated)*
+- [x] **If the new TOTAL is above 82,900 B**: do not move the baseline and do not cut anything not
       listed above. Mark this phase `[PARTIAL]`, and state in the record file the shortfall and
       which candidates under-delivered, so the plan can be revised with further candidates judged
-      on their own merits.
+      on their own merits. *(completed: condition not met — TOTAL is 81,499 B, so the phase closes normally)*
 
 **Timing**: 2.5 hours
 

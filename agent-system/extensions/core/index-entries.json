@@ -3608,7 +3608,7 @@
       "path": "standards/git-workflow-narrative.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative, session ID lifecycle, branch strategy, and commit-failure error handling",
+      "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative (including the clean-tree exemption and the /todo safety-commit flow), session ID generation and lifecycle, branch strategy, the git surface boundary map, the review-and-comment prohibition's motivating failure modes, and commit-failure error handling",
       "line_count": 449,
       "keywords": [
         "git-workflow",
