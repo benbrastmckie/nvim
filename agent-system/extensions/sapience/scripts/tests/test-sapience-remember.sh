@@ -5,8 +5,9 @@
 #
 # Modelled on test-sapience-publish.sh's own harness (build_scratch, write_binding,
 # build_curl_stub, common_test_pass/_fail), scoped down to sapience-remember.sh's simpler
-# --subject/--value CLI and its one GET call (/v1/people/projects) -- it never reaches a
-# POST, so no POST/ingest-kos stub branch is needed here.
+# --subject/--value CLI and its GET call (/v1/people/projects, used by Cases 1/4/5) plus its
+# POST call (/ingest-kos, used by Case 8 -- every other case passes --dry-run and so never
+# reaches it at all).
 #
 # Cases:
 #   (1) A fixture .sapience/project.json binding plus a stubbed GET /v1/people/projects list
@@ -17,6 +18,11 @@
 #   (4) --project-key wins over the binding and makes no GET /v1/people/projects call.
 #   (5) Binding present but the project list has no matching entry: still writes (exits 0),
 #       untagged, with a stderr warning -- never a refusal, never a dropped note.
+#   (8) POST /ingest-kos response classification (the exit-1/exit-2 split
+#       postflight-sapience-notes.sh's spool/replay logic depends on): a body carrying none of
+#       written/gated/set_aside (e.g. a bare error body) exits 1 (transport/server-error class,
+#       replayable); gated, a non-empty set_aside array, and written:0 each still exit 2 (a
+#       durable verdict, parked on sight); written:1 with ok:true exits 0.
 #   (6) Policy invariant (Ruling 1): settings-fragment.json's permissions.allow[] holds
 #       exactly the seven mcp__sapience__* read grants and none of sapience_remember/
 #       sapience_wrapup/sapience_handoff/sapience_adddoc.
@@ -142,10 +148,11 @@ run_remember() {
 }
 
 # build_curl_stub -- installs a curl stub dispatching on URL substring, driven by
-# STUB_PROJECTS_BODY/STUB_PROJECTS_CODE (GET /v1/people/projects, the only call this script
-# ever makes under --dry-run -- it never reaches a POST under --dry-run). Tracks, via a file
-# under the given tracking dir, which branch was hit. Echoes the stub directory (to prepend to
-# PATH).
+# STUB_PROJECTS_BODY (GET /v1/people/projects, the resolution call) and STUB_INGEST_BODY (POST
+# /ingest-kos, the actual write -- reached only by a case that omits --dry-run; every pre-
+# existing case in this suite passes --dry-run and so never exercises this branch at all, per
+# this suite's own original header note). Tracks, via a file under the given tracking dir, which
+# branch was hit. Echoes the stub directory (to prepend to PATH).
 build_curl_stub() {
   local stub_dir="$1" hit_dir="$2"
   mkdir -p "$stub_dir" "$hit_dir"
@@ -156,6 +163,10 @@ case "\$url" in
   *v1/people/projects*)
     echo "projects" >> "$hit_dir/branch_hits"
     printf '%s' "\${STUB_PROJECTS_BODY:-{\\}}"
+    ;;
+  *ingest-kos*)
+    echo "ingest" >> "$hit_dir/branch_hits"
+    printf '%s' "\${STUB_INGEST_BODY:-{\\}}"
     ;;
   *)
     echo "test stub: unrecognized URL: \$url" >&2
@@ -286,6 +297,83 @@ ${out3}"
     common_test_pass "(5) no matching project-list entry: a warning is printed to stderr"
   else
     common_test_fail "(5) no matching project-list entry: a warning is printed to stderr" "stderr=$(cat "$err_file" 2>/dev/null)"
+  fi
+}
+
+# =====================================================================================
+# Case 8: POST /ingest-kos response classification. No binding (unlinked, simplest path) and no
+# --dry-run, so each sub-case actually reaches the stubbed POST.
+# =====================================================================================
+{
+  # 8a: a body with none of written/gated/set_aside (a bare error body) is not an ingest
+  # verdict -- exit 1, replayable.
+  scratch="$(build_scratch)"
+  hit_dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  stub_dir="$(build_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "$hit_dir")"
+  err_file="$(mktemp -p "$TOP_WORKDIR")"
+  STUB_INGEST_BODY='{"error":"internal server error"}' \
+    run_remember_stubbed "$scratch" "$stub_dir" --subject X --value Y 2>"$err_file" >/dev/null
+  rc=$?
+  if [ "$rc" -eq 1 ]; then
+    common_test_pass "(8a) error body (no written/gated/set_aside key) exits 1"
+  else
+    common_test_fail "(8a) error body (no written/gated/set_aside key) exits 1" "rc=$rc stderr=$(cat "$err_file" 2>/dev/null)"
+  fi
+}
+{
+  # 8b: gated >= 1 is a durable silent-loss verdict -- exit 2.
+  scratch="$(build_scratch)"
+  hit_dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  stub_dir="$(build_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "$hit_dir")"
+  STUB_INGEST_BODY='{"ok":true,"gated":1}' \
+    run_remember_stubbed "$scratch" "$stub_dir" --subject X --value Y >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ]; then
+    common_test_pass "(8b) gated >= 1 exits 2"
+  else
+    common_test_fail "(8b) gated >= 1 exits 2" "rc=$rc"
+  fi
+}
+{
+  # 8c: a non-empty set_aside array is a durable silent-loss verdict -- exit 2.
+  scratch="$(build_scratch)"
+  hit_dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  stub_dir="$(build_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "$hit_dir")"
+  STUB_INGEST_BODY='{"ok":true,"set_aside":[{"why":"duplicate","id":42}]}' \
+    run_remember_stubbed "$scratch" "$stub_dir" --subject X --value Y >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ]; then
+    common_test_pass "(8c) non-empty set_aside array exits 2"
+  else
+    common_test_fail "(8c) non-empty set_aside array exits 2" "rc=$rc"
+  fi
+}
+{
+  # 8d: written: 0 (nothing durably stored) is a durable silent-loss verdict -- exit 2.
+  scratch="$(build_scratch)"
+  hit_dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  stub_dir="$(build_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "$hit_dir")"
+  STUB_INGEST_BODY='{"ok":true,"written":0}' \
+    run_remember_stubbed "$scratch" "$stub_dir" --subject X --value Y >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 2 ]; then
+    common_test_pass "(8d) written: 0 exits 2"
+  else
+    common_test_fail "(8d) written: 0 exits 2" "rc=$rc"
+  fi
+}
+{
+  # 8e: written: 1 with ok: true is the genuine success verdict -- exit 0.
+  scratch="$(build_scratch)"
+  hit_dir="$(mktemp -d -p "$TOP_WORKDIR")"
+  stub_dir="$(build_curl_stub "$(mktemp -d -p "$TOP_WORKDIR")" "$hit_dir")"
+  STUB_INGEST_BODY='{"ok":true,"written":1}' \
+    run_remember_stubbed "$scratch" "$stub_dir" --subject X --value Y >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    common_test_pass "(8e) written: 1 with ok: true exits 0"
+  else
+    common_test_fail "(8e) written: 1 with ok: true exits 0" "rc=$rc"
   fi
 }
 
