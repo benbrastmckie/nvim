@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md",
+      "summary": "Census of fixed-timing gate criteria across verify-deploy.sh, tests/run-all.sh, orchestrate-cycle-postflight.sh, and measure-gate-costs.sh; records a per-gate load-aware shape (decline-and-report-indeterminate for lint gates, scale-with-concurrency for gate 8 at both its outer and inner-suite-timeout layers) and confirms measure-gate-costs.sh and orchestrate-cycle-postflight.sh already implement the target shape."
+    }
+  ],
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 898 to create an implementation plan",
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a_898",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "verify-deploy.sh's generalized per-gate timeout-kill contention tagging (gate-ceiling-fit Phase 6) is deliberately annotation-only and never reclassifies a load-induced kill as pass or indeterminate -- a prior, considered design decision with rejected alternatives recorded inline. A task asking for load-aware gate verdicts (decline the red, or scale the band) is asking to go further than that prior policy for the load-sensitive subset of gates, not merely to discover an existing mechanism.",
+      "category": "PATTERN",
+      "source_artifact": "specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-deploy.sh", "contention-tagging", "load-aware", "gate-timeout", "annotation-only"]
+    },
+    {
+      "content": "Gate 8's real load-sensitivity lives one layer deeper than verify-deploy.sh's own gate-level 1500s outer timeout: tests/run-all.sh enforces a uniform 600s per-suite timeout (RUN_ALL_SUITE_TIMEOUT_S, env-overridable) with no load awareness at all, and a suite killed there surfaces as an ordinary NEW suite failure invisible to the gate-level CONTENTION annotation (which only fires on the outer rc=124 kill path). This inner layer is the more plausible root cause of a gate-8-passes-idle-fails-under-load reproduction than the outer gate timeout.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["run-all.sh", "RUN_ALL_SUITE_TIMEOUT_S", "gate8", "per-suite-timeout", "load-aware"]
+    },
+    {
+      "content": "measure-gate-costs.sh is already the reference implementation for 'decline to charge a load-induced red, report indeterminate': it refuses (exit 2) to record any cost sample when load exceeds threshold (default 2.0), samples load per-RUN rather than only pre/post, marks a per-row valid column and a file-level # ALL_VALID= header, and refuses to let a newly-contaminated run overwrite a previously-clean artifact (writes the contaminated data to a sibling .contaminated-<timestamp> file instead). Any future load-aware-verdict mechanism in this codebase should match this shape rather than inventing a new one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["measure-gate-costs.sh", "load-guard", "ALL_VALID", "overwrite-guard", "cost-measurement"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Two largely independent parts (gate-verdict code changes in verify-deploy.sh; a gated idle-host measurement run plus a decision-record update) each touch a large file at multiple sites and have a real ordering constraint (code changes land before the idle measurement window is used), warranting explicit phases over a single light plan.",
+    "evidence": [
+      "verify-deploy.sh carries two distinct load-aware edit sites (lint-gate decline-shape, gate-8 scale-shape) plus run-all.sh's inner per-suite timeout threaded through from verify-deploy.sh",
+      "Part 2's artifact regeneration depends on a confirmed-idle host window, a dependency the code-change phase does not share",
+      "orchestrate-cycle-postflight.sh needs only a documentation-level change, already separable from the verify-deploy.sh work",
+      "the decision record update is explicitly the last step, gated on the regenerated artifacts' real figures"
+    ]
+  },
+  "dispatch_seq": 5
+}

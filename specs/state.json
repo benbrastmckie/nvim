@@ -2307,7 +2307,7 @@
     {
       "project_number": 898,
       "project_name": "load_aware_gate_verdicts",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Make gate verdicts and cost measurements load-aware",
       "description": "Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.\n\nWHY. A gate whose pass criterion is fixed (a timeout, a spawn bound, a benchmark band) passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. It reproduced here under a multi-dispatch batch (account: closed record `port_pipeline_and_translation_extension_design`).\n\nEDIT TARGETS (core only, under `agent-system/extensions/core/scripts/`): `verify-deploy.sh`, `orchestrate-cycle-postflight.sh`, `measure-gate-costs.sh` and its two cost artifacts; and `specs/decisions/suite-cost-delete-keep-verdict.md`, which takes a realized-state paragraph.\n\nRESEARCH OWED FIRST. A census of which gates carry fixed timing or spawn-count criteria.\n\nPART 1 (898), gate verdicts. Two admissible shapes: give the gate the load it runs under so its band scales with concurrency, or have it decline to charge a load-induced red and report the measurement as indeterminate. Choose one per gate, recorded and justified against that gate's purpose. Not admissible: widening every band until nothing fails.\n\nPART 2 (842, archived), cost artifacts. Its precondition, sustained idleness, is one this host never offers (one attempt read load 1.49 to 1.77 before and 3.26 to 3.86 after), so it is the same problem as part 1 and is solved with it, not waited for.\n- Regenerate the suite hints (`measure-gate-costs.sh --regen-hints --skip-gate-measure`) and the gate cost model (`measure-gate-costs.sh`); trust a sample by the written file's own `# ALL_VALID=` header.\n- Re-time `test-gate-cache-equivalence.sh`; the earlier 576.6 s reading is void. Its only trustworthy figure is the 543.0 s hint row dated 2026-10-16.\n- Record the realized saving against the 1,406,493 ms baseline, and say whether `gate-cost-model.csv` still covers one gate of about 26.\n- Never: raise the load threshold above 2.0, skip the gate measure while still writing a cost artifact, hand-edit an artifact, or interfere with another session's processes. All figures here [CARRIED-UNVERIFIED: task 842].\n\nORDER. Measure after task 900 moves suites between tiers: the artifacts describe the battery 900 changes.\n\nDONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape; a load-induced red is reported as indeterminate or scaled; both artifacts carry `ALL_VALID=true` figures under the load-aware method, with the realized saving stated.",
@@ -2323,9 +2323,15 @@
         "agent-system/extensions/core/scripts/tests/suite-cost-hints.txt",
         "specs/decisions/suite-cost-delete-keep-verdict.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md",
+          "type": "report",
+          "summary": "Census of fixed-timing gate criteria across verify-deploy.sh, tests/run-all.sh, orchestrate-cycle-postflight.sh, and measure-gate-costs.sh; records a per-gate load-aware shape (decline-and-report-indeterminate for lint gates, scale-with-concurrency for gate 8 at both its outer and inner-suite-timeout layers) and confirms measure-gate-costs.sh and orchestrate-cycle-postflight.sh already implement the target shape."
+        }
+      ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T08:46:57Z",
+      "last_updated": "2026-12-24T09:07:52Z",
       "audit_verdict": {
         "proposal": {
           "id": "load_aware_gate_verdicts",
@@ -2361,7 +2367,27 @@
           "consumes": "The re-tiered default battery: the cost artifacts are re-measured over the suites as 900 leaves them."
         }
       },
-      "session_id": "sess_1798101957_a7178a_898"
+      "session_id": "sess_1798101957_a7178a",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Two largely independent parts (gate-verdict code changes in verify-deploy.sh; a gated idle-host measurement run plus a decision-record update) each touch a large file at multiple sites and have a real ordering constraint (code changes land before the idle measurement window is used), warranting explicit phases over a single light plan.",
+        "evidence": [
+          "verify-deploy.sh carries two distinct load-aware edit sites (lint-gate decline-shape, gate-8 scale-shape) plus run-all.sh's inner per-suite timeout threaded through from verify-deploy.sh",
+          "Part 2's artifact regeneration depends on a confirmed-idle host window, a dependency the code-change phase does not share",
+          "orchestrate-cycle-postflight.sh needs only a documentation-level change, already separable from the verify-deploy.sh work",
+          "the decision record update is explicitly the last step, gated on the regenerated artifacts' real figures"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-24T09:07:52Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 904,
