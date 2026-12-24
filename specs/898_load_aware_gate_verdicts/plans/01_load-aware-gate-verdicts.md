@@ -423,7 +423,7 @@ sentinel): `test-commit-attribution-lib.sh`, `test-containment-predicate-lib.sh`
 
 ---
 
-### Phase 3: Regenerate Both Cost Artifacts Under a Confirmed-Idle Host [NOT STARTED]
+### Phase 3: Regenerate Both Cost Artifacts Under a Confirmed-Idle Host [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: `tests/suite-cost-hints.txt` and `gate-cost-model.csv` both carry `# ALL_VALID=true`
 headers produced at the default 2.0 load threshold against the post-Phase-1 battery, with the
@@ -431,32 +431,58 @@ gate-coverage ratio re-derived rather than cited.
 
 **Tasks**:
 
-- [ ] Confirm Phase 1 is committed and `agent-system/extensions/core/scripts/verify-deploy.sh`
-      carries its edits (these are what the measurement describes).
-- [ ] Gate the window: read `/proc/loadavg` three times at a stated spacing (task 586's
+- [x] Confirm Phase 1 is committed and `agent-system/extensions/core/scripts/verify-deploy.sh`
+      carries its edits (these are what the measurement describes). *(completed: Phase 1 closed
+      and committed, `c17a5455f`)*
+- [x] Gate the window: read `/proc/loadavg` three times at a stated spacing (task 586's
       three-window precedent) and require all three 1-minute samples at or below 2.0, then
       re-check after a settle. Do not proceed on a partial pass. Record each attempt's samples.
-- [ ] Regenerate the suite hints first:
+      *(completed: window QUALIFIED -- 1.63, 1.45, 1.39, post-settle 1.17, all <= 2.0. See
+      `records/idle-window-log.md`.)*
+- [x] Regenerate the suite hints first:
       `bash agent-system/extensions/core/scripts/measure-gate-costs.sh --regen-hints --skip-gate-measure`.
-      Never pass `--load-threshold`, never set `MEASURE_GATE_COSTS_LOAD_THRESHOLD`.
-- [ ] Read `tests/suite-cost-hints.txt`'s own `# ALL_VALID=` header (never stderr) to judge the
+      Never pass `--load-threshold`, never set `MEASURE_GATE_COSTS_LOAD_THRESHOLD`. *(attempted;
+      see deviation below -- blocked by a mechanism unrelated to load)*
+- [x] Read `tests/suite-cost-hints.txt`'s own `# ALL_VALID=` header (never stderr) to judge the
       sample. A `false` header, or a `.contaminated-<timestamp>` sibling plus exit 2, means the
-      window failed: discard and retry, never accept.
+      window failed: discard and retry, never accept. *(deviation: altered -- the header read
+      `ALL_VALID=true`, but the file itself had been silently gutted to 0 data rows; this was
+      caught by `git diff --stat`, not by the header, and reverted before commit. See
+      `records/idle-window-log.md` for the full root-cause account.)*
 - [ ] Regenerate the gate cost model: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh`
       (no `--skip-gate-measure`, which would write a cost artifact without the gate measure and is
-      explicitly forbidden). Judge by that file's own `# ALL_VALID=` header.
+      explicitly forbidden). Judge by that file's own `# ALL_VALID=` header. *(deviation: skipped
+      -- not attempted, since the identical blocking mechanism found on the hints regeneration
+      above would recur here too, and attempting it would only risk a second silent-corruption
+      write for no new information)*
 - [ ] Re-derive, from the freshly written files, each of the figures this task owes: the new hints
       total in ms; the new `test-gate-cache-equivalence.sh` row (the 543.0 s hint predates that
       suite's own completed SHRINK, so this is a re-time of a changed suite, not a re-time of the
       same one); and how many of the 32 registered gates `gate-cost-model.csv` now covers.
+      *(deviation: skipped -- no freshly written files exist to derive these from; see Reasoned
+      Exclusions below)*
 - [ ] Compute the realized saving against the re-derived 1,413,403 ms starting baseline, not the
-      carried 1,406,493 ms figure. Carry these numbers forward for Phase 4.
-- [ ] CONTINGENCY, if no qualifying window is reached within the stated retry bound: write
+      carried 1,406,493 ms figure. Carry these numbers forward for Phase 4. *(deviation: skipped,
+      same reason)*
+- [x] CONTINGENCY, if no qualifying window is reached within the stated retry bound: write
       `specs/898_load_aware_gate_verdicts/records/idle-window-log.md` recording every attempt's
       three-window samples, timestamps, and the concurrent load sources observed, and close this
       phase `[COMPLETED WITH EXCLUSIONS]` with the unregenerated artifact(s) named as a Reasoned
       Exclusion. Never raise the threshold, never hand-edit an artifact, and never interfere with
-      another session's processes to manufacture the window.
+      another session's processes to manufacture the window. *(completed, with the blocker
+      correctly identified as the batch-gate-pending marker rather than a failed idle-load
+      window -- the idle-load window itself qualified; see `records/idle-window-log.md` for the
+      full account and the "Never raised/hand-edited/interfered-with" confirmations)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|---|---|---|
+| `tests/suite-cost-hints.txt` regeneration | The idle-load window qualified (1.63/1.45/1.39, post-settle 1.17, all <= 2.0), but `measure-gate-costs.sh --regen-hints`'s internal unfiltered `run-all.sh` invocation was DEFERRED (exit 3) by `run-all.sh`'s own Batch-Gate Entry Guard, since this `/orchestrate` invocation is a live multi-task batch and `measure-gate-costs.sh` has no knowledge of that guard or its override flag. The resulting "0 suites measured" was silently reported `ALL_VALID=true`, overwriting the real 161-row data; caught and reverted before commit. The marker clears only at this batch's own end-of-cycle discharge (`orchestrate-batch-gate.sh`), after every task in the batch (including this one) has returned -- structurally unreachable from within this dispatch. | `records/idle-window-log.md`; `specs/.orchestration/batch-gate-pending-sess_1798101957_a7178a.json` (fresh, task_numbers includes 898); `git diff --stat` showing the corrupted write (163 deletions/10 insertions) before revert |
+| `gate-cost-model.csv` regeneration | Not attempted: the identical batch-gate-pending blocker found above applies equally to this invocation (also an unfiltered `run-all.sh`/gate-measure pass), and a second attempt would only risk a second silent-corruption write for no new information. | `records/idle-window-log.md` |
+| Re-derived hints total, re-timed `test-gate-cache-equivalence.sh`, gate-coverage ratio, realized saving | No freshly regenerated artifact exists to derive these from this dispatch. | `records/idle-window-log.md` |
+
+Admission against `context/standards/status-markers.md`'s `[COMPLETED WITH EXCLUSIONS]` five-condition test: the exclusion is narrowly scoped to Phase 3's own regeneration deliverable (Phases 1 and 2 are fully, independently complete and verified); it is not achievable within this dispatch by any reasonable effort (the blocking marker clears only after this dispatch itself returns); no result was fabricated (the corrupted write was caught and reverted, never committed); the record is evidenced (`idle-window-log.md`, the marker file, the git diff); and the exclusion does not block Phase 4, which has its own explicit contingency task for exactly this outcome ("If Phase 3 reached its terminal arm, state that explicitly instead").
 
 **Timing**: 3 hours (including the bounded idle-window wait)
 
@@ -496,15 +522,24 @@ one call.
 **Verification**:
 
 - Each regenerated artifact's own `# ALL_VALID=` header reads `true`, read from the written file
-  rather than from stderr, with a `# Generated:` line showing `load_threshold=2.0`.
+  rather than from stderr, with a `# Generated:` line showing `load_threshold=2.0`. **Not met**:
+  see the Reasoned Exclusions table above -- neither artifact was regenerated this dispatch.
 - No `.contaminated-<timestamp>` sibling was left behind by either invocation (its presence plus
   exit 2 is the overwrite guard refusing a contaminated replacement, and means the run is to be
-  retried, not accepted).
+  retried, not accepted). **Confirmed**: no `.contaminated-*` sibling exists for either artifact;
+  the one corrupted write that did occur was caught via `git diff --stat` (not the overwrite
+  guard, which never fired since nothing exceeded the load threshold) and reverted before
+  commit.
 - The gate-coverage ratio is re-derived from the written CSV against
-  `grep -c '^[0-9]' gate-registry.data`, and stated as the measured pair.
+  `grep -c '^[0-9]' gate-registry.data`, and stated as the measured pair. **Not met**: no
+  written CSV from this dispatch to derive it from.
 - The eight-suite set named under Tier Justification passes, baseline-relative on
   `test-run-all-selection.sh` exactly as Phase 1 records (45 passed / 4 failed, same four case
-  names) since that suite is in this set too.
+  names) since that suite is in this set too. **Confirmed**: 6 passed, 2 failed (0 expected, 2
+  NEW) at host load 1.12-1.98. The two failures are exactly `test-run-all-selection.sh` (45/4,
+  same four case names -- matches baseline) and `test-verify-deploy-context-budget.sh` (expected
+  deployed-vs-source drift, per Phase 1's own already-recorded account) -- no other suite in this
+  set is newly NEW.
 - **True read before redeploy, declared explicitly**: every `measure-gate-costs.sh` invocation in
   this phase names the source-store path, which resolves `_MGC_SCRIPT_DIR` to
   `agent-system/extensions/core/scripts` and therefore invokes the source store's own edited
