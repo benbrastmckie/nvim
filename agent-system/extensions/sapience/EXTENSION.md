@@ -5,19 +5,10 @@ vault at app.spnc.ai. See `~/.dotfiles/docs/sapience.md` for the machine configu
 
 **Per-repo activation**: loading this extension into a repo is the ONLY thing that turns
 Sapience on there; unloading it turns it off again. `settings-fragment.json` carries 7
-permission grants (the read-shaped tools) and five hooks (`SessionStart`, `UserPromptSubmit`,
-`PreToolUse`, `SessionEnd`, `Stop`), merged only while loaded. A separate, user-level
-`SessionStart` hook registers or removes this project's own `~/.claude.json` MCP entry: a
-companion-owned `~/.dotfiles/config/claude/settings.json` entry is the durable writer, with
-this extension's own installer converging on the identical command as a second writer -- six
-hook surfaces total, five extension-merged. See `domain/per-repo-scoping.md`.
-
-**What this extension adds**: besides the grants and hooks above, four scripts deployed to
-`.claude/scripts/`: `scripts/sapience-retrieve.sh` (Stage 3.5 `memory_context`),
-`scripts/sapience-remember.sh` plus `scripts/postflight-sapience-notes.sh` (postflight wrapup
-below), and `scripts/sapience-tag-pending.sh` (pre-review ledger tagging). See
-`domain/per-repo-scoping.md` for all four scripts' contracts/hazards and the per-project
-MCP-registration triad (`setup-sapience-mcp.sh`, the registration hook, installer, verifier).
+permission grants (the read-shaped tools) and five hooks, merged only while loaded; a sixth,
+user-level `SessionStart` hook registers this project's own `~/.claude.json` MCP entry, and four
+scripts deploy to `.claude/scripts/`. See `domain/per-repo-scoping.md` for the hook surfaces,
+the scripts' contracts and hazards, and the MCP-registration triad.
 
 **Postflight wrapup**: mechanically anchored, not instruction-dependent. The completing
 implementation agent emits 3-8 notes as the top-level `sapience_notes` array in
@@ -33,18 +24,15 @@ by a counter-instruction in this extension's own surfaces (the nudge text is ven
 cannot be edited directly). Nothing is lost -- the finding surfaces repo-tagged through the
 bounded postflight pass above instead.
 
-**Primary-session content-scoping residual, not closed.** One of three hooks
-(`UserPromptSubmit`) sends a repo identifier on `POST /v1/cli/context`; the server ignores it
-and returns no per-item attribution to filter or label by. No hook is suppressed or narrowed --
-see `domain/injection-site-scoping.md` for the measurement, both owner actions, and
-`scripts/verify-sapience-context-scoping.sh`'s falsifiability probe.
+**Primary-session content-scoping residual, not closed.** The server ignores the repo
+identifier `UserPromptSubmit` sends on `POST /v1/cli/context` and returns no per-item
+attribution; no hook is suppressed or narrowed. See `domain/injection-site-scoping.md`.
 
 **`/sapience`**: assembles a draft vault update from local and vault state, always ending in ONE approval picker before any write; review/sync/coverage/pending/stats stay the GNOME launchers.
 
-**Mechanical gap**: an `mcp__sapience__*` tool failure cannot be intercepted mechanically from
-this repository (vendor-owned `~/.sapience/mcp.py`); the only remedy is best-effort agent
-self-report via `issue-record.sh`, same class. See `domain/per-repo-scoping.md`'s "Hazards"
-section for the full account.
+**Mechanical gap**: an `mcp__sapience__*` tool failure cannot be intercepted mechanically
+(vendor-owned `~/.sapience/mcp.py`); self-report it via `issue-record.sh`. See
+`domain/per-repo-scoping.md`'s "Hazards" section.
 
 ### Context Pointers
 

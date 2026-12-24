@@ -261,7 +261,7 @@ either already stated in, or moved to, a named non-eager file.
       opening paragraphs. Then re-read core's `## Literature Mode (--lit) — Extension Pointer`
       sentence against the shortened section and fix its wording only if it now misdescribes it,
       never growing it. Est. 1,500 B. *(completed: 1,453 B reclaimed, 4,918 -> 3,465 B; the 1,728 B block moved verbatim under a new "--lit Flag Reference" section; the core pointer sentence is re-read and fixed in the C1 commit, which edits the same file)*
-- [ ] **S1 — sapience `EXTENSION.md`: fold four descriptive paragraphs to pointers, delete-only.**
+- [x] **S1 — sapience `EXTENSION.md`: fold four descriptive paragraphs to pointers, delete-only.**
       Candidates: "Per-repo activation" (hook-by-hook enumeration), "What this extension adds"
       (the four-script list), "Primary-session content-scoping residual", and "Mechanical gap".
       For each sentence removed, first confirm the fact is stated in
@@ -269,7 +269,7 @@ either already stated in, or moved to, a named non-eager file.
       a sentence with no such home stays. Kept verbatim: "Postflight wrapup", the "Do NOT call
       `sapience_remember` proactively mid-run" instruction, "Superseding the vendor SessionStart
       nudge", the `/sapience` line, and the Context Pointers list. No sapience context note is
-      edited. Est. 1,000 B.
+      edited. Est. 1,000 B. *(completed: 958 B reclaimed, 3,910 -> 2,952 B, 60 -> 48 lines; every removed fact confirmed by grep in per-repo-scoping.md or injection-site-scoping.md; the 7-grant count and the self-report instruction are kept in the eager file)*
 - [ ] **C1 — core `merge-sources/claudemd.md`, Task-Type-Based Routing: replace the three
       extension-authoring paragraphs** (dependencies, lifecycle hooks, `keyword_overrides`; 938 B)
       with one sentence pointing at `context/guides/extension-development.md` and
