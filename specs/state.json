@@ -97,17 +97,19 @@
     {
       "project_number": 907,
       "project_name": "flaky_suites_under_concurrent_sweep",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.",
       "topic": "agent-system",
       "file_scope": [
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-handoff-dispatch-identity.sh",
         "agent-system/extensions/core/scripts/tests/test-handoff-recover-outcome-concurrent.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh"
       ],
       "created": "2026-12-20T15:43:57Z",
-      "last_updated": "2026-12-24T02:50:00Z",
+      "last_updated": "2026-12-24T02:55:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "flaky_suites_under_concurrent_sweep",
@@ -125,14 +127,13 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1798079940_0d78ac_907",
+      "session_id": "sess_1798079940_0d78ac",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two concrete, independently-diagnosed, localized fixes (a fixed-path rename in one suite, a reorder of one timestamp capture in another) plus one small new regression-guard test, with no architectural ambiguity left to resolve.",
+        "verdict": "implement",
+        "rationale": "Both defects are reproduced and the fixes were prototyped green on scratch copies; nothing is left to research, divide or wait for.",
         "evidence": [
-          "root cause confirmed by direct code reading and a literal-string grep match against a second suite",
-          "root cause for the second suite corroborated by a live timing measurement",
-          "fix scope is two existing files plus one small new test file, no design decisions pending"
+          "a forced 1.1s delay at the window_start capture fails 8 of 13 identity checks and 6 of 10 recover-outcome checks on the unfixed suites",
+          "the same delay passes 13/13 and 10/10 on prototyped fixes, including four concurrent instances"
         ]
       },
       "route_verdict_history": [
@@ -142,6 +143,13 @@
           "dispatch_seq": 6,
           "timestamp": "2026-12-24T02:49:24Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 9,
+          "timestamp": "2026-12-24T02:55:47Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -149,6 +157,11 @@
           "path": "specs/907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md",
           "type": "report",
           "summary": "Identifies two independent root causes: test-orchestrate-recover-outcome.sh's hardcoded /tmp/caseN.stderr paths collide with test-orchestrate-check-dispatch-fresh.sh's identical literal names under run-all.sh's parallel pool; test-handoff-dispatch-identity.sh captures window_start after its fixture already wrote the handoff file, leaving a margin-free 1-second mtime race."
+        },
+        {
+          "path": "specs/907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md",
+          "type": "plan",
+          "summary": "Two-phase light plan: fix the timestamp-ordering race in both suites and scope the recover-outcome stderr paths, then land a concurrent-pair guard that forces the race."
         }
       ],
       "next_artifact_number": 2,
@@ -2167,7 +2180,7 @@
     {
       "project_number": 904,
       "project_name": "spool_and_replay_sapience_postflight_notes",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "general",
       "title": "Spool and replay Sapience postflight notes so a vault outage no longer loses the batch",
       "description": "Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.\n\nPROBLEM (measured). During an /orchestrate run in the logos-frontend repo (session sess_1797727382_eb866a), 5 of 6 Sapience postflight notes for one completed task were lost permanently. Each failure reported `sapience-remember.sh: curl request to /ingest-kos failed after 3 retries`. Five consecutive losses are one outage outlasting the per-note retry ceiling, not five independent transport blips.\n\nROOT CAUSE (located in the source store at agent-system/extensions/sapience/ -- NOT a deployed .claude/** mirror, and NOT the vendor-owned ~/.sapience/mcp.py MCP-tool gap, which genuinely cannot be intercepted from a consumer repo; this is a different, extension-owned and fixable surface):\n- scripts/sapience-remember.sh:315-320 posts to /ingest-kos with `curl -sS --connect-timeout 3 --max-time 8 --retry 3 --retry-delay 1 --retry-connrefused`, a per-note ceiling of roughly 30 seconds. Its own comment at lines 302-306 records that the retry was added because \"a single transport blip used to lose the note outright\", and that same comment at line 303 already names the gap: \"the caller in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure\".\n- scripts/postflight-sapience-notes.sh:27-29 holds the actual structural gap: it issues one sapience-remember.sh call per honored note and, on a non-zero exit, mirrors the failure to issue-record.sh as one `infrastructure/transport unavailable` row and CONTINUES -- its own header states \"never aborts on first failure, never retries\". There is no durable queue, no spool, no replay.\n- Consequence: the existing retry only covers an outage shorter than one note's ceiling. Anything longer loses every note in the batch with no recovery path.\n\nCONSTRAINT ANY FIX MUST RESPECT. sapience-remember.sh:308-314 records a deliberate tradeoff: a write through /ingest-kos is PERMANENT and the endpoint accepts no idempotency key, so naive replay risks duplicate KOs in the vault's review queue. That comment explicitly says \"If the endpoint ever accepts an idempotency key, pass it here and this tradeoff disappears\". RESEARCH MUST ESTABLISH whether /ingest-kos now accepts such a key BEFORE choosing between passing a key to the endpoint, a local sent-ledger, or a content-hash dedupe. Do not assume.\n\nWHAT THE FIX MUST ACHIEVE. A note that fails to post is persisted to a durable local spool rather than dropped, and is replayed on a later run, with duplicate-suppression that respects the permanence constraint above.\n\nSETTLED SCOPE DECISION (operator-confirmed, do not re-litigate). The replay drain runs at the start of each postflight-sapience-notes.sh run ONLY. A SessionStart drain was considered and deliberately excluded: it would change the extension's settings-fragment.json hook surface, which every repo loading the extension inherits, and the operator chose the narrower blast radius. Keep every edit inside the extension's own scripts/ tree plus the one domain doc. Consequence accepted: notes recover on the next completed task in that repo, not sooner.\n\nRESEARCH POINTERS (two corrections to the creation-time brief, both verified at creation time -- re-verify, do not trust blindly):\n- There is NO existing `spool` anywhere in the extension. `grep -rni spool agent-system/extensions/sapience/` returns nothing. The creation-time brief asserted sapience-remember.sh \"already contains a spool mention\" to be checked before designing a new one; that is false. The nearest existing prior art is the word \"queue\" at sapience-remember.sh:303 and :313 (prose, not a mechanism), and a genuinely relevant lock-beside-a-queue-directory pattern at scripts/sapience-tag-pending.sh:50, which takes a `.ledger.lock` next to its queue parent so it never races a concurrent writer. That locking pattern, not a nonexistent spool, is the real local precedent to follow for a concurrently-drained spool directory.\n- scripts/lib/sapience-api-lib.sh (shared API helpers, with sapience_api_init/sapience_post/sapience_get) is the natural home for shared spool/replay logic, BUT sapience-remember.sh does not source it at all -- it issues the raw curl above. The lib is currently sourced only by sapience-retrieve.sh, sapience-vault-read.sh, sapience-publish.sh and sapience-project-bind.sh. So siting the logic in the lib requires first wiring the writer to the lib (a larger change to a permanent-write path than it looks), or siting the spool helper elsewhere. Research must decide which, explicitly.\n- context/project/sapience/domain/per-repo-scoping.md documents the current contract in its \"Hazards\" and \"Tagged-Write Call Site\" sections and will need updating if the contract changes.\n\nVERIFICATION REQUIREMENT. A test that does not require a real vault outage -- an injectable failing endpoint or a forced-failure flag -- exercising both the spool-on-failure and the replay-with-dedupe paths. scripts/tests/ is the existing home for this extension's suites (test-postflight-sapience-notes.sh and test-sapience-remember.sh already exist and should be extended rather than duplicated).\n\nNOT DUPLICATES (backlog reconciliation). The audit returned every overlap verdict at a maximum semantic score of 0.029 -- mechanical file-territory overlap with closed Sapience tasks, i.e. noise, not genuine prior coverage. Two near neighbours are explicitly NOT duplicates: project 600 (sapience_retrieve_cold_start_retry) added a bounded cold-start retry on the vault READ path only, and project 635 (enforce_sapience_postflight_wrapup_write) mechanically anchored the postflight wrapup WRITE call site but gave it no durable queue. Neither provides a spool or replay for a failed write.\n\nSITING NOTE FOR THE IMPLEMENTER. Every edit lands under /home/benjamin/.config/nvim/agent-system/extensions/sapience/. Never hand-author under any repo's .claude/** deploy tree -- that tree is regenerated and such an edit is silently wiped. After implementation, each consuming repo picks the change up via its own redeploy.\n\nFILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh, agent-system/extensions/sapience/scripts/lib/, agent-system/extensions/sapience/scripts/tests/, agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
@@ -2216,7 +2229,7 @@
         "agent-system/extensions/sapience/scripts/tests/test-postflight-sapience-notes.sh",
         "agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh"
       ],
-      "last_updated": "2026-12-24T02:55:07Z",
+      "last_updated": "2026-12-24T02:55:27Z",
       "session_id": "sess_1798079940_0d78ac",
       "route_verdict": {
         "verdict": "implement",
@@ -2245,8 +2258,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 5
+        "overrides": 2,
+        "consumed_seq": 10
       }
     },
     {

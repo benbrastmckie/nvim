@@ -50,7 +50,7 @@ next_project_number: 921
 877 [PLANNING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
-907 [PLANNING] — Make test-handoff-dispatch-identity.sh and...
+907 [PLANNED] — Make test-handoff-dispatch-identity.sh and...
 920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
@@ -58,7 +58,7 @@ next_project_number: 921
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-904 [PLANNED] — Spool and replay Sapience postflight notes so a vault outage...
+904 [IMPLEMENTING] — Spool and replay Sapience postflight notes so a vault outage...
 
 ### Cloud Offload
 
@@ -338,11 +338,12 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 907. Flaky suites under concurrent sweep
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md]
+- **Plan**: [907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md]
 
 **Description**: Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.
 
@@ -371,7 +372,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
