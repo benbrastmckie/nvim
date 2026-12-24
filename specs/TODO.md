@@ -13,8 +13,8 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,546,593,640,679,718,808,813,815,818,830,833,887,888,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,916,919 | 593,887,888,896 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,546,593,640,679,718,808,813,815,818,830,833,887,891,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
+| 2 | 883,916,919 | 593,887,896 | agent-system, cloud-offload, in-session-clearable consent gates |
 | 3 | 917 | 916,918 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -69,8 +69,7 @@ next_project_number: 921
 
 ### Core Agent System
 
-888 [IMPLEMENTING] — Translation extension: the five root files and the twelve...
-  └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
+891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 896 [PLANNED] — Admission reads what a dispatch will write: a subtractive...
 898 [PLANNED] — Make gate verdicts and cost measurements load-aware
 
@@ -492,8 +491,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
@@ -514,11 +512,12 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 ---
 
 ### 888. Translation extension: the five root files and the twelve context files
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Plan**: [888_translation_extension_skeleton_and_routing/plans/01_translation-extension-skeleton-routing.md]
+- **Summary**: [888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md]
 
 **Description**: Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.
 

@@ -1,10 +1,131 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+      "summary": "All three plan phases completed: twelve context files, five root files plus the core engine-written-state registration, and the five-rung routing probe for typescript:port (adopted, no fallback taken)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Authored the translation extension's five root files and twelve context files, registered its index-entries.json in core's engine-written-state path set (29 members, up from 28), and measured the full routing probe for typescript:port against the live ladder, the lifecycle hook, and a live lean4:lake control -- adopting typescript:port with no fallback. Corrected the manifest's provides block mid-run once check-extension-docs.sh surfaced 11 FAILs instead of the plan's named 3, and landed a scoped follow-up fixing a missing Available Extensions table row."
+  },
+  "modified_files": [
+    "agent-system/extensions/translation/context/project/translation/README.md",
+    "agent-system/extensions/translation/context/project/translation/domain/argument-parsing.md",
+    "agent-system/extensions/translation/context/project/translation/domain/exit-code-conventions.md",
+    "agent-system/extensions/translation/context/project/translation/domain/jq-to-typed-data.md",
+    "agent-system/extensions/translation/context/project/translation/domain/flock-to-typed-lock.md",
+    "agent-system/extensions/translation/context/project/translation/domain/subprocess-policy.md",
+    "agent-system/extensions/translation/context/project/translation/patterns/test-strategy-translation.md",
+    "agent-system/extensions/translation/context/project/translation/patterns/known-failing-ledger.md",
+    "agent-system/extensions/translation/context/project/translation/patterns/port-pipeline-stages.md",
+    "agent-system/extensions/translation/context/project/translation/patterns/shared-registration-census.md",
+    "agent-system/extensions/translation/context/project/translation/patterns/shell-native-seam.md",
+    "agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md",
+    "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
+    "agent-system/extensions/translation/manifest.json",
+    "agent-system/extensions/translation/README.md",
+    "agent-system/extensions/translation/EXTENSION.md",
+    "agent-system/extensions/translation/index-entries.json",
+    "agent-system/extensions/translation/opencode-agents.json",
+    "specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json",
+    "agent-system/extensions/README.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a manifest's design record gives its 'complete intended content' with provides arrays sized for the extension's eventual fully-built state, the actual authoring plan for an early build phase frequently narrows those arrays to only the subset needed to satisfy specific check-extension-docs.sh rules (Rule B/W: routing_agents/hooks resolvability). Writing the design record's full provides verbatim in an early phase produces many more FAIL lines than the plan budgets for -- always re-read the specific phase's own task-list instruction for provides, not the design record's eventual-state sample.",
+      "category": "PATTERN",
+      "source_artifact": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "manifest.json",
+        "provides",
+        "check-extension-docs",
+        "extension-authoring"
+      ]
+    },
+    {
+      "content": "To probe manifest-routing-lib.sh's ladder (routing_lookup/routing_lookup_flat) for a not-yet-loaded or not-yet-built extension, stage a scratch directory under <root>/extensions/<name>/manifest.json holding the candidate manifest plus a copy of every currently-loaded extension's manifest, then source the library with ROUTE_MANIFEST_ROOT pointed at that scratch root and call routing_lookup directly (never via command substitution). To probe skill-base.sh's skill_get_extension_dir/skill_run_extension_hook (which has no env-var root override, only cwd-relative .claude-extensions.json / .claude/extensions/<name>/manifest.json reads), stage a separate scratch working directory with a synthetic .claude-extensions.json marking the extension active, cd into it, then source skill-base.sh from its real absolute path and call the function.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "routing-probe",
+        "manifest-routing-lib",
+        "skill-base.sh",
+        "ROUTE_MANIFEST_ROOT"
+      ]
+    },
+    {
+      "content": "lint-routing-wiring.sh (run as part of deploy-headless.sh's inline fast-gate verification) independently fails when a manifest's routing_agents block names an agent resolving to no agent file anywhere under any extension's agents/ directory -- this is a separate check from check-extension-docs.sh's own provides-entry existence check (Rule B/C). A manifest declaring explicit routing_agents for a not-yet-built agent trips BOTH lints via different mechanisms; a plan's risk analysis of 'expected forward-reference failures' naming only check-extension-docs.sh's exceptions will miss this sibling lint's parallel failure.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-routing-wiring",
+        "check-extension-docs",
+        "forward-reference",
+        "plan-authoring"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "engine_written_state_paths() member count at this repository's HEAD",
+      "value": "Measured 28 members before the translation extension's registration edit (four engine-written-state paths plus one per existing extension), 29 after. A stale task description's carried count should always be re-measured directly, not trusted.",
+      "predicate": "finding is",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh"
+    },
+    {
+      "subject": "lint-routing-wiring.sh vs check-extension-docs.sh forward-reference checks",
+      "value": "lint-routing-wiring.sh independently fails when a manifest's routing_agents block names an agent resolving to no agent file anywhere under any extension's agents/ directory -- a separate check from check-extension-docs.sh's own provides-entry existence check (Rule B/C). A manifest with forward-referenced routing_agents entries trips both lints via different mechanisms.",
+      "predicate": "finding is",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-routing-wiring.sh"
+    },
+    {
+      "subject": "detect_task_type()'s meta strong-anchor list",
+      "value": "The literal set checked before the keyword_overrides scan is: '.claude/', 'agent-system', 'agent system', 'skill.md', 'claude.md', 'manifest.json', 'state.json', 'slash command', 'subagent', 'task_type', 'keyword_overrides', plus the skill-<word>/<word>-agent hyphenated compound and a leading-slash command token. 'specs/' is explicitly not a member.",
+      "predicate": "finding is",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-type-detect.sh"
+    },
+    {
+      "subject": "typescript:port routing ladder resolution",
+      "value": "All three routing_agents phases (research, plan, implement) and the hard_contracts block resolve noncore-exact to the translation extension's own declared targets, measured via a staged ROUTE_MANIFEST_ROOT scratch probe with no extension load required.",
+      "predicate": "finding is",
+      "confidence": 0.9,
+      "source_loc": "specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json"
+    },
+    {
+      "subject": "skill_get_extension_dir's exact-match lifecycle-hook resolution",
+      "value": "skill_get_extension_dir() resolves a lifecycle hook by exact string equality against manifest.task_type, with no compound-base fallback (unlike manifest-routing-lib.sh's routing_lookup). Measured directly for typescript:port: the hook resolves against the extension's own manifest.task_type, confirming no cross-extension hook inheritance exists.",
+      "predicate": "finding is",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/skill-base.sh"
+    },
+    {
+      "subject": "lean extension's compound task_type at this repository's HEAD",
+      "value": "The lean extension is loaded and declares compound lean4:lake/lean4:version keys in all three routing_agents phases, all resolving noncore-exact through the unmodified live ladder. A task description's premise that 'no compound-type extension is loaded' was false at measurement time.",
+      "predicate": "finding is",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/lean/manifest.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

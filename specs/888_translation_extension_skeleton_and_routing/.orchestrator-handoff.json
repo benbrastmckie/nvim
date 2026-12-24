@@ -1,26 +1,28 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 11,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier, three-phase plan for the translation extension: twelve context files first, then the five root files plus the engine-written-state registration, then the five-rung routing probe for typescript:port and the extension-docs gate. Two defects in the task description were found by live measurement and resolved in the plan rather than carried: engine_written_state_paths() already returns 28 members at HEAD, so the post-edit count is 29 and its suite's hardcoded literal is declared in the same phase; and no manifest form can satisfy the clean-gate bar together with the required routing_agents and hooks entries, so the plan commits the manifest the FILES spec describes and names exactly three expected, later-discharging failures. A third finding: the probe premise that no compound-type extension is loaded is false, giving the probe a live lean4:lake control.",
+  "summary": "Authored the translation extension's five root files and twelve context files, registered its index-entries.json in core's engine-written-state path set (measured 28 at HEAD, 29 after), and ran the full routing probe for typescript:port (all routing_agents phases, hard_contracts, and the lifecycle hook resolve noncore-exact/as-expected; a live lean4:lake control confirmed the task description's 'no compound type loaded' premise was false). Adopted typescript:port with no fallback. Corrected manifest.json's provides block mid-run (it had been copied from the design record's full eventual declaration rather than Phase 2's own narrower instruction) and landed a scoped follow-up fixing a missing Available Extensions table row in agent-system/extensions/README.md.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/888_translation_extension_skeleton_and_routing/plans/01_translation-extension-skeleton-routing.md",
-      "summary": "Three-phase light-tier plan: context files, root files plus core registration, routing probe and gate."
+      "type": "summary",
+      "path": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+      "summary": "All three plan phases completed; routing probe results and adopted type form recorded."
+    },
+    {
+      "type": "record",
+      "path": "specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json",
+      "summary": "Verbatim per-rung routing probe results, live compound-type control, and the adopted type form (typescript:port, no fallback)."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Every file path, the manifest's full content, and the probe's mechanism are settled against the closed design record and live code reads; the two spec defects found are resolved in the plan, not left open.",
-    "evidence": [
-      "All 18 declared paths named in specs/state.json file_scope; design settled in the closed record port_pipeline_and_translation_extension_design",
-      "engine_written_state_paths() measured at 28 at HEAD, so the description's stated post-edit count of 28 is one low; corrected to 29 with its suite's literal declared in the same phase",
-      "ROUTE_MANIFEST_ROOT and skill_get_extension_dir read live, giving the probe a runnable staging mechanism without loading the extension",
-      "Phase 2 tier raised to full on a measured suite_selection_select call, not judgment"
-    ]
-  },
-  "dispatch_seq": 3
+  "continuation_path": null,
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

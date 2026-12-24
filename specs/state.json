@@ -2167,7 +2167,7 @@
     {
       "project_number": 888,
       "project_name": "translation_extension_skeleton_and_routing",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Translation extension: the five root files and the twelve context files",
       "description": "Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.\n\nThe design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section \"The Extension Design\"); read that and its research report before writing a file. A disagreement with it is a finding to record.\n\nFILES.\n- 888, five root files: `manifest.json` (name `translation`, `task_type` \"typescript:port\", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.\n- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.\n- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.\n\nROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for \"typescript:port\" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type \"port\", with keyword overrides and hard contracts moved to the bare key. No third form.\n\nKNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.\n\nDONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.",
@@ -2201,10 +2201,15 @@
           "path": "specs/888_translation_extension_skeleton_and_routing/plans/01_translation-extension-skeleton-routing.md",
           "type": "plan",
           "summary": "Three-phase light-tier plan: context files, root files plus core registration, routing probe and gate."
+        },
+        {
+          "path": "specs/888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md",
+          "type": "summary",
+          "summary": "All three plan phases completed; routing probe results and adopted type form recorded."
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T09:15:42Z",
+      "last_updated": "2026-12-24T12:19:58Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_extension_skeleton_and_routing",
@@ -2254,7 +2259,8 @@
         "overrides": 2,
         "consumed_seq": 3
       },
-      "session_id": "sess_1798101957_a7178a"
+      "session_id": "sess_1798101957_a7178a",
+      "completion_summary": "Authored the translation extension's five root files and twelve context files, registered its index-entries.json in core's engine-written-state path set (29 members, up from 28), and measured the full routing probe for typescript:port against the live ladder, the lifecycle hook, and a live lean4:lake control -- adopting typescript:port with no fallback. Corrected the manifest's provides block mid-run once check-extension-docs.sh surfaced 11 FAILs instead of the plan's named 3, and landed a scoped follow-up fixing a missing Available Extensions table row."
     },
     {
       "project_number": 891,
