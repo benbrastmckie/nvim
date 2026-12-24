@@ -1,7 +1,7 @@
 # Implementation Plan: Task #905
 
 - **Task**: 905 - Make lean-challenge-snapshot.sh carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md
@@ -68,28 +68,38 @@ No prior plan exists for this task, and no `roadmap_path` was provided in this d
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Widen the two shared pattern constants and their own documentation [NOT STARTED]
+### Phase 1: Widen the two shared pattern constants and their own documentation [IN PROGRESS]
 
 **Goal**: Both defects fixed at their root, with every surface quoting the changed constants
 brought into step in the same commit.
 
 **Tasks**:
-- [ ] Re-read the two target lines at HEAD (a sibling may have moved them), then widen
+- [x] Re-read the two target lines at HEAD (a sibling may have moved them), then widen
       `LEAN_IDENT_PATTERN` to `"[^\W\d][\w']*(?:\.[^\W\d][\w']*)*"` and add `variable` to
-      `LEAN_DECL_BOUNDARY_KW`. Leave `LEAN_DECL_NAME_KW` exactly as it is.
-- [ ] Update the two adjacent in-script comment blocks (boundary-keyword enumeration, identifier
-      shape) so neither contradicts the new constants.
-- [ ] Update `challenge-snapshot.md`: the verbatim `LEAN_DECL_BOUNDARY_KW = "..."` literal, the
+      `LEAN_DECL_BOUNDARY_KW`. Leave `LEAN_DECL_NAME_KW` exactly as it is. *(completed: lines
+      confirmed unmoved at 239/267 before editing; `LEAN_DECL_NAME_KW` re-grepped byte-identical
+      post-edit)*
+- [x] Update the two adjacent in-script comment blocks (boundary-keyword enumeration, identifier
+      shape) so neither contradicts the new constants. *(completed)*
+- [x] Update `challenge-snapshot.md`: the verbatim `LEAN_DECL_BOUNDARY_KW = "..."` literal, the
       `## Surviving Model-Layer Fixtures` heading and prose (which enumerate the surviving set as
-      `abbrev`/anonymous `instance`), and a note that dotted names are supported.
-- [ ] Review both of that note's registration descriptions against the new content, concluding
+      `abbrev`/anonymous `instance`), and a note that dotted names are supported. *(completed:
+      heading/prose widened to include `variable`; new `## Dotted Declaration Names` subsection
+      added)*
+- [x] Review both of that note's registration descriptions against the new content, concluding
       explicitly on each: the `index-entries.json` `summary`, whose parenthetical enumerates
       `(abbrev/anonymous instance)` and is expected to need `variable` added; and the lean
       `README.md` Observer-section reference, which names the record's design topics without
-      enumerating the keyword set and is expected to need no change.
-- [ ] Regenerate the coupled `line_count` for the edited note, narrowed to this task's own path:
+      enumerating the keyword set and is expected to need no change. *(completed: summary updated
+      to `(abbrev/anonymous instance/variable)` plus a "dotted declaration names" mention;
+      README.md Observer section confirmed unchanged, as expected)*
+- [x] Regenerate the coupled `line_count` for the edited note, narrowed to this task's own path:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
+      *(completed: discharged via `deploy-headless.sh`'s own line_count auto-repair pass, which
+      corrected the lean extension's entry from `wc -l` before verify-deploy ran; confirmed
+      463/463 exact match via `--check` afterward, so the narrowed `--write --only` invocation
+      itself was unnecessary)*
 
 **Timing**: 1 hour
 

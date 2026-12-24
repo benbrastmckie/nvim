@@ -230,7 +230,7 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
       "topic": "extensions",
@@ -243,7 +243,7 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-24T09:34:51Z",
+      "last_updated": "2026-12-24T12:21:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -324,8 +324,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 10
       }
     },
     {
@@ -711,8 +711,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 9
       }
     },
     {
@@ -1218,7 +1218,7 @@
     {
       "project_number": 546,
       "project_name": "literature_search_zero_result_degraded_contract",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
       "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
@@ -1251,7 +1251,7 @@
         }
       ],
       "created": "2026-10-18T21:59:21Z",
-      "last_updated": "2026-12-24T09:35:50Z",
+      "last_updated": "2026-12-24T12:21:27Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 826,
@@ -1295,8 +1295,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 8
+        "overrides": 2,
+        "consumed_seq": 15
       }
     },
     {
@@ -2349,7 +2349,7 @@
     {
       "project_number": 896,
       "project_name": "reviewed_subtractive_file_scope_correction",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
       "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
@@ -2382,7 +2382,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T09:35:16Z",
+      "last_updated": "2026-12-24T12:21:21Z",
       "audit_verdict": {
         "proposal": {
           "id": "reviewed_subtractive_file_scope_correction",
@@ -2470,8 +2470,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 4
+        "overrides": 2,
+        "consumed_seq": 12
       }
     },
     {
@@ -2575,8 +2575,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 5
+        "overrides": 2,
+        "consumed_seq": 13
       }
     },
     {

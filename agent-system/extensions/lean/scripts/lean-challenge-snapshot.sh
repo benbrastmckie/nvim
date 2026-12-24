@@ -230,13 +230,22 @@ STATE_JSON="specs/state.json"
 # category No, which `\d` does not cover); this over-acceptance is harmless, since no real Lean
 # name has that shape and over-accepting it can never drop a real identifier.
 #
+# Also accepts zero or more trailing dotted segments, each itself a leading non-digit word
+# character followed by any number of word characters or apostrophes (`Ok.adj`, `Foo.Bar.baz`) --
+# the previous dot-free class matched only the bare `Ok` prefix of a dotted declaration name,
+# which both harvested the wrong (ambiguous, non-unique) name on the declaration side and, on a
+# backticked Goals bullet, terminated the leading identifier run one segment early. A bare
+# trailing `.` is never consumed, since each dotted segment requires its own leading non-digit
+# word character; this is what keeps a sentence-ending period off the end of a Goals bullet's
+# identifier from ever being swallowed.
+#
 # Defined once as an exported shell variable, not a sibling Python module: every consuming site
 # below is a separately quoted `<<'PYEOF'` heredoc, so no shell expansion reaches inside any of
 # them and a literal string cannot be interpolated directly. Each heredoc instead reads this
 # variable via `os.environ`, which needs no new deploy-manifest-registered file and leaves every
 # heredoc's own argv contract unchanged.
 # ---------------------------------------------------------------------------
-export LEAN_IDENT_PATTERN="[^\W\d][\w']*"
+export LEAN_IDENT_PATTERN="[^\W\d][\w']*(?:\.[^\W\d][\w']*)*"
 
 # ---------------------------------------------------------------------------
 # Shared declaration-boundary keyword alternation, exported the same way as LEAN_IDENT_PATTERN
@@ -245,26 +254,32 @@ export LEAN_IDENT_PATTERN="[^\W\d][\w']*"
 # THREE SEPARATE ROLES, deliberately decoupled rather than conflated into one regex:
 #
 #   - BOUNDARY role (this alternation, LEAN_DECL_BOUNDARY_KW): recognizes every keyword that
-#     starts a declaration -- theorem, lemma, def, instance, AND abbrev -- with an OPTIONAL
-#     identifier, since an anonymous `instance` has none. This is what decides where one
-#     declaration's text ends and the next one's begins, so no `abbrev` or anonymous `instance`
-#     sitting between two theorems can ever be swallowed into a neighboring chunk.
+#     starts a declaration -- theorem, lemma, def, instance, abbrev, AND variable -- with an
+#     OPTIONAL identifier, since an anonymous `instance` or a multi-binder `variable` line has
+#     none the boundary match itself needs. This is what decides where one declaration's text
+#     ends and the next one's begins, so no `abbrev`, anonymous `instance`, or `variable` line
+#     sitting between two theorems can ever be swallowed into a neighboring chunk -- a `variable`
+#     line is recognized as its own boundary precisely so the PRECEDING forced declaration's
+#     chunk stops before it, rather than extending through it and truncating it away at that
+#     declaration's own top-level `:=` (the body-forcing role below).
 #   - NAME-HARVEST role (LEAN_DECL_NAME_KW, narrower): only a boundary match whose keyword is
 #     theorem/lemma/def/instance AND which carries a name contributes that name to the
-#     cross-validated declared-identifier set. An `abbrev` contributes no name; an anonymous
-#     `instance` has none to contribute. This is UNCHANGED in breadth from before this file
-#     recognized `abbrev` or an anonymous `instance` as boundaries at all, which is what keeps a plan
-#     that passed before this widening still passing today.
+#     cross-validated declared-identifier set. An `abbrev` or `variable` contributes no name; an
+#     anonymous `instance` has none to contribute. This is UNCHANGED in breadth from before this
+#     file recognized `abbrev`, an anonymous `instance`, or `variable` as boundaries at all, which
+#     is what keeps a plan that passed before this widening still passing today.
 #   - BODY-FORCING role: the SAME predicate as name-harvest (keyword in LEAN_DECL_NAME_KW and a
 #     name present) decides which declaration's body is forced to `:= sorry`. A newly-recognized
-#     `abbrev` or anonymous `instance` keeps its real body verbatim -- `abbrev Bar := sorry` is an
-#     unusable definition that would break every downstream theorem referencing `Bar`.
+#     `abbrev`, anonymous `instance`, or `variable` keeps its real content verbatim -- forcing a
+#     `variable (f : Nat -> Nat)` line to `:= sorry` would destroy the binder every later forced
+#     declaration in the same module needs in scope, exactly as `abbrev Bar := sorry` would break
+#     every downstream theorem referencing `Bar`.
 #
 # Widening LEAN_DECL_BOUNDARY_KW alone, with name-harvest and body-forcing still keyed off
 # LEAN_DECL_NAME_KW, is what stops a wider boundary match from also widening what counts as a
 # required Goal or what gets its body destroyed.
 # ---------------------------------------------------------------------------
-export LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev"
+export LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev|variable"
 export LEAN_DECL_NAME_KW="theorem|lemma|def|instance"
 
 # ---------------------------------------------------------------------------

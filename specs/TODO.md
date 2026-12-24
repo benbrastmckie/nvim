@@ -22,7 +22,7 @@ next_project_number: 921
 ### Extensions
 
 830 [PLANNED] — Create a logos extension on top of typst: house rules,...
-905 [PLANNED] — Make lean-challenge-snapshot.sh able to carry a dotted...
+905 [IMPLEMENTING] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
 
@@ -39,7 +39,7 @@ next_project_number: 921
 
 ### Agent System
 
-546 [PLANNED] — Diagnose the zero-result literature retrieval and settle the...
+546 [IMPLEMENTING] — Diagnose the zero-result literature retrieval and settle the...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
@@ -69,7 +69,7 @@ next_project_number: 921
 ### Core Agent System
 
 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-896 [PLANNED] — Admission reads what a dispatch will write: a subtractive...
+896 [IMPLEMENTING] — Admission reads what a dispatch will write: a subtractive...
 898 [PLANNED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
@@ -155,7 +155,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -190,7 +190,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -383,7 +383,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -464,7 +464,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -903,7 +903,7 @@ DONE WHEN. Both files state the measured cap and the notification path and are s
 
 ### 546. Diagnose the zero-result literature retrieval and settle the degraded-signal contract
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

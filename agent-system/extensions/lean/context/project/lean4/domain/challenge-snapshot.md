@@ -144,36 +144,43 @@ documents the recognition and reporting mechanics on the tool side.
   therefore already the correct and intended outcome for such a plan, and `--compare` is in effect
   inapplicable to it by decision, not by omission.
 
-## Surviving Model-Layer Fixtures (`abbrev` / Anonymous `instance`)
+## Surviving Model-Layer Fixtures (`abbrev` / Anonymous `instance` / `variable`)
 
 A Challenge statement can depend on a **model-layer fixture** — a declaration that supplies
-shared vocabulary (a type alias, an auxiliary definition, a typeclass instance) a theorem's own
-*statement* needs, without itself being a goal to prove. `extract_r1()`'s declaration-boundary
-recognition decouples three roles, so a fixture can sit between two theorems (or lead/trail the
-whole block) without being swallowed into either neighbor's chunk, while remaining exempt from
-the force-to-`sorry` rewrite that every real goal gets:
+shared vocabulary (a type alias, an auxiliary definition, a typeclass instance, a shared binder)
+a theorem's own *statement* needs, without itself being a goal to prove. `extract_r1()`'s
+declaration-boundary recognition decouples three roles, so a fixture can sit between two theorems
+(or lead/trail the whole block) without being swallowed into either neighbor's chunk, while
+remaining exempt from the force-to-`sorry` rewrite that every real goal gets:
 
-- **BOUNDARY role** (`LEAN_DECL_BOUNDARY_KW = "theorem|lemma|def|instance|abbrev"`): recognizes
-  every keyword that starts a declaration, with an OPTIONAL identifier (an anonymous `instance`
-  has none). This decides where one declaration's text ends and the next begins.
+- **BOUNDARY role** (`LEAN_DECL_BOUNDARY_KW = "theorem|lemma|def|instance|abbrev|variable"`):
+  recognizes every keyword that starts a declaration, with an OPTIONAL identifier (an anonymous
+  `instance` or a multi-binder `variable` line has none the boundary match itself needs). This
+  decides where one declaration's text ends and the next begins — a `variable` line sitting
+  between two forced theorems is recognized as its own boundary precisely so the PRECEDING
+  theorem's chunk stops before it, rather than extending through it and truncating it away at
+  that theorem's own top-level `:=`.
 - **NAME-HARVEST role** (`LEAN_DECL_NAME_KW = "theorem|lemma|def|instance"`, narrower): only a
   boundary match whose keyword is `theorem`/`lemma`/`def`/named `instance` contributes a name to
-  the cross-validated declared-identifier set. An `abbrev` or an anonymous `instance` contributes
-  none.
+  the cross-validated declared-identifier set. An `abbrev`, an anonymous `instance`, or a
+  `variable` contributes none.
 - **BODY-FORCING role** (the same predicate as name-harvest): only a name-harvest match has its
-  body overwritten to `:= sorry`. An `abbrev` or anonymous `instance` keeps its real body
-  verbatim — forcing `abbrev Foo := sorry` would break every downstream reference to `Foo`.
+  body overwritten to `:= sorry`. An `abbrev`, anonymous `instance`, or `variable` keeps its real
+  content verbatim — forcing `abbrev Foo := sorry` would break every downstream reference to
+  `Foo`, and forcing a `variable (f : Nat -> Nat)` line to `:= sorry` would destroy the binder
+  every later forced declaration in the same module needs in scope.
 
 **(a) Implemented option.** The three-role split above, with `LEAN_DECL_BOUNDARY_KW` widened to
-recognize `abbrev` and an unnamed `instance` as boundaries while `LEAN_DECL_NAME_KW` stays
-narrow. This makes a fixture-dependent statement expressible: a theorem's own STATEMENT may name
-a surviving `abbrev` (e.g. `theorem doubled_eq (n : Nat) : Doubled n = n + n := sorry`, where
+recognize `abbrev`, an unnamed `instance`, and `variable` as boundaries while `LEAN_DECL_NAME_KW`
+stays narrow. This makes a fixture-dependent statement expressible: a theorem's own STATEMENT may
+name a surviving `abbrev` (e.g. `theorem doubled_eq (n : Nat) : Doubled n = n + n := sorry`, where
 `Doubled` is a surviving `abbrev`), and the assembled module both keeps `Doubled`'s real
 definition intact and still forces `doubled_eq`'s body to `sorry` — pinned by the suite's R11
 (an unreferenced fixture surviving nearby), R12 (the anonymous-`instance` case), R13 (the
 decoupling regression pin), and R22/R23 (a statement that actually *depends on* the fixture by
 name, plus a mechanical compile check confirming the assembled module elaborates under a real
-toolchain).
+toolchain). A `variable` line between two forced declarations is pinned the same way, as its own
+regression case.
 
 **(b) Alternatives rejected.** A single undifferentiated regex that both recognizes `abbrev` as a
 boundary AND treats it as name-contributing/forced in one step was rejected: it would make every
@@ -187,9 +194,10 @@ depends on it, defeating the fixture's entire purpose.
 **(c) What the every-body-is-`sorry` invariant binds.** The invariant binds exactly the
 `theorem`/`lemma`/`def`/named `instance` declarations — every one of those, with no exception,
 has its body unconditionally overwritten to `:= sorry` regardless of what was originally written
-there. It excludes exactly two kinds: an `abbrev` and an anonymous `instance`, both of which keep
-their real, as-written body. The invariant's strength for the declarations it DOES cover is
-unconditional; its scope is these four kinds only, never all declarations in a Challenge module.
+there. It excludes exactly three kinds: an `abbrev`, an anonymous `instance`, and a `variable`
+line, all of which keep their real, as-written content. The invariant's strength for the
+declarations it DOES cover is unconditional; its scope is these four kinds only
+(`theorem`/`lemma`/`def`/named `instance`), never all declarations in a Challenge module.
 
 **(d) Why a challenge module still cannot smuggle in a proof.** `extract_r1()`'s body-forcing
 (`find_top_level_assign` plus the unconditional `head + " := sorry\n"` rewrite) overwrites the
@@ -212,6 +220,18 @@ or an identifier resolvable by neither R1 nor R2); a correctly-assembled module 
 as every other `--dry-run` success does. The decision gate in (d) above found no new failure mode
 needing its own code, so no exit-code change was needed and none was made — settled, not
 deferred.
+
+## Dotted Declaration Names
+
+`LEAN_IDENT_PATTERN` accepts zero or more trailing dotted segments after the leading identifier
+character (`Ok.adj`, `Foo.Bar.baz`), so a declaration named inside a namespace or as a dotted
+extension of another declaration harvests, cross-validates, and records in full on both the
+declaration side (`extract_r1()`/`extract_r2()`) and the Goals side (a backticked bullet's
+leading identifier run), rather than truncating at the first `.` — the truncation that
+previously made a dotted name harvest as its own bare prefix and could falsely collide with an
+unrelated declaration of that same prefix. A genuine same-full-name collision (two declarations
+both named, in full, `Ok.adj`) still exits `71` naming both files; this widening only stops the
+truncated-prefix false positive, never a real one.
 
 ## Producing and Consuming Call Sites
 

@@ -927,7 +927,7 @@
     },
     {
       "path": "project/lean4/domain/challenge-snapshot.md",
-      "line_count": 443,
+      "line_count": 463,
       "load_when": {
         "agents": [
           "lean-implementation-agent",
@@ -939,7 +939,7 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, surviving model-layer fixtures (abbrev/anonymous instance), manifest schema, exit-code vocabulary, advisory-only gate decision",
+      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, surviving model-layer fixtures (abbrev/anonymous instance/variable), dotted declaration names, manifest schema, exit-code vocabulary, advisory-only gate decision",
       "keywords": [
         "challenge",
         "snapshot",
