@@ -1,7 +1,7 @@
 # Implementation Plan: Task #921
 
 - **Task**: 921 - Efficiency criterion for open tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (the task description is the specification)

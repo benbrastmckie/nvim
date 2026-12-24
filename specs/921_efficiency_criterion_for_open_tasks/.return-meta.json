@@ -23,7 +23,13 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["state-write.sh", "argjson-file", "batch description edit", "guarded write", "regen-todo"]
+      "suggested_keywords": [
+        "state-write.sh",
+        "argjson-file",
+        "batch description edit",
+        "guarded write",
+        "regen-todo"
+      ]
     }
   ],
   "sapience_notes": [
@@ -80,7 +86,11 @@
     "session_id": "sess_1798130911_314721",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 2,
     "phases_total": 2
   }

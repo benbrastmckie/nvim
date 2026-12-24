@@ -168,7 +168,7 @@
     {
       "project_number": 921,
       "project_name": "efficiency_criterion_for_open_tasks",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Add an efficiency-versus-reliability criterion to every open task, and resolve the three that leave the expensive branch unchosen. The standing aim is to maximize agent-system efficiency without sacrificing reliability. Open tasks were written against reliability alone, so several would land a correctness win at an unmeasured and unbudgeted wall-clock or token cost.\n\nEFFICIENCY CLASS: (a) no runtime cost -- this task edits task descriptions only.\n\nEDIT TARGET. `specs/` only -- task descriptions in `specs/state.json` and `specs/TODO.md`, through the sanctioned writers (`state-write.sh`, `update-task-status.sh`). No source-store file is edited by this task.\n\nCENSUS, MEASURED 2026-12-24. 21 open tasks: 15 not_started, 4 partial, 2 researched. Of those, 6 already name an efficiency, latency, timeout, token or wall-clock concern in their own description; 15 do not.\n\nPART 1, THE GENERAL SWEEP. Give every open task a stated efficiency criterion in the shape its own DONE WHEN already uses, naming which of three classes it falls in: (a) no runtime cost -- prose, docs or tests only; (b) bounded one-off or rare cost -- runs at deploy, at export regeneration, or once per phase commit; (c) recurring per-dispatch, per-edit, per-Bash-call or per-cycle cost, which must record before-and-after timings and a check that its verdicts are unchanged. Class (c) is the only one that owes a measurement. For the 6 tasks that already state such a concern, classify only; do not add a second criterion.\n\nPART 2, THE THREE UNCHOSEN BRANCHES. Three open tasks each name two remedies, one cheap and one expensive, and commit to neither, so whichever the implementing dispatch happens to pick becomes policy by default. Resolve each in the description itself, with its grounds:\n\n- `verify_touched_lean_path_coverage`. A resolver mapping a Lean path to the project's declared `lake build`/`lake test` gate pays a Lake build on every Lean-touching dispatch: `verify-touched.sh` is invoked from `orchestrate-build-dispatch.sh` and `orchestrate-batch-gate.sh`, so this lands on the dispatch path, measured minutes rather than milliseconds. The NO-SUITE-BY-CLASS branch clears the same 15-row owed roster at zero runtime cost. Recommend NO-SUITE-BY-CLASS unless research shows per-path Lean verification is independently owed.\n- `cmex10_delimiter_glyph_normalizer`. Of its own three named options, plumbing span fonts into the blocks path, and normalizing at span level in both paths, each make every PDF conversion more expensive; gating on the document font list costs one check per document and pays the full cost only for documents that contain CMEX10. Recommend the font-list gate.\n- `jev_decision_model_harness_integration`. Its own DONE WHEN already admits that a verdict of no integration is a success, and the mechanical fix for its motivating miscalibration has already landed. State the efficiency cost it would add -- network, a secret, latency, partial failure, and 282 to 374 input tokens per call, in a script path where no script under `agent-system/extensions/*/scripts/` calls any model API today -- as a factor in that verdict rather than a risk to mitigate.\n\nSCOPE DISCIPLINE. This task revises descriptions. It does not research, plan or implement any revised task, does not change any task's status, and does not create or abandon tasks. Where a revision would change a task's own `file_scope`, record the proposed change in that task's description for its own dispatch to make, rather than widening scope here.\n\nDONE WHEN.\n1. Every open task's description states its efficiency class, (a), (b) or (c), and every class (c) task owes before-and-after timings in its own DONE WHEN.\n2. The three unchosen branches above are each resolved in the description, with grounds and a named recommendation.\n3. `specs/TODO.md` and `specs/state.json` agree, and `validate-state.sh` passes.\n4. No file outside `specs/` changed, and no task's status moved.",
       "topic": "agent-system",
@@ -207,7 +207,7 @@
         }
       ],
       "created": "2026-12-24T16:45:28Z",
-      "last_updated": "2026-12-24T17:12:42Z",
+      "last_updated": "2026-12-24T17:58:59Z",
       "audit_verdict": {
         "proposal": {
           "id": "efficiency_criterion_for_open_tasks",
@@ -236,8 +236,14 @@
           "path": "specs/921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md",
           "type": "plan",
           "summary": "Light-tier, two-phase plan: draft revised descriptions into a record, then apply and verify."
+        },
+        {
+          "path": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md",
+          "type": "summary",
+          "summary": "Classification table, the three resolutions, decisions, deviations and the four DONE WHEN checks."
         }
-      ]
+      ],
+      "completion_summary": "Every open task's description now states its efficiency class, and each of the twelve class (c) tasks owes before-and-after measurement in its own DONE WHEN. The unchosen branches in tasks 906, 912 and 818 are resolved in the descriptions with grounds and a named recommendation. Only description and last_updated changed, through one guarded state-write.sh call; no status moved."
     },
     {
       "project_number": 908,

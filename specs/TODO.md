@@ -13,7 +13,7 @@ next_project_number: 924
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,921,922 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,922 | -- | extensions, literature, neovim, ... |
 | 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -45,7 +45,6 @@ next_project_number: 924
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
-921 [IMPLEMENTING] — Add an efficiency-versus-reliability criterion to every open...
 922 [IMPLEMENTING] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
@@ -140,11 +139,12 @@ DONE WHEN.
 ---
 
 ### 921. Efficiency criterion for open tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md]
+- **Summary**: [921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md]
 
 **Description**: Add an efficiency-versus-reliability criterion to every open task, and resolve the three that leave the expensive branch unchosen. The standing aim is to maximize agent-system efficiency without sacrificing reliability. Open tasks were written against reliability alone, so several would land a correctness win at an unmeasured and unbudgeted wall-clock or token cost.
 
