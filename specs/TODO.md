@@ -72,7 +72,7 @@ next_project_number: 921
 888 [IMPLEMENTING] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 896 [PLANNED] — Admission reads what a dispatch will write: a subtractive...
-898 [PLANNING] — Make gate verdicts and cost measurements load-aware
+898 [PLANNED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -437,11 +437,12 @@ FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent
 ---
 
 ### 898. Make gate verdicts and cost measurements load-aware
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 900
 - **Research**: [898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md]
+- **Plan**: [898_load_aware_gate_verdicts/plans/01_load-aware-gate-verdicts.md]
 
 **Description**: Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.
 

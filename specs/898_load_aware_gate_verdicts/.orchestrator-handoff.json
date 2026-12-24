@@ -1,0 +1,27 @@
+{
+  "task_number": 898,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 13,
+  "session_id": "sess_1798101957_a7178a_898",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan assigning every one of the 32 registered gates a recorded, justified load-aware shape: 31 content-correctness gates decline to charge a load-correlated timeout kill and report [INDETERMINATE], while gate 8 scales its inner per-suite bound (RUN_ALL_SUITE_TIMEOUT_S) with measured entry load by a bounded factor, which is the layer the task's reproduction actually lands on. Gate 8's outer 1500s bound is deliberately not scaled, on measured grounds recorded in the plan's Decisions section. Every carried Part-2 figure was re-derived at plan time (three drifted) and the Phase 1 suite baseline was measured against the named starting commit. Two issue-log entries recorded as they arose: the carried-figure drift, and this dispatch's own live reproduction of the contention premise (load 2.16 to 4.49).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/898_load_aware_gate_verdicts/plans/01_load-aware-gate-verdicts.md",
+      "summary": "Four-phase plan: load-aware gate verdicts in verify-deploy.sh; a cross-reference comment recording orchestrate-cycle-postflight.sh's already-chosen decline shape; regeneration of both cost artifacts at threshold 2.0 under a gated idle window; and the realized-state paragraph in the standing decision record."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a complete research census; every carried figure was re-derived at plan time, the Phase 1 suite baseline was measured against the named starting commit, and the one open operational constraint carries a bounded in-plan escalation rather than needing further research or division.",
+    "evidence": [
+      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh returns 8 clean real paths",
+      "Phase 1 baseline measured at 6217b5fbc1c2bd451df2d82ddc670b702318a12a: test-run-all-selection.sh FAILS (45 passed / 4 failed), test-lint-unit-integration-boundary.sh PASSES",
+      "suite_selection_select run once per phase over each phase's whole declared path set; all three Tier Justifications match that output"
+    ]
+  }
+}
