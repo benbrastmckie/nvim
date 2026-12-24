@@ -1,5 +1,5 @@
 ---
-next_project_number: 921
+next_project_number: 924
 ---
 
 # TODO
@@ -13,10 +13,15 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,833,887,891,906,912,916,918,919 | -- | literature, neovim, orchestrator, ... |
-| 2 | 883,917 | 887,916,918 | cloud-offload, in-session-clearable consent gates |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,921,922 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
+
+### Extensions
+
+830 [PARTIAL] — Create a logos extension on top of typst: house rules,...
+905 [PARTIAL] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
 
@@ -38,7 +43,10 @@ next_project_number: 921
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
+  └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
+921 [NOT STARTED] — Add an efficiency-versus-reliability criterion to every open...
+922 [NOT STARTED] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
 
@@ -61,9 +69,106 @@ next_project_number: 921
 
 ### Core Agent System
 
-891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
+888 [PARTIAL] — Translation extension: the five root files and the twelve...
+  └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
+
+### 923. Hook and dispatch latency programme
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 918
+
+**Description**: Rank and land the agent system's remaining latency reductions, starting from the per-Bash-call hook chain and the measured cross-repo transcript record. Consumes the ranked scout list that `move_task_number_check_off_edits_and_speed_up_agent_system` produces and is explicitly asked to defer: that task's own Part 4 says to land the small, safe speed-ups there and propose each large one as a follow-up. This is that follow-up.
+
+EFFICIENCY CLASS: (c) recurring per-Bash-call and per-dispatch cost. This task IS the measurement; it owes before-and-after figures by construction.
+
+MEASURED INPUT, 2026-12-24, across 1,144 session transcripts under `~/.claude/projects/` from the 7 days to that date, spanning roughly 20 actively-worked repositories. Hook-event occurrences, unique by recorded invocation: `PostToolUse:Bash` 146,994; `PostToolUse:Edit` 17,007; `PreToolUse:Bash` 9,732; `PostToolUse:Write` 9,258; `Stop` 8,931; `UserPromptSubmit` 2,719; `SubagentStop` 1,746; `PreToolUse:Write` 913; `PreToolUse:Edit` 477; `SessionStart` variants 1,160. Re-derive every figure before acting [CARRIED-UNVERIFIED].
+
+THE ASYMMETRY THAT MATTERS. `PostToolUse:Bash` outnumbers `PostToolUse:Edit` by roughly 8.6 to 1, so the per-Bash chain is the dominant steady-state hook cost, while the per-edit path's measured damage came from a timeout rather than frequency. Part of the discrepancy between the Pre- and PostToolUse:Bash counts is likely a recording artifact of how each hook's result is written to the transcript; establish what one occurrence actually counts before deriving any total from it, and state the counting rule used.
+
+ZERO TIMEOUTS, MEASURED. Every hook registration in the deployed `settings.json` -- 2 SessionStart groups, 1 Notification, 5 PreToolUse, 1 UserPromptSubmit, 1 SubagentStop, 1 Stop, 3 PostToolUse -- carries no `timeout` field and inherits the 600 s default. `PreToolUse:Bash` alone fires an eight-hook chain. NOTE: setting those timeouts is already owed by `move_task_number_check_off_edits_and_speed_up_agent_system` Part 2; do not re-land it here. Verify it landed, and treat a gap as that task's to close.
+
+CANDIDATE TARGETS, none pre-approved, each to be judged on measured cost against measured risk.
+1. The per-Bash chain itself: whether each of the two PostToolUse and eight PreToolUse hooks must run on every Bash call, or can be narrowed by command shape so the common case short-circuits early. A guard that only matters for a `git`, `gh` or solver command need not parse every `ls`.
+2. Whether several same-event hooks can share one process rather than paying shell startup each.
+3. `/orchestrate` cycle planning and postflight, dispatch-file composition, redeploy and verification: where the wall clock goes per cycle.
+4. Serial steps in the cycle that could run concurrently without weakening a gate.
+5. The dispatch watchdog's alert file, which nothing reads until postflight, so a stalled dispatch waits for a person to notice. Already named as a lead by the task above; landing a reader is a candidate here.
+
+HARD CONSTRAINT. Reliability is not traded for speed. Every landed change records before-and-after timings AND a check that the affected guard's verdicts are unchanged on a fixture that previously tripped it. A guard whose coverage would narrow is not landed, however cheap the saving: narrowing by command shape is admissible only where the guard provably cannot fire for the excluded shapes, shown by a test, not by argument.
+
+DONE WHEN.
+1. The ranked list is recorded, each entry carrying measured cost, estimated saving and a risk note, ordered by saving against risk.
+2. Every change landed here records before-and-after timings and an unchanged-verdict check on a previously-tripping fixture.
+3. Anything judged too large or too risky to land here is written up with its measurement, for the user to decide on, rather than silently dropped.
+4. No guard's coverage is narrower after this task than before, demonstrated per touched guard.
+
+---
+
+### 922. Reduce eager context surface
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Cut the eager-context surface back under its own gate baseline, which it currently exceeds. Every session and every dispatched subagent pays this surface before reading a single task file.
+
+EFFICIENCY CLASS: (c) recurring per-dispatch cost. This task IS the measurement; it owes before-and-after figures by construction.
+
+THE OVERAGE, MEASURED 2026-12-24 via `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh --check`. Total 86,915 B, about 21,728 tokens. `orchestrator-context-budget.json` records `eager_load.baseline_bytes` 82,900 with a last clean measurement of 82,871 B on 2026-12-22, so the surface is roughly 4,015 B over a baseline that `ORCHESTRATOR_BUDGET_GATE_MODE` holds in `hard` mode. Re-derive every figure here before acting [CARRIED-UNVERIFIED].
+
+COMPOSITION AT THAT MEASUREMENT. Assembled `.claude/CLAUDE.md` 42,990 B; eager rules 40,943 B; repo `CLAUDE.md` 2,982 B; resolved @-imports 0 B. Largest eager rules: `git-workflow.md` 11,507 B, `pr-prohibition.md` 7,101 B, `state-management.md` 5,204 B, `error-handling.md` 4,333 B, `artifact-formats.md` 3,754 B.
+
+ATTRIBUTED CAUSE. A completing dispatch recorded the overage as jointly caused by a new `CLAUDE.md` section for the logos extension and a concurrent sibling's `nix` extension load in the same batch cycle -- a cross-task effect neither task owned alone, which is why it needs its own record. Confirm the attribution against `git log` over the merge sources before accepting it.
+
+EDIT TARGET. `agent-system/extensions/core/rules/`, the extensions' `merge-sources/claudemd.md` files, and `agent-system/extensions/core/context/config/orchestrator-context-budget.json`. Source store only; never hand-author under `.claude/**`.
+
+THE STANDING PATTERN TO BREAK. The archive holds repeated passes at this same surface that each ended by moving the number rather than the content: `rebaseline_or_reduce_eager_context_budget`, `restore_eager_context_budget`, `resolve_gate20_eager_load_budget_overage`, `gate20_eager_load_budget_over_baseline`, `clear_orchestrator_context_budget_gate`. `orchestrator-context-budget.json`'s own comment already states that `baseline_bytes` is a regression ceiling and not a rolling target. Raising it is therefore NOT an admissible remedy here, and the task is refused rather than closed if that is the only outcome reached. Reduce the surface, or record a reasoned exclusion naming what could not be moved and why.
+
+WHAT TO DO. Reduce the eager surface to at or below the recorded baseline without losing an enforced rule. Each rule file is auto-loaded by the harness when a touched path matches its own `paths:` frontmatter glob, independently of CLAUDE.md's own list, so content that only applies to a narrow path family belongs behind that glob rather than in the always-on surface. Candidates, each to be judged on its own merits and none pre-approved: relocate detail from the largest rule files behind pointers into `context/standards/*-narrative.md` files that already exist for several of them; narrow a rule's `paths:` glob where its content is genuinely path-specific; and fold per-extension CLAUDE.md sections to the pointer shape the literature extension already uses, measuring each extension's own contribution first. Do not delete an enforced rule to make the number; a rule whose enforcement is mechanical (a hook, a lint, a script) may have its restatement trimmed, not its enforcement.
+
+DONE WHEN.
+1. `measure-eager-context.sh --check` reports a total at or below `eager_load.baseline_bytes`, with `baseline_bytes` itself unmoved, OR a reasoned exclusion records what could not be moved and why.
+2. Before-and-after byte figures are recorded per touched file, and `measured_bytes`/`measured_at` are refreshed.
+3. Every rule that was enforced before is still enforced after: name each trimmed rule's enforcement mechanism and show it still fires.
+4. `verify-deploy.sh`'s Gate 20 passes in `hard` mode, or its remaining findings are attributed with evidence to something outside this task's scope.
+
+---
+
+### 921. Efficiency criterion for open tasks
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Add an efficiency-versus-reliability criterion to every open task, and resolve the three that leave the expensive branch unchosen. The standing aim is to maximize agent-system efficiency without sacrificing reliability. Open tasks were written against reliability alone, so several would land a correctness win at an unmeasured and unbudgeted wall-clock or token cost.
+
+EFFICIENCY CLASS: (a) no runtime cost -- this task edits task descriptions only.
+
+EDIT TARGET. `specs/` only -- task descriptions in `specs/state.json` and `specs/TODO.md`, through the sanctioned writers (`state-write.sh`, `update-task-status.sh`). No source-store file is edited by this task.
+
+CENSUS, MEASURED 2026-12-24. 21 open tasks: 15 not_started, 4 partial, 2 researched. Of those, 6 already name an efficiency, latency, timeout, token or wall-clock concern in their own description; 15 do not.
+
+PART 1, THE GENERAL SWEEP. Give every open task a stated efficiency criterion in the shape its own DONE WHEN already uses, naming which of three classes it falls in: (a) no runtime cost -- prose, docs or tests only; (b) bounded one-off or rare cost -- runs at deploy, at export regeneration, or once per phase commit; (c) recurring per-dispatch, per-edit, per-Bash-call or per-cycle cost, which must record before-and-after timings and a check that its verdicts are unchanged. Class (c) is the only one that owes a measurement. For the 6 tasks that already state such a concern, classify only; do not add a second criterion.
+
+PART 2, THE THREE UNCHOSEN BRANCHES. Three open tasks each name two remedies, one cheap and one expensive, and commit to neither, so whichever the implementing dispatch happens to pick becomes policy by default. Resolve each in the description itself, with its grounds:
+
+- `verify_touched_lean_path_coverage`. A resolver mapping a Lean path to the project's declared `lake build`/`lake test` gate pays a Lake build on every Lean-touching dispatch: `verify-touched.sh` is invoked from `orchestrate-build-dispatch.sh` and `orchestrate-batch-gate.sh`, so this lands on the dispatch path, measured minutes rather than milliseconds. The NO-SUITE-BY-CLASS branch clears the same 15-row owed roster at zero runtime cost. Recommend NO-SUITE-BY-CLASS unless research shows per-path Lean verification is independently owed.
+- `cmex10_delimiter_glyph_normalizer`. Of its own three named options, plumbing span fonts into the blocks path, and normalizing at span level in both paths, each make every PDF conversion more expensive; gating on the document font list costs one check per document and pays the full cost only for documents that contain CMEX10. Recommend the font-list gate.
+- `jev_decision_model_harness_integration`. Its own DONE WHEN already admits that a verdict of no integration is a success, and the mechanical fix for its motivating miscalibration has already landed. State the efficiency cost it would add -- network, a secret, latency, partial failure, and 282 to 374 input tokens per call, in a script path where no script under `agent-system/extensions/*/scripts/` calls any model API today -- as a factor in that verdict rather than a risk to mitigate.
+
+SCOPE DISCIPLINE. This task revises descriptions. It does not research, plan or implement any revised task, does not change any task's status, and does not create or abandon tasks. Where a revision would change a task's own `file_scope`, record the proposed change in that task's description for its own dispatch to make, rather than widening scope here.
+
+DONE WHEN.
+1. Every open task's description states its efficiency class, (a), (b) or (c), and every class (c) task owes before-and-after timings in its own DONE WHEN.
+2. The three unchosen branches above are each resolved in the description, with grounds and a named recommendation.
+3. `specs/TODO.md` and `specs/state.json` agree, and `validate-state.sh` passes.
+4. No file outside `specs/` changed, and no task's status moved.
+
+---
 
 ### 920. Stop /orchestrate --dry-run from writing dependency edges to the task list
 - **Status**: [COMPLETED]
@@ -373,7 +478,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -482,7 +587,8 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (partial)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
@@ -503,7 +609,7 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 ---
 
 ### 888. Translation extension: the five root files and the twelve context files
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -626,7 +732,7 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None

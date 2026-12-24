@@ -36,13 +36,13 @@
   - M26: A cloud-built proof is witnessed locally, not reported by the remote machine -- completed, ready to slice -- gate not met
   - M27: One warm machine solves many targets, and a plan declares what it pays for -- active -- 1/4 tasks done
   - M24: The solver extension disposes what it rents, and owns no diverged copy -- completed, ready to slice
-  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 4/5 tasks done
+  - M7: The plan contract, Lean compliance checks and the build guard's refusals -- active -- 3/5 tasks done
 
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
-  - M32: The translation extension is built, loaded and verified end to end -- planned -- 1/2 tasks done
-  - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 1/2 tasks done
+  - M32: The translation extension is built, loaded and verified end to end -- planned -- 0/2 tasks done
+  - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M2: Sapience linked projects, capture activation and collaborator access -- active -- 1/2 tasks done
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M20: The literature pipeline reports what it retrieved and what it ingested -- planned -- 1/3 tasks done
@@ -85,7 +85,7 @@
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
 ```
-/orchestrate 815
+/orchestrate 815, 905
 ```
 
 **M36 batch 1** -- Alone at the end: a reopened milestone stops reporting a merge it has outlived
@@ -106,16 +106,10 @@
 /orchestrate 679
 ```
 
-**M32 batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
-
-```
-/orchestrate 891
-```
-
 **M29 batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
 
 ```
-/orchestrate 813
+/orchestrate 830, 813
 ```
 
 **M13 batch 1** -- The himalaya-to-notmuch port as one record: audit through deletion
@@ -203,10 +197,11 @@ No command: waiting on 916, 918 outside this batch
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, make lake-build-guard refuse a stale replay and a build the machine cannot afford, and land the plan-format amendments, a checkable Lean Challenge block first.
 
-**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (2/3 done)
+**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps (1/3 done)
 
 ```
-/orchestrate 815
+/orchestrate 815, 905
+905 PARTIAL         lean_challenge_snapshot_dotted_and_variable
 815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
 ```
 
@@ -267,11 +262,13 @@ Make a linked repository workable by a second person, and let extension activati
 
 Build the translation extension the closed port design specifies: its root and context prose, then the validator, layering lint, verify hook, agents and skills, loaded and redeployed so a port task routes and verifies end to end.
 
-**Batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs (1/2 done)
+**Batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
+
+No command: no open member is ready
 
 ```
-/orchestrate 891
-891 ready           Translation extension: validator, layering lint, verify hook, agents and skil...
+888 PARTIAL         Translation extension: the five root files and the twelve context files
+891 blocked:888     Translation extension: validator, layering lint, verify hook, agents and skil...
 ```
 
 <a id="milestone-m29"></a>
@@ -279,10 +276,11 @@ Build the translation extension the closed port design specifies: its root and c
 
 Put a convention a consumer asks for repeatedly into the extension that owns it: Logos Typst manual house rules in a new logos extension over typst, and a clean-tree recommendation before a NixOS rebuild in the nix extension.
 
-**Batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild (1/2 done)
+**Batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
 
 ```
-/orchestrate 813
+/orchestrate 830, 813
+830 PARTIAL         Create a logos extension on top of typst: house rules, conventions and lints ...
 813 ready           Recommend a clean git tree before a NixOS rebuild in the nix extension
 ```
 
@@ -313,4 +311,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818
+818, 921, 922, 923
