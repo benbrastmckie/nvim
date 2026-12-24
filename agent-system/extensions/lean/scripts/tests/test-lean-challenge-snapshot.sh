@@ -34,6 +34,19 @@
 # widens LEAN_DECL_NAME_KW to include `abbrev` and asserts R22 goes red (cross-validation now
 # rejects the newly-contributed `Doubled` name), with R12's anonymous-instance fixture as the
 # unaffected control.
+# Cases R24-R28 cover the dotted-declaration-name and variable-block widening: a dotted name
+# (`Ok.adj`) harvests, pins, and resolves uniquely at the --check site even with a sibling
+# dotted declaration (`Ok.good`) sharing the same undotted prefix in one file (R24), while a
+# GENUINE two-file collision on the full dotted name still fails hard, naming both files (R25);
+# a `variable` line sitting between two forced theorems survives verbatim and in position in
+# the assembled module (R26), contributes no name of its own to `theorem_names` (R27), and the
+# assembled module actually elaborates under a real toolchain when one is reachable,
+# recorded-skip otherwise (R28). Two live mutations (not R-numbered): reverting
+# LEAN_IDENT_PATTERN to the dot-free class (at the --check site only) turns R24 red (the pinned
+# `Ok.adj` can no longer be matched in the current tree at all), with R1's plain fixture as the
+# unaffected control; dropping `variable` from
+# LEAN_DECL_BOUNDARY_KW turns R26 red (the variable line is swallowed and discarded exactly as
+# the pre-fix defect), with R11's abbrev-between fixture as the unaffected control.
 # Case R14 covers the leading-identifier-run narrowing: a bullet's own real Goal leads the
 # bullet and is harvested, while non-keyword backticked tokens (both a capitalized
 # namespace-style token and a lowercase prose word) sitting in TRAILING position in that same
@@ -1275,6 +1288,213 @@ EOF
   fi
 else
   skip "AV-S1/AV-S3: could not extract the pre-fix script at commit d0b279f18 (git show failed) -- anti-vacuity check skipped"
+fi
+
+# ===========================================================================
+# Case R24: a dotted declaration name (`Ok.adj`) harvests, declares, and cross-validates IN
+# FULL, and resolves UNIQUELY at the --check site even with a sibling dotted declaration
+# (`Ok.good`) sharing the same undotted prefix in the SAME file -- the previous dot-free
+# LEAN_IDENT_PATTERN truncated both to the bare `Ok`, producing a false "'Ok' resolves to more
+# than one declaration" ambiguity naming that one file twice.
+#
+# Mutation this case kills: see "Mutation (R24)" below.
+# ===========================================================================
+repo=$(make_repo "r24" 960 plan_dotted_name.md)
+snapshot_out=$(run_tool "$repo" 960 "$repo" 2>&1)
+snapshot_rc=$?
+mkdir -p "$repo/Theories"
+cat > "$repo/Theories/Basic.lean" <<'EOF'
+theorem Ok.adj (n : Nat) : n = n := sorry
+
+theorem Ok.good (n : Nat) : n = n := sorry
+EOF
+check_out=$(run_tool "$repo" --check 960 "$repo" 2>&1)
+check_rc=$?
+if [ "$snapshot_rc" -eq 0 ] \
+  && echo "$snapshot_out" | grep -q "^theorem_names: Ok.adj$" \
+  && [ "$check_rc" -eq 0 ]; then
+  pass "R24: a dotted declaration name ('Ok.adj') is harvested and pinned in full, and resolves uniquely at the --check site despite a sibling dotted declaration ('Ok.good') in the same file -- no false ambiguity"
+else
+  fail "R24: expected a snapshot recording theorem_names=Ok.adj (rc=$snapshot_rc) followed by --check exit 0, got check_rc=$check_rc: $check_out"
+fi
+
+# ===========================================================================
+# Case R25: invariant preserved -- a GENUINE two-file collision on the full dotted name
+# (`Ok.adj` declared identically in two different library files) must still fail hard at the
+# --check site, naming both files. The widened pattern only stops the truncated-prefix false
+# positive R24 pins; it must never also suppress a real collision.
+# ===========================================================================
+repo=$(make_repo "r25" 961 plan_dotted_name.md)
+run_tool "$repo" 961 "$repo" >/dev/null 2>&1
+mkdir -p "$repo/Theories"
+cat > "$repo/Theories/Basic.lean" <<'EOF'
+theorem Ok.adj (n : Nat) : n = n := sorry
+EOF
+cat > "$repo/Theories/Other.lean" <<'EOF'
+theorem Ok.adj (n : Nat) : n = n := sorry
+EOF
+out=$(run_tool "$repo" --check 961 "$repo" 2>&1)
+rc=$?
+if [ "$rc" -eq 71 ] \
+  && echo "$out" | grep -q "'Ok.adj' resolves to more than one declaration" \
+  && echo "$out" | grep -q "Theories/Basic.lean" \
+  && echo "$out" | grep -q "Theories/Other.lean"; then
+  pass "R25: a genuine two-file collision on the full dotted name 'Ok.adj' still exits 71, naming both files (invariant preserved)"
+else
+  fail "R25: expected exit 71 naming 'Ok.adj' and both Theories/Basic.lean and Theories/Other.lean, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case R26: a `variable` line sitting between two forced theorems survives verbatim, in
+# position, into the assembled module -- the previous unrecognized-boundary defect let the
+# PRECEDING theorem's chunk extend through the variable line and truncate it away at that
+# theorem's own top-level `:=`.
+#
+# Mutation this case kills: see "Mutation (R26)" below.
+# ===========================================================================
+repo=$(make_repo "r26" 962 plan_variable_between.md)
+out=$(run_tool "$repo" 962 "$repo" --dry-run 2>&1)
+rc=$?
+base_line=$(echo "$out" | grep -n "^theorem base_eq (n : Nat) : n = n := sorry$" | head -1 | cut -d: -f1)
+var_line=$(echo "$out" | grep -n "^variable (f : Nat -> Nat)$" | head -1 | cut -d: -f1)
+applies_line=$(echo "$out" | grep -n "^theorem applies_f (n : Nat) : f n = f n := sorry$" | head -1 | cut -d: -f1)
+if [ "$rc" -eq 0 ] \
+  && [ -n "$base_line" ] && [ -n "$var_line" ] && [ -n "$applies_line" ] \
+  && [ "$base_line" -lt "$var_line" ] && [ "$var_line" -lt "$applies_line" ]; then
+  pass "R26: a variable line between two forced theorems survives verbatim and in position in the assembled module; both theorems still forced to sorry"
+else
+  fail "R26: expected exit 0 with base_eq, then the variable line verbatim, then applies_f, in that order, got rc=$rc base_line=$base_line var_line=$var_line applies_line=$applies_line: $out"
+fi
+
+# ===========================================================================
+# Case R27 ("contributes no name"): the variable's own identifier (`f`) never appears in
+# theorem_names, exactly as R13 pins for abbrev -- a variable supplies a binder other
+# declarations' statements may use, never a Goal of its own.
+# ===========================================================================
+if echo "$out" | grep -q "^# theorem_names: applies_f,base_eq$"; then
+  pass "R27: the variable's own identifier ('f') never appears in theorem_names -- a variable contributes no name (per R13's abbrev precedent)"
+else
+  fail "R27: expected theorem_names to equal exactly 'applies_f,base_eq' (no 'f' entry), got: $(echo "$out" | grep '^# theorem_names:')"
+fi
+
+# ===========================================================================
+# Case R28: mechanical compile check for R26's assembled module. When a real Lean toolchain
+# (lean + lake) is reachable, --dry-run --compile actually elaborates the module -- proving the
+# variable-dependent statement is not merely well-formed TEXT but a type-correct Lean term,
+# where the pre-fix script exited 74 (the variable line discarded, leaving `f` unbound).
+# Recorded skip, never a silent pass, when no toolchain is present.
+# ===========================================================================
+if command -v lean >/dev/null 2>&1 && command -v lake >/dev/null 2>&1; then
+  repo=$(make_repo "r28" 963 plan_variable_between.md)
+  cat > "$repo/lakefile.toml" <<'EOF'
+name = "test"
+defaultTargets = []
+EOF
+  out=$(run_tool "$repo" 963 "$repo" --dry-run --compile 2>&1)
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q "compile: OK"; then
+    pass "R28: a real toolchain compiles the variable-dependent statement successfully (exit 0) -- the variable's binder is in scope for applies_f's reference to it"
+  else
+    fail "R28: expected exit 0 with 'compile: OK', got rc=$rc: $out"
+  fi
+else
+  skip "R28: no real Lean toolchain (lean/lake) on PATH -- R26's unconditional text assertions already cover the assembly shape"
+fi
+
+# ===========================================================================
+# Mutation (R24): a mutated copy of lean-challenge-snapshot.sh with LEAN_IDENT_PATTERN reverted
+# to the pre-fix, dot-free class is run against R24's exact fixture, at the --check site only
+# (the manifest itself is still produced by the REAL, fixed tool, so it correctly pins the full
+# `Ok.adj`). Pre-mutation R24 passes (exit 0, no ambiguity); post-mutation, the --check site's
+# own DECL_HEADER_RE can no longer match the full dotted name `Ok.adj` in the current tree at
+# all under the dot-free class (both `Ok.adj` and `Ok.good` only match the truncated `Ok`
+# prefix, which the pinned manifest never asked for), so the pinned name is reported ABSENT
+# (exit 71) -- a different surfaced symptom from the original "resolves to more than one
+# declaration" report (which also requires the manifest itself to have been pinned under the
+# SAME dot-free regime), but an equally conclusive RED signal proving R24 actually depends on
+# the widened IDENT pattern, not a coincidentally-passing code path.
+#
+# Control: R1's plain, non-dotted fixture (`comm`) is run under the SAME mutation and must be
+# unaffected -- confirming the mutation only removes dotted-segment support, not basic
+# single-segment identifier matching.
+# ===========================================================================
+MUTATED_IDENT_TOOL="$WORKDIR/mutated-lean-challenge-snapshot-identpattern.sh"
+awk '{sub(/^export LEAN_IDENT_PATTERN=.*/, "export LEAN_IDENT_PATTERN=\"[^\\W\\d][\\w'"'"']*\""); print}' "$TOOL_SRC" > "$MUTATED_IDENT_TOOL"
+chmod +x "$MUTATED_IDENT_TOOL"
+
+if grep -qF 'LEAN_IDENT_PATTERN="[^\W\d][\w'"'"']*"' "$MUTATED_IDENT_TOOL" \
+  && ! grep -qF 'LEAN_IDENT_PATTERN="[^\W\d][\w'"'"']*(?:' "$MUTATED_IDENT_TOOL"; then
+  repo=$(make_repo "r24-mut" 964 plan_dotted_name.md)
+  run_tool "$repo" 964 "$repo" >/dev/null 2>&1
+  mkdir -p "$repo/Theories"
+  cat > "$repo/Theories/Basic.lean" <<'EOF'
+theorem Ok.adj (n : Nat) : n = n := sorry
+
+theorem Ok.good (n : Nat) : n = n := sorry
+EOF
+  mut_out_r24=$(cd "$repo" && bash "$MUTATED_IDENT_TOOL" --check 964 "$repo" 2>&1)
+  mut_rc_r24=$?
+
+  if [ "$mut_rc_r24" -eq 71 ] && echo "$mut_out_r24" | grep -q "Ok.adj"; then
+    pass "Mutation (R24): reverting LEAN_IDENT_PATTERN to the dot-free class turns R24 red (exit 71, the pinned 'Ok.adj' can no longer be matched in the current tree at all) -- confirms R24 is load-bearing, not vacuous"
+  else
+    fail "Mutation (R24): expected exit 71 naming 'Ok.adj' once dotted segments are dropped from the --check site's own identifier pattern; got rc=$mut_rc_r24: $mut_out_r24"
+  fi
+
+  repo=$(make_repo "r1-mut-control" 965 plan_r1.md)
+  mut_out_r1=$(cd "$repo" && bash "$MUTATED_IDENT_TOOL" 965 "$repo" --dry-run 2>&1)
+  mut_rc_r1=$?
+
+  if [ "$mut_rc_r1" -eq 0 ] && echo "$mut_out_r1" | grep -q "theorem_names: comm"; then
+    pass "Mutation (R24) control: R1's plain non-dotted fixture is unaffected by the same mutation -- confirms the mutation is targeted to dotted-segment support specifically"
+  else
+    fail "Mutation (R24) control: expected R1's fixture to remain unaffected (exit 0, theorem_names=comm); got rc=$mut_rc_r1: $mut_out_r1"
+  fi
+else
+  fail "Mutation (R24) setup: awk substitution did not produce the expected dot-free LEAN_IDENT_PATTERN in $MUTATED_IDENT_TOOL -- mutation check did not run"
+fi
+
+# ===========================================================================
+# Mutation (R26): a mutated copy of lean-challenge-snapshot.sh with `variable` dropped from
+# LEAN_DECL_BOUNDARY_KW (reverted to the pre-fix alternation) is run against R26's exact
+# fixture. Pre-mutation R26 passes (exit 0, variable line verbatim and in position);
+# post-mutation, `variable (f : Nat -> Nat)` matches no boundary at all, so it is swallowed into
+# the preceding `base_eq` chunk and discarded with everything up to `base_eq`'s own `:=` --
+# reproducing the exact pre-fix dropped-variable-line symptom.
+#
+# Control: R11's abbrev-between fixture (which never uses `variable`) is run under the SAME
+# mutation and must be unaffected -- confirming the mutation is targeted to variable-handling
+# specifically.
+# ===========================================================================
+MUTATED_BOUNDARY_TOOL="$WORKDIR/mutated-lean-challenge-snapshot-boundarykw.sh"
+sed 's/^export LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev|variable"$/export LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev"/' \
+  "$TOOL_SRC" > "$MUTATED_BOUNDARY_TOOL"
+chmod +x "$MUTATED_BOUNDARY_TOOL"
+
+if grep -qF 'LEAN_DECL_BOUNDARY_KW="theorem|lemma|def|instance|abbrev"' "$MUTATED_BOUNDARY_TOOL"; then
+  repo=$(make_repo "r26-mut" 966 plan_variable_between.md)
+  mut_out_r26=$(cd "$repo" && bash "$MUTATED_BOUNDARY_TOOL" 966 "$repo" --dry-run 2>&1)
+  mut_rc_r26=$?
+
+  if ! echo "$mut_out_r26" | grep -q "^variable (f : Nat -> Nat)$"; then
+    pass "Mutation (R26): dropping 'variable' from LEAN_DECL_BOUNDARY_KW turns R26 red (the variable line is no longer present verbatim -- swallowed and discarded exactly as the pre-fix defect) -- confirms R26 is load-bearing, not vacuous"
+  else
+    fail "Mutation (R26): expected the variable line to be dropped from the assembled module once 'variable' is removed from the boundary alternation; it was still present verbatim: rc=$mut_rc_r26: $mut_out_r26"
+  fi
+
+  repo=$(make_repo "r11-mut-control" 967 plan_r11_abbrev_between.md)
+  mut_out_r11=$(cd "$repo" && bash "$MUTATED_BOUNDARY_TOOL" 967 "$repo" --dry-run 2>&1)
+  mut_rc_r11=$?
+
+  if [ "$mut_rc_r11" -eq 0 ] \
+    && echo "$mut_out_r11" | grep -q "theorem_names: assoc,comm" \
+    && echo "$mut_out_r11" | grep -q "^abbrev Doubled (n : Nat) : Nat := n + n$"; then
+    pass "Mutation (R26) control: R11's abbrev-between fixture (no 'variable' keyword involved) is unaffected by the same mutation -- confirms the mutation is targeted to variable-handling specifically"
+  else
+    fail "Mutation (R26) control: expected R11's fixture to remain unaffected (exit 0, theorem_names=assoc,comm, Doubled verbatim); got rc=$mut_rc_r11: $mut_out_r11"
+  fi
+else
+  fail "Mutation (R26) setup: sed substitution did not find/replace the expected LEAN_DECL_BOUNDARY_KW line in $TOOL_SRC -- mutation check did not run"
 fi
 
 # ===========================================================================

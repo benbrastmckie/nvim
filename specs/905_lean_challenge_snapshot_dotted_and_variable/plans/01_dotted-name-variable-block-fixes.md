@@ -135,27 +135,35 @@ confirms all three by grep/`jq` at HEAD before editing rather than trusting thes
 
 ---
 
-### Phase 2: One regression case per defect, with mutation and no-name pairings [NOT STARTED]
+### Phase 2: One regression case per defect, with mutation and no-name pairings [IN PROGRESS]
 
 **Goal**: Each defect has a case that is RED on the unfixed script and green on the fixed one,
 in the existing suite's idiom.
 
 **Tasks**:
-- [ ] Add a dotted-name fixture plan naming `` `Ok.adj` `` under `**Goals**:` and
+- [x] Add a dotted-name fixture plan naming `` `Ok.adj` `` under `**Goals**:` and
       `theorem Ok.adj (n : Nat) : n = n := sorry` under `## Lean Challenge Statements`; build via
       `make_repo`, produce the manifest at `planned`, then populate `Theories/Basic.lean` with
       sibling `Ok.adj` and `Ok.good`. Assert `--check` exits 0 and `theorem_names` records the
-      full `Ok.adj`.
-- [ ] Add the paired invariant case: two files each declaring the full `Ok.adj` still exits 71
-      naming both files.
-- [ ] Add a variable-block fixture plan: a forced theorem, a `variable (f : Nat -> Nat)` line,
+      full `Ok.adj`. *(completed: Case R24, fixture `plan_dotted_name.md`)*
+- [x] Add the paired invariant case: two files each declaring the full `Ok.adj` still exits 71
+      naming both files. *(completed: Case R25)*
+- [x] Add a variable-block fixture plan: a forced theorem, a `variable (f : Nat -> Nat)` line,
       then a second forced theorem applying `f` as a function. Assert via `--dry-run` that the
       assembled module holds the `variable` line verbatim in position, and via `--dry-run
-      --compile` that compilation succeeds where it exited 74.
-- [ ] Add the "contributes no name" assertion: `f` never appears in `theorem_names` (per R13).
-- [ ] Add two mutation checks in the file's idiom: reverting `LEAN_IDENT_PATTERN` to the dot-free
+      --compile` that compilation succeeds where it exited 74. *(completed: Case R26 (position),
+      fixture `plan_variable_between.md`; Case R28 (compile, real toolchain present in this
+      environment, not skipped))*
+- [x] Add the "contributes no name" assertion: `f` never appears in `theorem_names` (per R13).
+      *(completed: Case R27)*
+- [x] Add two mutation checks in the file's idiom: reverting `LEAN_IDENT_PATTERN` to the dot-free
       class turns the dotted-name case RED; dropping `variable` from `LEAN_DECL_BOUNDARY_KW`
-      turns the variable-block case RED.
+      turns the variable-block case RED. *(completed: Mutation (R24) and Mutation (R26), each
+      with its own unaffected control, R1 and R11 respectively; Mutation (R24)'s RED signal
+      surfaces as a "missing" exit 71 rather than the original "resolves to more than one
+      declaration" wording, since only the --check site is mutated while the manifest itself is
+      still produced by the fixed tool -- see the test file's own comment for the full
+      explanation; still an equally conclusive RED proof of dependency on the widened pattern)*
 
 **Timing**: 1.5 hours
 
@@ -187,13 +195,17 @@ the ones declared below simply do not materialize.
 
 ## Testing & Validation
 
-- [ ] Every pre-existing case in `test-lean-challenge-snapshot.sh` still passes unchanged
+- [x] Every pre-existing case in `test-lean-challenge-snapshot.sh` still passes unchanged
       (research measured 53 green against the same change; re-measure at HEAD rather than
-      carrying that figure forward).
-- [ ] The new cases fail pre-fix and pass post-fix, proven by the mutation checks, not asserted.
-- [ ] A genuine two-file `Ok.adj` collision still exits 71; a genuine compile failure still exits
-      74 (neither fix weakens a real detection).
-- [ ] `generate-context-line-counts.sh --check` reports no drift for the edited note.
+      carrying that figure forward). *(completed: re-measured at HEAD, 62 passed/0 failed total
+      -- the pre-existing cases plus the 5 new R24-R28 cases and their 2 mutation+control pairs)*
+- [x] The new cases fail pre-fix and pass post-fix, proven by the mutation checks, not asserted.
+      *(completed: Mutation (R24) and Mutation (R26), both passing)*
+- [x] A genuine two-file `Ok.adj` collision still exits 71; a genuine compile failure still exits
+      74 (neither fix weakens a real detection). *(completed: R25 pins the two-file collision at
+      71; R15/R15-REAL, unchanged, still pin a genuine compile failure at 74)*
+- [x] `generate-context-line-counts.sh --check` reports no drift for the edited note.
+      *(completed: 463/463 exact match, confirmed Phase 1)*
 
 ## Artifacts & Outputs
 
