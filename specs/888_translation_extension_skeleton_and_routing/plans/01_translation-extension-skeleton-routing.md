@@ -163,7 +163,11 @@ writing it here would duplicate it.
       naming the two port agents, `provides.scripts` naming `translation-verify.sh`,
       `provides.context` naming `project/translation`, `provides.skills` and `provides.commands`
       empty, and `provides.rules` / `provides.hooks` empty by design (the latter distinct from the
-      top-level `hooks` block). Verify it parses. *(completed: jq empty passes)*
+      top-level `hooks` block). Verify it parses. *(completed: jq empty passes; deviation:
+      altered -- first written with the design record's full eventual provides declaration (2
+      skills, 6 scripts, 2 context dirs), corrected in Phase 3 once check-extension-docs.sh
+      surfaced 11 FAILs instead of this task's own named 3; final provides matches this bullet's
+      narrower instruction exactly)*
 - [x] Write `README.md`: what the add-on adds, what it reuses from `typescript`, the per-asset
       table, and the KNOWN LIMITATION section. State that limitation against the live mechanism:
       `detect_task_type()` evaluates meta strong anchors before the `keyword_overrides` scan, and
@@ -227,22 +231,25 @@ at HEAD before editing, and treat the measured value, not the description's, as 
 
 ---
 
-### Phase 3: The Routing Probe and the Extension-Docs Gate [NOT STARTED]
+### Phase 3: The Routing Probe and the Extension-Docs Gate [COMPLETED]
 
 **Goal**: Resolve all five routing rungs for `typescript:port` through the live ladder, record each
 result verbatim, adopt a type form, and run the gate.
 
 **Tasks**:
-- [ ] Stage a probe root under this session's scratch directory: `extensions/translation/manifest.json`
+- [x] Stage a probe root under this session's scratch directory: `extensions/translation/manifest.json`
       copied verbatim from the committed source manifest, plus a copy or symlink of every
       `.claude/extensions/*/manifest.json` so core is present for the ladder's steps 3 and 4.
-- [ ] Source `.claude/scripts/lib/manifest-routing-lib.sh` with `ROUTE_MANIFEST_ROOT` set to that
+      *(completed)*
+- [x] Source `.claude/scripts/lib/manifest-routing-lib.sh` with `ROUTE_MANIFEST_ROOT` set to that
       root and call `routing_lookup routing_agents <op> typescript:port` directly (never under
       command substitution) for each of `research`, `plan`, `implement`. Record
-      `$_ROUTE_LAST_VALUE` and `$_ROUTE_LAST_VIA` verbatim for each.
-- [ ] Call `routing_lookup_flat hard_contracts typescript:port` the same way and record both
+      `$_ROUTE_LAST_VALUE` and `$_ROUTE_LAST_VIA` verbatim for each. *(completed: all three
+      noncore-exact to the declared target)*
+- [x] Call `routing_lookup_flat hard_contracts typescript:port` the same way and record both
       globals verbatim -- the fallback decision moves this block's key, so its rung is measured too.
-- [ ] Probe the lifecycle-hook rung: from a staged working directory holding a synthetic
+      *(completed: noncore-exact to ["port-equivalence-case-list.md"])*
+- [x] Probe the lifecycle-hook rung: from a staged working directory holding a synthetic
       `.claude-extensions.json` marking `translation` active and
       `.claude/extensions/translation/manifest.json` copied from the committed source manifest,
       source `.claude/scripts/skill-base.sh` and call
@@ -252,21 +259,26 @@ result verbatim, adopt a type form, and run the gate.
       fallback, so this rung confirms the exact-match path and the `hooks.verification` read; a
       `skipped_not_executable` status naming `.claude/scripts/translation-verify.sh` is the
       expected and honest result while that script is a later record's deliverable, not a failure.
-- [ ] Run the live control the task description did not anticipate: resolve `lean4:lake` through
+      *(completed: SKILL_HOOK_LAST_STATUS=skipped_not_executable, SKILL_HOOK_LAST_PATH=.claude/scripts/translation-verify.sh, matching expectation exactly)*
+- [x] Run the live control the task description did not anticipate: resolve `lean4:lake` through
       the UNMODIFIED live ladder (no `ROUTE_MANIFEST_ROOT` override). The lean extension is loaded
       and declares compound `lean4:lake` / `lean4:version` keys in all three phases, so this
       confirms step 1's compound-exact handling against a real loaded manifest. Record the result
       and note that the description's premise -- that no compound-type extension is loaded -- is
-      false at HEAD.
-- [ ] Decide the adopted type form. Keep `typescript:port` if every agent rung resolves
+      false at HEAD. *(completed: all three phases resolve noncore-exact against lean's own
+      manifest; the description's premise is confirmed false)*
+- [x] Decide the adopted type form. Keep `typescript:port` if every agent rung resolves
       `noncore-exact` to its declared target and the hook rung resolves to the expected path. Only
       if an agent rung or the hook rung fails, adopt the pre-authorized fallback: rename to the
       bare type `port`, moving `keyword_overrides` and `hard_contracts` to the bare key. No third
-      form -- do not invent one.
-- [ ] Write every rung's verbatim result and the adopted form to
+      form -- do not invent one. *(completed: typescript:port adopted; no fallback taken)*
+- [x] Write every rung's verbatim result and the adopted form to
       `specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json`, and carry
-      them into the task summary.
-- [ ] Run `bash .claude/scripts/check-extension-docs.sh` and read the `translation` block.
+      them into the task summary. *(completed)*
+- [x] Run `bash .claude/scripts/check-extension-docs.sh` and read the `translation` block.
+      *(completed: surfaced that manifest.json's provides block was over-wide relative to Phase
+      2's own task-list instruction, corrected in that phase's progress record; after correction,
+      exactly the 3 named FAIL lines remain)*
 
 **Timing**: 0.75 hours
 

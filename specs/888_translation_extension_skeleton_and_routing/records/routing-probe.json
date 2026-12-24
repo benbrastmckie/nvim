@@ -1,0 +1,82 @@
+{
+  "probe_mechanism": {
+    "agent_and_hard_contracts_rungs": "sourced .claude/scripts/lib/manifest-routing-lib.sh with ROUTE_MANIFEST_ROOT pointed at a scratch probe root holding a copy of translation's committed source manifest.json plus a copy of every currently loaded (active) extension's deployed manifest.json (approvals, core, email, git, lean, literature, nix, nvim, sapience, solver), then called routing_lookup / routing_lookup_flat directly (never via command substitution)",
+    "hook_rung": "from a staged scratch working directory holding a synthetic .claude-extensions.json marking translation active and .claude/extensions/translation/manifest.json copied from the committed source manifest, sourced .claude/scripts/skill-base.sh and called skill_run_extension_hook verification 888 typescript:port <dir> sess_probe888 plan",
+    "live_control": "called routing_lookup directly against the UNMODIFIED live ladder (ROUTE_MANIFEST_ROOT unset, resolving against the real .claude/extensions/*/manifest.json tree) for lean4:lake, since the lean extension is loaded and declares compound lean4:lake keys in all three routing_agents phases"
+  },
+  "rungs": [
+    {
+      "rung": "routing_agents.research",
+      "task_type": "typescript:port",
+      "_ROUTE_LAST_VALUE": "port-research-agent",
+      "_ROUTE_LAST_VIA": "noncore-exact",
+      "expected": "port-research-agent",
+      "matched_expected": true
+    },
+    {
+      "rung": "routing_agents.plan",
+      "task_type": "typescript:port",
+      "_ROUTE_LAST_VALUE": "planner-agent",
+      "_ROUTE_LAST_VIA": "noncore-exact",
+      "expected": "planner-agent",
+      "matched_expected": true
+    },
+    {
+      "rung": "routing_agents.implement",
+      "task_type": "typescript:port",
+      "_ROUTE_LAST_VALUE": "port-implementation-agent",
+      "_ROUTE_LAST_VIA": "noncore-exact",
+      "expected": "port-implementation-agent",
+      "matched_expected": true
+    },
+    {
+      "rung": "hard_contracts",
+      "task_type": "typescript:port",
+      "_ROUTE_LAST_VALUE": "[\"port-equivalence-case-list.md\"]",
+      "_ROUTE_LAST_VIA": "noncore-exact",
+      "expected": "[\"port-equivalence-case-list.md\"]",
+      "matched_expected": true
+    },
+    {
+      "rung": "lifecycle_hook.verification",
+      "task_type": "typescript:port",
+      "invocation": "skill_run_extension_hook verification 888 typescript:port <staged_dir> sess_probe888 plan",
+      "SKILL_HOOK_LAST_STATUS": "skipped_not_executable",
+      "SKILL_HOOK_LAST_PATH": ".claude/scripts/translation-verify.sh",
+      "SKILL_HOOK_LAST_RC": "",
+      "SKILL_HOOK_LAST_NAME": "verification",
+      "expected": "skipped_not_executable at .claude/scripts/translation-verify.sh (the script is a later record's own deliverable, not yet present on disk)",
+      "matched_expected": true,
+      "note": "This result confirms skill_get_extension_dir's exact-match resolution against task_type 'typescript:port' and the hooks.verification manifest read both succeeded; the skip is the honest, expected outcome of the script not yet existing, not a probe failure."
+    }
+  ],
+  "live_control": {
+    "description": "Resolves lean4:lake through the UNMODIFIED live ladder (no ROUTE_MANIFEST_ROOT override), confirming step 1's compound-exact handling against a real loaded manifest and refuting the task description's premise that no compound-type extension is loaded at this repository's HEAD",
+    "task_type": "lean4:lake",
+    "results": [
+      {
+        "rung": "routing_agents.research",
+        "_ROUTE_LAST_VALUE": "lean-research-agent",
+        "_ROUTE_LAST_VIA": "noncore-exact"
+      },
+      {
+        "rung": "routing_agents.plan",
+        "_ROUTE_LAST_VALUE": "planner-agent",
+        "_ROUTE_LAST_VIA": "noncore-exact"
+      },
+      {
+        "rung": "routing_agents.implement",
+        "_ROUTE_LAST_VALUE": "lean-implementation-agent",
+        "_ROUTE_LAST_VIA": "noncore-exact"
+      }
+    ],
+    "premise_finding": "The lean extension declares compound lean4:lake and lean4:version keys in all three routing_agents phases and is loaded in this repository at HEAD, so the task description's premise ('no compound-type extension is loaded') is false. This does not change the probe's own result for typescript:port, since that manifest declares all three phases explicitly rather than relying on the compound-base fallback (see the plan's 'Risks & Mitigations' and the design record's note D3) -- but it means the compound-base fallback rung itself (step 2 of the ladder) now has a live, non-synthetic example to point to for any future verification of that specific rung."
+  },
+  "adopted_type_form": {
+    "form": "typescript:port",
+    "rationale": "Every agent rung (research, plan, implement) resolved noncore-exact to its declared target, the hard_contracts rung resolved noncore-exact to its declared array, and the hook rung resolved to the expected path (confirming skill_get_extension_dir's exact-match behaviour against the compound task_type string). All five conditions of the plan's fallback trigger ('if an agent rung or the hook rung fails') are false, so the pre-authorized bare-'port' fallback is not taken. No manifest rewrite was performed.",
+    "fallback_taken": false
+  },
+  "probed_at": "2026-12-24T10:35:00Z",
+  "probed_by": "general-implementation-agent, dispatch_seq 11"
+}
