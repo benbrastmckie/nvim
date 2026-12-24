@@ -41,6 +41,7 @@
     "scripts": [
       "lean-challenge-observe.sh",
       "lean-sorry-census.sh",
+      "tests/fixtures/challenge/plan_dotted_name.md",
       "tests/fixtures/challenge/plan_keyword_noise.md",
       "tests/fixtures/challenge/plan_list_item_goals.md",
       "tests/fixtures/challenge/plan_goals_preamble.md",
@@ -50,6 +51,7 @@
       "tests/fixtures/challenge/plan_r12_anon_instance.md",
       "tests/fixtures/challenge/plan_r14_trailing_prose.md",
       "tests/fixtures/challenge/plan_fixture_dependent.md",
+      "tests/fixtures/challenge/plan_variable_between.md",
       "tests/test-lean-challenge-observe.sh",
       "tests/test-lean-sorry-census.sh",
       "lean-src-roots.sh",
