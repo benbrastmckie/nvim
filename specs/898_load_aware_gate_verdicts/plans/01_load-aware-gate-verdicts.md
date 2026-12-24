@@ -241,18 +241,24 @@ cases.
 - [x] Emit one stderr line naming the scaled value and the load it was derived from, so a reader
       of a gate-8 log can see which bound was actually in force. *(completed: `[LOAD-SCALED]`
       stderr line)*
-- [ ] Add regression cases to
+- [x] Add regression cases to
       `agent-system/extensions/core/scripts/tests/test-gate-contention-tagging.sh`, reusing its
       existing `gate_store_fixture_build` scaffold and `GREG_LOADAVG_OVERRIDE` hook (never this
       host's ambient load): a killed gate under seeded HIGH load reports `[INDETERMINATE]`,
       increments `CHECKS` but not `FAILURES`, and still dirty-lists; the same gate under seeded
       LOW load still FAILs with the pre-existing accounting; and the run's exit status and
-      summary distinguish the two.
-- [ ] Add a case to `agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh`
+      summary distinguish the two. *(completed: the whole suite was rewritten around the new
+      verdict shape -- 6 cases, 13 assertions, all green; the pre-existing high-load cases that
+      asserted the OLD [CONTENTION]+FAIL shape were corrected in place rather than merely
+      supplemented, since that shape no longer occurs)*
+- [x] Add a case to `agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh`
       asserting that `gate8_run()` passes a scaled `RUN_ALL_SUITE_TIMEOUT_S` under seeded high
       load, an unscaled 600 s under seeded low load, and honors a caller-set override in both.
-- [ ] Run `shellcheck` over the edited script and confirm no new diagnostic (gate 22's own
-      corpus includes it).
+      *(completed: Case P1/P2/P3, plus a stub env-recording addition; 47 cases, all green)*
+- [x] Run `shellcheck` over the edited script and confirm no new diagnostic (gate 22's own
+      corpus includes it). *(completed: verify-deploy.sh, test-gate-contention-tagging.sh, and
+      test-gate8-suite-selection.sh all carry the identical SC-code count/tally as the starting
+      commit)*
 
 **Timing**: 4 hours
 
