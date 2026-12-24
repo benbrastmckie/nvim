@@ -270,13 +270,13 @@ either already stated in, or moved to, a named non-eager file.
       `sapience_remember` proactively mid-run" instruction, "Superseding the vendor SessionStart
       nudge", the `/sapience` line, and the Context Pointers list. No sapience context note is
       edited. Est. 1,000 B. *(completed: 958 B reclaimed, 3,910 -> 2,952 B, 60 -> 48 lines; every removed fact confirmed by grep in per-repo-scoping.md or injection-site-scoping.md; the 7-grant count and the self-report instruction are kept in the eager file)*
-- [ ] **C1 — core `merge-sources/claudemd.md`, Task-Type-Based Routing: replace the three
+- [x] **C1 — core `merge-sources/claudemd.md`, Task-Type-Based Routing: replace the three
       extension-authoring paragraphs** (dependencies, lifecycle hooks, `keyword_overrides`; 938 B)
       with one sentence pointing at `context/guides/extension-development.md` and
       `docs/guides/creating-extensions.md#lifecycle-hooks`. Both guides already state all three
       (plan-time grep: `keyword_overrides` section, silent dependency loading, `## Lifecycle
       Hooks`); re-confirm the depth-limit-of-5 and circular-detection facts by grep and keep any
-      that is absent. Est. 700 B.
+      that is absent. Est. 700 B. *(completed: 707 B reclaimed by C1 plus 77 B from the literature pointer sentence, which misdescribed the shortened section and was reworded shorter; core merge source 17,320 -> 16,536 B; depth-limit-of-5, circular detection, silent dependency loading, lifecycle hooks and keyword_overrides all confirmed present in the two guides)*
 - [ ] **Reconcile `line_count`** for the two context notes that received text:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/standards/git-workflow-narrative.md,agent-system/extensions/literature/context/project/literature/patterns/literature-command-modes.md`.

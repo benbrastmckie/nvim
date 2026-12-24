@@ -89,11 +89,9 @@ Extensions provide additional task type support (lean4, latex, typst, python, ni
 
 When an extension is loaded, its routing entries are merged into the command tables and context index.
 
-Extensions can declare dependencies on other extensions via the `dependencies` array in manifest.json. Dependencies are auto-loaded silently when the parent extension is loaded, with circular detection and a depth limit of 5. See `.claude/context/guides/extension-development.md` for details.
-
-Extensions may also declare lifecycle hooks in a top-level `hooks` object in `manifest.json` (distinct from `provides.hooks` which are file-copy targets). Hook scripts run at skill lifecycle stages (preflight, context_injection, verification, postflight) via `skill-base.sh`. See `.claude/docs/guides/creating-extensions.md#lifecycle-hooks` for the hook schema and execution contract.
-
-Extensions can register `keyword_overrides` in their manifest.json to automatically detect their task type from keywords in the task description during `/task` creation. See `.claude/context/guides/extension-development.md` for the keyword_overrides schema.
+Extension authoring (declaring `dependencies`, lifecycle `hooks`, and `keyword_overrides` in
+`manifest.json`): see `.claude/context/guides/extension-development.md` and
+`.claude/docs/guides/creating-extensions.md#lifecycle-hooks`.
 
 ## Command Reference
 
@@ -202,9 +200,8 @@ the "when to use" criteria, and the contract-injection detail, and
 
 ## Literature Mode (`--lit`) — Extension Pointer
 
-Full `--lit` documentation lives in the literature extension's merge source
-(`agent-system/extensions/literature/merge-sources/claudemd.md`); when that extension is loaded,
-its own `## Literature Mode (--lit)` section is merged in below with the complete contract. See
+`--lit` documentation is owned by the literature extension; when that extension is loaded, its
+own `## Literature Mode (--lit)` section is merged in below and points at the full contract. See
 `context/patterns/context-discovery.md` for the general context-loading model.
 
 ## Rules References
