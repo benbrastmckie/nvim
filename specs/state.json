@@ -3989,7 +3989,11 @@
           "description": "Alone behind the battery: take the citation check off every edit without losing it",
           "rationale": "Wave 2 -- 918's only predecessor is 877 in M12, which sits above this milestone. 917 in turn waits on 918."
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-24"
+      }
     },
     {
       "id": "M18",
