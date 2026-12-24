@@ -2391,6 +2391,11 @@
           "path": "specs/896_reviewed_subtractive_file_scope_correction/plans/01_reviewed-subtractive-file-scope-correction.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan for the reviewed subtractive file_scope correction, with a __WHOLE_TREE__ redeploy close."
+        },
+        {
+          "path": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
+          "type": "summary",
+          "summary": "A reviewed, recorded, subtractive removal path for file_scope: --file-scope-remove/--file-scope-remove-reason on update-task-status.sh, a file_scope_removed audit array, full test coverage, docs, and a clean redeploy."
         }
       ],
       "created": "2026-12-18T01:21:07Z",
@@ -2484,7 +2489,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 12
-      }
+      },
+      "completion_summary": "Added a reviewed, recorded removal path for file_scope: --file-scope-remove/--file-scope-remove-reason on update-task-status.sh performs a genuine set-subtraction on .file_scope plus an append-only file_scope_removed audit record in one state-write.sh call, mandatory-reasoned and mutually exclusive with --file-scope-add. Schema/validator registered, full Case-27 test coverage added (204/204 passing), the two-directional contract documented, and the deployed tree regenerated."
     },
     {
       "project_number": 898,

@@ -25,14 +25,25 @@
       "category": "PATTERN",
       "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["file_scope", "update-task-status.sh", "additive-subtractive flag pair", "audit record", "state-write.sh"]
+      "suggested_keywords": [
+        "file_scope",
+        "update-task-status.sh",
+        "additive-subtractive flag pair",
+        "audit record",
+        "state-write.sh"
+      ]
     },
     {
       "content": "generate-context-line-counts.sh's --only flag requires the FULL repo-relative path as it resolves internally (ext_dir/context/<entry.path>), e.g. agent-system/extensions/core/context/reference/state-management-schema.md -- NOT the bare index-entries.json 'path' field value (reference/state-management-schema.md alone). Passing the bare entry-relative value fails with 'does not resolve to any known index-entries.json entry'.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["generate-context-line-counts.sh", "index-entries.json", "--only flag", "line_count"]
+      "suggested_keywords": [
+        "generate-context-line-counts.sh",
+        "index-entries.json",
+        "--only flag",
+        "line_count"
+      ]
     }
   ],
   "sapience_notes": [
@@ -76,8 +87,14 @@
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -469,6 +469,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 - **Dependencies**: Task 798, Task 877
 - **Research**: [896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md]
 - **Plan**: [896_reviewed_subtractive_file_scope_correction/plans/01_reviewed-subtractive-file-scope-correction.md]
+- **Summary**: [896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md]
 
 **Description**: Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.
 
