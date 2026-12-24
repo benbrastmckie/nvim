@@ -9,12 +9,22 @@
 # `manager.wipe`, both of which this script now calls.
 #
 # Two modes:
-#   (default, no flag)  Non-destructive resync. Force-loads `core` (bootstrapping it if this is
-#                        the first deploy into TARGET_REPO, since a target that has only ever
-#                        used the retired glob-based engine has no `core` entry in its
-#                        project-root extension state yet -- see the "Bootstrap safety" note
-#                        below), then force-resyncs every other currently-active extension via
-#                        `manager.resync_all`. Never destructive; never removes anything.
+#   (default, no flag)  Resync, plus a bounded post-regeneration orphan prune. Force-loads `core`
+#                        (bootstrapping it if this is the first deploy into TARGET_REPO, since a
+#                        target that has only ever used the retired glob-based engine has no
+#                        `core` entry in its project-root extension state yet -- see the
+#                        "Bootstrap safety" note below), then force-resyncs every other
+#                        currently-active extension via `manager.resync_all` -- itself still
+#                        additive-only, never destructive to anything it writes. AFTER that
+#                        resync lands, this mode also calls `manager.find_orphans()` (the same
+#                        detection path verify-deploy.sh gate 13 already uses) and removes every
+#                        path it returns: a deployed file no currently-loaded extension's manifest
+#                        declares. `find_orphans()` already excludes runtime artifacts, every
+#                        merged/generated path (including settings.json/settings.local.json), and
+#                        every `.syncprotect`-listed path before returning its result, so this
+#                        prune step adds no exclusion logic of its own -- see
+#                        context/patterns/deploy-orphan-detection.md for the full exclusion
+#                        contract. This is the one way this default mode removes anything.
 #   --minimal-init DIR   Opt-in escape hatch for CI/container environments with no user nvim
 #                        config: injects `--clean --cmd "set rtp+=DIR"` into the nvim invocation
 #                        instead of the default `nvim --headless` (which loads init.lua and pays
@@ -327,7 +337,7 @@ main() {
     if [ "$WIPE" = "true" ]; then
       echo "  would run   : nvim --headless -> manager.wipe() [DESTRUCTIVE: snapshot -> rm -rf .claude -> regenerate -> restore]"
     else
-      echo "  would run   : nvim --headless -> manager.load('core', {force=true}) -> manager.resync_all()"
+      echo "  would run   : nvim --headless -> manager.load('core', {force=true}) -> manager.resync_all() -> manager.find_orphans() + prune"
     fi
     exit 0
   fi
@@ -441,6 +451,33 @@ main() {
     echo "[deploy-headless] Wiped and regenerated $count extension(s) into $TARGET/.claude"
   else
     echo "[deploy-headless] Resynced $count extension(s) into $TARGET/.claude"
+
+    # Post-regeneration orphan prune (default/resync mode only -- --wipe's own rm-rf-then-
+    # regenerate sequence structurally cannot leave an orphan behind, since it starts every
+    # active extension's copy from a clean tree). The copy engine (loader.copy_category) is
+    # additive-only by design -- a file whose source-store owner was deleted, or whose owning
+    # extension was unloaded, is never removed by an ordinary resync on its own. This reuses
+    # manager.find_orphans unchanged (the SAME detection path verify-deploy.sh gate 13 and
+    # test-deploy-orphans.sh already exercise): it already excludes every documented class
+    # (runtime artifacts, merged/generated paths including settings.json/settings.local.json,
+    # and every .syncprotect-listed path) before returning `orphans`, so this step adds no new
+    # exclusion logic of its own -- it only acts on exactly what that function already classifies
+    # as unowned.
+    local prune_output prune_count
+    prune_output=$(cd "$TARGET" && "${NVIM_ARGS[@]}" \
+      -c "lua local ok1, ext_config = pcall(require, '${EXT_CONFIG_MODULE}'); local ok2, ext_init = pcall(require, '${EXT_INIT_MODULE}'); if not (ok1 and ok2) then print('PRUNE_ERROR require: ' .. tostring(ok1 and ext_init or ext_config)) else local manager = ext_init.create(ext_config.claude(${GLOBAL_DIR_ARG})); local fok, result = pcall(manager.find_orphans, '${TARGET}'); if not fok then print('PRUNE_ERROR find_orphans-call: ' .. tostring(result)) else local target_dir = '${TARGET}/.claude'; local removed = {}; for _, rel in ipairs(result.orphans) do local full = target_dir .. '/' .. rel; local ok3 = pcall(vim.fn.delete, full, 'rf'); if ok3 then table.insert(removed, rel) end end; print('PRUNE_REMOVED_COUNT=' .. tostring(#removed)); for _, rel in ipairs(removed) do print('PRUNE_REMOVED: ' .. rel) end end end" \
+      -c "qa!" 2>&1) || true
+
+    if echo "$prune_output" | grep -q 'PRUNE_ERROR'; then
+      echo "WARNING: deploy-headless.sh: orphan prune step failed (non-fatal; the resync above already landed):" >&2
+      echo "$prune_output" | grep 'PRUNE_ERROR' >&2
+    else
+      prune_count=$(echo "$prune_output" | grep -o 'PRUNE_REMOVED_COUNT=[0-9]*' | head -1 | cut -d= -f2) || true
+      if [ -n "$prune_count" ] && [ "$prune_count" -gt 0 ]; then
+        echo "[deploy-headless] Pruned $prune_count orphaned deployed file(s) no loaded extension owns:"
+        echo "$prune_output" | grep '^PRUNE_REMOVED: ' | sed 's/^PRUNE_REMOVED: /[deploy-headless]   removed: /'
+      fi
+    fi
   fi
 
   # verify_rc now carries a fourth value, 4, for the --skip-verify path (landed_verify_skipped).

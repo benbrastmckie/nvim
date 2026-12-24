@@ -262,6 +262,81 @@ else
 fi
 
 # =====================================================================
+# Assertions I/J (deploy-headless.sh's own prune step, not merely find_orphans detection): a
+# SECOND, dedicated scratch tree, always via a REAL deploy-headless.sh invocation (never the
+# shared read-only fixture, since this needs to plant files and then redeploy over them) --
+# deploy once, plant an unowned file AND a .syncprotect-listed file, redeploy, and confirm the
+# unowned file is gone while the protected one survives.
+# =====================================================================
+TARGET2="$WORKDIR/scratch-repo-prune"
+mkdir -p "$TARGET2"
+git -C "$TARGET2" init -q
+runtime_ignore_block > "$TARGET2/.gitignore"
+git -C "$TARGET2" -c user.email="test@test.local" -c user.name="deploy-orphans-prune-test" \
+  commit -q --allow-empty -m "scratch init (prune)"
+
+common_test_info "Assertions I/J: deploying real core manifest into a dedicated prune scratch tree $TARGET2"
+deploy1_output="$(bash "$DEPLOY_SCRIPT" "$TARGET2" 2>&1)"
+deploy1_status=$?
+if [[ "$deploy1_status" -ne 0 ]]; then
+  common_test_fail "Assertions I/J: first deploy-headless.sh call exited $deploy1_status (expected 0)" \
+    "$(echo "$deploy1_output" | tail -20)"
+else
+  # Plant an unowned file (Assertion I's subject) under a declared category directory.
+  PRUNE_ORPHAN_REL="scripts/prune-test-canary.sh"
+  mkdir -p "$(dirname "$TARGET2/.claude/$PRUNE_ORPHAN_REL")"
+  echo '#!/usr/bin/env bash' > "$TARGET2/.claude/$PRUNE_ORPHAN_REL"
+  echo 'echo "prune canary"' >> "$TARGET2/.claude/$PRUNE_ORPHAN_REL"
+
+  # Plant a SECOND unowned file that is ALSO listed in .syncprotect at the project root
+  # (Assertion J's subject) -- must survive the prune despite being equally unowned by any
+  # manifest, because .syncprotect's own exclusion is honored by find_orphans() before this
+  # prune step ever sees its result.
+  PRUNE_PROTECTED_REL="scripts/prune-test-protected-canary.sh"
+  mkdir -p "$(dirname "$TARGET2/.claude/$PRUNE_PROTECTED_REL")"
+  echo '#!/usr/bin/env bash' > "$TARGET2/.claude/$PRUNE_PROTECTED_REL"
+  echo 'echo "prune protected canary"' >> "$TARGET2/.claude/$PRUNE_PROTECTED_REL"
+  # .syncprotect entries are target_dir-relative (NO ".claude/" prefix) -- confirmed both by
+  # the real repo's own .syncprotect ("context/repo/project-overview.md") and by
+  # loader.lua's copy_file() rel_path convention (e.g. "extensions/<name>/manifest.json").
+  echo "${PRUNE_PROTECTED_REL}" > "$TARGET2/.syncprotect"
+
+  common_test_info "Assertions I/J: redeploying $TARGET2 to exercise the post-regeneration prune"
+  deploy2_output="$(bash "$DEPLOY_SCRIPT" "$TARGET2" 2>&1)"
+  deploy2_status=$?
+  if [[ "$deploy2_status" -ne 0 ]]; then
+    common_test_fail "Assertions I/J: second (redeploy) deploy-headless.sh call exited $deploy2_status (expected 0)" \
+      "$(echo "$deploy2_output" | tail -20)"
+  else
+    # Assertion I: the unowned, unprotected file is actually REMOVED from disk.
+    if [[ ! -e "$TARGET2/.claude/$PRUNE_ORPHAN_REL" ]]; then
+      common_test_pass "Assertion I: unowned planted file '$PRUNE_ORPHAN_REL' was removed by the redeploy's prune step"
+    else
+      common_test_fail "Assertion I: unowned planted file '$PRUNE_ORPHAN_REL' is STILL PRESENT after redeploy -- prune did not fire"
+    fi
+    # The removal must be reported by name in deploy-headless.sh's own output, not silent.
+    if echo "$deploy2_output" | grep -qF "removed: $PRUNE_ORPHAN_REL"; then
+      common_test_pass "Assertion I: the removal of '$PRUNE_ORPHAN_REL' is reported by name in deploy-headless.sh's output"
+    else
+      common_test_fail "Assertion I: deploy-headless.sh's output does not name '$PRUNE_ORPHAN_REL' as removed:" \
+        "$(echo "$deploy2_output" | grep -i prune)"
+    fi
+
+    # Assertion J: the .syncprotect-listed file survives the prune untouched.
+    if [[ -e "$TARGET2/.claude/$PRUNE_PROTECTED_REL" ]]; then
+      common_test_pass "Assertion J: .syncprotect-listed file '$PRUNE_PROTECTED_REL' survives the redeploy's prune step"
+    else
+      common_test_fail "Assertion J: .syncprotect-listed file '$PRUNE_PROTECTED_REL' was WRONGLY removed by the prune step"
+    fi
+    if echo "$deploy2_output" | grep -qF "removed: $PRUNE_PROTECTED_REL"; then
+      common_test_fail "Assertion J: deploy-headless.sh's output wrongly names the protected file '$PRUNE_PROTECTED_REL' as removed"
+    else
+      common_test_pass "Assertion J: deploy-headless.sh's output does not name the protected file '$PRUNE_PROTECTED_REL' as removed"
+    fi
+  fi
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

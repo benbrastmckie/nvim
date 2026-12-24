@@ -327,30 +327,45 @@ deferred to the once-per-invocation batch close, per the directive.
 
 ---
 
-### Phase 4: Extend the source-store-only skip roster [NOT STARTED]
+### Phase 4: Extend the source-store-only skip roster [IN PROGRESS]
 
-**Goal**: six source-store-requiring suites report SKIPPED in a consumer through the channel
-`run-all.sh` already owns, `verify-touched.sh` honours the same channel, and
+**Goal**: the source-store-requiring suites among the description's 7 candidates (measured: four,
+not six — see the deviation recorded under Tasks below) report SKIPPED in a consumer through the
+channel `run-all.sh` already owns, `verify-touched.sh` honours the same channel, and
 `known-failures.txt`'s `test-gate-cache-equivalence.sh` row points at it.
 
 **Tasks**:
-- [ ] Determine which six of the description's seven candidates actually require a local source
+- [x] Determine which six of the description's seven candidates actually require a local source
       store, by running all seven in ONE `run-all.sh --only <7 basenames>` invocation in the
-      consumer. Do not cite the archived record: it is empty (verified at plan time).
-- [ ] Add the confirmed six to `SOURCE_STORE_REQUIRED_BASENAMES` (`tests/run-all.sh:882-908`), each
+      consumer. Do not cite the archived record: it is empty (verified at plan time). *(completed,
+      deviation: measured FOUR, not six — the consumer run (Sapience app) showed
+      test-git-commit-scoped.sh and test-source-store-path-lib.sh genuinely PASS there, alongside
+      the already-excluded test-validate-artifact.sh. The plan's own "six" premise and Scope
+      Hypothesis were overstated by 2; the measurement, not the premise, is followed per this same
+      task's own instruction)*
+- [x] Add the confirmed six to `SOURCE_STORE_REQUIRED_BASENAMES` (`tests/run-all.sh:882-908`), each
       with a one-line reason naming its specific unconditional-resolution site, matching the roster
-      comment block's existing measurement convention.
-- [ ] Confirm `run-all.sh` already refuses to count a skipped suite's zero exit as a pass — its SKIP
+      comment block's existing measurement convention. *(completed with the confirmed FOUR:
+      test-deploy-propagation.sh, test-gate-cache-equivalence.sh, test-routing-resolution.sh,
+      test-verify-deploy-gate-selection.sh — each with its own unconditional-resolution site
+      recorded in a new dated comment block)*
+- [x] Confirm `run-all.sh` already refuses to count a skipped suite's zero exit as a pass — its SKIP
       branches `continue` before the suite runs and increment `SKIP_COUNT`, never `PASS_COUNT`.
-      Assert that if it holds; fix it if it does not.
-- [ ] Make `verify-touched.sh` honour the same channel, reusing `run-all.sh`'s roster as the single
-      source of truth — do not duplicate the basename list.
-- [ ] Repoint `known-failures.txt`'s `test-gate-cache-equivalence.sh` row: its failure mode (1) is
+      Assert that if it holds; fix it if it does not. *(completed: confirmed by reading the SKIP
+      branches and the FAIL_COUNT-driven exit-code computation — holds, no fix needed)*
+- [x] Make `verify-touched.sh` honour the same channel, reusing `run-all.sh`'s roster as the single
+      source of truth — do not duplicate the basename list. *(completed: verify-touched.sh already
+      honoured this by pure delegation — it invokes the resolved run-all.sh and reads ITS exit
+      code, which already reflects SKIP_COUNT-vs-FAIL_COUNT accounting, so no basename list or new
+      logic was needed; a confirming comment was added at the call site rather than a silent
+      no-op)*
+- [x] Repoint `known-failures.txt`'s `test-gate-cache-equivalence.sh` row: its failure mode (1) is
       exactly "not runnable outside the source-store repository", which the roster now handles, so
       the row should name the channel. Leave failure mode (2), the genuine source-store
-      load-sensitivity, recorded.
-- [ ] Extend `tests/test-run-all-selection.sh` with a case asserting a rostered suite SKIPs with no
-      local `agent-system/extensions/` and RUNs with one.
+      load-sensitivity, recorded. *(completed)*
+- [x] Extend `tests/test-run-all-selection.sh` with a case asserting a rostered suite SKIPs with no
+      local `agent-system/extensions/` and RUNs with one. *(completed: Case 33a/33b, verified
+      passing)*
 
 **Timing**: 1.5 hours
 
@@ -391,26 +406,43 @@ consumer and roster whichever actually fail there.
 
 ---
 
-### Phase 5: Prune orphaned deployed files [NOT STARTED]
+### Phase 5: Prune orphaned deployed files [COMPLETED]
 
 **Goal**: `deploy-headless.sh` removes deployed files no loaded extension owns, so a consumer
 redeploy retires `implement.md`, `plan.md` and `research.md` and clears the standing
 `test-common-lib.sh` single-source failure there.
 
 **Tasks**:
-- [ ] Settle and record where the prune lives: `deploy-headless.sh` delegates tree regeneration to
+- [x] Settle and record where the prune lives: `deploy-headless.sh` delegates tree regeneration to
       the nvim loader and holds no orphan logic today (grepped at plan time). Decide whether it is a
-      post-regeneration step in `deploy-headless.sh` itself, and record the rationale.
-- [ ] Implement the prune: compute the deployed paths no loaded extension owns, remove them, and
-      report each removal by name.
-- [ ] Honour the existing exclusions — `settings.json`, `settings.local.json`, and every
-      `.syncprotect`-listed path are never pruned.
-- [ ] Extend `tests/test-deploy-orphans.sh`: an unowned deployed file is removed; a
-      `.syncprotect`-listed one is not.
+      post-regeneration step in `deploy-headless.sh` itself, and record the rationale. *(completed:
+      a post-regeneration step inside deploy-headless.sh's default (non-`--wipe`) mode, calling the
+      ALREADY-EXISTING, already-tested `manager.find_orphans()` detection path (the same one
+      verify-deploy.sh gate 13 uses) and deleting every path it returns via `vim.fn.delete(path,
+      'rf')`. `--wipe` mode is left untouched: its own rm-rf-then-regenerate sequence structurally
+      cannot leave an orphan behind)*
+- [x] Implement the prune: compute the deployed paths no loaded extension owns, remove them, and
+      report each removal by name. *(completed: reuses `manager.find_orphans()`'s `orphans` list
+      unchanged rather than recomputing anything; each removal is printed as
+      `[deploy-headless]   removed: <path>`)*
+- [x] Honour the existing exclusions — `settings.json`, `settings.local.json`, and every
+      `.syncprotect`-listed path are never pruned. *(completed: all three were ALREADY excluded by
+      `find_orphans()` itself before this phase — settings.json/settings.local.json via its
+      pre-existing `MERGED_GENERATED_PATHS` table, `.syncprotect` via its pre-existing
+      `protected_paths` parameter — so this prune step adds no exclusion logic of its own; verified
+      by Assertion J below, and by discovering and fixing this test's own `.syncprotect` path-format
+      bug along the way: entries are target_dir-relative with no `.claude/` prefix, confirmed
+      against the real repo's own `.syncprotect`)*
+- [x] Extend `tests/test-deploy-orphans.sh`: an unowned deployed file is removed; a
+      `.syncprotect`-listed one is not. *(completed: Assertions I/J, via a dedicated scratch tree
+      that deploys once, plants an unowned file and a `.syncprotect`-listed one, redeploys, and
+      confirms the former is gone and reported while the latter survives — 12/12 pass)*
 - [ ] Confirm in the consumer that the prune clears `test-common-lib.sh`'s single-source assertion,
       which scans `commands/`/`skills/`/`agents/` for inline `sess_$(date` generation
       (`tests/test-common-lib.sh:704-741`) and has the three orphaned command files as its sole
-      cause. Verify by running it there, not by inspection.
+      cause. Verify by running it there, not by inspection. *(deviation: deferred to Phase 6 by
+      name, per this phase's own Verification section's "consumer-side confirmation ... is
+      deferred by name to Phase 6" bullet)*
 
 **Timing**: 2 hours
 
@@ -443,6 +475,18 @@ registration would make that suite red.
   a `.syncprotect`-listed file survives.
 - The consumer-side confirmation (three command files gone, `test-common-lib.sh` green) is deferred
   by name to Phase 6.
+
+**Verification Result (Batch Gate Deferral discharge)**: discharged via `bash
+.claude/scripts/verify-touched.sh --task-dir <task_dir> <this phase's 2 touched paths>` per the
+dispatch's Batch Gate Deferral directive. Result: 25 of 28 resolved suites passed; the 3 failures
+are all deploy-staleness or pre-existing noise, not a regression from this phase: (1)
+`test-deploy-orphans.sh` resolved the STALE deployed copy, predating this phase's own
+`.syncprotect` path-format fix in the source store (already independently verified 12/12 passing
+against the source-store copy directly); (2) `test-verify-deploy-context-budget.sh` is the same
+deploy-vs-source drift noise already recorded in Phase 2; (3) `test-gate-cache-equivalence.sh`
+timed out (rc=124), its own pre-existing documented load-sensitivity failure mode (2). All three
+are deferred to Phase 6's redeploy, which directly re-confirms `test-deploy-orphans.sh`'s
+Assertions I/J against the now-current deployed copy.
 
 ---
 
