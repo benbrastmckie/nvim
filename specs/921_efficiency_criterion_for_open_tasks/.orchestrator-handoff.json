@@ -1,24 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a light-tier, two-phase plan for task 921: Phase 1 classifies every open task and drafts its revised description (including the three branch resolutions for 906, 912 and 818) into a committed record; Phase 2 applies them in one state-write.sh call and verifies the four DONE WHEN items. No research report existed; the description sufficed. One minor issue recorded: the suite selector maps specs/state.json to 109 suites for a data-only edit.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 3,
+  "summary": "Both plan phases closed. All 24 open tasks now state an efficiency class in their description (5 a, 7 b, 12 c), every class (c) task owes before-and-after measurement in its own DONE WHEN, and the unchosen branches in 906, 912 and 818 are resolved with grounds and a named recommendation. Only description and last_updated changed, in one guarded state-write.sh call; validate-state.sh --deep matches its baseline (26 passed, 3 warnings, 0 failed). Sibling task 922's commits 2fd106a16 and 66bffb7cc carried this task's specs/state.json and specs/TODO.md writes, so this task's own commits hold task-directory files only; the scoped tier's one NEW failure was a 600 s load timeout that passed 748 of 748 when re-run alone.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md",
-      "summary": "Light-tier, two-phase plan: draft revised descriptions into a record, then apply and verify."
+      "type": "summary",
+      "path": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md",
+      "summary": "Classification table, the three resolutions, decisions, deviations and the four DONE WHEN checks."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 2,
   "phases_total": 2,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The task description is a complete specification and the sanctioned description write path was confirmed by direct read; no research, revision or division is needed.",
-    "evidence": [
-      "skills/skill-reviser/SKILL.md Stage 7 names the state-write.sh object-merge call as the sanctioned route for a dispatched agent",
-      "validate-artifact.sh passes the plan with 0 warnings"
-    ]
-  },
-  "dispatch_seq": 1
+  "plan_markers_verified": true,
+  "blockers": []
 }

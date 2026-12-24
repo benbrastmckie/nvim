@@ -1,18 +1,87 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
-  "started_at": "2026-12-24T17:13:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; parsing plan.",
-    "phases_completed": 0,
-    "phases_total": 2
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md",
+      "summary": "All 24 open tasks carry an efficiency class (5 a, 7 b, 12 c); the 906, 912 and 818 branches are resolved in their descriptions; validate-state.sh --deep unchanged from baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Every open task's description now states its efficiency class, and each of the twelve class (c) tasks owes before-and-after measurement in its own DONE WHEN. The unchosen branches in tasks 906, 912 and 818 are resolved in the descriptions with grounds and a named recommendation. Only description and last_updated changed, through one guarded state-write.sh call; no status moved."
   },
+  "modified_files": [
+    "specs/state.json",
+    "specs/TODO.md",
+    "specs/921_efficiency_criterion_for_open_tasks/records/efficiency-classification.json",
+    "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To edit one field across many tasks in specs/state.json, draft the edits into a JSON record first (old and new value per task), then apply them in ONE state-write.sh call: pass the record with --argjson-file and use a filter of the form reduce ($rec.entries[]) as $e (.; (.active_projects[] | select(.project_number == $e.project_number and .description == $e.old_description)) |= . + {description: $e.new_description, last_updated: $ts}). The equality guard skips any task another session changed since the draft, the call takes the mutex once and regenerates TODO.md once (--regen-todo), --dry-run validates the filter first, and swapping old and new in the record is the rollback.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["state-write.sh", "argjson-file", "batch description edit", "guarded write", "regen-todo"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Efficiency class on agent-system task descriptions",
+      "predicate": "decision is",
+      "value": "Every open task description carries a line 'EFFICIENCY CLASS: (a|b|c)'. The class is set by the costliest path the deliverable adds work to: (a) prose, docs, tests or descriptions; (b) runs at deploy, export regeneration, once per phase commit or on operator invocation; (c) a hook, guard, lifecycle hook or any per-edit, per-Bash-call, per-dispatch or per-cycle path. Only class (c) owes a measurement: before-and-after timings and a check that its verdicts are unchanged, stated in the task's own DONE WHEN. Where a task leaves two remedies open, the class is stated under the recommended branch with the other branch's class named beside it.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/921_efficiency_criterion_for_open_tasks/records/efficiency-classification.json"
+    },
+    {
+      "subject": "How verify-touched.sh reaches the dispatch path",
+      "predicate": "correction is",
+      "value": "verify-touched.sh is not executed by orchestrate-build-dispatch.sh or orchestrate-batch-gate.sh. The first resolves its path and writes the invocation into each implement dispatch's Batch Gate Deferral directive, and the dispatched agent runs it once per full-tier phase; the second names it only in the comment over its owed-row discharge. A claim that either script invokes it is wrong, though the cost conclusion that it runs once per phase close on the dispatch path holds.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh:1144"
+    },
+    {
+      "subject": "Cost of the scoped verification tier for a state.json description edit",
+      "predicate": "measured fact is",
+      "value": "On 2026-12-24, verify-touched.sh over specs/state.json and specs/TODO.md resolved 109 suites by lexical path reference and took about 14 minutes under a load average of 22 to 31. 106 passed and 2 were killed at the 600 s per-suite bound: test-gate-cache-equivalence.sh (rostered load-sensitive) and test-orchestrate-cycle-plan.sh (cost hint 107 s; 748 of 748 passed in 443 s when re-run alone). No suite in the set reads a description field; validate-state.sh --deep, about 4 s, is the only check that reads the edited content.",
+      "ko_type": "measurement",
+      "confidence": 0.9,
+      "source_loc": "specs/921_efficiency_criterion_for_open_tasks/issues.jsonl"
+    },
+    {
+      "subject": "Attribution of specs/state.json writes under concurrent sibling dispatches",
+      "predicate": "constraint is",
+      "value": "git-commit-phase.sh stages specs/state.json and specs/TODO.md unconditionally for whichever task commits, so on a shared working tree a task's state write lands in the next commit any sibling makes. Observed: one task's 21 description writes were committed under a sibling's phase commit, and its regenerated TODO.md under a second, leaving the writing task's own phase commit with task-directory files only. Content is not lost; a check that expects a task's modified_files in that task's own commits will not find these two paths there.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "specs/921_efficiency_criterion_for_open_tasks/issues.jsonl"
+    },
+    {
+      "subject": "Task description budget against sweeping amendments",
+      "predicate": "measured fact is",
+      "value": "task-creation-standard.md sets a 3,000-character ceiling on a task description and sends an over-ceiling amendment to a report artifact, with no check enforcing it. On 2026-12-24, 9 of 21 open task descriptions were already over the ceiling before any amendment, the longest at 6,117 characters. A sweep that must add a line to every description therefore collides with the rule; adding a compact class line kept 10 of the 12 under-ceiling descriptions under it.",
+      "ko_type": "measurement",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/task-creation-standard.md:83"
+    },
+    {
+      "subject": "Keyword census of tasks that state an efficiency concern",
+      "predicate": "correction is",
+      "value": "A lexical scan for efficiency, latency, timeout, token or wall-clock over task descriptions overcounts: 'token' matched a lexer token, an auth token and an agent-name token in three tasks whose descriptions name no runtime cost. Read for whether a description names a runtime cost of its own deliverable, the count was the same six but with different members.",
+      "ko_type": "correction",
+      "confidence": 0.8,
+      "source_loc": "specs/921_efficiency_criterion_for_open_tasks/summaries/01_efficiency-criterion-open-tasks-summary.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798130911_314721",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

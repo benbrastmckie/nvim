@@ -116,21 +116,21 @@ path, returns `__FULL_SWEEP__` as its entire output, so no suite covers it; as a
 
 ---
 
-### Phase 2: Apply the Descriptions and Verify [NOT STARTED]
+### Phase 2: Apply the Descriptions and Verify [COMPLETED]
 
 **Goal**: The drafted descriptions are live, `specs/TODO.md` is regenerated, and all four DONE
 WHEN items are shown.
 
 **Tasks**:
-- [ ] Re-enumerate the open set at HEAD and compare each target's live description to the
+- [x] Re-enumerate the open set at HEAD and compare each target's live description to the
   record's `old_description` (other sessions write `specs/state.json`). Re-draft any drifted or
-  newly opened task in the record; drop any target gone terminal and name it in the summary.
-- [ ] Apply every non-verify-only entry in one `state-write.sh` call: the Stage 7 object-merge
+  newly opened task in the record; drop any target gone terminal and name it in the summary. *(completed: no drift, none gone terminal)*
+- [x] Apply every non-verify-only entry in one `state-write.sh` call: the Stage 7 object-merge
   filter generalized over the record via `--argjson-file`, guarded so an entry is written only
-  where the live description still equals its `old_description`, with `--regen-todo`.
-- [ ] Confirm each target's live description equals its `new_description`; re-run the guarded
-  write for any that did not apply.
-- [ ] Run the Verification checks below and record their output.
+  where the live description still equals its `old_description`, with `--regen-todo`. *(completed: 21 entries, one call)*
+- [x] Confirm each target's live description equals its `new_description`; re-run the guarded
+  write for any that did not apply. *(completed: 24 of 24)*
+- [x] Run the Verification checks below and record their output. *(deviation: altered — one suite timed out under load in the scoped run and was re-run alone, 748 of 748 passed)*
 
 **Timing**: 0.75 hours
 
@@ -168,7 +168,7 @@ roadmap commit and name it in the summary rather than hand-staging it.
 ## Testing & Validation
 
 - [x] Phase 1 record shape check passes. *(completed)*
-- [ ] All four DONE WHEN items shown with recorded output (Phase 2).
+- [x] All four DONE WHEN items shown with recorded output (Phase 2). *(completed)*
 
 ## Rollback/Contingency
 
