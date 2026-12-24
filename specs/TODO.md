@@ -1,5 +1,5 @@
 ---
-next_project_number: 919
+next_project_number: 920
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 919
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,918 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906,916 | 533,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
+| 2 | 540,815,883,891,905,906,916,919 | 533,593,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
 | 3 | 917 | 916 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -44,6 +44,7 @@ next_project_number: 919
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
+  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
@@ -80,6 +81,33 @@ next_project_number: 919
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
+
+### 919. Reset a merged milestone's stale review when it is reopened or gains work
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 593, Task 798
+
+**Description**: A milestone that gains work after its slice merged keeps `review.state = "merged"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.
+
+CAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {"state": "merged"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.
+
+EVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as "completed, ready to slice".
+
+WHAT TO CHANGE.
+- `state-write.sh`: every sanctioned writer passes through it (member adds in `commands/task.md`, `meta-builder-agent.md`, `skill-fix-it` and `skill-spawn`; reopening by `roadmap-agent` or a direct call). Inside the existing locked transform, compare each milestone before and after. If its review was `merged` before and it was reopened or gained a member, drop the carried-over `review` and print one line naming the milestone. Leave the rest of the store untouched. The planner may choose another single shared point, but not per-caller resets.
+- `validate-state.sh`: warn when a milestone has `progress.status` `active` and `review.state` `merged`, to catch stores already in this state.
+- `roadmap-agent.md`: it says to write `review` only on an explicit instruction. State that the write layer performs this one reset, so the agent neither does it by hand nor restores the old value.
+- `roadmap-format.md`: record the reset beside the rule that omits merged milestones.
+
+DOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone.
+
+DONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case.
+
+Removes: the hand edit of `.review` after every reopen; nothing in the code can be removed instead, because no existing step clears the field. Net: about +90 lines, mostly tests.
+
+---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
 - **Status**: [NOT STARTED]

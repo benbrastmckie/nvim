@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 919,
+  "next_project_number": 920,
   "active_projects": [
     {
       "project_number": 908,
@@ -2627,6 +2627,103 @@
             ],
             "mechanical_class": "overlap",
             "semantic_score": 0.05582480483758964
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 919,
+      "project_name": "reset_stale_milestone_review_when_work_is_added",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Reset a merged milestone's stale review when it is reopened or gains work",
+      "description": "A milestone that gains work after its slice merged keeps `review.state = \"merged\"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.\n\nCAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {\"state\": \"merged\"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.\n\nEVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as \"completed, ready to slice\".\n\nWHAT TO CHANGE.\n- `state-write.sh`: every sanctioned writer passes through it (member adds in `commands/task.md`, `meta-builder-agent.md`, `skill-fix-it` and `skill-spawn`; reopening by `roadmap-agent` or a direct call). Inside the existing locked transform, compare each milestone before and after. If its review was `merged` before and it was reopened or gained a member, drop the carried-over `review` and print one line naming the milestone. Leave the rest of the store untouched. The planner may choose another single shared point, but not per-caller resets.\n- `validate-state.sh`: warn when a milestone has `progress.status` `active` and `review.state` `merged`, to catch stores already in this state.\n- `roadmap-agent.md`: it says to write `review` only on an explicit instruction. State that the write layer performs this one reset, so the agent neither does it by hand nor restores the old value.\n- `roadmap-format.md`: record the reset beside the rule that omits merged milestones.\n\nDOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone.\n\nDONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case.\n\nRemoves: the hand edit of `.review` after every reopen; nothing in the code can be removed instead, because no existing step clears the field. Net: about +90 lines, mostly tests.",
+      "topic": "agent-system",
+      "dependencies": [
+        593,
+        798
+      ],
+      "dependency_rationale": {
+        "593": {
+          "kind": "serialization",
+          "consumes": "Auto-added overlaps-open edge: shared agent-system/extensions/core/scripts/validate-state.sh."
+        },
+        "798": {
+          "kind": "serialization",
+          "consumes": "Auto-added overlaps-open edge: shared agent-system/extensions/core/scripts/validate-state.sh."
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/context/formats/roadmap-format.md",
+        "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh"
+      ],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained description naming its edit sites; one mechanism in state-write.sh with small supporting edits, no multi-phase ordering.",
+        "evidence": [
+          "file_scope names 7 explicit file paths",
+          "single shared reset point rather than per-caller changes"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-24T02:09:54Z",
+          "disposition": "accepted"
+        }
+      ],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-24T02:09:53Z",
+        "decided_by": "/meta",
+        "rationale": "only a shared file (validate-state.sh) links it, and that points to both M7 and M18"
+      },
+      "created": "2026-12-24T02:09:53Z",
+      "last_updated": "2026-12-24T02:09:53Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "reset_stale_milestone_review_when_work_is_added",
+          "project_number": null,
+          "title": "Reset a merged milestone's stale review when it is reopened or gains work"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 78,
+          "overlaps-open": 2,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 593,
+            "project_name": "pinned_lean_challenge_signature_measurement",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.053448837071573885
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 798,
+            "project_name": "external_prerequisite_declared_and_surfaced",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/validate-state.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.07195455682019998
           }
         ],
         "passes": {
