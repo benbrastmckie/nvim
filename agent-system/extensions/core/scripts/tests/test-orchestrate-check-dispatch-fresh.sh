@@ -81,7 +81,7 @@ task_dir="$repo/specs/task1"
 mkdir -p "$task_dir"
 write_guard_counter "$task_dir" 5
 write_state "$repo" 1 "implementing"
-out=$(run_sut "$repo" "$task_dir" 3 1 2>/tmp/case1.stderr)
+out=$(run_sut "$repo" "$task_dir" 3 1 2>"$WORKDIR/case1.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
   common_test_pass "case 1: own < counter yields SUPERSEDED"
 else
@@ -94,7 +94,7 @@ task_dir="$repo/specs/task2"
 mkdir -p "$task_dir"
 write_guard_counter "$task_dir" 7
 write_state "$repo" 2 "implementing"
-out=$(run_sut "$repo" "$task_dir" 7 2 2>/tmp/case2.stderr)
+out=$(run_sut "$repo" "$task_dir" 7 2 2>"$WORKDIR/case2.stderr")
 if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ]; then
   common_test_pass "case 2: own == counter (same-seq relay retry) yields FRESH, not superseded"
 else
@@ -109,7 +109,7 @@ for term_status in completed abandoned expanded hold; do
   mkdir -p "$task_dir"
   write_guard_counter "$task_dir" 4
   write_state "$repo" "$case_n" "$term_status"
-  out=$(run_sut "$repo" "$task_dir" 4 "$case_n" 2>/tmp/case${case_n}.stderr)
+  out=$(run_sut "$repo" "$task_dir" 4 "$case_n" 2>"$WORKDIR/case${case_n}.stderr")
   if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
     common_test_pass "case $case_n: persisted status '$term_status' yields SUPERSEDED"
   else
@@ -125,8 +125,8 @@ task_dir="$repo/specs/task3a"
 mkdir -p "$task_dir"
 write_guard_counter_with_pending "$task_dir" 9 9 true
 write_state "$repo" 103 "hold"
-out=$(run_sut "$repo" "$task_dir" 9 103 2>/tmp/case3a.stderr)
-note_seen=$(grep -c "NOTE: orchestrate-check-dispatch-fresh.sh" /tmp/case3a.stderr || true)
+out=$(run_sut "$repo" "$task_dir" 9 103 2>"$WORKDIR/case3a.stderr")
+note_seen=$(grep -c "NOTE: orchestrate-check-dispatch-fresh.sh" "$WORKDIR/case3a.stderr" || true)
 if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ] && [ "$note_seen" -ge 1 ]; then
   common_test_pass "case 3a: force-admitted hold (matching seq, forced=true) yields FRESH with a NOTE"
 else
@@ -139,7 +139,7 @@ task_dir="$repo/specs/task3b"
 mkdir -p "$task_dir"
 write_guard_counter_with_pending "$task_dir" 9 9 false
 write_state "$repo" 104 "hold"
-out=$(run_sut "$repo" "$task_dir" 9 104 2>/tmp/case3b.stderr)
+out=$(run_sut "$repo" "$task_dir" 9 104 2>"$WORKDIR/case3b.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
   common_test_pass "case 3b: unforced hold (pending_dispatch.forced=false) yields SUPERSEDED"
 else
@@ -152,7 +152,7 @@ task_dir="$repo/specs/task3c"
 mkdir -p "$task_dir"
 write_guard_counter_with_pending "$task_dir" 9 9 true
 write_state "$repo" 105 "hold"
-out=$(run_sut "$repo" "$task_dir" 11 105 2>/tmp/case3c.stderr)
+out=$(run_sut "$repo" "$task_dir" 11 105 2>"$WORKDIR/case3c.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
   common_test_pass "case 3c: hold with a seq-mismatched pending_dispatch yields SUPERSEDED (fail closed)"
 else
@@ -168,7 +168,7 @@ task_dir="$repo/specs/task3d"
 mkdir -p "$task_dir"
 write_guard_counter "$task_dir" 9
 write_state "$repo" 106 "hold"
-out=$(run_sut "$repo" "$task_dir" 9 106 2>/tmp/case3d.stderr)
+out=$(run_sut "$repo" "$task_dir" 9 106 2>"$WORKDIR/case3d.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
   common_test_pass "case 3d: hold with no pending_dispatch recorded at all yields SUPERSEDED (fail closed)"
 else
@@ -185,7 +185,7 @@ for term_status in completed abandoned expanded; do
   mkdir -p "$task_dir"
   write_guard_counter_with_pending "$task_dir" 9 9 true
   write_state "$repo" "$case_n" "$term_status"
-  out=$(run_sut "$repo" "$task_dir" 9 "$case_n" 2>/tmp/case_e${case_n}.stderr)
+  out=$(run_sut "$repo" "$task_dir" 9 "$case_n" 2>"$WORKDIR/case_e${case_n}.stderr")
   if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
     common_test_pass "case 3e ($term_status): a matching forced pending_dispatch does not admit a genuinely terminal status"
   else
@@ -203,7 +203,7 @@ task_dir="$repo/specs/task3f"
 mkdir -p "$task_dir"
 write_guard_counter_with_pending "$task_dir" 12 12 true
 write_state "$repo" 108 "hold"
-out=$(run_sut "$repo" "$task_dir" 12 108 2>/tmp/case3f.stderr)
+out=$(run_sut "$repo" "$task_dir" 12 108 2>"$WORKDIR/case3f.stderr")
 if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ]; then
   common_test_pass "case 3f: crash-recovery replay (same-seq pending_dispatch from a prior invocation) yields FRESH"
 else
@@ -216,8 +216,8 @@ task_dir="$repo/specs/task7"
 mkdir -p "$task_dir"
 write_guard_counter "$task_dir" 2
 write_state "$repo" 7 "implementing"
-out=$(run_sut "$repo" "$task_dir" 9 7 2>/tmp/case7.stderr)
-warn_seen=$(grep -c "WARN: orchestrate-check-dispatch-fresh.sh" /tmp/case7.stderr || true)
+out=$(run_sut "$repo" "$task_dir" 9 7 2>"$WORKDIR/case7.stderr")
+warn_seen=$(grep -c "WARN: orchestrate-check-dispatch-fresh.sh" "$WORKDIR/case7.stderr" || true)
 if [ "$?" -eq 0 ] && [[ "$out" == INDETERMINATE:* ]] && [ "$warn_seen" -ge 1 ]; then
   common_test_pass "case 7: own > counter yields INDETERMINATE with a named WARN"
 else
@@ -229,7 +229,7 @@ repo=$(new_repo_root)
 task_dir="$repo/specs/task8"
 mkdir -p "$task_dir"
 write_state "$repo" 8 "implementing"
-out=$(run_sut "$repo" "$task_dir" 1 8 2>/tmp/case8.stderr)
+out=$(run_sut "$repo" "$task_dir" 1 8 2>"$WORKDIR/case8.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == INDETERMINATE:* ]]; then
   common_test_pass "case 8: missing guard file degrades to INDETERMINATE"
 else
@@ -242,7 +242,7 @@ task_dir="$repo/specs/task9"
 mkdir -p "$task_dir"
 echo "not json at all {{{" > "$task_dir/.orchestrator-loop-guard"
 write_state "$repo" 9 "implementing"
-out=$(run_sut "$repo" "$task_dir" 1 9 2>/tmp/case9.stderr)
+out=$(run_sut "$repo" "$task_dir" 1 9 2>"$WORKDIR/case9.stderr")
 if [ "$?" -eq 0 ] && [[ "$out" == INDETERMINATE:* ]]; then
   common_test_pass "case 9: unparseable guard file degrades to INDETERMINATE"
 else
@@ -255,7 +255,7 @@ task_dir="$repo/specs/task10"
 mkdir -p "$task_dir"
 write_guard_counter "$task_dir" 6
 write_state "$repo" 999 "implementing"
-out=$(run_sut "$repo" "$task_dir" 6 10 2>/tmp/case10.stderr)
+out=$(run_sut "$repo" "$task_dir" 6 10 2>"$WORKDIR/case10.stderr")
 if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ]; then
   common_test_pass "case 10: absent task in state.json degrades the status axis to fresh, not superseded"
 else
