@@ -518,6 +518,32 @@ present after `unique`). A forward whose paths are all already present writes no
 nothing. The notice is purely observational: no stdout output, no exit-code effect, and it only
 fires once the underlying write has already succeeded.
 
+**Removal is subtractive, reviewed, and recorded.** A `file_scope` entry naming the wrong path is
+removed through `update-task-status.sh`'s `--file-scope-remove=<json-array>` /
+`--file-scope-remove-reason=<string>` flag pair, restricted to the same call sites as
+`--file-scope-add` (`postflight {research, plan, implement}` or `preflight implement`) and
+refused combined with `--file-scope-add` on one invocation — a removal and a widening are opposite
+intents, expressed as two calls, never one. `--file-scope-remove-reason` is mandatory and
+non-empty whenever `--file-scope-remove` is non-empty; an absent or empty reason is a hard `exit
+1` naming the requirement, the same "a removal without that record is refused" guarantee
+`preflight:hold`'s `--hold-reason` enforces for a hold. The write performs a genuine set
+subtraction on `.file_scope` itself (`.file_scope |= ((. // []) - $remove)`) and, in the SAME
+`state-write.sh` call, appends one object per genuinely-present removed path to an append-only
+`file_scope_removed` audit array on the same entry — `{path, reason, session_id, dispatch_seq,
+removed_at}` — mirroring `state-write.sh --audit-override`'s "never a silent bypass" shape.
+`file_scope_removed` is itself never pruned or overwritten: a repeated identical removal is
+idempotent on `.file_scope` (a path already absent subtracts to nothing) and adds no further
+audit record, but the trail already recorded stays permanent. Because every consumer of
+`file_scope` (`orchestrate-batch-admit.sh`'s `file_scope_collision` check, `task-lock.sh`,
+commit-containment, and staging derivation) reads `.file_scope` fresh as a flat string array with
+no secondary lookup, a genuine subtraction is honoured by every consumer with zero consumer-side
+code change — a removed entry simply stops being in the array those checks read. A removal is
+announced via `emit_file_scope_removal_notice()`, the subtractive mirror of
+`emit_file_scope_notice()` above: a single `[file-scope-removed]` line on stderr naming the task
+number and the count of genuinely removed paths (the intersection of the requested array and the
+task's prior `file_scope`, never the raw requested list), purely observational with no stdout
+output and no exit-code effect.
+
 **Deploy-path entries alongside a source-store path are legitimate, not a field overload.** A
 task whose declared edit target is a source-store path (`agent-system/extensions/<ext>/**` or
 equivalent) may additionally declare that path's deployed `.claude/**` mirror in the same

@@ -1524,7 +1524,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 1016,
+      "line_count": 1042,
       "keywords": [
         "reference",
         "state",

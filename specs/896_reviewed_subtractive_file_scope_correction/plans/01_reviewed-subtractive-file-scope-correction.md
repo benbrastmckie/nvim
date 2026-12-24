@@ -179,26 +179,40 @@ if a fourth mutation site has appeared, mirror it too rather than treating three
 
 ---
 
-### Phase 3: Document the Two-Directional Contract, Redeploy and Close [NOT STARTED]
+### Phase 3: Document the Two-Directional Contract, Redeploy and Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: `state-management-schema.md` states the field's complete write-time contract in one
 place, and every edited source-store file reaches its consumers.
 
 **Tasks**:
-- [ ] Add a "Removal is subtractive, reviewed, and recorded" paragraph to
+- [x] Add a "Removal is subtractive, reviewed, and recorded" paragraph to
       `state-management-schema.md`'s "File Scope Field" section, immediately after the existing
       "Widening is additive and announced" paragraph, naming the flag pair, the mandatory-reason
-      requirement, and the `file_scope_removed` record.
-- [ ] Review this registered note's registration descriptions against the new content and state a
+      requirement, and the `file_scope_removed` record. *(completed)*
+- [x] Review this registered note's registration descriptions against the new content and state a
       conclusion for each. Confirmed at authoring time: the `core` extension `README.md` carries
       no per-file row for `reference/state-management-schema.md` (it lists `context/` by
       directory grouping only), so the sole registration description is that path's `summary`
       field in `index-entries.json` — read it against the new paragraph and record either an
-      amendment or an explicit "no registration change required".
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh` to refresh the
-      `reference/state-management-schema.md` `line_count` row the doc edit moves.
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Re-check the deployed-vs-source drift gate and `generate-context-line-counts.sh --check`.
+      amendment or an explicit "no registration change required". *(completed: "Schema for
+      state.json and TODO.md" stays accurate at its existing file-level altitude; no amendment
+      required)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh` to refresh the
+      `reference/state-management-schema.md` `line_count` row the doc edit moves. *(completed:
+      1016 -> 1042)*
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed: the
+      deploy landed and reached every consumer; verify-deploy.sh's fast gates reported 2 of 43
+      checks failing, both attributed to task 888's pre-existing translation-extension drift —
+      see Reasoned Exclusions below)*
+- [x] Re-check the deployed-vs-source drift gate and `generate-context-line-counts.sh --check`.
+      *(completed: CHECK PASSED; this phase's own scoped discharge via verify-touched.sh over its
+      2 touched paths is 10/10 green, per the dispatch's Batch Gate Deferral directive)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `verify-deploy.sh`'s fast-gate verdict (2 of 43 checks failing) is not independently driven to green by this phase | Both failures are pre-existing breakage in the `translation` extension (missing `scripts/translation-verify.sh`/`typescript-verify.sh`/`books-observe.sh` and missing `agents/port-research-agent.md`/`port-implementation-agent.md`), entirely outside this task's declared `file_scope` (core extension only), and unrelated to the `file_scope_removed` mechanism this task built. Fixing an unrelated extension's missing agent/script files is out of this task's scope and would widen it well past the subtractive `file_scope` correction it exists to deliver. | `git log --oneline -- agent-system/extensions/translation/manifest.json` shows the offending `routing_agents.research.typescript:port`/`implement.typescript:port` entries introduced by commit `7eb0dbf92` (task 888), which predates every commit this task made; `find agent-system/extensions -iname '*port-research-agent*' -o -iname '*port-implementation-agent*'` and `git log` on `scripts/translation-verify.sh` both return nothing — these files have never existed in this repository's history. This phase's own scoped discharge (`verify-touched.sh` over its 2 touched paths: 10 suites, 10 passed, 0 failed; `generate-context-line-counts.sh --check`: CHECK PASSED) is fully green, and the full gate set is deferred by the dispatch's own Batch Gate Deferral directive to the once-per-invocation batch close rather than asserted here. |
 
 **Timing**: 45 minutes
 

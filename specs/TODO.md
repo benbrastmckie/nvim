@@ -68,7 +68,7 @@ next_project_number: 921
 
 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 896 [IMPLEMENTING] — Admission reads what a dispatch will write: a subtractive...
-898 [PLANNED] — Make gate verdicts and cost measurements load-aware
+898 [IMPLEMENTING] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -433,7 +433,7 @@ FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent
 ---
 
 ### 898. Make gate verdicts and cost measurements load-aware
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 900
