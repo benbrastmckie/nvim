@@ -1448,7 +1448,7 @@
     {
       "project_number": 798,
       "project_name": "external_prerequisite_declared_and_surfaced",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "A task can name a prerequisite in another repository, surfaced but never gating",
       "description": "Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.\n\nGROUND (measured 2026-12-09). `dependencies` is an array of integers scoped to one `specs/state.json`: an edge between repositories is not expressible, nothing gates on it and no surface warns. Live instance: the offload-transport record here required proof \"on a real control rather than a toy\", and that proof was a record in `~/Projects/Sapience/sapience-hackathon`; admission here reported the transport ready behind its local chain alone. A second instance: the cost-model record here depended on the primary-source cost check there.\n\nNON-GOAL, deliberate. No cross-repository dependency resolver, no read of another store's `state.json` at admission, no gating, deferring or blocking on an external record's status. That design is rejected as large, stateful and failure-prone, and as putting a cross-store read into an admission path whose single source of truth is local.\n\nWORK.\n1. A declared, advisory field on a task record naming, per external prerequisite: the repository, the record by a durable anchor (numbers are renumbered; research chooses project_name, title or a repo-qualified pair), and one sentence of what is waited on. Research decides the field name and placement, and states why the name will not be mistaken for a gating edge.\n2. Surfacing at exactly two sites: the batch-suggestion command, and `scripts/orchestrate-predispatch-review.sh` as a new class row in its advisory, never-blocking posture, charged against nothing.\n3. Schema and writer: `scripts/validate-state.sh` accepts and shape-checks the field; `scripts/update-task-status.sh` sets and clears it; `rules/state-management.md` documents it with the non-gating property in the rule text.\n4. The status question: either establish a cheap, read-only, fail-soft way to read the external record's status, stating what happens when the other repository is absent, unreadable or mid-write, or rule that the surface names the prerequisite without claiming its state. Guessing a status is worse than declining to show one.\n\nCONSTRAINTS. Additive only: no admission verdict, defer gate, cycle charge or exit status changes, and a record carrying the field admits and dispatches as today. No write to another repository; no synchronisation of records between stores. All paths are under `agent-system/extensions/core/`.\n\nDONE WHEN. A record declares a prerequisite in another store and the declaration survives `validate-state.sh`; both surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; an absent or unreadable other repository degrades without failing the surface; the rule text states the non-gating property.",
@@ -1517,8 +1517,8 @@
         "degradations_count": 45
       },
       "roadmap_annotation": "follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch",
-      "last_updated": "2026-12-24T02:48:09Z",
-      "session_id": "sess_1798079940_0d78ac",
+      "last_updated": "2026-12-24T02:48:36Z",
+      "session_id": "sess_1798079940_0d78ac_798",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Many files (schema, writer, validator, two display call sites, two docs, four test files) with a real dependency order -- the schema/field-shape decision must land before the validator check and writer flags can be written against it, and the two display-site edits are independent of each other but both depend on the field existing -- matching the phased_plan worked example's own shape (several files plus a shared schema/registry entry plus a deferred-until-ready verification step).",
@@ -1537,7 +1537,12 @@
           "timestamp": "2026-12-24T02:48:09Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 3
+      }
     },
     {
       "task_type": "general",
@@ -2823,7 +2828,7 @@
     {
       "project_number": 920,
       "project_name": "dry_run_writes_dependency_edge",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list",
       "description": "Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store.\n\nWHY. `--dry-run` is documented as mutating nothing (`commands/orchestrate.md`, `skill-orchestrate/SKILL.md`), so operators and agents use it to preview a batch. It writes a dependency edge when two tasks in the batch overlap on a file and have no edge. Observed 2026-12-23: a dry run over 533, 815, 877, 898, 906, 907 and 918 logged `AUTO-EDGE` and added 877 to task 918's `dependencies`, with a `serialization` rationale, in the live `specs/state.json`; `TODO.md` and `ROADMAP.md` were regenerated.\n\nCAUSE. `auto_serialization_edge()` calls `update-task-status.sh --depends-on-add` with no `dry_run` check, in the decision section both modes share. The script's other `specs/state.json` writes are meant to be guarded; its comments say so. The suite's dry-run group (\"dry-run mutates nothing\") uses a single task, so it never reaches a collision.\n\nEDIT TARGETS (under `agent-system/extensions/core/scripts/`): `orchestrate-cycle-plan.sh` and `tests/test-orchestrate-cycle-plan.sh`. Part 3 needs `update-task-status.sh` only if the edge is still written through it.\n\nPARTS.\n1. Under `--dry-run`, write nothing and report the edge a live run would add, naming both tasks and the shared path. The live path is unchanged.\n2. Check every other write the script can reach under `--dry-run`, directly or through a script it calls, and guard any that is not.\n3. The edge write ignores `--state-file`: `update-task-status.sh` always writes `$PROJECT_ROOT/specs/state.json` and takes no other path, so a run pointed at another state file writes to the live one. Make the edge write follow the path the run was given.\n\nDONE WHEN. A failing-first case runs `--dry-run` over two unordered tasks that share a file and shows the `specs/` tree byte-identical before and after, with the proposed edge in the report. A live run over the same pair still adds the edge. The suite passes.\n\nRemoves: nothing; the defect is a missing guard, so no removal answers it. Net: +40 lines.\n",
@@ -2831,15 +2836,23 @@
       "dependencies": [],
       "file_scope": [
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
-        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/920_dry_run_writes_dependency_edge/plans/01_dry-run-no-state-writes.md",
+          "type": "plan",
+          "summary": "Two-phase light-tier plan for the --dry-run write guard and the state-file routing fix."
+        }
+      ],
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "The description names its edit sites, two scripts with independent parts, and implies no order between pieces.",
+        "verdict": "implement",
+        "rationale": "The description names the defect, cause, edit targets and acceptance bar; both code claims were re-derived at authoring time, so no further research, revision, or division is needed.",
         "evidence": [
-          "file_scope names 2 explicit file paths",
-          "three parts on one script plus its suite, with no dependency order between them"
+          "Call site confirmed at orchestrate-cycle-plan.sh:3248-3251 inside the file_scope_collision case arm",
+          "update-task-status.sh:341 hardcodes STATE_FILE=\"$PROJECT_ROOT/specs/state.json\" and parses no --state-file",
+          "state-write.sh already supports --state-file, so Part 3 has a concrete implementation route"
         ]
       },
       "route_verdict_history": [
@@ -2848,6 +2861,13 @@
           "phase": "creation",
           "dispatch_seq": 0,
           "timestamp": "2026-12-24T02:20:17Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-24T02:49:06Z",
           "disposition": "accepted"
         }
       ],
@@ -2858,7 +2878,7 @@
         "rationale": "no dependency or shared path; topic agent-system resolves to six open milestones"
       },
       "created": "2026-12-24T02:20:17Z",
-      "last_updated": "2026-12-24T02:39:44Z",
+      "last_updated": "2026-12-24T02:49:06Z",
       "audit_verdict": {
         "proposal": {
           "id": "dry_run_writes_dependency_edge",
@@ -2881,7 +2901,7 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798079940_0d78ac_920"
+      "session_id": "sess_1798079940_0d78ac"
     }
   ],
   "completed_projects": [],

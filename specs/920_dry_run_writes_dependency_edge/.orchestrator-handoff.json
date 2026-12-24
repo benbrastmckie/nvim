@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier two-phase plan. Phase 1 guards auto_serialization_edge() under --dry-run (reporting the edge a live run would add) behind a failing-first colliding-pair fixture, and audits every other write reachable under --dry-run, guarding at the SUT's own call site to stay inside declared territory. Phase 2 routes the live edge write to the --state-file target via a --state-file passthrough on update-task-status.sh, declared as a contingency path. One residual advisory: the plan is 11,466 bytes against the ~10KB light-tier target, roughly the byte cost of the 29-suite enumeration the Tier Justification honesty check requires.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/920_dry_run_writes_dependency_edge/plans/01_dry-run-no-state-writes.md",
+      "summary": "Two-phase light-tier plan for the --dry-run write guard and the state-file routing fix."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The description names the defect, cause, edit targets and acceptance bar; both code claims were re-derived at authoring time, so no further research, revision, or division is needed.",
+    "evidence": [
+      "Call site confirmed at orchestrate-cycle-plan.sh:3248-3251 inside the file_scope_collision case arm",
+      "update-task-status.sh:341 hardcodes STATE_FILE=\"$PROJECT_ROOT/specs/state.json\" and parses no --state-file",
+      "state-write.sh already supports --state-file, so Part 3 has a concrete implementation route"
+    ]
+  },
+  "dispatch_seq": 1
+}
