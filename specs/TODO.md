@@ -47,7 +47,7 @@ next_project_number: 921
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-877 [PLANNED] — A green core battery in the source store and in a deploy...
+877 [IMPLEMENTING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
 907 [IMPLEMENTING] — Make test-handoff-dispatch-identity.sh and...
@@ -139,7 +139,7 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
@@ -351,7 +351,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 
 ### 906. Verify touched lean path coverage
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
@@ -556,7 +556,7 @@ DONE WHEN. Each part's cases pass in the suites with a stub provider where one a
 ---
 
 ### 877. A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

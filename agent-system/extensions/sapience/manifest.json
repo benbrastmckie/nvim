@@ -12,6 +12,7 @@
     "scripts": [
       "install-sapience-mcp-session-hook.sh",
       "lib/sapience-api-lib.sh",
+      "lib/sapience-spool-lib.sh",
       "postflight-sapience-notes.sh",
       "sapience-project-bind.sh",
       "sapience-publish.sh",

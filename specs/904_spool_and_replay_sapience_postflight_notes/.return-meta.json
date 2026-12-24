@@ -1,38 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md",
-      "summary": "Single-phase light plan: self-ignoring specs/.sapience-spool/ queue, drain at the start of postflight-sapience-notes.sh, content-hash dedupe, exit-1-only replay, tests and contract doc."
-    }
-  ],
-  "next_steps": "Run /orchestrate 904 to execute the plan",
-  "dispatch_seq": 10,
-  "next": {
-    "verdict": "implement",
-    "rationale": "Design is fully scoped against completed research; the remaining choices are settled in the plan's Decisions section.",
-    "evidence": [
-      "research confirmed /ingest-kos accepts no idempotency key",
-      "plan passes validate-artifact.sh"
-    ]
-  },
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1798079940_0d78ac_904",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 1,
-    "estimated_hours": 0.5,
-    "dependency_waves": [
-      [
-        1
-      ]
-    ]
+    "session_id": "sess_1798079940_0d78ac",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }

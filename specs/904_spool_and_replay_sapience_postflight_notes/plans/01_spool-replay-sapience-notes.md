@@ -1,7 +1,7 @@
 # Implementation Plan: Task #904
 
 - **Task**: 904 - Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 0.5 hours (agent time)
 - **Dependencies**: None
 - **Research Inputs**: specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md
@@ -48,7 +48,7 @@ The "5 of 6 notes lost" figure was not re-measured.
 |------|--------|------------|
 | 1 | 1 | -- |
 
-### Phase 1: Spool, Replay, Tests and Contract Doc [NOT STARTED]
+### Phase 1: Spool, Replay, Tests and Contract Doc [IN PROGRESS]
 
 **Goal**: No failed note is lost, and replay never knowingly posts the same content twice.
 
@@ -58,23 +58,23 @@ group once green; the library and its manifest entry land together.
 **Tasks**:
 
 *1. Writer classification and spool library*
-- [ ] `scripts/sapience-remember.sh`: after the non-JSON check, exit 1 with a stderr message when
+- [x] `scripts/sapience-remember.sh`: after the non-JSON check, exit 1 with a stderr message when
   the response has none of the keys `written`, `gated`, `set_aside`. Update the header and usage
-  exit-code text, and the comment saying the caller "does not re-queue a failure".
-- [ ] Create `scripts/lib/sapience-spool-lib.sh`: filesystem and jq only, no HTTP, no file-scope
+  exit-code text, and the comment saying the caller "does not re-queue a failure". *(completed)*
+- [x] Create `scripts/lib/sapience-spool-lib.sh`: filesystem and jq only, no HTTP, no file-scope
   `set` options. Directory mode 0700, files 0600, holding `.gitignore` (`*`), `notes.jsonl` and
   the two locks. Rewrites use a temp file in the same directory plus `mv`, and preserve any
-  unparseable line verbatim.
-- [ ] Entry fields: `subject`, `value`, `predicate`, `ko_type`, `confidence`, `source_loc`, plus
+  unparseable line verbatim. *(completed)*
+- [x] Entry fields: `subject`, `value`, `predicate`, `ko_type`, `confidence`, `source_loc`, plus
   `_hash`, `_staged_at`, `_attempts`, `_last_error`, `_parked`, `_task`. Never store a token or a
-  project key.
-- [ ] `_hash` is the first 16 hex characters of sha256 over subject, predicate and value joined by
+  project key. *(completed)*
+- [x] `_hash` is the first 16 hex characters of sha256 over subject, predicate and value joined by
   `\x1f`, with an absent predicate read as `finding is` (the writer's default). Pipe it from
-  `jq -j` so a trailing newline in a value is not stripped.
-- [ ] Functions: init, append (no-op if the hash is already queued), has-hash, list replayable,
+  `jq -j` so a trailing newline in a value is not stripped. *(completed)*
+- [x] Functions: init, append (no-op if the hash is already queued), has-hash, list replayable,
   remove by hash, record a failure (increment attempts, move to the tail), park. Each mutation
-  takes `.data.lock`; append returns non-zero if the note could not be persisted.
-- [ ] Add `lib/sapience-spool-lib.sh` to `manifest.json`'s `provides.scripts`.
+  takes `.data.lock`; append returns non-zero if the note could not be persisted. *(completed)*
+- [x] Add `lib/sapience-spool-lib.sh` to `manifest.json`'s `provides.scripts`. *(completed)*
 
 *2. Wire `scripts/postflight-sapience-notes.sh`*
 - [ ] Source the library only if present; if absent (partial deploy), behave as today.

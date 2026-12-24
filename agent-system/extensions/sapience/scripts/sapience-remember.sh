@@ -27,8 +27,13 @@
 #
 # Exit 0 on a genuine written >= 1. Exit non-zero (with a message on stderr naming the
 # triggering response field) on: missing/unknown arguments, unresolvable repo slug, no token
-# configured, curl failure, non-JSON response, or any of the three silent-loss response shapes
-# (gated >= 1; a non-empty set_aside array; written absent or 0).
+# configured, curl failure, a non-JSON response, or a JSON response carrying none of
+# written/gated/set_aside (exit 1 -- transport/server-error class, never a durable verdict), or
+# any of the three silent-loss response shapes (gated >= 1; a non-empty set_aside array; written
+# absent or 0 -- exit 2, a durable verdict the server already holds). The exit-1/exit-2 split is
+# load-bearing for postflight-sapience-notes.sh's spool/replay logic: exit 1 is replayable later,
+# exit 2 is parked on sight (replaying a note the server already durably rejected or set aside
+# would risk a permanent duplicate once the server does accept it).
 #
 # Credential/host precedence mirrors ~/.sapience/mcp.py exactly: SAPIENCE_HOST env, else
 # ~/.sapience/config.json's .host, else the https://app.spnc.ai literal; SAPIENCE_TOKEN env,
@@ -103,8 +108,10 @@ printed to stderr -- this never refuses and never drops the note. `project_cid` 
 
 Exit codes:
   0 - written >= 1 (or --dry-run)
-  1 - bad arguments, unresolvable repo slug, no token, curl/network failure, non-JSON response
-  2 - the server reported a silent-loss response shape (gated, set_aside, or written == 0)
+  1 - bad arguments, unresolvable repo slug, no token, curl/network failure, non-JSON response,
+      or a JSON response with none of written/gated/set_aside (not a durable verdict; replayable)
+  2 - the server reported a silent-loss response shape (gated, set_aside, or written == 0 --
+      a durable verdict; never replayed, only parked)
 USAGE
 }
 
@@ -299,9 +306,14 @@ fi
 encoded_token="$(jq -rn --arg v "$sapience_token" '$v|@uri')"
 url="${sapience_host}/ingest-kos?token=${encoded_token}"
 
-# Transient-failure retry. A single transport blip used to lose the note outright (the caller
-# in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure), so
-# the request is retried rather than abandoned. `--retry-connrefused` covers the refused-connect
+# Transient-failure retry. A single transport blip used to lose the note outright, so the
+# request is retried rather than abandoned within this one call -- this retry has a ceiling of
+# roughly 30 seconds (--connect-timeout 3 / --max-time 8, --retry 3 / --retry-delay 1), covering
+# a blip shorter than that, but not an outage longer than it. The caller,
+# postflight-sapience-notes.sh, now re-queues anything THIS retry still could not recover: an
+# exit-1 failure is spooled to a durable local queue (scripts/lib/sapience-spool-lib.sh) and
+# replayed at the start of a later run, closing the gap this retry alone cannot cover.
+# `--retry-connrefused` covers the refused-connect
 # case; `--retry` additionally covers connect timeouts and the transient HTTP statuses curl
 # treats as retryable (408, 429, 5xx).
 #
@@ -324,6 +336,20 @@ response="$(curl -sS --connect-timeout 3 --max-time 8 \
 
 if [ -z "$response" ] || ! echo "$response" | jq -e . >/dev/null 2>&1; then
   echo "sapience-remember.sh: non-JSON or empty response from /ingest-kos" >&2
+  exit 1
+fi
+
+# --- A JSON response carrying NONE of written/gated/set_aside is not an ingest verdict at all --
+# typically a server error body such as {"error": "..."} (5xx, 401, a proxy/gateway page). Before
+# this check existed such a body fell through to the written-absent branch below and exited 2
+# (the "silent-loss" code, meaning "the server durably rejected this note"), which is wrong for a
+# transport-level failure: postflight-sapience-notes.sh's spool/replay logic treats exit 1 as
+# replayable and exit 2 as parked-on-sight (never replayed, since the server already holds a
+# verdict for it), so misclassifying a real outage as exit 2 would permanently park a note that
+# was simply never durably evaluated. `has("written")` etc. check KEY PRESENCE, not truthiness,
+# so an explicit `"written": null` still counts as an ingest verdict and falls through. ---
+if ! echo "$response" | jq -e 'has("written") or has("gated") or has("set_aside")' >/dev/null 2>&1; then
+  echo "sapience-remember.sh: non-ingest response from /ingest-kos (no written/gated/set_aside key present -- likely a server error body, not a silent-loss verdict)" >&2
   exit 1
 fi
 
