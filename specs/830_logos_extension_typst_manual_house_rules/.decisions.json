@@ -1,0 +1,9 @@
+[
+  {
+    "question": "Should the logos extension get its own task_type (routed to the typst extension's own research/implementation agents), or should Logos manuals stay routed under the typst task_type with only context, a rule file, and keyword overrides added?",
+    "answer": "Own task_type \"logos\", routed to typst-research-agent/typst-implementation-agent -- unlocks the extension's own verification lifecycle hook at gate-out; confirmed structurally viable by a live probe (both lint-routing-wiring.sh and check-extension-docs.sh accept the routing shape cleanly)",
+    "cycle": 1,
+    "timestamp": "2026-12-24T09:15:19Z",
+    "description_fingerprint": "c21b273f0baa06c74277d084eee8b79b5d62acba647098ed79719429b0915009"
+  }
+]

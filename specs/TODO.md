@@ -21,7 +21,7 @@ next_project_number: 921
 
 ### Extensions
 
-830 [PLANNING] — Create a logos extension on top of typst: house rules,...
+830 [PLANNED] — Create a logos extension on top of typst: house rules,...
 905 [PLANNING] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
@@ -633,11 +633,12 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md]
+- **Plan**: [830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md]
 
 **Description**: Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.
 

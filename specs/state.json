@@ -595,18 +595,45 @@
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/README.md",
+        "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
         "agent-system/extensions/logos/",
-        "agent-system/extensions/README.md"
+        "agent-system/extensions/logos/EXTENSION.md",
+        "agent-system/extensions/logos/README.md",
+        "agent-system/extensions/logos/context/project/logos/README.md",
+        "agent-system/extensions/logos/context/project/logos/patterns/appendix-proof-pattern.md",
+        "agent-system/extensions/logos/context/project/logos/standards/lean-citation.md",
+        "agent-system/extensions/logos/context/project/logos/standards/manual-structure.md",
+        "agent-system/extensions/logos/context/project/logos/standards/notation.md",
+        "agent-system/extensions/logos/context/project/logos/standards/ordering-and-references.md",
+        "agent-system/extensions/logos/context/project/logos/standards/proofs-in-appendix.md",
+        "agent-system/extensions/logos/context/project/logos/standards/revision-protocol.md",
+        "agent-system/extensions/logos/context/project/logos/standards/statement-environments.md",
+        "agent-system/extensions/logos/context/project/logos/standards/tables-and-figures.md",
+        "agent-system/extensions/logos/context/project/logos/standards/terminology.md",
+        "agent-system/extensions/logos/context/project/logos/standards/typst-overrides.md",
+        "agent-system/extensions/logos/context/project/logos/standards/writing-style.md",
+        "agent-system/extensions/logos/context/project/logos/templates/appendix-template.md",
+        "agent-system/extensions/logos/context/project/logos/templates/chapter-template.md",
+        "agent-system/extensions/logos/index-entries.json",
+        "agent-system/extensions/logos/manifest.json",
+        "agent-system/extensions/logos/rules/logos-manual.md",
+        "agent-system/extensions/logos/scripts/logos-manual-lint.sh",
+        "agent-system/extensions/logos/scripts/logos-verify.sh",
+        "agent-system/extensions/logos/scripts/tests/test-logos-manual-lint.sh"
       ],
       "description": "Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.\n\nDELIVERABLES.\n- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.\n- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.\n- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.\n- A lint script with a test suite and, if the extension takes its own task type, a verification hook.\n\nRULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.\n\nRESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.\n\nOWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.\n\nDONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.",
       "project_number": 830,
       "project_name": "logos_extension_typst_manual_house_rules",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "extensions",
       "dependencies": [],
       "created": "2026-12-12T09:09:15Z",
-      "last_updated": "2026-12-24T09:15:32Z",
+      "last_updated": "2026-12-24T09:34:33Z",
       "audit_verdict": {
         "proposal": {
           "id": "logos_extension_typst_manual_house_rules",
@@ -625,16 +652,15 @@
         "degradations_count": 49
       },
       "dependency_rationale": {},
-      "session_id": "sess_1798101957_a7178a_830",
+      "session_id": "sess_1798101957_a7178a",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The extension spans many interdependent deliverables (manifest/rule/11+ context files/lint script+tests/index registration/README+CLAUDE.md merge) with a real build order, and it is substantially a port of an already-proven ~1480-line live system plus a smaller amount of genuinely new content (reserved terminology, revision protocol, two open rulings) -- a multi-phase plan is warranted, not a single-pass edit.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the novel cross-extension routing shape is already probe-validated, baselines are measured, and no further research, revision, or division is needed.",
         "evidence": [
-          "Deliverables list spans manifest.json, EXTENSION.md, README.md, index-entries.json, a path-scoped rule file, ~11 context files, a lint script with test suite, and a verification hook -- more than a light-plan edit set",
-          "Port target (typst/shared/house.typ + STYLE.md + check-manual.sh + lint.typ + prose-stream.awk + controls/) is proven but needs adaptation to a new directory layout and a new test suite, a distinct phase from authoring the genuinely new content",
-          "Index/manifest wiring (engine-written-state-paths-lib.sh registration, agent-system/extensions/README.md row, sync-manifest-scripts.sh --check) has its own dependency order relative to the context/rule files",
-          "Two owner-facing rulings (axiom inclusion, table-size threshold) and one scope decision (D-O10, repairing typst's own stale entries) remain open and should be resolved explicitly in the plan rather than deferred further",
-          "No signal supports divide (one cohesive extension, no independent splittable territory) or needs_more_research (the stale premise was fully re-derived this round) or implement_direct/light_plan (deliverable count and build order are too large for either)"
+          "lint-routing-wiring.sh measured green at starting commit 6217b5fbc (267 passed / 0 failed)",
+          "check-extension-docs.sh measured at 2 issues at the same commit, both belonging to task 888's in-flight translation extension -- Phase 3/4 criteria phrased baseline-relative accordingly",
+          "suite_selection_select run once per non-final phase over each phase's whole declared path set; validate-artifact.sh reports 0 warnings",
+          "plan-file-scope-harvest.sh harvests all 28 declared paths plus the __WHOLE_TREE__ sentinel cleanly"
         ]
       },
       "route_verdict_history": [
@@ -644,6 +670,13 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-24T09:07:19Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 9,
+          "timestamp": "2026-12-24T09:34:33Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -651,6 +684,11 @@
           "path": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
           "type": "report",
           "summary": "Surveys the typst extension, the routing/lint machinery, and the consumer repository's already-built typst/shared/ house-style system (renamed from hackathon-frontend to logos-frontend); confirms via a live lint probe that routing logos to the typst agents is structurally accepted; maps the task's named rules onto what is already mechanically enforced versus genuinely new."
+        },
+        {
+          "path": "specs/830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md",
+          "type": "plan",
+          "summary": "Four-phase plan (3 waves, 8.5h) for the logos extension: context tree, ported lint plus test suite and verification hook, wiring and registration, then load-deploy-and-confirm."
         }
       ],
       "next_artifact_number": 2,
