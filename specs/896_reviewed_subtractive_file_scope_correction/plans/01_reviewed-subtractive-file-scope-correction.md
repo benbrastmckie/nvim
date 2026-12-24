@@ -1,7 +1,7 @@
 # Implementation Plan: Task #896
 
 - **Task**: 896 - Admission reads what a dispatch will write: a subtractive `file_scope` correction (Part 1 only; Part 2 archived, out of scope)
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: 798, 877
 - **Research Inputs**: specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md
@@ -69,18 +69,18 @@ sites already own); Part 2's phase-aware collision admission, archived with no a
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Register `file_scope_removed` in the Drift-Locked Schema/Validator Pair [NOT STARTED]
+### Phase 1: Register `file_scope_removed` in the Drift-Locked Schema/Validator Pair [COMPLETED]
 
 **Goal**: The new per-entry audit field is known to both validator and schema before any write
 populates it, so a removal never produces an `Unknown per-entry field` warning.
 
 **Tasks**:
-- [ ] Add `file_scope_removed` to `validate-state.sh`'s `KNOWN_ENTRY_FIELDS` (near line 955).
-- [ ] Add it to `state-schema.json`'s `definitions.projectEntry.properties` as an **array of
+- [x] Add `file_scope_removed` to `validate-state.sh`'s `KNOWN_ENTRY_FIELDS` (near line 955). *(completed)*
+- [x] Add it to `state-schema.json`'s `definitions.projectEntry.properties` as an **array of
       objects** (`{path, reason, session_id, dispatch_seq, removed_at}`) — not an array of
       strings, unlike `file_scope` itself (whose entry near line 491 supplies the surrounding
-      shape, not the element type).
-- [ ] Run the drift test to confirm both sides agree.
+      shape, not the element type). *(completed)*
+- [x] Run the drift test to confirm both sides agree. *(completed: test-validate-state.sh passes)*
 
 **Timing**: 30 minutes
 

@@ -954,7 +954,7 @@ if [[ "$_base_shape_ok" == "true" ]]; then
 # enforces.
 KNOWN_ENTRY_FIELDS=(
   project_number project_name status task_type title topic description session_id effort
-  priority created last_updated dependencies dependency_rationale parent_task file_scope artifacts next_artifact_number
+  priority created last_updated dependencies dependency_rationale parent_task file_scope file_scope_removed artifacts next_artifact_number
   completion_summary roadmap_items memory_candidates
   hold_reason held_at prior_status research_questions
   blockers previous_status resume_phase researched migrated_from
