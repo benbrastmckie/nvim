@@ -1,27 +1,18 @@
 {
   "task_number": 905,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Wrote a light-tier 2-phase plan for the three lean-challenge-snapshot.sh defects, which reduce to two one-line widenings of the script's shared os.environ-exported pattern constants. Phase 1 lands both constants plus every surface quoting them (in-script comments, challenge-snapshot.md, and its index-entries.json registration, whose line_count and (abbrev/anonymous instance) summary both go stale); Phase 2 adds one regression case per defect with the file's own mutation-check and no-name pairings. Both phases name the source-store run-all.sh form, because verify-touched.sh resolves the deployed mirror first and would test the pre-edit script. Issue log carries three entries (one minor artifact-size WARN, two wins).",
+  "summary": "Both plan phases completed: widened LEAN_IDENT_PATTERN (dotted-segment support) and LEAN_DECL_BOUNDARY_KW (variable) in lean-challenge-snapshot.sh, with LEAN_DECL_NAME_KW left byte-identical. Added Cases R24-R28 and two live mutation checks (each with an unaffected control) to test-lean-challenge-snapshot.sh, updated challenge-snapshot.md's design record and index-entries.json registration, and redeployed. Suite: 62 passed, 0 failed, 0 skipped.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md",
-      "summary": "Light-tier 2-phase plan: two one-line pattern-constant widenings plus coupled doc/registration updates, then three regression cases with mutation pairings."
+      "type": "summary",
+      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md",
+      "summary": "Both plan phases completed: widened LEAN_IDENT_PATTERN (dotted names) and LEAN_DECL_BOUNDARY_KW (variable), plus 5 new regression cases and 2 mutation checks in test-lean-challenge-snapshot.sh."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against research whose premise claims and candidate fix were both verified live; no further research, revision, or division needed.",
-    "evidence": [
-      "both root-cause lines confirmed present at HEAD (239, 267) by direct grep",
-      "suite selector run once per phase over each phase's whole declared path set",
-      "two coupled surfaces research reported absent were found and declared in Phase 1",
-      "no territory overlap with any of the six concurrently-dispatched sibling tasks"
-    ]
-  },
-  "dispatch_seq": 10
+  "continuation_path": null,
+  "dispatch_seq": 16
 }

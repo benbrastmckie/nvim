@@ -1,10 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md",
+      "summary": "Both plan phases completed: widened LEAN_IDENT_PATTERN (dotted names) and LEAN_DECL_BOUNDARY_KW (variable), plus 5 new regression cases and 2 mutation checks in test-lean-challenge-snapshot.sh."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed lean-challenge-snapshot.sh's three measured defects (dotted-name false ambiguity, dropped-variable-line, --compile exit-74) via two one-line widenings of shared pattern constants, with LEAN_DECL_NAME_KW left byte-identical. Added Cases R24-R28 and two live mutation checks (each with an unaffected control) to test-lean-challenge-snapshot.sh, updated challenge-snapshot.md's design record, and redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "agent-system/extensions/lean/scripts/tests/fixtures/challenge/plan_dotted_name.md",
+    "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/scripts/tests/fixtures/challenge/plan_variable_between.md",
+    "agent-system/extensions/lean/manifest.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In a GNU sed replacement string, an unrecognized backslash-letter escape (\\W, \\d -- not standard sed/ERE escapes) silently drops the backslash, even when the script is constructed carefully to pass a single literal backslash through shell quoting. Verified by direct test: a sed replacement built to emit `[^\\W\\d][\\w']*` instead produced `[^Wd][w']*`. When a shell test harness needs to write a mutated copy of a script containing regex metacharacters like `\\W`/`\\d`/`\\w` in a replacement, use `awk`'s `sub()` (which preserves `\\\\` correctly in a double-quoted string literal) or Python string replacement instead of sed for that specific substitution; sed remains fine for substitutions whose replacement text has no backslash-letter sequences.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "sed",
+        "awk",
+        "mutation-testing",
+        "shell",
+        "regex-escaping"
+      ]
+    },
+    {
+      "content": "In this agent-system, a new file added under an extension's scripts/tests/fixtures/ (or any scripts/ subdirectory) must be registered in that extension's manifest.json provides.scripts array, or the doc-lint gate fails only at the next deploy-headless.sh run (not at edit time). bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write detects and repairs missing entries automatically; run it proactively after adding a new script/fixture file in the source store, rather than discovering the gap at the next redeploy.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "manifest.json",
+        "doc-lint",
+        "sync-manifest-scripts",
+        "deploy",
+        "fixtures"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "GNU sed replacement-string backslash handling",
+      "value": "A GNU sed replacement string silently drops the backslash before an unrecognized backslash-letter escape (e.g. \\W, \\d), even when fed a correctly single-escaped literal backslash through shell double-quoting. Use awk's sub() or Python string replacement instead of sed when the replacement text contains regex metacharacter sequences like \\W/\\d/\\w.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
+    },
+    {
+      "subject": "lean-challenge-snapshot.sh LEAN_DECL_BOUNDARY_KW/LEAN_DECL_NAME_KW decoupling",
+      "value": "Widening LEAN_DECL_BOUNDARY_KW to add `variable` while leaving LEAN_DECL_NAME_KW untouched fixed two reported symptoms (dropped variable line; --compile exit 74) with one root-cause change, because both symptoms traced to the same unrecognized-boundary defect in extract_r1()'s chunking loop, not two separate bugs.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+    },
+    {
+      "subject": "Mutation-test design vs. the originally-observed defect wording",
+      "value": "A mutation test that reverts only one of two cooperating code sites (here, the --check site's identifier pattern, while the manifest-production site stays fixed) can produce a differently-worded but equally conclusive RED signal than the original defect report (an exit-71 'missing identifier' instead of 'resolves to more than one declaration'), because the manifest was pinned under the fixed regime. Mutating both sites together to reproduce the exact original wording can instead fail earlier, at an unrelated validation step (here, Goals/declared cross-validation), if the fixture's own content depends on the fix elsewhere too.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
+    },
+    {
+      "subject": "deploy-headless.sh line_count auto-repair",
+      "value": "deploy-headless.sh automatically corrects a stale index-entries.json line_count entry from wc -l during its own run (observed: \"line_count auto-repair: 1 entry/entries corrected\"), making a plan step's own narrowed generate-context-line-counts.sh --write --only invocation redundant whenever a deploy already runs later in the same phase.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "Adding a new scripts/tests/fixtures/ file in this agent-system",
+      "value": "A new file under an extension's scripts/ tree must be registered in that extension's manifest.json provides.scripts array or the repository-wide doc-lint gate fails at the next deploy-headless.sh run, not at edit time. sync-manifest-scripts.sh --write detects and repairs missing entries mechanically.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 16
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
+  }
 }

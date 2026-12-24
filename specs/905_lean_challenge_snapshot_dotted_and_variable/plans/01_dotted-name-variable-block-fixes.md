@@ -1,7 +1,7 @@
 # Implementation Plan: Task #905
 
 - **Task**: 905 - Make lean-challenge-snapshot.sh carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md

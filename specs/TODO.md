@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,546,640,679,718,808,813,815,818,830,833,887,891,896,898,905,906,912,918,919 | -- | extensions, literature, neovim, ... |
+| 1 | 437,546,640,679,718,808,813,815,818,830,833,887,891,896,898,906,912,918,919 | -- | extensions, literature, neovim, ... |
 | 2 | 883,916 | 887,896 | cloud-offload, in-session-clearable consent gates |
 | 3 | 917 | 916,918 | in-session-clearable consent gates |
 
@@ -22,7 +22,6 @@ next_project_number: 921
 ### Extensions
 
 830 [PLANNED] — Create a logos extension on top of typst: house rules,...
-905 [IMPLEMENTING] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
 
@@ -383,12 +382,13 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
 - **Research**: [905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md]
 - **Plan**: [905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md]
+- **Summary**: [905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md]
 
 **Description**: Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with "Ok resolves to more than one declaration in the current tree", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.
 

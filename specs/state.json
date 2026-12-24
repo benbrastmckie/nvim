@@ -230,7 +230,7 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
       "topic": "extensions",
@@ -243,7 +243,7 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-24T12:21:14Z",
+      "last_updated": "2026-12-24T12:49:28Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -319,6 +319,11 @@
           "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md",
           "type": "plan",
           "summary": "Light-tier 2-phase plan: two one-line pattern-constant widenings plus coupled doc/registration updates, then three regression cases with mutation pairings."
+        },
+        {
+          "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md",
+          "type": "summary",
+          "summary": "Both plan phases completed: widened LEAN_IDENT_PATTERN (dotted names) and LEAN_DECL_BOUNDARY_KW (variable), plus 5 new regression cases and 2 mutation checks in test-lean-challenge-snapshot.sh."
         }
       ],
       "next_artifact_number": 2,
@@ -326,7 +331,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 10
-      }
+      },
+      "completion_summary": "Fixed lean-challenge-snapshot.sh's three measured defects (dotted-name false ambiguity, dropped-variable-line, --compile exit-74) via two one-line widenings of shared pattern constants, with LEAN_DECL_NAME_KW left byte-identical. Added Cases R24-R28 and two live mutation checks (each with an unaffected control) to test-lean-challenge-snapshot.sh, updated challenge-snapshot.md's design record, and redeployed."
     },
     {
       "project_number": 887,
