@@ -1,7 +1,7 @@
 # Implementation Plan: Task #798
 
 - **Task**: 798 - A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md
@@ -106,29 +106,35 @@ Phases within the same wave can execute in parallel.
 its contamination guard, which fires when concurrent agents write `specs/` during the run. Judge
 that suite as "no failure other than the contamination guard". Gates 3, 4 and 20 pass.
 
-### Phase 1: Field shape in the schema and validator [NOT STARTED]
+### Phase 1: Field shape in the schema and validator [COMPLETED]
 
 **Goal**: `external_prerequisites` is a known, shape-checked entry field.
 
 **Tasks**:
-- [ ] Add `external_prerequisites` to `definitions.projectEntry.properties` in
+- [x] Add `external_prerequisites` to `definitions.projectEntry.properties` in
       `state-schema.json`, beside `migrated_from`: an array of objects with required non-empty
       strings `repo`, `anchor`, `note` and `additionalProperties: false`. The description says it
       MUST never affect dispatch eligibility, dependency waves, or admission; that `anchor`
       prefers the external `project_name`, since numbers are renumbered, and accepts a title; and
-      that no consumer reads the other repository.
-- [ ] Add the name to `KNOWN_ENTRY_FIELDS` in `validate-state.sh` in the same edit (the pair is
-      drift-tested in both directions).
-- [ ] Add Check 17 after Check 16, in the same active-mode block: WARN-only in base mode, naming
+      that no consumer reads the other repository. *(completed)*
+- [x] Add the name to `KNOWN_ENTRY_FIELDS` in `validate-state.sh` in the same edit (the pair is
+      drift-tested in both directions). *(completed)*
+- [x] Add Check 17 after Check 16, in the same active-mode block: WARN-only in base mode, naming
       the project number and the defect, for a non-array value, a non-object entry, and a missing,
       empty or non-string `repo`, `anchor` or `note`. Make the jq type-safe so a malformed value
       produces a WARN, never a jq error or a false pass. State the promotion criterion, and add
       the check to the script's header list if Checks 14-16 appear there.
-- [ ] Add suite cases modelled on the Check 16 fixtures: well-formed (no Check 4 or Check 17
+      *(completed: Checks 14-16 are not listed in a header list anywhere in the script, so that
+      conditional sub-step is a no-op; the jq program was rewritten from the inherited
+      partially-done draft to use `empty`/bare-string generator branches collected once by a
+      single outer `[ ... ] | .[]`, fixing a "Cannot iterate over string" crash in the inherited
+      draft -- see the progress file's `approaches_tried` entry)*
+- [x] Add suite cases modelled on the Check 16 fixtures: well-formed (no Check 4 or Check 17
       finding, exit 0), non-array, non-object entry, each missing or empty key, and `--strict`
-      promotion.
-- [ ] Correct `state-schema.json`'s `line_count`:
+      promotion. *(completed: 7 new fixtures added)*
+- [x] Correct `state-schema.json`'s `line_count`:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/schemas/state-schema.json`.
+      *(completed: 1146 -> 1172)*
 
 **Timing**: 1.5 hours
 

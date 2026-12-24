@@ -855,6 +855,32 @@
               "description": "Migration date."
             }
           }
+        },
+        "external_prerequisites": {
+          "type": "array",
+          "description": "Documented-optional, advisory only. Names a prerequisite this record is waiting on that lives in ANOTHER repository's own specs/state.json, so a cross-repository ordering constraint stops living only in the operator's head. This field MUST never affect dispatch eligibility, dependency waves, or admission -- it is never read by any admission, defer-gate, or cycle-charge path, and a record carrying it admits and dispatches identically to one without it. No consumer reads the other repository: its entries name the prerequisite without claiming its current status. anchor prefers the external record's durable project_name (task numbers are renumbered by vault operations and are not stable across repositories); a title is also accepted when no project_name is known. Set and cleared only by update-task-status.sh's --external-prereq-set/--external-prereq-clear flags, each restricted to a status no-op call.",
+          "items": {
+            "type": "object",
+            "required": ["repo", "anchor", "note"],
+            "properties": {
+              "repo": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The other repository's name or path."
+              },
+              "anchor": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A durable anchor for the external record: prefer its project_name, falling back to its title. Never a bare task number -- numbers are renumbered."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "One sentence stating what is waited on."
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false

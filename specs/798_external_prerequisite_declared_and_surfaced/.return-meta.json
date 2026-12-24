@@ -1,59 +1,12 @@
 {
-  "status": "planned",
-  "dispatch_seq": 7,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md",
-      "summary": "Four-phase plan adding an advisory external_prerequisites field: schema and validator check, no-op-only writer flags, two rendering surfaces with a no-effect proof, then rule text and docs."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against the source at HEAD and every open design question is decided, so implementation can start.",
-    "evidence": [
-      "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md validates with 0 warnings",
-      "Four phases with a shared field shape landing first"
-    ]
-  },
-  "next_steps": "Run /orchestrate 798 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "In update-task-status.sh, a flag that edits a task field unrelated to lifecycle phase should follow --depends-on-add: valid only when operation:target_status resolves to the current status. preflight:edge_only resolves to not_started, so any new flag allowed through its guard without that no-op restriction could reset a live task. The no-op branch is an if/elif chain, so two field-setting flags on one call silently drop one write unless the combination is refused.",
-      "category": "PATTERN",
-      "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md",
-      "confidence": 0.8,
-      "suggested_keywords": [
-        "update-task-status",
-        "edge_only",
-        "no-op restriction",
-        "field flag",
-        "depends-on-add"
-      ]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 14,
   "metadata": {
-    "session_id": "sess_1798079940_0d78ac_798",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 4,
-    "estimated_hours": 6.5,
-    "dependency_waves": [
-      [
-        1
-      ],
-      [
-        2,
-        3
-      ],
-      [
-        4
-      ]
-    ]
+    "session_id": "sess_1798079940_0d78ac",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 4
   }
 }

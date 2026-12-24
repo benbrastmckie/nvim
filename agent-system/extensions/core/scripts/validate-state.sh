@@ -965,6 +965,7 @@ KNOWN_ENTRY_FIELDS=(
   split_depth hold_until_condition
   blocked_cause
   audit_verdict audit_override
+  external_prerequisites
 )
 unknown_entry=$(jq -r '.active_projects[] | keys[]' "$STATE_FILE" 2>/dev/null | sort -u | while IFS= read -r k; do
   known=0
@@ -1709,6 +1710,62 @@ done < <(jq -r '.active_projects[] | select(.blocked_cause != null) | [(.project
 if [[ "$_check16_findings" -eq 0 ]]; then
   log_pass "Check 16: blocked_cause shape (no orphaned cause, off-enum kind, or empty detail)"
 fi
+
+# ─── Check 17: external_prerequisites shape (WARN-only, base mode) ─────────────────────────────
+# Advisory-first, same posture as Checks 14-16 above: a non-array value, a non-object entry, or
+# an entry missing (or carrying an empty/non-string) repo, anchor, or note each WARNs and names
+# the offending project_number -- never a jq error and never a silent false PASS. This field is
+# purely advisory (context/schemas/state-schema.json's external_prerequisites description): it
+# MUST NOT affect dispatch eligibility, dependency waves, or admission, so a malformed value is
+# a documentation-quality defect, never a reason to fail the run. The jq program below is
+# type-safe throughout -- every field access goes through `// ` fallbacks and explicit `type`
+# checks before anything is compared or indexed, so a field holding a string, number, or bool in
+# place of the expected array/object never crashes the program (the same hazard Check 14's own
+# comment documents for dependency_rationale).
+# PROMOTION CRITERION: identical shape to Checks 14-16's own criterion -- promote to FAIL once a
+# default-mode sweep of every repository carrying this field shows zero malformed entries.
+_check17_prog='
+[
+  .active_projects[] |
+  . as $entry |
+  ($entry.project_number) as $pn |
+  ($entry.external_prerequisites) as $raw |
+  if ($raw == null) then empty
+  elif (($raw | type) != "array") then
+    "project_number \($pn): external_prerequisites is a JSON \($raw | type), not an array (see context/schemas/state-schema.json, validated by scripts/validate-state.sh Check 17)"
+  else
+    range(0; $raw | length) as $i |
+    ($raw[$i]) as $entry_v |
+    if (($entry_v | type) != "object") then
+      "project_number \($pn): external_prerequisites[\($i)] is a JSON \($entry_v | type), not an object (expected {\"repo\":...,\"anchor\":...,\"note\":...})"
+    else
+      ["repo", "anchor", "note"][] as $key |
+      ($entry_v[$key]) as $kv |
+      (($kv // "")) as $val |
+      if ($kv != null) and (($kv | type) != "string") then
+        "project_number \($pn): external_prerequisites[\($i)].\($key) is a JSON \($kv | type), not a string"
+      elif ($val | length) == 0 then
+        "project_number \($pn): external_prerequisites[\($i)].\($key) is missing or empty"
+      else empty end
+    end
+  end
+]
+| .[]
+'
+_check17_stderr_file="$(mktemp)"
+check17_findings=$(jq -r "$_check17_prog" "$STATE_FILE" 2>"$_check17_stderr_file")
+check17_rc=$?
+if [[ "$check17_rc" -ne 0 ]]; then
+  log_warn "Check 17: external_prerequisites jq program exited $check17_rc (treated as inconclusive, not PASS) -- $(tr '\n' ' ' < "$_check17_stderr_file")"
+elif [[ -z "$check17_findings" ]]; then
+  log_pass "Check 17: external_prerequisites shape (no non-array value, non-object entry, or missing/empty key)"
+else
+  while IFS= read -r _c17_msg; do
+    [[ -z "$_c17_msg" ]] && continue
+    log_warn "Check 17: $_c17_msg"
+  done <<< "$check17_findings"
+fi
+rm -f "$_check17_stderr_file"
 
 fi  # end of: if _base_shape_ok (Checks 4-12, plus the base-mode-promoted uniqueness check) ... fi
 

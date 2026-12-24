@@ -2039,6 +2039,161 @@ JSON
     common_test_info "$out"
   fi
 
+  # --- Check 17 positive fixture: a well-formed external_prerequisites array produces no
+  # Check 4 unknown-field finding and no Check 17 shape finding ---
+  cat > "$WORKDIR/widen-external-prereq-positive-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "external-prereq-fixture",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "External prerequisite fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "external_prerequisites": [
+        {"repo": "sapience-hackathon", "anchor": "offload-transport-proof", "note": "waiting on the real-control proof there"}
+      ]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-external-prereq-positive-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && ! grep -q "Unknown entry field: external_prerequisites" <<< "$out" \
+      && ! grep -q "WARN.*Check 17:" <<< "$out"; then
+    common_test_pass "external_prerequisites positive fixture: no Check 4 unknown-field finding, no Check 17 shape finding, exit 0"
+  else
+    common_test_fail "external_prerequisites positive fixture: expected exit 0 with no Check 4/17 finding (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 17: a non-array external_prerequisites value WARNs ---
+  cat > "$WORKDIR/widen-external-prereq-nonarray-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "external-prereq-nonarray",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "External prerequisite non-array fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "external_prerequisites": "sapience-hackathon"
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-external-prereq-nonarray-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 17:.*external_prerequisites is a JSON string, not an array" <<< "$out"; then
+    common_test_pass "external_prerequisites non-array fixture: Check 17 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "external_prerequisites non-array fixture: expected exit 0 with a Check 17 WARN naming the non-array type (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 17: a non-object entry WARNs ---
+  cat > "$WORKDIR/widen-external-prereq-nonobject-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "external-prereq-nonobject",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "External prerequisite non-object entry fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "external_prerequisites": ["sapience-hackathon"]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-external-prereq-nonobject-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 17:.*external_prerequisites\[0\] is a JSON string, not an object" <<< "$out"; then
+    common_test_pass "external_prerequisites non-object-entry fixture: Check 17 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "external_prerequisites non-object-entry fixture: expected exit 0 with a Check 17 WARN naming the non-object entry (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 17: a missing key WARNs ---
+  cat > "$WORKDIR/widen-external-prereq-missing-key-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "external-prereq-missing-key",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "External prerequisite missing-key fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "external_prerequisites": [
+        {"repo": "sapience-hackathon", "anchor": "offload-transport-proof"}
+      ]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-external-prereq-missing-key-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 17:.*external_prerequisites\[0\].note is missing or empty" <<< "$out"; then
+    common_test_pass "external_prerequisites missing-key fixture: Check 17 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "external_prerequisites missing-key fixture: expected exit 0 with a Check 17 WARN naming the missing 'note' key (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 17: an empty key WARNs ---
+  cat > "$WORKDIR/widen-external-prereq-empty-key-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "external-prereq-empty-key",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "External prerequisite empty-key fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "external_prerequisites": [
+        {"repo": "", "anchor": "offload-transport-proof", "note": "waiting on the proof"}
+      ]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-external-prereq-empty-key-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 17:.*external_prerequisites\[0\].repo is missing or empty" <<< "$out"; then
+    common_test_pass "external_prerequisites empty-key fixture: Check 17 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "external_prerequisites empty-key fixture: expected exit 0 with a Check 17 WARN naming the empty 'repo' key (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- --strict promotes the Check 17 non-array WARN to exit-blocking, same promotion path as
+  # every other advisory check above ---
+  out=$(bash "$WIDEN_VALIDATOR" --strict "$WORKDIR/widen-external-prereq-nonarray-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 1 ]] && grep -q "STATE VALIDATION FAILED (--strict:" <<< "$out"; then
+    common_test_pass "external_prerequisites non-array fixture under --strict: WARN promotes to exit 1"
+  else
+    common_test_fail "external_prerequisites non-array fixture under --strict: expected exit 1 with the strict-mode summary line (rc=$rc)"
+    common_test_info "$out"
+  fi
+
   # --- Negative fixture: the three retired top-level fields still produce an unknown-field WARN
   # (not silence, not FAIL) -- guards against re-admitting them as "known" ---
   cat > "$WORKDIR/widen-retired-fixture.json" <<'JSON'
