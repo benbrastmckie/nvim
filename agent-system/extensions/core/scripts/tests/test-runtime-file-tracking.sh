@@ -293,6 +293,49 @@ else
 fi
 
 # =====================================================================
+# Case 9 (mixed posture): a repo whose whole specs/ tree is gitignored by design, like Case 6,
+# but which ALSO force-tracks one specific file beneath that ignored tree (a consumer that
+# force-adds a specific state file into an otherwise-ignored specs/). Before the
+# specs_tree_is_gitignored() --no-index fix, the one tracked file made the plain index-aware
+# `git check-ignore -q -- specs` report "not ignored" for the WHOLE TREE, which routed this
+# posture into Check C's ordinary probe loop instead of the SKIP branch -- and since the
+# synthetic DURABLE_PROBES path is itself untracked, the loop then correctly matched the
+# whole-tree .gitignore pattern against it and reported a FALSE Check C FAILED, even though the
+# posture is the same "whole-tree-ignored by design" posture Case 6 already covers. Check C must
+# still report SKIPPED (not FAILED) here, and the run must still exit 0.
+# =====================================================================
+MIXEDTREE="$WORKDIR/mixed-posture-repo"
+mkdir -p "$MIXEDTREE"
+git -C "$MIXEDTREE" init -q
+echo "/specs/" > "$MIXEDTREE/.gitignore"
+git -C "$MIXEDTREE" add .gitignore
+mkdir -p "$MIXEDTREE/specs/000_mixed_posture_probe"
+echo '{"active_projects":[]}' > "$MIXEDTREE/specs/state.json"
+git -C "$MIXEDTREE" add -f specs/state.json
+git_commit "$MIXEDTREE" "scratch init: whole specs/ tree ignored by design, one file force-tracked"
+
+common_test_info "Case 9: posture-aware Check C SKIP on a mixed-posture repo (tree ignored, one file force-tracked)"
+case9_output="$(cd "$MIXEDTREE" && bash "$CHECK_SCRIPT" 2>&1)"
+case9_exit=$?
+if [[ "$case9_exit" -eq 0 ]]; then
+  common_test_pass "Case 9: exit 0 on the mixed posture"
+else
+  common_test_fail "Case 9: expected exit 0, got $case9_exit:"
+  echo "$case9_output" | sed 's/^/    /'
+fi
+if echo "$case9_output" | grep -q 'Check C SKIPPED'; then
+  common_test_pass "Case 9: a named Check C SKIPPED line is present despite the force-tracked file beneath the ignored tree"
+else
+  common_test_fail "Case 9: expected a named Check C SKIPPED line, got:"
+  echo "$case9_output" | sed 's/^/    /'
+fi
+if echo "$case9_output" | grep -q 'Check C FAILED'; then
+  common_test_fail "Case 9: Check C FAILED appeared -- the mixed-posture regression this phase fixes"
+else
+  common_test_pass "Case 9: Check C FAILED does not appear"
+fi
+
+# =====================================================================
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [[ "$FAILED" -eq 0 ]]; then

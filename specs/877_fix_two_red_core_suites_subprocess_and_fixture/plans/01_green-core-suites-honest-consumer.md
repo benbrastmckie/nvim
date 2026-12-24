@@ -224,31 +224,54 @@ re-confirm this suite clean post-redeploy.
 
 ---
 
-### Phase 3: Mixed-posture ignore predicate and honest Check C [NOT STARTED]
+### Phase 3: Mixed-posture ignore predicate and honest Check C [COMPLETED]
 
 **Goal**: `specs_tree_is_gitignored()` returns 0 for the mixed posture (tree excluded, tracked files
 beneath), `path_is_gitignored()` still returns 1 for a tracked ignore-matching path, and
 `check-runtime-file-tracking.sh` reports Check C SKIPPED rather than FAILED in that posture.
 
 **Tasks**:
-- [ ] Switch `specs_tree_is_gitignored()` to `git check-ignore --no-index -q -- specs`. Re-derive
+- [x] Switch `specs_tree_is_gitignored()` to `git check-ignore --no-index -q -- specs`. Re-derive
       the description's carried-unverified measurement (`--no-index -v -- specs` returns 0 where the
-      default form returns 1) in the consumer before relying on it.
-- [ ] Leave `path_is_gitignored()` index-aware; assert that a tracked ignore-matching path still
-      answers rc 1, so the deliberate asymmetry is pinned rather than implied.
-- [ ] State that asymmetry and each form's rationale in `lib/specs-ignore-lib.sh`'s header.
-- [ ] Add a regression fixture covering all three postures: pure-tracked, pure-ignored, mixed.
-- [ ] Correct Check C's FAIL-branch remediation text (around `check-runtime-file-tracking.sh:157`)
+      default form returns 1) in the consumer before relying on it. *(completed: re-derived directly
+      in a throwaway scratch fixture here — `check-ignore -v -- specs` returns rc 1 for a mixed
+      posture (specs/ ignored, one file force-tracked), `check-ignore --no-index -v -- specs`
+      returns rc 0 with the matching .gitignore line — confirming the carried measurement. The
+      CONSUMER-repo confirmation (Sapience app) stays deferred to Phase 6 per this phase's own
+      Verification bullet)*
+- [x] Leave `path_is_gitignored()` index-aware; assert that a tracked ignore-matching path still
+      answers rc 1, so the deliberate asymmetry is pinned rather than implied. *(completed: left
+      unchanged; pinned by test-specs-ignore-lib.sh's new mixed-posture case)*
+- [x] State that asymmetry and each form's rationale in `lib/specs-ignore-lib.sh`'s header.
+      *(completed)*
+- [x] Add a regression fixture covering all three postures: pure-tracked, pure-ignored, mixed.
+      *(completed: test-specs-ignore-lib.sh already covered pure-tracked (case 1) and pure-ignored
+      (case 2); added `build_repo_specs_mixed_posture` + case 4b for the mixed posture — 15/15 pass
+      against the source-store copy via `CORE_TEST_SUBJECT_MODE=source-store`)*
+- [x] Correct Check C's FAIL-branch remediation text (around `check-runtime-file-tracking.sh:157`)
       so it stops advising removal of an exclude line where that is wrong; name the posture in which
-      removal IS correct and what to do otherwise.
-- [ ] Add a mixed-posture case to `tests/test-runtime-file-tracking.sh` asserting a named Check C
-      SKIPPED line and exit 0.
-- [ ] Review whether `context/standards/orchestrator-runtime-files.md`'s posture split still
+      removal IS correct and what to do otherwise. *(completed: the branch is only reachable when
+      the whole tree is NOT ignored, so a narrower rule is matching durable provenance specifically;
+      text now distinguishes "remove the line" (it targets only this probe) from "narrow the
+      pattern instead" (it also legitimately excludes other content))*
+- [x] Add a mixed-posture case to `tests/test-runtime-file-tracking.sh` asserting a named Check C
+      SKIPPED line and exit 0. *(completed: Case 9, verified 19/19 pass against the source-store
+      copy via a temporary TREE_ROOTS reorder, reverted before commit)*
+- [x] Review whether `context/standards/orchestrator-runtime-files.md`'s posture split still
       describes reality with a third posture. If its content is rewritten, review that note's two
       registration descriptions in this same phase — its `README.md` row and its
       `index-entries.json` `summary` for `standards/orchestrator-runtime-files.md` (at
       `index-entries.json:3471`) — against the new content and state a conclusion about each. No
       `README.md` row was found at plan time; confirm that before concluding none is owed.
+      *(completed: the posture split remains two-way, not three — the mixed shape is a variant
+      WITHIN the whole-tree-ignored posture, correctly answered by the now-fixed
+      `specs_tree_is_gitignored()`; a clarifying paragraph was added to the standards doc rather
+      than restructuring into three postures. Confirmed no `README.md` row exists for this file
+      (re-grepped, still none) -- none owed, since this review task covers existing registration
+      descriptions, not adding new ones. `index-entries.json`'s `summary` field text stays accurate
+      unchanged; its `line_count` (878) was stale against the edited file's new length (891) and
+      was corrected directly, since `generate-context-line-counts.sh` requires a deployed tree to
+      run and redeployment is Phase 6's own job)*
 
 **Timing**: 1.5 hours
 
@@ -289,6 +312,18 @@ before concluding it; declare that file touched if it does not hold.
   returns 1 for a tracked ignore-matching path within it.
 - The consumer-side confirmation (Check C SKIPPED, not FAILED) is deferred by name to Phase 6: it
   requires the redeployed tree.
+
+**Verification Result (Batch Gate Deferral discharge)**: this phase declares `full` tier and this
+dispatch is part of a multi-task `/orchestrate` batch, so per the dispatch's own Batch Gate
+Deferral directive it was discharged via the narrowing invocation `bash
+.claude/scripts/verify-touched.sh --task-dir <task_dir> <this phase's 6 touched paths>` rather
+than an independent full sweep. Result: 19 of 20 resolved suites passed; the one failure
+(`test-git-commit-scoped.sh`) is 103/104 internally passing, with the single failure a
+"fixture containment" sanity check (this repo's own `specs/events.jsonl` byte-identical
+before/after) tripped by genuine, observed concurrent-session writes to that file, unrelated to
+this phase's edit. Every assertion that actually exercises this phase's library change
+(`path_is_gitignored`'s index-awareness, cases AA4/AA5/AA6) passed. The complete gate set remains
+deferred to the once-per-invocation batch close, per the directive.
 
 ---
 

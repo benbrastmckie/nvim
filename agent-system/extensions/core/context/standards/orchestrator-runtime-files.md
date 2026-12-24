@@ -870,6 +870,19 @@ three things from any consumer repo root:
    `context/standards/git-staging-scope.md`'s "Per-Operation Contract: Tracked vs. Gitignored
    `specs`" section for the staging-side half of this same posture split.
 
+   **This remains a two-way split, not three**, even though a repository can force-add specific
+   files (a state file, a specific handoff record) into a `specs/` tree that is otherwise wholly
+   ignored. That mixed shape is not a distinct third posture requiring its own branch: it is a
+   variant WITHIN the whole-tree-ignored posture, and `specs_tree_is_gitignored()` answers it
+   correctly (returning true) by design — it consults `git check-ignore --no-index`, which
+   answers purely from `.gitignore` pattern-matching against the `specs` path itself and never
+   consults the index, so one or more tracked exceptions beneath the tree cannot flip its
+   verdict. (An index-aware check would wrongly answer "not ignored" the instant any path beneath
+   `specs/` is tracked, routing the mixed shape into the wrong branch — this was a real,
+   now-fixed defect in this predicate, not a hypothetical.) `path_is_gitignored()`, by contrast,
+   stays index-aware on purpose, since callers of THAT function need to know a single path's own
+   tracked state, not the tree's overall posture.
+
 ## Related Documentation
 
 - `context/standards/git-staging-scope.md` — the staging-narrowing defense-in-depth layer

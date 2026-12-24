@@ -152,7 +152,15 @@ else
       c_failed=1
       offending_line=$(git check-ignore -v "$probe" 2>/dev/null)
       echo -e "  ${RED}FAIL${NC} $probe is ignored (must be tracked): $offending_line"
-      echo "        remediation: remove the offending .gitignore line. Never run git rm --cached on this file."
+      echo "        remediation: this branch is reached only when the whole specs/ tree is NOT"
+      echo "        gitignored (that posture is handled separately above, as a named SKIP) --"
+      echo "        so a narrower rule is what is matching durable provenance here specifically."
+      echo "        If the offending line targets this probe (or its exact parent directory)"
+      echo "        and nothing else needs that exclusion, remove the line. If the same line"
+      echo "        also legitimately excludes other, unrelated content (e.g. a broader glob"
+      echo "        that happens to also catch this probe), narrow the pattern instead of"
+      echo "        deleting it outright, so the unrelated exclusion is preserved. Never run"
+      echo "        git rm --cached on this file either way."
     else
       echo -e "  ${GREEN}OK${NC}   $probe is not ignored"
     fi

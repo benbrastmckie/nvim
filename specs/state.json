@@ -942,6 +942,7 @@
         "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
         "agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md",
         "agent-system/extensions/lean/index-entries.json",
+        "agent-system/extensions/lean/manifest.json",
         "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
         "agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh",
         "agent-system/extensions/lean/scripts/tests/fixtures/challenge/",

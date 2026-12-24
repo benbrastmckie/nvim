@@ -22,13 +22,32 @@
 # `engine_written_state_paths`'s print-and-return-0 shape because that function returns a
 # *set*; these two answer a *question*, and the caller needs the rc, not a string to parse.
 #
-# Index-awareness: `git check-ignore -q` is index-aware. For a path that is already TRACKED,
-# `check-ignore -q` reports *not ignored* (rc 1) even when the path also matches a `.gitignore`
-# rule, under both a parent-directory rule and a direct file-level rule. This is the property
-# that makes a separate tracked/untracked test unnecessary at any call site that consults
-# `path_is_gitignored`: a tracked-but-ignore-matching path (a different, pre-existing advisory
-# shape documented in context/standards/git-staging-scope.md's "Positive-Pathspec Ignore-Advisory
-# Hazard" section) structurally cannot be misclassified as "ignored" by this library.
+# Index-awareness asymmetry (deliberate, pinned by this header and by a mixed-posture regression
+# fixture in test-specs-ignore-lib.sh, never accidental drift between the two functions):
+#
+#   - `path_is_gitignored` stays INDEX-AWARE (plain `git check-ignore -q`). For a path that is
+#     already TRACKED, index-aware `check-ignore -q` reports *not ignored* (rc 1) even when the
+#     path also matches a `.gitignore` rule, under both a parent-directory rule and a direct
+#     file-level rule. This is the property that makes a separate tracked/untracked test
+#     unnecessary at any call site that consults `path_is_gitignored`: a tracked-but-ignore-
+#     matching path (a different, pre-existing advisory shape documented in
+#     context/standards/git-staging-scope.md's "Positive-Pathspec Ignore-Advisory Hazard"
+#     section) structurally cannot be misclassified as "ignored" by this function.
+#
+#   - `specs_tree_is_gitignored` uses `--no-index` instead (see that function's own comment for
+#     why): the REPOSITORY-LEVEL question it answers ("is the specs TREE itself excluded") must
+#     stay true for the MIXED posture -- the tree excluded in `.gitignore`, with one or more
+#     files tracked beneath it anyway (a repository that force-added specific state files into an
+#     otherwise-ignored `specs/`) -- and an index-aware check answers that mixed posture wrongly:
+#     it reports *not ignored* (rc 1) for the tree the instant even one path beneath it is
+#     tracked, identical to the genuinely-not-ignored case, even though the `.gitignore` rule
+#     unambiguously excludes the tree. `--no-index` answers purely from pattern-matching against
+#     `.gitignore`, never consulting the index, so it reports the tree-level exclusion correctly
+#     regardless of what is tracked beneath it. The two functions therefore deliberately use
+#     different index-awareness: `path_is_gitignored` needs the index (a single path's own
+#     tracked state is exactly what a call site like `git-commit-scoped.sh`'s V13 gate needs to
+#     know), `specs_tree_is_gitignored` must not be fooled by it (a tree-level posture judgement
+#     has to survive individual tracked exceptions within that tree).
 #
 # Why this library does NOT duplicate engine-written-state-paths-lib.sh's path list, and must
 # never acquire one: that library answers "which paths does the engine write on behalf of every
@@ -67,10 +86,17 @@
 # specs_tree_is_gitignored <repo_root>
 # Returns 0 if the repository's specs tree itself is gitignored, 1 otherwise (not ignored, or
 # indeterminate -- a missing/invalid repo_root, or git itself failing). Never prints anything.
+#
+# Uses `--no-index`, NOT plain `check-ignore -q` (contrast `path_is_gitignored` below): measured
+# directly (a fixture repo with `specs/` wholly ignored but one file force-added beneath it) --
+# `git check-ignore -q -- specs` returns 1 (not ignored) the instant any path under `specs/` is
+# tracked, while `git check-ignore --no-index -q -- specs` correctly returns 0 for the same
+# mixed posture, since it answers purely from `.gitignore` pattern-matching and never consults
+# the index. See the index-awareness-asymmetry comment above for the full rationale.
 specs_tree_is_gitignored() {
   local repo_root="$1"
   [ -n "$repo_root" ] || return 1
-  git -C "$repo_root" check-ignore -q -- specs 2>/dev/null
+  git -C "$repo_root" check-ignore --no-index -q -- specs 2>/dev/null
   local rc=$?
   [ "$rc" -eq 0 ] && return 0
   return 1

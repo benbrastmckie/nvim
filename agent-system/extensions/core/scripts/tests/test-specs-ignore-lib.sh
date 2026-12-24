@@ -101,6 +101,27 @@ build_repo_tracked_but_ignore_matching() {
   echo "$repo"
 }
 
+# --- build_repo_specs_mixed_posture -- the whole specs/ tree is gitignored, but one file beneath
+# it is force-tracked anyway (a repository that force-added a specific state file into an
+# otherwise-ignored specs/). The posture `specs_tree_is_gitignored` must answer correctly for the
+# index-aware form cannot: the TREE is still unambiguously excluded by .gitignore, despite the
+# one tracked exception beneath it. ---
+build_repo_specs_mixed_posture() {
+  local repo
+  repo="$(mktemp -d -p "$TOP_WORKDIR")"
+  git -C "$repo" init -q
+  git -C "$repo" config user.email "test@example.com"
+  git -C "$repo" config user.name "Test Suite"
+  echo "specs/" > "$repo/.gitignore"
+  git -C "$repo" add .gitignore
+  mkdir -p "$repo/specs/999_probe"
+  echo "line1" > "$repo/specs/state.json"
+  echo "line1" > "$repo/specs/999_probe/file.txt"
+  git -C "$repo" add -f specs/state.json
+  git -C "$repo" commit -q -m "initial (specs/ ignored, one file force-tracked)"
+  echo "$repo"
+}
+
 # =====================================================================
 # Case 1: a tracked-specs repo -> specs_tree_is_gitignored rc 1 (not ignored)
 # =====================================================================
@@ -203,6 +224,51 @@ if [ "$rc4" -eq 1 ]; then
   common_test_pass "tracked-but-ignore-matching file: path_is_gitignored returns rc 1 (index-awareness)"
 else
   common_test_fail "tracked-but-ignore-matching file: expected rc 1 (not ignored, already tracked), got rc ${rc4}"
+fi
+
+# =====================================================================
+# Case 4b (mixed posture -- the regression this phase adds): the whole specs/ tree is ignored in
+# .gitignore, but one file beneath it is force-tracked. specs_tree_is_gitignored must still
+# report the TREE as ignored (rc 0) -- the property plain index-aware check-ignore gets wrong,
+# which is why specs_tree_is_gitignored uses --no-index. path_is_gitignored on the one
+# force-tracked file must still report rc 1 (not ignored -- it IS tracked), pinning the
+# deliberate asymmetry between the two functions' index-awareness.
+# =====================================================================
+repo4b="$(build_repo_specs_mixed_posture)"
+(
+  # shellcheck disable=SC1090
+  . "$LIB"
+  specs_tree_is_gitignored "$repo4b"
+)
+rc4ba=$?
+if [ "$rc4ba" -eq 0 ]; then
+  common_test_pass "mixed posture: specs_tree_is_gitignored returns rc 0 (tree ignored, despite one tracked file beneath it)"
+else
+  common_test_fail "mixed posture: expected rc 0 for the tree, got rc ${rc4ba} -- an index-aware check-ignore would wrongly report 'not ignored' once any path beneath specs/ is tracked"
+fi
+
+(
+  # shellcheck disable=SC1090
+  . "$LIB"
+  path_is_gitignored "$repo4b" "specs/state.json"
+)
+rc4bb=$?
+if [ "$rc4bb" -eq 1 ]; then
+  common_test_pass "mixed posture: path_is_gitignored on the force-tracked file returns rc 1 (not ignored -- index-aware, asymmetric from specs_tree_is_gitignored on purpose)"
+else
+  common_test_fail "mixed posture: expected rc 1 for the force-tracked file, got rc ${rc4bb}"
+fi
+
+(
+  # shellcheck disable=SC1090
+  . "$LIB"
+  path_is_gitignored "$repo4b" "specs/999_probe/file.txt"
+)
+rc4bc=$?
+if [ "$rc4bc" -eq 0 ]; then
+  common_test_pass "mixed posture: path_is_gitignored on the untracked sibling under the ignored tree returns rc 0"
+else
+  common_test_fail "mixed posture: expected rc 0 for the untracked sibling, got rc ${rc4bc}"
 fi
 
 # =====================================================================
