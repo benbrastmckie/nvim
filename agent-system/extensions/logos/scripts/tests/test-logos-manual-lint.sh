@@ -397,6 +397,31 @@ run_lint "$d" --only lean-names
 assert_exit "lean-names SKIP (pointer present, no --lean-root)" 0 "$RC"
 assert_contains "lean-names SKIP (pointer present, no --lean-root)" "$OUT" "SKIP"
 
+d="$WORKDIR/lean-names-correspondence"; build_base "$d"
+mkdir -p "$d/lean/Demo"
+cat > "$d/lean/Demo/Steps.lean" <<'EOF'
+namespace Demo
+theorem widget : True := trivial
+end Demo
+EOF
+cat > "$d/document/correspondence.typ" <<'EOF'
+// correspondence.typ -- one row resolved the same way a #leansrc call is.
+#let correspondence = (
+  (label: "thm:perp", status: "differs", lean: ((module: "Demo.Steps", name: "widget"),), note: []),
+)
+EOF
+run_lint "$d" --lean-root "$d/lean/Demo" --only lean-names
+assert_exit "lean-names pass (correspondence.typ declaration resolves)" 0 "$RC"
+
+cat > "$d/document/correspondence.typ" <<'EOF'
+#let correspondence = (
+  (label: "thm:perp", status: "differs", lean: ((module: "Demo.Steps", name: "nosuchdecl"),), note: []),
+)
+EOF
+run_lint "$d" --lean-root "$d/lean/Demo" --only lean-names
+assert_exit "lean-names fail (correspondence.typ declaration unresolved)" 1 "$RC"
+assert_contains "lean-names fail (correspondence.typ declaration unresolved)" "$OUT" "lean-names:"
+
 # ------------------------------------------------------------------------------------------
 # term-order
 # ------------------------------------------------------------------------------------------

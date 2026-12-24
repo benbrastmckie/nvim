@@ -231,7 +231,7 @@ lint_lean_names() {
   if [ -f "$docdir/correspondence.typ" ]; then
     gawk -v file="correspondence.typ" '
       /^[ \t]*\/\// { next }
-      match($0, /module:[ \t]*"[^"]*",[ \t]*name:[ \t]*"[^"]*"/) {
+      match($0, "module:[ \t]*\"[^\"]*\",[ \t]*name:[ \t]*\"[^\"]*\"") {
         split(substr($0, RSTART, RLENGTH), q, "\"")
         print file "\t" NR "\tsrc\t" q[2] "\t" q[4]
       }' "$docdir/correspondence.typ" >> "$tmp/pointers"
