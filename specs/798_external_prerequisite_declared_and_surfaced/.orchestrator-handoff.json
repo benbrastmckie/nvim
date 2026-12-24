@@ -1,25 +1,15 @@
 {
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 7,
-  "summary": "Wrote a four-phase plan for an advisory external_prerequisites field on task records. The field shape and validator check land first, then the writer flags and the two rendering surfaces, then the rule text and docs. The plan departs from the research report on three points, each recorded in its Decisions section. Task 920 is live on two of the same files, so the implementer must re-read them at HEAD.",
+  "status": "implemented",
+  "dispatch_seq": 14,
+  "phases_completed": 4,
+  "phases_total": 4,
+  "summary": "Implemented all four phases of the advisory, never-gating external_prerequisites field: schema and validator (Check 17), two writer flags on update-task-status.sh restricted to a status no-op call, and two rendering surfaces (orchestrate-suggest-next-batch.sh and a new Class L in orchestrate-predispatch-review.sh). Proved admission and dispatch are byte-identical with and without the field across test-orchestrate-batch-admit.sh and test-orchestrate-cycle-plan.sh, and ran an end-to-end declare/validate/render/clear check in a throwaway sandbox. Deployed via deploy-headless.sh; the one post-deploy verification failure was an independently reconfirmed load-correlated timeout, not a regression.",
+  "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md",
-      "summary": "Four-phase implementation plan for external_prerequisites."
+      "type": "summary",
+      "path": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
+      "summary": "Implementation summary for the advisory, never-gating external_prerequisites field, its two writer flags, and its two rendering surfaces."
     }
-  ],
-  "phases_completed": 0,
-  "phases_total": 4,
-  "blockers": [],
-  "next_action_hint": "Dispatch implement, starting with Phase 1.",
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against the source at HEAD and every open design question is decided, so implementation can start.",
-    "evidence": [
-      "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md validates with 0 warnings",
-      "Four phases with a shared field shape landing first"
-    ]
-  }
+  ]
 }

@@ -1,12 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
+      "summary": "Implementation summary for the advisory, never-gating external_prerequisites field, its two writer flags, and its two rendering surfaces."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added an advisory, never-gating external_prerequisites field ({repo, anchor, note}) to state.json task records: shape-checked by validate-state.sh Check 17, set/cleared by update-task-status.sh's two status-no-op-only flags, and rendered at exactly two sites (orchestrate-suggest-next-batch.sh and a new Class L in orchestrate-predispatch-review.sh). No code reads or writes the named external repository; admission and dispatch are proven byte-identical with and without the field."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/state-management.md",
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A jq filter mixing array-literal `then`/`elif` branches with an already-flattened generator-stream `else` branch inside the same multi-level if/elif/else, and then applying one more `.[]`/`[]` on the outside, produces 'Cannot iterate over string' whenever the else branch fires (the already-flattened string gets iterated a second time). Fix: never nest array-literal and flatten styles -- use `empty`/bare-value generator branches uniformly throughout, collected ONCE by a single outer `[ ... ] | .[]`. This is the same bug class as double-flattening a jq pipeline, but specifically disguised by looking correct when only the then/elif branches are exercised in manual testing (they don't crash) -- only the else branch with a non-trivial array triggers it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "flatten", "generator", "crash", "debugging"]
+    },
+    {
+      "content": "When an eager-context budget gate (e.g. a CLAUDE.md-imported rules file ceiling) has very little headroom, adding a new section requires an offsetting trim in the SAME file, not just 'write tersely'. Iteratively measuring with `wc -c` on draft text before editing (rather than editing then discovering overflow) converges much faster: draft the new section and a candidate trim side by side, sum their byte deltas, and only then apply either edit. A merge of two adjacent sections that both point to the same external reference doc is a reliable trim source, since the external doc absorbs the detail without itself being budget-constrained.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["byte-budget", "eager-context", "ceiling", "documentation-trim"]
+    },
+    {
+      "content": "A sanctioned phase-commit wrapper's Containment Self-Check only protects against staging a path OUTSIDE this task's own declared file_scope; it does nothing when a path is legitimately in BOTH of two concurrently-dispatched tasks' declared file_scope (a documented, accepted residual risk -- see git-staging-scope.md's Concurrency Qualifier). The commit succeeded with no refusal even though the session's own contention manifest had the exact path flagged contended between the two tasks at commit time -- the V5 contended-path lease is not guaranteed to fire at every commit against a contended path, only when the sibling is actively holding a live claim at that exact instant. Treat a shared declared-file_scope path as a real, not merely theoretical, contamination risk even when the lease exists; check cross-task dirtiness immediately before AND after a commit to that path, and notify the affected sibling the moment contamination is found rather than assuming the lease caught it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["git-commit-phase", "contended-path", "cross-task", "concurrency", "V5-lease"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq if/elif/else flattening bug",
+      "value": "Mixing array-literal branches with already-flattened generator-stream branches in the same jq if/elif/else, then applying one more flatten operator outside, crashes with 'Cannot iterate over string' only when the flattened-stream branch fires -- the then/elif branches look correct in isolated testing. Fix: use empty/bare-value generator branches uniformly, collected once by a single outer `[ ... ] | .[]`.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh (Check 17)"
+    },
+    {
+      "subject": "git-commit-phase.sh V5 contended-path lease",
+      "value": "The V5 contended-path lease inside git-commit-scoped.sh does not reliably refuse a commit to a path that is legitimately declared in two concurrently-dispatched tasks' own file_scope, even when the session's own contention manifest has that exact path flagged contended between the two tasks at commit time. One commit during this task's implementation absorbed a concurrently-dispatched sibling task's uncommitted test-file hunk with no refusal.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "git-staging-scope.md's Concurrency Qualifier section"
+    },
+    {
+      "subject": "orchestrate-suggest-next-batch.sh Mode B alternatives search",
+      "value": "Mode B's alternatives search can legitimately re-render the SAME candidate task a second time, as a separate single-task option, even when that candidate already appeared inside a colliding-pair's own ordered-sequence rendering in the same invocation. A test asserting a rendered element appears exactly once must scope the assertion to one rendered block (e.g. via grep -A with a bounded window), never to the whole output.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh --dry-run determinism",
+      "value": "Under --dry-run, orchestrate-cycle-plan.sh leaves model/dispatch_file null on every composed row (nothing is built) and persists nothing, so its composed JSON stdout is fully determined by state.json plus the fixed --session value -- no run-specific timestamp/dispatch_seq normalization is needed to compare two --dry-run outputs for equality, unlike cycle_plan_dispatch_hash()'s own comparison of dispatch FILES elsewhere in the same script, which does strip dispatch_seq/dispatch_start_ts lines for exactly that reason.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "test-update-task-status.sh source-store override mechanism",
+      "value": "test-update-task-status.sh's build_fixture_repo/build_multi_task_fixture_repo helpers copy most collaborator scripts deploy-tree-first but re-copy a short, explicitly declared HOLD_OVERRIDE_FILES list (update-task-status.sh and generate-todo.sh, plus several libs) from the source store on top, specifically so the suite exercises a pre-deploy source-store edit rather than the stale deployed copy -- a precedent worth reusing whenever a NEW field/flag needs the same pre-deploy test coverage, rather than inventing a new override mechanism.",
+      "predicate": "finding is",
+      "ko_type": "pattern",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-update-task-status.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "phases_completed": 4,
     "phases_total": 4
   }
 }
