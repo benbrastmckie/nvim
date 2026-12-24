@@ -159,36 +159,40 @@ that suite as "no failure other than the contamination guard". Gates 3, 4 and 20
 
 ---
 
-### Phase 2: Writer flags [NOT STARTED]
+### Phase 2: Writer flags [COMPLETED]
 
 **Goal**: `update-task-status.sh` sets and clears the field without moving task status.
 
 **Tasks**:
-- [ ] Re-read `update-task-status.sh` at HEAD; task 920 may have added a `--state-file` option.
-      If it has, honour it in the new write.
-- [ ] Add `--external-prereq-set=<json-array>`: a wholesale overwrite. A malformed value, a
+- [x] Re-read `update-task-status.sh` at HEAD; task 920 may have added a `--state-file` option.
+      If it has, honour it in the new write. *(completed: re-read at HEAD; no `--state-file`
+      option exists there, so this sub-step is a no-op)*
+- [x] Add `--external-prereq-set=<json-array>`: a wholesale overwrite. A malformed value, a
       missing, empty or non-string key, or an empty array is a hard error (exit 1); the
-      empty-array message names the clear flag.
-- [ ] Add `--external-prereq-clear`: deletes the key, never writing `null` or `[]`. Clearing an
-      absent field succeeds. Set and clear together is an error (exit 1).
-- [ ] Refuse either flag beside `--file-scope-add`, `--research-questions`, `--route-verdict`,
+      empty-array message names the clear flag. *(completed)*
+- [x] Add `--external-prereq-clear`: deletes the key, never writing `null` or `[]`. Clearing an
+      absent field succeeds. Set and clear together is an error (exit 1). *(completed)*
+- [x] Refuse either flag beside `--file-scope-add`, `--research-questions`, `--route-verdict`,
       `--hold-reason`, `--blocked-cause-kind`, `--blocked-cause-detail` or `--depends-on-add`
-      (Decision 2).
-- [ ] Refuse either flag when the call does not resolve to the task's current status, beside the
+      (Decision 2). *(completed)*
+- [x] Refuse either flag when the call does not resolve to the task's current status, beside the
       `--depends-on-add` check and with the same `edge_only` hint for a `not_started` task.
-- [ ] Widen the `edge_only` refusal guard to accept either new flag as well as
+      *(completed)*
+- [x] Widen the `edge_only` refusal guard to accept either new flag as well as
       `--depends-on-add`, keeping the current error wording as a substring. Update the comments
-      that call `edge_only` solely a `--depends-on-add` vehicle.
-- [ ] Add one arm to the no-op branch's chain: a single `state-write.sh --regen-todo` call, with
+      that call `edge_only` solely a `--depends-on-add` vehicle. *(completed)*
+- [x] Add one arm to the no-op branch's chain: a single `state-write.sh --regen-todo` call, with
       the branch's named-`Error:`-then-`exit 2` failure shape. Add the matching dry-run preview.
-- [ ] Document both flags in the header and usage string, stating that the field never gates and
-      why the no-op restriction exists.
-- [ ] Add suite cases: set, overwrite and clear on a `not_started` task through `edge_only`; set
+      *(completed: two arms -- set and clear -- since the two writes are mutually exclusive)*
+- [x] Document both flags in the header and usage string, stating that the field never gates and
+      why the no-op restriction exists. *(completed)*
+- [x] Add suite cases: set, overwrite and clear on a `not_started` task through `edge_only`; set
       on a `researched` task; set on a held task with `hold_reason`, `held_at` and `prior_status`
       unchanged; every refusal above leaving `state.json` byte-identical; `edge_only` with a new
       flag on a non-`not_started` task refused with status unchanged; bare `edge_only` still
       refused; `--dry-run` writing nothing; and a set declaration passing the source-store
-      `validate-state.sh` with no Check 4 or Check 17 finding.
+      `validate-state.sh` with no Check 4 or Check 17 finding. *(completed: Case 26, 26 new
+      assertions, all passing)*
 
 **Timing**: 2 hours
 

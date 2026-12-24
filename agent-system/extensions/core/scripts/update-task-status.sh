@@ -7,7 +7,7 @@
 #   3. Plan file (optional, via update-plan-status.sh)
 #
 # Usage:
-#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>]
+#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]
 #
 # Arguments:
 #   operation     - "preflight" or "postflight"
@@ -18,7 +18,8 @@
 #                    blocked are postflight-only task-level termini -- see map_status() below for
 #                    the preflight rejection; hold/unhold are PREFLIGHT-only -- see map_status()'s
 #                    own comment for why a hold is the deliberate exception to that pattern;
-#                    edge_only is PREFLIGHT-only and requires --depends-on-add -- see the
+#                    edge_only is PREFLIGHT-only and requires --depends-on-add,
+#                    --external-prereq-set, or --external-prereq-clear -- see the
 #                    `--depends-on-add` flag's own header-comment section above for the full
 #                    `not_started` admission-gap rationale)
 #   session_id    - Session identifier string
@@ -309,6 +310,71 @@
 #   if given without --route-verdict -- it exists solely as that flag's companion, not as a
 #   general-purpose dispatch-identity carrier for this script.
 #
+# Optional flag: --external-prereq-set=<json-array>
+#   Absent by default (byte-for-byte no-op). Wholesale OVERWRITE of the advisory
+#   `external_prerequisites` field documented in context/schemas/state-schema.json: an array of
+#   `{repo, anchor, note}` objects naming a prerequisite this record is waiting on that lives in
+#   ANOTHER repository's own specs/state.json. This field is PURELY ADVISORY -- it is read by no
+#   admission, defer-gate, or cycle-charge path, and a record carrying it admits and dispatches
+#   identically to one without it (see that field's own schema description for the full
+#   non-gating statement, and rules/state-management.md for the rule text). No consumer reads the
+#   other repository: setting this field never triggers a read of, or write to, anything outside
+#   this repository's own specs/state.json.
+#
+#   VALUE must parse as a non-empty JSON array of objects, each with non-empty string `repo`,
+#   `anchor`, and `note` keys and no other keys -- a malformed value (wrong type, missing/empty
+#   key, extra key, or an empty array) is a hard validation error (exit 1), never a silent no-op.
+#   An empty array is refused rather than accepted as "clear": the error message names
+#   --external-prereq-clear as the dedicated clearing vehicle, so "set to []" and "clear" are
+#   never two spellings of the same write.
+#
+#   STATUS-NO-OP RESTRICTION: a TRUE SIBLING of --depends-on-add's own restriction above (not
+#   --file-scope-add's unrestricted one) -- this flag is valid ONLY on a call whose
+#   operation:target_status pair resolves to the task's own CURRENT status. WHY: exactly like
+#   --depends-on-add, declaring (or clearing) an external prerequisite has nothing to do with the
+#   task's own lifecycle phase, so there is no natural operation:target_status pair that means
+#   "just touch this field" -- replaying the task's own current status is the existing vehicle,
+#   and a `not_started` task uses the same `preflight edge_only` no-op-only vehicle
+#   --depends-on-add's own header-comment section documents (see --depends-on-add's own
+#   STATUS-NO-OP RESTRICTION paragraph above). A violating call is a hard validation error naming
+#   the required condition, never a silent fallback to performing the transition anyway.
+#
+#   REFUSED ALONGSIDE any other field-setting flag on the same call (--file-scope-add,
+#   --research-questions, --route-verdict, --hold-reason, --blocked-cause-kind/
+#   --blocked-cause-detail, or --depends-on-add): the no-op write branch below is an if/elif
+#   chain, so a combined call would silently drop one of the writes rather than performing both.
+#
+# Optional flag: --external-prereq-clear
+#   Absent (false) by default. DELETES the `external_prerequisites` key entirely -- never writes
+#   a literal `null` or `[]` in its place, so a cleared entry is indistinguishable from one that
+#   never carried the field. Clearing an already-absent field succeeds (byte-for-byte no-op on
+#   that key, matching this field's own documented default). Given together with
+#   --external-prereq-set on the same call is a hard validation error (exit 1) -- set and clear
+#   are mutually exclusive, never resolved by picking one. Subject to the SAME status-no-op
+#   restriction and the SAME other-field-setting-flag refusal as --external-prereq-set above.
+#
+# Optional flag: --state-file=<path>
+#   Absent by default (byte-for-byte no-op): $STATE_FILE keeps its hardcoded default
+#   ($PROJECT_ROOT/specs/state.json). When given, overrides the GLOBAL $STATE_FILE this whole
+#   script reads from for every lookup, precondition, and write -- not just the write call this
+#   flag was added for -- so a status read and the write it informs can never target two
+#   different files. A relative value resolves against $PROJECT_ROOT, matching
+#   orchestrate-cycle-plan.sh's own `--state-file` resolution.
+#
+#   Threaded onto every state-write.sh call this script makes, which refuses --regen-todo
+#   combined with a non-default --state-file (generate-todo.sh always regenerates
+#   specs/TODO.md from the default live state.json, which would not reflect a write to a
+#   different target). This script therefore drops --regen-todo on its own state-write.sh calls
+#   whenever --state-file names a non-default target, rather than letting that refusal
+#   bubble up as a call failure -- TODO.md regeneration for a non-default target is simply
+#   skipped, not attempted and swallowed.
+#
+#   Exists so the caller that already carries its own non-default --state-file (orchestrate-
+#   cycle-plan.sh under test, or any other script exercising an isolated state.json fixture) can
+#   route a write THROUGH this script -- the single mutex-guarded specs/state.json writer every
+#   other writer in this codebase shares -- without that write silently landing in the live
+#   specs/state.json instead of the fixture it was actually pointed at.
+#
 # Phase-heading grammar: sourced from scripts/lib/phase-heading-patterns.sh, the single anchor
 # for the canonical `### Phase N: {name} [STATUS]` shape, the closed status-marker enum, and
 # non-conforming-heading detection -- see context/formats/plan-format.md's "Canonical
@@ -469,6 +535,9 @@ DISPATCH_SEQ=""
 ALLOW_PLANLESS_DIRECT=false
 BLOCKED_CAUSE_KIND=""
 BLOCKED_CAUSE_DETAIL=""
+EXTERNAL_PREREQ_SET=""
+EXTERNAL_PREREQ_CLEAR=false
+STATE_FILE_ARG=""
 POSITIONAL_ARGS=()
 
 for arg in "$@"; do
@@ -485,9 +554,39 @@ for arg in "$@"; do
     --allow-planless-direct) ALLOW_PLANLESS_DIRECT=true ;;
     --blocked-cause-kind=*) BLOCKED_CAUSE_KIND="${arg#--blocked-cause-kind=}" ;;
     --blocked-cause-detail=*) BLOCKED_CAUSE_DETAIL="${arg#--blocked-cause-detail=}" ;;
+    --external-prereq-set=*) EXTERNAL_PREREQ_SET="${arg#--external-prereq-set=}" ;;
+    --external-prereq-clear) EXTERNAL_PREREQ_CLEAR=true ;;
+    --state-file=*) STATE_FILE_ARG="${arg#--state-file=}" ;;
     *) POSITIONAL_ARGS+=("$arg") ;;
   esac
 done
+
+# --state-file=PATH: absent by default (byte-for-byte no-op -- STATE_FILE keeps its hardcoded
+# default above). When given, overrides the GLOBAL $STATE_FILE this whole script reads from for
+# every lookup, precondition, and write below -- never just the one write call a narrower
+# passthrough would touch -- so a status read and the write it informs never target two
+# different files. `=`-joined (not space-separated like orchestrate-cycle-plan.sh's and
+# state-write.sh's own `--state-file PATH` forms) because this script's arg loop is a single-token
+# `for arg in "$@"` with no lookahead/shift, the same reason every other flag here uses `=`.
+# Relative/absolute resolution mirrors orchestrate-cycle-plan.sh's own `--state-file` handling.
+if [ -n "$STATE_FILE_ARG" ]; then
+  case "$STATE_FILE_ARG" in
+    /*) STATE_FILE="$STATE_FILE_ARG" ;;
+    *) STATE_FILE="$PROJECT_ROOT/$STATE_FILE_ARG" ;;
+  esac
+fi
+# STATE_FILE_IS_DEFAULT gates --regen-todo on every state-write.sh call below: state-write.sh
+# hard-refuses --regen-todo combined with a non-default --state-file (generate-todo.sh always
+# regenerates specs/TODO.md from the default live state.json, which would not reflect a write to
+# a different target) -- see state-write.sh's own REGEN_TODO/IS_DEFAULT_TARGET guard. Normalized
+# via realpath -m, mirroring state-write.sh's own DEFAULT_STATE_FILE_NORMALIZED comparison, so a
+# relative/absolute spelling of the same path never falsely reads as non-default.
+STATE_FILE_IS_DEFAULT="true"
+if [ "$(realpath -m "$STATE_FILE" 2>/dev/null)" != "$(realpath -m "$PROJECT_ROOT/specs/state.json" 2>/dev/null)" ]; then
+  STATE_FILE_IS_DEFAULT="false"
+fi
+REGEN_TODO_ARGS=()
+[ "$STATE_FILE_IS_DEFAULT" = "true" ] && REGEN_TODO_ARGS=(--regen-todo)
 
 operation="${POSITIONAL_ARGS[0]:-}"
 task_number="${POSITIONAL_ARGS[1]:-}"
@@ -496,9 +595,9 @@ session_id="${POSITIONAL_ARGS[3]:-}"
 
 # --- Validation ---
 if [[ -z "$operation" || -z "$task_number" || -z "$target_status" || -z "$session_id" ]]; then
-  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--allow-planless-direct]" >&2
+  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--allow-planless-direct] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]" >&2
   echo "  operation:     preflight | postflight" >&2
-  echo "  target_status: research | plan | implement | pr_ready | needs_research | partial | blocked | hold | unhold | edge_only (pr_ready requires task_type==pr unless --allow-pr-ready; needs_research/partial/blocked are postflight-only; hold/unhold/edge_only are preflight-only; edge_only is preflight-only and requires --depends-on-add)" >&2
+  echo "  target_status: research | plan | implement | pr_ready | needs_research | partial | blocked | hold | unhold | edge_only (pr_ready requires task_type==pr unless --allow-pr-ready; needs_research/partial/blocked are postflight-only; hold/unhold/edge_only are preflight-only; edge_only is preflight-only and requires --depends-on-add, --external-prereq-set, or --external-prereq-clear)" >&2
   exit 1
 fi
 
@@ -726,6 +825,43 @@ if [[ -n "$DEPENDS_ON_ADD" ]]; then
   fi
 fi
 
+# --external-prereq-set validation: a malformed value (wrong type, a non-object entry, a missing/
+# empty/non-string key, an unexpected extra key, or an empty array) is a hard validation error,
+# never a silent no-op -- same "a typo must never silently drop coverage" precedent as every
+# sibling flag above. An empty array is refused outright (never treated as "clear"): the message
+# names --external-prereq-clear as the dedicated vehicle for that, so the two writes never
+# collapse into one spelling.
+if [[ -n "$EXTERNAL_PREREQ_SET" ]]; then
+  if ! echo "$EXTERNAL_PREREQ_SET" | jq -e '
+      type == "array" and length > 0 and
+      all(.[]; type == "object"
+        and ((keys | sort) == ["anchor", "note", "repo"])
+        and (.repo | type == "string" and length > 0)
+        and (.anchor | type == "string" and length > 0)
+        and (.note | type == "string" and length > 0))
+    ' >/dev/null 2>&1; then
+    echo "Error: --external-prereq-set value must be a non-empty JSON array of objects, each with exactly the non-empty string keys repo, anchor, and note, got: $EXTERNAL_PREREQ_SET" >&2
+    echo "       (an empty array is refused -- use --external-prereq-clear to clear the field instead)." >&2
+    exit 1
+  fi
+fi
+
+# --external-prereq-set / --external-prereq-clear are mutually exclusive on the same call -- never
+# resolved by silently picking one.
+if [[ -n "$EXTERNAL_PREREQ_SET" && "$EXTERNAL_PREREQ_CLEAR" == "true" ]]; then
+  echo "Error: --external-prereq-set and --external-prereq-clear cannot both be given on the same call (set and clear are mutually exclusive)." >&2
+  exit 1
+fi
+
+# Decision 2: --external-prereq-set/--external-prereq-clear are refused alongside ANY other
+# field-setting flag on the same call -- the no-op write branch below (search "state_is_noop")
+# is an if/elif chain, so a combined call would silently drop one of the two writes rather than
+# performing both.
+if [[ ( -n "$EXTERNAL_PREREQ_SET" || "$EXTERNAL_PREREQ_CLEAR" == "true" ) && ( -n "$FILE_SCOPE_ADD" || -n "$RESEARCH_QUESTIONS" || -n "$ROUTE_VERDICT" || -n "$HOLD_REASON" || -n "$BLOCKED_CAUSE_KIND" || -n "$BLOCKED_CAUSE_DETAIL" || -n "$DEPENDS_ON_ADD" ) ]]; then
+  echo "Error: --external-prereq-set/--external-prereq-clear cannot be combined with --file-scope-add, --research-questions, --route-verdict, --hold-reason, --blocked-cause-kind/--blocked-cause-detail, or --depends-on-add on the same call (the no-op write branch is an if/elif chain; a combined call would silently drop one of the writes)." >&2
+  exit 1
+fi
+
 # Only a genuinely non-empty array triggers the merge clause below -- an empty array (or an
 # absent flag) skips the jq file_scope clause entirely rather than running `unique` over an
 # unchanged array, so the empty/absent case is a byte-for-byte no-op (including array element
@@ -760,13 +896,14 @@ if [[ -n "$ROUTE_VERDICT" ]]; then
 fi
 
 # edge_only refusal guard: mirrors the --hold-reason-is-required-on-preflight:hold precedent
-# immediately above. preflight:edge_only exists SOLELY as the --depends-on-add vehicle for a
-# `not_started` task (see that flag's own header-comment section for the full rationale), so a
-# call naming it without DEPENDS_ON_ADD is never a legitimate use -- it is refused outright,
-# with a named error distinct from the pre-existing status-no-op-restriction message below, so
-# the new token can never be read or act as a settable "reset to not_started" lifecycle target.
-if [[ "$operation" == "preflight" && "$target_status" == "edge_only" && "$DEPENDS_ON_ADD_LEN" -eq 0 ]]; then
-  echo "Error: target_status=edge_only requires --depends-on-add=<json-array> on the same call -- edge_only exists solely as the --depends-on-add vehicle for a 'not_started' task and is never a settable lifecycle target on its own." >&2
+# immediately above. preflight:edge_only exists SOLELY as the --depends-on-add /
+# --external-prereq-set / --external-prereq-clear vehicle for a `not_started` task (see each
+# flag's own header-comment section for the full rationale), so a call naming it without any of
+# the three is never a legitimate use -- it is refused outright, with a named error distinct from
+# the pre-existing status-no-op-restriction message below, so the new token can never be read or
+# act as a settable "reset to not_started" lifecycle target.
+if [[ "$operation" == "preflight" && "$target_status" == "edge_only" && "$DEPENDS_ON_ADD_LEN" -eq 0 && -z "$EXTERNAL_PREREQ_SET" && "$EXTERNAL_PREREQ_CLEAR" != "true" ]]; then
+  echo "Error: target_status=edge_only requires --depends-on-add=<json-array> on the same call -- edge_only exists solely as the --depends-on-add vehicle for a 'not_started' task and is never a settable lifecycle target on its own. (Also accepts --external-prereq-set=<json-array> or --external-prereq-clear in place of --depends-on-add, for the same no-op-only vehicle.)" >&2
   exit 1
 fi
 
@@ -847,13 +984,14 @@ map_status() {
     # grep self-document which producer wrote the "researching" state.
     postflight:needs_research) STATE_STATUS="researching"; TODO_STATUS="RESEARCHING" ;;
     # edge_only is NO-OP-ONLY: its resolved STATE_STATUS is the literal "not_started", which
-    # exists solely so --depends-on-add can reach a task that has never left the pre-lifecycle
-    # state (map_status() has no other arm that resolves to "not_started" -- it is not a real
-    # transition target produced by any dispatch outcome). The refusal guard above (search
-    # "edge_only refusal guard") already rejects any call naming this pair without
-    # --depends-on-add, so by the time this arm is reached the call is known to be an edge-only
-    # backfill against a task whose CURRENT status must already be "not_started" for the
-    # status-no-op restriction (checked further below) to accept it.
+    # exists solely so --depends-on-add (or --external-prereq-set/--external-prereq-clear) can
+    # reach a task that has never left the pre-lifecycle state (map_status() has no other arm
+    # that resolves to "not_started" -- it is not a real transition target produced by any
+    # dispatch outcome). The refusal guard above (search "edge_only refusal guard") already
+    # rejects any call naming this pair without one of those three flags, so by the time this arm
+    # is reached the call is known to be an edge-only (or external-prerequisite) backfill against
+    # a task whose CURRENT status must already be "not_started" for the status-no-op restriction
+    # (checked further below) to accept it.
     preflight:edge_only) STATE_STATUS="not_started"; TODO_STATUS="NOT STARTED" ;;
     *)
       echo "Error: unknown operation:target_status combination '${op}:${target}'" >&2
@@ -1015,6 +1153,21 @@ if [[ "$DEPENDS_ON_ADD_LEN" -gt 0 && "$state_is_noop" != "true" ]]; then
     _depends_noop_msg+=" For a 'not_started' task specifically, use 'preflight $task_number edge_only <session_id> --depends-on-add=[...]' instead -- the dedicated no-op-only vehicle for this status."
   fi
   echo "$_depends_noop_msg" >&2
+  exit 1
+fi
+
+# --external-prereq-set / --external-prereq-clear status-no-op restriction: a TRUE SIBLING of the
+# --depends-on-add restriction immediately above, same rationale (declaring or clearing an
+# external prerequisite is phase-independent, so replaying the task's own current status is the
+# vehicle) and same "not_started" hint shape.
+if [[ ( -n "$EXTERNAL_PREREQ_SET" || "$EXTERNAL_PREREQ_CLEAR" == "true" ) && "$state_is_noop" != "true" ]]; then
+  _extprereq_flag_name="--external-prereq-set"
+  [[ "$EXTERNAL_PREREQ_CLEAR" == "true" ]] && _extprereq_flag_name="--external-prereq-clear"
+  _extprereq_noop_msg="Error: ${_extprereq_flag_name} requires operation:target_status to resolve to task $task_number's CURRENT status (a no-op replay) -- got current='$current_state_status', resolved target='$STATE_STATUS'. Call with the task's own current status (e.g. 'postflight $task_number research <session_id>' if the task is already 'researched') to set/clear the field without also performing a status transition."
+  if [[ "$current_state_status" == "not_started" ]]; then
+    _extprereq_noop_msg+=" For a 'not_started' task specifically, use 'preflight $task_number edge_only <session_id> ${_extprereq_flag_name}...' instead -- the dedicated no-op-only vehicle for this status."
+  fi
+  echo "$_extprereq_noop_msg" >&2
   exit 1
 fi
 
@@ -1633,6 +1786,12 @@ update_state_json() {
         -n 'reduce ($dep[] | tostring) as $k ($base; if ($base | has($k)) then . else . + {($k): {"kind": "serialization"}} end)')"
       echo "[dry-run] state.json: dependency_rationale merge (kind: serialization, existing entries preserved) -> ${_depends_current_rationale} -> ${_depends_resulting_rationale}"
     fi
+    if [[ -n "$EXTERNAL_PREREQ_SET" ]]; then
+      echo "[dry-run] state.json: external_prerequisites overwrite -> ${EXTERNAL_PREREQ_SET}"
+    fi
+    if [[ "$EXTERNAL_PREREQ_CLEAR" == "true" ]]; then
+      echo "[dry-run] state.json: external_prerequisites cleared (key deleted, never written as null or [])"
+    fi
     echo "[dry-run] TODO.md: regenerate from state.json via generate-todo.sh"
     return 0
   fi
@@ -1680,7 +1839,8 @@ update_state_json() {
         --session-id "$session_id" \
         --arg num "$task_number" \
         --argjson add "$FILE_SCOPE_ADD" \
-        --regen-todo; then
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}"; then
         emit_file_scope_notice "$task_number" "$_file_scope_delta_json" "$_file_scope_delta_len"
       else
         echo "Warning: state-write.sh failed during no-op file_scope merge (non-fatal)" >&2
@@ -1717,7 +1877,8 @@ update_state_json() {
       "$SCRIPT_DIR/state-write.sh" \
         "$_noop_rq_filter" \
         "${_noop_rq_args[@]}" \
-        --regen-todo || {
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
         echo "Warning: state-write.sh failed during no-op research_questions/route_verdict write (non-fatal)" >&2
         echo "Error: task $task_number: research_questions/route_verdict write did not land (state-write.sh failed)" >&2
         exit 2
@@ -1736,7 +1897,8 @@ update_state_json() {
         --arg hold_reason "$HOLD_REASON" \
         --arg held_at "${ts:0:10}" \
         --arg prior_status "$HOLD_PRIOR_STATUS" \
-        --regen-todo || {
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
         echo "Warning: state-write.sh failed during no-op hold-reason update (non-fatal)" >&2
         echo "Error: task $task_number: hold-reason update did not land (state-write.sh failed)" >&2
         exit 2
@@ -1754,7 +1916,8 @@ update_state_json() {
         --arg num "$task_number" \
         --arg bc_kind "$BLOCKED_CAUSE_KIND" \
         --arg bc_detail "$BLOCKED_CAUSE_DETAIL" \
-        --regen-todo || {
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
         echo "Warning: state-write.sh failed during no-op blocked_cause update (non-fatal)" >&2
         echo "Error: task $task_number: blocked_cause update did not land (state-write.sh failed)" >&2
         exit 2
@@ -1786,13 +1949,45 @@ update_state_json() {
         --session-id "$session_id" \
         --arg num "$task_number" \
         --argjson dep "$DEPENDS_ON_ADD" \
-        --regen-todo || {
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
         echo "Warning: state-write.sh failed during no-op dependencies merge (non-fatal)" >&2
         echo "Error: task $task_number: dependencies merge did not land (state-write.sh failed)" >&2
         exit 2
       }
+    elif [[ -n "$EXTERNAL_PREREQ_SET" ]]; then
+      # Wholesale OVERWRITE (`= $ep`, not merge) -- a set call always states the full declared
+      # list, never accreting entries from a stale prior value. Mutually exclusive with
+      # EXTERNAL_PREREQ_CLEAR by the earlier validation, so only one of this arm / the next arm
+      # is ever reached.
+      "$SCRIPT_DIR/state-write.sh" \
+        '(.active_projects[] | select(.project_number == ($num | tonumber)) | .external_prerequisites) = $ep' \
+        --session-id "$session_id" \
+        --arg num "$task_number" \
+        --argjson ep "$EXTERNAL_PREREQ_SET" \
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
+        echo "Warning: state-write.sh failed during no-op external_prerequisites set (non-fatal)" >&2
+        echo "Error: task $task_number: external_prerequisites set did not land (state-write.sh failed)" >&2
+        exit 2
+      }
+    elif [[ "$EXTERNAL_PREREQ_CLEAR" == "true" ]]; then
+      # `del(...)` -- removes the key entirely, never writes a literal null or [] in its place
+      # (this flag's own header-comment section's documented contract). Clearing an
+      # already-absent key is itself a byte-for-byte no-op on that key, so a repeated clear call
+      # is idempotent.
+      "$SCRIPT_DIR/state-write.sh" \
+        '(.active_projects[] | select(.project_number == ($num | tonumber))) |= del(.external_prerequisites)' \
+        --session-id "$session_id" \
+        --arg num "$task_number" \
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}" || {
+        echo "Warning: state-write.sh failed during no-op external_prerequisites clear (non-fatal)" >&2
+        echo "Error: task $task_number: external_prerequisites clear did not land (state-write.sh failed)" >&2
+        exit 2
+      }
     else
-      "$SCRIPT_DIR/state-write.sh" '.' --session-id "$session_id" --regen-todo || {
+      "$SCRIPT_DIR/state-write.sh" '.' --session-id "$session_id" --state-file "$STATE_FILE" "${REGEN_TODO_ARGS[@]}" || {
         echo "Warning: state-write.sh failed during no-op TODO.md regen (non-fatal)" >&2
         echo "Error: task $task_number: TODO.md regen did not land (state-write.sh failed)" >&2
         exit 2
@@ -1928,7 +2123,8 @@ update_state_json() {
   if ! "$SCRIPT_DIR/state-write.sh" \
     "$jq_filter" \
     "${jq_args[@]}" \
-    --regen-todo; then
+    --state-file "$STATE_FILE" \
+    "${REGEN_TODO_ARGS[@]}"; then
     return 1
   fi
 

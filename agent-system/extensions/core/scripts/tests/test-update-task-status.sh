@@ -2301,6 +2301,279 @@ else
 fi
 
 # =====================================================================
+# Case 26: --external-prereq-set / --external-prereq-clear -- advisory, never-gating field
+# (context/schemas/state-schema.json's external_prerequisites). A TRUE SIBLING of
+# --depends-on-add's own status-no-op restriction (Case 17/18 above), not --file-scope-add's
+# unrestricted one: valid ONLY on a call that resolves to the task's own CURRENT status, with the
+# same `preflight edge_only` admission path for a `not_started` task. Mutually exclusive with
+# each other and refused alongside every other field-setting flag (the no-op branch is an
+# if/elif chain). Reuses build_multi_task_fixture_repo's shape (entry 4 is not_started).
+# =====================================================================
+common_test_info "=== Case 26: --external-prereq-set / --external-prereq-clear ==="
+FIXTURE_ROOT="$WORKDIR/case26"
+build_multi_task_fixture_repo "$FIXTURE_ROOT"
+
+EP_VAL='[{"repo":"sapience-hackathon","anchor":"offload-transport-proof","note":"waiting on the real-control proof there"}]'
+EP_VAL2='[{"repo":"other-repo","anchor":"other-anchor","note":"a different wait"}]'
+
+# --- 26a: preflight 4 edge_only --external-prereq-set=... succeeds, sets the field, leaves
+# status not_started ---
+BEFORE_26A_STATUS="$(jq -r '.active_projects[] | select(.project_number == 4) | .status' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 4 edge_only sess_test_26a --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26a.out" 2>"$WORKDIR/c26a.err"; then
+  ep4="$(jq -c '.active_projects[] | select(.project_number == 4) | .external_prerequisites' "$FIXTURE_ROOT/specs/state.json")"
+  st4="$(jq -r '.active_projects[] | select(.project_number == 4) | .status' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$ep4" == "$EP_VAL" ]]; then
+    common_test_pass "26a: preflight edge_only --external-prereq-set sets the field on a not_started task"
+  else
+    common_test_fail "26a: expected external_prerequisites '$EP_VAL' for entry 4, got '$ep4' (see $WORKDIR/c26a.err)"
+  fi
+  if [[ "$st4" == "not_started" && "$st4" == "$BEFORE_26A_STATUS" ]]; then
+    common_test_pass "26a: entry 4's status stays 'not_started' after the external-prereq-set call"
+  else
+    common_test_fail "26a: entry 4's status changed (before='$BEFORE_26A_STATUS', after='$st4')"
+  fi
+else
+  common_test_fail "26a: preflight edge_only --external-prereq-set on a not_started task exited nonzero (see $WORKDIR/c26a.err)"
+fi
+
+# --- 26a2: a second set OVERWRITES wholesale (never merges with the prior value) ---
+if UTS preflight 4 edge_only sess_test_26a2 --external-prereq-set="$EP_VAL2" \
+    >"$WORKDIR/c26a2.out" 2>"$WORKDIR/c26a2.err"; then
+  ep4b="$(jq -c '.active_projects[] | select(.project_number == 4) | .external_prerequisites' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$ep4b" == "$EP_VAL2" ]]; then
+    common_test_pass "26a2: a second --external-prereq-set overwrites wholesale (never merges)"
+  else
+    common_test_fail "26a2: expected overwrite to '$EP_VAL2', got '$ep4b' (see $WORKDIR/c26a2.err)"
+  fi
+else
+  common_test_fail "26a2: second --external-prereq-set exited nonzero (see $WORKDIR/c26a2.err)"
+fi
+
+# --- 26a3: --external-prereq-clear deletes the key entirely (never writes null or []) ---
+if UTS preflight 4 edge_only sess_test_26a3 --external-prereq-clear \
+    >"$WORKDIR/c26a3.out" 2>"$WORKDIR/c26a3.err"; then
+  has_key="$(jq -r '.active_projects[] | select(.project_number == 4) | has("external_prerequisites")' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$has_key" == "false" ]]; then
+    common_test_pass "26a3: --external-prereq-clear deletes the key entirely"
+  else
+    common_test_fail "26a3: expected the key to be deleted, has(\"external_prerequisites\")='$has_key' (see $WORKDIR/c26a3.err)"
+  fi
+else
+  common_test_fail "26a3: --external-prereq-clear exited nonzero (see $WORKDIR/c26a3.err)"
+fi
+
+# --- 26a4: clearing an already-absent field is itself a byte-for-byte no-op and succeeds ---
+BEFORE_26A4="$(all_active)"
+if UTS preflight 4 edge_only sess_test_26a4 --external-prereq-clear \
+    >"$WORKDIR/c26a4.out" 2>"$WORKDIR/c26a4.err"; then
+  AFTER_26A4="$(all_active)"
+  if [[ "$BEFORE_26A4" == "$AFTER_26A4" ]]; then
+    common_test_pass "26a4: clearing an already-absent external_prerequisites field is a byte-for-byte no-op"
+  else
+    common_test_fail "26a4: clearing an already-absent field changed state.json"
+  fi
+else
+  common_test_fail "26a4: clearing an already-absent field exited nonzero (see $WORKDIR/c26a4.err)"
+fi
+
+# --- 26b: set on an already-researched task (status-no-op replay via postflight:research) ---
+if UTS postflight 3 research sess_test_26b --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26b.out" 2>"$WORKDIR/c26b.err"; then
+  ep3="$(jq -c '.active_projects[] | select(.project_number == 3) | .external_prerequisites' "$FIXTURE_ROOT/specs/state.json")"
+  st3="$(jq -r '.active_projects[] | select(.project_number == 3) | .status' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$ep3" == "$EP_VAL" && "$st3" == "researched" ]]; then
+    common_test_pass "26b: --external-prereq-set on an already-researched task sets the field without moving status"
+  else
+    common_test_fail "26b: expected external_prerequisites='$EP_VAL' and status='researched', got ep='$ep3' st='$st3' (see $WORKDIR/c26b.err)"
+  fi
+else
+  common_test_fail "26b: --external-prereq-set on a researched task exited nonzero (see $WORKDIR/c26b.err)"
+fi
+
+# --- 26c: set on a HELD task leaves hold_reason/held_at/prior_status and status=hold unchanged
+# -- own single-task fixture via build_fixture_repo, temporarily swapping FIXTURE_ROOT since UTS()
+# reads it dynamically at call time ---
+FIXTURE_ROOT_HOLD="$WORKDIR/case26hold"
+build_fixture_repo "$FIXTURE_ROOT_HOLD"
+_saved_fixture_root_26="$FIXTURE_ROOT"
+FIXTURE_ROOT="$FIXTURE_ROOT_HOLD"
+UTS preflight 1 hold sess_test_26csetup --hold-reason="pausing for the external prereq fixture" \
+    >/dev/null 2>&1
+BEFORE_26C_HOLD="$(jq -c '.active_projects[0] | {hold_reason, held_at, prior_status}' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 research sess_test_26c --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26c.out" 2>"$WORKDIR/c26c.err"; then
+  AFTER_26C_HOLD="$(jq -c '.active_projects[0] | {hold_reason, held_at, prior_status}' "$FIXTURE_ROOT/specs/state.json")"
+  ep1="$(jq -c '.active_projects[0].external_prerequisites' "$FIXTURE_ROOT/specs/state.json")"
+  st1="$(jq -r '.active_projects[0].status' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$AFTER_26C_HOLD" == "$BEFORE_26C_HOLD" && "$st1" == "hold" && "$ep1" == "$EP_VAL" ]]; then
+    common_test_pass "26c: --external-prereq-set on a held task sets the field; hold_reason/held_at/prior_status and status=hold stay unchanged"
+  else
+    common_test_fail "26c: expected hold fields unchanged and field set; before='$BEFORE_26C_HOLD' after='$AFTER_26C_HOLD' ep='$ep1' st='$st1' (see $WORKDIR/c26c.err)"
+  fi
+else
+  common_test_fail "26c: --external-prereq-set on a held task exited nonzero (see $WORKDIR/c26c.err)"
+fi
+FIXTURE_ROOT="$_saved_fixture_root_26"
+
+# --- 26d: a malformed value (missing required key) is refused, state unchanged ---
+BEFORE_26D="$(all_active)"
+if UTS postflight 3 research sess_test_26d --external-prereq-set='[{"repo":"r","anchor":"a"}]' \
+    >"$WORKDIR/c26d.out" 2>"$WORKDIR/c26d.err"; then
+  common_test_fail "26d: malformed --external-prereq-set value unexpectedly exited 0"
+else
+  AFTER_26D="$(all_active)"
+  if [[ "$BEFORE_26D" == "$AFTER_26D" ]]; then
+    common_test_pass "26d: malformed --external-prereq-set value exits nonzero, state unchanged"
+  else
+    common_test_fail "26d: malformed --external-prereq-set value exited nonzero but state.json changed anyway"
+  fi
+fi
+
+# --- 26e: an empty array is refused outright, naming --external-prereq-clear as the dedicated
+# clearing vehicle ---
+BEFORE_26E="$(all_active)"
+if UTS postflight 3 research sess_test_26e --external-prereq-set='[]' \
+    >"$WORKDIR/c26e.out" 2>"$WORKDIR/c26e.err"; then
+  common_test_fail "26e: empty-array --external-prereq-set unexpectedly exited 0"
+else
+  AFTER_26E="$(all_active)"
+  if [[ "$BEFORE_26E" == "$AFTER_26E" ]]; then
+    common_test_pass "26e: empty-array --external-prereq-set exits nonzero, state unchanged"
+  else
+    common_test_fail "26e: empty-array --external-prereq-set exited nonzero but state.json changed anyway"
+  fi
+  if grep -q -- "--external-prereq-clear" "$WORKDIR/c26e.err"; then
+    common_test_pass "26e: rejection names --external-prereq-clear as the dedicated clearing vehicle"
+  else
+    common_test_fail "26e: rejection does not name --external-prereq-clear (see $WORKDIR/c26e.err)"
+  fi
+fi
+
+# --- 26f: --external-prereq-set and --external-prereq-clear together on the same call are
+# mutually-exclusive refused ---
+BEFORE_26F="$(all_active)"
+if UTS postflight 3 research sess_test_26f --external-prereq-set="$EP_VAL" --external-prereq-clear \
+    >"$WORKDIR/c26f.out" 2>"$WORKDIR/c26f.err"; then
+  common_test_fail "26f: combined --external-prereq-set/--external-prereq-clear unexpectedly exited 0"
+else
+  AFTER_26F="$(all_active)"
+  if [[ "$BEFORE_26F" == "$AFTER_26F" ]]; then
+    common_test_pass "26f: combined --external-prereq-set/--external-prereq-clear exits nonzero, state unchanged"
+  else
+    common_test_fail "26f: combined call exited nonzero but state.json changed anyway"
+  fi
+fi
+
+# --- 26g: combined with another field-setting flag (--depends-on-add) is refused (Decision 2 --
+# the no-op branch is an if/elif chain, a combined call would silently drop one write) ---
+BEFORE_26G="$(all_active)"
+if UTS postflight 3 research sess_test_26g --external-prereq-set="$EP_VAL" --depends-on-add='[2]' \
+    >"$WORKDIR/c26g.out" 2>"$WORKDIR/c26g.err"; then
+  common_test_fail "26g: --external-prereq-set combined with --depends-on-add unexpectedly exited 0"
+else
+  AFTER_26G="$(all_active)"
+  if [[ "$BEFORE_26G" == "$AFTER_26G" ]]; then
+    common_test_pass "26g: --external-prereq-set combined with --depends-on-add exits nonzero, state unchanged"
+  else
+    common_test_fail "26g: combined call exited nonzero but state.json changed anyway"
+  fi
+fi
+
+# --- 26h: a call that would ALSO perform a real status transition is refused (status-no-op
+# restriction -- a true sibling of --depends-on-add's own) ---
+BEFORE_26H="$(all_active)"
+if UTS preflight 3 implement sess_test_26h --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26h.out" 2>"$WORKDIR/c26h.err"; then
+  common_test_fail "26h: --external-prereq-set on a real status transition unexpectedly exited 0"
+else
+  AFTER_26H="$(all_active)"
+  if [[ "$BEFORE_26H" == "$AFTER_26H" ]]; then
+    common_test_pass "26h: --external-prereq-set on a real status transition exits nonzero, state unchanged"
+  else
+    common_test_fail "26h: status-transition refusal exited nonzero but state.json changed anyway"
+  fi
+  if grep -q "CURRENT status (a no-op replay)" "$WORKDIR/c26h.err"; then
+    common_test_pass "26h: rejection names the status-no-op requirement"
+  else
+    common_test_fail "26h: rejection does not name the status-no-op requirement (see $WORKDIR/c26h.err)"
+  fi
+fi
+
+# --- 26i: edge_only with --external-prereq-set against a non-not_started task is refused with
+# status unchanged (the pre-existing status-no-op check, distinct from the edge_only-admission
+# guard 26j exercises below) ---
+BEFORE_26I="$(all_active)"
+if UTS preflight 1 edge_only sess_test_26i --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26i.out" 2>"$WORKDIR/c26i.err"; then
+  common_test_fail "26i: edge_only --external-prereq-set against a researched (non-not_started) task unexpectedly exited 0"
+else
+  AFTER_26I="$(all_active)"
+  if [[ "$BEFORE_26I" == "$AFTER_26I" ]]; then
+    common_test_pass "26i: edge_only --external-prereq-set against a non-not_started task exits nonzero, state unchanged"
+  else
+    common_test_fail "26i: edge_only --external-prereq-set against a non-not_started task exited nonzero but state.json changed anyway"
+  fi
+fi
+
+# --- 26j: bare edge_only (no --depends-on-add, no --external-prereq-* flag) is STILL refused,
+# exactly as before the admission guard was widened ---
+BEFORE_26J="$(all_active)"
+if UTS preflight 2 edge_only sess_test_26j \
+    >"$WORKDIR/c26j.out" 2>"$WORKDIR/c26j.err"; then
+  common_test_fail "26j: bare preflight edge_only (no flags) unexpectedly exited 0"
+else
+  AFTER_26J="$(all_active)"
+  if [[ "$BEFORE_26J" == "$AFTER_26J" ]]; then
+    common_test_pass "26j: bare preflight edge_only (no flags) still refused post-widening, state unchanged"
+  else
+    common_test_fail "26j: bare preflight edge_only exited nonzero but state.json changed anyway"
+  fi
+  if grep -q "requires --depends-on-add" "$WORKDIR/c26j.err"; then
+    common_test_pass "26j: rejection still names the edge_only admission restriction"
+  else
+    common_test_fail "26j: rejection does not name the edge_only restriction (see $WORKDIR/c26j.err)"
+  fi
+fi
+
+# --- 26k: --dry-run writes nothing and previews the overwrite ---
+BEFORE_26K="$(all_active)"
+if UTS postflight 3 research sess_test_26k --external-prereq-set="$EP_VAL" --dry-run \
+    >"$WORKDIR/c26k.out" 2>"$WORKDIR/c26k.err"; then
+  AFTER_26K="$(all_active)"
+  if [[ "$BEFORE_26K" == "$AFTER_26K" ]]; then
+    common_test_pass "26k: --external-prereq-set --dry-run writes nothing"
+  else
+    common_test_fail "26k: --dry-run changed state.json"
+  fi
+  if grep -q "external_prerequisites overwrite" "$WORKDIR/c26k.out"; then
+    common_test_pass "26k: --dry-run previews the overwrite"
+  else
+    common_test_fail "26k: --dry-run did not preview the overwrite (see $WORKDIR/c26k.out)"
+  fi
+else
+  common_test_fail "26k: --external-prereq-set --dry-run exited nonzero (see $WORKDIR/c26k.err)"
+fi
+
+# --- 26l: a set declaration passes the SOURCE-STORE validate-state.sh with no Check 4
+# (unknown-field) or Check 17 (shape) finding ---
+if UTS postflight 2 research sess_test_26l --external-prereq-set="$EP_VAL" \
+    >"$WORKDIR/c26l.out" 2>"$WORKDIR/c26l.err"; then
+  val_out="$(bash "$SOURCE_STORE_SCRIPTS/validate-state.sh" "$FIXTURE_ROOT/specs/state.json" 2>&1)"
+  val_rc=$?
+  if [[ "$val_rc" -eq 0 ]] \
+      && ! grep -q "Unknown entry field: external_prerequisites" <<< "$val_out" \
+      && ! grep -q "WARN.*Check 17:" <<< "$val_out"; then
+    common_test_pass "26l: a set declaration passes the source-store validate-state.sh with no Check 4/17 finding"
+  else
+    common_test_fail "26l: source-store validate-state.sh unexpectedly found an issue (rc=$val_rc) (see output below)"
+    common_test_info "$val_out"
+  fi
+else
+  common_test_fail "26l: --external-prereq-set setup call exited nonzero (see $WORKDIR/c26l.err)"
+fi
+
+# =====================================================================
 # Real-tree contamination guard (delta check against the pre-suite baseline; see
 # test-skill-base-lifecycle.sh's identical guard for why this is a delta, not an absolute
 # emptiness check).
