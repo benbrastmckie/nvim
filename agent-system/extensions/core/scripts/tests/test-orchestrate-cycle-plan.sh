@@ -4792,8 +4792,14 @@ cp "$CORE_DIR/update-phase-status.sh" "$WORKDIR/.claude/scripts/update-phase-sta
 cp "$CORE_DIR/lib/deploy-freshness-lib.sh" "$WORKDIR/.claude/scripts/lib/deploy-freshness-lib.sh"
 # git-commit-scoped.sh, for Arm F below (the post-deploy reconcile promotion's own scoped
 # commit). Its own dependencies -- lib/common.sh, deploy-root-guard.sh, task-lock.sh -- are
-# already real in this sandbox as of the suite's own preamble copy loop above.
+# already real in this sandbox as of the suite's own preamble copy loop above. check-staged-
+# citations.sh and its two pattern libraries are git-commit-scoped.sh's own newer V15-gate
+# dependency -- without them, any real (non-empty-diff) commit attempt here refuses with exit 11
+# ("could not run cleanly") rather than landing.
 cp "$CORE_DIR/git-commit-scoped.sh" "$WORKDIR/.claude/scripts/git-commit-scoped.sh"
+cp "$CORE_DIR/check-staged-citations.sh" "$WORKDIR/.claude/scripts/check-staged-citations.sh"
+cp "$CORE_DIR/lib/task-reference-patterns.sh" "$WORKDIR/.claude/scripts/lib/task-reference-patterns.sh"
+cp "$CORE_DIR/lib/record-version-patterns.sh" "$WORKDIR/.claude/scripts/lib/record-version-patterns.sh"
 chmod +x "$WORKDIR"/.claude/scripts/*.sh
 
 # g29_build_source_and_extensions: a throwaway git repo standing in for the source store, plus a

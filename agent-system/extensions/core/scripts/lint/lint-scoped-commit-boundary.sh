@@ -303,6 +303,24 @@ EXCLUDED_FILES=(
     # invocation sites naming this script; every other hit on its own name is a doc mention or a
     # self-reference inside its own header. Not a reachable caller at all.
     "agent-system/extensions/core/scripts/orchestrator-postflight.sh"
+
+    # Prose header comments describing the bypass-coverage guard's own purpose (a bare
+    # `git commit -m "..."` NOT routed through git-commit-scoped.sh is exactly the hazard this
+    # hook exists to intercept) and a quote-stripping/not-yet-staged example. No commit is ever
+    # executed here; this is documentation, same reasoning as guard-destructive-git.sh's existing
+    # entry above.
+    "agent-system/extensions/core/hooks/guard-commit-citations.sh"
+
+    # A prose header comment's usage example for the --worktree flag, illustrating the compound
+    # `git add X && git commit -m "..."` shape the flag exists to cover. No commit is ever
+    # executed here.
+    "agent-system/extensions/core/scripts/check-staged-citations.sh"
+
+    # String-literal test fixtures for guard-commit-citations.sh's own command-text parser,
+    # asserting the hook correctly detects/scans a synthetic `git commit -m "..."` Bash command
+    # string passed through a PreToolUse JSON payload. No commit is ever executed by this file;
+    # same reasoning as test-guard-destructive-git.sh's existing entry above.
+    "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh"
 )
 
 is_excluded_file() {

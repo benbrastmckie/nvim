@@ -89,6 +89,15 @@ ISSUE_SRC="$(resolve "issue-record.sh" "issue-record.sh")" || exit 2
 common_test_declare_subject "$ISSUE_SRC"
 COMMIT_SRC="$(resolve "git-commit-scoped.sh" "git-commit-scoped.sh")" || exit 2
 common_test_declare_subject "$COMMIT_SRC"
+# check-staged-citations.sh and its two pattern libraries: git-commit-scoped.sh's own V15-gate
+# dependency. Without them, any real (non-empty-diff) commit this suite's sandbox attempts
+# refuses with exit 11 ("could not run cleanly") rather than landing.
+CHECK_STAGED_CITATIONS_SRC="$(resolve "check-staged-citations.sh" "check-staged-citations.sh")" || exit 2
+common_test_declare_subject "$CHECK_STAGED_CITATIONS_SRC"
+TASK_REF_PATTERNS_SRC="$(resolve "lib/task-reference-patterns.sh" "lib/task-reference-patterns.sh")" || exit 2
+common_test_declare_subject "$TASK_REF_PATTERNS_SRC"
+RECORD_VERSION_PATTERNS_SRC="$(resolve "lib/record-version-patterns.sh" "lib/record-version-patterns.sh")" || exit 2
+common_test_declare_subject "$RECORD_VERSION_PATTERNS_SRC"
 HANDOFF_SRC="$(resolve "milestone-review-handoff.sh" "milestone-review-handoff.sh")" || exit 2
 common_test_declare_subject "$HANDOFF_SRC"
 STATEWRITE_SRC="$(resolve "state-write.sh" "state-write.sh")" || exit 2
@@ -148,6 +157,9 @@ build_sandbox() {
   cp "$EVENTS_SRC" "$scratch/.claude/scripts/events-append.sh"
   cp "$ISSUE_SRC" "$scratch/.claude/scripts/issue-record.sh"
   cp "$COMMIT_SRC" "$scratch/.claude/scripts/git-commit-scoped.sh"
+  cp "$CHECK_STAGED_CITATIONS_SRC" "$scratch/.claude/scripts/check-staged-citations.sh"
+  cp "$TASK_REF_PATTERNS_SRC" "$scratch/.claude/scripts/lib/task-reference-patterns.sh"
+  cp "$RECORD_VERSION_PATTERNS_SRC" "$scratch/.claude/scripts/lib/record-version-patterns.sh"
   cp "$HANDOFF_SRC" "$scratch/.claude/scripts/milestone-review-handoff.sh"
   cp "$BATCH_ADMISSION_SRC" "$scratch/.claude/scripts/lib/batch-admission-lib.sh"
   cp "$STATEWRITE_SRC" "$scratch/.claude/scripts/state-write.sh"

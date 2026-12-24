@@ -54,6 +54,21 @@ TASK_LOCK_SCRIPT="$(common_test_resolve_subject "task-lock.sh" "deploy-tree-firs
   "$REPO_ROOT/.claude/scripts/task-lock.sh" \
   "$SCRIPT_DIR/../task-lock.sh" 2>/dev/null)" || TASK_LOCK_SCRIPT=""
 [[ -n "$TASK_LOCK_SCRIPT" ]] && common_test_declare_subject "$TASK_LOCK_SCRIPT"
+# check-staged-citations.sh and its two pattern libraries: git-commit-scoped.sh's own V15-gate
+# dependency, resolved the same optional, deploy-tree-first way -- without them, a real commit
+# in the case (i) fixture below would refuse with exit 11 rather than landing.
+CHECK_STAGED_CITATIONS_SCRIPT="$(common_test_resolve_subject "check-staged-citations.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/check-staged-citations.sh" \
+  "$SCRIPT_DIR/../check-staged-citations.sh" 2>/dev/null)" || CHECK_STAGED_CITATIONS_SCRIPT=""
+[[ -n "$CHECK_STAGED_CITATIONS_SCRIPT" ]] && common_test_declare_subject "$CHECK_STAGED_CITATIONS_SCRIPT"
+TASK_REF_PATTERNS_SCRIPT="$(common_test_resolve_subject "lib/task-reference-patterns.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/lib/task-reference-patterns.sh" \
+  "$SCRIPT_DIR/../lib/task-reference-patterns.sh" 2>/dev/null)" || TASK_REF_PATTERNS_SCRIPT=""
+[[ -n "$TASK_REF_PATTERNS_SCRIPT" ]] && common_test_declare_subject "$TASK_REF_PATTERNS_SCRIPT"
+RECORD_VERSION_PATTERNS_SCRIPT="$(common_test_resolve_subject "lib/record-version-patterns.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/lib/record-version-patterns.sh" \
+  "$SCRIPT_DIR/../lib/record-version-patterns.sh" 2>/dev/null)" || RECORD_VERSION_PATTERNS_SCRIPT=""
+[[ -n "$RECORD_VERSION_PATTERNS_SCRIPT" ]] && common_test_declare_subject "$RECORD_VERSION_PATTERNS_SCRIPT"
 
 PASSED=0
 FAILED=0
@@ -396,8 +411,8 @@ SID="sess_test_$$_aggregate"
 # git-commit-scoped.sh itself (another task's territory); only exercises it.
 # =====================================================================================
 {
-  if [[ -z "$GIT_COMMIT_SCOPED_SCRIPT" ]] || [[ -z "$TASK_LOCK_SCRIPT" ]]; then
-    common_test_info "(i) commit-scope fixture: git-commit-scoped.sh or task-lock.sh not found -- skipping (environment limitation, not a case failure)"
+  if [[ -z "$GIT_COMMIT_SCOPED_SCRIPT" ]] || [[ -z "$TASK_LOCK_SCRIPT" ]] || [[ -z "$CHECK_STAGED_CITATIONS_SCRIPT" ]] || [[ -z "$TASK_REF_PATTERNS_SCRIPT" ]] || [[ -z "$RECORD_VERSION_PATTERNS_SCRIPT" ]]; then
+    common_test_info "(i) commit-scope fixture: git-commit-scoped.sh, task-lock.sh, or check-staged-citations.sh (plus its two pattern libraries) not found -- skipping (environment limitation, not a case failure)"
   else
     cs_repo="$(mktemp -d -p "$TOP_WORKDIR")"
     git -C "$cs_repo" init -q
@@ -409,7 +424,10 @@ SID="sess_test_$$_aggregate"
     cp "$GUARD_SCRIPT" "$cs_repo/.claude/scripts/deploy-root-guard.sh"
     cp "$COMMON_SCRIPT" "$cs_repo/.claude/scripts/lib/common.sh"
     cp "$TASK_LOOKUP_SCRIPT" "$cs_repo/.claude/scripts/lib/task-lookup-lib.sh"
-    chmod +x "$cs_repo/.claude/scripts/git-commit-scoped.sh" "$cs_repo/.claude/scripts/task-lock.sh" "$cs_repo/.claude/scripts/deploy-root-guard.sh"
+    cp "$CHECK_STAGED_CITATIONS_SCRIPT" "$cs_repo/.claude/scripts/check-staged-citations.sh"
+    cp "$TASK_REF_PATTERNS_SCRIPT" "$cs_repo/.claude/scripts/lib/task-reference-patterns.sh"
+    cp "$RECORD_VERSION_PATTERNS_SCRIPT" "$cs_repo/.claude/scripts/lib/record-version-patterns.sh"
+    chmod +x "$cs_repo/.claude/scripts/git-commit-scoped.sh" "$cs_repo/.claude/scripts/task-lock.sh" "$cs_repo/.claude/scripts/deploy-root-guard.sh" "$cs_repo/.claude/scripts/check-staged-citations.sh"
 
     # Two disjoint per-channel pathspec classes: channel (a)-shaped fix paths, and the
     # channel (c)-shaped follow-up-task paths (specs/state.json + specs/TODO.md).
