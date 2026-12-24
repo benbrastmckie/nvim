@@ -705,9 +705,18 @@ cat > "$plan_c22" <<'EOF'
 
 ## Lean Challenge Statements
 
+<!-- lean-challenge-pin-status:measured -->
+
 ```lean
 theorem comm (n m : Nat) : n + m = m + n := sorry
 ```
+
+## Decisions
+
+- Ran `lean-challenge-snapshot.sh 999 . --dry-run --compile`; compiled sorry-free, exit 0. (This
+  marker and evidence are unrelated to this case's own point, harvest precedence -- they exist
+  only to keep this fixture clean of the separate MEASURED-PIN ADVISORY added alongside C35-C39
+  below, so this case's `name_lines == 1` assertion continues to isolate harvest precedence.)
 EOF
 out=$(bash "$TOOL_SRC" "$plan_c22" "$ROOT" 2>&1)
 rc=$?
@@ -1133,6 +1142,175 @@ if [ "$rc" -eq 1 ] && echo "$out" | grep -q '^  \[MISSING\] endStateDecl' \
   pass "C34: LEAN_PLAN_COMPLIANCE_PHASE_LIB pointed at a nonexistent path degrades to the unconditional [MISSING]/failed outcome with exactly one fail-soft NOTE"
 else
   fail "C34: expected [MISSING] endStateDecl, failed, and exactly one NOTE line, got rc=$rc, note_lines=$note_lines: $out"
+fi
+
+
+# ===========================================================================
+# Cases C35-C39 pin the MEASURED-PIN ADVISORY (see lean-plan-compliance-check.sh's own header
+# comment for the full contract): a `measured` marker with recorded evidence prints no finding
+# and the verdict stays `passed` (C35); an `unpinned` marker -- and the same-shaped
+# absent-marker default -- each print their own `[ADVISORY: UNMEASURED PIN]` line, still
+# `passed` (C36); a `gate-dependent` marker prints `[ADVISORY: GATE-DEPENDENT PIN]`, still
+# `passed` (C37); a `measured` marker with NO recorded evidence anywhere in the plan is read
+# identically to `unpinned` (C38); and a Goals-prose-harvested plan (no Challenge Statements
+# section at all) emits no advisory line regardless of marker-shaped text elsewhere, proving the
+# check never fires outside the Challenge-Statements-preferred path (C39, no-false-positive
+# negative). All five reuse `comm`, already declared at $ROOT, to avoid a new ROOT fixture.
+# ===========================================================================
+
+# Case C35: measured, with evidence recorded via the exact command string in plan prose.
+plan_c35="$WORKDIR/plan_c35.md"
+cat > "$plan_c35" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- commutativity of addition.
+
+**Non-Goals**:
+
+- None.
+
+## Lean Challenge Statements
+
+<!-- lean-challenge-pin-status:measured -->
+
+```lean
+theorem comm (n m : Nat) : n + m = m + n := sorry
+```
+
+## Decisions
+
+- Ran `lean-challenge-snapshot.sh 999 . --dry-run --compile`; compiled sorry-free, exit 0.
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c35" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && ! echo "$out" | grep -q 'ADVISORY' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$'; then
+  pass "C35: measured pin with recorded evidence prints no advisory finding, passed"
+else
+  fail "C35: expected [OK] comm, no ADVISORY line, and passed, got rc=$rc: $out"
+fi
+
+# Case C36: explicit unpinned marker -> [ADVISORY: UNMEASURED PIN], still passed.
+plan_c36="$WORKDIR/plan_c36.md"
+cat > "$plan_c36" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- commutativity of addition.
+
+**Non-Goals**:
+
+- None.
+
+## Lean Challenge Statements
+
+<!-- lean-challenge-pin-status:unpinned -->
+
+```lean
+theorem comm (n m : Nat) : n + m = m + n := sorry
+```
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c36" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && echo "$out" | grep -q '^  \[ADVISORY: UNMEASURED PIN\] comm' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$'; then
+  pass "C36: explicit unpinned marker prints [ADVISORY: UNMEASURED PIN], still passed"
+else
+  fail "C36: expected [OK] comm, an UNMEASURED PIN advisory, and passed, got rc=$rc: $out"
+fi
+
+# Case C37: gate-dependent marker -> [ADVISORY: GATE-DEPENDENT PIN], still passed.
+plan_c37="$WORKDIR/plan_c37.md"
+cat > "$plan_c37" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- commutativity of addition.
+
+**Non-Goals**:
+
+- None.
+
+## Lean Challenge Statements
+
+<!-- lean-challenge-pin-status:gate-dependent -->
+
+```lean
+theorem comm (n m : Nat) : n + m = m + n := sorry
+```
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c37" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && echo "$out" | grep -q '^  \[ADVISORY: GATE-DEPENDENT PIN\] comm' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$'; then
+  pass "C37: gate-dependent marker prints [ADVISORY: GATE-DEPENDENT PIN], still passed"
+else
+  fail "C37: expected [OK] comm, a GATE-DEPENDENT PIN advisory, and passed, got rc=$rc: $out"
+fi
+
+# Case C38: measured marker with NO recorded evidence anywhere in the plan -> read identically
+# to unpinned, per plan-format.md's "Measured, Unpinned, and Gate-Dependent Pins" subsection.
+plan_c38="$WORKDIR/plan_c38.md"
+cat > "$plan_c38" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- commutativity of addition.
+
+**Non-Goals**:
+
+- None.
+
+## Lean Challenge Statements
+
+<!-- lean-challenge-pin-status:measured -->
+
+```lean
+theorem comm (n m : Nat) : n + m = m + n := sorry
+```
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c38" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && echo "$out" | grep -q '^  \[ADVISORY: UNMEASURED PIN\] comm' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$'; then
+  pass "C38: measured marker with no recorded evidence anywhere in the plan is read identically to unpinned"
+else
+  fail "C38: expected [OK] comm, an UNMEASURED PIN advisory (measured-without-evidence), and passed, got rc=$rc: $out"
+fi
+
+# Case C39 (no-false-positive negative): a Goals-prose-harvested plan (no Challenge Statements
+# section at all -- same shape as C21) never emits a pin-status advisory, even though it
+# incidentally carries marker-shaped text in unrelated prose.
+plan_c39="$WORKDIR/plan_c39.md"
+cat > "$plan_c39" <<'EOF'
+## Goals & Non-Goals
+
+**Goals**:
+
+- `comm` -- commutativity of addition. Unrelated prose mentioning
+  lean-challenge-pin-status:measured as plain text, not a real marker.
+
+**Non-Goals**:
+
+- None.
+EOF
+out=$(bash "$TOOL_SRC" "$plan_c39" "$ROOT" 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^  \[OK\] comm' \
+   && ! echo "$out" | grep -q 'ADVISORY' \
+   && echo "$out" | grep -q '^COMPLIANCE_CHECK: passed$'; then
+  pass "C39 (no-false-positive negative): a Goals-prose-harvested plan with no Challenge Statements section never emits a pin-status advisory"
+else
+  fail "C39: expected [OK] comm, no ADVISORY line, and passed, got rc=$rc: $out"
 fi
 
 echo ""

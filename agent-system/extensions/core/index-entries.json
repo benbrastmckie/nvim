@@ -3088,7 +3088,7 @@
       "domain": "core",
       "subdomain": "guides",
       "summary": "Hard-mode contract-injection model: --hard dispatches the same agent as standard mode, with domain-specific behavioral contracts injected via hard_contracts; per-domain worked examples (lean4/cslib/books)",
-      "line_count": 170,
+      "line_count": 175,
       "keywords": [
         "hard-mode",
         "routing",

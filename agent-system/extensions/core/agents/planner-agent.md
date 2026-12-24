@@ -428,6 +428,31 @@ Apply task-breakdown.md guidelines:
       `context/formats/plan-format.md`'s "Scope-Hypothesis contingency-path declaration
       obligation" subsection for the full mechanism.
 
+18. **Mark Every Lean Challenge Pin's Measured Status**
+    - When authoring a `lean`/`lean4` plan's `## Lean Challenge Statements` section, state each
+      declared identifier's pin status as `measured`, `unpinned`, or `gate-dependent` via the
+      `<!-- lean-challenge-pin-status:... -->` marker convention, and when claiming `measured`,
+      record the evidence (the `--dry-run --compile` exit status) beside the marker or under
+      `## Decisions`.
+    - **MUST NOT**: do not mark a pin `measured` without recording its evidence — a marker with no
+      evidence anywhere in the plan is read identically to `unpinned`. Do not use `measured` to
+      paper over a pin that does not actually compile: Statement Fidelity requires surfacing that
+      disagreement at plan time, never weakening the pin to make a false `measured` claim true.
+      See `context/formats/plan-format.md`'s "Measured, Unpinned, and Gate-Dependent Pins"
+      subsection for the full mechanism.
+
+19. **Size and Schedule Each Direction of a Symmetric-Pair Phase Separately**
+    - When a phase claims both directions of a pair — a biconditional, a round trip, or any other
+      relationship where "forward" and "backward" are each their own body of work — give each
+      direction its own `**Scope Hypothesis**:` estimate (where one is asserted) and its own task
+      list entry, even when both land in the same phase. Give an iteration or closure obligation
+      on an already-landed primitive its own named task item, never an implicit tail of the task
+      that landed the primitive.
+    - **MUST NOT**: do not write a single task line covering both directions of a pair, or an
+      iteration/closure obligation folded into the task that produced the primitive it iterates
+      on. See `context/formats/plan-format.md`'s "Symmetric-pair phase sizing obligation"
+      subsection for the full mechanism.
+
 ### Stage 5: Create Plan File
 
 Create directory if needed:
@@ -876,4 +901,11 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
 17. Write a phase whose `**Scope Hypothesis**:` names a specific contingency file path without
     also declaring that path in the same phase's `Files to modify` block -- see Stage 4 item 17
     and `context/formats/plan-format.md`'s "Scope-Hypothesis contingency-path declaration
+    obligation" subsection.
+18. Mark a lean/lean4 plan's Challenge pin `measured` without recording its evidence, or use
+    `measured` to paper over a pin that does not actually compile -- see Stage 4 item 18 and
+    `context/formats/plan-format.md`'s "Measured, Unpinned, and Gate-Dependent Pins" subsection.
+19. Write a single task line covering both directions of a symmetric pair, or fold an iteration
+    or closure obligation on an already-landed primitive into the task that landed it -- see
+    Stage 4 item 19 and `context/formats/plan-format.md`'s "Symmetric-pair phase sizing
     obligation" subsection.

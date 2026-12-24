@@ -26,6 +26,20 @@
 #       be absent), and the script records `skipped` with a stated reason -- the honest outcome a
 #       human previously had to reach by hand, now reached mechanically.
 #
+#   MEASURED-PIN ADVISORY (opt-in, never fails the plan): when the identifier set is harvested
+#   from a `## Lean Challenge Statements` fenced block (must-exist polarity only -- see
+#   CHALLENGE-STATEMENTS-PREFERRED HARVEST below), each harvested name's pin status is read from
+#   the plan's `<!-- lean-challenge-pin-status:... -->` marker convention (see
+#   context/formats/plan-format.md's "Measured, Unpinned, and Gate-Dependent Pins" subsection and
+#   lean/rules/plan-compliance.md's "Unmeasured-pin case"): `measured` (with recorded evidence --
+#   a `--dry-run --compile` command string present anywhere in the plan), `unpinned` (the
+#   default, including a `measured` marker with no recorded evidence), or `gate-dependent` (the
+#   command SKIPped in the environment that ran it). An `unpinned` or `gate-dependent` status
+#   prints its own `[ADVISORY: ...]` finding line per name; `measured` (with evidence) prints
+#   nothing. Advisory-first: no advisory finding here ever sets `compliance_failed`, changes the
+#   verdict, or affects the exit code. Never applied under refutation polarity or when no
+#   Challenge Statements section was harvested from -- there is no pin to measure in either case.
+#
 #   RESERVED-KEYWORD DENYLIST: `LEAN_KEYWORDS` below subtracts Lean's reserved keywords from the
 #   harvested identifier set, mirroring (independently -- see the comment at `LEAN_KEYWORDS`
 #   itself for why this is NOT shared code with) lean-challenge-snapshot.sh's own denylist of the
@@ -142,8 +156,10 @@
 #
 # Usage: lean-plan-compliance-check.sh <plan_file> <lean_root> [<lean_root> ...]
 #
-# Prints the per-name [OK]/[MISSING]/[PRESENT]/[INTEGRITY FAIL] lines on stdout, followed by a
-# single parseable verdict line:
+# Prints the per-name [OK]/[MISSING]/[PRESENT]/[INTEGRITY FAIL] lines, plus any
+# [ADVISORY: UNMEASURED PIN]/[ADVISORY: GATE-DEPENDENT PIN] lines (see MEASURED-PIN ADVISORY
+# above -- these never affect the verdict or exit code), on stdout, followed by a single
+# parseable verdict line:
 #   COMPLIANCE_CHECK: passed
 #   COMPLIANCE_CHECK: failed
 #   COMPLIANCE_CHECK: skipped (<reason>)
@@ -415,6 +431,40 @@ if [ -z "$goal_names" ]; then
   echo "COMPLIANCE_CHECK: skipped (no non-keyword identifiers found via $harvest_source in $plan_file)"
   exit 0
 fi
+
+# --- MEASURED-PIN ADVISORY (see header comment for the full contract) -----------------------
+# Only meaningful when the identifier set was harvested from a `## Lean Challenge Statements`
+# fenced block (challenge_names_raw non-empty) under must-exist polarity -- a refutation plan
+# never reaches here with challenge_names_raw set (see the `goal_polarity != refutation` guard
+# above it), and a plan with no Challenge Statements section has no pin to measure at all, so
+# this block is a pure no-op in both cases.
+if [ -n "$challenge_names_raw" ]; then
+  pin_default=$(grep -oP '<!--\s*lean-challenge-pin-status:\s*\K[a-z-]+(?=\s*-->)' "$plan_file" 2>/dev/null | head -1)
+  [ -z "$pin_default" ] && pin_default="unpinned"
+  pin_has_evidence=false
+  if grep -qP '(?=.*lean-challenge-snapshot\.sh)(?=.*--dry-run)(?=.*--compile)' "$plan_file" 2>/dev/null; then
+    pin_has_evidence=true
+  fi
+  for name in $goal_names; do
+    pin_name_status=$(grep -oP "<!--\s*lean-challenge-pin-status:\s*[a-z-]+\s+\Q$name\E\s*-->" "$plan_file" 2>/dev/null \
+      | grep -oP 'pin-status:\s*\K[a-z-]+' | head -1)
+    pin_status="${pin_name_status:-$pin_default}"
+    if [ "$pin_status" = "measured" ] && [ "$pin_has_evidence" != true ]; then
+      # A `measured` marker with no recorded evidence anywhere in the plan is read identically
+      # to `unpinned` -- the marker alone is not evidence (see plan-format.md's "Measured,
+      # Unpinned, and Gate-Dependent Pins" subsection).
+      pin_status="unpinned"
+    fi
+    case "$pin_status" in
+      measured) : ;; # clean -- measured with recorded evidence, no finding
+      gate-dependent)
+        echo "  [ADVISORY: GATE-DEPENDENT PIN] $name — pin status is 'gate-dependent' (lean-challenge-snapshot.sh --dry-run --compile announced a SKIP; no toolchain or Lake project detectable at measurement time, not an authoring gap)" ;;
+      *)
+        echo "  [ADVISORY: UNMEASURED PIN] $name — pin status is '$pin_status'; run 'lean-challenge-snapshot.sh <task> <project_root> --dry-run --compile' and record the evidence (see plan-format.md's \"Measured, Unpinned, and Gate-Dependent Pins\" subsection)" ;;
+    esac
+  done
+fi
+# ---------------------------------------------------------------------------------------------
 
 # find_decl_files NAME -> prints every file under the resolved roots that declares NAME, one per
 # line; prints nothing when none does.

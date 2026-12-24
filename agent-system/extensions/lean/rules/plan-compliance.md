@@ -95,6 +95,31 @@ same escalate-rather-than-substitute behavior this rule already mandates above: 
 convenient statement, and do not quietly edit the recorded Challenge to match what was
 implemented — either move silently launders the exact defect this section exists to catch.
 
+**Unmeasured-pin case.** The checks above all presuppose a pin whose compile status was actually
+confirmed at plan time. `context/formats/plan-format.md`'s "Measured, Unpinned, and
+Gate-Dependent Pins" subsection defines the three values a plan records for each pinned
+identifier — `measured` (the `--dry-run --compile` command was run, evidence recorded),
+`unpinned` (the default; never run), and `gate-dependent` (the command SKIPped — no toolchain or
+Lake project detectable in the environment it ran in). **This is Statement Fidelity's own
+plan-time half, not a separate rule**: a `measured` pin that does not actually compile is the
+exact same defect this section's precedence and divergence rules already govern, surfaced one
+step earlier — at plan time instead of at the Final Verification Stage spot-check. Marking a pin
+`measured` without recording its evidence, or marking it `measured` to avoid surfacing a real
+compile failure, is never a legitimate way to resolve that disagreement — the point of measuring
+is to surface it while it is still cheap to fix, never to weaken or suppress it.
+
+**Enforcement level (Unmeasured-pin case)**: advisory-first. `lean-plan-compliance-check.sh`'s
+Final Verification Stage spot-check reports an `unpinned` or absent marker (including a
+`measured` marker with no recorded evidence) and a `gate-dependent` marker each as their own named
+advisory finding, per identifier, consistent with this rule's own existing ADVISORY-ONLY posture
+for the `--check` drift finding above — neither finding fails the plan, sets
+`verification_passed` false, or downgrades a status on its own. **Promotion criterion**: the
+same criterion named in `plan-format.md`'s own "Enforcement level (Measured pins)" subsection —
+promote the `unpinned`/absent-marker finding once a default-mode sweep of every non-terminal
+lean/lean4 plan under `specs/` shows zero plans with an unmeasured pin and no outstanding
+`gate-dependent` case. The `gate-dependent` finding is never promoted on that schedule, for the
+same reason given there: it tracks environment availability, not authoring diligence.
+
 ## Required Behavior
 
 - Follow the plan's exact task sequence, step-by-step, in the order given

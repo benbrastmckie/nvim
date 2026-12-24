@@ -120,7 +120,12 @@ behavioral contracts and routing changes, distilled from high-complexity task or
 - **Divergence audit (H5)**: Three-strikes on any target triggers dedicated audit dispatch
 - **Convergence policing (H6)**: Churn detection with per-target counters
 - **Territory contracts (H7)**: Parallel dispatch with explicit file ownership
-- **Phase sizing (H8)**: Each phase bounded to one agent run (~100-500 lines output)
+- **Phase sizing (H8)**: Each phase bounded to one agent run (~100-500 lines output). A
+  symmetric-pair phase — one claiming both directions of a biconditional or round trip — sizes
+  and schedules each direction as its own bounded unit rather than one undifferentiated phase,
+  per `context/formats/plan-format.md`'s "Symmetric-pair phase sizing obligation" subsection;
+  this is the general H8 rule's own answer for a pair-shaped phase, not a domain-specific
+  elaboration layered on top of it.
 - **Wrap-up discipline (H9)**: Orchestrator handoff JSON + incremental commits at every green milestone
 
 All nine are core, generic contracts injected into every `--hard` dispatch regardless of

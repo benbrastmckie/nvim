@@ -162,29 +162,35 @@ not, while the deploy-wide surfaces `full` exists for are not touched until Phas
 
 ---
 
-### Phase 3: Satellite Surfaces and the Two Checkers [NOT STARTED]
+### Phase 3: Satellite Surfaces and the Two Checkers [COMPLETED]
 
 **Goal**: Bring the citing surfaces and the enforcing scripts into agreement with the settled text.
 
 **Tasks**:
-- [ ] `planner-agent.md`: add the authoring obligations for A1 (a lean plan's pin carries a
+- [x] `planner-agent.md`: add the authoring obligations for A1 (a lean plan's pin carries a
       `measured`/`unpinned`/`gate-dependent` marker) and A2 (size and schedule each direction of a
       symmetric claim separately) to Stage 4 and the MUST NOT list, each pointing at
-      `plan-format.md` rather than restating it.
-- [ ] `hard-mode-routing.md`: record A2 under the H8 phase-sizing technique as the domain
-      elaboration for symmetric-pair phases.
-- [ ] `lean/rules/plan-compliance.md`: extend Statement Fidelity with the unmeasured-pin case and
-      its enforcement level, in that file's existing subsection style.
-- [ ] `lean-plan-compliance-check.sh`: implement A1's unmeasured-pin handling at the Final
+      `plan-format.md` rather than restating it. *(completed: items 18/19 plus MUST NOT bullets
+      18/19)*
+- [x] `hard-mode-routing.md`: record A2 under the H8 phase-sizing technique as the domain
+      elaboration for symmetric-pair phases. *(completed)*
+- [x] `lean/rules/plan-compliance.md`: extend Statement Fidelity with the unmeasured-pin case and
+      its enforcement level, in that file's existing subsection style. *(completed)*
+- [x] `lean-plan-compliance-check.sh`: implement A1's unmeasured-pin handling at the Final
       Verification Stage spot-check, advisory-first and consistent with the enforcement level Phase
       2 wrote. Add fixtures to `test-lean-plan-compliance-check.sh` pinning a measured pin, an
-      unmeasured pin, each marker, and a no-false-positive negative case.
-- [ ] CONDITIONAL (only if Phase 1 chose the checker route): implement A5 in
+      unmeasured pin, each marker, and a no-false-positive negative case. *(completed: 39/39 pass,
+      5 new fixtures C35-C39, plus a marker+evidence addition to the pre-existing C22 fixture to
+      keep it clean of the new advisory)*
+- [x] CONDITIONAL (only if Phase 1 chose the checker route): implement A5 in
       `validate-artifact.sh`'s light-tier size gate so it measures the plan minus its enumerated
       regions. Runs must show it PASSING the enumerated plan Phase 1 re-measured and still WARNING
       on a prose plan of the same size; guidance and implementation state the same figure.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` for the
-      `guides/hard-mode-routing.md` row.
+      *(deviation: skipped — Phase 1 chose route (c), no change; `validate-artifact.sh` is
+      deliberately left untouched, per this task's own Scope Hypothesis above)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` for the
+      `guides/hard-mode-routing.md` row. *(completed: 1 changed (170 -> 175), `--check` now
+      reports CHECK PASSED)*
 
 **Timing**: 2 hours
 
