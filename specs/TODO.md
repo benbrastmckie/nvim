@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,877,887,888,898,905,912,920 | -- | extensions, literature, neovim, ... |
+| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,877,887,888,898,905,912 | -- | extensions, literature, neovim, ... |
 | 2 | 883,891,896,906,918,919 | 593,877,887,888 | agent-system, cloud-offload, core-agent-system |
 | 3 | 916 | 896 | in-session-clearable consent gates |
 | 4 | 917 | 916,918 | in-session-clearable consent gates |
@@ -50,7 +50,6 @@ next_project_number: 921
 877 [IMPLEMENTING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
-920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
 
 ### Sapience
 
@@ -81,11 +80,12 @@ next_project_number: 921
 ## Tasks
 
 ### 920. Stop /orchestrate --dry-run from writing dependency edges to the task list
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [920_dry_run_writes_dependency_edge/plans/01_dry-run-no-state-writes.md]
+- **Summary**: [920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md]
 
 **Description**: Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store.
 

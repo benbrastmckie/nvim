@@ -1,10 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md",
+      "summary": "Phase 1 guards auto_serialization_edge() against --dry-run writes with a failing-first fixture; Phase 2 adds --state-file passthrough to update-task-status.sh so the live edge write (and every other write that script makes) honors a non-default state-file target."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a dry_run guard to auto_serialization_edge() in orchestrate-cycle-plan.sh so --dry-run reports the proposed dependency edge (both task numbers and the overlapping path) instead of writing it, and added a --state-file=<path> flag to update-task-status.sh, threaded through all 9 of its state-write.sh call sites, so the live edge write (and every other write this script makes) honors a non-default state-file target instead of the hardcoded live specs/state.json. Both phases committed and verified green via direct source-store suite runs."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A script whose own argument parser is a single-token `for arg in \"$@\"` loop (no lookahead/shift) can only accept new flags in the `--flag=value` equals-joined form, never the space-separated `--flag value` form -- even when a sibling script in the same codebase (or the callee this script forwards to) uses the space-separated form for the identically-named flag. Check the parser shape before picking a flag syntax to match 'the rest of the codebase'.",
+      "category": "PATTERN",
+      "source_artifact": "specs/920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "arg-parsing",
+        "flag-syntax",
+        "single-token-loop"
+      ]
+    },
+    {
+      "content": "When two concurrently-dispatched tasks declare the same file in file_scope and both make uncommitted edits to it before either commits, the first task's own git-commit-phase.sh/git-commit-scoped.sh call stages and commits the WHOLE current file content (git add is file-wise, not hunk-wise) -- silently absorbing the second task's own uncommitted hunks into the first task's commit, uncredited. This happened twice in one dispatch (update-task-status.sh and test-orchestrate-cycle-plan.sh, both shared with sibling task 798). No code was lost; only commit-message attribution was muddled. Verify post-merge via grep/bash -n/a direct behavioral smoke test rather than assuming corruption or attempting a history rewrite (forbidden while another writer may be live).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "git",
+        "concurrent-tasks",
+        "file-scope-overlap",
+        "commit-attribution",
+        "territory-contention"
+      ]
+    },
+    {
+      "content": "run-all.sh's hardcoded 600s per-suite timeout can be bypassed for a one-off manual verification by invoking the suite script directly (bash path/to/test-foo.sh) rather than through run-all.sh's wrapper -- useful when a suite's total runtime has grown past that ceiling under heavy concurrent-sibling CPU load but the suite itself has no actual defect. Pair with the bounded-build-waiter pattern (detached nohup + captured PID + kill -0 liveness loop) since a single run can still take 10+ minutes.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "run-all.sh",
+        "timeout",
+        "concurrent-load",
+        "bounded-wait",
+        "verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "state-write.sh --regen-todo and non-default --state-file",
+      "predicate": "constraint is",
+      "value": "state-write.sh hard-refuses --regen-todo combined with a non-default --state-file, because generate-todo.sh always regenerates specs/TODO.md from the default live state.json, which would not reflect a write to a different target. Any caller threading --state-file through must make its own --regen-todo conditional on the resolved target being the default live path, never pass both unconditionally.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh mt_save() dry-run contract",
+      "predicate": "finding is",
+      "value": "mt_save() in orchestrate-cycle-plan.sh unconditionally returns 0 (no-op) when dry_run=true, so every mt_set/mt_save call pair in that script is already memory-only under --dry-run by construction -- no per-call-site dry_run guard is needed for the runtime multi-task state file, only for durable specs/state.json writes routed through state-write.sh/update-task-status.sh.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh and concurrent same-file edits",
+      "predicate": "correction is",
+      "value": "Assuming 'stage only this task's hunks' is achievable via the existing git-commit-phase.sh/git-commit-scoped.sh tooling is false when two concurrently-dispatched tasks both have uncommitted edits to the same declared file: a plain git add <path> stages the whole current working-tree content for that path, so whichever task commits first absorbs the other's uncommitted work too. The mitigation is re-verifying content post-merge (grep/syntax check/behavioral smoke test), not attempting to prevent the absorption.",
+      "confidence": 0.85,
+      "source_loc": "specs/920_dry_run_writes_dependency_edge/issues.jsonl"
+    },
+    {
+      "subject": "test-orchestrate-cycle-plan.sh runtime under concurrent load",
+      "predicate": "measured fact is",
+      "value": "A direct, un-wrapped run of test-orchestrate-cycle-plan.sh (748 assertions as of 2026-12-24) took ~766 seconds under heavy concurrent-sibling CPU load, exceeding run-all.sh's hardcoded 600s per-suite timeout even though every assertion passed. The suite's own growth (two concurrent tasks each adding new groups in the same dispatch window) plus ambient load both contribute.",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "verify-touched.sh contamination-guard false positives under concurrent batch load",
+      "predicate": "finding is",
+      "value": "Several suites in this codebase (test-update-task-status.sh, test-git-commit-scoped.sh) carry a self-defense check comparing the real repository's specs/ tree status before and after their own run, failing if it changed. Under a multi-task /orchestrate batch with several siblings committing to specs/ concurrently, this check reliably fails even when every functional assertion in the suite passes -- a verify-touched.sh/run-all.sh failure flagged 'NEW' should be inspected for this specific contamination-guard signature before being treated as a real regression.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-update-task-status.sh"
+    },
+    {
+      "subject": "Task 920's --dry-run write-guard placement decision",
+      "predicate": "decision is",
+      "value": "Guarded the dependency-edge write at the SUT's own call site inside auto_serialization_edge() in orchestrate-cycle-plan.sh, rather than inside the callee update-task-status.sh's --depends-on-add write branch -- this kept the fix within this task's declared file_scope/territory and matches every other dry_run guard already present in orchestrate-cycle-plan.sh, which all guard at the caller, never the shared callee.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

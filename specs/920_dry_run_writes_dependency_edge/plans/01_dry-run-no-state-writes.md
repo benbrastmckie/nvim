@@ -1,7 +1,7 @@
 # Implementation Plan: Task #920
 
 - **Task**: 920 - Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round ran; route verdict `light_plan`)

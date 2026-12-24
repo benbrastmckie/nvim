@@ -1,25 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a light-tier two-phase plan. Phase 1 guards auto_serialization_edge() under --dry-run (reporting the edge a live run would add) behind a failing-first colliding-pair fixture, and audits every other write reachable under --dry-run, guarding at the SUT's own call site to stay inside declared territory. Phase 2 routes the live edge write to the --state-file target via a --state-file passthrough on update-task-status.sh, declared as a contingency path. One residual advisory: the plan is 11,466 bytes against the ~10KB light-tier target, roughly the byte cost of the 29-suite enumeration the Tier Justification honesty check requires.",
+  "summary": "Phase 1 added a dry_run guard to auto_serialization_edge() in orchestrate-cycle-plan.sh, behind a failing-first colliding-pair fixture (Group 6b), and enumerated every other write reachable under --dry-run at HEAD, finding none unguarded. Phase 2 added --state-file=<path> to update-task-status.sh, threaded through all 9 state-write.sh call sites with --regen-todo made conditional on the default target, and wired the live arm of auto_serialization_edge to pass it through. Both phases committed and verified green via direct source-store runs of test-orchestrate-cycle-plan.sh and test-update-task-status.sh; a final deploy-headless.sh run landed cleanly with the deployed tree confirmed to carry this task's edits.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/920_dry_run_writes_dependency_edge/summaries/01_dry-run-no-state-writes-summary.md",
+      "summary": "Full implementation summary: both phases, verification detail, and two concurrent-territory incidents (file-level commit absorption on update-task-status.sh and test-orchestrate-cycle-plan.sh, both verified intact post-merge)."
+    },
+    {
       "type": "plan",
       "path": "specs/920_dry_run_writes_dependency_edge/plans/01_dry-run-no-state-writes.md",
-      "summary": "Two-phase light-tier plan for the --dry-run write guard and the state-file routing fix."
+      "summary": "Two-phase light-tier plan for the --dry-run write guard and the state-file routing fix; both phase headings now [COMPLETED]."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description names the defect, cause, edit targets and acceptance bar; both code claims were re-derived at authoring time, so no further research, revision, or division is needed.",
-    "evidence": [
-      "Call site confirmed at orchestrate-cycle-plan.sh:3248-3251 inside the file_scope_collision case arm",
-      "update-task-status.sh:341 hardcodes STATE_FILE=\"$PROJECT_ROOT/specs/state.json\" and parses no --state-file",
-      "state-write.sh already supports --state-file, so Part 3 has a concrete implementation route"
-    ]
-  },
-  "dispatch_seq": 1
+  "dispatch_seq": 8
 }
