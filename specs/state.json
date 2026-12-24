@@ -4028,34 +4028,56 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798054251_cc9e2a",
-    "recorded_at": "2026-12-23T22:09:38Z",
+    "session_id": "sess_1798079940_0d78ac",
+    "recorded_at": "2026-12-24T07:45:44Z",
     "tasks": [
       {
-        "number": 913,
-        "title": "Correct /slice command text against its own scripts and cut per-invocation cost",
+        "number": 533,
+        "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
+        "outcome": "completed",
+        "milestone": "M7"
+      },
+      {
+        "number": 798,
+        "title": "A task can name a prerequisite in another repository, surfaced but never gating",
         "outcome": "completed",
         "milestone": "M18"
       },
       {
-        "number": 914,
-        "title": "Give /slice plan files a post-merge lifecycle and separate not-yet-ready milestone content from defects",
+        "number": 877,
+        "title": "A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M12"
       },
       {
-        "number": 915,
-        "title": "Resolve /slice's target automatically; stack only on declared edges",
+        "number": 904,
+        "title": "Spool and replay Sapience postflight notes so a vault outage no longer loses the batch",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M33"
+      },
+      {
+        "number": 907,
+        "title": "flaky_suites_under_concurrent_sweep",
+        "outcome": "completed",
+        "milestone": "M12"
+      },
+      {
+        "number": 920,
+        "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list",
+        "outcome": "completed",
+        "milestone": "M34"
       }
     ],
     "milestones": [
-      "M18"
+      "M12",
+      "M18",
+      "M33",
+      "M34",
+      "M7"
     ],
     "route_verdicts": [
       {
-        "task": 913,
+        "task": 920,
         "verdict": "light_plan",
         "phase": "creation",
         "from_group": "research",
@@ -4063,15 +4085,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 913,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
+        "task": 877,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 914,
+        "task": 533,
         "verdict": "phased_plan",
         "phase": "creation",
         "from_group": "research",
@@ -4079,7 +4101,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 914,
+        "task": 798,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 920,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4087,15 +4117,55 @@
         "disposition": "accepted"
       },
       {
-        "task": 915,
+        "task": 907,
         "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 915,
+        "task": 904,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 533,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 904,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 907,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 798,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 877,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
