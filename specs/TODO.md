@@ -39,7 +39,7 @@ next_project_number: 921
 
 ### Agent System
 
-546 [RESEARCHING] — Diagnose the zero-result literature retrieval and settle the...
+546 [RESEARCHED] — Diagnose the zero-result literature retrieval and settle the...
 593 [PLANNED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
@@ -901,10 +901,11 @@ DONE WHEN. Both files state the measured cap and the notification path and are s
 
 ### 546. Diagnose the zero-result literature retrieval and settle the degraded-signal contract
 - **Effort**: medium
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md]
 
 **Description**: Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.
 
