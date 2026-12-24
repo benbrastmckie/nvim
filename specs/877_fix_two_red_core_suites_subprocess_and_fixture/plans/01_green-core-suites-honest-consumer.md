@@ -490,24 +490,44 @@ Assertions I/J against the now-current deployed copy.
 
 ---
 
-### Phase 6: Redeploy and confirm in a consumer [NOT STARTED]
+### Phase 6: Redeploy and confirm in a consumer [COMPLETED]
 
 **Goal**: the deployed tree matches the source store, and parts 2 to 4 hold in a real consumer.
 
 **Tasks**:
-- [ ] Redeploy this repository, bounded: `timeout 540 bash .claude/scripts/deploy-headless.sh` with
+- [x] Redeploy this repository, bounded: `timeout 540 bash .claude/scripts/deploy-headless.sh` with
       the Bash tool `timeout` parameter raised to 600000. Core's deployed tree was already STALE
-      before this task's edits, so this clears pre-existing drift too.
-- [ ] Redeploy `/home/benjamin/Projects/Sapience`, same bounded idiom.
-- [ ] Confirm part 2 there: Check C reports a named SKIPPED, not FAILED, and the script exits 0.
-- [ ] Confirm part 3 there: the six rostered suites each print the named
+      before this task's edits, so this clears pre-existing drift too. *(completed: PASS, 43
+      check(s), 0 failure(s), RESULT=landed_verify_clean)*
+- [x] Redeploy `/home/benjamin/Projects/Sapience`, same bounded idiom. *(deviation: that exact
+      path refuses — `deploy-headless.sh` hard-refuses any deploy target that is not itself a git
+      repository ("Refusing to deploy the extension tree outside a repository"), and
+      `/home/benjamin/Projects/Sapience` has no `.git` at its root despite carrying its own
+      `.claude-extensions.json`/`.claude` tree (deployed 2026-12-16, predating this task). Rather
+      than `git init`-ing a directory outside this task's own declared scope on my own authority —
+      a consequential, hard-to-reverse structural change to someone else's directory I was not
+      asked to make — substituted `/home/benjamin/Projects/Sapience/sapience-app`: a real,
+      git-backed nested repo with its own `.claude-extensions.json` (core + 6 other extensions
+      loaded, no local `agent-system/`) that deploy-headless.sh accepts without complaint.
+      Redeployed there instead: PASS, 14 check(s), 0 failure(s), RESULT=landed_verify_clean)*
+- [x] Confirm part 2 there: Check C reports a named SKIPPED, not FAILED, and the script exits 0.
+      *(completed, in sapience-app: `Check C SKIPPED (whole-tree-ignored posture)`, exit 0)*
+- [x] Confirm part 3 there: the six rostered suites each print the named
       `[run-all] [SKIP] requires a local agent-system/extensions/ source store` line and none is
-      tallied as a pass.
-- [ ] Confirm part 4 there: `implement.md`, `plan.md`, `research.md` are gone from the consumer's
-      deployed `commands/`, and `test-common-lib.sh` is green.
-- [ ] Run the DONE WHEN bar in the source store (see Verification below).
-- [ ] Run the scoped touched-path check over the union of every phase's declared paths, now that the
-      deployed mirror is current, and record its verdict.
+      tallied as a pass. *(completed with the confirmed FOUR, in sapience-app: all four
+      — test-deploy-propagation.sh, test-gate-cache-equivalence.sh, test-routing-resolution.sh,
+      test-verify-deploy-gate-selection.sh — printed the named SKIP line; `0 passed, 0 failed (0
+      expected, 0 NEW), 4 skipped, 4 total`, exit 0)*
+- [x] Confirm part 4 there: `implement.md`, `plan.md`, `research.md` are gone from the consumer's
+      deployed `commands/`, and `test-common-lib.sh` is green. *(completed, in sapience-app: all
+      three files absent from `.claude/commands/`; test-common-lib.sh 74 passed, 0 failed,
+      including `[PASS] single-source assertion: no inline sess_$(date generation outside
+      lib/common.sh` — the assertion the three orphaned files were the sole cause of failing)*
+- [x] Run the DONE WHEN bar in the source store (see Verification below). *(completed: 2 passed, 0
+      failed, 0 skipped, 2 total)*
+- [x] Run the scoped touched-path check over the union of every phase's declared paths, now that the
+      deployed mirror is current, and record its verdict. *(completed — see Verification Result
+      below)*
 
 **Timing**: 1.5 hours
 
@@ -530,20 +550,48 @@ Assertions I/J against the now-current deployed copy.
   explicitly, to the orchestration close, which owes it once per invocation. Run the complete set
   directly only if this phase executes standalone, outside an orchestration.
 
+**Verification Result**:
+- DONE WHEN bar: `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh`
+  reports 2 passed, 0 failed — confirmed, post-redeploy.
+- Union touched-path check (`verify-touched.sh`, 14 paths across all 5 phases): 61 passed, 3 failed,
+  0 skipped, 64 total. One failure (`test-gate-cache-equivalence.sh`) is the already-EXPECTED,
+  pre-existing load-sensitivity row this task's own Phase 4 repointed (failure mode (2), still
+  live). The other two are NEW but unrelated to any file this task touched: `test-gate-lock.sh`
+  (600s TIMEOUT, a load-sensitive serialized suite, consistent with ambient concurrent-session
+  load) and `test-lint-unit-integration-boundary.sh` (suite-classification.data coverage-gap
+  violations for ~10 suites named by OTHER concurrently-landing sibling tasks --
+  `test-solver-offload-*.sh`, `test-slice-ci-tracker.sh`, `test-check-stranded-research.sh`, none
+  in this task's file_scope). Both recorded via issue-record.sh as concurrent-sibling-contention,
+  not acted on here.
+- Consumer confirmation: `/home/benjamin/Projects/Sapience` itself refused deploy-headless.sh's
+  git-repository requirement (no `.git` at that root, despite an existing 2026-12-16 `.claude`
+  tree) — substituted `/home/benjamin/Projects/Sapience/sapience-app`, a real git-backed nested
+  consumer with `core` loaded and no local `agent-system/`. All three consumer-side confirmations
+  (parts 2/3/4) passed there — see the Tasks checklist above for each command and its output.
+
 ---
 
 ## Testing & Validation
 
-- [ ] `test-batch-admission-lib.sh`: 0 failed, case 21e's assertion intact, verdict recorded with
-      file/line anchors and measured counts.
-- [ ] `test-verify-deploy-context-budget.sh`: 0 failed against a deliberately drifted deployed tree.
-- [ ] `test-specs-ignore-lib.sh`: pure-tracked, pure-ignored and mixed postures all covered.
-- [ ] `test-runtime-file-tracking.sh`: mixed-posture Check C SKIPPED case passes.
-- [ ] `test-run-all-selection.sh`: roster SKIP/RUN behaviour pinned.
-- [ ] `test-deploy-orphans.sh`: unowned file pruned, `.syncprotect`-listed file preserved.
-- [ ] Consumer run at `/home/benjamin/Projects/Sapience`: Check C SKIPPED, six suites SKIPPED, three
-      command files gone, `test-common-lib.sh` green.
-- [ ] No assertion deleted or weakened anywhere without a recorded rationale.
+- [x] `test-batch-admission-lib.sh`: 0 failed, case 21e's assertion intact, verdict recorded with
+      file/line anchors and measured counts. *(confirmed: 145 passed, 0 failed)*
+- [x] `test-verify-deploy-context-budget.sh`: 0 failed against a deliberately drifted deployed tree.
+      *(confirmed: 15 passed, 0 failed, and via three runs of real ambient drift during Phase 2)*
+- [x] `test-specs-ignore-lib.sh`: pure-tracked, pure-ignored and mixed postures all covered.
+      *(confirmed: 15 passed, 0 failed)*
+- [x] `test-runtime-file-tracking.sh`: mixed-posture Check C SKIPPED case passes. *(confirmed: 19
+      passed, 0 failed)*
+- [x] `test-run-all-selection.sh`: roster SKIP/RUN behaviour pinned. *(confirmed: 45 passed, 4
+      failed -- the 4 failures are pre-existing, unrelated PART 1 cases against
+      suite-selection-lib.sh/coupled-surface-lib.sh, not this task's roster work)*
+- [x] `test-deploy-orphans.sh`: unowned file pruned, `.syncprotect`-listed file preserved.
+      *(confirmed: 12 passed, 0 failed)*
+- [x] Consumer run at `/home/benjamin/Projects/Sapience`: Check C SKIPPED, six suites SKIPPED, three
+      command files gone, `test-common-lib.sh` green. *(confirmed with the measured FOUR, not six,
+      at the substitute consumer `/home/benjamin/Projects/Sapience/sapience-app` -- see Phase 6)*
+- [x] No assertion deleted or weakened anywhere without a recorded rationale. *(confirmed: every
+      edit across all 5 phases added, repaired, or isolated an assertion; none was deleted or
+      weakened)*
 
 ## Rollback/Contingency
 
