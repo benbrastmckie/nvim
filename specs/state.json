@@ -884,7 +884,7 @@
     {
       "project_number": 533,
       "project_name": "lake_build_guard_stale_replay_env_lean_file",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
       "description": "Three repairs to Lean guard scripts, each a measured defect.\n\nREPAIR 1 (533), stale replay. `lake-build-guard.sh build -- env lean FILE` replayed the previous run's captured output, with errors citing line numbers of FILE's old contents, after FILE was rewritten at the same path. The staleness fingerprint does not cover a file argument forwarded to `env lean`. Edit `agent-system/extensions/core/scripts/lake-build-guard.sh`; extend `tests/test-lake-build-guard.sh`. Acceptance: a failing-first test runs `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the identical command without `--no-share`, and asserts the new outcome; the test is shown failing against the unmodified script. The header's staleness policy agrees in writing with the landed behaviour, so a reader of the header alone can predict the file-argument case.\n\nREPAIR 2 (544, archived), fixture-dependent pin. `lean/scripts/lean-challenge-snapshot.sh` forces every matched declaration body to `sorry`, fixture `def`s included, so a gate statement mentioning a model-layer fixture cannot be pinned. Acceptance: the failure is reproduced against the source-store script and the summary names which elaboration step fails; one design option is implemented and the rejected ones recorded, stating what remains of the every-body-is-`sorry` invariant and why a challenge module still cannot smuggle in a proof; a fixture-dependent statement is expressible and mechanically checked; `test-lean-challenge-snapshot.sh` reports zero failures with a failing-first case; the exit-code distinction is implemented or its deferral recorded. Research report: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md`.\n\nREPAIR 3 (550, archived), index tier. `lean_local_search` reported `index: unavailable` at research start, so every absence claim that round was grep-backed, and nothing carried that to the planner. `lean/scripts/lean-mcp-preflight-check.sh --dispatch-block` already injects a readiness block: change what its verdict line says, not the prose under it. Acceptance: a degraded index is measured, or its possibility surfaced, at dispatch start and reaches the planner in machine-readable form. The probe's contract holds: always exits 0, one line of valid JSON, warns and never blocks, silent on success.\n\nDONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-guide.md` matches the landed probe behaviour.",
@@ -914,7 +914,7 @@
         }
       ],
       "created": "2026-10-11T10:03:21Z",
-      "last_updated": "2026-12-24T02:54:08Z",
+      "last_updated": "2026-12-24T02:54:27Z",
       "parent_task": null,
       "migrated_from": {
         "repo": "BimodalLogic",
@@ -957,8 +957,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 4
       },
       "session_id": "sess_1798079940_0d78ac"
     },
@@ -2167,7 +2167,7 @@
     {
       "project_number": 904,
       "project_name": "spool_and_replay_sapience_postflight_notes",
-      "status": "planning",
+      "status": "planned",
       "task_type": "general",
       "title": "Spool and replay Sapience postflight notes so a vault outage no longer loses the batch",
       "description": "Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.\n\nPROBLEM (measured). During an /orchestrate run in the logos-frontend repo (session sess_1797727382_eb866a), 5 of 6 Sapience postflight notes for one completed task were lost permanently. Each failure reported `sapience-remember.sh: curl request to /ingest-kos failed after 3 retries`. Five consecutive losses are one outage outlasting the per-note retry ceiling, not five independent transport blips.\n\nROOT CAUSE (located in the source store at agent-system/extensions/sapience/ -- NOT a deployed .claude/** mirror, and NOT the vendor-owned ~/.sapience/mcp.py MCP-tool gap, which genuinely cannot be intercepted from a consumer repo; this is a different, extension-owned and fixable surface):\n- scripts/sapience-remember.sh:315-320 posts to /ingest-kos with `curl -sS --connect-timeout 3 --max-time 8 --retry 3 --retry-delay 1 --retry-connrefused`, a per-note ceiling of roughly 30 seconds. Its own comment at lines 302-306 records that the retry was added because \"a single transport blip used to lose the note outright\", and that same comment at line 303 already names the gap: \"the caller in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure\".\n- scripts/postflight-sapience-notes.sh:27-29 holds the actual structural gap: it issues one sapience-remember.sh call per honored note and, on a non-zero exit, mirrors the failure to issue-record.sh as one `infrastructure/transport unavailable` row and CONTINUES -- its own header states \"never aborts on first failure, never retries\". There is no durable queue, no spool, no replay.\n- Consequence: the existing retry only covers an outage shorter than one note's ceiling. Anything longer loses every note in the batch with no recovery path.\n\nCONSTRAINT ANY FIX MUST RESPECT. sapience-remember.sh:308-314 records a deliberate tradeoff: a write through /ingest-kos is PERMANENT and the endpoint accepts no idempotency key, so naive replay risks duplicate KOs in the vault's review queue. That comment explicitly says \"If the endpoint ever accepts an idempotency key, pass it here and this tradeoff disappears\". RESEARCH MUST ESTABLISH whether /ingest-kos now accepts such a key BEFORE choosing between passing a key to the endpoint, a local sent-ledger, or a content-hash dedupe. Do not assume.\n\nWHAT THE FIX MUST ACHIEVE. A note that fails to post is persisted to a durable local spool rather than dropped, and is replayed on a later run, with duplicate-suppression that respects the permanence constraint above.\n\nSETTLED SCOPE DECISION (operator-confirmed, do not re-litigate). The replay drain runs at the start of each postflight-sapience-notes.sh run ONLY. A SessionStart drain was considered and deliberately excluded: it would change the extension's settings-fragment.json hook surface, which every repo loading the extension inherits, and the operator chose the narrower blast radius. Keep every edit inside the extension's own scripts/ tree plus the one domain doc. Consequence accepted: notes recover on the next completed task in that repo, not sooner.\n\nRESEARCH POINTERS (two corrections to the creation-time brief, both verified at creation time -- re-verify, do not trust blindly):\n- There is NO existing `spool` anywhere in the extension. `grep -rni spool agent-system/extensions/sapience/` returns nothing. The creation-time brief asserted sapience-remember.sh \"already contains a spool mention\" to be checked before designing a new one; that is false. The nearest existing prior art is the word \"queue\" at sapience-remember.sh:303 and :313 (prose, not a mechanism), and a genuinely relevant lock-beside-a-queue-directory pattern at scripts/sapience-tag-pending.sh:50, which takes a `.ledger.lock` next to its queue parent so it never races a concurrent writer. That locking pattern, not a nonexistent spool, is the real local precedent to follow for a concurrently-drained spool directory.\n- scripts/lib/sapience-api-lib.sh (shared API helpers, with sapience_api_init/sapience_post/sapience_get) is the natural home for shared spool/replay logic, BUT sapience-remember.sh does not source it at all -- it issues the raw curl above. The lib is currently sourced only by sapience-retrieve.sh, sapience-vault-read.sh, sapience-publish.sh and sapience-project-bind.sh. So siting the logic in the lib requires first wiring the writer to the lib (a larger change to a permanent-write path than it looks), or siting the spool helper elsewhere. Research must decide which, explicitly.\n- context/project/sapience/domain/per-repo-scoping.md documents the current contract in its \"Hazards\" and \"Tagged-Write Call Site\" sections and will need updating if the contract changes.\n\nVERIFICATION REQUIREMENT. A test that does not require a real vault outage -- an injectable failing endpoint or a forced-failure flag -- exercising both the spool-on-failure and the replay-with-dedupe paths. scripts/tests/ is the existing home for this extension's suites (test-postflight-sapience-notes.sh and test-sapience-remember.sh already exist and should be extended rather than duplicated).\n\nNOT DUPLICATES (backlog reconciliation). The audit returned every overlap verdict at a maximum semantic score of 0.029 -- mechanical file-territory overlap with closed Sapience tasks, i.e. noise, not genuine prior coverage. Two near neighbours are explicitly NOT duplicates: project 600 (sapience_retrieve_cold_start_retry) added a bounded cold-start retry on the vault READ path only, and project 635 (enforce_sapience_postflight_wrapup_write) mechanically anchored the postflight wrapup WRITE call site but gave it no durable queue. Neither provides a spool or replay for a failed write.\n\nSITING NOTE FOR THE IMPLEMENTER. Every edit lands under /home/benjamin/.config/nvim/agent-system/extensions/sapience/. Never hand-author under any repo's .claude/** deploy tree -- that tree is regenerated and such an edit is silently wiped. After implementation, each consuming repo picks the change up via its own redeploy.\n\nFILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh, agent-system/extensions/sapience/scripts/lib/, agent-system/extensions/sapience/scripts/tests/, agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
@@ -2178,6 +2178,11 @@
           "path": "specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md",
           "type": "report",
           "summary": "Confirms /ingest-kos has no idempotency key, recommends content-hash dedupe, a new scripts/lib/sapience-spool-lib.sh sourced only by postflight-sapience-notes.sh, and a specs/.sapience-spool.jsonl + .lock gitignored queue mirroring central-log-lib.sh's flock idiom."
+        },
+        {
+          "path": "specs/904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md",
+          "type": "plan",
+          "summary": "Single-phase light plan: self-ignoring specs/.sapience-spool/ queue, drain at the start of postflight-sapience-notes.sh, content-hash dedupe, exit-1-only replay, tests and contract doc."
         }
       ],
       "audit_verdict": {
@@ -2199,23 +2204,26 @@
       },
       "file_scope": [
         ".gitignore",
+        "agent-system/extensions/sapience/context/project/sapience/README.md",
         "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
+        "agent-system/extensions/sapience/index-entries.json",
         "agent-system/extensions/sapience/manifest.json",
         "agent-system/extensions/sapience/scripts/lib/",
+        "agent-system/extensions/sapience/scripts/lib/sapience-spool-lib.sh",
         "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
         "agent-system/extensions/sapience/scripts/sapience-remember.sh",
-        "agent-system/extensions/sapience/scripts/tests/"
+        "agent-system/extensions/sapience/scripts/tests/",
+        "agent-system/extensions/sapience/scripts/tests/test-postflight-sapience-notes.sh",
+        "agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh"
       ],
-      "last_updated": "2026-12-24T02:50:58Z",
-      "session_id": "sess_1798079940_0d78ac_904",
+      "last_updated": "2026-12-24T02:55:07Z",
+      "session_id": "sess_1798079940_0d78ac",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Scope is well-bounded and fully verified: no idempotency key exists (confirmed live against the vendor client), the storage/lock/library-siting design has direct in-repo precedent (central-log-lib.sh, sapience-tag-pending.sh), and the only remaining decisions (dry-run drain safety, replay ceiling) are concrete and small. No open question needs a second research pass.",
+        "verdict": "implement",
+        "rationale": "Design is fully scoped against completed research; the remaining choices are settled in the plan's Decisions section.",
         "evidence": [
-          "idempotency-key question empirically settled via live vendor-client grep, not assumed",
-          "storage/lock pattern has a direct, already-proven in-repo bash precedent (central-log-lib.sh)",
-          "sapience-remember.sh needs zero behavioral change under the recommended design",
-          "only two small companion edits (manifest.json, .gitignore) fall outside declared file_scope, already surfaced via proposed_file_scope"
+          "research confirmed /ingest-kos accepts no idempotency key",
+          "plan passes validate-artifact.sh"
         ]
       },
       "route_verdict_history": [
@@ -2224,6 +2232,13 @@
           "phase": "research",
           "dispatch_seq": 5,
           "timestamp": "2026-12-24T02:50:39Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 10,
+          "timestamp": "2026-12-24T02:55:07Z",
           "disposition": "accepted"
         }
       ],

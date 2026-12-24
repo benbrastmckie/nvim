@@ -1,62 +1,38 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md",
-      "summary": "Confirms /ingest-kos has no idempotency key, recommends content-hash dedupe, a new scripts/lib/sapience-spool-lib.sh sourced only by postflight-sapience-notes.sh, and a specs/.sapience-spool.jsonl + .lock gitignored queue mirroring central-log-lib.sh's flock idiom."
+      "type": "plan",
+      "path": "specs/904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md",
+      "summary": "Single-phase light plan: self-ignoring specs/.sapience-spool/ queue, drain at the start of postflight-sapience-notes.sh, content-hash dedupe, exit-1-only replay, tests and contract doc."
     }
   ],
-  "next_steps": "Run /orchestrate 904 to create an implementation plan",
-  "dispatch_seq": 5,
-  "proposed_file_scope": [
-    "agent-system/extensions/sapience/manifest.json",
-    ".gitignore"
-  ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
-    "obstruction": null
-  },
+  "next_steps": "Run /orchestrate 904 to execute the plan",
+  "dispatch_seq": 10,
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Scope is well-bounded and fully verified: no idempotency key exists (confirmed live against the vendor client), the storage/lock/library-siting design has direct in-repo precedent (central-log-lib.sh, sapience-tag-pending.sh), and the only remaining decisions (dry-run drain safety, replay ceiling) are concrete and small. No open question needs a second research pass.",
+    "verdict": "implement",
+    "rationale": "Design is fully scoped against completed research; the remaining choices are settled in the plan's Decisions section.",
     "evidence": [
-      "idempotency-key question empirically settled via live vendor-client grep, not assumed",
-      "storage/lock pattern has a direct, already-proven in-repo bash precedent (central-log-lib.sh)",
-      "sapience-remember.sh needs zero behavioral change under the recommended design",
-      "only two small companion edits (manifest.json, .gitignore) fall outside declared file_scope, already surfaced via proposed_file_scope"
+      "research confirmed /ingest-kos accepts no idempotency key",
+      "plan passes validate-artifact.sh"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "Sapience's /ingest-kos endpoint accepts no idempotency key as of the vendor client auto-updated 2026-12-22 (mcp.py v434): a full grep of mcp.py and extract_local.py for idempotency/client_ko_id/dedupe_key/request_id finds nothing relevant to KO posting. extract_local.py's own _ko_hash() (sha256 of subject+predicate+object_value, truncated to 16 hex chars) is a purely client-local dedupe key for its local pending_kos.jsonl staging queue -- _strip_meta() strips it before every POST, so the server never sees it. Any future feature needing duplicate-suppression against this endpoint must use local content-hash dedupe (reusing this exact formula), never a passed idempotency key or a server-side check.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["sapience", "ingest-kos", "idempotency", "dedupe", "ko_hash"]
-    },
-    {
-      "content": "agent-system/extensions/core/scripts/lib/central-log-lib.sh's flock idiom (`flock -x 201 ... 201> \"<specs>/.<name>.lock\"` wrapping a read/mutate/append of a specs/<name>.jsonl file) is the cleanest in-repo, pure-bash precedent for a durable, concurrency-safe specs/-rooted JSONL ledger -- closer and more directly reusable than mirroring a vendor Python flock pattern by analogy, when the feature in question is implemented in this codebase's own bash scripts rather than the vendor's Python client.",
-      "category": "PATTERN",
-      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["flock", "jsonl", "central-log-lib", "specs", "lock-file-pattern"]
-    },
-    {
-      "content": "A deployed extension's scripts/lib/*.sh file and any new scripts/tests/*.sh file must be added to that extension's manifest.json provides.scripts array (a hand-maintained list, not auto-discovered) or deploy-headless.sh will not copy it into .claude/scripts/ -- a real, easy-to-miss companion edit when a plan's declared file_scope lists only the new file's own path and not the manifest that must reference it.",
-      "category": "PATTERN",
-      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["manifest.json", "provides.scripts", "deploy-headless", "extension-authoring"]
-    }
-  ],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac_904",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
+    "delegation_path": [
+      "orchestrator",
+      "plan",
+      "planner-agent"
+    ],
+    "phase_count": 1,
+    "estimated_hours": 0.5,
+    "dependency_waves": [
+      [
+        1
+      ]
+    ]
   }
 }

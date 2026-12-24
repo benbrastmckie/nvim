@@ -1,0 +1,24 @@
+{
+  "phase": "plan",
+  "status": "planned",
+  "summary": "Wrote a single-phase light plan for spooling and replaying failed Sapience postflight notes. It departs from the research report in three places: exit-2 notes are parked rather than replayed (set_aside would duplicate permanently), the spool is a self-ignoring directory so consumer repos are covered without a root .gitignore edit, and two locks replace one. It also reclassifies server error bodies as exit 1 in sapience-remember.sh.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md",
+      "summary": "Single-phase light plan: self-ignoring specs/.sapience-spool/ queue, drain at the start of postflight-sapience-notes.sh, content-hash dedupe, exit-1-only replay, tests and contract doc."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 1,
+  "blockers": [],
+  "dispatch_seq": 10,
+  "next": {
+    "verdict": "implement",
+    "rationale": "Design is fully scoped against completed research; the remaining choices are settled in the plan's Decisions section.",
+    "evidence": [
+      "research confirmed /ingest-kos accepts no idempotency key",
+      "plan passes validate-artifact.sh"
+    ]
+  }
+}
