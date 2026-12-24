@@ -1,7 +1,7 @@
 # Implementation Plan: Task #907
 
 - **Task**: 907 - Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: reports/01_concurrent-sweep-fixture-contention.md

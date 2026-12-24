@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,904,907,912,920 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,904,912,920 | -- | extensions, literature, neovim, ... |
 | 2 | 540,593,815,883,891,896,905,906,918 | 533,798,877,887,888 | extensions, orchestrator, agent-system, ... |
 | 3 | 916,919 | 593,896 | agent-system, in-session-clearable consent gates |
 | 4 | 917 | 916,918 | in-session-clearable consent gates |
@@ -50,7 +50,6 @@ next_project_number: 921
 877 [IMPLEMENTING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
-907 [IMPLEMENTING] — Make test-handoff-dispatch-identity.sh and...
 920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
@@ -338,7 +337,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 907. Flaky suites under concurrent sweep
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

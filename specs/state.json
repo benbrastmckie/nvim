@@ -97,7 +97,7 @@
     {
       "project_number": 907,
       "project_name": "flaky_suites_under_concurrent_sweep",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.",
       "topic": "agent-system",
@@ -109,7 +109,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh"
       ],
       "created": "2026-12-20T15:43:57Z",
-      "last_updated": "2026-12-24T02:56:07Z",
+      "last_updated": "2026-12-24T06:01:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "flaky_suites_under_concurrent_sweep",
