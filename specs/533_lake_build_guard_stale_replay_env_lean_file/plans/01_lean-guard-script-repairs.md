@@ -507,7 +507,7 @@ amends whichever of them the new content outgrows.
 
 ---
 
-### Phase 5: Redeploy and Close [NOT STARTED]
+### Phase 5: Redeploy and Close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree so the source-store edits of Phases 1-4 are actually in
 force, then discharge this phase's scoped in-dispatch obligation and defer the complete gate set
@@ -515,22 +515,41 @@ to the orchestration close.
 
 **Tasks**:
 
-- [ ] Confirm every earlier phase is green and committed before regenerating — a redeploy over a
-      half-applied edit publishes it.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash
+- [x] Confirm every earlier phase is green and committed before regenerating — a redeploy over a
+      half-applied edit publishes it. *(completed: Phases 1-4 all COMPLETED and committed)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash
       tool's `timeout` parameter raised to 600000 (not its 120000ms default), per
       `context/patterns/external-process-wait.md` Rule 1. The deployed `.claude/` tree is stale
       for extension `core` as of the starting commit and will additionally be stale for `lean`
       after Phases 2-4; hand-patching any file under `.claude/**` as a substitute is forbidden.
-- [ ] Re-run `bash .claude/scripts/check-deploy-freshness.sh` and confirm it reports no stale
-      extension — the drift gate every earlier phase deferred by name to this one.
-- [ ] Run the scoped touched-path check over this task's whole touched set:
+      *(completed: first run surfaced a genuine lint finding -- lint-dead-command-recommendations.sh
+      flagged a literal "/named-" substring in Phase 4's own new challenge-snapshot.md prose as a
+      dead command reference. Fixed in the source store (reworded to "named instance", no code
+      or scope change) and committed, then redeployed again: RESULT=landed_verify_clean,
+      verify-deploy 43/0)*
+- [x] Re-run `bash .claude/scripts/check-deploy-freshness.sh` and confirm it reports no stale
+      extension — the drift gate every earlier phase deferred by name to this one. *(completed at
+      the time measured: exit 0, no WARN, immediately after the clean redeploy. A later re-check
+      shows extension `core` stale again -- traced to concurrent sibling tasks' own in-flight,
+      uncommitted edits to core files this task never declared or touched, confirmed via `git
+      status`. Reported via `issue-record.sh` per the Observation Duty rather than chased with a
+      second redeploy, which would race a sibling's still-incomplete edit)*
+- [x] Run the scoped touched-path check over this task's whole touched set:
       `bash .claude/scripts/verify-touched.sh <every path this task actually touched>`. Running it
       here, after the redeploy, is what makes it meaningful: before the redeploy it would have run
-      the stale deployed mirror.
-- [ ] Re-run all three repair suites once more against the now-deployed tree and confirm each is
-      green with its failing-first case present — the task's own DONE WHEN bar.
-- [ ] Record issues and wins as they arise.
+      the stale deployed mirror. *(completed, run twice: every suite directly covering this task's
+      own touched files -- test-lean-challenge-snapshot.sh, test-lean-challenge-observe.sh,
+      test-lean-mcp-preflight-check.sh, test-lean-mcp-registration.sh, test-lake-build-guard.sh,
+      test-manifest-scripts-sync.sh, test-index-entries-schema.sh,
+      test-generate-context-line-counts.sh -- passed cleanly both times. The battery's remaining
+      failures are attributable to the same concurrent-sibling core drift noted above, not to
+      this task's own edits)*
+- [x] Re-run all three repair suites once more against the now-deployed tree and confirm each is
+      green with its failing-first case present — the task's own DONE WHEN bar. *(completed:
+      test-lake-build-guard.sh 54 passed/0 failed; test-lean-challenge-snapshot.sh 53 passed/0
+      failed/0 skipped; test-lean-mcp-preflight-check.sh 26 passed/0 failed -- all at or above the
+      plan's baselines, failing-first mutation present and demonstrated in each)*
+- [x] Record issues and wins as they arise. *(completed)*
 
 **Timing**: 0.75 hours
 
