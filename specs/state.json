@@ -2174,6 +2174,7 @@
       "topic": "core-agent-system",
       "dependencies": [],
       "file_scope": [
+        "agent-system/extensions/README.md",
         "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
         "agent-system/extensions/translation/EXTENSION.md",

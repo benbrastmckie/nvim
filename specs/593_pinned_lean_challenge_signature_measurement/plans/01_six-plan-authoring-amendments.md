@@ -230,16 +230,23 @@ untouched.
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree so every edited source-store file reaches its consumers, and
 close the task's verification.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Re-check the deployed-vs-source drift gate and `generate-context-line-counts.sh --check`.
-- [ ] Confirm the deployed `plan-format.md` carries all six rules with an enforcement level each,
-      matching the source.
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed:
+      landed, RESULT=landed_verify_red -- the deploy itself landed cleanly; the 3/43 fast-gate
+      findings all trace to the concurrent sibling task 888's still-mid-authoring `translation`
+      extension manifest, not to this task's own touched paths; recorded non-blocking in the
+      issue log)*
+- [x] Re-check the deployed-vs-source drift gate and `generate-context-line-counts.sh --check`.
+      *(completed: `--check` reports CHECK PASSED, 637/637 exact; deployed `plan-format.md` is
+      byte-identical to the source-store copy)*
+- [x] Confirm the deployed `plan-format.md` carries all six rules with an enforcement level each,
+      matching the source. *(completed: diff against source is empty; all six new subsections
+      present)*
 
 **Timing**: 30 minutes
 
@@ -259,13 +266,16 @@ close the task's verification.
 
 ## Testing & Validation
 
-- [ ] All six rules present in `plan-format.md`, each with an enforcement level stated as blocking
-      or advisory (the task's DONE WHEN bar).
-- [ ] `test-lean-plan-compliance-check.sh` passes with the new unmeasured-pin fixtures.
-- [ ] `test-validate-artifact.sh`'s existing tests pass.
-- [ ] If A5 changed the checker: a run shows it passing the re-measured enumerated plan and still
+- [x] All six rules present in `plan-format.md`, each with an enforcement level stated as blocking
+      or advisory (the task's DONE WHEN bar). *(completed)*
+- [x] `test-lean-plan-compliance-check.sh` passes with the new unmeasured-pin fixtures.
+      *(completed: 39/39 pass)*
+- [x] `test-validate-artifact.sh`'s existing tests pass. *(completed: 208/208 pass)*
+- [x] If A5 changed the checker: a run shows it passing the re-measured enumerated plan and still
       warning on a prose plan of the same size, guidance and implementation stating one figure.
-- [ ] `generate-context-line-counts.sh --check` reports CHECK PASSED after the redeploy.
+      *(deviation: N/A -- A5 did not change the checker; route (c), no change, per Phase 1)*
+- [x] `generate-context-line-counts.sh --check` reports CHECK PASSED after the redeploy.
+      *(completed: 637/637 exact)*
 
 ## Artifacts & Outputs
 
