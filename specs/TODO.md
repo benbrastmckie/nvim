@@ -46,7 +46,7 @@ next_project_number: 924
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 921 [PLANNED] — Add an efficiency-versus-reliability criterion to every open...
-922 [PLANNING] — Cut the eager-context surface back under its own gate...
+922 [PLANNED] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
 
@@ -109,10 +109,11 @@ DONE WHEN.
 ---
 
 ### 922. Reduce eager context surface
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md]
 
 **Description**: Cut the eager-context surface back under its own gate baseline, which it currently exceeds. Every session and every dispatched subagent pays this surface before reading a single task file.
 

@@ -1,0 +1,40 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md",
+      "summary": "Two-phase plan: cut ten passages (about 5,970 B estimated) from five eager sources with the 82,900 B baseline unmoved, then measure, ratchet merge-source ceilings, redeploy and show enforcement still fires."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every figure in the description was re-derived at fd767753c, each candidate cut has a named non-eager home and a byte estimate, and gate and suite baselines are measured and recorded in the plan; no research, revision or division is needed.",
+    "evidence": [
+      "measure-eager-context.sh --check at fd767753c: TOTAL 86915 B against baseline_bytes 82900 (4015 B over), matching the description",
+      "Overage reconciled to the byte: logos EXTENSION.md 1656 + typst EXTENSION.md 2362 + 2 separators + 24 B state-management.md edit = 4044 = 86915 - 82871; nix was already loaded, so the description's nix attribution is refuted",
+      "Ten candidates estimated at 5970 B total, about 1950 B past the 4015 B needed",
+      "Baselines at fd767753c: Phase 1 suite set 15/15 pass; gates 4, 5, 13 pass; gate 3 fails on 3 translation-extension findings; gate 20 fails only on the eager-load sub-check"
+    ]
+  },
+  "next_steps": "Run /orchestrate 922 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1798130911_314721_922",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 2,
+    "estimated_hours": 3.5,
+    "dependency_waves": [[1], [2]]
+  },
+  "memory_candidates": [
+    {
+      "content": "The Gate 20 eager-load baseline (orchestrator-context-budget.json eager_load.baseline_bytes) is a fixed total that is blind to extension load state: loading an extension adds its whole claudemd merge source (EXTENSION.md or merge-sources/claudemd.md) to the predicted assembled .claude/CLAUDE.md, and an auto-loaded dependency adds its own on top. To attribute any eager-load overage, first diff the active-extension key list of .claude-extensions.json (HEAD vs working tree, or vs the commit of the last clean measurement) and sum the newly active extensions' merge-source bytes; only the remainder is content regrowth in existing files. In one measured case the entire 4,044 B delta was one extension plus its dependency, with 24 B of real regrowth.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["eager-context", "gate20", "baseline_bytes", "extension-load", "attribution", "measure-eager-context"]
+    }
+  ],
+  "dispatch_seq": 2
+}

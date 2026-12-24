@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 2,
+  "summary": "Wrote a two-phase plan that brings the eager-context surface from 86,915 B to at or below the unmoved 82,900 B baseline by cutting ten passages (about 5,970 B estimated) from five eager sources, each with a named non-eager home, then measuring, ratcheting the merge-source ceilings, redeploying and showing enforcement still fires. Every figure in the description was re-derived at fd767753c; the nix attribution was refuted (the delta is logos plus its auto-loaded typst dependency). Gate and suite baselines are measured and recorded in the plan. Three issue-log entries recorded (one attribution correction, one test-fixture gap, one win).",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md",
+      "summary": "Two-phase plan: cut ten passages from five eager sources with the 82,900 B baseline unmoved, then measure, ratchet, redeploy and close."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 2,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every figure in the description was re-derived at fd767753c, each candidate cut has a named non-eager home and a byte estimate, and gate and suite baselines are measured and recorded in the plan; no research, revision or division is needed.",
+    "evidence": [
+      "measure-eager-context.sh --check at fd767753c: TOTAL 86915 B against baseline_bytes 82900 (4015 B over), matching the description",
+      "Overage reconciled to the byte: logos EXTENSION.md 1656 + typst EXTENSION.md 2362 + 2 separators + 24 B state-management.md edit = 4044 = 86915 - 82871; nix was already loaded, so the description's nix attribution is refuted",
+      "Ten candidates estimated at 5970 B total, about 1950 B past the 4015 B needed",
+      "Baselines at fd767753c: Phase 1 suite set 15/15 pass; gates 4, 5, 13 pass; gate 3 fails on 3 translation-extension findings; gate 20 fails only on the eager-load sub-check"
+    ]
+  }
+}
