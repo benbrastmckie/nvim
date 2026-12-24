@@ -77,34 +77,34 @@ group once green; the library and its manifest entry land together.
 - [x] Add `lib/sapience-spool-lib.sh` to `manifest.json`'s `provides.scripts`. *(completed)*
 
 *2. Wire `scripts/postflight-sapience-notes.sh`*
-- [ ] Source the library only if present; if absent (partial deploy), behave as today.
-- [ ] Root the spool at `resolve_checkout_toplevel "$PROJECT_ROOT"` (fallback `PROJECT_ROOT`), so a
-  linked worktree's notes land in the parent checkout and outlive the worktree.
-- [ ] Order: presence guard, read notes, resolve the project key once if there are notes or
+- [x] Source the library only if present; if absent (partial deploy), behave as today. *(completed)*
+- [x] Root the spool at `resolve_checkout_toplevel "$PROJECT_ROOT"` (fallback `PROJECT_ROOT`), so a
+  linked worktree's notes land in the parent checkout and outlive the worktree. *(completed)*
+- [x] Order: presence guard, read notes, resolve the project key once if there are notes or
   replayable entries, **drain**, then the existing zero-notes branch and note loop. The drain must
-  precede the zero-notes `exit 0`. Still at most one `GET /v1/people/projects` per run.
-- [ ] If a project binding exists but its key did not resolve, skip the drain for this run: queued
-  notes can wait, and an untagged write is permanent.
-- [ ] Drain, under a non-blocking `.drain.lock` (skip if held), at most 20 entries per run:
+  precede the zero-notes `exit 0`. Still at most one `GET /v1/people/projects` per run. *(completed)*
+- [x] If a project binding exists but its key did not resolve, skip the drain for this run: queued
+  notes can wait, and an untagged write is permanent. *(completed)*
+- [x] Drain, under a non-blocking `.drain.lock` (skip if held), at most 20 entries per run:
   - exit 0: remove the entry at once, not at the end of the drain, and remember its hash;
   - exit 1: record the failure and **stop draining** (about 30 seconds per attempt in an
     outage); moving it to the tail stops one bad entry blocking the queue;
-  - exit 2: park it.
-- [ ] Park an exit-1 entry once it has 5 or more attempts **and** was staged over 24 hours ago, so
-  many completions inside one outage cannot park a good note. Parked entries stay on disk.
-- [ ] Record at most one `infrastructure/transport unavailable` row per halted drain, and one
-  `--resolution open` row, naming the subject and the spool path, when an entry is parked.
-- [ ] Note loop: skip a note whose hash was replayed this run or is still queued. The same
-  `.return-meta.json` can reach this script twice (live path, then `reconcile-task-status.sh`).
-- [ ] On a failed live note, append it (exit 1 replayable, exit 2 parked) and state the outcome in
+  - exit 2: park it. *(completed)*
+- [x] Park an exit-1 entry once it has 5 or more attempts **and** was staged over 24 hours ago, so
+  many completions inside one outage cannot park a good note. Parked entries stay on disk. *(completed)*
+- [x] Record at most one `infrastructure/transport unavailable` row per halted drain, and one
+  `--resolution open` row, naming the subject and the spool path, when an entry is parked. *(completed)*
+- [x] Note loop: skip a note whose hash was replayed this run or is still queued. The same
+  `.return-meta.json` can reach this script twice (live path, then `reconcile-task-status.sh`). *(completed)*
+- [x] On a failed live note, append it (exit 1 replayable, exit 2 parked) and state the outcome in
   the existing single issue row; if the append itself fails, say so and use `--resolution open`.
-  Malformed entries (missing subject or value) are never spooled.
-- [ ] `--dry-run`: print what would be replayed; never call the writer for a queued entry, append,
-  remove or park. The writer's dry run exits 0 without sending anything, and exits 1 with no token.
-- [ ] Update the header contract (it says "never retries").
+  Malformed entries (missing subject or value) are never spooled. *(completed)*
+- [x] `--dry-run`: print what would be replayed; never call the writer for a queued entry, append,
+  remove or park. The writer's dry run exits 0 without sending anything, and exits 1 with no token. *(completed)*
+- [x] Update the header contract (it says "never retries"). *(completed)*
 
 *3. Tests (no real vault or outage)*
-- [ ] Extend `scripts/tests/test-postflight-sapience-notes.sh`: copy the library into
+- [x] Extend `scripts/tests/test-postflight-sapience-notes.sh`: copy the library into
   `build_scratch`, and let the stub fail with a chosen exit code and for all subjects. Cases:
   - failure spools the note with the right fields; `git status --porcelain` does not show
     the spool;
@@ -118,8 +118,10 @@ group once green; the library and its manifest entry land together.
   - binding present with an unresolved key defers the drain;
   - library absent matches current behavior;
   - end to end with the real writer: a failing curl stub spools the note, a succeeding one drains it.
-- [ ] Extend `scripts/tests/test-sapience-remember.sh` with a POST stub branch: error body exits 1;
+  *(completed: 10 new cases, 12-21, 78 total cases passing)*
+- [x] Extend `scripts/tests/test-sapience-remember.sh` with a POST stub branch: error body exits 1;
   `gated`, non-empty `set_aside` and `written: 0` still exit 2; `written: 1` exits 0.
+  *(completed: Case 8a-8e, 16 total cases passing)*
 
 *4. Contract documentation*
 - [ ] `per-repo-scoping.md`: in "The Tagged-Write Call Site", replace the "never retries
