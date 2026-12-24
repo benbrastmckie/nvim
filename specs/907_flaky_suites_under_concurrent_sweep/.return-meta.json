@@ -1,0 +1,60 @@
+{
+  "status": "researched",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md",
+      "summary": "Identifies two independent root causes: test-orchestrate-recover-outcome.sh's hardcoded /tmp/caseN.stderr paths collide with test-orchestrate-check-dispatch-fresh.sh's identical literal names under run-all.sh's parallel pool; test-handoff-dispatch-identity.sh captures window_start after its fixture already wrote the handoff file, leaving a margin-free 1-second mtime race."
+    }
+  ],
+  "next_steps": "Run /orchestrate 907 to create an implementation plan",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/tests/test-handoff-recover-outcome-concurrent.sh"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh and agent-system/extensions/core/scripts/tests/test-handoff-dispatch-identity.sh",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two concrete, independently-diagnosed, localized fixes (a fixed-path rename in one suite, a reorder of one timestamp capture in another) plus one small new regression-guard test, with no architectural ambiguity left to resolve.",
+    "evidence": [
+      "root cause confirmed by direct code reading and a literal-string grep match against a second suite",
+      "root cause for the second suite corroborated by a live timing measurement",
+      "fix scope is two existing files plus one small new test file, no design decisions pending"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In this codebase's shell test suites, a hardcoded /tmp/caseN.stderr (or similarly literal, non-mktemp) capture path is a real, repeatable concurrency hazard under tests/run-all.sh's default --jobs auto parallel pool: two suites using the identical literal basename for the same purpose (observed: test-orchestrate-recover-outcome.sh and test-orchestrate-check-dispatch-fresh.sh both use /tmp/case1.stderr, case2.stderr, case7.stderr, case8.stderr) will race-truncate each other's file when scheduled concurrently, since neither basename is in run-all.sh's LOAD_SENSITIVE_BASENAMES exclusion list. Grep `/tmp/case[0-9]` or similar literal patterns across tests/*.sh before trusting a suite's self-reported isolation via $WORKDIR alone.",
+      "category": "PATTERN",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["run-all.sh", "flaky-test", "tmp-path-collision", "parallel-pool", "mktemp"]
+    },
+    {
+      "content": "common_repo_root() (lib/common.sh) resolves PROJECT_ROOT by pure path arithmetic (cd \"$dir/../..\") rather than a git-aware rev-parse --show-toplevel lookup. This means a test suite that copies collaborator scripts into a synthetic $WORKDIR/.claude/scripts/ sandbox gets correctly-sandboxed task-lock.sh mutex directories (specs/.scope-lock/ etc.) for free, with no risk of accidentally resolving to the real repository's locks -- a useful fact when auditing a sandboxed test suite for cross-process contention: the mutex/lock layer is not the place to look if the sandbox copies the collaborator scripts.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["common_repo_root", "PROJECT_ROOT", "task-lock.sh", "sandbox", "test-isolation"]
+    },
+    {
+      "content": "A test that captures a wall-clock window_start AFTER its own fixture setup has already written the file whose mtime will be compared against that window_start is margin-free by construction when both timestamps use 1-second-granularity `date +%s`: the comparison only passes if the entire preceding fixture-setup sequence (mkdir, file copies, git init/add/commit) completes within the same whole epoch second as the later timestamp capture. This is the specific shape to look for when a suite is 'flaky under concurrent load, reliably green alone' and shows no literal shared-path or shared-session-id symptom: check whether a captured timestamp is ordered AFTER a dependent file write rather than before it, mirroring the real system's causal order.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/reports/01_concurrent-sweep-fixture-contention.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["timestamp-race", "mtime", "test-flakiness", "ordering-bug", "window_start"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798079940_0d78ac_907",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 2
+  }
+}
