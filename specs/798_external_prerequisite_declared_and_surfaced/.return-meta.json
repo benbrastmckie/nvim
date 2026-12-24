@@ -1,0 +1,58 @@
+{
+  "status": "researched",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md",
+      "summary": "Designs a per-entry advisory external_prerequisites field (repo/anchor/note), modeled on the existing migrated_from precedent, surfaced via orchestrate-suggest-next-batch.sh's render_verdict_evidence() and a new Class L in orchestrate-predispatch-review.sh, and rules that the surface names the prerequisite without claiming its external status rather than building a cross-repo reader."
+    }
+  ],
+  "next_steps": "Run /orchestrate 798 to create an implementation plan",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/rules/state-management.md",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/update-task-status.sh (the field's writer, alongside its schema/validator/surfacing-site/doc siblings named in proposed_file_scope)",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Many files (schema, writer, validator, two display call sites, two docs, four test files) with a real dependency order -- the schema/field-shape decision must land before the validator check and writer flags can be written against it, and the two display-site edits are independent of each other but both depend on the field existing -- matching the phased_plan worked example's own shape (several files plus a shared schema/registry entry plus a deferred-until-ready verification step).",
+    "evidence": [
+      "11 files across schema, writer, validator, two surfacing scripts, two docs, and four test files",
+      "schema/KNOWN_ENTRY_FIELDS drift-tested pair must land before or with the validator check",
+      "two display sites (render_verdict_evidence(), Class L) are independent of each other but both depend on the field shape landing first",
+      "no refuted premise and no further unknowns remain -- this round closes the design question rather than leaving it for another research pass"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "When a task asks for a cross-repository advisory field on a task record, check context/schemas/state-schema.json's migrated_from field first -- it is an already-settled precedent for a per-entry, documented-optional, purely-informational object naming another repository (repo/project_number/project_name triple) that 'MUST never affect dispatch eligibility, dependency waves, or admission', plus context/patterns/cross-repo-task-migration.md's durable-anchor convention (prefer project_name over a renumbered project_number). Separately, context/patterns/file-footprint-overlap.md's 'Cross-Repository Scope -- Adjudicated Limitation' subsection records a settled 'SCOPE -- RULED: PER-REPO, no cross-repo global queue/gate' ruling reached after a real counterexample -- strong prior art against building any cross-repo read, even a read-only/fail-soft one, for a display-only advisory surface.",
+      "category": "PATTERN",
+      "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["cross-repository", "migrated_from", "advisory field", "state.json schema", "per-repo scope ruling"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798079940_0d78ac_798",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7,
+    "issue_log_contribution": 1
+  }
+}

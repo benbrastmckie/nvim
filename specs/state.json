@@ -97,7 +97,7 @@
     {
       "project_number": 907,
       "project_name": "flaky_suites_under_concurrent_sweep",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run, so a sweep stops reporting a NEW failure that is really a shared-fixture collision. Measured in one run: a verify-touched.sh sweep reported 2 NEW failing suites that an identical sweep minutes earlier did not (85 passed, 0 NEW), and both named suites PASS when run in isolation immediately afterwards. A suite that fails only beside its siblings and passes alone is contending for shared state, not detecting a regression, and every such report costs an operator a real investigation and teaches them to discount a NEW count that is meant to be trusted. Both suites touch orchestration handoff and recovery state, the two areas most likely to reach a fixed path under specs/.orchestration or a session-keyed temp file that a sibling also writes. Find what the two contend over, give each suite its own scoped fixture, and land a regression guard that runs the pair concurrently and demands both pass. Research whether the contention is a fixed path, a shared session id, or the test runner own working directory before changing either suite.",
       "topic": "agent-system",
@@ -106,7 +106,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh"
       ],
       "created": "2026-12-20T15:43:57Z",
-      "last_updated": "2026-12-20T15:43:57Z",
+      "last_updated": "2026-12-24T02:40:45Z",
       "audit_verdict": {
         "proposal": {
           "id": "flaky_suites_under_concurrent_sweep",
@@ -123,7 +123,8 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "session_id": "sess_1798079940_0d78ac_907"
     },
     {
       "project_number": 906,
@@ -399,12 +400,12 @@
     {
       "project_number": 877,
       "project_name": "fix_two_red_core_suites_subprocess_and_fixture",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "description": "Make the core suite battery green in the source store and honest in a deploy consumer: one red suite here, and three defects that make a consumer repository report a false red or a false skip.\n\nEDIT TARGETS (under `agent-system/extensions/core/scripts/`): `lib/batch-admission-lib.sh` or `tests/test-batch-admission-lib.sh`, `tests/test-verify-deploy-context-budget.sh`, `lib/specs-ignore-lib.sh`, `check-runtime-file-tracking.sh`, `tests/run-all.sh`, `verify-touched.sh`, `tests/known-failures.txt`, `deploy-headless.sh`.\n\nPARTS.\n1. Red suite (877). `test-batch-admission-lib.sh` reports 140 passed, 1 failed (measured 2026-12-18): case 21e asserts layer 3 issues one git subprocess regardless of dirty-path count, and the measured count scales with the paths. Establish from the library's header and call sites whether the library unbatched a call or the assertion claims a guarantee never made, fix whichever is wrong, and record the verdict with its evidence. `test-verify-deploy-context-budget.sh` passes today, but its baseline fixture consults the live deployed tree: isolate it, verified by the suite passing against a deliberately drifted deployed tree. No assertion is deleted or weakened without a recorded rationale.\n2. Ignore predicate (875, archived). `specs_tree_is_gitignored()` uses index-aware `git check-ignore`, which returns 1 for `specs` when any file under it is tracked. It returns 0 for the mixed posture (tree excluded, tracked files beneath), with a regression fixture covering mixed and pure postures; `path_is_gitignored()` still returns 1 for a tracked path matching an ignore rule; `check-runtime-file-tracking.sh` reports Check C SKIPPED, not FAILED, in the Sapience app repository, and its remediation text stops advising removal of an exclude line where that is wrong. Measured there: `git check-ignore --no-index -v -- specs` returns 0 where the default form returns 1 [CARRIED-UNVERIFIED: task 875].\n3. Skip channel (876, archived). A suite declares source-store-only applicability through a documented channel `run-all.sh` and `verify-touched.sh` honour; the six suites that need a source store (`test-deploy-propagation.sh`, `test-gate-cache-equivalence.sh`, `test-git-commit-scoped.sh`, `test-routing-resolution.sh`, `test-source-store-path-lib.sh`, `test-validate-artifact.sh`, `test-verify-deploy-gate-selection.sh` are the candidates: confirm which six in the archived record) report SKIPPED in a consumer, verified by a run in the Sapience app repository; a zero exit from a skipped suite is never counted as a pass; the `known-failures.txt` row for `test-gate-cache-equivalence.sh` points at the channel.\n4. Orphan prune (849, archived). `deploy-headless.sh` removes deployed files no extension owns. The retire-or-keep question is settled: `implement.md`, `plan.md` and `research.md` are retired, because `/orchestrate` is the only lifecycle entry point; no extension `commands/` directory holds them, and at least ten consumer repositories still carry them (measured 2026-12-18). They are the sole cause of the standing `test-common-lib.sh` single-source failure in consumers.\n\nDONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh` reports 2 passed here; parts 2 to 4 hold in a consumer after a redeploy.",
       "topic": "agent-system",
       "created": "2026-12-16T09:16:11Z",
-      "last_updated": "2026-12-18T08:18:11Z",
+      "last_updated": "2026-12-24T02:39:56Z",
       "file_scope": [
         "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
         "agent-system/extensions/core/scripts/deploy-headless.sh",
@@ -467,7 +468,13 @@
           "timestamp": "2026-12-18T08:18:11Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798079940_0d78ac_877"
     },
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
@@ -845,7 +852,7 @@
     {
       "project_number": 533,
       "project_name": "lake_build_guard_stale_replay_env_lean_file",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
       "description": "Three repairs to Lean guard scripts, each a measured defect.\n\nREPAIR 1 (533), stale replay. `lake-build-guard.sh build -- env lean FILE` replayed the previous run's captured output, with errors citing line numbers of FILE's old contents, after FILE was rewritten at the same path. The staleness fingerprint does not cover a file argument forwarded to `env lean`. Edit `agent-system/extensions/core/scripts/lake-build-guard.sh`; extend `tests/test-lake-build-guard.sh`. Acceptance: a failing-first test runs `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the identical command without `--no-share`, and asserts the new outcome; the test is shown failing against the unmodified script. The header's staleness policy agrees in writing with the landed behaviour, so a reader of the header alone can predict the file-argument case.\n\nREPAIR 2 (544, archived), fixture-dependent pin. `lean/scripts/lean-challenge-snapshot.sh` forces every matched declaration body to `sorry`, fixture `def`s included, so a gate statement mentioning a model-layer fixture cannot be pinned. Acceptance: the failure is reproduced against the source-store script and the summary names which elaboration step fails; one design option is implemented and the rejected ones recorded, stating what remains of the every-body-is-`sorry` invariant and why a challenge module still cannot smuggle in a proof; a fixture-dependent statement is expressible and mechanically checked; `test-lean-challenge-snapshot.sh` reports zero failures with a failing-first case; the exit-code distinction is implemented or its deferral recorded. Research report: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md`.\n\nREPAIR 3 (550, archived), index tier. `lean_local_search` reported `index: unavailable` at research start, so every absence claim that round was grep-backed, and nothing carried that to the planner. `lean/scripts/lean-mcp-preflight-check.sh --dispatch-block` already injects a readiness block: change what its verdict line says, not the prose under it. Acceptance: a degraded index is measured, or its possibility surfaced, at dispatch start and reaches the planner in machine-readable form. The probe's contract holds: always exits 0, one line of valid JSON, warns and never blocks, silent on success.\n\nDONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-guide.md` matches the landed probe behaviour.",
@@ -863,7 +870,7 @@
       ],
       "artifacts": [],
       "created": "2026-10-11T10:03:21Z",
-      "last_updated": "2026-12-18T08:18:06Z",
+      "last_updated": "2026-12-24T02:40:20Z",
       "parent_task": null,
       "migrated_from": {
         "repo": "BimodalLogic",
@@ -894,7 +901,13 @@
           "timestamp": "2026-12-18T08:18:06Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798079940_0d78ac_533"
     },
     {
       "project_number": 540,
@@ -1435,7 +1448,7 @@
     {
       "project_number": 798,
       "project_name": "external_prerequisite_declared_and_surfaced",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "A task can name a prerequisite in another repository, surfaced but never gating",
       "description": "Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.\n\nGROUND (measured 2026-12-09). `dependencies` is an array of integers scoped to one `specs/state.json`: an edge between repositories is not expressible, nothing gates on it and no surface warns. Live instance: the offload-transport record here required proof \"on a real control rather than a toy\", and that proof was a record in `~/Projects/Sapience/sapience-hackathon`; admission here reported the transport ready behind its local chain alone. A second instance: the cost-model record here depended on the primary-source cost check there.\n\nNON-GOAL, deliberate. No cross-repository dependency resolver, no read of another store's `state.json` at admission, no gating, deferring or blocking on an external record's status. That design is rejected as large, stateful and failure-prone, and as putting a cross-store read into an admission path whose single source of truth is local.\n\nWORK.\n1. A declared, advisory field on a task record naming, per external prerequisite: the repository, the record by a durable anchor (numbers are renumbered; research chooses project_name, title or a repo-qualified pair), and one sentence of what is waited on. Research decides the field name and placement, and states why the name will not be mistaken for a gating edge.\n2. Surfacing at exactly two sites: the batch-suggestion command, and `scripts/orchestrate-predispatch-review.sh` as a new class row in its advisory, never-blocking posture, charged against nothing.\n3. Schema and writer: `scripts/validate-state.sh` accepts and shape-checks the field; `scripts/update-task-status.sh` sets and clears it; `rules/state-management.md` documents it with the non-gating property in the rule text.\n4. The status question: either establish a cheap, read-only, fail-soft way to read the external record's status, stating what happens when the other repository is absent, unreadable or mid-write, or rule that the surface names the prerequisite without claiming its state. Guessing a status is worse than declining to show one.\n\nCONSTRAINTS. Additive only: no admission verdict, defer gate, cycle charge or exit status changes, and a record carrying the field admits and dispatches as today. No write to another repository; no synchronisation of records between stores. All paths are under `agent-system/extensions/core/`.\n\nDONE WHEN. A record declares a prerequisite in another store and the declaration survives `validate-state.sh`; both surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; an absent or unreadable other repository degrades without failing the surface; the rule text states the non-gating property.",
@@ -1443,14 +1456,26 @@
       "priority": "medium",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/rules/state-management.md",
         "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
-        "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/update-task-status.sh",
-        "agent-system/extensions/core/rules/state-management.md"
+        "agent-system/extensions/core/scripts/validate-state.sh"
       ],
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "artifacts": [
+        {
+          "path": "specs/798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md",
+          "type": "report",
+          "summary": "Designs a per-entry advisory external_prerequisites field (repo/anchor/note), modeled on the existing migrated_from precedent, surfaced via orchestrate-suggest-next-batch.sh's render_verdict_evidence() and a new Class L in orchestrate-predispatch-review.sh, and rules that the surface names the prerequisite without claiming its external status rather than building a cross-repo reader."
+        }
+      ],
+      "next_artifact_number": 2,
       "dependency_rationale": {},
       "audit_verdict": {
         "proposal": {
@@ -1492,7 +1517,27 @@
         "degradations_count": 45
       },
       "roadmap_annotation": "follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch",
-      "last_updated": "2026-12-18T08:18:09Z"
+      "last_updated": "2026-12-24T02:48:09Z",
+      "session_id": "sess_1798079940_0d78ac",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Many files (schema, writer, validator, two display call sites, two docs, four test files) with a real dependency order -- the schema/field-shape decision must land before the validator check and writer flags can be written against it, and the two display-site edits are independent of each other but both depend on the field existing -- matching the phased_plan worked example's own shape (several files plus a shared schema/registry entry plus a deferred-until-ready verification step).",
+        "evidence": [
+          "11 files across schema, writer, validator, two surfacing scripts, two docs, and four test files",
+          "schema/KNOWN_ENTRY_FIELDS drift-tested pair must land before or with the validator check",
+          "two display sites (render_verdict_evidence(), Class L) are independent of each other but both depend on the field shape landing first",
+          "no refuted premise and no further unknowns remain -- this round closes the design question rather than leaving it for another research pass"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-24T02:48:09Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "task_type": "general",
@@ -2064,7 +2109,7 @@
     {
       "project_number": 904,
       "project_name": "spool_and_replay_sapience_postflight_notes",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "general",
       "title": "Spool and replay Sapience postflight notes so a vault outage no longer loses the batch",
       "description": "Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.\n\nPROBLEM (measured). During an /orchestrate run in the logos-frontend repo (session sess_1797727382_eb866a), 5 of 6 Sapience postflight notes for one completed task were lost permanently. Each failure reported `sapience-remember.sh: curl request to /ingest-kos failed after 3 retries`. Five consecutive losses are one outage outlasting the per-note retry ceiling, not five independent transport blips.\n\nROOT CAUSE (located in the source store at agent-system/extensions/sapience/ -- NOT a deployed .claude/** mirror, and NOT the vendor-owned ~/.sapience/mcp.py MCP-tool gap, which genuinely cannot be intercepted from a consumer repo; this is a different, extension-owned and fixable surface):\n- scripts/sapience-remember.sh:315-320 posts to /ingest-kos with `curl -sS --connect-timeout 3 --max-time 8 --retry 3 --retry-delay 1 --retry-connrefused`, a per-note ceiling of roughly 30 seconds. Its own comment at lines 302-306 records that the retry was added because \"a single transport blip used to lose the note outright\", and that same comment at line 303 already names the gap: \"the caller in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure\".\n- scripts/postflight-sapience-notes.sh:27-29 holds the actual structural gap: it issues one sapience-remember.sh call per honored note and, on a non-zero exit, mirrors the failure to issue-record.sh as one `infrastructure/transport unavailable` row and CONTINUES -- its own header states \"never aborts on first failure, never retries\". There is no durable queue, no spool, no replay.\n- Consequence: the existing retry only covers an outage shorter than one note's ceiling. Anything longer loses every note in the batch with no recovery path.\n\nCONSTRAINT ANY FIX MUST RESPECT. sapience-remember.sh:308-314 records a deliberate tradeoff: a write through /ingest-kos is PERMANENT and the endpoint accepts no idempotency key, so naive replay risks duplicate KOs in the vault's review queue. That comment explicitly says \"If the endpoint ever accepts an idempotency key, pass it here and this tradeoff disappears\". RESEARCH MUST ESTABLISH whether /ingest-kos now accepts such a key BEFORE choosing between passing a key to the endpoint, a local sent-ledger, or a content-hash dedupe. Do not assume.\n\nWHAT THE FIX MUST ACHIEVE. A note that fails to post is persisted to a durable local spool rather than dropped, and is replayed on a later run, with duplicate-suppression that respects the permanence constraint above.\n\nSETTLED SCOPE DECISION (operator-confirmed, do not re-litigate). The replay drain runs at the start of each postflight-sapience-notes.sh run ONLY. A SessionStart drain was considered and deliberately excluded: it would change the extension's settings-fragment.json hook surface, which every repo loading the extension inherits, and the operator chose the narrower blast radius. Keep every edit inside the extension's own scripts/ tree plus the one domain doc. Consequence accepted: notes recover on the next completed task in that repo, not sooner.\n\nRESEARCH POINTERS (two corrections to the creation-time brief, both verified at creation time -- re-verify, do not trust blindly):\n- There is NO existing `spool` anywhere in the extension. `grep -rni spool agent-system/extensions/sapience/` returns nothing. The creation-time brief asserted sapience-remember.sh \"already contains a spool mention\" to be checked before designing a new one; that is false. The nearest existing prior art is the word \"queue\" at sapience-remember.sh:303 and :313 (prose, not a mechanism), and a genuinely relevant lock-beside-a-queue-directory pattern at scripts/sapience-tag-pending.sh:50, which takes a `.ledger.lock` next to its queue parent so it never races a concurrent writer. That locking pattern, not a nonexistent spool, is the real local precedent to follow for a concurrently-drained spool directory.\n- scripts/lib/sapience-api-lib.sh (shared API helpers, with sapience_api_init/sapience_post/sapience_get) is the natural home for shared spool/replay logic, BUT sapience-remember.sh does not source it at all -- it issues the raw curl above. The lib is currently sourced only by sapience-retrieve.sh, sapience-vault-read.sh, sapience-publish.sh and sapience-project-bind.sh. So siting the logic in the lib requires first wiring the writer to the lib (a larger change to a permanent-write path than it looks), or siting the spool helper elsewhere. Research must decide which, explicitly.\n- context/project/sapience/domain/per-repo-scoping.md documents the current contract in its \"Hazards\" and \"Tagged-Write Call Site\" sections and will need updating if the contract changes.\n\nVERIFICATION REQUIREMENT. A test that does not require a real vault outage -- an injectable failing endpoint or a forced-failure flag -- exercising both the spool-on-failure and the replay-with-dedupe paths. scripts/tests/ is the existing home for this extension's suites (test-postflight-sapience-notes.sh and test-sapience-remember.sh already exist and should be extended rather than duplicated).\n\nNOT DUPLICATES (backlog reconciliation). The audit returned every overlap verdict at a maximum semantic score of 0.029 -- mechanical file-territory overlap with closed Sapience tasks, i.e. noise, not genuine prior coverage. Two near neighbours are explicitly NOT duplicates: project 600 (sapience_retrieve_cold_start_retry) added a bounded cold-start retry on the vault READ path only, and project 635 (enforce_sapience_postflight_wrapup_write) mechanically anchored the postflight wrapup WRITE call site but gave it no durable queue. Neither provides a spool or replay for a failed write.\n\nSITING NOTE FOR THE IMPLEMENTER. Every edit lands under /home/benjamin/.config/nvim/agent-system/extensions/sapience/. Never hand-author under any repo's .claude/** deploy tree -- that tree is regenerated and such an edit is silently wiped. After implementation, each consuming repo picks the change up via its own redeploy.\n\nFILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh, agent-system/extensions/sapience/scripts/lib/, agent-system/extensions/sapience/scripts/tests/, agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
@@ -2094,7 +2139,9 @@
         "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
         "agent-system/extensions/sapience/scripts/sapience-remember.sh",
         "agent-system/extensions/sapience/scripts/tests/"
-      ]
+      ],
+      "last_updated": "2026-12-24T02:40:33Z",
+      "session_id": "sess_1798079940_0d78ac_904"
     },
     {
       "project_number": 912,
@@ -2776,7 +2823,7 @@
     {
       "project_number": 920,
       "project_name": "dry_run_writes_dependency_edge",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list",
       "description": "Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store.\n\nWHY. `--dry-run` is documented as mutating nothing (`commands/orchestrate.md`, `skill-orchestrate/SKILL.md`), so operators and agents use it to preview a batch. It writes a dependency edge when two tasks in the batch overlap on a file and have no edge. Observed 2026-12-23: a dry run over 533, 815, 877, 898, 906, 907 and 918 logged `AUTO-EDGE` and added 877 to task 918's `dependencies`, with a `serialization` rationale, in the live `specs/state.json`; `TODO.md` and `ROADMAP.md` were regenerated.\n\nCAUSE. `auto_serialization_edge()` calls `update-task-status.sh --depends-on-add` with no `dry_run` check, in the decision section both modes share. The script's other `specs/state.json` writes are meant to be guarded; its comments say so. The suite's dry-run group (\"dry-run mutates nothing\") uses a single task, so it never reaches a collision.\n\nEDIT TARGETS (under `agent-system/extensions/core/scripts/`): `orchestrate-cycle-plan.sh` and `tests/test-orchestrate-cycle-plan.sh`. Part 3 needs `update-task-status.sh` only if the edge is still written through it.\n\nPARTS.\n1. Under `--dry-run`, write nothing and report the edge a live run would add, naming both tasks and the shared path. The live path is unchanged.\n2. Check every other write the script can reach under `--dry-run`, directly or through a script it calls, and guard any that is not.\n3. The edge write ignores `--state-file`: `update-task-status.sh` always writes `$PROJECT_ROOT/specs/state.json` and takes no other path, so a run pointed at another state file writes to the live one. Make the edge write follow the path the run was given.\n\nDONE WHEN. A failing-first case runs `--dry-run` over two unordered tasks that share a file and shows the `specs/` tree byte-identical before and after, with the proposed edge in the report. A live run over the same pair still adds the edge. The suite passes.\n\nRemoves: nothing; the defect is a missing guard, so no removal answers it. Net: +40 lines.\n",
@@ -2811,7 +2858,7 @@
         "rationale": "no dependency or shared path; topic agent-system resolves to six open milestones"
       },
       "created": "2026-12-24T02:20:17Z",
-      "last_updated": "2026-12-24T02:20:17Z",
+      "last_updated": "2026-12-24T02:39:44Z",
       "audit_verdict": {
         "proposal": {
           "id": "dry_run_writes_dependency_edge",
@@ -2828,7 +2875,13 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798079940_0d78ac_920"
     }
   ],
   "completed_projects": [],
