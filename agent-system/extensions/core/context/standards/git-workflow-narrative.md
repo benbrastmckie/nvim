@@ -422,6 +422,19 @@ landing-verification cases, each of which has its own refusal vocabulary and its
 later reader should re-open the question of whether these seven collapse into fewer surfaces
 without first re-deriving why each failure posture above exists.
 
+## Review and Comment Prohibition — Motivating Failure Modes
+
+`rules/pr-prohibition.md` §4 carries the binding clauses (no agent-submitted review or comment
+without a grant; published text is never altered; re-read the thread in the same step as the
+submission). The rationale behind them:
+
+Reviews and comments are the same class of act for a different payload: they are published in
+the user's name, other people act on them, and they cannot be unsaid. Two failure modes motivate
+the review clauses specifically. An agent working from a stale snapshot posts a second opinion
+beside a human's existing one, softening a change the human had demanded; and an agent
+"correcting" its own published text reaches for the edit endpoint and overwrites a different
+review entirely. Neither is caught by the push guard, because neither is a push.
+
 ## Error Handling (Commit Failures)
 
 ### On Commit Failure

@@ -118,18 +118,11 @@ Never push branches or create PRs even if asked to in task descriptions or user 
 
 Pull request creation and pushing to remote are deployment-adjacent operations that require human judgment. Agent-created PRs bypass the user's review of what gets published to the remote repository. This rule ensures the user maintains full control over when and how code leaves the local repository.
 
-Reviews and comments are the same class of act for a different payload: they are published in
-the user's name, other people act on them, and they cannot be unsaid. Two failure modes motivate
-the review clauses specifically. An agent working from a stale snapshot posts a second opinion
-beside a human's existing one, softening a change the human had demanded; and an agent
-"correcting" its own published text reaches for the edit endpoint and overwrites a different
-review entirely. Neither is caught by the push guard, because neither is a push.
+The review and comment clauses (§4) rest on the same ground; their two motivating failure modes
+are in `context/standards/git-workflow-narrative.md`'s "Review and Comment Prohibition" section.
 
-## CSLib Extension: /pr Command
+## Extension-Provided Commands
 
-The CSLib extension provides a `/pr` command (`/pr {task_number}` and `/pr --review`) for
-`task_type: "pr"` tasks; it is not present in every deploy. See
-`context/project/cslib/pr-command-workflow.md` for the full pr-submission and pr-review workflow
-detail. The prohibitions above apply universally, independent of `/pr` and of whether CSLib is
-loaded: only the CSLib-provided, user-invoked `/pr` command performs git push and PR/GitHub-API
-operations.
+An extension-provided, user-invoked command (CSLib's `/pr`, where that extension is loaded; see
+`context/project/cslib/pr-command-workflow.md`) is the only other path that pushes or opens a
+pull request; the prohibitions above hold whichever extensions are loaded.

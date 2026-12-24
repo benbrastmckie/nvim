@@ -243,16 +243,16 @@ either already stated in, or moved to, a named non-eager file.
       Detail" section already holds the rollback walkthrough and the `--allow-out-of-scope`
       mechanics; grep it for the `/todo` safety-commit flow and move that sentence there if
       absent. Est. 450 B. *(completed: 450 B reclaimed; the /todo safety-commit sentence was absent from the narrative and was moved there)*
-- [ ] **PR1 — `pr-prohibition.md`, CSLib section: replace the section with one sentence** stating
+- [x] **PR1 — `pr-prohibition.md`, CSLib section: replace the section with one sentence** stating
       that an extension-provided, user-invoked command (CSLib's `/pr`) is the only other path that
       pushes or opens a pull request, and that the prohibitions hold whichever extensions are
       loaded. The workflow pointer is already carried by cslib's own
-      `context/project/cslib/pr-command-workflow.md`; do not edit any cslib file. Est. 300 B.
-- [ ] **PR2 — `pr-prohibition.md`, Rationale: keep the first paragraph, move the second** (the two
+      `context/project/cslib/pr-command-workflow.md`; do not edit any cslib file. Est. 300 B. *(completed: 191 B reclaimed; a one-clause pointer to the cslib workflow note is kept so that note stays reachable from the rule)*
+- [x] **PR2 — `pr-prohibition.md`, Rationale: keep the first paragraph, move the second** (the two
       review failure modes and "neither is caught by the push guard") into a new short section of
       `git-workflow-narrative.md`, leaving a one-line pointer. §4 of the rule already carries the
       normative half ("Read before you write"; published text is never altered). §1–§5 and
-      "Required Behavior" are not touched. Est. 440 B.
+      "Required Behavior" are not touched. Est. 440 B. *(completed: 353 B reclaimed; paragraph moved verbatim to a new narrative section)*
 - [ ] **L1 — literature `merge-sources/claudemd.md`: move the five `--lit` reference
       subsections** (`specs/literature/ Directory Convention`, `When to Use --lit`,
       `Relationship to --clean`, `Composability`, `Per-Invocation Only`; 1,726 B) into a new
