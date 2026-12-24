@@ -1218,7 +1218,7 @@
     {
       "project_number": 546,
       "project_name": "literature_search_zero_result_degraded_contract",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
       "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
@@ -1227,21 +1227,31 @@
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/literature/scripts/literature-search.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/literature/context/project/literature/domain/fts5-query-semantics.md",
+        "agent-system/extensions/literature/context/project/literature/patterns/agent-exploration.md",
         "agent-system/extensions/literature/index-entries.json",
+        "agent-system/extensions/literature/scripts/lib/literature_search_pylib.py",
         "agent-system/extensions/literature/scripts/literature-briefing.sh",
+        "agent-system/extensions/literature/scripts/literature-search.sh",
+        "agent-system/extensions/literature/scripts/test-lit-pipeline.sh",
         "agent-system/extensions/literature/scripts/tests/",
-        "agent-system/extensions/literature/context/project/literature/patterns/agent-exploration.md"
+        "agent-system/extensions/literature/scripts/tests/test-literature-search.sh"
       ],
       "artifacts": [
         {
           "path": "specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md",
           "type": "report",
           "summary": "Diagnoses the zero-result query as cause (b) (bareword-AND poisoned by an out-of-vocabulary term, not coverage/staleness or a swallowed FTS5 error), corrects the stale three-site premise to two live envelope-construction sites, enumerates the sole code consumer (literature-briefing.sh), and decides to make degraded honest on an empty result set (false when query_error is null)."
+        },
+        {
+          "path": "specs/546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan making degraded honest on an empty result set at both live envelope sites, pinning the contract in both literature suites, documenting the raw-JSON consumer rule, and redeploying."
         }
       ],
       "created": "2026-10-18T21:59:21Z",
-      "last_updated": "2026-12-24T09:16:01Z",
+      "last_updated": "2026-12-24T09:35:50Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 826,
@@ -1256,14 +1266,14 @@
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
       "dependency_rationale": {},
-      "session_id": "sess_1798101957_a7178a_546",
+      "session_id": "sess_1798101957_a7178a",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained diagnosis with a narrow, two-site code fix plus one test file and one doc update -- edit sites are already named explicitly in Recommendations, with no cross-file dependency ordering.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report whose premise corrections were re-validated at HEAD; no further research, revision, or division needed.",
         "evidence": [
-          "exactly two live envelope-construction sites (literature_search_pylib.py, literature-search.sh), re-derived via git log",
-          "single code consumer (literature-briefing.sh) proven unaffected by the change",
-          "no phase dependency or wave ordering needed across the fix, test addition, and doc update"
+          "two live envelope-construction sites confirmed by grep at HEAD, matching the report's correction of the description's stale three-site count",
+          "sole code consumer (literature-briefing.sh) enumerated and declared untouched, byte-identity asserted as a verification criterion",
+          "suite selector run once per phase over each phase's whole declared path set; both Tier Justifications name the selector's real-suite output"
         ]
       },
       "route_verdict_history": [
@@ -1272,6 +1282,13 @@
           "phase": "research",
           "dispatch_seq": 8,
           "timestamp": "2026-12-24T09:08:47Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 15,
+          "timestamp": "2026-12-24T09:35:50Z",
           "disposition": "accepted"
         }
       ],

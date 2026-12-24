@@ -1,44 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md",
-      "summary": "Diagnoses the zero-result query as cause (b) (bareword-AND poisoned by an out-of-vocabulary term, not coverage/staleness or a swallowed FTS5 error), corrects the stale three-site premise to two live envelope-construction sites, enumerates the sole code consumer (literature-briefing.sh), and decides to make degraded honest on an empty result set (false when query_error is null)."
+      "type": "plan",
+      "path": "specs/546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md",
+      "summary": "Three-phase light-tier plan making degraded honest on an empty result set at both live envelope sites, pinning the contract in both literature suites, documenting the raw-JSON consumer rule, and redeploying."
     }
   ],
-  "next_steps": "Run /orchestrate 546 to create an implementation plan",
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose premise corrections were re-validated at HEAD; no further research, revision, or division needed.",
+    "evidence": [
+      "two live envelope-construction sites confirmed by grep at HEAD, matching the report's correction of the description's stale three-site count",
+      "sole code consumer (literature-briefing.sh) enumerated and declared untouched, byte-identity asserted as a verification criterion",
+      "suite selector run once per phase over each phase's whole declared path set; both Tier Justifications name the selector's real-suite output"
+    ]
+  },
+  "next_steps": "Run /orchestrate 546 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 2.5,
+  "dependency_waves": 3,
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1798101957_a7178a_546",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 2
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "FTS5 bareword MATCH implicitly ANDs every whitespace-separated term in the query, including short queries (2-6 words). A single out-of-vocabulary term (e.g. an author-initials abbreviation that the indexed text never spells that way) can zero an otherwise well-covered query even though the substantive terms individually match abundantly. Neither fallback rung rescues this: phrase_retry requires the terms contiguous in that exact order (narrower, not broader), and the trigram rung retries the whole sanitized query as one substring, which also fails if the literal phrase never occurs verbatim. The working mitigation is per-term OR recall (literature-search.sh's --multi mode), not either fallback rung.",
-      "category": "PATTERN",
-      "source_artifact": "specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["fts5", "bareword-and", "literature-search", "tokenization", "degraded-retrieval"]
-    },
-    {
-      "content": "A task description's self-reported count of code sites sharing a duplicated shape (e.g. 'three envelope-construction sites') can go stale across record versions and migrations when an intervening refactor collapses duplicated heredocs/functions into a shared helper. Re-derive such counts via git log on the relevant shared-helper file before trusting a carried figure, even when the figure has survived multiple prior record revisions unchallenged.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["carried-figure", "stale-premise", "refactor-drift", "git-log-verification"]
-    }
-  ],
-  "dispatch_seq": 8,
-  "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained diagnosis with a narrow, two-site code fix plus one test file and one doc update -- edit sites are already named explicitly in Recommendations, with no cross-file dependency ordering.",
-    "evidence": [
-      "exactly two live envelope-construction sites (literature_search_pylib.py, literature-search.sh), re-derived via git log",
-      "single code consumer (literature-briefing.sh) proven unaffected by the change",
-      "no phase dependency or wave ordering needed across the fix, test addition, and doc update"
-    ]
-  }
+  "dispatch_seq": 15
 }
