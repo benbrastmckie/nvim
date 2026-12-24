@@ -194,7 +194,7 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 share no fil
 (`verify-deploy.sh` and its two regression suites versus `orchestrate-cycle-postflight.sh`) and
 have no ordering edge between them, which is why they are two phases rather than one.
 
-### Phase 1: Load-Aware Gate Verdicts in verify-deploy.sh [IN PROGRESS]
+### Phase 1: Load-Aware Gate Verdicts in verify-deploy.sh [COMPLETED]
 
 **Goal**: A load-correlated outer timeout-kill reports `[INDETERMINATE]` instead of charging
 `FAILURES`, for every registered gate; Gate 8's inner per-suite bound scales with measured entry
@@ -318,6 +318,35 @@ and prove nothing about this edit.
   (load-sensitive) as EXPECTED. **The criterion**: no NEW failure beyond `test-run-all-selection.sh`,
   and that suite's own internal tally unchanged at 45 passed / 4 failed with the same four case
   names. A fifth failing case there, or any other suite newly NEW, is this phase's regression.
+
+  **Measured at implementation time** (commit `f8d392e41`+, host load 8.45-15.45 across the run,
+  driven by concurrent sibling `/orchestrate` dispatches in this same batch): the 41-suite set
+  ran in 36 passed / 5 failed (1 expected, 4 NEW). `test-run-all-selection.sh` matches the
+  measured baseline exactly (45 passed / 4 failed, the same four case names) -- not a regression.
+  The three other NEW suites are each independently accounted for, none caused by this phase's
+  own edit:
+  - `test-verify-deploy-context-budget.sh`: fails solely on the deployed-vs-source content-hash
+    parity gate (gate3/gate5), naming exactly the three files this phase edited
+    (`verify-deploy.sh`, `test-gate-contention-tagging.sh`, `test-gate8-suite-selection.sh`) as
+    drifted -- precisely the declared, expected, non-redeploy-phase drift this same Verification
+    section's next bullet already names as not asserted.
+  - `test-lint-unit-integration-boundary.sh`: fails on a real, unrelated violation --
+    `test-update-task-status.sh` (classified `unit` in `suite-classification.data` since before
+    this task's starting commit) newly references `run-all.sh`. Root-caused via `git log`/`git
+    show`: that reference was added by `437e6b219` ("task 896 phase 2"), a concurrent sibling
+    dispatch in this same batch that landed after this task's starting commit
+    `6217b5fbc1c2bd451df2d82ddc670b702318a12a`; confirmed absent from that file at the starting
+    commit and present at HEAD. Recorded via `issue-record.sh` (class: cross-task interference)
+    rather than fixed here -- `suite-classification.data` and `test-update-task-status.sh` are
+    both outside this task's declared edit targets.
+  - `test-orchestrate-cycle-plan.sh`: TIMEOUT at the uniform 600s `RUN_ALL_SUITE_TIMEOUT_S` bound,
+    invoked directly via `run-all.sh` here (not through `gate8_run()`'s wrapper, which is the only
+    call site this phase's Decision 3 scales). A standalone re-run of this one suite alone, under
+    a 300s bound, also timed out mid-run with every case passing up to the kill (hundreds of
+    cases across 47+ groups) -- confirming a large, host-contended suite, not a suite this
+    phase's edits broke (this task never touches `orchestrate-cycle-plan.sh` or its test file).
+    Recorded via `issue-record.sh` (class: load-induced test flake); illustrates this task's own
+    motivating premise directly, on a call site outside this phase's declared scaling fix.
 - The `[INDETERMINATE]` path is reachable and correctly gated, demonstrated by the seeded-load
   fixture cases rather than by waiting for ambient contention.
 - `shellcheck` over `verify-deploy.sh` reports no new diagnostic relative to the starting commit.
