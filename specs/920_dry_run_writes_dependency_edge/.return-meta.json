@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/920_dry_run_writes_dependency_edge/plans/01_dry-run-no-state-writes.md",
-      "summary": "Two-phase light-tier plan: guard auto_serialization_edge() under --dry-run with a failing-first colliding-pair fixture, then route the live edge write to the --state-file target."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description names the defect, cause, edit targets and acceptance bar; both code claims were re-derived at authoring time, so no further research, revision, or division is needed.",
-    "evidence": [
-      "Call site confirmed at orchestrate-cycle-plan.sh:3248-3251 inside the file_scope_collision case arm",
-      "update-task-status.sh:341 hardcodes STATE_FILE=\"$PROJECT_ROOT/specs/state.json\" and parses no --state-file",
-      "state-write.sh already supports --state-file, so Part 3 has a concrete implementation route"
-    ]
-  },
-  "next_steps": "Run /orchestrate 920 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 3,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 8,
   "metadata": {
-    "session_id": "sess_1798079940_0d78ac_920",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 1
+    "session_id": "sess_1798079940_0d78ac",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

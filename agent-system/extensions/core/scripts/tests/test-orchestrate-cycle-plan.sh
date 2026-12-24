@@ -499,6 +499,76 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 6b: --dry-run must not write the auto-serialization-edge dependency through
+# update-task-status.sh (failing-first at HEAD). Group 6 above uses a single candidate, so it
+# never reaches the in_batch file_scope_collision defer arm at all; this group uses the REAL
+# orchestrate-batch-admit.sh (still unstubbed at this point in the suite) over TWO candidates
+# with an identical declared file_scope entry and no existing dependencies[] edge, which that
+# script's own pre-existing in_batch collision check (scopes_overlap_first) unconditionally
+# defers one side of. Group 4/5's argv-logging update-task-status.sh stub (staged above) never
+# touches state.json, so it would silently mask the defect under test -- the REAL
+# update-task-status.sh/state-write.sh/validate-state.sh are swapped in for this group only and
+# the stub is restored immediately after, mirroring Group 48's own later swap-in precedent.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 6b: dry-run does not write the auto-serialization-edge dependency (failing-first)"
+
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+cp "$CORE_DIR/state-write.sh" "$WORKDIR/.claude/scripts/state-write.sh"
+cp "$CORE_DIR/validate-state.sh" "$WORKDIR/.claude/scripts/validate-state.sh"
+[ -f "$CORE_DIR/lib/redeploy-remedy-lib.sh" ] && cp "$CORE_DIR/lib/redeploy-remedy-lib.sh" "$WORKDIR/.claude/scripts/lib/redeploy-remedy-lib.sh"
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh" "$WORKDIR/.claude/scripts/state-write.sh" "$WORKDIR/.claude/scripts/validate-state.sh"
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 621, "project_name": "g6b_peer", "task_type": "general", "status": "not_started", "description": "Group 6b: the peer that would stay admitted in a live run", "dependencies": [], "file_scope": ["scope/g6b-shared"]},
+    {"project_number": 622, "project_name": "g6b_dependent", "task_type": "general", "status": "not_started", "description": "Group 6b: the candidate a live run would defer", "dependencies": [], "file_scope": ["scope/g6b-shared"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g6b_sess.json"
+rm -rf "$WORKDIR/specs/621_g6b_peer" "$WORKDIR/specs/622_g6b_dependent"
+
+before_checksum=$(find "$WORKDIR/specs" -type f | sort | xargs -I{} md5sum {} 2>/dev/null | md5sum)
+run_sut --session g6b_sess --dry-run --no-plan-cache -- 621 622
+after_checksum=$(find "$WORKDIR/specs" -type f | sort | xargs -I{} md5sum {} 2>/dev/null | md5sum)
+
+if [ "$before_checksum" = "$after_checksum" ]; then
+  common_test_pass "Group 6b: specs/ tree is byte-identical across a colliding-pair --dry-run"
+else
+  common_test_fail "Group 6b: specs/ tree changed across a colliding-pair --dry-run (the auto-serialization-edge write is reachable under --dry-run)"
+fi
+
+g6b_deps=$(jq -c '.active_projects[] | select(.project_number == 622) | .dependencies // []' "$STATE_FILE")
+if [ "$g6b_deps" = "[]" ]; then
+  common_test_pass "Group 6b: candidate #622's dependencies stayed empty under --dry-run"
+else
+  common_test_fail "Group 6b: candidate #622 gained a dependency under --dry-run: $g6b_deps"
+fi
+
+if [[ "$LAST_STDERR" == *"#622"* && "$LAST_STDERR" == *"#621"* && "$LAST_STDERR" == *"scope/g6b-shared"* ]]; then
+  common_test_pass "Group 6b: stderr reports the proposed edge (both task numbers and the overlapping path)"
+else
+  common_test_fail "Group 6b: stderr does not report the proposed edge: $LAST_STDERR"
+fi
+
+if [[ "$LAST_STDERR" != *"AUTO-EDGE"* ]]; then
+  common_test_pass "Group 6b: no AUTO-EDGE line under --dry-run (that line is live-only)"
+else
+  common_test_fail "Group 6b: unexpected live AUTO-EDGE line under --dry-run: $LAST_STDERR"
+fi
+
+# Restore Group 4/5's argv-logging stub so later groups' expectations are unaffected by this
+# group's temporary REAL swap-in.
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$UTS_LOG"
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Group 7: Dependency resolution spans the ARCHIVE -- regression guard
 #
 # The defect this group exists to prevent: archival (which moves every terminal project out of

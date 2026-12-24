@@ -1,7 +1,7 @@
 # Implementation Plan: Task #920
 
 - **Task**: 920 - Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round ran; route verdict `light_plan`)
@@ -63,24 +63,27 @@ document `--dry-run` as mutating nothing -- the code is wrong, not the docs.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Guard the dry-run path, with a failing-first collision fixture [NOT STARTED]
+### Phase 1: Guard the dry-run path, with a failing-first collision fixture [COMPLETED]
 
 **Goal**: `--dry-run` over two unordered tasks sharing a file writes nothing and reports the edge
 a live run would add; every other write reachable under `--dry-run` is enumerated and guarded.
 
 **Tasks**:
-- [ ] Write the failing-first case beside Group 6: two `not_started` tasks with overlapping
+- [x] Write the failing-first case beside Group 6: two `not_started` tasks with overlapping
       `file_scope` and no edge, checksumming the `specs/` tree either side of a `--dry-run`,
       asserting byte-identity plus the proposed-edge report line. Confirm it FAILS at HEAD first.
-- [ ] Add the `dry_run` branch to `auto_serialization_edge()`: emit a named report line carrying
+      *(completed: Group 6b in test-orchestrate-cycle-plan.sh)*
+- [x] Add the `dry_run` branch to `auto_serialization_edge()`: emit a named report line carrying
       both task numbers and the overlapping path, then return before the `update-task-status.sh`
-      call. Leave the live arm and the existing pre-check untouched.
-- [ ] Enumerate every write reachable under `--dry-run`, directly or through a called script: the
+      call. Leave the live arm and the existing pre-check untouched. *(completed)*
+- [x] Enumerate every write reachable under `--dry-run`, directly or through a called script: the
       `generate-todo.sh`, `issue-record.sh` and `git-commit-scoped.sh` call sites, the
       `batch_admission_evaluate` / `orchestrate-batch-admit.sh` / `orchestrate-triage-classify.sh`
       / `task-lock.sh` collaborators, and the `mt_set`/`mt_save` runtime-state path. Record it in
       the handoff summary, and guard any unguarded one at the SUT's call site with a suite case.
-- [ ] Run the source-store suite and confirm green.
+      *(completed: no additional unguarded write found beyond auto_serialization_edge -- see
+      progress/phase-1-progress.json objective 3 for the full enumeration)*
+- [x] Run the source-store suite and confirm green. *(completed: 1 passed, 0 failed)*
 
 **Timing**: 1.5 hours
 

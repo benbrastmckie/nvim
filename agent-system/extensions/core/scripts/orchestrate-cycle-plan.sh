@@ -745,6 +745,18 @@ auto_serialization_edge() {
     return 0
   fi
 
+  # --dry-run guard (NEW): --dry-run is documented as mutating nothing (commands/orchestrate.md,
+  # skill-orchestrate/SKILL.md), but until this guard existed the live arm below called
+  # update-task-status.sh --depends-on-add unconditionally, writing a durable dependencies[] edge
+  # to $STATE_FILE regardless of mode -- the one write in this script reachable under --dry-run.
+  # Reports the edge a live run would add (both task numbers and the overlapping path) and
+  # returns before ever reaching that call; the live arm and the already_edged pre-check above
+  # are both left untouched.
+  if [ "$dry_run" = "true" ]; then
+    echo "[orchestrate] DRY-RUN-EDGE: task #$rt would be given a dependency on #$ctn under a live run (overlap at $ov_path; dependency_rationale kind \"serialization\"). No write performed under --dry-run." >&2
+    return 0
+  fi
+
   local rt_status="${current_statuses[$rt]:-}"
   local pair
   pair=$(serialization_edge_auto_status_pair "$rt_status")
