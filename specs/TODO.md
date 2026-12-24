@@ -42,7 +42,7 @@ next_project_number: 924
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
-918 [RESEARCHED] — Move the task-number check off every edit, and speed up the...
+918 [PLANNED] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
@@ -74,7 +74,7 @@ next_project_number: 924
 
 ### 923. Hook and dispatch latency programme
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 918
@@ -228,11 +228,12 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 ---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877
 - **Research**: [918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md]
+- **Plan**: [918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md]
 
 **Description**: Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.
 
