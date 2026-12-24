@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/593_pinned_lean_challenge_signature_measurement/summaries/01_six-plan-authoring-amendments-summary.md",
+      "summary": "Landed all six plan-authoring-contract amendments in plan-format.md plus satellite surfaces and one checker; validate-artifact.sh deliberately untouched (route c)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed all six plan-authoring amendments (measured Lean Challenge pins, symmetric-pair phase sizing, decision-gate routing, generated-file category, light-tier size survey with a 'no change' decision, and the --deep dependency-cycle citation) across plan-format.md, planner-agent.md, hard-mode-routing.md, lean/rules/plan-compliance.md, and lean-plan-compliance-check.sh plus its test suite. All four plan phases are COMPLETED, the deployed tree matches the source store byte-for-byte on every touched path, and all consumer suites (208 + 39 tests) pass."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/context/guides/hard-mode-routing.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/lean/rules/plan-compliance.md",
+    "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh",
+    "specs/593_pinned_lean_challenge_signature_measurement/records/light-tier-size-survey.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a document already has a precedent for a marker convention (e.g. plan-format.md's `<!-- lean-challenge-statements:none -->` zero-goals marker), model a new, related marker on the same `<!-- key:value -->` HTML-comment shape rather than inventing a new field type -- keeps the authoring surface and the parsing grep consistent.",
+      "category": "PATTERN",
+      "source_artifact": "specs/593_pinned_lean_challenge_signature_measurement/summaries/01_six-plan-authoring-amendments-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "plan-format",
+        "marker-convention",
+        "lean-challenge",
+        "authoring-pattern"
+      ]
+    },
+    {
+      "content": "Before choosing a route for an enforcement-threshold change (e.g. raising or relaxing a size/count target), measure the actual composition of the live corpus against the hypothesis driving the proposed route -- the light-tier plan survey's own Scope Hypothesis predicted enumerated regions would dominate overage, but measurement showed prose dominated (~28% enumerated in both surveyed plans), reversing the planned route from an enumeration allowance to 'no change'.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/593_pinned_lean_challenge_signature_measurement/summaries/01_six-plan-authoring-amendments-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "survey-methodology",
+        "scope-hypothesis",
+        "enforcement-threshold",
+        "plan-tiers"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "plan-format.md light-tier plan size survey (593/888)",
+      "predicate": "finding is",
+      "value": "Enumerated regions (per-phase Files-to-modify lists, task checklists, dependency tables) were a consistent ~28% of plan bytes in both of this repository's live light-tier plans, never the dominant contributor; prose was. Subtracting the entire enumerated region from each still left both over the ~10KB target (one by single-digit percent, the other by roughly half again as much), so an enumeration-based relaxation would not have solved the actual overage.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/593_pinned_lean_challenge_signature_measurement/records/light-tier-size-survey.md"
+    },
+    {
+      "subject": "validate-state.sh check-letter stability",
+      "predicate": "finding is",
+      "value": "validate-state.sh's lettered checks (D1-D6 etc.) are not stable identifiers across this script's history -- Check D1 was already promoted from --deep-only to base mode, leaving its old letter referring to nothing. A plan or doc citing a specific check by letter (e.g. 'Check D5') can silently go stale; citing by description plus the invocation flag (e.g. 'the dependency-graph integrity check, via validate-state.sh --deep') is the durable anchor.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "lean-challenge-snapshot.sh --dry-run --compile SKIP semantics",
+      "predicate": "finding is",
+      "value": "lean-challenge-snapshot.sh <task> <project_root> --dry-run --compile announces a SKIP, with its exit status UNCHANGED, when no toolchain or Lake project is detectable in the environment it ran in -- this is distinguishable from neither a clean compile nor a compile failure (exit 74) by exit status alone, which is why a 'measured pin' authoring contract needs three states (measured/unpinned/gate-dependent), not two.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+    },
+    {
+      "subject": "decision-gated Lean plan polarity",
+      "predicate": "decision is",
+      "value": "A Lean plan whose Goal Polarity genuinely depends on an unresolved decision does not need a new 'conditional' enum value: declaring any explicit non-refutation value (e.g. 'mixed') already reaches lean-plan-compliance-check.sh's existing compliance_check:\"skipped\" response, which is the honest outcome for an undetermined polarity. Adding a dedicated value would require new check semantics and fixtures for no behavioral gain over what the existing mechanism already does.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh"
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate failures under concurrent multi-task dispatch",
+      "predicate": "finding is",
+      "value": "During a multi-task /orchestrate batch, running deploy-headless.sh/verify-deploy.sh's fast gates can report FAIL findings (doc-lint manifest-entry-missing, routing-wiring-lint agent-not-found, extension-readme-table missing row) that originate entirely from a CONCURRENT SIBLING task's still-mid-authoring extension (e.g. a new extension whose manifest.json declares agents/skills/scripts not yet written to disk), not from the dispatch's own edits. Cross-check the dispatch's own Territory concurrent_siblings payload before treating such a failure as a regression in the dispatch's own work.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/593_pinned_lean_challenge_signature_measurement/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

@@ -1411,7 +1411,7 @@
       "project_number": 593,
       "project_name": "pinned_lean_challenge_signature_measurement",
       "title": "Six amendments to plan-format.md and its checkers, in one pass",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -1437,10 +1437,15 @@
           "path": "specs/593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md",
           "type": "plan",
           "summary": "Light-tier 4-phase plan landing six plan-authoring-contract amendments in one pass over plan-format.md, with satellite surfaces, two checkers, and a redeploy."
+        },
+        {
+          "path": "specs/593_pinned_lean_challenge_signature_measurement/summaries/01_six-plan-authoring-amendments-summary.md",
+          "type": "summary",
+          "summary": "Landed all six plan-authoring-contract amendments in plan-format.md plus satellite surfaces and one checker; validate-artifact.sh deliberately untouched (route c)."
         }
       ],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-12-24T09:15:56Z",
+      "last_updated": "2026-12-24T12:20:39Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -1718,7 +1723,8 @@
         "overrides": 2,
         "consumed_seq": 6
       },
-      "session_id": "sess_1798101957_a7178a"
+      "session_id": "sess_1798101957_a7178a",
+      "completion_summary": "Landed all six plan-authoring amendments (measured Lean Challenge pins, symmetric-pair phase sizing, decision-gate routing, generated-file category, light-tier size survey with a 'no change' decision, and the --deep dependency-cycle citation) across plan-format.md, planner-agent.md, hard-mode-routing.md, lean/rules/plan-compliance.md, and lean-plan-compliance-check.sh plus its test suite. All four plan phases are COMPLETED, the deployed tree matches the source store byte-for-byte on every touched path, and all consumer suites (208 + 39 tests) pass."
     },
     {
       "project_number": 718,

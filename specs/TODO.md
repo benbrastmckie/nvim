@@ -13,8 +13,8 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,546,593,640,679,718,808,813,815,818,830,833,887,891,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
-| 2 | 883,916,919 | 593,887,896 | agent-system, cloud-offload, in-session-clearable consent gates |
+| 1 | 437,546,640,679,718,808,813,815,818,830,833,887,891,896,898,905,906,912,918,919 | -- | extensions, literature, neovim, ... |
+| 2 | 883,916 | 887,896 | cloud-offload, in-session-clearable consent gates |
 | 3 | 917 | 916,918 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -40,13 +40,12 @@ next_project_number: 921
 ### Agent System
 
 546 [PLANNED] — Diagnose the zero-result literature retrieval and settle the...
-593 [IMPLEMENTING] — Six amendments to plan-format.md and its checkers, in one pass
-  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
+919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
 ### Sapience
 
@@ -103,8 +102,7 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 ---
 
 ### 919. Reset a merged milestone's stale review when it is reopened or gains work
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798
@@ -843,11 +841,12 @@ DONE WHEN.
 
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798
 - **Plan**: [593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md]
+- **Summary**: [593_pinned_lean_challenge_signature_measurement/summaries/01_six-plan-authoring-amendments-summary.md]
 
 **Description**: Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.
 

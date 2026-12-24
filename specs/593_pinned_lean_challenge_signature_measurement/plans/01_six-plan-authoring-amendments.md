@@ -1,7 +1,7 @@
 # Implementation Plan: Task 593
 
 - **Task**: 593 - Six amendments to the plan-authoring contract
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; the description is a specification)
