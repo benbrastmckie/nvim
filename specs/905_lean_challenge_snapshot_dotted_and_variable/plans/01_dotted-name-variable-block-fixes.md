@@ -68,7 +68,7 @@ No prior plan exists for this task, and no `roadmap_path` was provided in this d
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Widen the two shared pattern constants and their own documentation [IN PROGRESS]
+### Phase 1: Widen the two shared pattern constants and their own documentation [COMPLETED]
 
 **Goal**: Both defects fixed at their root, with every surface quoting the changed constants
 brought into step in the same commit.
