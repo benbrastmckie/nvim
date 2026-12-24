@@ -157,7 +157,7 @@ the force-to-`sorry` rewrite that every real goal gets:
   every keyword that starts a declaration, with an OPTIONAL identifier (an anonymous `instance`
   has none). This decides where one declaration's text ends and the next begins.
 - **NAME-HARVEST role** (`LEAN_DECL_NAME_KW = "theorem|lemma|def|instance"`, narrower): only a
-  boundary match whose keyword is `theorem`/`lemma`/`def`/named-`instance` contributes a name to
+  boundary match whose keyword is `theorem`/`lemma`/`def`/named `instance` contributes a name to
   the cross-validated declared-identifier set. An `abbrev` or an anonymous `instance` contributes
   none.
 - **BODY-FORCING role** (the same predicate as name-harvest): only a name-harvest match has its
@@ -185,7 +185,7 @@ rejected because `abbrev Foo := sorry` makes `Foo` unusable by any theorem whose
 depends on it, defeating the fixture's entire purpose.
 
 **(c) What the every-body-is-`sorry` invariant binds.** The invariant binds exactly the
-`theorem`/`lemma`/`def`/named-`instance` declarations — every one of those, with no exception,
+`theorem`/`lemma`/`def`/named `instance` declarations — every one of those, with no exception,
 has its body unconditionally overwritten to `:= sorry` regardless of what was originally written
 there. It excludes exactly two kinds: an `abbrev` and an anonymous `instance`, both of which keep
 their real, as-written body. The invariant's strength for the declarations it DOES cover is
