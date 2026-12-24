@@ -38,9 +38,9 @@
       "domain": "project",
       "subdomain": "sapience",
       "topics": ["sapience", "per-repo-scoping", "provenance", "ingest-kos", "mcp-registration"],
-      "keywords": ["provenance", "source=", "repo tag", "sapience-retrieve.sh", "sapience-remember.sh", "explicit", "gated", "set_aside", "setup-sapience-mcp.sh", "SessionStart", "primary-session hook", "SAPIENCE_TOKEN", "never-copy boundary"],
-      "summary": "The provenance repo-tag scoping mechanism, the per-project MCP-registration triad (writer, bidirectional hook, installer, verifier) and its stable-user-level-path invariant, the token's durable homes and never-copy boundary, the no-delete-API / unreviewed-write / four-population / registration-durability / primary-session-hook-has-no-scoping hazards, the vendor-CLI-routed capture/activation reconciliation, and the folders double-gate",
-      "line_count": 671,
+      "keywords": ["provenance", "source=", "repo tag", "sapience-retrieve.sh", "sapience-remember.sh", "explicit", "gated", "set_aside", "setup-sapience-mcp.sh", "SessionStart", "primary-session hook", "SAPIENCE_TOKEN", "never-copy boundary", "sapience-spool-lib.sh", "spool", "replay", "drain", "idempotency", "postflight-sapience-notes.sh"],
+      "summary": "The provenance repo-tag scoping mechanism, the per-project MCP-registration triad (writer, bidirectional hook, installer, verifier) and its stable-user-level-path invariant, the token's durable homes and never-copy boundary, the durable local spool/replay for a note whose write failed (exit-1 replayable vs. exit-2 parked-on-sight, attempts+age parking, per-run drain ordering) and its accepted residual duplicate window, the no-delete-API / unreviewed-write / four-population / registration-durability / primary-session-hook-has-no-scoping hazards, the vendor-CLI-routed capture/activation reconciliation, and the folders double-gate",
+      "line_count": 709,
       "load_when": {},
       "on_demand": true
     },

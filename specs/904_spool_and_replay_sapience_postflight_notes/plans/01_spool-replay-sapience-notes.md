@@ -124,14 +124,18 @@ group once green; the library and its manifest entry land together.
   *(completed: Case 8a-8e, 16 total cases passing)*
 
 *4. Contract documentation*
-- [ ] `per-repo-scoping.md`: in "The Tagged-Write Call Site", replace the "never retries
+- [x] `per-repo-scoping.md`: in "The Tagged-Write Call Site", replace the "never retries
   automatically" degrade rule with the spool contract (location, drain timing, replayable vs
   parked, how to retry or clear a parked entry by hand). In "Hazards", add the residual duplicate
-  window.
-- [ ] Review the note's registration descriptions against the new text and record a conclusion for
+  window. *(completed)*
+- [x] Review the note's registration descriptions against the new text and record a conclusion for
   each: its `index-entries.json` `summary`/`keywords`, and its row in
-  `context/project/sapience/README.md`.
-- [ ] Refresh `line_count` with core's `generate-context-line-counts.sh --write --only PATH`.
+  `context/project/sapience/README.md`. *(completed: both updated to mention spool/replay/drain
+  and the residual duplicate window)*
+- [x] Refresh `line_count` with core's `generate-context-line-counts.sh --write --only PATH`.
+  *(completed: the deployed-tree `generate-context-line-counts.sh` refuses to run from the
+  source-store `scripts/` directory -- `wc -l` applied directly instead, same counting
+  convention the script itself uses: 671 -> 709)*
 
 **Timing**: 0.5 hours
 

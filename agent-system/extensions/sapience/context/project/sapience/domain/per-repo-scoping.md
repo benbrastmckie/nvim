@@ -161,12 +161,36 @@ one `sapience-remember.sh` call per honored note. The call-site contract:
   every per-note call it issues. Verify the dry-run output before the first real rollout, and
   after any change to the call site, rather than discovering a defect from a landed, permanent
   write.
-- **Degrade rule**: a failed `sapience-remember.sh` call (non-zero exit, a `gated >= 1` or
-  non-empty `set_aside` response, or `written: 0`) is mirrored by `postflight-sapience-notes.sh`
-  as one `infrastructure/transport unavailable` issue row per failed note, and the loop
-  continues to the remaining notes — it never fails the postflight step, never blocks the
-  `[IMPLEMENTING]` -> `[COMPLETED]` status transition, and never retries automatically (a retry
-  of a write that failed the noise gate is not expected to succeed differently).
+- **Degrade rule and durable spool**: `sapience-remember.sh` classifies a failed call into two
+  exit codes, and `postflight-sapience-notes.sh`'s spool/replay logic
+  (`scripts/lib/sapience-spool-lib.sh`) treats them differently. **Exit 1** — a curl/network
+  failure, a non-JSON response, or a JSON body carrying none of `written`/`gated`/`set_aside`
+  (typically a bare server-error body such as `{"error": ...}`) — is never a durable verdict, so
+  the note is appended to a local spool at `<repo-toplevel>/specs/.sapience-spool/notes.jsonl`
+  and is **replayable**. **Exit 2** — `gated >= 1`, a non-empty `set_aside` array, or
+  `written: 0` — is a durable verdict the server has already recorded for this content, so the
+  note is spooled and **parked** immediately: it is never auto-replayed, because replaying
+  content the server already durably rejected or set aside risks a permanent duplicate once the
+  server does eventually accept it. In both cases the failure is still mirrored by one
+  `infrastructure/transport unavailable` (exit 1) or `knowledge-capture gap` (a park event) issue
+  row, and the loop continues to the remaining notes — it never fails the postflight step and
+  never blocks the `[IMPLEMENTING]` -> `[COMPLETED]` status transition.
+
+  The spool is drained at the **start** of every `postflight-sapience-notes.sh` run (never on
+  `SessionStart` — a deliberate, narrower-blast-radius scope decision; see "No Lifecycle Hook"
+  below for the structurally adjacent reason a hook-based drain was never wired either), under a
+  non-blocking `.drain.lock` (a run that finds the lock already held skips the drain entirely
+  for that run, at most 20 entries per run). A replayable (exit-1) entry that keeps failing is
+  parked once it has accumulated 5 or more attempts **and** was originally staged over 24 hours
+  ago — both conditions together, so a short burst of completions during one outage cannot
+  prematurely park an otherwise-good note, while a single persistently-bad entry cannot block
+  the queue forever. Dedupe (both within the drain and against a live note that duplicates an
+  already-queued or already-replayed-this-run entry) is a local content hash over
+  subject+predicate+value — `/ingest-kos` accepts no idempotency key (see the residual below),
+  so this hash is the only de-duplication available. A parked entry stays on disk indefinitely;
+  retrying or clearing one by hand means editing
+  `<repo-toplevel>/specs/.sapience-spool/notes.jsonl` directly (set `_parked` back to `false` to
+  make it replayable again, or delete its line to drop it) — there is no CLI for this today.
 
 ## No Lifecycle Hook
 
@@ -382,6 +406,20 @@ in the live file.
 therefore permanent; the only remedy is manual removal in the web app at app.spnc.ai. This shapes
 how much gets written per task: few, high-value, well-formed notes at a task boundary, never a
 write per decision.
+
+**The spool/replay residual duplicate window (accepted, open).** `/ingest-kos` accepts no
+idempotency key — confirmed directly against the live vendor client (`~/.sapience/mcp.py`,
+`extract_local.py`), which carries no such parameter either — so the spool/replay mechanism
+above can duplicate a note in one narrow window: the request body is fully sent and the server
+durably commits it, but the response is lost before `sapience-remember.sh`'s own `--max-time 8`
+retry ceiling elapses. That call then returns a transport failure (exit 1), the note is spooled
+as replayable, and a later drain re-posts content the server already holds. This mirrors the
+pre-existing residual `sapience-remember.sh`'s own in-call `curl --retry` already carried (a
+retry whose request lands but whose response is lost) — the spool/replay layer widens the same
+kind of window rather than introducing a new kind. It is accepted for the same reason that
+narrower window was: the failure mode it replaces is silent, total loss of the note, whereas a
+duplicate is visible and removable in the vault's own review queue. If `/ingest-kos` ever adds
+an idempotency key, passing it closes both windows at once.
 
 **Writes through this path bypass the `auto_approve: false` review gate entirely.** That gate (see
 `review-gate-boundary.md`) governs only the transcript-extraction path (`~/.sapience/extract_local.py`).
