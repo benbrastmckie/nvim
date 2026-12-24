@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier 3-phase plan for the subtractive file_scope correction (Part 1 only; Part 2 is archived with no artifacts and is out of scope). Phase 1 registers a new append-only file_scope_removed per-entry field in the drift-locked validate-state.sh / state-schema.json pair; Phase 2 adds the --file-scope-remove / --file-scope-remove-reason flag pair to update-task-status.sh with a real set-subtraction plus the audit record in one state-write.sh call, mirroring every --file-scope-add touch point, and extends its suite; Phase 3 documents the two-directional contract, refreshes the coupled line_count row, and redeploys under a __WHOLE_TREE__ claim. The dispatch-flagged premise was re-checked against live source and confirmed unchanged: exactly three additive mutation sites, no subtractive path or audit field anywhere, and no state-write.sh change needed.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/896_reviewed_subtractive_file_scope_correction/plans/01_reviewed-subtractive-file-scope-correction.md",
+      "summary": "Light-tier 3-phase plan for the reviewed subtractive file_scope correction, with a __WHOLE_TREE__ redeploy close."
+    }
+  ],
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every edit site and mirror obligation named; no further research, revision, or division needed.",
+    "evidence": [
+      "premise re-check confirmed all three additive mutation sites and the absence of any subtractive path at HEAD",
+      "no consumer-side code change needed, so the surface is one writer plus the drift-locked schema/validator pair plus docs",
+      "selector measured once per non-final phase over its whole declared path set; both Tier Justification under-verification warnings cleared",
+      "validate-artifact.sh reports PASS with one advisory size warning only"
+    ]
+  },
+  "dispatch_seq": 12
+}
