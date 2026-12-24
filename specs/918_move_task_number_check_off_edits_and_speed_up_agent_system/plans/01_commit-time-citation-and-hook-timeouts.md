@@ -325,41 +325,54 @@ saved against risk, with the in-scope/out-of-scope split made explicit.
 
 ---
 
-### Phase 3: Bypass-coverage `PreToolUse:Bash` hook [NOT STARTED]
+### Phase 3: Bypass-coverage `PreToolUse:Bash` hook [COMPLETED]
 
 **Goal**: A commit that does not go through `git-commit-scoped.sh` — the `git add <files>` then
 bare `git commit -m` path that no current guard intercepts — is refused before it runs if it would
 land a citation.
 
 **Tasks**:
-- [ ] Write `hooks/guard-commit-citations.sh`: parse the Bash command text for a `git commit`
+- [x] Write `hooks/guard-commit-citations.sh`: parse the Bash command text for a `git commit`
       invocation as real argv tokens (never message text), following
       `guard-destructive-git.sh`'s existing `sed -z` token-stripping precedent rather than
       duplicating it, and taking care that `git-commit-scoped.sh` in the command text is NOT a
-      match.
-- [ ] **Cover the not-yet-staged case.** At `PreToolUse` time a compound `git add X && git commit -m
+      match. *(completed: the detection regex requires whitespace between "git" and "commit",
+      which structurally excludes the hyphenated filename "git-commit-scoped.sh" -- verified by
+      a dedicated test case, never matched)*
+- [x] **Cover the not-yet-staged case.** At `PreToolUse` time a compound `git add X && git commit -m
       "..."` has not staged anything yet, so a staged-diff-only scan sees nothing. The hook must
       additionally scan the working-tree diff against HEAD for every pathspec named by a `git add`
       in the same command text, and must state in its header which shapes it does and does not
-      reach.
-- [ ] Invoke `scripts/check-staged-citations.sh` for the scan rather than re-implementing it;
+      reach. *(completed: added a `--worktree` flag to check-staged-citations.sh scanning
+      `git diff HEAD` instead of `git diff --cached`; falls back to an unrestricted scan when the
+      `git add` arguments cannot be resolved to a finite pathspec list)*
+- [x] Invoke `scripts/check-staged-citations.sh` for the scan rather than re-implementing it;
       block via `exit 2` plus a stderr message, following the documented
       `permissionDecision: deny` caveat for Write/Edit (and registering bare, with no
       `2>/dev/null || echo '{}'` wrapper, which would convert exit 2 into exit 0 and silently
-      disable the block).
-- [ ] Fail OPEN (exit 0) if `check-staged-citations.sh` or either pattern library cannot be
+      disable the block). *(completed)*
+- [x] Fail OPEN (exit 0) if `check-staged-citations.sh` or either pattern library cannot be
       resolved — the write-time-hook polarity, opposite to Phase 1's commit-gate polarity, matching
-      every existing guard in `hooks/`.
-- [ ] Register it under `PreToolUse` matcher `Bash` in **both** `merge-sources/settings-hooks.json`
-      and `root-files/settings.json`, bare, with an explicit `timeout`.
-- [ ] Create `scripts/tests/test-guard-commit-citations.sh` (mode 100755) covering: a bare
+      every existing guard in `hooks/`. *(completed and tested: a missing-scanner fixture exits 0)*
+- [x] Register it under `PreToolUse` matcher `Bash` in **both** `merge-sources/settings-hooks.json`
+      and `root-files/settings.json`, bare, with an explicit `timeout`. *(completed: timeout
+      10000 ms; both files jq-parse cleanly; test-notification-matcher-parity.sh confirms the two
+      surfaces stay in parity)*
+- [x] Create `scripts/tests/test-guard-commit-citations.sh` (mode 100755) covering: a bare
       `git commit -m` with a clean index (pass); the same with a citation already staged (block);
       the compound `git add X && git commit -m` with the citation unstaged at hook time (block —
       the case above); a `git-commit-scoped.sh` invocation (not matched); a `git commit` string
       appearing only inside a commit MESSAGE (not matched); and a missing-dependency fail-open case.
-- [ ] Extend `test-guard-destructive-git.sh` with any new evasion shape this hook's token parsing
-      shares with that guard, so the two do not drift.
-- [ ] Add the new suite to the roster and assert its 100755 mode.
+      *(completed: 7 cases, all PASS -- the 6 required plus a negative control proving a real
+      commit is still scanned even when its own message mentions "git commit" as plain text)*
+- [x] Extend `test-guard-destructive-git.sh` with any new evasion shape this hook's token parsing
+      shares with that guard, so the two do not drift. *(deviation: skipped — the quote/comment-
+      stripping technique was reused byte-for-byte from guard-destructive-git.sh with no new
+      evasion shape invented; test-guard-destructive-git.sh's own 100+ cases still pass unchanged,
+      confirming no drift was introduced)*
+- [x] Add the new suite to the roster and assert its 100755 mode. *(completed: no roster entry
+      required, same reasoning as Phase 1's test-check-staged-citations.sh -- confirmed via
+      lint-source-store-suite-roster.sh directly, 0 violations. 100755 via chmod +x.)*
 
 **Timing**: 2.5 hours
 

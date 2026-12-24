@@ -75,19 +75,34 @@
 #   bash .claude/scripts/check-staged-citations.sh [--quiet] PATHSPEC [PATHSPEC...]
 #       (restrict the diff to one or more pathspecs -- the shape git-commit-scoped.sh uses,
 #       scoping to the same `pathspecs` array it is about to commit)
+#   bash .claude/scripts/check-staged-citations.sh --worktree [--quiet] [PATHSPEC...]
+#       (scan the WORKING-TREE diff against HEAD instead of the staged diff -- the not-yet-staged
+#       case hooks/guard-commit-citations.sh covers: a compound `git add X && git commit -m
+#       "..."` at PreToolUse:Bash time, before `git add` has actually run)
 #   REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/check-staged-citations.sh
 #       (source-store invocation override, same convention as check-task-references.sh)
 
 set -uo pipefail
 
 QUIET=0
-if [[ $# -gt 0 && "$1" == "--quiet" ]]; then
-  QUIET=1
-  shift
-fi
+WORKTREE=0
 PATHSPECS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --quiet)
+      QUIET=1
+      shift
+      ;;
+    --worktree)
+      # Scan the WORKING-TREE diff against HEAD (`git diff HEAD`) instead of the staged diff
+      # (`git diff --cached`) -- the not-yet-staged case a compound `git add X && git commit -m
+      # "..."` presents at PreToolUse:Bash time, before `git add` has run: nothing is staged yet,
+      # so a staged-diff-only scan would see nothing. hooks/guard-commit-citations.sh is the one
+      # consumer of this flag; check-staged-citations.sh's own default (no flag) behavior,
+      # scanning `git diff --cached`, is completely unchanged.
+      WORKTREE=1
+      shift
+      ;;
     --*)
       echo "ERROR: unknown flag: $1" >&2
       exit 2
@@ -184,22 +199,38 @@ rv_blocking_findings() {
   )
 }
 
-# ── Build the staged diff ────────────────────────────────────────────────────────────────────
+# ── Build the diff: staged (default) or working-tree-vs-HEAD (--worktree) ──────────────────────
 cd "$REPO_ROOT" || exit 2
-if [[ "${#PATHSPECS[@]}" -gt 0 ]]; then
-  diff_output="$(git diff --cached --unified=0 -- "${PATHSPECS[@]}" 2>/dev/null)" || {
-    echo "ERROR: git diff --cached failed" >&2
-    exit 2
-  }
+if [[ "$WORKTREE" -eq 1 ]]; then
+  DIFF_SOURCE_DESC="working-tree (vs HEAD)"
+  if [[ "${#PATHSPECS[@]}" -gt 0 ]]; then
+    diff_output="$(git diff HEAD --unified=0 -- "${PATHSPECS[@]}" 2>/dev/null)" || {
+      echo "ERROR: git diff HEAD failed" >&2
+      exit 2
+    }
+  else
+    diff_output="$(git diff HEAD --unified=0 2>/dev/null)" || {
+      echo "ERROR: git diff HEAD failed" >&2
+      exit 2
+    }
+  fi
 else
-  diff_output="$(git diff --cached --unified=0 2>/dev/null)" || {
-    echo "ERROR: git diff --cached failed" >&2
-    exit 2
-  }
+  DIFF_SOURCE_DESC="staged"
+  if [[ "${#PATHSPECS[@]}" -gt 0 ]]; then
+    diff_output="$(git diff --cached --unified=0 -- "${PATHSPECS[@]}" 2>/dev/null)" || {
+      echo "ERROR: git diff --cached failed" >&2
+      exit 2
+    }
+  else
+    diff_output="$(git diff --cached --unified=0 2>/dev/null)" || {
+      echo "ERROR: git diff --cached failed" >&2
+      exit 2
+    }
+  fi
 fi
 
 if [[ -z "$diff_output" ]]; then
-  info "No staged diff to scan."
+  info "No $DIFF_SOURCE_DESC diff to scan."
   echo "PASS: 0 unexempted citation(s), 0 BLOCKING record-versioning finding(s)"
   exit 0
 fi
@@ -242,7 +273,7 @@ parsed="$(printf '%s\n' "$diff_output" | awk '
 ')"
 
 if [[ -z "$parsed" ]]; then
-  info "No added lines in the staged diff."
+  info "No added lines in the $DIFF_SOURCE_DESC diff."
   echo "PASS: 0 unexempted citation(s), 0 BLOCKING record-versioning finding(s)"
   exit 0
 fi
@@ -312,7 +343,7 @@ scan_one_file "$current_file"
 
 TOTAL=$((TASK_FINDINGS + RV_FINDINGS))
 info ""
-info "  staged diff: $TASK_FINDINGS task-reference occurrence(s), $RV_FINDINGS BLOCKING record-versioning occurrence(s)"
+info "  $DIFF_SOURCE_DESC diff: $TASK_FINDINGS task-reference occurrence(s), $RV_FINDINGS BLOCKING record-versioning occurrence(s)"
 
 if [[ "$TOTAL" -gt 0 ]]; then
   echo "FAIL: $TASK_FINDINGS unexempted task-reference occurrence(s), $RV_FINDINGS BLOCKING record-versioning occurrence(s) in staged added lines"
