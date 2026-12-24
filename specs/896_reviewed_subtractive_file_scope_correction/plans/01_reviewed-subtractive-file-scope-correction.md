@@ -112,7 +112,7 @@ that actually decides this phase.
 
 ---
 
-### Phase 2: The `--file-scope-remove` / `--file-scope-remove-reason` Flag Pair [NOT STARTED]
+### Phase 2: The `--file-scope-remove` / `--file-scope-remove-reason` Flag Pair [IN PROGRESS]
 
 **Goal**: A reviewed removal genuinely shrinks `.file_scope` and appends its audit record in one
 write; an unreviewed one is refused.
