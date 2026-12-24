@@ -1,0 +1,57 @@
+{
+  "name": "translation",
+  "version": "1.0.0",
+  "description": "Bash-to-TypeScript port pipeline: staged port research, phase sizing that survives a dropped dispatch, equivalence case lists, and module-layering discipline, layered over the typescript extension",
+  "task_type": "typescript:port",
+  "dependencies": ["core", "typescript"],
+  "provides": {
+    "agents": ["port-research-agent.md", "port-implementation-agent.md"],
+    "skills": ["skill-port-research", "skill-port-implementation"],
+    "commands": [],
+    "rules": [],
+    "context": ["project/translation", "contracts"],
+    "scripts": [
+      "port-case-list-validate.sh",
+      "port-layering-lint.sh",
+      "translation-verify.sh",
+      "tests/test-port-case-list-validate.sh",
+      "tests/test-port-layering-lint.sh",
+      "tests/test-translation-verify.sh"
+    ],
+    "hooks": []
+  },
+  "routing_agents": {
+    "research": { "typescript:port": "port-research-agent" },
+    "plan": { "typescript:port": "planner-agent" },
+    "implement": { "typescript:port": "port-implementation-agent" }
+  },
+  "hard_contracts": {
+    "typescript:port": ["port-equivalence-case-list.md"]
+  },
+  "merge_targets": {
+    "claudemd": {
+      "source": "EXTENSION.md",
+      "target": ".claude/CLAUDE.md",
+      "section_id": "extension_translation"
+    },
+    "index": { "source": "index-entries.json", "target": ".claude/context/index.json" },
+    "opencode_json": { "source": "opencode-agents.json", "target": "opencode.json" }
+  },
+  "keyword_overrides": {
+    "typescript:port": {
+      "keywords": [
+        "bash to typescript",
+        "shell to typed",
+        "port pipeline",
+        "shell/native seam",
+        "equivalence case list",
+        "carried and dropped cases",
+        "module layering map"
+      ],
+      "aliases": []
+    }
+  },
+  "hooks": {
+    "verification": "scripts/translation-verify.sh"
+  }
+}

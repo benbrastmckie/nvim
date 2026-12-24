@@ -52,14 +52,14 @@ else
 fi
 
 # =====================================================================
-# Case (b): exactly the 28 expected members (the four engine-written-state paths plus one
+# Case (b): exactly the 29 expected members (the four engine-written-state paths plus one
 # agent-system/extensions/<ext>/index-entries.json per extension), no more.
 # =====================================================================
 COUNT="$(echo "$RESULT_JSON" | jq 'length' 2>/dev/null)"
-if [ "$COUNT" = "28" ]; then
-  common_test_pass "engine_written_state_paths: exactly 28 members"
+if [ "$COUNT" = "29" ]; then
+  common_test_pass "engine_written_state_paths: exactly 29 members"
 else
-  common_test_fail "engine_written_state_paths: expected length 28, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
+  common_test_fail "engine_written_state_paths: expected length 29, got <<<${COUNT}>>> (full value: ${RESULT_JSON})"
 fi
 
 # =====================================================================

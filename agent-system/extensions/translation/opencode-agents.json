@@ -1,0 +1,32 @@
+{
+  "agent": {
+    "port-research": {
+      "description": "Research a shell-to-TypeScript port module: reference-revision reads, case census",
+      "mode": "subagent",
+      "prompt": "{file:.claude/agents/port-research-agent.md}",
+      "tools": {
+        "read": true,
+        "write": true,
+        "edit": true,
+        "glob": true,
+        "grep": true,
+        "bash": true,
+        "webfetch": true,
+        "websearch": true
+      }
+    },
+    "port-implementation": {
+      "description": "Implement a shell-to-TypeScript port module: staged cutover, one commit per phase",
+      "mode": "subagent",
+      "prompt": "{file:.claude/agents/port-implementation-agent.md}",
+      "tools": {
+        "read": true,
+        "write": true,
+        "edit": true,
+        "glob": true,
+        "grep": true,
+        "bash": true
+      }
+    }
+  }
+}

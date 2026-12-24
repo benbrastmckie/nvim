@@ -124,6 +124,7 @@ engine_written_state_paths() {
 '"agent-system/extensions/sapience/index-entries.json",'\
 '"agent-system/extensions/slidev/index-entries.json",'\
 '"agent-system/extensions/solver/index-entries.json",'\
+'"agent-system/extensions/translation/index-entries.json",'\
 '"agent-system/extensions/typescript/index-entries.json",'\
 '"agent-system/extensions/typst/index-entries.json",'\
 '"agent-system/extensions/web/index-entries.json"]'

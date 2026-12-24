@@ -143,26 +143,28 @@ writing it here would duplicate it.
 
 ---
 
-### Phase 2: Root Files and the Core Registration [NOT STARTED]
+### Phase 2: Root Files and the Core Registration [COMPLETED]
 
 **Goal**: The five root files and the engine-written-state registration, with accurate line counts.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh`
+- [x] Re-read `agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh`
       immediately before editing (a sibling may have touched it this cycle), then add
       `"agent-system/extensions/translation/index-entries.json"` as a new literal member in
       alphabetical position, between the `solver` and `typescript` entries. This edit lands
-      BEFORE `index-entries.json` is written, per the design record's ordering.
-- [ ] Measure `engine_written_state_paths() | length` at HEAD, then update every hardcoded count
+      BEFORE `index-entries.json` is written, per the design record's ordering. *(completed:
+      re-read confirmed unchanged since Phase 1's read)*
+- [x] Measure `engine_written_state_paths() | length` at HEAD, then update every hardcoded count
       occurrence in `agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh`
       (its case-(b) comment, its comparison, and both its pass/fail message strings) to the new
-      value in this same phase.
-- [ ] Write `manifest.json` per the design record's complete declaration, with `provides.agents`
+      value in this same phase. *(completed: measured 28 at HEAD, 29 after the edit; all four
+      occurrences updated; source-store-mode suite run 14 passed, 0 failed)*
+- [x] Write `manifest.json` per the design record's complete declaration, with `provides.agents`
       naming the two port agents, `provides.scripts` naming `translation-verify.sh`,
       `provides.context` naming `project/translation`, `provides.skills` and `provides.commands`
       empty, and `provides.rules` / `provides.hooks` empty by design (the latter distinct from the
-      top-level `hooks` block). Verify it parses.
-- [ ] Write `README.md`: what the add-on adds, what it reuses from `typescript`, the per-asset
+      top-level `hooks` block). Verify it parses. *(completed: jq empty passes)*
+- [x] Write `README.md`: what the add-on adds, what it reuses from `typescript`, the per-asset
       table, and the KNOWN LIMITATION section. State that limitation against the live mechanism:
       `detect_task_type()` evaluates meta strong anchors before the `keyword_overrides` scan, and
       the meta anchor set is the literal list in `scripts/lib/task-type-detect.sh`'s
@@ -170,17 +172,18 @@ writing it here would duplicate it.
       `claude.md`, `manifest.json`, `state.json`, `slash command`, `subagent`, `task_type`,
       `keyword_overrides`) plus the `skill-<word>` / `<word>-agent` compound and the leading-slash
       command token. Read that list at HEAD and name what is actually there -- `specs/` is not a
-      member of it, so do not claim it is.
-- [ ] Write `EXTENSION.md` as the `claudemd` merge source: routing row, skill-agent mapping,
+      member of it, so do not claim it is. *(completed)*
+- [x] Write `EXTENSION.md` as the `claudemd` merge source: routing row, skill-agent mapping,
       the one-line note that the `verification` hook wraps `typescript-verify.sh`, and
-      read-on-demand context pointers. Keep it at or under 60 lines.
-- [ ] Write `index-entries.json` with exactly twelve entries, one per Phase 1 file, each carrying
+      read-on-demand context pointers. Keep it at or under 60 lines. *(completed: 40 lines)*
+- [x] Write `index-entries.json` with exactly twelve entries, one per Phase 1 file, each carrying
       `path` relative to the context root, `domain: "project"`, `subdomain: "translation"`,
       `summary`, `keywords`, `line_count`, and `load_when.task_types: ["typescript:port"]`. Set
       `load_when.agents` to the two port agents only. Derive every `line_count` by running
       `agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` rather than
-      hand-counting.
-- [ ] Write `opencode-agents.json` mirroring the typescript extension's shape for the two agents.
+      hand-counting. *(completed: ran via the deployed .claude/scripts/ copy with --only scoped to
+      this task's twelve context paths; all 12 line_count values written, 0 mismatch after)*
+- [x] Write `opencode-agents.json` mirroring the typescript extension's shape for the two agents. *(completed)*
 
 **Timing**: 1.25 hours
 
