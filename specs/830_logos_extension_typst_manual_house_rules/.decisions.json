@@ -5,5 +5,12 @@
     "cycle": 1,
     "timestamp": "2026-12-24T09:15:19Z",
     "description_fingerprint": "c21b273f0baa06c74277d084eee8b79b5d62acba647098ed79719429b0915009"
+  },
+  {
+    "question": "The task description enumerates 'axiom' among the elements the statement-environment decision procedure must cover, but axiom appears nowhere in the live two-manual, 36-chapter Logos corpus (not as an environment, not as a label prefix, not in either manual's STYLE.md), and both source reports silently excluded it too. Should the logos extension's decision procedure omit axiom, or add it as a new environment the consumers do not yet use?",
+    "answer": "Omit axiom -- match the live consumer precedent, and state the omission with its rationale in statement-environments.md",
+    "cycle": 2,
+    "timestamp": "2026-12-24T12:19:49Z",
+    "description_fingerprint": "c21b273f0baa06c74277d084eee8b79b5d62acba647098ed79719429b0915009"
   }
 ]

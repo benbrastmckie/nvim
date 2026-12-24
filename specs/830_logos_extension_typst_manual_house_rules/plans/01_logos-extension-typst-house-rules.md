@@ -1,7 +1,7 @@
 # Implementation Plan: Task #830
 
 - **Task**: 830 - Create the `logos` extension at `agent-system/extensions/logos/`
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md
@@ -142,7 +142,7 @@ never needs to know a rule number.
 
 ---
 
-### Phase 1: Context Tree — Numbered Rule Inventory, Decision Procedure, Revision Protocol [NOT STARTED]
+### Phase 1: Context Tree — Numbered Rule Inventory, Decision Procedure, Revision Protocol [COMPLETED]
 
 **Goal**: Author the extension's whole `context/project/logos/` tree: a numbered rule inventory
 covering every rule the task description enumerates, the exact statement-environment decision
@@ -151,66 +151,66 @@ procedure, the seven-pass revision protocol, the reserved-terminology list, and 
 check.
 
 **Tasks**:
-- [ ] Read the two port sources in full before writing: `/home/benjamin/Projects/Sapience/logos-frontend/typst/shared/STYLE.md`
+- [x] Read the two port sources in full before writing: `/home/benjamin/Projects/Sapience/logos-frontend/typst/shared/STYLE.md`
       (146 lines, the mechanical-rule table, label scheme, and nine-environment decision
       procedure) and `/home/benjamin/Projects/Sapience/logos-frontend/typst/shared/house.typ`
       (531 lines, the environment/macro implementations).
-- [ ] Read the two new-content sources in the consumer repository's archive:
+- [x] Read the two new-content sources in the consumer repository's archive:
       `specs/archive/019_logos_veil_manual_foundations/reports/06_writing-style-specification.md`
       (its R24 reserved-terminology list and its "Revision protocol" section) and
       `.../05_typst-assets-and-extension-survey.md` (the 85-rule catalogue). Make no edit in that
       repository.
-- [ ] Write `context/project/logos/README.md`: the navigation index plus the **authoritative
+- [x] Write `context/project/logos/README.md`: the navigation index plus the **authoritative
       numbered rule inventory table** — one row per rule (`L1`...`Ln`), each naming the rule in
       one line, its owning context file, and its check (a lint name from Phase 2, or
       `by-the-reader`). This table is the numbering authority the rule file and
       `typst-overrides.md` both cite.
-- [ ] Write `context/project/logos/standards/writing-style.md`: the sentence, paragraph,
+- [x] Write `context/project/logos/standards/writing-style.md`: the sentence, paragraph,
       punctuation, and economy rules, including D2 (semicolon), D6 (dashes and footnotes), and
       the direct-question rule — each with rationale, a compliant example, a non-compliant
       example, and its check.
-- [ ] Write `context/project/logos/standards/statement-environments.md`: the exact decision
+- [x] Write `context/project/logos/standards/statement-environments.md`: the exact decision
       procedure over `definition`, `notation`, `convention`, `theorem`, `proposition`,
       `corollary`, `lemma`, `example`, `remark` — ported verbatim in structure from
       `typst/shared/STYLE.md`'s seven-question procedure — plus the label-prefix table, the
       one-counter numbering, and the title requirement. Per D8 the procedure OMITS `axiom`; state
       that omission explicitly in the file with its rationale rather than leaving it silent.
-- [ ] Write `context/project/logos/standards/proofs-in-appendix.md`: no proof, sketch, or lemma
+- [x] Write `context/project/logos/standards/proofs-in-appendix.md`: no proof, sketch, or lemma
       outside the appendix; the `proof-placement` and `missing-proofs` checks and what they do not
       see; D4 (up to two sentences on why a result holds, as prose, never a proof step).
-- [ ] Write `context/project/logos/standards/ordering-and-references.md`: no technical term
+- [x] Write `context/project/logos/standards/ordering-and-references.md`: no technical term
       before its one defining occurrence, no forward reference of any kind, the `#gloss` and
       named-pointer escape **mechanisms** (never a fixed exemption list), the reference-through-
       label rule, and D5 (the introduction's single exemption).
-- [ ] Write `context/project/logos/standards/tables-and-figures.md`: D3 (no large table where
+- [x] Write `context/project/logos/standards/tables-and-figures.md`: D3 (no large table where
       prose or displayed clauses serve, with the stated default threshold marked advisory), the
       figure/table label prefixes, and the no-reference-before-a-figure consequence.
-- [ ] Write `context/project/logos/standards/manual-structure.md`: chapter/section/appendix
+- [x] Write `context/project/logos/standards/manual-structure.md`: chapter/section/appendix
       hierarchy, the one-`#import`-line rule for chapter and appendix files, the main-file and
       `terms.typ` conventions.
-- [ ] Write `context/project/logos/standards/notation.md`: one macro per notion, the
+- [x] Write `context/project/logos/standards/notation.md`: one macro per notion, the
       `// introduced: <label>` convention, shared-versus-document notation files, and the
       `notation-order` check.
-- [ ] Write `context/project/logos/standards/terminology.md`: the reserved-terminology list
+- [x] Write `context/project/logos/standards/terminology.md`: the reserved-terminology list
       ('interpretation', 'signature', 'first-order', 'refer', 'model') with, for each, the sense
       the owner's review comments reserve it to, a compliant and a non-compliant example, and the
       note that the reservation is by-the-reader, not lint-checked.
-- [ ] Write `context/project/logos/standards/lean-citation.md`: the `#leansrc`/`#leanref` forms,
+- [x] Write `context/project/logos/standards/lean-citation.md`: the `#leansrc`/`#leanref` forms,
       the `correspondence.typ` table convention, and the `lean-names` resolution check.
-- [ ] Write `context/project/logos/standards/revision-protocol.md`: the seven-pass revision
+- [x] Write `context/project/logos/standards/revision-protocol.md`: the seven-pass revision
       protocol, one section per pass, each naming what the pass reads, what it changes, and the
       check that closes it.
-- [ ] Write `context/project/logos/standards/typst-overrides.md`: state **by this extension's own
+- [x] Write `context/project/logos/standards/typst-overrides.md`: state **by this extension's own
       rule number** which `typst` extension standards `logos` overrides — proofs placed after
       statements, informal previews, required chapter outlines, required summaries, and required
       exercises — citing the overridden `typst` context file for each. Per D7 this file overrides;
       it repairs nothing in `agent-system/extensions/typst/`.
-- [ ] Write `context/project/logos/patterns/appendix-proof-pattern.md`: the `#proof-of` pattern,
+- [x] Write `context/project/logos/patterns/appendix-proof-pattern.md`: the `#proof-of` pattern,
       the `prf:` label convention, and the one-proof-per-statement invariant.
-- [ ] Write `context/project/logos/templates/chapter-template.md` and
+- [x] Write `context/project/logos/templates/chapter-template.md` and
       `context/project/logos/templates/appendix-template.md`: copy-ready skeletons that pass every
       mechanical rule as written.
-- [ ] Verify the tier's own in-phase check (diff read-through confirming every changed hunk is
+- [x] Verify the tier's own in-phase check (diff read-through confirming every changed hunk is
       prose) and the gate subset named under Verification below.
 
 **Timing**: 3 hours

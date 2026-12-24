@@ -1,49 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md",
-      "summary": "Four-phase plan (3 waves) to build the logos extension: context tree with the numbered rule inventory, ported nine-lint script plus test suite and verification hook, manifest/rule-file/docs/registration wiring, then load-deploy-and-confirm."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the novel cross-extension routing shape is already probe-validated, baselines are measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "lint-routing-wiring.sh measured green at starting commit 6217b5fbc (267 passed / 0 failed)",
-      "check-extension-docs.sh measured at 2 issues at the same commit, both belonging to task 888's in-flight translation extension -- Phase 3/4 criteria phrased baseline-relative accordingly",
-      "suite_selection_select run once per non-final phase over each phase's whole declared path set; validate-artifact.sh reports 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 28 declared paths plus the __WHOLE_TREE__ sentinel cleanly"
-    ]
-  },
-  "user_decision": {
-    "question": "The task description enumerates 'axiom' among the elements the statement-environment decision procedure must cover, but axiom appears nowhere in the live two-manual, 36-chapter Logos corpus (not as an environment, not as a label prefix, not in either manual's STYLE.md), and both source reports silently excluded it too. Should the logos extension's decision procedure omit axiom, or add it as a new environment the consumers do not yet use?",
-    "options": [
-      "Omit axiom -- match the live consumer precedent, and state the omission with its rationale in statement-environments.md",
-      "Add axiom -- honour the task description's enumeration literally, introducing an environment and an ax: label prefix no consumer currently uses"
-    ],
-    "recommended": "Omit axiom -- match the live consumer precedent, and state the omission with its rationale in statement-environments.md",
-    "blocking": false
-  },
-  "memory_candidates": [
-    {
-      "content": "An agent-system extension can take its own task_type while providing no agents of its own, routing research/implement to a DIFFERENT domain extension's agents (not just core's general-* agents) and declaring that extension as a dependency. Both gates accept this shape: lint-routing-wiring.sh's Check B only verifies the named agent file exists somewhere under agent-system/extensions/*/agents/, never that the declaring extension owns it, and its Check D (report-only) fires only for general-* targets, so a peer-domain target passes silently. check-extension-docs.sh's routing-consistency rules do not fire either. This is the structural basis for a 'house rules' extension that layers conventions over an existing domain's agents instead of duplicating them, and it unlocks the layering extension's own hooks.verification lifecycle hook at gate-out, which a context-and-rules-only extension cannot have.",
-      "category": "PATTERN",
-      "source_artifact": "specs/830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["extension-routing", "cross-extension-agents", "routing-agents", "lint-routing-wiring", "task-type", "verification-hook"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 830 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 8.5,
-  "dependency_waves": 3,
+  "status": "in_progress",
+  "dispatch_seq": 20,
   "metadata": {
-    "session_id": "sess_1798101957_a7178a_830",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 9
+    "session_id": "sess_1798101957_a7178a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 4
+  }
 }

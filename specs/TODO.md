@@ -20,7 +20,7 @@ next_project_number: 921
 
 ### Extensions
 
-830 [PLANNED] — Create a logos extension on top of typst: house rules,...
+830 [IMPLEMENTING] — Create a logos extension on top of typst: house rules,...
 
 ### Literature
 
@@ -630,7 +630,7 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
