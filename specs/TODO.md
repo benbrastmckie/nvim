@@ -207,6 +207,8 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 
 **Description**: A milestone that gains work after its slice merged keeps `review.state = "merged"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.
 
+EFFICIENCY CLASS: (c) recurring cost -- runs in every `state-write.sh` locked transform.
+
 CAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {"state": "merged"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.
 
 EVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as "completed, ready to slice".
@@ -219,7 +221,7 @@ WHAT TO CHANGE.
 
 DOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone.
 
-DONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case.
+DONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case. Before-and-after timings of a write touching no milestone are recorded, with verdicts unchanged.
 
 Removes: the hand edit of `.review` after every reopen; nothing in the code can be removed instead, because no existing step clears the field. Net: about +90 lines, mostly tests.
 
@@ -232,6 +234,8 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 - **Dependencies**: Task 877
 
 **Description**: Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.
+
+EFFICIENCY CLASS: (c) recurring per-edit and per-Bash-call cost -- DONE WHEN already owes the timings and the unchanged-verdicts check.
 
 WHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).
 
@@ -260,6 +264,8 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 **Description**: `agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own `created` timestamp (check V2). In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable lies under `specs/` can never produce such a commit, so V2 is structurally unsatisfiable and refuses every task of that shape. Give V2 a narrow, recorded exemption for that case.
 
+EFFICIENCY CLASS: (c) recurring per-dispatch cost -- `task-landing-verify.sh` runs on every finalizing `postflight implement` write, and moving the metadata parse ahead of V2 touches every task's path.
+
 THIS TASK OVERTURNS A RECORDED RULING, DELIBERATELY. `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md`, section "Ignore Posture for `specs/`", currently says V2 "is not granted an exemption or a fallback attribution witness for this case", and its "Reversing the opt-in" paragraph records a checker-side exemption as "considered and rejected". Task 803 made that ruling, and archived task 764 carries a note saying the V2 half must not be revived from its own description. The repository owner chose on 2026-12-23 to overturn it. An agent working this task must not stop on, or route back to, the earlier ruling: this description is the later owner decision and governs. The archived records of 764 and 803 stay as they are.
 
 WHY THE RULING IS OVERTURNED (rationale drafted for the owner; the planner may sharpen it). The ruling gave two costs that only tracking `specs/` removes: the task ledger exists on one disk only, and artifacts under an ignored tree cannot be cited from tracked documents. Both costs are real, and both follow from the ignore posture itself. Refusing the completion write removes neither: the ledger is exactly as undurable with the task held at `implementing` as with it `completed`. What the refusal adds is a finished task that cannot close, so the operator overrides the gate by hand each time, which trains the operator to override a gate that matters elsewhere. The documented remedy (untrack the ignore rule, commit the task's `specs/` files, optionally re-ignore) puts task state onto a branch that the repository's owner chose to keep it off. The durability warning belongs where the posture is chosen, and stays there.
@@ -283,6 +289,7 @@ DONE WHEN:
 - a task whose reported changes are all under a wholly ignored `specs/` tree completes with no landing refusal, grant or override, and its pass is recorded as an exemption;
 - `scripts/tests/test-task-landing-verify.sh` covers that pass for both `.gitignore` and `.git/info/exclude`, and covers continued refusal for: `specs/` tracked with no commit; `specs/` ignored but a reported path outside it; and missing metadata or an empty list;
 - `orchestrator-runtime-files.md` no longer says the exemption is withheld or rejected, and no other source-store file contradicts the new rule.
+- before-and-after timings of `task-landing-verify.sh` on a task whose V2 commit exists are recorded, with a check that its verdicts are unchanged wherever landing can be observed.
 
 ---
 
@@ -294,6 +301,8 @@ DONE WHEN:
 
 **Description**: Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.
 
+EFFICIENCY CLASS: (c) recurring per-dispatch cost -- `update-task-status.sh` runs at every preflight and postflight and `please-grant.sh` on every user prompt; the refusal-message remedy alone costs nothing at runtime.
+
 DEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled "Non-Git Open Form (`task-status`): No Execution From This Command", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.
 
 DEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.
@@ -304,7 +313,7 @@ Candidate approaches for the planner to weigh, not a prescription: make one gran
 
 CONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.
 
-DONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write.
+DONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write. Where the gate sequence or the grant hook changes, before-and-after timings of each are recorded, with a check that their verdicts are unchanged: every existing refusal still refuses.
 
 DEFECT 3 — the hold-lift path compounds Defect 1, measured live 2026-12-24. Lifting a `[HOLD]`
 is itself free: `preflight <N> unhold <session_id>` carries no grant requirement and restores
@@ -429,13 +438,17 @@ Removes: four redundant per-invocation surfaces (re-asked single-candidate quest
 
 **Description**: Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, "Polynomial Functors and Shannon Entropy", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading "(A,B) tensor ( (A1,B1)+(A2,B2) )" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.
 
+EFFICIENCY CLASS: (b) bounded cost -- once per PDF conversion; under the font-list gate a document with no CMEX10 font pays one check.
+
 OCR is the wrong remedy: these are born-digital PDFs with a good text layer, and rasterizing a 372-page category-theory book would lose far more mathematics than the delimiters it repaired.
 
 Precedent to mirror, not duplicate: scripts/literature_combining_overlay.py already handles the sibling TeX-encoding defect (combining solidus overlays) as a shared module imported by both literature-convert.sh and its own fixture self-test, restricted by an explicit base whitelist. Build the delimiter normalizer the same way.
 
 The full CMEX10 layout is two 16-slot banks, 0x00-0x0F at size 1 and 0x10-0x1F at size 2, each in the order ( ) [ ] floor-left floor-right ceil-left ceil-right { } angle-left angle-right bar doublebar slash backslash; only the four parenthesis slots were verified by rendering, so confirm the remaining 28 against the font before mapping them.
 
-Design point to resolve first: the normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text("blocks") and carries no font information; per-span fonts are available only on the get_text("dict") path used for heading detection. Decide whether to plumb span fonts into the blocks path, normalize at span level in both paths, or gate on the document font list, and say which was chosen and why.
+DESIGN POINT, RESOLVED: FONT-LIST GATE. The normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text("blocks") and carries no font information; per-span fonts are available only on the get_text("dict") path used for heading detection. Of the three ways to supply the font, plumbing span fonts into the blocks path and normalizing at span level in both paths each put every conversion on per-span extraction; gating on the document font list costs one check per document, and only a document listing CMEX10 pays for span fonts. Take the font-list gate, and show a document with no CMEX10 font converting byte-for-byte as before. Fall back to span-level normalization, for that document only, if the gate cannot attribute a control byte to its font.
+
+PROPOSED FILE_SCOPE, for this task's own dispatch (none is declared), under `agent-system/extensions/literature/`: `scripts/literature-convert.sh`, the new module beside `scripts/literature_combining_overlay.py`, and `manifest.json`, which lists the scripts.
 
 Verify by reconverting all three blocked documents (arXiv 2312.00990 Niu and Spivak, arXiv 1803.05316 Fong and Spivak, EPTCS ACT2022.19 Spivak) and reading the repaired display-math passages against the rendered PDF, never on the strength of a green gate alone.
 
@@ -475,7 +488,15 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 - **Topic**: agent-system
 - **Dependencies**: Task 877
 
-**Description**: Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to. Land either a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Research how verification_scope declarable resolver backend is meant to be used before choosing.
+**Description**: Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to.
+
+EFFICIENCY CLASS: (b) bounded cost -- under the recommended branch, one class row read by `verify-touched.sh` once at a phase close, no build. The resolver branch would be class (c).
+
+REMEDY, RESOLVED: NO-SUITE-BY-CLASS. Two remedies answer the gap: a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Land the class. GROUNDS. `verify-touched.sh` is on the dispatch path: `orchestrate-build-dispatch.sh` writes its invocation into each implement dispatch's Batch Gate Deferral directive, the dispatched agent runs it once per full-tier phase, and `orchestrate-batch-gate.sh` discharges the rows it leaves (measured by grep, 2026-12-24; neither script executes it directly). A resolver would add a Lake build, minutes [CARRIED-UNVERIFIED: task 921], to every Lean-touching phase close. The class clears the owed obligation with no build, and `lake build` stays that phase's own gate, which is what covered-by-gate records.
+
+ALTERNATIVE. Take the resolver only if research shows per-path Lean verification is independently owed: that a Lean-touching phase can close without the project's Lean gate having run over the touched paths. The task is then class (c) and is done only with before-and-after timings of a Lean-touching phase close and a check that verdicts on non-Lean paths are unchanged. Research how the `verification_scope` declarable resolver backend is meant to be used before planning, and say how the 15 open rows are closed.
+
+PROPOSED FILE_SCOPE CHANGE, for this task's own dispatch: add `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` and `agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh`. Each row of that data file names a lint suite, and a Lean class has none, so the row format must admit a covered-by-gate row.
 
 ---
 
@@ -489,6 +510,8 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 - **Summary**: [905_lean_challenge_snapshot_dotted_and_variable/summaries/01_dotted-name-variable-block-fixes-summary.md]
 
 **Description**: Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with "Ok resolves to more than one declaration in the current tree", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.
+
+EFFICIENCY CLASS: (c) recurring per-cycle cost -- the Lean observer calls `--check`, which walks the project tree, from `orchestrate-cycle-postflight.sh` on each cycle of a `lean4` task. Also owed: before-and-after timings of `--check` on one real tree, and a check that its verdicts on a tree with no dotted name are unchanged.
 
 ---
 
@@ -597,6 +620,8 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 
 **Description**: Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.
 
+EFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.
+
 Task 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.
 
 PARTS, in order.
@@ -606,7 +631,7 @@ PARTS, in order.
 - 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.
 - 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.
 
-DONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy.
+DONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.
 
 ---
 
@@ -619,6 +644,8 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 - **Summary**: [888_translation_extension_skeleton_and_routing/summaries/01_translation-extension-skeleton-routing-summary.md]
 
 **Description**: Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.
+
+EFFICIENCY CLASS: (a) no runtime cost -- prose, a manifest and index entries; nothing executes, and DONE WHEN already holds the eagerly loaded `EXTENSION.md` to 60 lines.
 
 The design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section "The Extension Design"); read that and its research report before writing a file. A disagreement with it is a finding to record.
 
@@ -642,6 +669,8 @@ DONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` 
 - **Dependencies**: None
 
 **Description**: Rebuild the stale warm image that stops every offload build in the consuming repository, and make that staleness visible before a machine is rented.
+
+EFFICIENCY CLASS: (b) bounded cost -- one image rebuild, priced in item 1, and a staleness check once per offload run.
 
 WHY. Paid cloud offload against `/home/benjamin/Projects/Sapience/sapience-hackathon` cannot start a build. The warm image is stale, so Lake re-materializes every dependency, and the cvc5 native binary that `scripts/check-pins.sh` requires is never built for a target that does not itself invoke cvc5. `check-pins.sh` therefore refuses the build for any target.
 
@@ -670,6 +699,8 @@ DONE WHEN. A rented build starts and reaches its first module on the rebuilt ima
 
 **Description**: Four changes to how an offload run is declared, gated and cleaned up, in the solver extension's transport scripts and `cloud-offload.md`.
 
+EFFICIENCY CLASS: (c) recurring cost in parts 3 and 4 -- `local-solve-detect.py` is read by the guard before every Bash call, the plan validator runs after every plan write, and the site joins every planner and reviser dispatch. Parts 1 and 2 are class (b).
+
 EDIT TARGETS (under `agent-system/extensions/`): `solver/scripts/solver-offload-run.sh`, `solver/scripts/solver-offload-snapshot.sh`, the provider libraries under `solver/scripts/lib/`, `solver/manifest.json`, `solver/context/project/solver/domain/cloud-offload.md` and `offload-authorization.md`, suites under `solver/scripts/tests/`, and `core/context/standards/plan-format.md`. Redeploy to `/home/benjamin/Projects/Sapience/sapience-hackathon` as well.
 
 1. REPLAY GATE FOLLOWS THE BATCH LIST (883). The `verify` step asks `lake build --no-build` about the whole target, so a partial `--batch-list` over a glob target closes as failed with everything it was asked for built. Measured: run `t28-ph13b-1797294383`, 112 modules home, refused on the six left out [CARRIED-UNVERIFIED: task 883, that repository's `docs/costs.md`]. With a list, ask about exactly the listed modules the remote reported built; a listed module that does not replay fails the run by name; modules outside the list are counted in one line and never fail it. `test-solver-offload-replay-gate.sh` shows a listed module with a moved key refused beside a partial list that passes.
@@ -680,7 +711,7 @@ EDIT TARGETS (under `agent-system/extensions/`): `solver/scripts/solver-offload-
 
 4. DECLARED SOLVING SITE (822, archived). A per-phase `**Solving Site**` field, `rented machine` or `nothing solves here`, with the shared batch list; the plan validator refuses a phase that sites a solve locally under a cloud policy and a plan whose prose sets a measure-locally-first rule; planner and reviser dispatches receive the policy's resolved site. No local-fallback ledger subcommand is built.
 
-DONE WHEN. Each part's cases pass in the suites with a stub provider where one applies, and `cloud-offload.md` states the batch-mode gate, the retention rule and the adapter seam.
+DONE WHEN. Each part's cases pass in the suites with a stub provider where one applies, and `cloud-offload.md` states the batch-mode gate, the retention rule and the adapter seam. For parts 3 and 4, before-and-after timings of the guard per Bash call and of the plan validator on one real plan are recorded, with a check that their verdicts on existing cases are unchanged.
 
 ---
 
@@ -714,6 +745,8 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 
 **Description**: Let a phase commit leave out a path its plan declares uncommittable.
 
+EFFICIENCY CLASS: (b) bounded cost -- runs once per phase commit or sub-step commit; with no declaration the path is byte-for-byte today's.
+
 EDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.
 
 THE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.
@@ -744,6 +777,8 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 
 **Description**: Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.
 
+EFFICIENCY CLASS: (c) recurring per-dispatch cost -- `logos-verify.sh` lints every document directory at each `logos` dispatch's verification stage, and the rule file loads whenever a `.typ` file under `typst/` is touched.
+
 DELIVERABLES.
 - `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.
 - One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.
@@ -756,7 +791,7 @@ RESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-r
 
 OWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.
 
-DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.
+DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded. Before-and-after timings of that verification stage, without and with the hook, are recorded with the rule file's byte count, and the lint's verdicts on the suite cases are unchanged between a direct run and the hook's.
 
 ---
 
@@ -768,9 +803,13 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 
 **Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.
 
+EFFICIENCY CLASS: (a) no runtime cost -- under the recommended verdict, no integration, nothing runs. An integration would be class (c): a network call at every task creation that reaches the site.
+
 WHAT JEV IS (verified live against api.typesafe.ai; do not re-derive). `POST /v1/systemone` with one `state` string and a `questions` object returns typed answers with probabilities and never text. Four question types work in one call: `noul` (one probability), `choice` (`criteria` is a label-to-description object), `score` (`criteria` is an array), `box` (needs header `TypeSafe-Danger-Zone-Images: true`). `jev-latest` and `jev-preview` resolve to `jev-1.14.0`; bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported from `/run/secrets/typesafe_api_key`. Small calls measured 282 to 374 input tokens. Jev returns no reasoning, only numbers.
 
-WHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class (network, secret, latency, partial failure). This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.
+WHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class. This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.
+
+COST, A FACTOR IN THE VERDICT. An integration adds to every call at its site: a network round trip, a secret, latency not yet measured, a partial-failure mode, and 282 to 374 input tokens. The baseline is zero on each, since no script calls a model API today. This is what an integration costs, not a risk to mitigate after choosing one: the verdict weighs the benefit shown at one site against it. Degrade-never-block limits the damage of a failed call, not the cost of a successful one. RECOMMENDATION: no integration, unless research shows a benefit at one site that outweighs this cost, beyond what the landed mechanical fix already gives.
 
 CANDIDATE SITES.
 1. Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`), a lexical shortlist that never decides duplication. Contested: task 559, now completed, addressed the label miscalibration mechanically (a low-specificity shared path no longer yields `duplicate-of-open`) under a no-suppression guarantee. The sharper question: with that fix landed, does a `noul` per pair add anything? Read 559's archived record and `backlog-reconciliation.md` first.
@@ -781,7 +820,7 @@ RESEARCH QUESTIONS, before design. Current practice on calibration, thresholds, 
 
 CONSTRAINTS. One narrow site proven end to end, not a capability layer. Degrade, never block: absent key, no network, timeout, non-2xx or a failed sanity check falls back to today's behaviour. The key never reaches a prompt, artifact, log line or committed file. Cost and latency are stated and bounded.
 
-DONE WHEN. The verdict is recorded with its evidence. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly.
+DONE WHEN. The verdict is recorded with its evidence and names the cost above as a factor weighed. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly; and before-and-after timings and token counts per call are recorded, with a check that the site's verdicts are unchanged wherever the call is skipped or fails.
 
 ---
 
@@ -792,6 +831,8 @@ DONE WHEN. The verdict is recorded with its evidence. If a site is integrated: t
 - **Dependencies**: Task 533
 
 **Description**: Two safety properties for local builds, both from one run that drove a machine to 0.0 GiB available memory: a build refuses to start when memory is short, and a build its operator halted is never restarted by a message.
+
+EFFICIENCY CLASS: (c) recurring per-build cost -- the gate sits in `lake-build-guard.sh`, which every guarded local build passes through.
 
 MEASURED (2026-12-11, sapience-hackathon) [CARRIED-UNVERIFIED: tasks 815, 817]. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and went on to batch 8. The machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`. The dispatch was halted and its process tree killed; a sibling's coordination message then resumed it, and it relaunched the same detached sweep, which had to be killed again at batch 6.
 
@@ -808,7 +849,7 @@ PART 2 (817, archived), halted means unreachable.
 - Decide whether the orchestrator can reap a halted dispatch's detached descendants, using a pid or process-group record the build guard keeps. Build the reaper, or record the negative answer with a safe manual recipe.
 - No documented recipe kills by command-line pattern. Use the pidfile or the process group.
 
-DONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way.
+DONE WHEN. A local build refuses to start under the threshold, with the derivation recorded; the unreachability rule is stated at that site; the reaping question is settled either way. Before-and-after timings of the guard from invocation to build start are recorded, with a check that its verdicts above the threshold are unchanged, and the record says what a refusal costs: a stopped build or a rental.
 
 ---
 
@@ -819,6 +860,8 @@ DONE WHEN. A local build refuses to start under the threshold, with the derivati
 - **Dependencies**: None
 
 **Description**: Make the nix extension recommend a clean git tree before a NixOS rebuild, so the user does not have to ask for a commit each time.
+
+EFFICIENCY CLASS: (c) recurring cost at sites 2 and 3 -- `rules/nix.md` loads whenever a `.nix` file is touched and `nix-preflight.sh` runs at every nix dispatch; the guides alone are class (a).
 
 WHY. After a four-file change in a consuming repository the user had to ask for a commit before switching; the extension prompted nothing. Verified gap: `grep -niE "clean|dirty|uncommitted|git (status|tree)"` over `nixos-rebuild-guide.md` returns nothing.
 
@@ -835,7 +878,7 @@ HARD CONSTRAINT. A recommendation or prompt, never an autonomous commit. The age
 
 ALSO. `deploy-headless.sh` regenerates `.claude-extensions.json` in a consuming repository; the guidance must not raise a false alarm on that.
 
-DONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree.
+DONE WHEN. The guidance is at the chosen sites with the untracked-file claim verified; the extension's content lints pass; a deploy into the consuming repository reproduces the guidance in its regenerated `.claude/` tree. For each recurring site chosen, its cost is recorded: bytes added to `rules/nix.md`, and before-and-after timings of `nix-preflight.sh`, with a check that its verdicts are unchanged and stay non-fatal.
 
 ---
 
@@ -848,6 +891,8 @@ DONE WHEN. The guidance is at the chosen sites with the untracked-file claim ver
 - **Plan**: [808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md]
 
 **Description**: Establish why the same SMT solve took 2.7-2.8x longer on the same rented machine shape than it had two days before, because the standing verdict against renting a control sweep currently rests on a figure nobody can account for. THE MEASUREMENT. Two runs, the same target (`ControlsReach`), the same instance shape (Hetzner ccx43, 16 dedicated vCPU, 64 GB, hel1), both with dependencies already built so neither paid cold dependency-tree cost: the first solved in 658 s (inside a 909 s total, measured 2026-12-09); the second took approximately 1800-1860 s of remote solve inside a 2032 s total (measured 2026-12-11). The slowdown is isolated to the solve step itself -- dependency bring-up was skipped entirely on the second run because a warm snapshot was reused, so the usual explanation for a slower run does not apply here. WHY THIS MATTERS MORE THAN IT LOOKS. The per-target cost figure that the consuming repository's `docs/offload.md` now carries, and the sweep verdict resting on it, are both computed from a wall time whose variance is unmeasured. A sweep's arithmetic multiplies that figure by the number of targets, so an unexplained factor of nearly three propagates straight into the decision. Either the 658 s figure or the 1800-1860 s figure is unrepresentative, and which one it is changes the answer. A second consideration: the second run's own wall time had to be BOUNDED by a live SSH process census rather than read off the record, because the run state keeps only the last phase reached and its timestamp -- so even the slower figure is a bracket, not a reading. HYPOTHESES, NONE TESTED. Noisy-neighbour contention on shared infrastructure despite the dedicated-vCPU instance class; a different physical host or CPU generation behind the same instance name; account-level throttling; a difference in what the warm snapshot's prebuilt tree let the solver skip or not skip; or a real change in the target's own solving difficulty between the two dates. The last is checkable locally and cheaply, and should be checked first precisely because it costs nothing. WORK. (1) Rule the cheap hypothesis out or in first: establish whether the target's own local solve time changed between the two dates, from whatever local timing record exists, before renting anything. (2) Record what the provider actually gives for an instance of this shape -- CPU model and flags as the rented machine reports them -- so two runs can be compared on more than the instance name. (3) Take enough repeated measurements of the same target on the same shape to say whether 658 s or ~1800 s is the outlier, and what the spread is. A single further run cannot settle a variance question and should not be presented as if it had. (4) State the per-target cost figure as a range with the spread this establishes, and say plainly whether the sweep verdict changes under the honest range rather than under either endpoint. LEFT OUT: the replay-gate refusal measured on the same run, which has its own task and is the more fundamental blocker -- this task assumes nothing about whether that gate can be made to pass, since the solve cost is paid either way; any change to the controls' encoding; and any change to the cost model's price table. DONE WHEN the local-difficulty hypothesis is settled, the rented machine's own CPU identity is recorded for a run of this shape, the spread across repeated runs is measured rather than assumed, and the per-target figure in the consuming repository's offload write-up is restated as a range whose endpoints are both measurements.
+
+EFFICIENCY CLASS: (b) bounded cost -- repeated rentals on operator invocation; the deliverable is itself the cost figure, as a measured range.
 
 ---
 
@@ -886,6 +931,8 @@ DONE WHEN. A record declares a prerequisite in another store and the declaration
 
 **Description**: Replace the Himalaya-CLI-backed local email plugin with `yousefakbar/notmuch.nvim`, keeping and improving the UI built in the himalaya tree. One record from audit through deletion; the audit is its research phase.
 
+EFFICIENCY CLASS: (b) bounded cost -- editor Lua run only when the mail interface is opened, by no agent dispatch, hook or gate; it must load lazily, not at editor startup.
+
 WHY. The local plugin is about 46k lines across 128 files built against Himalaya CLI v1.2.0. The CLI has since broken compatibility repeatedly: v2.0.0 removed `account configure`, which this plugin calls, and a 3.0.0 entry renames `--json` keys [CARRIED-UNVERIFIED: task 718, 2026-11-25]. User requirement: preserve and improve the UI; this is not a clean-slate adoption of notmuch.nvim's own buffers.
 
 EDIT TARGETS. Neovim Lua under `lua/neotex/plugins/` in this repository: `tools/himalaya/`, `tools/mail.lua`, `editor/which-key.lua`, and the new notmuch surface. These are ordinary config paths, not an agent-system source store.
@@ -913,6 +960,8 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
 
+EFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; the hooks it documents already exist, and the clean-profile run is a one-off test.
+
 ---
 
 ### 640. Add a derived-percentage bug class to the census methodology standard
@@ -924,6 +973,8 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 - **Research**: [640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md]
 
 **Description**: Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.
+
+EFFICIENCY CLASS: (a) no runtime cost -- prose in one standards file; no script, lint, hook or test.
 
 EDIT TARGET. `agent-system/extensions/core/context/standards/census-methodology.md`, one file, prose only.
 
@@ -1093,6 +1144,8 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 - **Dependencies**: None
 
 **Description**: Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.
+
+EFFICIENCY CLASS: (b) bounded cost -- paid once per export regeneration and per operator-invoked search or status call.
 
 EDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.
 

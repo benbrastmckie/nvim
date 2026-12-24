@@ -372,32 +372,32 @@ text, restore that text rather than editing the suite, since no test file is in 
 
 ---
 
-### Phase 2: Measure, ratchet, redeploy and close [NOT STARTED]
+### Phase 2: Measure, ratchet, redeploy and close [IN PROGRESS]
 
 **Goal**: the measurement is recorded, the merge-source ceilings are ratcheted to the new sizes,
 the deployed tree carries Phase 1's text, every trimmed rule's enforcement is shown firing, and
 Gate 20 passes in `hard` mode.
 
 **Tasks**:
-- [ ] Re-run `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh --check` and take the
-      TOTAL as the figure to record.
-- [ ] In `orchestrator-context-budget.json`'s `eager_load` object, set `measured_bytes` to that
+- [x] Re-run `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh --check` and take the
+      TOTAL as the figure to record. *(completed: TOTAL 81,499 B)*
+- [x] In `orchestrator-context-budget.json`'s `eager_load` object, set `measured_bytes` to that
       TOTAL and `measured_at` to the measurement date, and append one dated sentence to `note`
       saying the surface was reduced by content removal with `baseline_bytes` unmoved, naming the
       files cut. Use exact-string replacement, not a whole-file `jq` rewrite. The sentence cites
-      no task number and describes the current state only. `baseline_bytes` stays `82900`.
-- [ ] In `claudemd-size-budget.json`, refresh the `core` and `literature` entries:
+      no task number and describes the current state only. `baseline_bytes` stays `82900`. *(completed: measured_bytes 81499, measured_at 2026-12-24, one dated sentence appended; baseline_bytes still 82900)*
+- [x] In `claudemd-size-budget.json`, refresh the `core` and `literature` entries:
       `measured_bytes` and `measured_at` from `wc -c` of each merge source, and `ceiling_bytes`
       and `derivation` recomputed by that file's own stated formula (round up to the next 1,000 B,
-      plus 5% headroom). Both ceilings move down.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool timeout raised to
+      plus 5% headroom). Both ceilings move down. *(deviation: altered — the file's own formula rounds to the next 500 B, not 1,000 B; core 19,950 -> 17,850, literature 5,250 -> 3,675)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool timeout raised to
       600000). The redeploy rewrites `.claude-extensions.json`, which already carries uncommitted
       logos and typst load entries from before this task; committing the regenerated file is
-      expected, and the commit message says it includes them.
-- [ ] Confirm the deployed copies match: `diff -q` each of `.claude/rules/git-workflow.md` and
+      expected, and the commit message says it includes them. *(completed: RESULT=landed_verify_red — the deploy landed; its fast-gate verification is red on gates 3, 7 and 9 only, all outside this task: translation manifest entries and skill-typst-research/SKILL.md)*
+- [x] Confirm the deployed copies match: `diff -q` each of `.claude/rules/git-workflow.md` and
       `.claude/rules/pr-prohibition.md` against its source-store original, and
       `wc -c .claude/CLAUDE.md` against the measurement's predicted assembled size. This is the
-      first point in the plan at which reading a deployed copy is meaningful.
+      first point in the plan at which reading a deployed copy is meaningful. *(completed: both rules, the narrative, the command-modes note and the budget JSON are byte-identical to source; .claude/CLAUDE.md is 39,796 B, exactly the predicted assembled size)*
 - [ ] Run the gates Phase 1 deferred, plus Gate 20:
       `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate
       3,4,5,13,20 /home/benjamin/.config/nvim` with `ORCHESTRATOR_BUDGET_GATE_MODE` unset (its
