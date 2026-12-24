@@ -521,6 +521,13 @@ for root in "${ALL_ROOTS[@]}"; do
   if [ "${#MAIN_SUITES[@]}" -gt 0 ]; then
     only_arg="$(IFS=,; echo "${MAIN_SUITES[*]}")"
     echo "verify-touched.sh: root '${root}' (${ra}) -- running ${#MAIN_SUITES[@]} selected suite(s): --only ${only_arg}"
+    # Source-store-required-suite SKIP channel (tests/run-all.sh's own SOURCE_STORE_REQUIRED_BASENAMES
+    # + is_source_store_required_suite/source_store_is_local): honoured here by pure delegation,
+    # never a second basename list. A rostered suite named in $only_arg SKIPs inside the `$ra`
+    # invocation below and increments its own SKIP_COUNT, never FAIL_COUNT -- the exit code this
+    # line reads already reflects that (a run of only skips/passes exits 0), so this script needs
+    # no roster-awareness of its own to "honour" it; it inherits the channel's effect for free by
+    # calling the resolved run-all.sh exactly as it always has.
     bash "$ra" --only "$only_arg" --fail-on-new --jobs "$JOBS" --timings "${TIMINGS_FILE}.${root_tag}.main" || overall_rc=1
   fi
 

@@ -879,12 +879,37 @@ fi
 # test-validate-handoff.sh, test-validate-return-meta.sh, test-validate-state.sh. Each of these 17
 # carries (or is a candidate for) a Layer-2 allowlist entry in the new consumer-reachable roster
 # lint citing this same measurement, rather than a roster entry here.
+#
+# 2026-12-23 measurement (the Sapience app consumer repository, no local agent-system/): a
+# 7-candidate set -- test-deploy-propagation.sh, test-gate-cache-equivalence.sh,
+# test-git-commit-scoped.sh, test-routing-resolution.sh, test-source-store-path-lib.sh,
+# test-validate-artifact.sh, test-verify-deploy-gate-selection.sh -- was run in ONE `run-all.sh
+# --only <7 basenames>` invocation there. Only 4 of the 7 actually fail; the task description
+# that originally named all 7 as "candidates needing a source store" turned out, on direct
+# measurement, to overstate the count by 2 (test-git-commit-scoped.sh and
+# test-source-store-path-lib.sh genuinely pass in this consumer; test-validate-artifact.sh was
+# already correctly excluded per the 2026-12-08 measurement above). The 4 confirmed below, each
+# with its own unconditional-resolution site:
+#   - test-deploy-propagation.sh: Assertions C/D build a fixture under
+#     `$REPO_ROOT/agent-system/extensions/core`, which a consumer's checkout does not carry
+#     (measured FAIL; see also the known-failures.txt row this phase repoints)
+#   - test-gate-cache-equivalence.sh: its `git worktree add --detach HEAD` fixture drives only
+#     paths under `agent-system/extensions/core`, which a consumer's committed HEAD does not
+#     carry (already documented in known-failures.txt's own row, failure mode (1))
+#   - test-routing-resolution.sh: `ERROR: expected file not found:
+#     agent-system/extensions/core/scripts/lib/manifest-routing-lib.sh` -- resolves the lib
+#     source-store-only, no deployed-tree fallback
+#   - test-verify-deploy-gate-selection.sh: its fixture construction `rsync`s
+#     `agent-system/extensions` directly (`rsync: [sender] change_dir
+#     ".../agent-system/extensions" failed: No such file or directory`), with no fallback
 SOURCE_STORE_REQUIRED_BASENAMES=(
   "test-audit-task-proposals.sh"
   "test-check-working-tree-residue.sh"
   "test-dependency-liveness-lib.sh"
+  "test-deploy-propagation.sh"
   "test-deploy-root-guard.sh"
   "test-force-phases.sh"
+  "test-gate-cache-equivalence.sh"
   "test-gate-out-derived-staleness.sh"
   "test-gate-out-repair-reporting.sh"
   "test-gate-out-self-attribution.sh"
@@ -902,10 +927,12 @@ SOURCE_STORE_REQUIRED_BASENAMES=(
   "test-resume-scan-nonconformance.sh"
   "test-return-meta-status-vocabulary.sh"
   "test-roadmap-generation.sh"
+  "test-routing-resolution.sh"
   "test-sweep-invalidated-claims.sh"
   "test-task-lookup-lib.sh"
   "test-task-readiness-lib.sh"
   "test-transient-blocker-lib.sh"
+  "test-verify-deploy-gate-selection.sh"
 )
 is_source_store_required_suite() {
   local base

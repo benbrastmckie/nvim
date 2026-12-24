@@ -1120,6 +1120,65 @@ else
   fi
 fi
 
+# =====================================================================================
+# PART 5 -- SOURCE_STORE_REQUIRED_BASENAMES roster (tests/run-all.sh): a rostered basename SKIPs
+# (never counted as a pass) when this invocation's own RUN_ALL_REPO_ROOT has no local
+# agent-system/extensions/, and RUNs normally when it does.
+# =====================================================================================
+
+# Case 33a: a rostered basename, added to the no-local-source-store fixture already built above
+# (PART 3's $TESTS_DIR -- its RUN_ALL_REPO_ROOT resolves outside $WORKDIR, where
+# agent-system/extensions/ does not exist), SKIPs and is never counted as a pass.
+cat > "$TESTS_DIR/test-deploy-propagation.sh" << 'EOF'
+#!/usr/bin/env bash
+# Fixture stand-in for a rostered basename -- if this ever actually runs (roster SKIP failed to
+# fire), it exits 0 so a mis-wired roster would surface as a wrongly-counted PASS, never masked
+# by a fixture failure.
+exit 0
+EOF
+chmod +x "$TESTS_DIR/test-deploy-propagation.sh"
+
+case33a_out="$(bash "$FIXTURE_RUNNER" --quiet --only "test-deploy-propagation.sh" 2>&1)"
+case33a_rc=$?
+if [ "$case33a_rc" -eq 0 ] \
+   && printf '%s\n' "$case33a_out" | grep -qF "0 passed, 0 failed (0 expected, 0 NEW), 1 skipped, 1 total" \
+   && printf '%s\n' "$case33a_out" | grep -q '\[SKIP\].*test-deploy-propagation.sh'; then
+  common_test_pass "case33a: a rostered basename SKIPs (not counted as a pass) with no local agent-system/extensions/"
+else
+  common_test_fail "case33a: expected a named SKIP and a 0-passed/1-skipped tally (rc=$case33a_rc)" "$case33a_out"
+fi
+
+# Case 33b: the SAME rostered basename, in a SECOND fixture whose RUN_ALL_REPO_ROOT (one level
+# above its own EXTENSIONS_ROOT) DOES have a local agent-system/extensions/ directory, RUNS
+# normally instead of SKIPping.
+ROOT2="$WORKDIR/root2"
+EXT_ROOT2="$ROOT2/exts"
+TESTS_DIR2="$EXT_ROOT2/core/scripts/tests"
+mkdir -p "$TESTS_DIR2"
+echo '{}' > "$EXT_ROOT2/core/manifest.json"
+cp "$RUN_ALL_SRC" "$TESTS_DIR2/run-all.sh"
+chmod +x "$TESTS_DIR2/run-all.sh"
+# This is the one condition source_store_is_local() actually checks: RUN_ALL_REPO_ROOT, resolved
+# as EXTENSIONS_ROOT2/../.. (EXTENSIONS_ROOT2 = $ROOT2/exts, so this lands on $WORKDIR itself,
+# one level above $ROOT2 -- not $ROOT2), has a real agent-system/extensions/ directory beneath
+# it. Kept entirely inside $WORKDIR, cleaned up by the existing trap, never touching the real
+# repository or the shared system tmp root. $WORKDIR is NOT shared with PART 3's own
+# RUN_ALL_REPO_ROOT (one level above $WORKDIR, via $EXT_ROOT/../..), so this does not affect
+# case33a's fixture above.
+mkdir -p "$WORKDIR/agent-system/extensions"
+cp "$TESTS_DIR/test-deploy-propagation.sh" "$TESTS_DIR2/test-deploy-propagation.sh"
+chmod +x "$TESTS_DIR2/test-deploy-propagation.sh"
+
+case33b_out="$(bash "$TESTS_DIR2/run-all.sh" --quiet --only "test-deploy-propagation.sh" 2>&1)"
+case33b_rc=$?
+if [ "$case33b_rc" -eq 0 ] \
+   && printf '%s\n' "$case33b_out" | grep -qF "1 passed, 0 failed, 0 skipped, 1 total" \
+   && ! printf '%s\n' "$case33b_out" | grep -q '\[SKIP\]'; then
+  common_test_pass "case33b: the same rostered basename RUNS normally (no SKIP) with a local agent-system/extensions/"
+else
+  common_test_fail "case33b: expected a normal 1-passed run with no SKIP (rc=$case33b_rc)" "$case33b_out"
+fi
+
 echo ""
 echo "==================================================================="
 echo "Results: $PASSED passed, $FAILED failed"

@@ -327,7 +327,7 @@ deferred to the once-per-invocation batch close, per the directive.
 
 ---
 
-### Phase 4: Extend the source-store-only skip roster [IN PROGRESS]
+### Phase 4: Extend the source-store-only skip roster [COMPLETED]
 
 **Goal**: the source-store-requiring suites among the description's 7 candidates (measured: four,
 not six — see the deviation recorded under Tasks below) report SKIPPED in a consumer through the
