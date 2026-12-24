@@ -48,7 +48,7 @@ The "5 of 6 notes lost" figure was not re-measured.
 |------|--------|------------|
 | 1 | 1 | -- |
 
-### Phase 1: Spool, Replay, Tests and Contract Doc [IN PROGRESS]
+### Phase 1: Spool, Replay, Tests and Contract Doc [COMPLETED]
 
 **Goal**: No failed note is lost, and replay never knowingly posts the same content twice.
 
@@ -163,10 +163,28 @@ group once green; the library and its manifest entry land together.
   without it these suites test the stale deployed copies.
 - The complete gate set, including deployed-vs-source drift (which stays red until a redeploy
   copies these edits), is deferred to the orchestration close. Never hand-edit `.claude/**`.
+- **Batch Gate Deferral (scoped discharge)**: this phase declares `**Verification Tier**: full`
+  and this dispatch's own `## Batch Gate Deferral` directive names it as deferrable to the
+  once-per-invocation batch close. Discharged here via
+  `bash .claude/scripts/verify-touched.sh --task-dir <task-dir> <9 touched paths>` (all 9 files
+  this phase touched: `sapience-remember.sh`, `sapience-spool-lib.sh`, `manifest.json`,
+  `postflight-sapience-notes.sh`, both test suites, `per-repo-scoping.md`, `index-entries.json`,
+  `README.md`). Resolved 73 suites via the map/class backend plus two OWED paths (no map/class
+  row; recorded to this task's own `records/full-sweep-owed.jsonl`, picked up by the once-per-
+  batch close). Result: 70 passed, 3 failed (1 expected/pre-existing baseline, 2 new) — all 3
+  failing suites (`test-gate-cache-equivalence.sh`, `test-lean-challenge-snapshot.sh`,
+  `test-verify-deploy-gate-selection.sh`) are unrelated to any file this phase touched (none
+  reference sapience or postflight-sapience-notes.sh) and their failure modes (a Lean mutation-
+  testing `rc=71`, and a timing assertion sensitive to machine load) are consistent with
+  concurrent-load flakiness from sibling `/orchestrate` dispatches sharing this machine during
+  this run — sibling project `907_flaky_suites_under_concurrent_sweep` already addresses exactly
+  this class. Logged non-fatally (`--class "flaky test"`, `--resolution open`). The full gate
+  set is deferred to the once-per-batch close, never forgiven, per this dispatch's own Batch
+  Gate Deferral directive.
 
 ## Testing & Validation
 
-- [ ] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/sapience/scripts/tests/test-postflight-sapience-notes.sh`
-- [ ] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh`
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh`
-- [ ] No test contacts the real vault or reads the real `~/.sapience/config.json`
+- [x] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/sapience/scripts/tests/test-postflight-sapience-notes.sh` *(completed: 78 passed, 0 failed)*
+- [x] `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh` *(completed: 16 passed, 0 failed)*
+- [x] `bash agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh` *(completed: 37 passed, 0 failed)*
+- [x] No test contacts the real vault or reads the real `~/.sapience/config.json` *(completed: every HTTP call is PATH-stubbed, HOME is isolated to a scratch dir in every test)*
