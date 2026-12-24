@@ -1,7 +1,7 @@
 # Implementation Plan: Task #921
 
 - **Task**: 921 - Efficiency criterion for open tasks
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (the task description is the specification)
@@ -50,39 +50,39 @@ WHEN, and `validate-state.sh --deep` shows `specs/state.json` and `specs/TODO.md
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Classify and Draft the Revised Descriptions [NOT STARTED]
+### Phase 1: Classify and Draft the Revised Descriptions [COMPLETED]
 
 **Goal**: A committed record of every open task's class and complete revised description, plus
 the pre-write baseline Phase 2 verifies against. No write to `specs/state.json`.
 
 **Tasks**:
-- [ ] Enumerate the open set at HEAD: `active_projects` with a non-terminal `status`.
-- [ ] Record the pre-write baseline: exit code and FAIL/WARN counts of
-  `bash .claude/scripts/validate-state.sh --deep specs/state.json`.
-- [ ] Read each open description and assign its class by the Classification rule, with a one-line
+- [x] Enumerate the open set at HEAD: `active_projects` with a non-terminal `status`. *(completed: 24 open tasks)*
+- [x] Record the pre-write baseline: exit code and FAIL/WARN counts of
+  `bash .claude/scripts/validate-state.sh --deep specs/state.json`. *(completed: exit 0, 26 passed, 3 warnings, 0 failed)*
+- [x] Read each open description and assign its class by the Classification rule, with a one-line
   basis naming what runs and how often. Tasks already carrying an `EFFICIENCY CLASS:` line are
-  recorded as verify-only.
-- [ ] Draft each remaining task's `new_description`: the class line, and for class (c) the
+  recorded as verify-only. *(completed: 5 (a), 7 (b), 12 (c))*
+- [x] Draft each remaining task's `new_description`: the class line, and for class (c) the
   timings-and-verdicts item in that task's own DONE WHEN idiom. Outside the three resolutions
-  below, edits are additive: no existing text is rewritten.
-- [ ] Draft the 906 resolution: recommend NO-SUITE-BY-CLASS, because a Lean-gate resolver pays a
+  below, edits are additive: no existing text is rewritten. *(deviation: altered — additions kept short to respect the 3,000-character Description Budget; two descriptions still cross it)*
+- [x] Draft the 906 resolution: recommend NO-SUITE-BY-CLASS, because a Lean-gate resolver pays a
   Lake build on every Lean-touching dispatch while the class clears the same owed roster at no
   runtime cost; keep the resolver as a stated alternative, taken only if research shows per-path
   Lean verification is independently owed. First confirm by `grep` that `verify-touched.sh` is
   invoked from `orchestrate-build-dispatch.sh` and `orchestrate-batch-gate.sh`; state what is
   found if it differs. Class the task under the recommended branch; the resolver branch would be
-  class (c).
-- [ ] Draft the 912 resolution: recommend the document-font-list gate (one check per document,
+  class (c). *(completed: invocation claim differs, stated as found)*
+- [x] Draft the 912 resolution: recommend the document-font-list gate (one check per document,
   full cost only for documents containing CMEX10) over plumbing span fonts into the blocks path
-  and over span-level normalization in both paths, each of which taxes every conversion.
-- [ ] Draft the 818 resolution: restate network, a secret, latency, partial failure and 282 to
+  and over span-level normalization in both paths, each of which taxes every conversion. *(completed)*
+- [x] Draft the 818 resolution: restate network, a secret, latency, partial failure and 282 to
   374 input tokens per call as a factor in the verdict rather than a risk to mitigate, with the
-  named recommendation from Decisions.
-- [ ] Where a resolution would change a task's own `file_scope`, write the proposed change into
-  that task's `new_description` for its own dispatch to make. Do not edit any `file_scope`.
-- [ ] Write the record: a JSON array, one object per open task, keys `project_number`,
+  named recommendation from Decisions. *(completed)*
+- [x] Where a resolution would change a task's own `file_scope`, write the proposed change into
+  that task's `new_description` for its own dispatch to make. Do not edit any `file_scope`. *(completed: 906 and 912 carry a proposed file_scope)*
+- [x] Write the record: a JSON array, one object per open task, keys `project_number`,
   `project_name`, `status_before`, `class`, `basis`, `states_concern`, `verify_only`,
-  `old_description`, `new_description`, plus a top-level baseline object.
+  `old_description`, `new_description`, plus a top-level baseline object. *(completed)*
 
 **Timing**: 1.75 hours
 
@@ -167,7 +167,7 @@ roadmap commit and name it in the summary rather than hand-staging it.
 
 ## Testing & Validation
 
-- [ ] Phase 1 record shape check passes.
+- [x] Phase 1 record shape check passes. *(completed)*
 - [ ] All four DONE WHEN items shown with recorded output (Phase 2).
 
 ## Rollback/Contingency
