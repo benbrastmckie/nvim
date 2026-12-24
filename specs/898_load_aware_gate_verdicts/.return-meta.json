@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/898_load_aware_gate_verdicts/plans/01_load-aware-gate-verdicts.md",
-      "summary": "Four-phase plan assigning each of the 32 registered gates one load-aware shape (31 decline-and-report-indeterminate, gate 8 scale-with-load at its inner per-suite bound), then regenerating both cost artifacts at the default 2.0 threshold and recording the realized state in the standing decision record."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a complete research census; every carried figure was re-derived at plan time, the Phase 1 suite baseline was measured against the named starting commit, and the one open operational constraint carries a bounded in-plan escalation rather than needing further research or division.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh returns 8 clean real paths",
-      "Phase 1 baseline measured at 6217b5fbc1c2bd451df2d82ddc670b702318a12a: test-run-all-selection.sh FAILS (45 passed / 4 failed), test-lint-unit-integration-boundary.sh PASSES",
-      "suite_selection_select run once per phase over each phase's whole declared path set; all three Tier Justifications match that output",
-      "Three carried Part-2 figures re-derived and corrected in the plan (1,413,403 ms not 1,406,493 ms; 1 of 32 gates not 'about 26'; hints file carries no ALL_VALID header at all)"
-    ]
-  },
-  "next_steps": "Run /orchestrate 898 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 8,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 19,
   "metadata": {
-    "session_id": "sess_1798101957_a7178a_898",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 13
+    "session_id": "sess_1798101957_a7178a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

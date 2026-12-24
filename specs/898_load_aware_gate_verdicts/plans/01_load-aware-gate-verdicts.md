@@ -1,7 +1,7 @@
 # Implementation Plan: Task #898
 
 - **Task**: 898 - Make gate verdicts and cost measurements load-aware
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: task 900 (battery tier changes) — landed at `b378c27c8`, ORDER constraint satisfied
 - **Research Inputs**: specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md
@@ -194,7 +194,7 @@ Phases within the same wave can execute in parallel. Phases 1 and 2 share no fil
 (`verify-deploy.sh` and its two regression suites versus `orchestrate-cycle-postflight.sh`) and
 have no ordering edge between them, which is why they are two phases rather than one.
 
-### Phase 1: Load-Aware Gate Verdicts in verify-deploy.sh [NOT STARTED]
+### Phase 1: Load-Aware Gate Verdicts in verify-deploy.sh [IN PROGRESS]
 
 **Goal**: A load-correlated outer timeout-kill reports `[INDETERMINATE]` instead of charging
 `FAILURES`, for every registered gate; Gate 8's inner per-suite bound scales with measured entry
@@ -203,39 +203,44 @@ cases.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` immediately before editing
+- [x] Re-read `agent-system/extensions/core/scripts/verify-deploy.sh` immediately before editing
       (a sibling task declares an overlapping directory this same cycle; see the dispatch's
-      Territory block).
-- [ ] In the emission loop's `_vd_gate_rc -eq 124` branch (currently around L2877–2918), hoist the
+      Territory block). *(completed)*
+- [x] In the emission loop's `_vd_gate_rc -eq 124` branch (currently around L2877–2918), hoist the
       existing contention computation (`_vd_contention_threshold`, `_vd_contention_hit`,
       `_vd_contention_which`, built from `_vd_gate_entryload`/`_vd_gate_killload`) ABOVE the
-      `CHECKS`/`FAILURES` increment, so the verdict branch can read it.
-- [ ] Add the indeterminate branch: when `_vd_contention_hit` is true, increment `CHECKS` but NOT
+      `CHECKS`/`FAILURES` increment, so the verdict branch can read it. *(completed)*
+- [x] Add the indeterminate branch: when `_vd_contention_hit` is true, increment `CHECKS` but NOT
       `FAILURES`; emit `  [INDETERMINATE] gate${_gate_id} ...` naming the gate, its function, its
       declared `timeout_s`, and which load sample tripped the threshold; append a
       `WARN-FINDING gate${_gate_id} [INDETERMINATE] ...` entry to `FINDINGS_LIST` (the
       non-blocking channel, so it never reaches `deploy_findings_snapshot`'s batch-blocking
       filter) in place of the blocking `FINDING ... TIMEOUT` line; and append the gate to
       `GATE_DIRTY_LIST`. When `_vd_contention_hit` is false, the existing FAIL path runs byte-for-
-      byte unchanged.
-- [ ] Carry an `INDETERMINATE` tally alongside `CHECKS`/`FAILURES` and name it in the run's
+      byte unchanged. *(completed)*
+- [x] Carry an `INDETERMINATE` tally alongside `CHECKS`/`FAILURES` and name it in the run's
       summary output, so an all-indeterminate run is never mistaken for a clean pass on sight.
-- [ ] Rewrite the stale `ANNOTATION ONLY ... never reclassifies this kill as a pass` header
+      *(completed)*
+- [x] Rewrite the stale `ANNOTATION ONLY ... never reclassifies this kill as a pass` header
       paragraph above the branch to state the new policy and name the reason the old one changed
       (a content-correctness criterion has no wall-clock term), keeping the existing
-      rejected-alternatives account.
-- [ ] Confirm the `--skip-unchanged` write/invalidate branch still disqualifies an indeterminate
+      rejected-alternatives account. *(completed: rewritten in place as the hoisted comment above
+      the new verdict branch)*
+- [x] Confirm the `--skip-unchanged` write/invalidate branch still disqualifies an indeterminate
       gate: `[ "$_vd_gate_rc" != "124" ]` already fails for rc 124, so the entry is invalidated
-      with no edit. Assert this by reading the branch, and leave it untouched.
-- [ ] In `gate8_run()`, immediately before the `run-all.sh` invocation (currently L1728), compute
+      with no edit. Assert this by reading the branch, and leave it untouched. *(completed:
+      confirmed by direct read, left untouched)*
+- [x] In `gate8_run()`, immediately before the `run-all.sh` invocation (currently L1728), compute
       a bounded per-suite timeout from the already-sampled `GATE8_ENTRY_LOAD` against
       `GATE8_CONTENTION_LOAD_THRESHOLD` (reuse both names; invent no second name for the same
       concept) and export `RUN_ALL_SUITE_TIMEOUT_S` for that invocation only. Factor is
       `max(1, min(CAP, ceil(load / threshold)))` with `CAP` a small named constant (3 unless the
       implementer's own reading argues otherwise), so 600 s widens to at most 1800 s and never
       without bound. Respect a caller-set `RUN_ALL_SUITE_TIMEOUT_S` as an explicit override.
-- [ ] Emit one stderr line naming the scaled value and the load it was derived from, so a reader
-      of a gate-8 log can see which bound was actually in force.
+      *(completed, CAP=3 as suggested)*
+- [x] Emit one stderr line naming the scaled value and the load it was derived from, so a reader
+      of a gate-8 log can see which bound was actually in force. *(completed: `[LOAD-SCALED]`
+      stderr line)*
 - [ ] Add regression cases to
       `agent-system/extensions/core/scripts/tests/test-gate-contention-tagging.sh`, reusing its
       existing `gate_store_fixture_build` scaffold and `GREG_LOADAVG_OVERRIDE` hook (never this

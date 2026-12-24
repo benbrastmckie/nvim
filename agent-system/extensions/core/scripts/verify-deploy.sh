@@ -796,6 +796,12 @@ GATE8_JOBS="${VERIFY_DEPLOY_GATE8_JOBS:-auto}"
 
 FAILURES=0
 CHECKS=0
+# INDETERMINATE: a dedicated tally for a load-correlated timeout-kill reported as NOT MEASURED
+# rather than charged as a failure (see the emission loop's rc=124 verdict branch and the
+# rewritten "Gate 8 contention-detected annotation" header paragraph below). Counted into
+# CHECKS (the gate was attempted) but never into FAILURES, and named in the run's own summary
+# line so an all-indeterminate run is never mistaken for a clean pass on sight.
+INDETERMINATE=0
 CURRENT_GATE="gate0"
 # SKIPPED_CACHED: --skip-unchanged's own dedicated counter (never summed into CHECKS/FAILURES --
 # a cache-skipped gate is neither a pass nor a fail, it simply did not run). GATE_RAN_LIST and
@@ -1725,8 +1731,47 @@ else
     GATE8_RUN_ALL_ARGS=(--override-batch-gate-deferral)
     [ "$INCLUDE_SLOW" = "true" ] && GATE8_RUN_ALL_ARGS+=(--include-slow)
   fi
+
+  # Load-scaled inner per-suite bound (see specs/decisions/suite-cost-delete-keep-verdict.md for
+  # the full per-gate shape record). Gate 8 is the one gate whose entire purpose is to run a
+  # large concurrent battery, so the load it runs under is its normal operating condition rather
+  # than noise -- unlike every content-correctness gate's OUTER kill, which keeps the
+  # decline-and-report-indeterminate shape in the emission loop below. Scales run-all.sh's
+  # uniform RUN_ALL_SUITE_TIMEOUT_S from the already-sampled GATE8_ENTRY_LOAD against
+  # GATE8_CONTENTION_LOAD_THRESHOLD (same names, reused verbatim -- see this function's header
+  # above for why no second name is invented for the same concept) by a bounded factor:
+  # max(1, min(CAP, ceil(load / threshold))), CAP=3, so the 600s default widens to at most 1800s
+  # and never without bound. A caller-set RUN_ALL_SUITE_TIMEOUT_S is an explicit override and
+  # wins unconditionally -- this block never touches it when the environment already carries one,
+  # and restores the environment to its prior (unset) state once this invocation returns so the
+  # scaling never leaks into anything run-all.sh-shaped later in this same process.
+  GATE8_SUITE_TIMEOUT_CAP_FACTOR=3
+  GATE8_SUITE_TIMEOUT_SELF_SET="false"
+  if [ -z "${RUN_ALL_SUITE_TIMEOUT_S:-}" ]; then
+    _gate8_suite_factor=1
+    if [ -n "$GATE8_ENTRY_LOAD" ]; then
+      _gate8_suite_factor="$(awk -v l="$GATE8_ENTRY_LOAD" -v t="$GATE8_CONTENTION_LOAD_THRESHOLD" -v cap="$GATE8_SUITE_TIMEOUT_CAP_FACTOR" 'BEGIN {
+        f = l / t
+        fi = (f == int(f)) ? f : int(f) + 1
+        if (fi < 1) fi = 1
+        if (fi > cap) fi = cap
+        print fi
+      }')"
+    fi
+    export RUN_ALL_SUITE_TIMEOUT_S=$((600 * _gate8_suite_factor))
+    GATE8_SUITE_TIMEOUT_SELF_SET="true"
+    echo "  [LOAD-SCALED] gate8: RUN_ALL_SUITE_TIMEOUT_S=${RUN_ALL_SUITE_TIMEOUT_S}s (factor ${_gate8_suite_factor}x against entry 1-minute load average ${GATE8_ENTRY_LOAD:-unknown}, threshold ${GATE8_CONTENTION_LOAD_THRESHOLD})" >&2
+    unset _gate8_suite_factor
+  else
+    echo "  [LOAD-SCALED] gate8: RUN_ALL_SUITE_TIMEOUT_S=${RUN_ALL_SUITE_TIMEOUT_S}s (caller override -- not scaled)" >&2
+  fi
+
   run_all_output=$(cd "$TARGET" && bash "$TARGET/agent-system/extensions/core/scripts/tests/run-all.sh" --quiet --jobs "$GATE8_JOBS" --fail-on-new "${GATE8_RUN_ALL_ARGS[@]}" 2>&1)
   run_all_status=$?
+  if [ "$GATE8_SUITE_TIMEOUT_SELF_SET" = "true" ]; then
+    unset RUN_ALL_SUITE_TIMEOUT_S
+  fi
+  unset GATE8_SUITE_TIMEOUT_SELF_SET GATE8_SUITE_TIMEOUT_CAP_FACTOR
 
   # Relay run-all.sh's own on-demand-tier line (same count, same flag) so a reader of this
   # gate's output sees that the run was the default tier. Not suppressed by --quiet, matching
@@ -2875,29 +2920,17 @@ for _gate_id in $(gate_registry_ids); do
   cat "$_vd_gate_out"
   cat "$_vd_gate_err" >&2
   if [ "$_vd_gate_rc" -eq 124 ]; then
-    CHECKS=$((CHECKS + 1))
-    FAILURES=$((FAILURES + 1))
     CURRENT_GATE="gate${_gate_id}"
-    # Attribution hint (best-effort, never a hard dependency): resolves this gate's own
-    # underlying bash-script identifier so the redeploy checkpoint's baseline attribution filter
-    # (deploy_baseline_unattributable_findings) has a real, basename-matchable identifier to
-    # compare against the batch's modified files -- a bare function name like "gate24_run" never
-    # matches anything there, which is exactly why every timeout used to stay blocking
-    # regardless of cause. Unresolvable degrades to empty, in which case the finding is emitted
-    # exactly as before (no hint suffix) and correctly stays unattributable-filter-proof (still
-    # blocking) -- see gate_cache_invoked_script_hint's own header for the full fail-safe
-    # discussion.
-    _vd_gate_script_hint="$(gate_cache_invoked_script_hint "$_gate_id" "$TARGET" 2>/dev/null)"
-    echo "  [FAIL] gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed" >&2
-    FINDINGS_LIST+=("FINDING gate${_gate_id} TIMEOUT: gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed${_vd_gate_script_hint:+ -- script: ${_vd_gate_script_hint}}")
-    unset _vd_gate_script_hint
     # ── Generalized contention tagging (gate-ceiling-fit Phase 6) ──────────────────────────
     # Reuses Gate 8's own GATE8_CONTENTION_LOAD_THRESHOLD verbatim (same name, same 2.0
     # default) -- see _greg_load_1min's own header comment for why this never invents a
-    # second name for the identical concept. ANNOTATION ONLY: never extends _vd_gate_timeout,
-    # never reclassifies this kill as a pass, never touches CHECKS/FAILURES a second time --
-    # the FAIL/FINDING immediately above already recorded the real verdict; a Reasoned
-    # Exclusion is still required per failure, exactly as before this mechanism existed.
+    # second name for the identical concept. Hoisted ABOVE the CHECKS/FAILURES increment (moved
+    # from its prior post-FAIL position) so the verdict branch immediately below can CHOOSE a
+    # shape per this gate rather than only annotating a verdict already fixed to FAIL -- see the
+    # rewritten policy paragraph at this file's header "Gate 8 contention-detected annotation"
+    # section for the new load-aware-verdict policy and the reason the old
+    # never-reclassifies-this-kill policy changed: a content-correctness criterion has no
+    # wall-clock term in it, so a load-correlated kill is honestly "not measured", not "failed".
     _vd_contention_threshold="${GATE8_CONTENTION_LOAD_THRESHOLD:-2.0}"
     _vd_contention_hit=false
     _vd_contention_which=""
@@ -2909,11 +2942,42 @@ for _gate_id in $(gate_registry_ids); do
       _vd_contention_hit=true
       _vd_contention_which="${_vd_contention_which:+$_vd_contention_which, }kill-time load ${_vd_gate_killload}"
     fi
+
     if [ "$_vd_contention_hit" = "true" ]; then
-      echo "  [CONTENTION] gate${_gate_id}: ${_vd_contention_which} (>= ${_vd_contention_threshold}) at timeout-kill -- possibly load-correlated, never auto-passed" >&2
+      # Decline-and-report-indeterminate shape: every registered gate's correctness criterion
+      # has no wall-clock term, so a load-correlated timeout-kill is reported as NOT MEASURED
+      # rather than charged as a failure. CHECKS still increments (this gate was attempted this
+      # run); FAILURES does not. The gate is still appended to GATE_DIRTY_LIST so
+      # --skip-unchanged never caches a warm pass over a gate that was not actually verified,
+      # and the line goes to the non-blocking WARN-FINDING channel instead of the blocking
+      # FINDING line -- deploy_findings_snapshot's batch-blocking filter reads only the
+      # `^FINDING ` stream, so an indeterminate verdict never blocks a redeploy on its own. A
+      # genuinely broken (not merely slow) gate whose breakage happens to coincide with elevated
+      # load still re-surfaces on the very next run, since nothing here is ever cached as a
+      # pass.
+      CHECKS=$((CHECKS + 1))
+      INDETERMINATE=$((INDETERMINATE + 1))
+      echo "  [INDETERMINATE] gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed -- ${_vd_contention_which} (>= ${_vd_contention_threshold}); not charged as a failure, this gate was not measured this run" >&2
       if [ "$FINDINGS" = "true" ]; then
-        FINDINGS_LIST+=("WARN-FINDING gate${_gate_id} [CONTENTION] ${_vd_contention_which} (>= ${_vd_contention_threshold}) at timeout-kill for gate${_gate_id} (${_vd_gate_fn})")
+        FINDINGS_LIST+=("WARN-FINDING gate${_gate_id} [INDETERMINATE] ${_vd_contention_which} (>= ${_vd_contention_threshold}) at timeout-kill for gate${_gate_id} (${_vd_gate_fn}) -- not charged as a failure, this gate was not measured this run")
       fi
+      GATE_DIRTY_LIST+=("$CURRENT_GATE")
+    else
+      CHECKS=$((CHECKS + 1))
+      FAILURES=$((FAILURES + 1))
+      # Attribution hint (best-effort, never a hard dependency): resolves this gate's own
+      # underlying bash-script identifier so the redeploy checkpoint's baseline attribution
+      # filter (deploy_baseline_unattributable_findings) has a real, basename-matchable
+      # identifier to compare against the batch's modified files -- a bare function name like
+      # "gate24_run" never matches anything there, which is exactly why every timeout used to
+      # stay blocking regardless of cause. Unresolvable degrades to empty, in which case the
+      # finding is emitted exactly as before (no hint suffix) and correctly stays
+      # unattributable-filter-proof (still blocking) -- see gate_cache_invoked_script_hint's own
+      # header for the full fail-safe discussion.
+      _vd_gate_script_hint="$(gate_cache_invoked_script_hint "$_gate_id" "$TARGET" 2>/dev/null)"
+      echo "  [FAIL] gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed" >&2
+      FINDINGS_LIST+=("FINDING gate${_gate_id} TIMEOUT: gate${_gate_id} (${_vd_gate_fn}) exceeded its ${_vd_gate_timeout}s timeout and was killed${_vd_gate_script_hint:+ -- script: ${_vd_gate_script_hint}}")
+      unset _vd_gate_script_hint
     fi
     unset _vd_contention_threshold _vd_contention_hit _vd_contention_which
   elif [ "$JOBS" -le 1 ] && [ -s "$_vd_gate_state" ]; then
@@ -3020,6 +3084,15 @@ _VD_SKIP_CLAUSE=""
 if [ "$SKIPPED_CACHED" -gt 0 ]; then
   _VD_SKIP_CLAUSE=" ($SKIPPED_CACHED gate(s) skipped -- cached, inputs unchanged)"
 fi
+# INDETERMINATE summary clause: additive-only, appended to both the PASS and FAIL lines below
+# ONLY when INDETERMINATE is non-zero, so a default run with no load-correlated kill stays
+# byte-identical to before this tally existed. Named explicitly (never folded silently into the
+# clean CHECKS/FAILURES count) so an all-indeterminate run is never mistaken for a clean pass on
+# sight -- see the emission loop's rc=124 verdict branch for how this tally is populated.
+_VD_INDETERMINATE_CLAUSE=""
+if [ "$INDETERMINATE" -gt 0 ]; then
+  _VD_INDETERMINATE_CLAUSE=" ($INDETERMINATE gate(s) indeterminate -- load-correlated timeout-kill, not measured, not charged as a failure)"
+fi
 
 # Standing corpus-size probe: one cheap line, immediately before the PASS/FAIL summary, reporting
 # non-test script count/lines, test-suite count, and markdown file count/lines. No new gate row,
@@ -3048,7 +3121,7 @@ fi
 unset _VD_SCRIPT_INVENTORY _VD_CORPUS_LINE
 
 if [ "$FAILURES" -eq 0 ]; then
-  echo "[verify-deploy] PASS -- $CHECKS check(s), 0 failure(s)${_VD_SKIP_CLAUSE}"
+  echo "[verify-deploy] PASS -- $CHECKS check(s), 0 failure(s)${_VD_SKIP_CLAUSE}${_VD_INDETERMINATE_CLAUSE}"
   say ""
   say "NOTE: this verifies DEPLOYMENT only. Confirming that events actually flow requires real"
   say "command invocations afterwards -- inspect specs/events.jsonl for artifact_write,"
@@ -3059,7 +3132,7 @@ if [ "$FAILURES" -eq 0 ]; then
   exit 0
 fi
 
-echo "[verify-deploy] FAIL -- $FAILURES of $CHECKS check(s) failed${_VD_SKIP_CLAUSE}" >&2
+echo "[verify-deploy] FAIL -- $FAILURES of $CHECKS check(s) failed${_VD_SKIP_CLAUSE}${_VD_INDETERMINATE_CLAUSE}" >&2
 if [ "$FINDINGS" = "true" ] && [ "${#FINDINGS_LIST[@]}" -gt 0 ]; then
   printf '%s\n' "${FINDINGS_LIST[@]}" | sort -u
 fi
