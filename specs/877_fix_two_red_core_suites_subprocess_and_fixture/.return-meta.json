@@ -1,0 +1,32 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/plans/01_green-core-suites-honest-consumer.md",
+      "summary": "Light-tier plan, 6 phases in 2 waves: case-21e instrument repair (verdict settled by measurement), context-budget fixture isolation, mixed-posture ignore predicate, source-store-only skip roster, orphan prune, then redeploy-and-confirm in a consumer."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every part has concrete file targets and acceptance checks, and the description's one open verdict was re-derived during planning rather than deferred.",
+    "evidence": [
+      "Case 21e verdict settled by direct measurement: 13 batched git-log calls in a 312-invocation whole-suite trace; the fixture's own counter reports 1126/1097, exceeding that total",
+      "run-all.sh's source-store-only SKIP channel already exists at tests/run-all.sh:809-918, so part 3 extends a 27-entry roster rather than building a mechanism",
+      "test-verify-deploy-context-budget.sh:129 confirmed as the live-tree symlink driving the fixture's dependence on the deployed tree",
+      "No extension commands/ directory holds implement.md, plan.md or research.md, confirming part 4's retire-or-keep premise"
+    ]
+  },
+  "next_steps": "Run /orchestrate 877 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 9,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798079940_0d78ac_877",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 2
+}

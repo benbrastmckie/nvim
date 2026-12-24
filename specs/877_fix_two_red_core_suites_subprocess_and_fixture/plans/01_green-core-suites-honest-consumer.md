@@ -1,0 +1,435 @@
+# Implementation Plan: Task #877
+
+- **Task**: 877 - Make the core suite battery green in the source store and honest in a deploy consumer
+- **Status**: [NOT STARTED]
+- **Effort**: 9 hours
+- **Dependencies**: None
+- **Research Inputs**: None — no research round ran this cycle; the description is itself a specification carrying measured evidence, and its one open verdict was re-derived during planning (see Overview)
+- **Artifacts**: plans/01_green-core-suites-honest-consumer.md (this file)
+- **Standards**: plan-format.md, status-markers.md, artifact-management.md, tasks.md
+- **Type**: meta
+- **Lean Intent**: false
+- **Plan Tier**: light
+
+## Overview
+
+Five independent defects plus a closing redeploy-and-verify phase. Phases 1-5 have pairwise-disjoint
+file territory and can run concurrently; that disjointness, not a thematic grouping, is what makes
+each its own phase. Phase 6 regenerates the deployed tree and confirms parts 2 to 4 in the consumer
+at `/home/benjamin/Projects/Sapience`.
+
+### Research Integration
+
+The description's one open question — whether case 21e is red because the library unbatched a git
+call or because the assertion claims a guarantee never made — was re-derived during planning.
+**The answer is neither; this is the recorded verdict and its evidence:**
+
+1. **The guarantee IS made.** `lib/batch-admission-lib.sh:473-478`: "Exactly ONE `git log`
+   invocation over the WHOLE dirty-path set -- never one call per path". `:508-511` repeats it as
+   requirement R7. The assertion is not inventing a guarantee.
+2. **The library HONOURS it.** Routing every `git` call of a full 145-case run through a logging
+   shim placed first on `PATH` yields **312** git invocations for the whole run, of which exactly
+   **13** are `log --max-count=50 --name-only --format=COMMIT:%H`, each carrying all of its call's
+   pathspecs on one command line (`-- lua/foo.lua test-sample.sh weirdfile` = 3 paths, 1 call).
+   An isolated fixture calling `_bal_layer3_last_commits` with 1 then 10 paths measures 1 and 1.
+3. **The defect is case 21e's own measuring instrument.** Across three runs it reports
+   `count_1`/`count_10` of 1126/1171 and 1097/1114 — numbers that exceed the whole suite's 312 git
+   invocations, drift run to run, and differ from each other by 17-45 rather than the 9 a genuine
+   per-path regression would produce. The counter file accumulates lines the shim did not write.
+
+Three further premises were confirmed against live code: `test-verify-deploy-context-budget.sh:129`
+symlinks the live deployed tree into its fixture (`ln -s "$REPO_ROOT/.claude" "$FIXTURE/.claude"`);
+the `run-all.sh` skip channel **already exists** (`tests/run-all.sh:809-918`, 27-entry
+`SOURCE_STORE_REQUIRED_BASENAMES` plus `is_source_store_required_suite`/`source_store_is_local`), so
+part 3 extends a roster rather than building a mechanism; and no extension `commands/` directory
+holds `implement.md`, `plan.md` or `research.md`, confirming part 4's retire-or-keep premise.
+
+### Prior Plan Reference
+
+No prior plan.
+
+### Roadmap Alignment
+
+No `roadmap_path` in this dispatch's delegation context; no roadmap consultation performed.
+
+## Goals & Non-Goals
+
+**Goals**: the two named suites green in the source store with every assertion intact; the budget
+fixture passing against a drifted deployed tree; `specs_tree_is_gitignored()` correct for the mixed
+posture; six source-store-only suites SKIPPED (never counted as passes) in a consumer; unowned
+deployed files pruned on redeploy.
+
+**Non-Goals**: deleting or weakening any assertion without a recorded rationale; changing which
+suites RUN in the source store; re-litigating the three orphaned commands' retirement; adding a
+`known-failures.txt` row for any suite not already named there.
+
+## Risks & Mitigations
+
+| Risk | Impact | Likelihood | Mitigation |
+|------|--------|------------|------------|
+| "Which six suites" cannot be read from the archived record | M | H — confirmed: `specs/archive/876_run_all_consumer_mode_skip_channel/{plans,reports,summaries}` are all empty | Phase 4 measures all seven candidates in the consumer instead of citing a record that does not exist |
+| Phase 4's own verification reads the STALE deployed `run-all.sh` instead of the edit | H | H — `verify-touched.sh` resolves `<root>/.claude/.../run-all.sh` first, and core's deployed tree is already stale | Phase 4 invokes the source-store copy by explicit absolute path; every `verify-touched.sh`-mediated check defers to Phase 6 |
+| The prune removes a file a consumer legitimately hand-added | H | L | Honour `.syncprotect` and the settings exclusions; prune only unowned paths; report each removal by name |
+| Orphan prune belongs in the nvim loader, not `deploy-headless.sh` | M | M | Phase 5's first task settles and records where it lives; a required new script is a declared contingency |
+| Case 21e's over-count mechanism is not the one hypothesised | M | M | Phase 1 re-confirms with the argv-shim trace before editing; the assertion's substance survives either branch |
+
+## Implementation Phases
+
+**Dependency Analysis**:
+| Wave | Phases | Blocked by |
+|------|--------|------------|
+| 1 | 1, 2, 3, 4, 5 | -- |
+| 2 | 6 | 1, 2, 3, 4, 5 |
+
+Phases within the same wave can execute in parallel.
+
+Each phase below cites `SEL(phase)` — the output of
+`suite_selection_select <that phase's declared paths>` from
+`.claude/scripts/lib/suite-selection-lib.sh`, measured once at plan time over each phase's whole
+declared path set (not per path). Counts: SEL(1)=12, SEL(2)=4, SEL(3)=56, SEL(4)=32, SEL(5)=61.
+Re-derive it at implement time rather than trusting these counts.
+
+---
+
+### Phase 1: Case 21e verdict and instrument repair [NOT STARTED]
+
+**Goal**: `test-batch-admission-lib.sh` reports 0 failed with case 21e's "exactly one `git log`
+regardless of dirty-path count" assertion intact and the verdict recorded.
+
+**Tasks**:
+- [ ] Re-confirm the mechanism before editing: logging `git` shim first on `PATH`, run the suite,
+      compare the whole-run git total against the case's reported `count_1`.
+- [ ] Identify what writes to `$TOP_WORKDIR/git_call_count` between `: > "$counter"` and
+      `wc -l < "$counter"`. If nothing does, the instrument mis-reads rather than over-counts —
+      record whichever it is.
+- [ ] Repair the instrument to count only invocations attributable to the call under test (count
+      shim lines matching `log --max-count=50`, or give each measurement its own counter path),
+      leaving the assertion's subject unchanged.
+- [ ] Record the verdict as a comment on case 21e, naming its evidence: the guarantee at
+      `lib/batch-admission-lib.sh:473-478` / `:508-511`, the 13-batched-calls-in-312 trace, and the
+      instrument as the defect.
+- [ ] Leave `lib/batch-admission-lib.sh` unchanged unless re-confirmation contradicts the verdict;
+      if it does, fix the library and record that verdict with its own evidence instead.
+
+**Timing**: 1.5 hours
+
+**Depends on**: none
+
+**Verification Tier**: local
+
+**Tier Justification**: the covering set is SEL(1), run as one narrowed `run-all.sh --only` pass:
+`test-batch-admission-lib.sh`, `test-force-phases.sh`,
+`test-lint-fixture-dependency-declaration.sh`, `test-lint-roadmap-batch-proposals.sh`,
+`test-orchestrate-build-dispatch.sh`, `test-orchestrate-conclusion-roadmap.sh`,
+`test-orchestrate-cycle-plan.sh`, `test-orchestrate-cycle-postflight.sh`,
+`test-orchestrate-predispatch-review.sh`, `test-orchestrate-unwind-dispatch.sh`,
+`test-slice-series.sh`, `test-task-landing-verify.sh`.
+
+**Scope Hypothesis**: the fix is confined to the test file and the library needs no change. The
+first task confirms this before any edit and switches to a library fix if the trace contradicts it.
+
+**Files to modify**:
+- `agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh` - repair case 21e's counting instrument; record the verdict and evidence
+- `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh` - contingency only, if layer 3 proves genuinely unbatched
+
+**Verification**:
+- `run-all.sh --only "$(suite_selection_select <this phase's paths> | paste -sd,)"` exits 0 with no
+  NEW failures.
+- Case 21e still asserts one `git log` regardless of path count — confirmed by reading the
+  assertion, not only its PASS line.
+- The recorded verdict names file/line anchors and measured counts, not a bare conclusion.
+
+---
+
+### Phase 2: Isolate the context-budget baseline fixture [NOT STARTED]
+
+**Goal**: `test-verify-deploy-context-budget.sh` passes against a deliberately drifted deployed
+tree, because its fixture no longer consults the live one.
+
+**Tasks**:
+- [ ] Replace the live-tree symlink at line 129 with a fixture-owned copy of only the paths gates
+      1/2/14/20 stat or read, per the suite's own header note that `.claude/` is symlinked wholesale
+      while the gates touch specific paths inside it.
+- [ ] Grep the suite for every other `$REPO_ROOT` reference before concluding line 129 is the whole
+      coupling.
+- [ ] Keep the baseline-sanity `-le 1` tolerance and its rationale; if isolation makes it
+      unnecessary, tighten it and record why rather than leaving a now-slack bound.
+- [ ] Verify adversarially: drift the live deployed tree (pad a file the eager-load total derives
+      from) and confirm the suite still passes. Restore it, or defer restoration to Phase 6's
+      redeploy and say so.
+
+**Timing**: 1 hour
+
+**Depends on**: none
+
+**Verification Tier**: local
+
+**Tier Justification**: the covering set is SEL(2), the narrowest in this plan:
+`test-verify-deploy-context-budget.sh` (both the file edited and its own covering check),
+`test-run-all-parallel.sh`, `test-verify-deploy-gate-selection.sh`,
+`test-verify-deploy-gate-selection-crash-net.sh`.
+
+**Scope Hypothesis**: the live-tree dependence is the single `ln -s` at line 129 and nothing else
+reaches outside the fixture; the second task confirms this by grep before the claim is relied on.
+
+**Files to modify**:
+- `agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh` - replace the live-deployed-tree symlink with a fixture-owned copy
+
+**Verification**:
+- `run-all.sh --only "$(suite_selection_select <this phase's paths> | paste -sd,)"` exits 0 with no
+  NEW failures.
+- The same suite reports 0 failed with the live deployed tree deliberately drifted — this, not the
+  clean-tree run, is the phase's load-bearing check.
+- No `$REPO_ROOT/.claude` symlink remains in the suite.
+
+---
+
+### Phase 3: Mixed-posture ignore predicate and honest Check C [NOT STARTED]
+
+**Goal**: `specs_tree_is_gitignored()` returns 0 for the mixed posture (tree excluded, tracked files
+beneath), `path_is_gitignored()` still returns 1 for a tracked ignore-matching path, and
+`check-runtime-file-tracking.sh` reports Check C SKIPPED rather than FAILED in that posture.
+
+**Tasks**:
+- [ ] Switch `specs_tree_is_gitignored()` to `git check-ignore --no-index -q -- specs`. Re-derive
+      the description's carried-unverified measurement (`--no-index -v -- specs` returns 0 where the
+      default form returns 1) in the consumer before relying on it.
+- [ ] Leave `path_is_gitignored()` index-aware; assert that a tracked ignore-matching path still
+      answers rc 1, so the deliberate asymmetry is pinned rather than implied.
+- [ ] State that asymmetry and each form's rationale in `lib/specs-ignore-lib.sh`'s header.
+- [ ] Add a regression fixture covering all three postures: pure-tracked, pure-ignored, mixed.
+- [ ] Correct Check C's FAIL-branch remediation text (around `check-runtime-file-tracking.sh:157`)
+      so it stops advising removal of an exclude line where that is wrong; name the posture in which
+      removal IS correct and what to do otherwise.
+- [ ] Add a mixed-posture case to `tests/test-runtime-file-tracking.sh` asserting a named Check C
+      SKIPPED line and exit 0.
+- [ ] Review whether `context/standards/orchestrator-runtime-files.md`'s posture split still
+      describes reality with a third posture. If its content is rewritten, review that note's two
+      registration descriptions in this same phase — its `README.md` row and its
+      `index-entries.json` `summary` for `standards/orchestrator-runtime-files.md` (at
+      `index-entries.json:3471`) — against the new content and state a conclusion about each. No
+      `README.md` row was found at plan time; confirm that before concluding none is owed.
+
+**Timing**: 1.5 hours
+
+**Depends on**: none
+
+**Verification Tier**: full
+
+**Tier Justification**: SEL(3) returns 56 suites for this phase's declared paths — effectively the
+whole battery, because `check-runtime-file-tracking.sh`, `skill-base.sh`, `index-entries.json` and
+`README.md` each have near-battery blast radius — so `full` is the cheapest honest tier, not a
+precaution. The cross-cutting surface no cheaper tier covers is the context-index registration
+surface (`test-context-reachability.sh`, `test-index-entries-schema.sh`,
+`test-lint-extension-readme-table.sh`, `test-generate-context-line-counts.sh`) that the contingency
+note rewrite crosses. The set is too large to enumerate in this field; reproduce it with the
+`suite_selection_select` invocation named under Implementation Phases.
+
+**Scope Hypothesis**: the behavioural change is confined to `specs_tree_is_gitignored()` and Check
+C's remediation text, with `skill-base.sh:1841` needing no change because a mixed-posture repo
+should take the same wholly-gitignored skip path. Confirm by reading `skill-base.sh:1788-1850`
+before concluding it; declare that file touched if it does not hold.
+
+**Files to modify**:
+- `agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh` - `--no-index` tree predicate; header states the asymmetry
+- `agent-system/extensions/core/scripts/tests/test-specs-ignore-lib.sh` - three-posture regression cases
+- `agent-system/extensions/core/scripts/check-runtime-file-tracking.sh` - correct Check C's FAIL-branch remediation text
+- `agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh` - mixed-posture Check C SKIPPED case
+- `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md` - contingency: posture split updated
+- `agent-system/extensions/core/index-entries.json` - contingency: registration-description review target
+- `agent-system/extensions/core/README.md` - contingency: registration-description review target
+- `agent-system/extensions/core/scripts/skill-base.sh` - contingency: only if the second consumer needs a different branch
+
+**Verification**:
+- `run-all.sh --only "$(suite_selection_select <this phase's paths> | paste -sd,)"` exits 0 with no
+  NEW failures. Where a member of that set is not green at this task's starting commit, the
+  criterion is "no NEW failure relative to `run-all.sh`'s own EXPECTED/NEW classification",
+  measured at HEAD by the implementer, not an absolute clean pass.
+- A mixed-posture fixture makes `specs_tree_is_gitignored()` return 0 while `path_is_gitignored()`
+  returns 1 for a tracked ignore-matching path within it.
+- The consumer-side confirmation (Check C SKIPPED, not FAILED) is deferred by name to Phase 6: it
+  requires the redeployed tree.
+
+---
+
+### Phase 4: Extend the source-store-only skip roster [NOT STARTED]
+
+**Goal**: six source-store-requiring suites report SKIPPED in a consumer through the channel
+`run-all.sh` already owns, `verify-touched.sh` honours the same channel, and
+`known-failures.txt`'s `test-gate-cache-equivalence.sh` row points at it.
+
+**Tasks**:
+- [ ] Determine which six of the description's seven candidates actually require a local source
+      store, by running all seven in ONE `run-all.sh --only <7 basenames>` invocation in the
+      consumer. Do not cite the archived record: it is empty (verified at plan time).
+- [ ] Add the confirmed six to `SOURCE_STORE_REQUIRED_BASENAMES` (`tests/run-all.sh:882-908`), each
+      with a one-line reason naming its specific unconditional-resolution site, matching the roster
+      comment block's existing measurement convention.
+- [ ] Confirm `run-all.sh` already refuses to count a skipped suite's zero exit as a pass — its SKIP
+      branches `continue` before the suite runs and increment `SKIP_COUNT`, never `PASS_COUNT`.
+      Assert that if it holds; fix it if it does not.
+- [ ] Make `verify-touched.sh` honour the same channel, reusing `run-all.sh`'s roster as the single
+      source of truth — do not duplicate the basename list.
+- [ ] Repoint `known-failures.txt`'s `test-gate-cache-equivalence.sh` row: its failure mode (1) is
+      exactly "not runnable outside the source-store repository", which the roster now handles, so
+      the row should name the channel. Leave failure mode (2), the genuine source-store
+      load-sensitivity, recorded.
+- [ ] Extend `tests/test-run-all-selection.sh` with a case asserting a rostered suite SKIPs with no
+      local `agent-system/extensions/` and RUNs with one.
+
+**Timing**: 1.5 hours
+
+**Depends on**: none
+
+**Verification Tier**: full
+
+**Tier Justification**: SEL(4) returns 32 suites, and the cross-cutting surface no cheaper tier
+covers is the suite-selection machinery every other phase's verification rides on
+(`test-suite-selection-data-shape.sh`, `test-gate8-suite-selection.sh`, `test-verify-touched.sh`,
+`test-lint-source-store-suite-roster.sh`) — a wrong roster entry silently mutes a real red
+everywhere, so `full` is the cheapest honest tier here. The set is too large to enumerate in this
+field; reproduce it with the `suite_selection_select` invocation named under Implementation Phases.
+
+**Scope Hypothesis**: the six are the seven candidates minus `test-validate-artifact.sh`, which
+`run-all.sh`'s own 2026-12-08 roster note already records as measured PASS in a consumer and
+deliberately left out. This is a hypothesis about which six, not a fact: measure all seven in the
+consumer and roster whichever actually fail there.
+
+**Files to modify**:
+- `agent-system/extensions/core/scripts/tests/run-all.sh` - extend `SOURCE_STORE_REQUIRED_BASENAMES` with the six and their per-suite reasons
+- `agent-system/extensions/core/scripts/verify-touched.sh` - honour `run-all.sh`'s roster in a narrowed consumer run
+- `agent-system/extensions/core/scripts/tests/known-failures.txt` - repoint the `test-gate-cache-equivalence.sh` row's failure mode (1) at the channel
+- `agent-system/extensions/core/scripts/tests/test-run-all-selection.sh` - roster SKIP/RUN regression case
+
+**Verification**:
+- Invoke the SOURCE-STORE copy by explicit absolute path:
+  `bash /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/run-all.sh --only "$(suite_selection_select <this phase's paths> | paste -sd,)"`
+  exits 0 with no NEW failures. That absolute path is this phase's true-read mechanism: core's
+  deployed tree is STALE and `verify-touched.sh` resolves `<root>/.claude/scripts/tests/run-all.sh`
+  BEFORE the source-store copy, so a `verify-touched.sh`-mediated check here would assert against
+  the pre-edit deployed file. Where a member of that set is not green at the starting commit, the
+  criterion is "no NEW failure relative to `run-all.sh`'s own EXPECTED/NEW classification".
+- The same runner with `--only <the six basenames>` still RUNS all six in the source store — the
+  roster can never fire where `agent-system/extensions/` is local.
+- Every `verify-touched.sh`-mediated check and the consumer-side SKIPPED confirmation are deferred
+  by name to Phase 6.
+
+---
+
+### Phase 5: Prune orphaned deployed files [NOT STARTED]
+
+**Goal**: `deploy-headless.sh` removes deployed files no loaded extension owns, so a consumer
+redeploy retires `implement.md`, `plan.md` and `research.md` and clears the standing
+`test-common-lib.sh` single-source failure there.
+
+**Tasks**:
+- [ ] Settle and record where the prune lives: `deploy-headless.sh` delegates tree regeneration to
+      the nvim loader and holds no orphan logic today (grepped at plan time). Decide whether it is a
+      post-regeneration step in `deploy-headless.sh` itself, and record the rationale.
+- [ ] Implement the prune: compute the deployed paths no loaded extension owns, remove them, and
+      report each removal by name.
+- [ ] Honour the existing exclusions — `settings.json`, `settings.local.json`, and every
+      `.syncprotect`-listed path are never pruned.
+- [ ] Extend `tests/test-deploy-orphans.sh`: an unowned deployed file is removed; a
+      `.syncprotect`-listed one is not.
+- [ ] Confirm in the consumer that the prune clears `test-common-lib.sh`'s single-source assertion,
+      which scans `commands/`/`skills/`/`agents/` for inline `sess_$(date` generation
+      (`tests/test-common-lib.sh:704-741`) and has the three orphaned command files as its sole
+      cause. Verify by running it there, not by inspection.
+
+**Timing**: 2 hours
+
+**Depends on**: none
+
+**Verification Tier**: full
+
+**Tier Justification**: SEL(5) returns 61 suites — the largest set in this plan — and the
+cross-cutting surface no cheaper tier covers is what a redeploy DELETES
+(`test-deploy-orphans.sh`, `test-deploy-propagation.sh`, `test-deploy-verify-overlap.sh`,
+`test-deploy-freshness.sh`, `test-postflight-deploy-gate.sh`, `test-manifest-scripts-sync.sh`),
+which reaches every deployed consumer of every extension. The set is too large to enumerate in this
+field; reproduce it with the `suite_selection_select` invocation named under Implementation Phases.
+
+**Scope Hypothesis**: the prune is implementable inside `deploy-headless.sh` with no new library
+script. If one proves necessary it must be registered in `manifest.json` in this same phase, since
+`test-manifest-scripts-sync.sh` asserts the manifest lists every script and deferring the
+registration would make that suite red.
+
+**Files to modify**:
+- `agent-system/extensions/core/scripts/deploy-headless.sh` - post-regeneration prune of unowned deployed files, honouring `.syncprotect` and the settings exclusions
+- `agent-system/extensions/core/scripts/tests/test-deploy-orphans.sh` - prune and `.syncprotect`-respect regression cases
+- `agent-system/extensions/core/manifest.json` - contingency: script registration if the prune needs a new script
+
+**Verification**:
+- `run-all.sh --only "$(suite_selection_select <this phase's paths> | paste -sd,)"` exits 0 with no
+  NEW failures. Where a member of that set is not green at the starting commit, the criterion is
+  "no NEW failure relative to `run-all.sh`'s own EXPECTED/NEW classification", measured at HEAD.
+- A fixture deployed tree carrying an unowned file has it removed, by name, in the script's output;
+  a `.syncprotect`-listed file survives.
+- The consumer-side confirmation (three command files gone, `test-common-lib.sh` green) is deferred
+  by name to Phase 6.
+
+---
+
+### Phase 6: Redeploy and confirm in a consumer [NOT STARTED]
+
+**Goal**: the deployed tree matches the source store, and parts 2 to 4 hold in a real consumer.
+
+**Tasks**:
+- [ ] Redeploy this repository, bounded: `timeout 540 bash .claude/scripts/deploy-headless.sh` with
+      the Bash tool `timeout` parameter raised to 600000. Core's deployed tree was already STALE
+      before this task's edits, so this clears pre-existing drift too.
+- [ ] Redeploy `/home/benjamin/Projects/Sapience`, same bounded idiom.
+- [ ] Confirm part 2 there: Check C reports a named SKIPPED, not FAILED, and the script exits 0.
+- [ ] Confirm part 3 there: the six rostered suites each print the named
+      `[run-all] [SKIP] requires a local agent-system/extensions/ source store` line and none is
+      tallied as a pass.
+- [ ] Confirm part 4 there: `implement.md`, `plan.md`, `research.md` are gone from the consumer's
+      deployed `commands/`, and `test-common-lib.sh` is green.
+- [ ] Run the DONE WHEN bar in the source store (see Verification below).
+- [ ] Run the scoped touched-path check over the union of every phase's declared paths, now that the
+      deployed mirror is current, and record its verdict.
+
+**Timing**: 1.5 hours
+
+**Depends on**: 1, 2, 3, 4, 5
+
+**Verification Tier**: full
+
+**Files to modify**:
+- `__WHOLE_TREE__` - this phase invokes whole-tree regeneration in two repositories and authors no source file of its own
+
+**Verification**:
+- `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-context-budget.sh`
+  reports 2 passed, 0 failed — the task's stated DONE WHEN bar.
+- `bash .claude/scripts/verify-touched.sh <union of this task's declared paths>` returns a
+  non-failing verdict. The deployed-vs-source drift gate is discharged by this phase's own redeploy,
+  which is why every earlier phase deferred it here by name.
+- Each of the five consumer-side confirmations is recorded with the command run and its observed
+  output, not asserted.
+- Under `/orchestrate` the complete gate battery is NOT this phase's own criterion: it is deferred,
+  explicitly, to the orchestration close, which owes it once per invocation. Run the complete set
+  directly only if this phase executes standalone, outside an orchestration.
+
+---
+
+## Testing & Validation
+
+- [ ] `test-batch-admission-lib.sh`: 0 failed, case 21e's assertion intact, verdict recorded with
+      file/line anchors and measured counts.
+- [ ] `test-verify-deploy-context-budget.sh`: 0 failed against a deliberately drifted deployed tree.
+- [ ] `test-specs-ignore-lib.sh`: pure-tracked, pure-ignored and mixed postures all covered.
+- [ ] `test-runtime-file-tracking.sh`: mixed-posture Check C SKIPPED case passes.
+- [ ] `test-run-all-selection.sh`: roster SKIP/RUN behaviour pinned.
+- [ ] `test-deploy-orphans.sh`: unowned file pruned, `.syncprotect`-listed file preserved.
+- [ ] Consumer run at `/home/benjamin/Projects/Sapience`: Check C SKIPPED, six suites SKIPPED, three
+      command files gone, `test-common-lib.sh` green.
+- [ ] No assertion deleted or weakened anywhere without a recorded rationale.
+
+## Rollback/Contingency
+
+Phases 1-5 touch pairwise-disjoint files and each commits its own green sub-steps, so reverting one
+leaves the others intact. Phase 6 authors no source file: rolling it back means redeploying from the
+reverted source store with the same bounded `deploy-headless.sh` idiom. The highest-risk change is
+Phase 5's prune — revert that hunk and redeploy; a file an extension owns is restored on the next
+regeneration, and an unowned one is recoverable from the consumer's own git history.

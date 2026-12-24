@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a light-tier, 6-phase plan (2 waves) covering all four described parts plus a closing redeploy-and-confirm phase. The description's one open question was settled during planning by direct measurement rather than deferred to implementation: test-batch-admission-lib.sh case 21e is red because its own subprocess-counting instrument over-reports, not because the library unbatched a git call and not because the assertion claims a guarantee never made. Phases 1-5 have pairwise-disjoint file territory and can run concurrently; Phase 6 regenerates both trees and confirms parts 2 to 4 in the consumer at /home/benjamin/Projects/Sapience.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/877_fix_two_red_core_suites_subprocess_and_fixture/plans/01_green-core-suites-honest-consumer.md",
+      "summary": "Light-tier plan, 6 phases in 2 waves: case-21e instrument repair, context-budget fixture isolation, mixed-posture ignore predicate, source-store-only skip roster, orphan prune, then redeploy-and-confirm in a consumer."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every part has concrete file targets and acceptance checks, and the description's one open verdict was re-derived during planning rather than deferred.",
+    "evidence": [
+      "Case 21e verdict settled by direct measurement: 13 batched git-log calls in a 312-invocation whole-suite trace; the fixture's own counter reports 1126/1097, exceeding that total",
+      "run-all.sh's source-store-only SKIP channel already exists at tests/run-all.sh:809-918, so part 3 extends a 27-entry roster rather than building a mechanism",
+      "test-verify-deploy-context-budget.sh:129 confirmed as the live-tree symlink driving the fixture's dependence on the deployed tree",
+      "No extension commands/ directory holds implement.md, plan.md or research.md, confirming part 4's retire-or-keep premise"
+    ]
+  },
+  "dispatch_seq": 2
+}
