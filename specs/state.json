@@ -406,14 +406,15 @@
       "created": "2026-12-16T09:16:11Z",
       "last_updated": "2026-12-18T08:18:11Z",
       "file_scope": [
+        "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
+        "agent-system/extensions/core/scripts/deploy-headless.sh",
+        "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+        "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
+        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
+        "agent-system/extensions/core/scripts/tests/known-failures.txt",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
         "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh",
-        "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
-        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
-        "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
-        "agent-system/extensions/core/scripts/check-runtime-file-tracking.sh",
-        "agent-system/extensions/core/scripts/tests/run-all.sh",
-        "agent-system/extensions/core/scripts/tests/known-failures.txt",
         "agent-system/extensions/core/scripts/verify-touched.sh"
       ],
       "audit_verdict": {
@@ -1107,7 +1108,9 @@
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
-      "dependencies": [],
+      "dependencies": [
+        798
+      ],
       "file_scope": [
         "agent-system/extensions/core/context/formats/plan-format.md",
         "agent-system/extensions/lean/rules/plan-compliance.md",
@@ -1364,7 +1367,11 @@
         },
         "degradations_count": 43
       },
-      "dependency_rationale": {},
+      "dependency_rationale": {
+        "798": {
+          "kind": "serialization"
+        }
+      },
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Six prose amendments to one named format file and its checkers, each with a stated change request; two carry a small choice the plan settles, none needs a research phase.",
@@ -1926,7 +1933,10 @@
       "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
       "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
       "topic": "core-agent-system",
-      "dependencies": [],
+      "dependencies": [
+        798,
+        877
+      ],
       "file_scope": [
         "agent-system/extensions/core/scripts/update-task-status.sh",
         "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
@@ -1984,7 +1994,14 @@
         },
         "degradations_count": 49
       },
-      "dependency_rationale": {}
+      "dependency_rationale": {
+        "877": {
+          "kind": "serialization"
+        },
+        "798": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 898,
@@ -2070,7 +2087,14 @@
           "semantic": true
         },
         "degradations_count": 48
-      }
+      },
+      "file_scope": [
+        "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
+        "agent-system/extensions/sapience/scripts/lib/",
+        "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
+        "agent-system/extensions/sapience/scripts/sapience-remember.sh",
+        "agent-system/extensions/sapience/scripts/tests/"
+      ]
     },
     {
       "project_number": 912,
@@ -2490,13 +2514,16 @@
       "description": "`agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own `created` timestamp (check V2). In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable lies under `specs/` can never produce such a commit, so V2 is structurally unsatisfiable and refuses every task of that shape. Give V2 a narrow, recorded exemption for that case.\n\nTHIS TASK OVERTURNS A RECORDED RULING, DELIBERATELY. `agent-system/extensions/core/context/standards/orchestrator-runtime-files.md`, section \"Ignore Posture for `specs/`\", currently says V2 \"is not granted an exemption or a fallback attribution witness for this case\", and its \"Reversing the opt-in\" paragraph records a checker-side exemption as \"considered and rejected\". Task 803 made that ruling, and archived task 764 carries a note saying the V2 half must not be revived from its own description. The repository owner chose on 2026-12-23 to overturn it. An agent working this task must not stop on, or route back to, the earlier ruling: this description is the later owner decision and governs. The archived records of 764 and 803 stay as they are.\n\nWHY THE RULING IS OVERTURNED (rationale drafted for the owner; the planner may sharpen it). The ruling gave two costs that only tracking `specs/` removes: the task ledger exists on one disk only, and artifacts under an ignored tree cannot be cited from tracked documents. Both costs are real, and both follow from the ignore posture itself. Refusing the completion write removes neither: the ledger is exactly as undurable with the task held at `implementing` as with it `completed`. What the refusal adds is a finished task that cannot close, so the operator overrides the gate by hand each time, which trains the operator to override a gate that matters elsewhere. The documented remedy (untrack the ignore rule, commit the task's `specs/` files, optionally re-ignore) puts task state onto a branch that the repository's owner chose to keep it off. The durability warning belongs where the posture is chosen, and stays there.\n\nVERIFIED EVIDENCE, two occurrences in one consumer repository that ignores `/specs` through `.git/info/exclude` (not `.gitignore`). In each, the plan's phases were all closed, the tree was clean, every reported path was under the ignored `specs/` tree, and V2 refused with exit 11 (surfaced as exit 7 by `update-task-status.sh`). The second task needed two `/please` grants and an operator-run `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` command to close. The number of grants is task 916's subject, not this task's.\n\nWHAT TO BUILD.\n1. In `task-landing-verify.sh`, when V2 finds no attributed commit, pass by exemption only if ALL of these hold: the specs tree is ignored according to the existing `specs_tree_is_gitignored` predicate in `scripts/lib/specs-ignore-lib.sh`; the return metadata reports a non-empty `modified_files` list; and every reported path is under `specs/`. Missing or unparseable metadata, an empty list, any path outside `specs/`, or an indeterminate ignore answer keeps today's refusal. Call the existing predicate; do not write a second detection. It uses `git check-ignore`, so it covers `.git/info/exclude` as well as `.gitignore`.\n2. Report it distinctly from an ordinary pass, following the V4 exemption's precedent: a `LANDING-EXEMPT ... [V2 attribution]` line and a disposition with its reason on the landing proof. An exempt task has no end commit, so the plan must settle what `end_commit`, the idempotence check and `--print-body` do in that case.\n3. Rewrite the two paragraphs of `orchestrator-runtime-files.md` named above to state the exemption, its exact conditions and the reason. Keep the durability warning, and keep reversing the opt-in as the recommended route when durability or citability matters. Follow `no-record-versioning-in-deliverables`: state the current design, and use the permitted dated amendment note if the change of decision needs recording.\n4. Add the new consumer to the consumer list in `specs-ignore-lib.sh`'s header. That file is in open task 877's `file_scope`, so it is left out of this task's declared scope; widen the scope at dispatch if 877 is not in flight, or order the two.\n\nTWO DESIGN HAZARDS THE PLAN MUST ADDRESS.\n- The script's header says reported paths \"can only add a refusal; they never establish that work landed\". The exemption makes the reported list part of a pass, so that sentence must be amended knowingly, and the plan must say what stops an under-reported source edit from slipping through. Weigh corroboration such as checking the working tree for uncommitted changes outside `specs/`, against false refusals caused by another task's edits in a shared tree.\n- A task's declared `file_scope` cannot serve as the test. The second task above declared 64 source paths because it was attributing them to milestones, and modified none of them.\nNote also that V2 runs before the script reads the metadata file, so that parsing has to move or be repeated.\n\nCONSTRAINT THAT DOES NOT MOVE: wherever landing can be observed, the check is exactly as strict as today. A repository that tracks `specs/`, or a task that touched anything outside `specs/`, is still refused when its commit is absent. `git-commit-scoped.sh`'s own ignored-path handling (V13) is the precedent and needs no behaviour change.\n\nDONE WHEN:\n- a task whose reported changes are all under a wholly ignored `specs/` tree completes with no landing refusal, grant or override, and its pass is recorded as an exemption;\n- `scripts/tests/test-task-landing-verify.sh` covers that pass for both `.gitignore` and `.git/info/exclude`, and covers continued refusal for: `specs/` tracked with no commit; `specs/` ignored but a reported path outside it; and missing metadata or an empty list;\n- `orchestrator-runtime-files.md` no longer says the exemption is withheld or rejected, and no other source-store file contradicts the new rule.",
       "topic": "in-session-clearable consent gates",
       "dependencies": [
-        916,
         798,
-        896
+        877,
+        896,
+        916,
+        918
       ],
       "file_scope": [
         "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
         "agent-system/extensions/core/scripts/task-landing-verify.sh",
         "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh",
         "agent-system/extensions/core/scripts/update-task-status.sh"
@@ -2525,6 +2552,12 @@
         "916": {
           "kind": "serialization",
           "consumes": "Task 0 changes update-task-status.sh PHASE 0.4/0.6; task 1 changes what PHASE 0.6 calls. Shared file territory in update-task-status.sh, serialized rather than excluded."
+        },
+        "918": {
+          "kind": "serialization"
+        },
+        "877": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
@@ -2856,13 +2889,14 @@
       "aim": "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.",
       "gate": "Every route from a work branch to review except /slice is deleted, and the containment and commit-layer chain the open backlog waits behind is closed.",
       "milestone_ids": [
-        "M5",
-        "M9",
-        "M10",
-        "M8",
         "M4",
+        "M35",
         "M22",
-        "M11"
+        "M8",
+        "M5",
+        "M10",
+        "M11",
+        "M9"
       ]
     },
     {
@@ -2871,14 +2905,15 @@
       "aim": "`/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.",
       "gate": "No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.",
       "milestone_ids": [
-        "M15",
-        "M6",
+        "M12",
+        "M34",
         "M17",
-        "M30",
         "M31",
         "M28",
+        "M30",
         "M16",
-        "M12"
+        "M6",
+        "M15"
       ]
     },
     {
@@ -2887,8 +2922,9 @@
       "aim": "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
       "gate": "Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.",
       "milestone_ids": [
-        "M23",
-        "M18"
+        "M18",
+        "M36",
+        "M23"
       ],
       "review": {
         "state": "prepared",
@@ -2932,39 +2968,37 @@
   "roadmap_context": {},
   "roadmap_milestones": [
     {
-      "id": "M17",
-      "title": "The bounded wait: no stranded dispatch, no self-refusing contract",
-      "aim": "Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, propagate the amended contract to every carrying agent, and make a missing credential fail instead of hang.",
-      "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach-form PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; the amended contract reaches every carrying agent; and a missing git credential fails at once instead of hanging an agent shell.",
-      "progress": {
-        "status": "active",
-        "note": "552 carries every remaining writer of the two wait patterns; 908 closes the other endless wait, a credential prompt behind a dialog."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-22"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            552,
-            908
-          ],
-          "description": "The only two records on an unbounded wait: the wait patterns, then a credential prompt failing fast",
-          "rationale": "Width 2 because these are the only two open records whose subject is a wait that never returns: 552 rewrites both wait patterns on the measured 180 s foreground cap and replaces the copied agent-contract bullet with a pointer, and 908 adds GIT_TERMINAL_PROMPT=0 plus an empty GIT_ASKPASS to the core settings.json env block so a missing credential fails at once instead of waiting on a graphical dialog at zero CPU. 908 was unplaced: the measured incident is a dispatch paid for and returning nothing, which is M17's own subject, and it was misdiagnosed as a Lake workspace lock, so the diagnostic line it adds to the lean build-hang guidance is part of the same repair. Declared scopes are disjoint -- the wait-pattern prose and its lint against the core settings.json env block and one lean context file -- so they are co-batched on the shared theme, not on shared files. No --hard: neither state-checkable criterion applies."
-        }
-      ]
-    },
-    {
       "id": "M12",
       "title": "The verification battery means what it says, and narrows to what an edit touched",
       "aim": "Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.",
       "gate": "verify-deploy reports no standing red with a correctly keyed cache; the core battery is green here and honest in a deploy consumer, beside its siblings and under load; known-failing suites carry roster rows and passing ones do not; no deployed test writes a fixture identity into a real repo; and a narrow edit selects a materially smaller suite set, a Lean-only touched set among them.",
       "progress": {
         "status": "active",
-        "note": "877 leads 906 on verify-touched.sh and 907 shares its fixture territory; 898 carries the load-sensitive verdicts alone on the cost files."
+        "note": "877 is the root the promoted focus waits behind; 907 runs beside it, 906 behind it, 898 alone on the cost files."
       },
       "batches": [
+        {
+          "task_ids": [
+            877,
+            907
+          ],
+          "description": "Two ready battery repairs sharing fixture territory: the red suite, the concurrent sweep",
+          "rationale": "877 is the root the promoted focus waits behind -- it unblocks 918, 906, 896 and 917. 907 is wave 1 beside it and shares 877's fixture territory, so the two run as one dispatch. 906 waits on 877 and is held back to its own batch so this one stays dependency-closed and runnable today."
+        },
+        {
+          "task_ids": [
+            898
+          ],
+          "description": "Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches",
+          "rationale": "Unchanged from the previous pass; 900 is terminal, so this batch is runnable today."
+        },
+        {
+          "task_ids": [
+            906
+          ],
+          "description": "Alone behind the battery: give a Lean-only touched set a real coverage answer",
+          "rationale": "Wave 2 -- 906's only predecessor is 877 in batch 1. Narrow by necessity: no other open member of this milestone sits in wave 2."
+        },
         {
           "task_ids": [
             586,
@@ -2972,23 +3006,7 @@
             768
           ],
           "description": "Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard",
-          "rationale": "Three members, dependency-closed, with the cost consumer resumable from PARTIAL and the roster-staleness check behind it inside the batch. The landed members were dropped rather than retained: each is archived or terminal, and a batch id that outlives its own numbering is the defect this pass clears. 768 is added from no batch -- the test-suite git guard is battery territory, it leaked a fixture identity into two real repositories, it declares no dependency and is ready today, and it brings the batch back to the advisory width floor of three."
-        },
-        {
-          "task_ids": [
-            877,
-            906,
-            907
-          ],
-          "description": "One battery pass: the standing red, the concurrency collision, and a Lean path's coverage answer",
-          "rationale": "877 absorbs 849, 875 and 876. 906 and 907 were both unplaced and both land here. 906 declares verify-touched.sh, which 877 also declares, and 906 depends on 877, so the batch is dependency-closed only with 877 in it and the shared file is a reason to batch rather than separate. 907 is the same class of defect at suite level: two suites that pass alone and fail beside their siblings, reported as a NEW failure the operator then investigates, which is the battery lying about itself -- and its two suites sit in the same tests/ tree 877 touches through run-all.sh and known-failures.txt, with 877's own subject already naming a fixture collision. Width 3 at the advisory floor because all three are substantial records. 877 overlaps 896 (M4) on batch-admission-lib.sh; admission serializes them, so no edge was added. No --hard: no member carries a formal-verification task_type and none is literature-based."
-        },
-        {
-          "task_ids": [
-            898
-          ],
-          "description": "Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches",
-          "rationale": "Split out of the former two-member batch when 906 and 907 joined 877: four substantial records exceed the advisory width the members' own size allows, and 898's declared scope (orchestrate-cycle-postflight.sh, verify-deploy.sh, measure-gate-costs.sh, the cost model CSV and the suite-cost hints) is disjoint from every other open record, so splitting costs no serialization. 898 absorbs 842 and its edge onto 900 is terminal, so it is ready today and renders its own command. Width 1 with a stated reason rather than padded to the floor."
+          "rationale": "All members terminal; retained so the milestone's done-count means something."
         }
       ],
       "review": {
@@ -2997,13 +3015,79 @@
       }
     },
     {
+      "id": "M34",
+      "title": "A dry run writes nothing, and no check is paid on every edit",
+      "aim": "Stop the orchestration tooling costing what it should not: a planning dry run that writes dependency edges into the task store, and a citation check paid on every single edit. Both are measured, and both sit in the tooling's own path.",
+      "gate": "orchestrate-cycle-plan.sh --dry-run leaves the task store byte-identical, and the task-number citation check no longer runs on every edit while the guarantee it provided still holds under its own suite.",
+      "progress": {
+        "status": "planned",
+        "note": "The tooling's own speed and correctness; the second record waits on the battery root in M12."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            920
+          ],
+          "description": "Alone and ready now: a planning dry run must leave the task store untouched",
+          "rationale": "Wave 1 and the only ready member here. Narrow by necessity: this milestone's other member waits on 877, so co-dispatching the pair would strand it."
+        },
+        {
+          "task_ids": [
+            918
+          ],
+          "description": "Alone behind the battery: take the citation check off every edit without losing it",
+          "rationale": "Wave 2 -- 918's only predecessor is 877 in M12, which sits above this milestone. 917 in turn waits on 918."
+        }
+      ]
+    },
+    {
+      "id": "M18",
+      "title": "What the system says about its own backlog and its own docs is true",
+      "aim": "Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.",
+      "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; the backlog-check filter stops failing closed on a mature backlog; stranded research is flagged; a prerequisite in another repo is named without gating; and the census standard names the derived-percentage bug class.",
+      "progress": {
+        "status": "active",
+        "note": "798 leads the promoted consent-gate chain; 640 is the census pass's last open, prose-only member."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            798
+          ],
+          "description": "Alone first: three later records wait on a cross-repository prerequisite being declared",
+          "rationale": "798 is the root of the promoted consent-gate chain: 896, 593, 916, 917 and 919 all name it as a predecessor. Pulled out of the census batch so the chain's first link prints its own runnable line."
+        },
+        {
+          "task_ids": [
+            745,
+            559,
+            480,
+            640,
+            757
+          ],
+          "description": "The census pass's one open member: a derived-percentage bug class in the standard",
+          "rationale": "Four members terminal; 640 is prose-only and ready. Kept together so the milestone's done-count still reflects the census pass."
+        },
+        {
+          "task_ids": [
+            913
+          ],
+          "description": "Filed at creation; /slice command text disagrees with the scripts it drives",
+          "rationale": "Unchanged from the previous pass."
+        }
+      ]
+    },
+    {
       "id": "M4",
       "title": "Close the commit-layer chain: which paths a commit and admission honour",
       "aim": "Settle which paths a phase commit and admission honour: the containment chain closes, a phase closing without its commit is detected, a redeploy no longer voids completion, a declared-uncommittable path is dropped, and a wrong file_scope entry can be removed.",
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh closes at its refusal diagnostic; a phase closing without its commit is detected against a named expected ref; a dispatch's redeploy no longer invalidates completion; a phase commit disposes of a declared uncommittable path; and a file_scope entry is removable by recorded review, with phase-aware collision.",
       "progress": {
         "status": "active",
-        "note": "Two ready records remain; the generated-path clause moved to M22 with 880, which now carries the slice-series work."
+        "note": "833 is ready now; 896 is the chain's second link, waiting on the prerequisite declaration and the battery."
       },
       "review": {
         "state": "none"
@@ -3011,42 +3095,43 @@
       "batches": [
         {
           "task_ids": [
-            833,
+            833
+          ],
+          "description": "Alone and ready: which declared-uncommittable paths a phase commit may dispose of",
+          "rationale": "Wave 1 and runnable today, so it leads. 896 is wave 2 and was split out rather than co-dispatched: dispatching the pair would strand 896 behind 798 and 877."
+        },
+        {
+          "task_ids": [
             896
           ],
-          "description": "Only two open records: which paths a phase commit drops and which paths admission honours",
-          "rationale": "833 (git-commit-phase.sh) and 896 (update-task-status.sh, batch-admission-lib.sh, orchestrate-batch-admit.sh) are disjoint. 896 overlaps 877 (M12) on batch-admission-lib.sh, conditional on 877's diagnosis landing in the library rather than its test; admission serializes them if both are dispatched together, so no edge was added. The generated-path clause left M4's gate for M22, where 880 carries it."
+          "description": "Alone behind the prerequisite and the battery: admission reads what a dispatch will write",
+          "rationale": "Wave 2 -- predecessors 798 (M18) and 877 (M12), both in earlier milestones. The second link of the promoted consent-gate chain; 916 waits on it."
         }
       ]
     },
     {
-      "id": "M27",
-      "title": "One warm machine solves many targets, and a plan declares what it pays for",
-      "aim": "Make remote solving economical rather than one rental per target: one warm machine on a current image builds many targets, a warm queue serves solving across a cycle, a plan declares the solving sites it pays for, and the cost figure is accounted for.",
-      "gate": "One run builds multiple targets on one warm machine with cost attributed per target, and the per-target figure states its measured spread; a stale warm image is detected before renting; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
+      "id": "M35",
+      "title": "Consent gates an operator can clear without opening a terminal",
+      "aim": "Close the two consent gates that today need a terminal to clear: a completion-consent grant that cannot be executed from the session needing it, and a landing check that refuses specs-only work in a repository whose specs tree is gitignored.",
+      "gate": "A task_status_write grant is minted and spent inside one session with no hand-run script, one grant covering one invocation; and landing verification passes specs-only work in a gitignored-specs repository without demanding a commit it cannot produce.",
       "progress": {
-        "status": "active",
-        "note": "The warm queue landed; 887 rebuilds the stale image every offload build waits behind, and 808 restates the cost figure from runs in hand."
-      },
-      "review": {
-        "state": "none"
+        "status": "planned",
+        "note": "The chain's last two links; both wait on the prerequisite declaration and the admission correction."
       },
       "batches": [
         {
           "task_ids": [
-            812,
-            887,
-            883
+            916
           ],
-          "description": "Rebuild the stale warm image every offload build needs, then the run mechanics that use it",
-          "rationale": "883's edge onto 887 makes this batch dependency-closed only with 887 in it. 883 absorbs 822, 844 and 874 and carries the plan-time solving-site clause. 887 is first among M27's batches because four rentals were each blocked by the stale image before any stage call."
+          "description": "Alone behind admission: the completion-consent grant becomes clearable in-session",
+          "rationale": "Wave 3 -- predecessors 798 (M18) and 896 (M4), both in earlier milestones. Alone because 917 is wave 4 and names 916 itself as a predecessor."
         },
         {
           "task_ids": [
-            808
+            917
           ],
-          "description": "One whole-tree record: restate the per-target cost from the three runs already in hand",
-          "rationale": "808 is PARTIAL at phase 5; the operator closed the campaign at three runs (2026-12-14), so phases 5-6 compute over records in hand and need no rental, hence no edge onto 887. Its file_scope carries __WHOLE_TREE__, so it is batched alone."
+          "description": "Last of the chain: landing verification exempts specs-only work in a gitignored tree",
+          "rationale": "Wave 4, the deepest record in the open backlog: it waits on 798, 877, 896, 916 and 918, which span M18, M12, M4, this milestone and M34 -- every one of them at or above this position."
         }
       ]
     },
@@ -3057,48 +3142,50 @@
       "gate": "The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index probe is in place and the Challenge snapshot resolves a dotted name and assembles a variable block intact; lake-build-guard refuses a stale replay at both entries and a start it cannot afford, and never resumes a halted build; plan-format.md carries its six amendments, checkable Challenge pins included.",
       "progress": {
         "status": "active",
-        "note": "533 leads 815 on lake-build-guard.sh and 540 on its facts; 905 repairs the Challenge snapshot the plan-format pins are measured against."
+        "note": "533 leads its three dependents; 593 sits on the prerequisite declaration instead, and 919 waits on it."
       },
       "batches": [
         {
           "task_ids": [
-            533,
+            533
+          ],
+          "description": "Alone and ready: the Lean guard repairs that three later records all wait behind",
+          "rationale": "Wave 1. 815, 540 and 905 all name 533 as their only predecessor, so it runs first by itself rather than beside them."
+        },
+        {
+          "task_ids": [
             815,
             540,
             905
           ],
-          "description": "Lean tooling behind one guard repair: the build-guard chain, the measured facts, the snapshot fixes",
-          "rationale": "Edge 815 -> 533 is serialization on lake-build-guard.sh; 815 absorbs 817; 540 depends on 533. 905 was unplaced and is added here: it depends on 533, so only a batch containing 533 is dependency-closed around it, and its subject is the Challenge snapshot tool whose verdict M7's gate and 593's plan-format pin rule both presuppose -- three measured defects each stopping --check or --compile before a verdict. Width 4, still inside the advisory band, because the members are single-script repairs rather than whole-tree records. The formal:logic routing ruling was abandoned on 2026-12-18, so its held batch and the gate clause naming it were removed."
+          "description": "Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps",
+          "rationale": "Wave 2, dependency-closed on 533 alone, with no edge among the three. Runs as one dispatch once 533 lands."
         },
         {
           "task_ids": [
             593
           ],
-          "description": "Six plan-format amendments in one record, the Challenge measurement rule first",
-          "rationale": "Width 1: 593 is one consolidated record over plan-format.md, the Lean plan-compliance rule and checker, and the two validators, and no other open record declares that scope. It is kept out of batch 1 deliberately -- batch 1 is the lean-script territory behind 533, and 593 declares none of those files, so co-batching would serialize it behind a chain it does not touch."
+          "description": "Six plan-format amendments in one pass so six records do not serialize on one file",
+          "rationale": "Wave 2 but on a different root -- 593's predecessor is 798 (M18), not 533. Kept separate from the 533 cohort for that reason; 919 waits on it."
         }
       ]
     },
     {
-      "id": "M2",
-      "title": "Sapience linked projects, capture activation and collaborator access",
-      "aim": "Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.",
-      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.",
+      "id": "M36",
+      "title": "A milestone's review state never outlives the work it covers",
+      "aim": "A milestone that gains work after its slice merged keeps a merged review state, drops out of the rendered roadmap, and is never offered for slicing again. Reset that state when the milestone reopens or takes on a new member.",
+      "gate": "A milestone whose review state is merged and which then reopens or gains an open member has that state reset, so it renders again and becomes slice-eligible, with the reset exercised by the state-write path's own suite rather than established by inspection.",
       "progress": {
-        "status": "active",
-        "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
-      },
-      "review": {
-        "state": "none"
+        "status": "planned",
+        "note": "Waits on the plan-format pass and the prerequisite declaration; this is the roadmap's own freshness defect."
       },
       "batches": [
         {
           "task_ids": [
-            679,
-            730
+            919
           ],
-          "description": "Only two live members: collaborator setup behind the capture coupling it depends on",
-          "rationale": "Width 2 because only two live tasks remain under this gate -- the which-key toggle has landed and left the batch -- and nothing else in the backlog declares the sapience linked-project territory. Dependency-closed: the collaborator setup follows the capture coupling inside the batch and the coupling is resumable from PARTIAL, so the rendered command runs today. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
+          "description": "Alone at the end: a reopened milestone stops reporting a merge it has outlived",
+          "rationale": "Wave 3 -- predecessors 593 (M7) and 798 (M18). Given its own milestone rather than folded into M7 or M18: neither of their gates names review-state freshness, and folding it into M7 would have forced M7 above M18 and inverted the owner's urgency tiers."
         }
       ]
     },
@@ -3125,13 +3212,13 @@
       ]
     },
     {
-      "id": "M18",
-      "title": "What the system says about its own backlog and its own docs is true",
-      "aim": "Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.",
-      "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; the backlog-check filter stops failing closed on a mature backlog; stranded research is flagged; a prerequisite in another repo is named without gating; and the census standard names the derived-percentage bug class.",
+      "id": "M27",
+      "title": "One warm machine solves many targets, and a plan declares what it pays for",
+      "aim": "Make remote solving economical rather than one rental per target: one warm machine on a current image builds many targets, a warm queue serves solving across a cycle, a plan declares the solving sites it pays for, and the cost figure is accounted for.",
+      "gate": "One run builds multiple targets on one warm machine with cost attributed per target, and the per-target figure states its measured spread; a stale warm image is detected before renting; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
       "progress": {
         "status": "active",
-        "note": "Four of six landed; 640 is prose only, and 798 names a prerequisite held in another repository without letting it gate."
+        "note": "887 runs alone and attended because it rents a machine; 883 waits on it, and 808 shares its file territory."
       },
       "review": {
         "state": "none"
@@ -3139,21 +3226,72 @@
       "batches": [
         {
           "task_ids": [
-            745,
-            559,
-            480,
-            640,
-            757,
-            798
+            887
           ],
-          "description": "Self-description: the census bug class, and a cross-repo prerequisite named but not gating",
-          "rationale": "Completed members kept for the done-count. 798 added: admission reported the offload transport ready behind its local chain alone while its real prerequisite was a record in another repository, a false account of backlog readiness. 818 (Jev) deliberately left unplaced: a research-first evaluation whose no-integration verdict is success, serving no gate. The --deep clause moved to M7 with 593, which absorbed 566."
+          "description": "Alone and attended: it rents a real machine, so rebuild the stale warm image under watch",
+          "rationale": "Held to its own batch deliberately. 887 spends real money on a machine rental and must run attended, and it shares cloud-offload.md with partial record 808, which is why the two must never sit in one batch."
         },
         {
           "task_ids": [
-            913
+            808
           ],
-          "description": "Filed at creation; /slice command text disagrees with the scripts it drives"
+          "description": "One whole-tree record: restate the per-target cost from the three runs already in hand",
+          "rationale": "Unchanged; whole-tree file scope, and it shares cloud-offload.md with 887, so it stays apart from that batch."
+        },
+        {
+          "task_ids": [
+            812,
+            883
+          ],
+          "description": "Behind the image rebuild: the run mechanics that consume it, replay gate through solving site",
+          "rationale": "883's only predecessor is 887 in batch 1. 812 is terminal and retained so the milestone's done-count means something."
+        }
+      ]
+    },
+    {
+      "id": "M17",
+      "title": "The bounded wait: no stranded dispatch, no self-refusing contract",
+      "aim": "Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, propagate the amended contract to every carrying agent, and make a missing credential fail instead of hang.",
+      "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach-form PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; the amended contract reaches every carrying agent; and a missing git credential fails at once instead of hanging an agent shell.",
+      "progress": {
+        "status": "active",
+        "note": "552 carries every remaining writer of the two wait patterns; 908 closes the other endless wait, a credential prompt behind a dialog."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-22"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            552,
+            908
+          ],
+          "description": "The only two records on an unbounded wait: the wait patterns, then a credential prompt failing fast",
+          "rationale": "Width 2 because these are the only two open records whose subject is a wait that never returns: 552 rewrites both wait patterns on the measured 180 s foreground cap and replaces the copied agent-contract bullet with a pointer, and 908 adds GIT_TERMINAL_PROMPT=0 plus an empty GIT_ASKPASS to the core settings.json env block so a missing credential fails at once instead of waiting on a graphical dialog at zero CPU. 908 was unplaced: the measured incident is a dispatch paid for and returning nothing, which is M17's own subject, and it was misdiagnosed as a Lake workspace lock, so the diagnostic line it adds to the lean build-hang guidance is part of the same repair. Declared scopes are disjoint -- the wait-pattern prose and its lint against the core settings.json env block and one lean context file -- so they are co-batched on the shared theme, not on shared files. No --hard: neither state-checkable criterion applies."
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "Sapience linked projects, capture activation and collaborator access",
+      "aim": "Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.",
+      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.",
+      "progress": {
+        "status": "active",
+        "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            679,
+            730
+          ],
+          "description": "Only two live members: collaborator setup behind the capture coupling it depends on",
+          "rationale": "Width 2 because only two live tasks remain under this gate -- the which-key toggle has landed and left the batch -- and nothing else in the backlog declares the sapience linked-project territory. Dependency-closed: the collaborator setup follows the capture coupling inside the batch and the coupling is resumable from PARTIAL, so the rendered command runs today. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
         }
       ]
     },

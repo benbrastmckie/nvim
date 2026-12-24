@@ -4,27 +4,30 @@
 ## Goals
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
-  - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
-  - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
-  - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
-  - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 0/2 tasks done
+  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 0/2 tasks done
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
+  - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
+  - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
+  - M10: /slice reaches full functionality: correct the stack, plan it, submit it -- completed, ready to slice -- gate not met
   - M11: The agent system's git surfaces leave core for a git extension -- completed, ready to slice -- gate not met
+  - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
-  - M6: The handoff a dispatch writes, and what the next one may trust -- completed, ready to slice -- gate not met
+  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 3/7 tasks done
+  - M34: A dry run writes nothing, and no check is paid on every edit -- planned -- 0/2 tasks done
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
-  - M30: What a dispatch reports about itself, and what each phase costs -- completed, ready to slice
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
   - M28: A value the system was handed, silently discarded -- completed, ready to slice
+  - M30: What a dispatch reports about itself, and what each phase costs -- completed, ready to slice
   - M16: A gate or validator that refuses conforming work -- completed, ready to slice -- gate not met
-  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 3/7 tasks done
+  - M6: The handoff a dispatch writes, and what the next one may trust -- completed, ready to slice -- gate not met
+  - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
   - M18: What the system says about its own backlog and its own docs is true -- active -- 5/7 tasks done
+  - M36: A milestone's review state never outlives the work it covers -- planned -- 0/1 tasks done
+  - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 
@@ -49,46 +52,46 @@
 
 ## Available now
 
-**M12 batch 2** -- One battery pass: the standing red, the concurrency collision, and a Lean path's coverage answer
+**M12 batch 1** -- Two ready battery repairs sharing fixture territory: the red suite, the concurrent sweep
 
 ```
-/orchestrate 877, 906, 907
+/orchestrate 877, 907
 ```
 
-**M12 batch 3** -- Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches
+**M12 batch 2** -- Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches
 
 ```
 /orchestrate 898
 ```
 
-**M4 batch 1** -- Only two open records: which paths a phase commit drops and which paths admission honours
+**M34 batch 1** -- Alone and ready now: a planning dry run must leave the task store untouched
 
 ```
-/orchestrate 833, 896
+/orchestrate 920
 ```
 
-**M27 batch 1** -- Rebuild the stale warm image every offload build needs, then the run mechanics that use it
+**M18 batch 1** -- Alone first: three later records wait on a cross-repository prerequisite being declared
 
 ```
-/orchestrate 887, 883
+/orchestrate 798
 ```
 
-**M7 batch 1** -- Lean tooling behind one guard repair: the build-guard chain, the measured facts, the snapshot fixes
+**M18 batch 2** -- The census pass's one open member: a derived-percentage bug class in the standard
 
 ```
-/orchestrate 533, 815, 540, 905
+/orchestrate 640
 ```
 
-**M7 batch 2** -- Six plan-format amendments in one record, the Challenge measurement rule first
+**M4 batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
 
 ```
-/orchestrate 593
+/orchestrate 833
 ```
 
-**M2 batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on
+**M7 batch 1** -- Alone and ready: the Lean guard repairs that three later records all wait behind
 
 ```
-/orchestrate 679
+/orchestrate 533
 ```
 
 **M33 batch 1** -- Alone: the only open record on the Sapience postflight write path's durability
@@ -97,10 +100,16 @@
 /orchestrate 904
 ```
 
-**M18 batch 1** -- Self-description: the census bug class, and a cross-repo prerequisite named but not gating
+**M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
 
 ```
-/orchestrate 640, 798
+/orchestrate 887
+```
+
+**M2 batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on
+
+```
+/orchestrate 679
 ```
 
 **M32 batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
@@ -132,20 +141,66 @@
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-**Batch 2** -- One battery pass: the standing red, the concurrency collision, and a Lean path's coverage answer
+**Batch 1** -- Two ready battery repairs sharing fixture territory: the red suite, the concurrent sweep
 
 ```
-/orchestrate 877, 906, 907
-906 blocked:877     verify_touched_lean_path_coverage
+/orchestrate 877, 907
 877 ready           A green core battery in the source store and in a deploy consumer: one red su...
 907 ready           flaky_suites_under_concurrent_sweep
 ```
 
-**Batch 3** -- Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches
+**Batch 2** -- Alone: the only open record whose gate verdicts turn on load, on cost files no sibling touches
 
 ```
 /orchestrate 898
 898 ready           Make gate verdicts and cost measurements load-aware
+```
+
+**Batch 3** -- Alone behind the battery: give a Lean-only touched set a real coverage answer
+
+No command: waiting on 877 outside this batch
+
+```
+906 blocked:877     verify_touched_lean_path_coverage
+```
+
+<a id="milestone-m34"></a>
+## M34: A dry run writes nothing, and no check is paid on every edit
+
+Stop the orchestration tooling costing what it should not: a planning dry run that writes dependency edges into the task store, and a citation check paid on every single edit. Both are measured, and both sit in the tooling's own path.
+
+**Batch 1** -- Alone and ready now: a planning dry run must leave the task store untouched
+
+```
+/orchestrate 920
+920 ready           Stop /orchestrate --dry-run from writing dependency edges to the task list
+```
+
+**Batch 2** -- Alone behind the battery: take the citation check off every edit without losing it
+
+No command: waiting on 877 outside this batch
+
+```
+918 blocked:877     Move the task-number check off every edit, and speed up the agent system with...
+```
+
+<a id="milestone-m18"></a>
+## M18: What the system says about its own backlog and its own docs is true
+
+Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
+
+**Batch 1** -- Alone first: three later records wait on a cross-repository prerequisite being declared
+
+```
+/orchestrate 798
+798 ready           A task can name a prerequisite in another repository, surfaced but never gating
+```
+
+**Batch 2** -- The census pass's one open member: a derived-percentage bug class in the standard (4/5 done)
+
+```
+/orchestrate 640
+640 ready           Add a derived-percentage bug class to the census methodology standard
 ```
 
 <a id="milestone-m4"></a>
@@ -153,33 +208,40 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 Settle which paths a phase commit and admission honour: the containment chain closes, a phase closing without its commit is detected, a redeploy no longer voids completion, a declared-uncommittable path is dropped, and a wrong file_scope entry can be removed.
 
-**Batch 1** -- Only two open records: which paths a phase commit drops and which paths admission honours
+**Batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
 
 ```
-/orchestrate 833, 896
+/orchestrate 833
 833 ready           Let a phase commit dispose of a path its plan declares uncommittable
-896 ready           Admission reads what a dispatch will write: a subtractive file_scope correcti...
 ```
 
-<a id="milestone-m27"></a>
-## M27: One warm machine solves many targets, and a plan declares what it pays for
+**Batch 2** -- Alone behind the prerequisite and the battery: admission reads what a dispatch will write
 
-Make remote solving economical rather than one rental per target: one warm machine on a current image builds many targets, a warm queue serves solving across a cycle, a plan declares the solving sites it pays for, and the cost figure is accounted for.
-
-**Batch 1** -- Rebuild the stale warm image every offload build needs, then the run mechanics that use it (1/3 done)
+No command: waiting on 798, 877 outside this batch
 
 ```
-/orchestrate 887, 883
-883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
-887 ready           Rebuild the stale warm image that blocks every offload build, and detect stal...
+896 blocked:798,877 Admission reads what a dispatch will write: a subtractive file_scope correcti...
 ```
 
-**Batch 2** -- One whole-tree record: restate the per-target cost from the three runs already in hand
+<a id="milestone-m35"></a>
+## M35: Consent gates an operator can clear without opening a terminal
 
-No command: no open member is ready
+Close the two consent gates that today need a terminal to clear: a completion-consent grant that cannot be executed from the session needing it, and a landing check that refuses specs-only work in a repository whose specs tree is gitignored.
+
+**Batch 1** -- Alone behind admission: the completion-consent grant becomes clearable in-session
+
+No command: waiting on 798, 896 outside this batch
 
 ```
-808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...
+916 blocked:798,896 Make the completion-consent path clearable in-session: /please executes the t...
+```
+
+**Batch 2** -- Last of the chain: landing verification exempts specs-only work in a gitignored tree
+
+No command: waiting on 798, 877, 896, 916, 918 outside this batch
+
+```
+917 blocked:798,877,896,916,918  Landing verification exempts specs-only work in a gitignored-spe...
 ```
 
 <a id="milestone-m7"></a>
@@ -187,33 +249,42 @@ No command: no open member is ready
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, make lake-build-guard refuse a stale replay and a build the machine cannot afford, and land the plan-format amendments, a checkable Lean Challenge block first.
 
-**Batch 1** -- Lean tooling behind one guard repair: the build-guard chain, the measured facts, the snapshot fixes
+**Batch 1** -- Alone and ready: the Lean guard repairs that three later records all wait behind
 
 ```
-/orchestrate 533, 815, 540, 905
-540 blocked:533     Record eight measured Lean facts in the lean extension's context
-815 blocked:533     Local build safety: refuse to start under a memory threshold, and never resum...
-905 blocked:533     lean_challenge_snapshot_dotted_and_variable
+/orchestrate 533
 533 ready           Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Chal...
 ```
 
-**Batch 2** -- Six plan-format amendments in one record, the Challenge measurement rule first
+**Batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
+
+No command: waiting on 533 outside this batch
 
 ```
-/orchestrate 593
-593 ready           Six amendments to plan-format.md and its checkers, in one pass
+540 blocked:533     Record eight measured Lean facts in the lean extension's context
+815 blocked:533     Local build safety: refuse to start under a memory threshold, and never resum...
+905 blocked:533     lean_challenge_snapshot_dotted_and_variable
 ```
 
-<a id="milestone-m2"></a>
-## M2: Sapience linked projects, capture activation and collaborator access
+**Batch 3** -- Six plan-format amendments in one pass so six records do not serialize on one file
 
-Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
-
-**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on (1/2 done)
+No command: waiting on 798 outside this batch
 
 ```
-/orchestrate 679
-679 ready           Sapience collaborator setup for plain Claude Code
+593 blocked:798     Six amendments to plan-format.md and its checkers, in one pass
+```
+
+<a id="milestone-m36"></a>
+## M36: A milestone's review state never outlives the work it covers
+
+A milestone that gains work after its slice merged keeps a merged review state, drops out of the rendered roadmap, and is never offered for slicing again. Reset that state when the milestone reopens or takes on a new member.
+
+**Batch 1** -- Alone at the end: a reopened milestone stops reporting a merge it has outlived
+
+No command: waiting on 593, 798 outside this batch
+
+```
+919 blocked:593,798 Reset a merged milestone's stale review when it is reopened or gains work
 ```
 
 <a id="milestone-m33"></a>
@@ -228,17 +299,44 @@ Make the postflight note batch durable: a vault outage spools its notes to disk 
 904 ready           Spool and replay Sapience postflight notes so a vault outage no longer loses ...
 ```
 
-<a id="milestone-m18"></a>
-## M18: What the system says about its own backlog and its own docs is true
+<a id="milestone-m27"></a>
+## M27: One warm machine solves many targets, and a plan declares what it pays for
 
-Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
+Make remote solving economical rather than one rental per target: one warm machine on a current image builds many targets, a warm queue serves solving across a cycle, a plan declares the solving sites it pays for, and the cost figure is accounted for.
 
-**Batch 1** -- Self-description: the census bug class, and a cross-repo prerequisite named but not gating (4/6 done)
+**Batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
 
 ```
-/orchestrate 640, 798
-640 ready           Add a derived-percentage bug class to the census methodology standard
-798 ready           A task can name a prerequisite in another repository, surfaced but never gating
+/orchestrate 887
+887 ready           Rebuild the stale warm image that blocks every offload build, and detect stal...
+```
+
+**Batch 2** -- One whole-tree record: restate the per-target cost from the three runs already in hand
+
+No command: no open member is ready
+
+```
+808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...
+```
+
+**Batch 3** -- Behind the image rebuild: the run mechanics that consume it, replay gate through solving site (1/2 done)
+
+No command: waiting on 887 outside this batch
+
+```
+883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
+```
+
+<a id="milestone-m2"></a>
+## M2: Sapience linked projects, capture activation and collaborator access
+
+Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
+
+**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on (1/2 done)
+
+```
+/orchestrate 679
+679 ready           Sapience collaborator setup for plain Claude Code
 ```
 
 <a id="milestone-m32"></a>
@@ -295,4 +393,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 916, 917
+818

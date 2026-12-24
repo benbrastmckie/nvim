@@ -13,9 +13,10 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,920 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906,916,918,919 | 533,593,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
-| 3 | 917 | 916 | in-session-clearable consent gates |
+| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,904,907,912,920 | -- | extensions, literature, neovim, ... |
+| 2 | 540,593,815,883,891,896,905,906,918 | 533,798,877,887,888 | extensions, orchestrator, agent-system, ... |
+| 3 | 916,919 | 593,896 | agent-system, in-session-clearable consent gates |
+| 4 | 917 | 916,918 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -43,8 +44,6 @@ next_project_number: 921
 533 [NOT STARTED] — Three Lean guard repairs: the stale env-lean replay, a...
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
-593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
-  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
@@ -53,6 +52,8 @@ next_project_number: 921
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
 920 [NOT STARTED] — Stop /orchestrate --dry-run from writing dependency edges to...
+593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
+  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
 ### Sapience
 
@@ -78,8 +79,8 @@ next_project_number: 921
 
 888 [NOT STARTED] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-896 [NOT STARTED] — Admission reads what a dispatch will write: a subtractive...
 898 [NOT STARTED] — Make gate verdicts and cost measurements load-aware
+896 [NOT STARTED] — Admission reads what a dispatch will write: a subtractive...
 
 ## Tasks
 
@@ -164,10 +165,10 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (not_started)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
-- **Dependencies**: Task 916, Task 798, Task 896
+- **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
 
 **Description**: `agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own `created` timestamp (check V2). In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable lies under `specs/` can never produce such a commit, so V2 is structurally unsatisfiable and refuses every task of that shape. Give V2 a narrow, recorded exemption for that case.
 
@@ -432,10 +433,11 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 798, Task 877
 
 **Description**: Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.
 
@@ -800,10 +802,11 @@ DONE WHEN.
 
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 798
 
 **Description**: Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.
 
