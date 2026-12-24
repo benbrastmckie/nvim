@@ -1,7 +1,7 @@
 # Implementation Plan: Task #896
 
 - **Task**: 896 - Admission reads what a dispatch will write: a subtractive `file_scope` correction (Part 1 only; Part 2 archived, out of scope)
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: 798, 877
 - **Research Inputs**: specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md

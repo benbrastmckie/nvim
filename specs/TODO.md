@@ -13,9 +13,8 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,896,898,906,912,918,919 | -- | extensions, literature, neovim, ... |
-| 2 | 883,916 | 887,896 | cloud-offload, in-session-clearable consent gates |
-| 3 | 917 | 916,918 | in-session-clearable consent gates |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,898,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
+| 2 | 883,917 | 887,916,918 | cloud-offload, in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -67,7 +66,6 @@ next_project_number: 921
 ### Core Agent System
 
 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-896 [IMPLEMENTING] — Admission reads what a dispatch will write: a subtractive...
 898 [IMPLEMENTING] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
@@ -153,7 +151,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (not_started)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -187,8 +185,7 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -464,7 +461,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
