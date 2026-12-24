@@ -1783,7 +1783,7 @@ fi
 # =====================================================================
 CASE26_DIR="$WORKDIR/case26"
 mkdir -p "$CASE26_DIR/empty-scan" "$CASE26_DIR/deployed"
-CASE26_CMD='timeout 8 bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/record-stash-provenance.sh 2>/dev/null; rc=$?; [ "$rc" = 124 ] && echo "HOOK TIMEOUT: record-stash-provenance.sh exceeded 8s (failing open)" >&2; [ "$rc" = 0 ] || echo '"'"'{}'"'"''
+CASE26_CMD='timeout 8 bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/record-stash-provenance.sh 2>/dev/null; rc=$?; [ "$rc" = 124 ] && echo "HOOK TIMEOUT: record-stash-provenance exceeded 8s (failing open)" >&2; [ "$rc" = 0 ] || echo '"'"'{}'"'"''
 # Built via jq -n (not a raw heredoc substitution): CASE26_CMD embeds literal double quotes
 # ("$CLAUDE_PROJECT_DIR", "$rc", the HOOK TIMEOUT message) that a bare heredoc interpolation
 # would splice into the surrounding JSON string literal unescaped, silently producing invalid

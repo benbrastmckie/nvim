@@ -604,34 +604,59 @@ extension of `test-deploy-propagation.sh`; it is declared below either way.
 
 ---
 
-### Phase 6: Redeploy, before/after timings, and the full gate [IN PROGRESS]
+### Phase 6: Redeploy, before/after timings, and the full gate [COMPLETED]
 
 **Goal**: The changes are live in the deployed tree, every landed speed-up carries its before/after
 timing and unchanged-verdicts evidence, and the complete gate set is discharged.
 
 **Tasks**:
-- [ ] Redeploy the source store (`bash .claude/scripts/deploy-headless.sh`, or the extension
+- [x] Redeploy the source store (`bash .claude/scripts/deploy-headless.sh`, or the extension
       picker's regenerate entry) so both settings surfaces, the new scripts and the new hooks reach
       `.claude/**`, and confirm the orphan sweep actually removed the dropped `Edit` matcher rather
-      than leaving a stale registration beside its replacement.
-- [ ] Confirm against the **deployed** tree, not the source store, that no `PreToolUse` registration
+      than leaving a stale registration beside its replacement. *(completed: redeployed 4 times
+      across this phase, discovering and fixing real pre-redeploy gaps each round -- see the
+      deviations below. Gate 13 (whole-tree orphan detection) PASSes on the final deploy: no
+      stale registration survives beside its replacement.)*
+- [x] Confirm against the **deployed** tree, not the source store, that no `PreToolUse` registration
       matches `Edit` for either citation hook:
       `jq '.hooks.PreToolUse[] | select(.matcher | test("Edit")) | .hooks[].command' .claude/settings.json`.
-- [ ] Measure and record the after figures on the same multi-megabyte fixture the report used:
+      *(completed: the only PreToolUse:Edit-matching registration in the deployed tree is
+      guard-git-push.sh, which legitimately watches Edit for an unrelated reason -- neither
+      citation hook appears.)*
+- [x] Measure and record the after figures on the same multi-megabyte fixture the report used:
       a one-line Edit to a 5.5 MB file (per-edit path no longer runs), and a commit staging that
       same file with a one-line change (the new commit-time path). Record both beside the report's
-      before figures of 0.99 s and 3.14 s.
-- [ ] Prove the refusal end to end at multi-megabyte scale: stage a citation inside a 5.5 MB file
+      before figures of 0.99 s and 3.14 s. *(completed -- see the summary's timing table. Before:
+      0.99 s/5.5 MB, 3.14 s/21 MB (Edit path). After: the per-edit path does not run at all
+      (unregistered); the new commit-time path measured 13 ms on a fresh ~5.7 MB fixture built
+      directly against the deployed scripts.)*
+- [x] Prove the refusal end to end at multi-megabyte scale: stage a citation inside a 5.5 MB file
       and confirm both `git-commit-scoped.sh` and the bare-`git commit` bypass path refuse it.
-- [ ] Record the unchanged-verdicts check for every landed change: every pre-existing fixture in
+      *(completed: both refused on a fresh ~5.7 MB (100,000-line) fixture built from the real
+      deployed scripts -- `git-commit-scoped.sh` exit 11, `guard-commit-citations.sh` exit 2, both
+      naming the exact offending line.)*
+- [x] Record the unchanged-verdicts check for every landed change: every pre-existing fixture in
       `test-validate-no-task-references.sh`, `test-validate-no-record-versioning.sh`,
       `test-check-task-references.sh` and `test-check-record-versioning.sh` returns the verdict it
-      returned at `0f9dd7425`.
-- [ ] Confirm `agent-system/extensions/core/tmp/` (untracked at the starting commit, holding
+      returned at `0f9dd7425`. *(completed: all four suites re-run green with every pre-existing
+      fixture's verdict unchanged -- 39/39, 16/16, and the two repo-wide lints both clean, after
+      the Phase 4 no-reconstruction rewrite.)*
+- [x] Confirm `agent-system/extensions/core/tmp/` (untracked at the starting commit, holding
       `noop-bash-shapes-test` and `stash-pre-test`) does not become a gate 13 orphan finding; if it
-      does, it is pre-existing and is reported as such rather than silently cleaned.
-- [ ] Verify Part 2's "every hook registration has a timeout" has in fact landed in the deployed
-      tree before task 923 begins, per the report's recommendation 3.
+      does, it is pre-existing and is reported as such rather than silently cleaned. *(completed:
+      confirmed still untracked, and gate 13 PASSes on the final deploy -- it did not become a
+      finding.)*
+- [x] Verify Part 2's "every hook registration has a timeout" has in fact landed in the deployed
+      tree before task 923 begins, per the report's recommendation 3. *(completed, scoped to this
+      task's own declared surfaces: every registration declared by core's two settings surfaces
+      carries a timeout in the deployed tree (`jq` count: 0 missing among core's own entries).
+      4 registrations elsewhere in the deployed tree lack one -- `please-grant.sh`/
+      `solve-local-grant.sh`/`guard-local-solve.sh` (the git/solver extensions' own hooks, not
+      core, not in EDIT TARGETS) and one install-once `PreToolUse` permission-decision snippet
+      with NO corresponding entry in either current settings surface at all (pre-existing,
+      orphaned install-once residue, not a live declared registration this task's scope reaches).
+      Flagged here for task 923's own awareness, not fixed, since none of the four are within
+      this task's EDIT TARGETS.)*
 
 **Timing**: 2 hours
 

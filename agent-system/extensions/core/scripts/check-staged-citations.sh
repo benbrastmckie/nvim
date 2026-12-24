@@ -46,8 +46,9 @@
 # stream, which is a DIFFERENT numbering (position within just the added lines of one file's
 # diff) with no public meaning outside this script.
 #
-# ADDED-LINES-ONLY BLIND SPOT (accepted, not new): a marker pair (`task-ref-ok:begin`/`:end`, or
-# `version-ok:begin`/`:end`) whose begin and end lines fall in DIFFERENT commits is invisible to
+# ADDED-LINES-ONLY BLIND SPOT (accepted, not new): a begin/end marker pair (either the
+# task-reference or the record-version marker convention) whose begin and end lines fall in
+# DIFFERENT commits is invisible to
 # a scan that only ever sees one commit's added lines at a time -- the begin half firing a
 # "began but never closed" imbalance, or the end half appearing with no begin at all, inside THIS
 # diff. This is the exact same blind spot already accepted and shipped on the Write-path hook for
