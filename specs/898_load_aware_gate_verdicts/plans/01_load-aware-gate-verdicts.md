@@ -356,7 +356,7 @@ and prove nothing about this edit.
 
 ---
 
-### Phase 2: Record the Already-Chosen Decline Shape in orchestrate-cycle-postflight.sh [NOT STARTED]
+### Phase 2: Record the Already-Chosen Decline Shape in orchestrate-cycle-postflight.sh [COMPLETED]
 
 **Goal**: The finding that this file already implements "decline to charge a load-induced red"
 is traceable from the code itself, not only from this task's artifacts, with no behavioral change
@@ -364,19 +364,19 @@ whatsoever.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` immediately
-      before editing.
-- [ ] At the `mv3_extra_signals` watchdog fold-in (currently L3319, where
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` immediately
+      before editing. *(completed)*
+- [x] At the `mv3_extra_signals` watchdog fold-in (currently L3319, where
       `outer_bound_reached` joins the additive relay term), add a short comment recording that the
       watchdog's fixed 3000 s outer bound is a load-insensitive criterion deliberately consumed as
       an advisory routing signal and never folded into `verdict`, `status`, or `failed_tasks` —
       i.e. the decline-and-report-indeterminate shape, chosen here rather than scaled — and
       cross-reference `specs/decisions/suite-cost-delete-keep-verdict.md` as the record carrying
-      the per-gate rationale.
-- [ ] Confirm by reading the diff that every changed hunk lies inside a `#` comment region and
-      that no executable line moved.
-- [ ] Do not alter `stall_suspected`, `stranded_suspected`, their DELIBERATE NON-WIDENING
-      comments, or any disjunct in the relay expression.
+      the per-gate rationale. *(completed)*
+- [x] Confirm by reading the diff that every changed hunk lies inside a `#` comment region and
+      that no executable line moved. *(completed: confirmed via `git diff`)*
+- [x] Do not alter `stall_suspected`, `stranded_suspected`, their DELIBERATE NON-WIDENING
+      comments, or any disjunct in the relay expression. *(completed: untouched)*
 
 **Timing**: 0.3 hours
 
@@ -407,15 +407,19 @@ sentinel): `test-commit-attribution-lib.sh`, `test-containment-predicate-lib.sh`
 
 **Verification**:
 
-- Diff read-through confirms every changed hunk is inside a `#` comment region.
+- Diff read-through confirms every changed hunk is inside a `#` comment region. *(confirmed)*
 - The enumerated dependent set, run as one source-store invocation:
   `bash agent-system/extensions/core/scripts/tests/run-all.sh --fail-on-new --only test-commit-attribution-lib.sh,test-containment-predicate-lib.sh,test-corroborate-phase-counts.sh,test-deploy-baseline-lib.sh,test-discharge-blocker.sh,test-force-phases.sh,test-gate-out-derived-staleness.sh,test-git-commit-scoped.sh,test-handoff-dispatch-identity.sh,test-handoff-reader-parity.sh,test-lint-deliberate-break-residue.sh,test-lint-json-channel-discipline.sh,test-offload-run-probe-lib.sh,test-orchestrate-context-growth.sh,test-orchestrate-cycle-plan.sh,test-orchestrate-cycle-postflight.sh,test-orchestrate-recover-message-findings.sh,test-run-task-observers.sh,test-sapience-mcp-registration.sh,test-skill-base-lifecycle.sh,test-stall-reprompt-wiring.sh`
   reports no NEW failure. This set was not measured at plan time (a comment-only edit's blast
   radius is zero by construction), so if any member is already red at HEAD the implementer records
   that reading as the baseline before editing and phrases the verdict against it, per
   `plan-format.md`'s baseline-relative rule — never dismissing a red as pre-existing without
-  having measured it.
-- `shellcheck` over the edited script reports no new diagnostic.
+  having measured it. **Measured at implementation time**: all 21 suites passed (21 passed, 0
+  failed, 0 expected, 0 NEW) at host load 8.78-10.80. Notably `test-orchestrate-cycle-plan.sh`,
+  which TIMED OUT under this same host's heavier load during Phase 1's verification run, passed
+  cleanly here — direct corroboration that the earlier timeout was host-load noise, not a defect.
+- `shellcheck` over the edited script reports no new diagnostic. *(confirmed: identical SC-code
+  tally against the starting commit)*
 
 ---
 

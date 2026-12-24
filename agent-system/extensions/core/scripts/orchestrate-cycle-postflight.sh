@@ -3316,6 +3316,18 @@ if [ -z "$loop_guard_file" ]; then
       mv3_watchdog_verdict=$(jq -r --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
         'select(.task==$tn and .dispatch_seq==$ds)|.verdict' "$alert_file" 2>/dev/null | head -n1)
       [ "$mv3_watchdog_verdict" = "stranded" ] && mv3_stranded_suspected="true"
+      # Load-aware gate-verdict shape, already in place here (no change needed): the watchdog's
+      # fixed 3000s `outer_bound_reached` alert is a load-insensitive criterion -- it has no
+      # wall-clock-free correctness term, so a host-contended dispatch could trip it exactly as
+      # readily as a genuinely hung one. It is deliberately consumed ONLY as an additive OR term
+      # into `mv3_extra_signals`, which feeds nothing but the advisory re-prompt relay below
+      # (never `verdict`, `status`, or `failed_tasks` -- see this block's own header paragraph
+      # above and `stall_suspected`'s/`stranded_suspected`'s own "DELIBERATE NON-WIDENING"
+      # comments). That is exactly the decline-and-report-indeterminate shape chosen for every
+      # content-correctness gate verdict in verify-deploy.sh's emission loop: this fixed bound is
+      # annotated and routed to a human-facing relay, never charged as a hard failure. See
+      # `specs/decisions/suite-cost-delete-keep-verdict.md` for the full per-gate shape record
+      # this cross-references.
       [ "$mv3_watchdog_verdict" = "outer_bound_reached" ] && mv3_extra_signals="${mv3_extra_signals:+${mv3_extra_signals}+}outer_bound"
     fi
     mv3_idle_hit=$(jq -r --arg t "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
