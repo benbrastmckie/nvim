@@ -1,5 +1,5 @@
 ---
-next_project_number: 920
+next_project_number: 921
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 920
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,918 | -- | extensions, literature, neovim, ... |
-| 2 | 540,815,883,891,905,906,916,919 | 533,593,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
+| 1 | 437,533,546,593,640,679,718,798,808,813,818,830,833,877,887,888,896,898,904,907,912,920 | -- | extensions, literature, neovim, ... |
+| 2 | 540,815,883,891,905,906,916,918,919 | 533,593,798,877,887,888,896 | extensions, orchestrator, agent-system, ... |
 | 3 | 917 | 916 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -50,8 +50,9 @@ next_project_number: 920
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 877 [NOT STARTED] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
+  └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
 907 [NOT STARTED] — Make test-handoff-dispatch-identity.sh and...
-918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
+920 [NOT STARTED] — Stop /orchestrate --dry-run from writing dependency edges to...
 
 ### Sapience
 
@@ -82,6 +83,31 @@ next_project_number: 920
 
 ## Tasks
 
+### 920. Stop /orchestrate --dry-run from writing dependency edges to the task list
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store.
+
+WHY. `--dry-run` is documented as mutating nothing (`commands/orchestrate.md`, `skill-orchestrate/SKILL.md`), so operators and agents use it to preview a batch. It writes a dependency edge when two tasks in the batch overlap on a file and have no edge. Observed 2026-12-23: a dry run over 533, 815, 877, 898, 906, 907 and 918 logged `AUTO-EDGE` and added 877 to task 918's `dependencies`, with a `serialization` rationale, in the live `specs/state.json`; `TODO.md` and `ROADMAP.md` were regenerated.
+
+CAUSE. `auto_serialization_edge()` calls `update-task-status.sh --depends-on-add` with no `dry_run` check, in the decision section both modes share. The script's other `specs/state.json` writes are meant to be guarded; its comments say so. The suite's dry-run group ("dry-run mutates nothing") uses a single task, so it never reaches a collision.
+
+EDIT TARGETS (under `agent-system/extensions/core/scripts/`): `orchestrate-cycle-plan.sh` and `tests/test-orchestrate-cycle-plan.sh`. Part 3 needs `update-task-status.sh` only if the edge is still written through it.
+
+PARTS.
+1. Under `--dry-run`, write nothing and report the edge a live run would add, naming both tasks and the shared path. The live path is unchanged.
+2. Check every other write the script can reach under `--dry-run`, directly or through a script it calls, and guard any that is not.
+3. The edge write ignores `--state-file`: `update-task-status.sh` always writes `$PROJECT_ROOT/specs/state.json` and takes no other path, so a run pointed at another state file writes to the live one. Make the edge write follow the path the run was given.
+
+DONE WHEN. A failing-first case runs `--dry-run` over two unordered tasks that share a file and shows the `specs/` tree byte-identical before and after, with the proposed edge in the report. A live run over the same pair still adds the edge. The suite passes.
+
+Removes: nothing; the defect is a missing guard, so no removal answers it. Net: +40 lines.
+
+---
+
 ### 919. Reset a merged milestone's stale review when it is reopened or gains work
 - **Status**: [BLOCKED]
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
@@ -110,10 +136,11 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 ---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 877
 
 **Description**: Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.
 

@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 920,
+  "next_project_number": 921,
   "active_projects": [
     {
       "project_number": 908,
@@ -2575,7 +2575,9 @@
       "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
       "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
       "topic": "agent-system",
-      "dependencies": [],
+      "dependencies": [
+        877
+      ],
       "file_scope": [
         "agent-system/extensions/core/hooks/validate-no-task-references.sh",
         "agent-system/extensions/core/hooks/validate-no-record-versioning.sh",
@@ -2634,6 +2636,11 @@
           "semantic": true
         },
         "degradations_count": 50
+      },
+      "dependency_rationale": {
+        "877": {
+          "kind": "serialization"
+        }
       }
     },
     {
@@ -2726,6 +2733,63 @@
             "semantic_score": 0.07195455682019998
           }
         ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 920,
+      "project_name": "dry_run_writes_dependency_edge",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list",
+      "description": "Stop `orchestrate-cycle-plan.sh --dry-run` from writing to the task store.\n\nWHY. `--dry-run` is documented as mutating nothing (`commands/orchestrate.md`, `skill-orchestrate/SKILL.md`), so operators and agents use it to preview a batch. It writes a dependency edge when two tasks in the batch overlap on a file and have no edge. Observed 2026-12-23: a dry run over 533, 815, 877, 898, 906, 907 and 918 logged `AUTO-EDGE` and added 877 to task 918's `dependencies`, with a `serialization` rationale, in the live `specs/state.json`; `TODO.md` and `ROADMAP.md` were regenerated.\n\nCAUSE. `auto_serialization_edge()` calls `update-task-status.sh --depends-on-add` with no `dry_run` check, in the decision section both modes share. The script's other `specs/state.json` writes are meant to be guarded; its comments say so. The suite's dry-run group (\"dry-run mutates nothing\") uses a single task, so it never reaches a collision.\n\nEDIT TARGETS (under `agent-system/extensions/core/scripts/`): `orchestrate-cycle-plan.sh` and `tests/test-orchestrate-cycle-plan.sh`. Part 3 needs `update-task-status.sh` only if the edge is still written through it.\n\nPARTS.\n1. Under `--dry-run`, write nothing and report the edge a live run would add, naming both tasks and the shared path. The live path is unchanged.\n2. Check every other write the script can reach under `--dry-run`, directly or through a script it calls, and guard any that is not.\n3. The edge write ignores `--state-file`: `update-task-status.sh` always writes `$PROJECT_ROOT/specs/state.json` and takes no other path, so a run pointed at another state file writes to the live one. Make the edge write follow the path the run was given.\n\nDONE WHEN. A failing-first case runs `--dry-run` over two unordered tasks that share a file and shows the `specs/` tree byte-identical before and after, with the proposed edge in the report. A live run over the same pair still adds the edge. The suite passes.\n\nRemoves: nothing; the defect is a missing guard, so no removal answers it. Net: +40 lines.\n",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+      ],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "The description names its edit sites, two scripts with independent parts, and implies no order between pieces.",
+        "evidence": [
+          "file_scope names 2 explicit file paths",
+          "three parts on one script plus its suite, with no dependency order between them"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-24T02:20:17Z",
+          "disposition": "accepted"
+        }
+      ],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-24T02:20:17Z",
+        "decided_by": "/meta",
+        "rationale": "no dependency or shared path; topic agent-system resolves to six open milestones"
+      },
+      "created": "2026-12-24T02:20:17Z",
+      "last_updated": "2026-12-24T02:20:17Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "dry_run_writes_dependency_edge",
+          "project_number": null,
+          "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 103,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
         "passes": {
           "mechanical": true,
           "semantic": true
