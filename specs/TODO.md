@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,546,640,679,718,808,813,815,818,830,833,887,891,896,898,906,912,918,919 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,896,898,906,912,918,919 | -- | extensions, literature, neovim, ... |
 | 2 | 883,916 | 887,896 | cloud-offload, in-session-clearable consent gates |
 | 3 | 917 | 916,918 | in-session-clearable consent gates |
 
@@ -38,7 +38,6 @@ next_project_number: 921
 
 ### Agent System
 
-546 [IMPLEMENTING] — Diagnose the zero-result literature retrieval and settle the...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
@@ -903,12 +902,13 @@ DONE WHEN. Both files state the measured cap and the notification path and are s
 
 ### 546. Diagnose the zero-result literature retrieval and settle the degraded-signal contract
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md]
 - **Plan**: [546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md]
+- **Summary**: [546_literature_search_zero_result_degraded_contract/summaries/01_honest-degraded-on-empty-summary.md]
 
 **Description**: Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.
 

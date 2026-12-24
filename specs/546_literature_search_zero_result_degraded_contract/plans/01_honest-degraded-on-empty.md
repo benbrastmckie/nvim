@@ -1,7 +1,7 @@
 # Implementation Plan: Task 546
 
 - **Task**: 546 - Diagnose the zero-result literature retrieval and settle the degraded-signal contract
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md

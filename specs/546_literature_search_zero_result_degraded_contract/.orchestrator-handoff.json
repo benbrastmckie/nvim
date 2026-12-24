@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a light-tier, three-phase plan for task 546. Phase 1 makes degraded honest on an empty result set at both live envelope-construction sites (pylib run_single_search, literature-search.sh do_multi_search) with comments brought into agreement, plus the fts5-query-semantics.md doc extension and its coupled index-entries.json line_count regeneration. Phase 2 pins the contract in test-literature-search.sh and test-lit-pipeline.sh. Phase 3 redeploys and declares __WHOLE_TREE__, discharging the deployed-vs-source drift gate that Phases 1-2 defer by name. The dispatch's flagged cause-(a) line and the description's three-site count were both re-validated and corrected at HEAD before planning.",
+  "summary": "Made degraded honest on an empty literature-search result set at both live envelope-construction sites (literature_search_pylib.py's run_single_search(), literature-search.sh's do_multi_search()): query_error is now computed before degraded, which is (fallback_tier != 'bm25') when non-empty else (query_error is not None). Comments at both sites, fts5-query-semantics.md's new three-way raw-JSON-consumer rule and short-query OOV variant, and new regression cases in both literature suites (Mode K, Section J) all pin and document the contract. literature-briefing.sh's banner gate is confirmed byte-identical and unaffected. Redeployed; one unrelated leaked illustrative-example word was found and fixed during the originating-run-string check.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md",
-      "summary": "Three-phase light-tier plan making degraded honest on an empty result set at both live envelope sites, pinning the contract in both literature suites, documenting the raw-JSON consumer rule, and redeploying."
+      "type": "summary",
+      "path": "specs/546_literature_search_zero_result_degraded_contract/summaries/01_honest-degraded-on-empty-summary.md",
+      "summary": "Made degraded honest on an empty literature-search result set at both live envelope sites, pinned the three-way contract in both literature suites, documented the raw-JSON consumer rule and the short-query OOV variant, and redeployed."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose premise corrections were re-validated at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "two live envelope-construction sites confirmed by grep at HEAD, matching the report's correction of the description's stale three-site count",
-      "sole code consumer (literature-briefing.sh) enumerated and declared untouched, byte-identity asserted as a verification criterion",
-      "suite selector run once per phase over each phase's whole declared path set; both Tier Justifications name the selector's real-suite output"
-    ]
-  },
-  "dispatch_seq": 15
+  "dispatch_seq": 18
 }

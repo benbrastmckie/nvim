@@ -1224,7 +1224,7 @@
     {
       "project_number": 546,
       "project_name": "literature_search_zero_result_degraded_contract",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
       "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
@@ -1254,10 +1254,15 @@
           "path": "specs/546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md",
           "type": "plan",
           "summary": "Three-phase light-tier plan making degraded honest on an empty result set at both live envelope sites, pinning the contract in both literature suites, documenting the raw-JSON consumer rule, and redeploying."
+        },
+        {
+          "path": "specs/546_literature_search_zero_result_degraded_contract/summaries/01_honest-degraded-on-empty-summary.md",
+          "type": "summary",
+          "summary": "Made degraded honest on an empty literature-search result set at both live envelope sites, pinned the three-way contract in both literature suites, documented the raw-JSON consumer rule and the short-query OOV variant, and redeployed."
         }
       ],
       "created": "2026-10-18T21:59:21Z",
-      "last_updated": "2026-12-24T12:21:27Z",
+      "last_updated": "2026-12-24T12:55:22Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 826,
@@ -1303,7 +1308,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 15
-      }
+      },
+      "completion_summary": "Reordered query_error before degraded and made degraded's empty-result derivation branch on query_error (false when null, true when set) at both live envelope-construction sites in literature-search.sh and literature_search_pylib.py, with matching comments; pinned the contract with new test cases in both literature suites (Mode K, Section J); extended fts5-query-semantics.md with the raw-JSON consumer's checkable three-way rule and the short-query out-of-vocabulary variant; redeployed with the banner gate confirmed byte-identical and no originating-run query strings leaked."
     },
     {
       "project_number": 552,
