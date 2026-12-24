@@ -482,35 +482,35 @@ because `index-entries.json` is a wholesale-directory convention.
 
 ---
 
-### Phase 4: Load, Deploy, and Confirm the Rule Reaches a Typst Dispatch [NOT STARTED]
+### Phase 4: Load, Deploy, and Confirm the Rule Reaches a Typst Dispatch [COMPLETED]
 
 **Goal**: Load the extension into this repository, regenerate the deployed tree, and confirm end
 to end that the extension loads, both named lints pass, the lint suite is green from its deployed
 location, and the rule file reaches a `typst` dispatch editing a `.typ` file.
 
 **Tasks**:
-- [ ] Load `logos` via `bash .claude/scripts/deploy-headless.sh` (or the extension picker),
+- [x] Load `logos` via `bash .claude/scripts/deploy-headless.sh` (or the extension picker),
       confirming `typst` is auto-loaded as a declared dependency if it is not already loaded.
-- [ ] Confirm the deploy landed every declared file: `.claude/rules/logos-manual.md`,
+- [x] Confirm the deploy landed every declared file: `.claude/rules/logos-manual.md`,
       `.claude/scripts/logos-manual-lint.sh`, `.claude/scripts/logos-verify.sh`,
       `.claude/scripts/tests/test-logos-manual-lint.sh`, and
       `.claude/context/project/logos/**` — a missing script is the signature of a missing
       `provides.scripts` entry, which is invisible before a deploy.
-- [ ] Confirm the merge targets took: an `extension_logos` section in `.claude/CLAUDE.md`, and
+- [x] Confirm the merge targets took: an `extension_logos` section in `.claude/CLAUDE.md`, and
       every `logos` entry present in `.claude/context/index.json`.
-- [ ] Re-run `lint-routing-wiring.sh` and `check-extension-docs.sh` against the real (not
+- [x] Re-run `lint-routing-wiring.sh` and `check-extension-docs.sh` against the real (not
       scratch-copied) tree, closing out research Recommendation 2.
-- [ ] Confirm the rule file reaches a `typst` dispatch: verify the deployed
+- [x] Confirm the rule file reaches a `typst` dispatch: verify the deployed
       `.claude/rules/logos-manual.md` carries the `paths: ["typst/**/*.typ"]` frontmatter the
       harness auto-loads on, and that the rule is reachable with no discovery step (it is not
       listed in CLAUDE.md's curated Rules References subset, which is a curated subset and not
       the sole loading path).
-- [ ] Cross-check the ported lint against the live consumer fixtures: run the deployed
+- [x] Cross-check the ported lint against the live consumer fixtures: run the deployed
       `logos-manual-lint.sh` over
       `/home/benjamin/Projects/Sapience/logos-frontend/typst/shared/scripts/controls/pass-base/`
       and over at least two `fail-*` fixtures, read-only, and confirm the pass/fail verdicts match
       each fixture's own `expect` file. Make no edit in that repository.
-- [ ] Record the owner decisions table of this plan into the task's summary at implementation
+- [x] Record the owner decisions table of this plan into the task's summary at implementation
       close, satisfying the task description's "the owner decisions are recorded" clause.
 
 **Timing**: 1 hour
