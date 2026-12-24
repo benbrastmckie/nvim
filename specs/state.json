@@ -1292,7 +1292,7 @@
       "project_number": 593,
       "project_name": "pinned_lean_challenge_signature_measurement",
       "title": "Six amendments to plan-format.md and its checkers, in one pass",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -1300,19 +1300,28 @@
         798
       ],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/planner-agent.md",
         "agent-system/extensions/core/context/formats/plan-format.md",
+        "agent-system/extensions/core/context/guides/hard-mode-routing.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
         "agent-system/extensions/lean/rules/plan-compliance.md",
         "agent-system/extensions/lean/scripts/lean-plan-compliance-check.sh",
         "agent-system/extensions/lean/scripts/tests/test-lean-plan-compliance-check.sh",
-        "agent-system/extensions/core/context/guides/hard-mode-routing.md",
-        "agent-system/extensions/core/agents/planner-agent.md",
-        "agent-system/extensions/core/scripts/validate-artifact.sh",
-        "agent-system/extensions/core/scripts/validate-state.sh"
+        "specs/593_pinned_lean_challenge_signature_measurement/records/light-tier-size-survey.md"
       ],
       "description": "Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.\n\nEDIT TARGETS (under `agent-system/extensions/`): `core/context/formats/plan-format.md`, `core/agents/planner-agent.md`, `core/context/guides/hard-mode-routing.md`, `core/scripts/validate-artifact.sh` (only if amendment 5 changes the checker), `lean/rules/plan-compliance.md`, `lean/scripts/lean-plan-compliance-check.sh` and its suite. State each rule's enforcement level (blocking or advisory) in the style of the file's existing enforcement-level subsections.\n\nAMENDMENTS.\n1. 593, measured pins. A pinned Lean Challenge signature is compiled sorry-free at plan time with the evidence recorded, or marked unpinned or gate-dependent. Define \"measured\" operationally (command, evidence, where recorded) and what the compliance checker does with an unmeasured pin. Statement Fidelity stays intact: the point is to surface the disagreement at plan time, not to permit weakening a pin.\n2. 594 (archived), symmetric pairs. A phase claiming both directions of a pair, biconditional or round trip sizes and schedules each direction separately; an iteration or closure obligation on a landed primitive is its own named task item.\n3. 595 (archived), decision gates. Goal Polarity gets a `conditional` value with defined check semantics, or the non-`refutation` workaround is named the sanctioned route. Choose one; the cheaper second may be correct. Existing `refutation` and mixed-polarity behaviour does not change.\n4. 596 (archived), generated files. Generator-written files are a category distinct from hand-edited read-only ones, so a risk table and a phase's regeneration surface cannot disagree; settle how such a file meets the Scope-Hypothesis obligation and a sibling's `file_scope` claim.\n5. 824 (archived), enumerated plans. Survey how often a light-tier plan exceeds the size target and what the overage is, then choose: an enumeration allowance in the guidance, a checker that measures the plan minus its enumerated regions, or no change. Do not raise the number until the observed size fits. If the checker changes, runs show it passing the measured 12,509-byte enumerated plan and still warning on a same-size prose plan; guidance and implementation state the same figure.\n6. 566 (archived), `--deep`. Guidance says a verification criterion citing the dependency-cycle check must name `validate-state.sh --deep`, because Check D5 runs only in the deep block. No change to which checks run in which mode.\n\nMEASURED FACTS [CARRIED-UNVERIFIED: tasks 593, 824]. A pin authored unmeasured was unprovable by exactly one hypothesis and forced a mid-task revision (iss_1794374793101_psy7sY). A light-tier plan for an 8-site edit landed at 12,509 bytes against a target of about 10,240.\n\nDONE WHEN. All six rules are in `plan-format.md` with an enforcement level each; the Lean compliance suite and `validate-artifact.sh`'s existing tests pass.",
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md",
+          "type": "plan",
+          "summary": "Light-tier 4-phase plan landing six plan-authoring-contract amendments in one pass over plan-format.md, with satellite surfaces, two checkers, and a redeploy."
+        }
+      ],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-12-24T08:47:03Z",
+      "last_updated": "2026-12-24T09:08:01Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -1561,12 +1570,12 @@
         }
       },
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Six prose amendments to one named format file and its checkers, each with a stated change request; two carry a small choice the plan settles, none needs a research phase.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a specification-grade description; the two open choices are settled as plan-time decisions and the third is a measurement Phase 1 performs.",
         "evidence": [
-          "All six amend plan-format.md; the other edit sites are named",
-          "Each amendment states its change request and acceptance",
-          "Checker changes are bounded to two existing scripts with existing suites"
+          "validate-artifact.sh passes with one warning, the light-tier size target the plan's own amendment 5 addresses",
+          "Per-phase Tier Justifications measured against suite_selection_select over each phase's full declared path set",
+          "Decision 2 corrects the description's 'Check D5' citation against validate-state.sh at HEAD"
         ]
       },
       "route_verdict_history": [
@@ -1576,6 +1585,13 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:07Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 6,
+          "timestamp": "2026-12-24T09:08:01Z",
+          "disposition": "accepted"
         }
       ],
       "route_verdict_usage": {
@@ -1583,7 +1599,7 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798101957_a7178a_593"
+      "session_id": "sess_1798101957_a7178a"
     },
     {
       "project_number": 718,

@@ -41,7 +41,7 @@ next_project_number: 921
 
 540 [IMPLEMENTING] — Record eight measured Lean facts in the lean extension's context
 546 [RESEARCHING] — Diagnose the zero-result literature retrieval and settle the...
-593 [PLANNING] — Six amendments to plan-format.md and its checkers, in one pass
+593 [PLANNED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
@@ -106,7 +106,7 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 
 ### 919. Reset a merged milestone's stale review when it is reopened or gains work
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798
@@ -841,10 +841,11 @@ DONE WHEN.
 
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798
+- **Plan**: [593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md]
 
 **Description**: Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.
 

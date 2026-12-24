@@ -1,0 +1,26 @@
+{
+  "task_number": 593,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 6,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a light-tier, 4-phase plan for the six plan-authoring-contract amendments. Phase 1 surveys the light-tier size residue and settles amendment 5's route; Phase 2 lands all six rules plus six enforcement-level subsections in one pass over plan-format.md; Phase 3 amends the satellite surfaces and the two checkers; Phase 4 redeploys. Three plan-time decisions are recorded: amendment 3 takes the cheaper existing non-refutation/skipped route, amendment 6 cites the --deep dependency-graph integrity check rather than the description's mislabelled 'Check D5', and amendment 1's 'measured' resolves to the existing lean-challenge-snapshot.sh --dry-run --compile.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md",
+      "summary": "Light-tier 4-phase plan landing six plan-authoring-contract amendments in one pass over plan-format.md, with satellite surfaces, two checkers, and a redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a specification-grade description; the two open choices are settled as plan-time decisions and the third is a measurement Phase 1 performs.",
+    "evidence": [
+      "validate-artifact.sh passes with one warning, the light-tier size target the plan's own amendment 5 addresses",
+      "Per-phase Tier Justifications measured against suite_selection_select over each phase's full declared path set",
+      "Decision 2 corrects the description's 'Check D5' citation against validate-state.sh at HEAD"
+    ]
+  }
+}

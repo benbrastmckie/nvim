@@ -1,0 +1,31 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/593_pinned_lean_challenge_signature_measurement/plans/01_six-plan-authoring-amendments.md",
+      "summary": "Light-tier 4-phase plan landing six plan-authoring-contract amendments in one pass over plan-format.md, with satellite surfaces, two checkers, and a redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a specification-grade description; the two open choices are settled as plan-time decisions and the third is a measurement Phase 1 performs.",
+    "evidence": [
+      "validate-artifact.sh passes with one warning, the light-tier size target the plan's own amendment 5 addresses",
+      "Per-phase Tier Justifications measured against suite_selection_select over each phase's full declared path set",
+      "Decision 2 corrects the description's 'Check D5' citation against validate-state.sh at HEAD"
+    ]
+  },
+  "next_steps": "Run /orchestrate 593 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 5,
+  "dependency_waves": 4,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a_593",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 6
+}
