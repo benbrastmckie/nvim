@@ -1,7 +1,7 @@
 # Implementation Plan: Task #888
 
 - **Task**: 888 - Translation extension skeleton and routing
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None this round; design carried by the closed design record
@@ -89,17 +89,17 @@ exactly three named `check_manifest_entries` failures that discharge when their 
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: The Twelve Context Files [NOT STARTED]
+### Phase 1: The Twelve Context Files [COMPLETED]
 
 **Goal**: Every context file exists with authored content, so Phase 2 can measure line counts.
 
 **Tasks**:
-- [ ] Read the design record's "Per-file inventory" table for each file's one-line purpose; each
-      file states that purpose as its own subject, never as a restatement of the table.
-- [ ] Write the context `README.md` (pointer index, loading strategy, scope boundary against the
+- [x] Read the design record's "Per-file inventory" table for each file's one-line purpose; each
+      file states that purpose as its own subject, never as a restatement of the table. *(completed)*
+- [x] Write the context `README.md` (pointer index, loading strategy, scope boundary against the
       base `typescript` context tree), the five `domain/` idiom files, and the five `patterns/`
-      files, each to its inventory purpose.
-- [ ] Write `standards/module-map-schema.md`: ordered layer names, per-module `imports` and
+      files, each to its inventory purpose. *(completed)*
+- [x] Write `standards/module-map-schema.md`: ordered layer names, per-module `imports` and
       `import_layers`, and the import-direction invariant -- a module may import any lower layer,
       and a same-layer module only when its own `imports` list names it. State the invariant as a
       decidable predicate over the schema's own fields, with the rejection condition for each half,
