@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 918,
+  "next_project_number": 919,
   "active_projects": [
     {
       "project_number": 908,
@@ -2558,6 +2558,75 @@
             ],
             "mechanical_class": "overlap",
             "semantic_score": 0.01831040157007525
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 918,
+      "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
+      "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/hooks/validate-no-task-references.sh",
+        "agent-system/extensions/core/hooks/validate-no-record-versioning.sh",
+        "agent-system/extensions/core/hooks/",
+        "agent-system/extensions/core/root-files/settings.json",
+        "agent-system/extensions/core/scripts/check-task-references.sh",
+        "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh",
+        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-no-task-references.sh",
+        "agent-system/extensions/core/scripts/tests/test-check-task-references.sh"
+      ],
+      "artifacts": [],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-24T02:04:51Z",
+        "decided_by": "/meta",
+        "rationale": "no open milestone covers hook cost or agent-system speed"
+      },
+      "created": "2026-12-24T02:04:51Z",
+      "last_updated": "2026-12-24T02:04:51Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "move_task_number_check_off_edits_and_speed_up_agent_system",
+          "project_number": null,
+          "title": "Move the task-number check off every edit, and speed up the agent system without losing checks"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 88,
+          "overlaps-open": 2,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 877,
+            "project_name": "fix_two_red_core_suites_subprocess_and_fixture",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/task-reference-patterns.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.10139824356208621
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 917,
+            "project_name": "landing_verification_recognizes_the_gitignored_specs_posture",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05582480483758964
           }
         ],
         "passes": {
