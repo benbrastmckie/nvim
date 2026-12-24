@@ -1,7 +1,7 @@
 # Implementation Plan: Task #877
 
 - **Task**: 877 - Make the core suite battery green in the source store and honest in a deploy consumer
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None
 - **Research Inputs**: None — no research round ran this cycle; the description is itself a specification carrying measured evidence, and its one open verdict was re-derived during planning (see Overview)
@@ -91,25 +91,35 @@ Re-derive it at implement time rather than trusting these counts.
 
 ---
 
-### Phase 1: Case 21e verdict and instrument repair [NOT STARTED]
+### Phase 1: Case 21e verdict and instrument repair [COMPLETED]
 
 **Goal**: `test-batch-admission-lib.sh` reports 0 failed with case 21e's "exactly one `git log`
 regardless of dirty-path count" assertion intact and the verdict recorded.
 
 **Tasks**:
-- [ ] Re-confirm the mechanism before editing: logging `git` shim first on `PATH`, run the suite,
-      compare the whole-run git total against the case's reported `count_1`.
-- [ ] Identify what writes to `$TOP_WORKDIR/git_call_count` between `: > "$counter"` and
+- [x] Re-confirm the mechanism before editing: logging `git` shim first on `PATH`, run the suite,
+      compare the whole-run git total against the case's reported `count_1`. *(completed: an
+      argv-logging variant of the shim showed one unchanging PID and one unchanging argv repeated
+      for the whole inflated count — a self-exec loop, not per-path growth)*
+- [x] Identify what writes to `$TOP_WORKDIR/git_call_count` between `: > "$counter"` and
       `wc -l < "$counter"`. If nothing does, the instrument mis-reads rather than over-counts —
-      record whichever it is.
-- [ ] Repair the instrument to count only invocations attributable to the call under test (count
+      record whichever it is. *(completed: `real_git="$(command -v git)"` captured the bare
+      string "git" — `common.sh:682` defines a `git()` safety-guard function whenever the
+      top-level script's basename matches `test-*.sh` — so the fakebin shim's
+      `exec "$real_git" "$@"` re-resolved via PATH straight back to itself, looping on one PID
+      until the surrounding `timeout 5` killed it)*
+- [x] Repair the instrument to count only invocations attributable to the call under test (count
       shim lines matching `log --max-count=50`, or give each measurement its own counter path),
-      leaving the assertion's subject unchanged.
-- [ ] Record the verdict as a comment on case 21e, naming its evidence: the guarantee at
+      leaving the assertion's subject unchanged. *(completed: changed `real_git` capture from
+      `command -v git` to `type -P git`, which bypasses function/alias/builtin resolution and
+      always returns the real absolute path; verified 5/5 green, no flake)*
+- [x] Record the verdict as a comment on case 21e, naming its evidence: the guarantee at
       `lib/batch-admission-lib.sh:473-478` / `:508-511`, the 13-batched-calls-in-312 trace, and the
-      instrument as the defect.
-- [ ] Leave `lib/batch-admission-lib.sh` unchanged unless re-confirmation contradicts the verdict;
+      instrument as the defect. *(completed)*
+- [x] Leave `lib/batch-admission-lib.sh` unchanged unless re-confirmation contradicts the verdict;
       if it does, fix the library and record that verdict with its own evidence instead.
+      *(completed: left unchanged — re-confirmation confirmed the instrument, not the library, as
+      the defect)*
 
 **Timing**: 1.5 hours
 

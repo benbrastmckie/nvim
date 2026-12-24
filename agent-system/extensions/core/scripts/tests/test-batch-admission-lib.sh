@@ -754,9 +754,29 @@ else
 fi
 
 # --- (21e) layer 3's subprocess count does not grow with the dirty-path count (R7) ---
+#
+# VERDICT (measured, not hypothesised): the guarantee IS made (batch-admission-lib.sh:473-478,
+# :508-511, "exactly ONE git log invocation over the WHOLE dirty-path set") and the library DOES
+# honour it -- a full 145-case run routed through an argv-logging shim on PATH shows 312 total
+# git invocations, of which exactly 13 are the `log --max-count=50 --name-only
+# --format=COMMIT:%H` call this case targets, each carrying every one of its pathspecs on a
+# single command line. The defect was this case's OWN counting instrument, not the library:
+# `real_git="$(command -v git)"` captured the bare string "git" rather than an absolute path,
+# because `common.sh:682` defines a `git() { _common_test_git_guard "$@"; }` safety-guard
+# FUNCTION whenever the top-level script's own basename matches `test-*.sh` (true for this
+# suite), and `command -v` on a defined function returns only its name. The fakebin shim's
+# `exec "$real_git" "$@"` then became `exec "git" "$@"`, which a freshly exec'd `#!/usr/bin/env
+# bash` child (where the guard function is not defined, functions not being inherited across
+# exec unless `export -f`) resolved via PATH straight back to this same fakebin/git script --
+# a same-PID self-exec loop bounded only by the surrounding `timeout 5`, producing a few hundred
+# to a few thousand counter lines depending on how fast the loop spun before the timeout fired
+# (reproduced directly: instrumenting the shim showed one unchanging PID and one unchanging argv
+# repeated for the whole inflated count). `type -P git` bypasses function/alias/builtin
+# resolution and always returns the real absolute path, so it is immune to this guard
+# regardless of which test file defines it. The assertion itself needed no change.
 fakebin="$(mktemp -d -p "$TOP_WORKDIR")"
 counter="$TOP_WORKDIR/git_call_count"
-real_git="$(command -v git)"
+real_git="$(type -P git)"
 cat > "$fakebin/git" <<FAKEEOF
 #!/usr/bin/env bash
 echo x >> "$counter"
