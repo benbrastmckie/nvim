@@ -402,7 +402,7 @@ unmodified script before changing it.
 
 ---
 
-### Phase 4: Reconcile the Documentation and Every Registration Surface It Moves [NOT STARTED]
+### Phase 4: Reconcile the Documentation and Every Registration Surface It Moves [COMPLETED]
 
 **Goal**: Bring `mcp-tools-guide.md` into agreement with the landed probe behaviour; record in the
 challenge-snapshot design record the rulings the acceptance bar names; and reconcile the
@@ -411,13 +411,13 @@ later redeploy.
 
 **Tasks**:
 
-- [ ] Re-read every file in this phase's declared set immediately before editing.
-- [ ] `mcp-tools-guide.md`: update the `<lean-readiness-context>` passage (around lines 115-130,
+- [x] Re-read every file in this phase's declared set immediately before editing. *(completed)*
+- [x] `mcp-tools-guide.md`: update the `<lean-readiness-context>` passage (around lines 115-130,
       the three-state `index` vocabulary table and the paragraph directing a reader to the
       dispatch file's readiness block) so it describes the JSON verdict Phase 2 landed. The
       three-state `unavailable`/`warming`/`consulted` table itself is unchanged — only the
-      description of what the block's verdict carries.
-- [ ] `challenge-snapshot.md`: add the REPAIR 2 design rulings, which the record currently carries
+      description of what the block's verdict carries. *(completed)*
+- [x] `challenge-snapshot.md`: add the REPAIR 2 design rulings, which the record currently carries
       nowhere. State (a) the implemented option — a surviving-body fixture via the
       `LEAN_DECL_BOUNDARY_KW` / `LEAN_DECL_NAME_KW` split, with a fixture-dependent statement now
       expressible; (b) the options rejected alongside it, on their own merits; (c) exactly what
@@ -427,11 +427,14 @@ later redeploy.
       including whatever residual Phase 3's decision gate found — a deferred `Prop`-typed hole is
       recorded as a named residual, never papered over as a clean invariant; and (e) the
       exit-code distinction's disposition — implemented, or deferred with the reason, under the
-      record's existing "Exit-Code Vocabulary" section.
-- [ ] Write both passages per `.claude/rules/no-record-versioning-in-deliverables.md`: state the
+      record's existing "Exit-Code Vocabulary" section. *(completed: new "Surviving Model-Layer
+      Fixtures" section with all five rulings; (d) states the verdict is "hole not real", per
+      Phase 3's decision gate — not a deferred residual)*
+- [x] Write both passages per `.claude/rules/no-record-versioning-in-deliverables.md`: state the
       current design on its own terms. Rejected alternatives are kept and stated on their merits,
-      never attributed to an earlier draft.
-- [ ] **Registration-description review, both notes.** For each of the two edited context notes,
+      never attributed to an earlier draft. *(completed: checked both diffs for forbidden
+      version-language patterns, none found)*
+- [x] **Registration-description review, both notes.** For each of the two edited context notes,
       read its `index-entries.json` `summary` field and its row in
       `agent-system/extensions/lean/README.md` against the new content, and reach a stated
       conclusion for each of the four. The current summaries are
@@ -439,15 +442,23 @@ later redeploy.
       R1-vs-R2 decision, git-SHA immutability mechanism, manifest schema, exit-code vocabulary,
       advisory-only gate decision"`; the README names `challenge-snapshot.md` at line 141. Do not
       record "no registration change required" without having actually read both descriptions
-      against the new content.
-- [ ] **Regenerate the coupled `line_count` entries in this same phase.** Both markdown edits move
+      against the new content. *(completed, four verdicts: mcp-tools-guide.md's summary — read,
+      left unchanged, still accurate; mcp-tools-guide.md's own README row — N/A, no such row
+      exists; challenge-snapshot.md's summary — read, amended to name the new fixture topic plus
+      two new keywords; challenge-snapshot.md's README row (line 141) — read, left unchanged, a
+      distinct topic (observer lifecycle/registration) not outgrown by the fixture content)*
+- [x] **Regenerate the coupled `line_count` entries in this same phase.** Both markdown edits move
       a line count that `index-entries.json` declares (`mcp-tools-guide.md` at 207,
       `challenge-snapshot.md` at 374, both exact at the starting commit). Run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md,agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md`
       — the narrowed form, never the whole-tree `--write`, so a concurrent sibling's unrelated
-      drift cannot be swept into this commit.
-- [ ] Record issues and wins as they arise.
+      drift cannot be swept into this commit. *(completed: the script refuses to run from the
+      source-store path directly — invoked the deployed copy, `.claude/scripts/`, instead, which
+      still regenerates only the two named entries: 207->215, 374->443. `--check` then reports
+      625/625 exact)*
+- [x] Record issues and wins as they arise. *(completed; also fixed a genuine gap test-manifest-
+      scripts-sync.sh caught: Phase 3's new fixture file was missing from manifest.json)*
 
 **Timing**: 1.0 hours
 

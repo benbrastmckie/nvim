@@ -126,9 +126,17 @@ Treating an `unavailable` (or `warming`) empty result as proof of absence is a f
 the search never happened, so absence was never established. Before issuing the first
 `lean_local_search` call, check this task's dispatch file for a `<lean-readiness-context>` block
 (injected by `lean-mcp-preflight-check.sh --dispatch-block`; see
-`context/patterns/mcp-server-ownership.md`'s registration-vs-reachability section) — it states
-the server's reachability tier up front, so an `unavailable` index on the first real call is
-expected, not surprising.
+`context/patterns/mcp-server-ownership.md`'s registration-vs-reachability section). The block's
+verdict is one line of machine-readable JSON (`{"project_root": ..., "registration": ...,
+"reachability": ..., "index_expected": ...}`) immediately after the opening tag, followed by the
+same interpretation prose: `reachability` carries the server's reachability tier up front
+(`reachable` / `not_reachable` / `unknown`), and `index_expected` states what `lean_local_search`'s
+own `index` field can be expected to report under that tier (`"unavailable"` for a
+`not_reachable`/`unknown` tier, `"warming_or_consulted"` for `reachable` — the caller still has to
+read the tool's own result to tell those two apart), so a degraded index is surfaced to a machine
+reader in the same object rather than only in this prose. An `unavailable` index on the first real
+call is therefore expected, not surprising, whenever the verdict's `index_expected` already said
+so.
 
 #### lean_minimal_hypotheses
 **Purpose**: Return only the hypotheses relevant to the goal at a position, instead of the

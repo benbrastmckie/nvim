@@ -144,6 +144,75 @@ documents the recognition and reporting mechanics on the tool side.
   therefore already the correct and intended outcome for such a plan, and `--compare` is in effect
   inapplicable to it by decision, not by omission.
 
+## Surviving Model-Layer Fixtures (`abbrev` / Anonymous `instance`)
+
+A Challenge statement can depend on a **model-layer fixture** — a declaration that supplies
+shared vocabulary (a type alias, an auxiliary definition, a typeclass instance) a theorem's own
+*statement* needs, without itself being a goal to prove. `extract_r1()`'s declaration-boundary
+recognition decouples three roles, so a fixture can sit between two theorems (or lead/trail the
+whole block) without being swallowed into either neighbor's chunk, while remaining exempt from
+the force-to-`sorry` rewrite that every real goal gets:
+
+- **BOUNDARY role** (`LEAN_DECL_BOUNDARY_KW = "theorem|lemma|def|instance|abbrev"`): recognizes
+  every keyword that starts a declaration, with an OPTIONAL identifier (an anonymous `instance`
+  has none). This decides where one declaration's text ends and the next begins.
+- **NAME-HARVEST role** (`LEAN_DECL_NAME_KW = "theorem|lemma|def|instance"`, narrower): only a
+  boundary match whose keyword is `theorem`/`lemma`/`def`/named-`instance` contributes a name to
+  the cross-validated declared-identifier set. An `abbrev` or an anonymous `instance` contributes
+  none.
+- **BODY-FORCING role** (the same predicate as name-harvest): only a name-harvest match has its
+  body overwritten to `:= sorry`. An `abbrev` or anonymous `instance` keeps its real body
+  verbatim — forcing `abbrev Foo := sorry` would break every downstream reference to `Foo`.
+
+**(a) Implemented option.** The three-role split above, with `LEAN_DECL_BOUNDARY_KW` widened to
+recognize `abbrev` and an unnamed `instance` as boundaries while `LEAN_DECL_NAME_KW` stays
+narrow. This makes a fixture-dependent statement expressible: a theorem's own STATEMENT may name
+a surviving `abbrev` (e.g. `theorem doubled_eq (n : Nat) : Doubled n = n + n := sorry`, where
+`Doubled` is a surviving `abbrev`), and the assembled module both keeps `Doubled`'s real
+definition intact and still forces `doubled_eq`'s body to `sorry` — pinned by the suite's R11
+(an unreferenced fixture surviving nearby), R12 (the anonymous-`instance` case), R13 (the
+decoupling regression pin), and R22/R23 (a statement that actually *depends on* the fixture by
+name, plus a mechanical compile check confirming the assembled module elaborates under a real
+toolchain).
+
+**(b) Alternatives rejected.** A single undifferentiated regex that both recognizes `abbrev` as a
+boundary AND treats it as name-contributing/forced in one step was rejected: it would make every
+surviving `abbrev` a newly-required `**Goals**:` entry, breaking every existing plan that uses
+one as a fixture rather than a goal (R13 pins exactly this). Requiring every `abbrev` fixture to
+also carry a name was rejected for the same reason — an anonymous `instance` (R12) has no name
+to require. Forcing a fixture's body to `sorry` unconditionally (no carve-out at all) was
+rejected because `abbrev Foo := sorry` makes `Foo` unusable by any theorem whose statement
+depends on it, defeating the fixture's entire purpose.
+
+**(c) What the every-body-is-`sorry` invariant binds.** The invariant binds exactly the
+`theorem`/`lemma`/`def`/named-`instance` declarations — every one of those, with no exception,
+has its body unconditionally overwritten to `:= sorry` regardless of what was originally written
+there. It excludes exactly two kinds: an `abbrev` and an anonymous `instance`, both of which keep
+their real, as-written body. The invariant's strength for the declarations it DOES cover is
+unconditional; its scope is these four kinds only, never all declarations in a Challenge module.
+
+**(d) Why a challenge module still cannot smuggle in a proof.** `extract_r1()`'s body-forcing
+(`find_top_level_assign` plus the unconditional `head + " := sorry\n"` rewrite) overwrites the
+text after a forced declaration's top-level `:=` regardless of its content — including any
+reference to a surviving fixture's own body — so no fixture can ever cause a forced
+declaration's compiled body to be anything other than the literal token `sorry`. The only
+residual channel is a fixture referenced inside a theorem's STATEMENT (never its body, which is
+always overwritten), which could at most make the stated goal itself trivial or vacuous (e.g.
+`P \/ True`) — but that is already possible today by writing a trivial goal directly, with or
+without any fixture involved, so the fixture carve-out opens no NEW channel. The module is also
+always regenerated fresh from the plan file's own committed `## Lean Challenge Statements` text
+on every invocation — never from an implementer's submission — and every fixture's real body is
+always printed verbatim in the assembled module, never hidden, so a reviewer always sees exactly
+what a fixture claims. **Verdict: the hole is not real** (settled, no refusal implemented, no
+`Prop`-typed-fixture fixture or assertion added).
+
+**(e) Exit-code distinction.** No new exit code was introduced for the fixture-dependent case:
+assembly failures here fall under the existing `71` (config error — identifier-set mismatch,
+or an identifier resolvable by neither R1 nor R2); a correctly-assembled module exits `0` exactly
+as every other `--dry-run` success does. The decision gate in (d) above found no new failure mode
+needing its own code, so no exit-code change was needed and none was made — settled, not
+deferred.
+
 ## Producing and Consuming Call Sites
 
 **Producing call site**: the `lean-challenge-observe` post-task observer

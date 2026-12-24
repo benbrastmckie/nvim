@@ -333,7 +333,7 @@
     },
     {
       "path": "project/lean4/tools/mcp-tools-guide.md",
-      "line_count": 207,
+      "line_count": 215,
       "load_when": {
         "agents": [
           "lean-research-agent",
@@ -915,7 +915,7 @@
     },
     {
       "path": "project/lean4/domain/challenge-snapshot.md",
-      "line_count": 374,
+      "line_count": 443,
       "load_when": {
         "agents": [
           "lean-implementation-agent",
@@ -927,14 +927,16 @@
       },
       "domain": "project",
       "subdomain": "lean",
-      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, manifest schema, exit-code vocabulary, advisory-only gate decision",
+      "summary": "Challenge statement snapshot design record: R1-vs-R2 decision, git-SHA immutability mechanism, surviving model-layer fixtures (abbrev/anonymous instance), manifest schema, exit-code vocabulary, advisory-only gate decision",
       "keywords": [
         "challenge",
         "snapshot",
         "statement-fidelity",
         "immutability",
         "r1-vs-r2",
-        "plan-authoring"
+        "plan-authoring",
+        "abbrev",
+        "fixture-dependent"
       ]
     },
     {
