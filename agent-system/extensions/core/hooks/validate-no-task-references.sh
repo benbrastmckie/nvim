@@ -214,74 +214,67 @@ if ! ON_DISK="$(cat "$FILE" 2>/dev/null)"; then
   degrade_edit
 fi
 
-# count_occurrences <haystack> <needle>: a literal (non-regex), non-overlapping occurrence count
-# via bash parameter expansion -- never sed, never a regex, so no needle metacharacter can alter
-# the count's meaning.
-count_occurrences() {
-  local haystack="$1" needle="$2" count=0 rest
-  if [ -z "$needle" ]; then
-    printf '%s' 0
-    return
-  fi
-  rest="$haystack"
-  while :; do
-    case "$rest" in
-      *"$needle"*)
-        count=$((count + 1))
-        rest="${rest#*"$needle"}"
-        ;;
-      *)
-        break
-        ;;
-    esac
-  done
-  printf '%s' "$count"
+# splice_edit: one linear awk pass that counts the literal, non-overlapping occurrences of
+# old_string, splices in new_string, and records each insertion's 1-based line range in the merged
+# content: start = (newlines before the insertion) + 1, end = start + (newlines in new_string).
+# Each input is read as one record (RS is a control byte, rejoined if a file does contain it),
+# because appending line by line would copy the whole buffer once per line.
+# awk's index() is a literal search, so no metacharacter in old_string can alter its meaning.
+# Bash's own `${var%%"$needle"*}` / `${var#*"$needle"}` are NOT used: they are quadratic in the
+# length of the file, and on a multi-megabyte target they outlive the harness's hook timeout,
+# which lets the edit through unscanned.
+#
+# stdout: line 1 the occurrence count, line 2 the space-separated "start:end" ranges, then the
+# merged content. Lines 2 onward are omitted when the count is a merge failure (zero occurrences,
+# or more than one with replace_all false).
+splice_edit() {
+  LC_ALL=C awk -v ALL="$REPLACE_ALL" -v RS='\001' '
+    function nl(s,   t) { t = s; return gsub(/\n/, "", t) }
+    FNR == 1 { part++ }
+    { buf[part] = (FNR == 1) ? $0 : buf[part] RS $0 }
+    END {
+      old = buf[1]; new = buf[2]; rest = buf[3]
+      sub(/^x/, "", old); sub(/^x/, "", new); sub(/^x/, "", rest)
+      len = length(old); newnl = nl(new); line = 1; n = 0
+      while ((at = index(rest, old)) > 0) {
+        pre[++n] = substr(rest, 1, at - 1)
+        rest = substr(rest, at + len)
+      }
+      print n
+      if (n == 0 || (n > 1 && ALL != "true")) exit
+      for (i = 1; i <= n; i++) {
+        line += nl(pre[i])
+        printf "%s%d:%d", (i > 1 ? " " : ""), line, line + newnl
+        line += newnl
+      }
+      printf "\n"
+      for (i = 1; i <= n; i++) printf "%s%s", pre[i], new
+      printf "%s", rest
+    }
+  ' <(printf 'x%s' "$OLD_STRING") <(printf 'x%s' "$NEW_STRING") <(printf 'x%s' "$ON_DISK")
 }
 
-OCC_COUNT="$(count_occurrences "$ON_DISK" "$OLD_STRING")"
+if ! SPLICED="$(splice_edit)"; then
+  degrade_edit
+fi
+{ IFS= read -r OCC_COUNT; IFS= read -r RANGES; } < <(printf '%s\n\n' "${SPLICED:0:1048576}") || true
 
 # Occurrence-count guard: zero occurrences, or more than one with replace_all false, is a merge
 # failure -- degrade. Never a looser or stricter verdict than today's.
-if [ "$OCC_COUNT" -eq 0 ]; then
+if ! [[ "$OCC_COUNT" =~ ^[0-9]+$ ]] || [ "$OCC_COUNT" -eq 0 ]; then
   degrade_edit
 fi
 if [ "$OCC_COUNT" -gt 1 ] && [ "$REPLACE_ALL" != "true" ]; then
   degrade_edit
 fi
 
-NUM_REPL=1
-if [ "$REPLACE_ALL" = "true" ] && [ "$OCC_COUNT" -gt 1 ]; then
-  NUM_REPL="$OCC_COUNT"
-fi
-
-# nlcount <string>: the literal newline-BYTE count (never a full "line count" of a possibly
-# unterminated final line) -- exactly the unit the 1-based inserted-range formula below uses.
-nlcount() {
-  printf '%s' "$1" | tr -cd '\n' | wc -c | tr -d '[:space:]'
-}
-
-# Splice old_string -> new_string literally via bash parameter expansion with a quoted pattern
-# (never sed, never a regex), recording each insertion's 1-based line range in the merged
-# content as we go: start = (newline count of the merged content so far) + 1, end = start +
-# (newline count of new_string).
-MERGED=""
-REMAINING="$ON_DISK"
 RANGE_STARTS=()
 RANGE_ENDS=()
-i=0
-while [ "$i" -lt "$NUM_REPL" ]; do
-  PREFIX="${REMAINING%%"$OLD_STRING"*}"
-  SUFFIX="${REMAINING#*"$OLD_STRING"}"
-  MERGED_SO_FAR="${MERGED}${PREFIX}"
-  RANGE_START=$(( $(nlcount "$MERGED_SO_FAR") + 1 ))
-  RANGE_END=$(( RANGE_START + $(nlcount "$NEW_STRING") ))
-  RANGE_STARTS+=("$RANGE_START")
-  RANGE_ENDS+=("$RANGE_END")
-  MERGED="${MERGED_SO_FAR}${NEW_STRING}"
-  REMAINING="$SUFFIX"
-  i=$((i + 1))
+for r in $RANGES; do
+  RANGE_STARTS+=("${r%%:*}")
+  RANGE_ENDS+=("${r##*:}")
 done
-MERGED="${MERGED}${REMAINING}"
+MERGED="${SPLICED:$(( ${#OCC_COUNT} + ${#RANGES} + 2 ))}"
 
 # Run exempt_line_mask over the merged content (process substitution, not a <<< here-string --
 # a here-string appends an extra trailing newline, which would desynchronize this mask array
