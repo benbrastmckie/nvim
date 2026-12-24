@@ -284,40 +284,46 @@ files must agree exactly, and the table is the authority if they do not.
 
 ---
 
-### Phase 2: Lint Script, Test Suite, and Verification Hook [NOT STARTED]
+### Phase 2: Lint Script, Test Suite, and Verification Hook [COMPLETED]
 
 **Goal**: Port the nine already-proven mechanical checks into the extension's own lint script,
 give it a self-contained test suite with a compliant and a non-compliant case per mechanical
 rule, and add the `hooks.verification` lifecycle hook the extension's own task type unlocks.
 
 **Tasks**:
-- [ ] Read the port sources in full:
+- [x] Read the port sources in full:
       `/home/benjamin/Projects/Sapience/logos-frontend/typst/shared/scripts/check-manual.sh`
       (598 lines, the nine lints), `.../scripts/lib/prose-stream.awk` (110 lines, the
       running-text filter that excludes headings, mathematics, raw text, and code calls), and
       `.../scripts/lint.typ` (51 lines, the compiled-document query helper). Read the
       `controls/` fixture tree's `expect` files to learn each lint's exact diagnostic shape.
       Make no edit in that repository.
-- [ ] Write `scripts/logos-manual-lint.sh`: the nine ported lints — `imports`, `semicolons`,
+- [x] Write `scripts/logos-manual-lint.sh`: the nine ported lints — `imports`, `semicolons`,
       `proof-placement`, `lean-names`, `term-order`, `notation-order`, `forward-refs`,
       `missing-proofs`, `term-registry` — preserving the live diagnostic shape
       (`<lint-name>: <file>:<line>: <message>`) and the live per-invocation flags
       (`--doc NAME`, `--root DIR`, `--main FILE`, `--lean-root DIR`, `--intro FILE`,
       `--only LIST`, `--report`). Exemption inputs stay flags, never a hardcoded list
       (research Decision 5).
-- [ ] Fold `prose-stream.awk`'s running-text filter into the script (a here-doc'd `awk` program
+- [x] Fold `prose-stream.awk`'s running-text filter into the script (a here-doc'd `awk` program
       or a sibling under `scripts/lib/`), so the extension's lint has no dependency on the
-      consumer repository.
-- [ ] Degrade cleanly where a dependency is absent: a lint needing a compiled document or a Lean
+      consumer repository. *(completed: shipped as `scripts/lib/logos-prose-stream.awk`;
+      additionally ported the consumer's `lint.typ` compiled-document query harness as
+      `scripts/lib/logos-lint-harness.typ` and the consumer's `lean-source.awk`/
+      `lean-decl-index.awk` pair as a single self-contained `scripts/lib/logos-lean-index.awk`
+      -- neither named explicitly in this task list but required for the three
+      compile-dependent lints and `lean-names` to have no consumer-repository dependency
+      either; see progress/phase-2-progress.json's deviations array)*
+- [x] Degrade cleanly where a dependency is absent: a lint needing a compiled document or a Lean
       root reports SKIP with its reason and does not fail, so the hook is usable in a repository
       that has neither.
-- [ ] Write `scripts/tests/test-logos-manual-lint.sh`: a Class B PASSED/FAILED-counter harness
+- [x] Write `scripts/tests/test-logos-manual-lint.sh`: a Class B PASSED/FAILED-counter harness
       (`set -uo pipefail`) building every fixture inline via heredocs into a `mktemp -d` workdir
       with a `trap ... EXIT` cleanup, modelled structurally on
       `agent-system/extensions/typst/scripts/tests/test-typst-element-lint.sh`. One passing and
       one failing case per mechanical lint, each asserting both the exit code and the expected
       diagnostic substring. No dependency on the consumer repository or on any real `specs/` tree.
-- [ ] Write `scripts/logos-verify.sh`: the `hooks.verification` entry point. It locates the
+- [x] Write `scripts/logos-verify.sh`: the `hooks.verification` entry point. It locates the
       repository's Typst document directories, runs `logos-manual-lint.sh` over each, and reports
       per-document counts; it exits non-zero only on a real lint failure, and reports a clean
       no-op (exit 0) in a repository with no `typst/` tree.
