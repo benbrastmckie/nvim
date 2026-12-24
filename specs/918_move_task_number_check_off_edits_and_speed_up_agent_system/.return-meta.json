@@ -1,0 +1,51 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md",
+      "summary": "Measured per-edit citation-check cost (1s/5.5MB, 3.1s/21MB, linear), confirmed record-versioning hook already payload-only and fast, surveyed all 20 hook registrations for missing timeouts (17/20 unbounded), measured every file-reading PostToolUse hook, found a git-commit-scoped.sh bypass gap, and produced a ranked scout list cross-checked against the already-seeded follow-up task."
+    }
+  ],
+  "next_steps": "Run /orchestrate 918 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1798142286_914793_918",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "dispatch_seq": 1,
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans the hook-registration file, a new commit-time scan inside git-commit-scoped.sh, a new bypass-coverage Bash hook, and two existing test suites, with a real ordering constraint: the per-edit hooks should not be dropped until the commit-time replacement is landed and its unchanged-verdicts check passes, while the timeout survey is a separable, lower-risk track that can proceed in parallel.",
+    "evidence": [
+      "five distinct edit sites across hooks/, settings-hooks.json, git-commit-scoped.sh, and two test suites",
+      "ordering constraint: commit-time scan must land and verify before the per-edit registration is dropped",
+      "every change must preserve existing suite verdicts per this task's own DONE WHEN",
+      "the large scout-list items are already split off into a dependent follow-up task (923), keeping this task's own plan bounded to its declared EDIT TARGETS"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "validate-no-task-references.sh's Edit path (region-aware reconstruction) costs ~1s per edit on a 5.5MB file and ~3.1s on a 21MB file even after its linear-awk stopgap -- roughly linear in file size, confirmed by direct timing. The sibling validate-no-record-versioning.sh is payload-only (never reads the on-disk file) and stays flat at ~76ms regardless of file size. A per-edit write-time hook that reconstructs the full on-disk file to resolve multi-line marker state will always scale with file size; a payload-only design trades that for a known, accepted blind spot (a marker pair outside the edited span is invisible).",
+      "category": "PATTERN",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["hook-performance", "task-reference-check", "edit-path", "file-size-scaling", "write-time-hook"]
+    },
+    {
+      "content": "guard-destructive-git.sh blocks 'git commit -a/-am/--all' and (under concurrency) bare '--amend', but does NOT intercept a plain 'git commit -m' issued after an explicit, non-wildcard 'git add <files>' -- a real bypass path around git-commit-scoped.sh that any commit-time enforcement mechanism (citation check, record-versioning check, or similar) must separately cover, e.g. via a dedicated PreToolUse:Bash hook matching 'git commit' command text.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["guard-destructive-git", "git-commit-scoped", "bypass-coverage", "commit-time-enforcement"]
+    },
+    {
+      "content": "In this repo's hook registration file (merge-sources/settings-hooks.json), 17 of 20 distinct hook entries carry no explicit 'timeout' field and inherit the harness's 600s default. The three that do (orchestrate-conclusion-backstop.sh 30000, recap-session-stop.sh 15000, subagent-postflight.sh 30000) confirm the field's unit is milliseconds. A fired hook timeout is currently invisible to the operator: the harness's own fail-open-on-timeout behavior proceeds with no hook-side code able to run afterward, so making a timeout visible requires an INNER timeout+exit-124 wrapper inside the registered command string itself (precedent already exists in orchestrate-batch-gate.sh, orchestrate-dispatch-watchdog.sh, and verify-deploy.sh), not just setting the registration's own native timeout field.",
+      "category": "CONFIG",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["hook-timeout", "settings-hooks.json", "fail-open", "exit-124", "operator-visibility"]
+    }
+  ]
+}
