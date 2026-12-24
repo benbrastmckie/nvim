@@ -84,6 +84,10 @@ build_fixture() {
 set -uo pipefail
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 printf '%s\n' "$@" > "$SELF_DIR/.stub-received-args"
+# Records the RUN_ALL_SUITE_TIMEOUT_S this invocation inherited (or "UNSET" if gate8_run() left
+# it unset), so the test can assert on the load-scaled inner per-suite bound directly rather than
+# inferring it from stderr text.
+printf '%s\n' "${RUN_ALL_SUITE_TIMEOUT_S:-UNSET}" > "$SELF_DIR/.stub-received-timeout-env"
 # Optional: echo a caller-seeded line (the real run-all.sh's on-demand-tier line) so the test
 # can assert gate8_run() relays it.
 [ -f "$SELF_DIR/.stub-on-demand-line" ] && cat "$SELF_DIR/.stub-on-demand-line"
@@ -177,6 +181,16 @@ run_gate8() {
 
 cache_file() {
   echo "$1/specs/.gate-cache/gate8.json"
+}
+
+# stub_timeout_env <fixture_dir> -- echoes the stub's recorded RUN_ALL_SUITE_TIMEOUT_S from its
+# last invocation ("UNSET" if gate8_run() left it unset, i.e. a caller-set override was not in
+# play and the scaling block itself did not run -- never possible once Decision 3's scaling
+# block is in place, since it always sets one unless a caller already did).
+stub_timeout_env() {
+  local td
+  td="$(fixture_tests_dir "$1")"
+  [ -f "$td/.stub-received-timeout-env" ] && cat "$td/.stub-received-timeout-env"
 }
 
 # =====================================================================
@@ -606,6 +620,52 @@ if [ "$case_o_rc" -eq 2 ] \
   common_test_pass "case O (--include-slow --skip-unchanged): exits 2 with a named error and runs nothing"
 else
   common_test_fail "case O (--include-slow --skip-unchanged): expected exit 2 and a named error (rc=$case_o_rc)" "$case_o_out"
+fi
+
+
+# =====================================================================
+# Case P (load-scaled inner per-suite bound): GATE8_LOADAVG_OVERRIDE (the Gate-8-specific static
+# override hook for _gate8_load_1min(), distinct from the generalized per-gate
+# GREG_LOADAVG_OVERRIDE test-gate-contention-tagging.sh uses) drives GATE8_ENTRY_LOAD. Under
+# seeded high load (6.0, 3x the 2.0 default GATE8_CONTENTION_LOAD_THRESHOLD -- exactly the CAP
+# factor) RUN_ALL_SUITE_TIMEOUT_S must reach the stub scaled to 1800 (600 * min(3, ceil(6.0/2.0)));
+# under seeded low load (0.1, well under threshold) it must reach the stub unscaled at 600; and a
+# caller-set RUN_ALL_SUITE_TIMEOUT_S is honored verbatim as an explicit override in both cases.
+# =====================================================================
+FX_P1="$WORKDIR/case-p1"
+build_fixture "$FX_P1"
+case_p1_out="$(GATE8_LOADAVG_OVERRIDE=6.0 run_gate8 "$FX_P1")"
+case_p1_rc=$?
+case_p1_env="$(stub_timeout_env "$FX_P1")"
+if [ "$case_p1_rc" -eq 0 ] && [ "$case_p1_env" = "1800" ] \
+   && printf '%s\n' "$case_p1_out" | grep -qF '[LOAD-SCALED] gate8: RUN_ALL_SUITE_TIMEOUT_S=1800s'; then
+  common_test_pass "case P1 (high seeded load 6.0): RUN_ALL_SUITE_TIMEOUT_S scales to 1800s (factor 3, the CAP) and is named on stderr"
+else
+  common_test_fail "case P1 (high seeded load 6.0): expected RUN_ALL_SUITE_TIMEOUT_S=1800 reaching the stub (rc=$case_p1_rc, env='$case_p1_env')" "$case_p1_out"
+fi
+
+FX_P2="$WORKDIR/case-p2"
+build_fixture "$FX_P2"
+case_p2_out="$(GATE8_LOADAVG_OVERRIDE=0.1 run_gate8 "$FX_P2")"
+case_p2_rc=$?
+case_p2_env="$(stub_timeout_env "$FX_P2")"
+if [ "$case_p2_rc" -eq 0 ] && [ "$case_p2_env" = "600" ] \
+   && printf '%s\n' "$case_p2_out" | grep -qF '[LOAD-SCALED] gate8: RUN_ALL_SUITE_TIMEOUT_S=600s'; then
+  common_test_pass "case P2 (low seeded load 0.1): RUN_ALL_SUITE_TIMEOUT_S stays at the unscaled 600s default"
+else
+  common_test_fail "case P2 (low seeded load 0.1): expected RUN_ALL_SUITE_TIMEOUT_S=600 reaching the stub (rc=$case_p2_rc, env='$case_p2_env')" "$case_p2_out"
+fi
+
+FX_P3="$WORKDIR/case-p3"
+build_fixture "$FX_P3"
+case_p3_out="$(RUN_ALL_SUITE_TIMEOUT_S=42 GATE8_LOADAVG_OVERRIDE=6.0 run_gate8 "$FX_P3")"
+case_p3_rc=$?
+case_p3_env="$(stub_timeout_env "$FX_P3")"
+if [ "$case_p3_rc" -eq 0 ] && [ "$case_p3_env" = "42" ] \
+   && printf '%s\n' "$case_p3_out" | grep -qF '[LOAD-SCALED] gate8: RUN_ALL_SUITE_TIMEOUT_S=42s (caller override'; then
+  common_test_pass "case P3 (caller override under high seeded load): a pre-set RUN_ALL_SUITE_TIMEOUT_S wins unconditionally and is never scaled"
+else
+  common_test_fail "case P3 (caller override under high seeded load): expected the caller's RUN_ALL_SUITE_TIMEOUT_S=42 to pass through unscaled (rc=$case_p3_rc, env='$case_p3_env')" "$case_p3_out"
 fi
 
 echo ""
