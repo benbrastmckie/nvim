@@ -1,7 +1,7 @@
 # Implementation Plan: Task #922
 
 - **Task**: 922 - reduce_eager_context_surface
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report; the stored route verdict is `phased_plan`, set at

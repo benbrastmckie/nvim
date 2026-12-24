@@ -1,18 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 4,
-  "started_at": "2026-12-24T17:14:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation dispatch started; no phase work landed yet.",
-    "phases_completed": 0,
-    "phases_total": 2
+  "started_at": "2026-12-24T17:13:00Z",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/922_reduce_eager_context_surface/summaries/01_reduce-eager-context-surface-summary.md",
+      "summary": "Implementation summary: eager-load total 86,915 -> 81,499 B with the 82,900 B baseline unmoved; per-file figures, verification results, deviations and follow-ups."
+    },
+    {
+      "type": "implementation",
+      "path": "specs/922_reduce_eager_context_surface/records/eager-surface-before-after.md",
+      "summary": "Measurement record: starting figures, per-file and per-candidate before/after bytes, gate and suite results after redeploy, enforcement table, corrected attribution, open item."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Reduced the eager-context surface from 86,915 B to 81,499 B (1,401 B under the unmoved 82,900 B baseline) by removing already-stated or relocated content from git-workflow.md, pr-prohibition.md, the core and literature claudemd merge sources and sapience's EXTENSION.md. Gate 20 passes in hard mode against the redeployed tree and every trimmed rule's enforcement suite passes; measured_bytes/measured_at are refreshed and two merge-source ceilings are ratcheted down."
   },
+  "modified_files": [
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/literature/merge-sources/claudemd.md",
+    "agent-system/extensions/literature/context/project/literature/patterns/literature-command-modes.md",
+    "agent-system/extensions/literature/index-entries.json",
+    "agent-system/extensions/sapience/EXTENSION.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/config/claudemd-size-budget.json",
+    ".claude-extensions.json",
+    "specs/922_reduce_eager_context_surface/records/eager-surface-before-after.md",
+    "specs/922_reduce_eager_context_surface/records/full-sweep-owed.jsonl"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Reducing an always-loaded context surface without losing a rule: apply 'delete only if already stated'. A passage leaves the eager file under exactly one of two conditions: (a) a named non-eager file already states it, confirmed by a grep for a distinctive phrase before deleting, or (b) it is moved verbatim into a named non-eager file in the same commit. A passage satisfying neither stays. Size the candidate list about 50% past the bytes needed, because per-passage estimates run roughly 10% optimistic once the replacement pointer sentence is counted. After each cut, grep for the anchors that hooks and tests cite by name.",
+      "category": "PATTERN",
+      "source_artifact": "specs/922_reduce_eager_context_surface/summaries/01_reduce-eager-context-surface-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "eager-context",
+        "context-budget",
+        "rule-trimming",
+        "pointer",
+        "narrative",
+        "delete-only-if-stated"
+      ]
+    },
+    {
+      "content": "In a Bash tool call, 'cd DIR && VAR=x && nohup cmd > $VAR/log 2>&1 & echo $! > $VAR/pid' backgrounds the WHOLE && list in a subshell: VAR is set only inside that subshell, so the pid-file write in the parent sees an empty VAR and fails, while the job keeps running with no recorded PID. Put assignments on their own line (or separate them with ';') before the backgrounded command. To recover the writer's PID without ps/pgrep, find the process whose stdout is the log: for p in /proc/[0-9]*; do [ \"$(readlink $p/fd/1)\" = \"$LOG\" ] && echo ${p#/proc/}; done.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/922_reduce_eager_context_surface/summaries/01_reduce-eager-context-surface-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "nohup",
+        "background",
+        "pid-file",
+        "subshell",
+        "bounded-build-waiter"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "eager-context ceiling (eager_load.baseline_bytes) in the agent-system",
+      "predicate": "decision is",
+      "value": "The 82,900 B ceiling was held and the surface was brought under it by removing content, not by re-baselining: 86,915 B -> 81,499 B on 2026-12-24. The admissible-cut rule was 'delete only if already stated': a passage leaves an eager file only if a named non-eager note already states it (grep-confirmed) or it is moved verbatim in the same commit. Five earlier passes at this gate had each ended by raising the number.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/922_reduce_eager_context_surface/records/eager-surface-before-after.md"
+    },
+    {
+      "subject": "cause of the 2026-12-24 eager-context overage",
+      "predicate": "measured fact is",
+      "value": "The 4,044 B rise from 82,871 B to 86,915 B was an extension load, not content regrowth: logos EXTENSION.md 1,656 B plus its auto-loaded dependency typst EXTENSION.md 2,362 B plus 2 separator bytes, with only 24 B of real regrowth (state-management.md). The task description's attribution to a concurrent nix extension load was wrong: nix was already loaded at the last clean measurement.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/922_reduce_eager_context_surface/records/eager-surface-before-after.md"
+    },
+    {
+      "subject": "Gate 20 eager-load baseline",
+      "predicate": "constraint is",
+      "value": "The baseline is one fixed byte total and is blind to which extensions are loaded; every loaded extension adds its whole claudemd merge source to the assembled CLAUDE.md. After the 2026-12-24 reduction the margin is 1,401 B with twelve extensions loaded, and the translation extension's EXTENSION.md alone is 1,776 B, so loading one more extension of that size trips the gate with zero content regrowth. A per-extension byte ceiling or a load-state-keyed baseline is the open fix.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/922_reduce_eager_context_surface/records/eager-surface-before-after.md"
+    },
+    {
+      "subject": "run-all.sh per-suite 600 s bound under batch load",
+      "predicate": "measured fact is",
+      "value": "The bound is wall-clock. In a 56-suite parallel verify-touched.sh run during a multi-task batch (load average above 12), test-orchestrate-cycle-plan.sh, whose cost hint is 106.5 s, was killed at 600 s and reported as a NEW failure; re-run alone immediately afterwards it passed. A timeout line in a loaded batch is not evidence of a regression until the suite has been re-run in isolation.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/922_reduce_eager_context_surface/issues.jsonl"
+    },
+    {
+      "subject": "claudemd-size-budget.json ceiling formula",
+      "predicate": "correction is",
+      "value": "The file's own stated formula rounds the measured merge-source size up to the next 500 B and then adds 5% headroom, not the next 1,000 B as a plan paraphrased it. Applied on 2026-12-24: core 16,536 B -> ceiling 17,850 B; literature 3,465 B -> ceiling 3,675 B.",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/claudemd-size-budget.json"
+    }
+  ],
+  "next_steps": "Postflight: finalize task status and the completion commit. The complete gate set is deferred to the batch-level close.",
   "metadata": {
     "session_id": "sess_1798130911_314721",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2,
+    "issue_log_contribution": 5
   }
 }

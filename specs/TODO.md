@@ -13,7 +13,7 @@ next_project_number: 924
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,922 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
 | 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -45,7 +45,6 @@ next_project_number: 924
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
-922 [IMPLEMENTING] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
 
@@ -108,11 +107,12 @@ DONE WHEN.
 ---
 
 ### 922. Reduce eager context surface
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md]
+- **Summary**: [922_reduce_eager_context_surface/summaries/01_reduce-eager-context-surface-summary.md]
 
 **Description**: Cut the eager-context surface back under its own gate baseline, which it currently exceeds. Every session and every dispatched subagent pays this surface before reading a single task file.
 

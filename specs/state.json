@@ -81,7 +81,7 @@
     {
       "project_number": 922,
       "project_name": "reduce_eager_context_surface",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Cut the eager-context surface back under its own gate baseline, which it currently exceeds. Every session and every dispatched subagent pays this surface before reading a single task file.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost. This task IS the measurement; it owes before-and-after figures by construction.\n\nTHE OVERAGE, MEASURED 2026-12-24 via `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh --check`. Total 86,915 B, about 21,728 tokens. `orchestrator-context-budget.json` records `eager_load.baseline_bytes` 82,900 with a last clean measurement of 82,871 B on 2026-12-22, so the surface is roughly 4,015 B over a baseline that `ORCHESTRATOR_BUDGET_GATE_MODE` holds in `hard` mode. Re-derive every figure here before acting [CARRIED-UNVERIFIED].\n\nCOMPOSITION AT THAT MEASUREMENT. Assembled `.claude/CLAUDE.md` 42,990 B; eager rules 40,943 B; repo `CLAUDE.md` 2,982 B; resolved @-imports 0 B. Largest eager rules: `git-workflow.md` 11,507 B, `pr-prohibition.md` 7,101 B, `state-management.md` 5,204 B, `error-handling.md` 4,333 B, `artifact-formats.md` 3,754 B.\n\nATTRIBUTED CAUSE. A completing dispatch recorded the overage as jointly caused by a new `CLAUDE.md` section for the logos extension and a concurrent sibling's `nix` extension load in the same batch cycle -- a cross-task effect neither task owned alone, which is why it needs its own record. Confirm the attribution against `git log` over the merge sources before accepting it.\n\nEDIT TARGET. `agent-system/extensions/core/rules/`, the extensions' `merge-sources/claudemd.md` files, and `agent-system/extensions/core/context/config/orchestrator-context-budget.json`. Source store only; never hand-author under `.claude/**`.\n\nTHE STANDING PATTERN TO BREAK. The archive holds repeated passes at this same surface that each ended by moving the number rather than the content: `rebaseline_or_reduce_eager_context_budget`, `restore_eager_context_budget`, `resolve_gate20_eager_load_budget_overage`, `gate20_eager_load_budget_over_baseline`, `clear_orchestrator_context_budget_gate`. `orchestrator-context-budget.json`'s own comment already states that `baseline_bytes` is a regression ceiling and not a rolling target. Raising it is therefore NOT an admissible remedy here, and the task is refused rather than closed if that is the only outcome reached. Reduce the surface, or record a reasoned exclusion naming what could not be moved and why.\n\nWHAT TO DO. Reduce the eager surface to at or below the recorded baseline without losing an enforced rule. Each rule file is auto-loaded by the harness when a touched path matches its own `paths:` frontmatter glob, independently of CLAUDE.md's own list, so content that only applies to a narrow path family belongs behind that glob rather than in the always-on surface. Candidates, each to be judged on its own merits and none pre-approved: relocate detail from the largest rule files behind pointers into `context/standards/*-narrative.md` files that already exist for several of them; narrow a rule's `paths:` glob where its content is genuinely path-specific; and fold per-extension CLAUDE.md sections to the pointer shape the literature extension already uses, measuring each extension's own contribution first. Do not delete an enforced rule to make the number; a rule whose enforcement is mechanical (a hook, a lint, a script) may have its restatement trimmed, not its enforcement.\n\nDONE WHEN.\n1. `measure-eager-context.sh --check` reports a total at or below `eager_load.baseline_bytes`, with `baseline_bytes` itself unmoved, OR a reasoned exclusion records what could not be moved and why.\n2. Before-and-after byte figures are recorded per touched file, and `measured_bytes`/`measured_at` are refreshed.\n3. Every rule that was enforced before is still enforced after: name each trimmed rule's enforcement mechanism and show it still fires.\n4. `verify-deploy.sh`'s Gate 20 passes in `hard` mode, or its remaining findings are attributed with evidence to something outside this task's scope.",
       "topic": "agent-system",
@@ -133,7 +133,7 @@
         }
       ],
       "created": "2026-12-24T16:45:42Z",
-      "last_updated": "2026-12-24T17:12:49Z",
+      "last_updated": "2026-12-24T17:59:41Z",
       "audit_verdict": {
         "proposal": {
           "id": "reduce_eager_context_surface",
@@ -162,8 +162,14 @@
           "path": "specs/922_reduce_eager_context_surface/plans/01_reduce-eager-context-surface.md",
           "type": "plan",
           "summary": "Two-phase plan: cut ten passages from five eager sources with the 82,900 B baseline unmoved, then measure, ratchet, redeploy and close."
+        },
+        {
+          "path": "specs/922_reduce_eager_context_surface/summaries/01_reduce-eager-context-surface-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary with per-file before/after bytes, verification results, one plan deviation and follow-ups."
         }
-      ]
+      ],
+      "completion_summary": "Reduced the eager-context surface from 86,915 B to 81,499 B (1,401 B under the unmoved 82,900 B baseline) by removing already-stated or relocated content from git-workflow.md, pr-prohibition.md, the core and literature claudemd merge sources and sapience's EXTENSION.md. Gate 20 passes in hard mode against the redeployed tree and every trimmed rule's enforcement suite passes; measured_bytes/measured_at are refreshed and two merge-source ceilings are ratcheted down."
     },
     {
       "project_number": 921,
