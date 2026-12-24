@@ -1,7 +1,7 @@
 # Implementation Plan: Move the task-number check off edits and bound every hook
 
 - **Task**: 918 - Move task-number check off edits and speed up agent system
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 877
 - **Research Inputs**: specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md
@@ -212,35 +212,48 @@ Phases within the same wave can execute in parallel. Phases 3, 4 and 5 are seria
 ordering constraint (enforcement must land and verify before the per-edit registration is dropped)
 and by shared file territory (both settings surfaces).
 
-### Phase 1: Commit-time added-lines scan in `git-commit-scoped.sh` [NOT STARTED]
+### Phase 1: Commit-time added-lines scan in `git-commit-scoped.sh` [COMPLETED]
 
 **Goal**: A citation or record-versioning violation in any staged added line refuses the commit,
 at a cost proportional to the diff rather than the file.
 
 **Tasks**:
-- [ ] Write `scripts/check-staged-citations.sh`: read `git diff --cached --unified=0` (optionally
+- [x] Write `scripts/check-staged-citations.sh`: read `git diff --cached --unified=0` (optionally
       restricted to a pathspec list), collect only added (`+`) lines with their resolved file
       paths, route each path through the corresponding library's `is_exempt_path` (so `specs/**`
       and the other exempt categories are skipped exactly as today), strip marker-exempted regions
       via `strip_exempt_regions`, and report each surviving match as `path:line: text`. Exit 0 clean,
       1 on violations found, 2 on its own error; fail LOUD (exit 2), not open — it is a commit gate,
-      not a write-time hook, and the polarity contrast is deliberate.
-- [ ] Source both shared pattern libraries (`scripts/lib/task-reference-patterns.sh` and
+      not a write-time hook, and the polarity contrast is deliberate. *(completed)*
+- [x] Source both shared pattern libraries (`scripts/lib/task-reference-patterns.sh` and
       `scripts/lib/record-version-patterns.sh`) and re-implement no exemption or pattern logic of
       its own; add only what is genuinely missing from `task-reference-patterns.sh` to that file.
-- [ ] Wire the call into `git-commit-scoped.sh` immediately before the
+      *(completed: both libraries already exposed everything needed; nothing added to either
+      library. The two libraries define same-named `is_exempt_path`/`strip_exempt_regions`
+      functions with different semantics -- resolved via a subshell wrapper for the
+      record-version half rather than sourcing both into the same top-level shell.)*
+- [x] Wire the call into `git-commit-scoped.sh` immediately before the
       `if commit_output=$(run_scoped_commit); then` line (currently ~line 1505), scoped to the same
       `filtered_pathspecs` the commit itself uses, refusing the commit with a distinct exit code and
-      an actionable stderr message naming each offending `path:line`.
-- [ ] Document the added-lines blind spot (a marker pair split across commits) and its escape hatch
+      an actionable stderr message naming each offending `path:line`. *(completed: new V15 gate,
+      exit code 11 -- the next free code after V2-V14/0-10 -- scoped to `filtered_pathspecs`.
+      Verified end-to-end in a scratch repo: a clean commit succeeds, a citation commit is refused
+      with exit 11 and the content stays staged.)*
+- [x] Document the added-lines blind spot (a marker pair split across commits) and its escape hatch
       in the new script's header, phrased as an accepted, pre-existing acceptance rather than a new
-      regression.
-- [ ] Create `scripts/tests/test-check-staged-citations.sh` (mode 100755) covering: a clean staged
+      regression. *(completed)*
+- [x] Create `scripts/tests/test-check-staged-citations.sh` (mode 100755) covering: a clean staged
       diff; a citation in an added line; a citation in a REMOVED line (must not block); a `specs/**`
       path (exempt); an inline-marker-exempted added line; a multi-megabyte staged file with a
       one-line change (must complete in well under a second); and the record-versioning half of each.
-- [ ] Add the new suite to the source-store suite roster so gate 31 stays green, and assert its
-      100755 mode before closing.
+      *(completed: 10 cases, all PASS -- the 7 required plus a durable-axis negative control, a
+      pathspec-restriction case, and a --quiet behavior case. Multi-megabyte case measured 109 ms.)*
+- [x] Add the new suite to the source-store suite roster so gate 31 stays green, and assert its
+      100755 mode before closing. *(completed: no roster entry required -- `run-all.sh` discovers
+      `test-*.sh` by filename, and gate 31 (`lint-source-store-suite-roster.sh`) only flags a suite
+      calling `common_test_resolve_subject` in literal "source-store" mode, which this suite never
+      does; confirmed directly via the lint, 0 violations across 281 files checked. 100755 mode
+      asserted via `chmod +x` at creation and confirmed by `ls -la`.)*
 
 **Timing**: 3 hours
 

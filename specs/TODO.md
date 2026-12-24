@@ -42,7 +42,7 @@ next_project_number: 924
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
-918 [PLANNED] — Move the task-number check off every edit, and speed up the...
+918 [IMPLEMENTING] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
@@ -74,7 +74,7 @@ next_project_number: 924
 
 ### 923. Hook and dispatch latency programme
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 918
@@ -228,7 +228,7 @@ Removes: the hand edit of `.review` after every reopen; nothing in the code can 
 ---
 
 ### 918. Move the task-number check off every edit, and speed up the agent system without losing checks
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877

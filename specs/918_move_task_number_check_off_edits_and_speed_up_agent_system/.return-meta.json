@@ -1,40 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
-      "summary": "Six-phase plan moving citation and record-versioning enforcement to commit time over added lines only, covering the bare-git-commit bypass, dropping the per-edit Edit registration and its reconstruction code, bounding every hook registration with an explicit timeout and a visible expiry report, and closing with redeploy plus before/after timings."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with every named gate and suite measured green at the starting commit and both of the report's unsafe design sketches corrected at plan time; no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh exits 0 with 0 warnings on the plan",
-      "baseline measured at 0f9dd7425: 10 named suites PASS, gates 2 and 21 PASS (4 checks, 0 failures)",
-      "suite_selection_select run once per phase over each phase's whole declared Files to modify set",
-      "the two large scout-list tracks are already the declared scope of dependent task 923, keeping this plan bounded to the dispatch's EDIT TARGETS"
+  "status": "in_progress",
+  "dispatch_seq": 3,
+  "metadata": {
+    "session_id": "sess_1798142286_914793",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "hook_identity.lua's M.identity() normalizes a hook registration's identity from the text after the LAST '.claude/' occurrence in the command string. Any wrapper shape that places a second '.claude/'-containing script path AFTER the hook's own path (e.g. a '|| bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/report.sh' error branch) therefore collapses every wrapped registration onto one identical identity, breaking merge.lua's dedup and orphan sweep and lint-hook-registration-paths.sh's fragment-coverage check simultaneously. A 'timeout Ns bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/X.sh' PREFIX is safe (still one occurrence); a suffix naming another .claude/ script is not. Because '.sh' files are never an identity or lint scan surface (that lint's D3), logic moved INSIDE a hook file is identity-neutral.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["hook-identity", "settings-registration", "orphan-sweep", "hook-wrapper", "claude-project-dir"]
-    }
-  ],
-  "metadata": {
-    "session_id": "sess_1798142286_914793_918",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 9,
-    "dependency_waves": [[1, 2], [3], [4], [5], [6]]
-  },
-  "next_steps": "Run /orchestrate 918 to execute the plan",
-  "dispatch_seq": 2
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+  ]
 }

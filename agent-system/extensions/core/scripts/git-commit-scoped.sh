@@ -119,6 +119,11 @@
 #        branch at the bottom of this script, distinct from exit 1's benign nothing-to-commit
 #        shape. BLOCKING: a caller must treat this as a real failure, never dismiss it as the
 #        routine no-op exit 1 represents.
+#   11 - the V15 refusal below: a staged added line (within this invocation's own declared
+#        pathspec set) carries an unexempted task-number citation or a BLOCKING record-
+#        versioning violation, per check-staged-citations.sh, OR that scanner itself could not
+#        run cleanly (its own exit 2). Refused BEFORE any commit attempt — distinct from every
+#        other code above, which all concern pathspec staging outcomes rather than content.
 #
 # Safety gates (empirically discovered; see specs/908_.../reports/02_commit-site-inventory.md):
 #   V2 - an unmatched path in the commit pathspec aborts the WHOLE commit in bare git. This
@@ -1478,6 +1483,35 @@ if [ "${#cached_untracking_pathspecs[@]}" -gt 0 ]; then
     v12_foreign="$(comm -23 <(printf '%s\n' "$v12_whole_index") <(printf '%s\n' "$v12_scoped_index") 2>/dev/null)" || v12_foreign=""
     echo "ERROR: git-commit-scoped.sh refuses to commit — this invocation includes a cached-untracking pathspec (Verified Finding V11), which can only be committed via a bare 'git commit' covering the WHOLE staged index (Verified Finding V12), but the staged index also carries content OUTSIDE the declared pathspec set, which a bare commit would widen into -- rather than commit wider, this refuses. Foreign staged path(s): ${v12_foreign}" >&2
     exit 2
+  fi
+fi
+
+# --- V15: commit-time citation / BLOCKING record-versioning content gate ---------------------
+# Unlike V2-V14 above (which classify PATHSPECS into staging outcomes), V15 scans the CONTENT of
+# what is about to be committed: every added line across the staged diff restricted to this
+# invocation's own declared pathspec set (filtered_pathspecs/pathspecs -- the same scope `git
+# commit --` below is about to commit, never the whole staged index), for an unexempted
+# task-number citation (rules/no-task-references-in-deliverables.md) or a BLOCKING
+# record-versioning violation (rules/no-record-versioning-in-deliverables.md). This REPLACES the
+# per-edit PreToolUse:Edit write-time guard for both rules (see hooks/validate-no-task-
+# references.sh and hooks/validate-no-record-versioning.sh), which reconstructed the whole
+# post-edit file on every Edit -- O(file size) per edit, not O(diff size) per commit. Delegates
+# to the standalone scripts/check-staged-citations.sh (never reimplements its pattern/exemption
+# logic); runs BEFORE the commit attempt, scoped to filtered_pathspecs, so nothing can land that
+# this gate would have refused. Fails LOUD on the scanner's own environment error (its exit 2),
+# since a commit gate that cannot determine cleanliness must never proceed as if it had.
+if [ "${#filtered_pathspecs[@]}" -gt 0 ]; then
+  v15_citation_output=""
+  v15_citation_rc=0
+  v15_citation_output="$(bash "${SCRIPT_DIR}/check-staged-citations.sh" "${filtered_pathspecs[@]}" 2>&1)" || v15_citation_rc=$?
+  if [ "$v15_citation_rc" -eq 1 ]; then
+    echo "ERROR: git-commit-scoped.sh refuses to commit — a staged added line carries an unexempted task-number citation or a BLOCKING record-versioning violation (V15). Details:" >&2
+    echo "$v15_citation_output" >&2
+    exit 11
+  elif [ "$v15_citation_rc" -ne 0 ]; then
+    echo "ERROR: git-commit-scoped.sh refuses to commit — the commit-time citation gate (check-staged-citations.sh) could not run cleanly (exit $v15_citation_rc), and this gate fails loud rather than silently skipping the scan. Details:" >&2
+    echo "$v15_citation_output" >&2
+    exit 11
   fi
 fi
 
