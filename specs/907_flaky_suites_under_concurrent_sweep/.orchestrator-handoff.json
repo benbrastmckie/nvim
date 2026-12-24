@@ -1,25 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Planned a two-phase fix. Planning-time probes showed the recover-outcome suite also has the timestamp-ordering race, which the research report missed, so Phase 1 fixes that race in both suites as well as the fixed /tmp paths. Phase 2 adds a concurrent-pair guard that forces the race with a date shim. Two adjacent defects in other suites are recorded in issues.jsonl as follow-ups.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Fixed the whole-second-tick capture-ordering race and a fixed /tmp/caseN.stderr path in test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh (Phase 1), then landed and registered a new concurrent-pair regression guard, test-handoff-recover-outcome-concurrent.sh, that forces the race deterministically via a date -u +%s delay shim and was proven to fail against pre-fix copies of both suites (Phase 2). Both phases are committed; a deployed-tree-wide classification-lint reading unrelated to this task's edits was logged and deferred per the Batch Gate Deferral directive.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md",
-      "summary": "Two-phase light plan: fix the timestamp-ordering race in both suites and scope the recover-outcome stderr paths, then land a concurrent-pair guard that forces the race."
+      "type": "summary",
+      "path": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+      "summary": "Both phases complete: capture-ordering race and fixed-path collision fixed in the two named suites, and a concurrent-pair regression guard landed and proven non-vacuous against the pre-fix suites."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 2,
   "phases_total": 2,
   "blockers": [],
   "continuation_path": null,
-  "dispatch_seq": 9,
-  "next": {
-    "verdict": "implement",
-    "rationale": "Both defects are reproduced and the fixes were prototyped green on scratch copies; nothing is left to research, divide or wait for.",
-    "evidence": [
-      "a forced 1.1s delay at the window_start capture fails 8 of 13 identity checks and 6 of 10 recover-outcome checks on the unfixed suites",
-      "the same delay passes 13/13 and 10/10 on prototyped fixes, including four concurrent instances"
-    ]
-  }
+  "dispatch_seq": 13
 }

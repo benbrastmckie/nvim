@@ -162,6 +162,11 @@
           "path": "specs/907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md",
           "type": "plan",
           "summary": "Two-phase light plan: fix the timestamp-ordering race in both suites and scope the recover-outcome stderr paths, then land a concurrent-pair guard that forces the race."
+        },
+        {
+          "path": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+          "type": "summary",
+          "summary": "Both phases complete: capture-ordering race and fixed-path collision fixed in the two named suites, and a concurrent-pair regression guard landed and proven non-vacuous against the pre-fix suites."
         }
       ],
       "next_artifact_number": 2,
@@ -169,7 +174,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 9
-      }
+      },
+      "completion_summary": "Fixed the whole-second-tick capture-ordering race and a fixed /tmp/caseN.stderr path in test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh (Phase 1, commit 7d8797e60), then landed and registered a new regression guard, test-handoff-recover-outcome-concurrent.sh, that forces the race deterministically via a date -u +%s delay shim and was proven to fail against pre-fix copies of both suites (Phase 2, commit c8d790c5f)."
     },
     {
       "project_number": 906,

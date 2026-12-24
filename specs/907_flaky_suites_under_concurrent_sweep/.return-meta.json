@@ -1,10 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 13,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+      "summary": "Both phases complete: capture-ordering race and fixed-path collision fixed in the two named suites, and a concurrent-pair regression guard (date-shim-forced race, non-vacuousness check, static /tmp/ guard) landed and proven to fail against the pre-fix suites."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed the whole-second-tick capture-ordering race and a fixed /tmp/caseN.stderr path in test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh (Phase 1, commit 7d8797e60), then landed and registered a new regression guard, test-handoff-recover-outcome-concurrent.sh, that forces the race deterministically via a date -u +%s delay shim and was proven to fail against pre-fix copies of both suites (Phase 2, commit c8d790c5f)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/tests/test-handoff-dispatch-identity.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-recover-outcome.sh",
+    "agent-system/extensions/core/scripts/tests/test-handoff-recover-outcome-concurrent.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Pattern for forcing a timing race deterministically in a bash regression guard: build a PATH shim for the system binary (resolve the REAL binary path BEFORE prepending the shim dir to PATH, to avoid the shim exec'ing itself), delay only an exact-argv match (e.g. `date -u +%s`, not every invocation of the binary), log each delayed call to a per-instance file, and assert the log is non-empty so the guard cannot pass vacuously if the subject under test stops calling that exact form. Verified end-to-end on test-handoff-recover-outcome-concurrent.sh: 10.3s for 4 concurrent shimmed instances, all green on fixed code, all red (rc=1) on pre-fix copies.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "date shim",
+        "regression guard",
+        "non-vacuous",
+        "concurrent test",
+        "PATH shim"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's SELECT set resolves in DEPLOYED-tree mode by default, and the deployed .claude/ tree merges every loaded extension's test suites into one tests/ directory while each extension keeps its own suite-classification.data. A classification-coverage lint (lint-unit-integration-boundary.sh) run against the merged deployed tree therefore reports far more 'unclassified suite' violations than any one extension's own source-store count (observed: 16/274 deployed vs 6/222 core-only source-store) -- a deploy-merge artifact, not a regression, whenever none of the extra violating suites belongs to the extension actually being edited.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "deployed tree",
+        "suite-classification.data",
+        "multi-extension deploy",
+        "lint-unit-integration-boundary"
+      ]
+    },
+    {
+      "content": "For a bash test fixture whose verdict depends on a captured timestamp (`window_start=$(now_ts)` or similar) being compared against a file's mtime, capture the timestamp BEFORE writing the file, with a small negative margin (e.g. `$(( $(now_ts) - 5 ))`), not after. Capturing after the write races a whole-second tick between the write and the capture, which can make a brand-new fixture read as stale under load or host-clock granularity -- flaky only in combination with sibling suites or slow hosts, never when run alone, which makes it easy to misdiagnose as an unrelated regression.",
+      "category": "PATTERN",
+      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/summaries/01_concurrent-sweep-suite-isolation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "mtime race",
+        "window_start",
+        "flaky test",
+        "capture ordering",
+        "staleness check"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "concurrent-sweep flaky-suite diagnosis",
+      "predicate": "finding is",
+      "value": "A shell test suite that fails only when run beside its siblings under a concurrent sweep, and passes every time when run alone, is contending for shared state (a fixed path, an ordering race against wall-clock time, or a shared session id) rather than detecting a real regression -- the fix is to isolate the fixture, not to serialize the sweep (serializing would hide rather than fix the defect).",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "date -u +%s PATH-shim race-forcing technique",
+      "predicate": "technique is",
+      "value": "A bash regression guard can force a sub-second ordering race deterministically by shimming the `date` binary on PATH: resolve the real binary path before prepending the shim directory (so the shim never execs itself), delay only an exact-argv match (e.g. `[ \"$1\" = -u ] && [ \"$2\" = +%s ]`) by ~1.1s, and log each delayed call to a per-instance file so the guard can assert non-vacuousness (the shim was actually exercised) rather than silently passing if the subject stops calling that exact form.",
+      "ko_type": "technique",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-handoff-recover-outcome-concurrent.sh"
+    },
+    {
+      "subject": "mtime-based staleness check capture ordering",
+      "predicate": "correction is",
+      "value": "Capturing a comparison timestamp (e.g. window_start) AFTER writing the fixture file it will be compared against races a whole-second clock tick: the file's own mtime can land before the just-captured 'now', misreading a brand-new fixture as already stale. The fix is to capture the timestamp BEFORE the write, with a small negative margin (observed convention: -5s) to also absorb a kernel mtime clock reading slightly behind `date`.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh default resolution mode under a merged multi-extension deploy",
+      "predicate": "finding is",
+      "value": "verify-touched.sh's own derived SELECT suite set resolves in DEPLOYED-tree mode by default, not source-store mode. When the deployed .claude/ tree merges multiple extensions' test suites into one tests/ directory while each extension keeps its own suite-classification.data file, a classification-coverage lint run against that merged deployed tree reports far more violations than any single extension's own source-store count (measured: 16/274 deployed vs 6/222 core-only). This is a deploy-merge artifact to recognize and defer, not a regression to chase, whenever none of the extra violations names a file the current task actually touched.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh"
+    },
+    {
+      "subject": "proving a regression guard's non-vacuousness",
+      "predicate": "technique is",
+      "value": "To prove a new regression guard would actually have caught a since-fixed defect, build a copy of the pre-fix subject file(s) from the commit just before the fix landed, hardcode that copy's own SCRIPT_DIR/resolution variables to point at the real repository location (so shared libraries and the real system-under-test still resolve), and run the guard's own harness logic against those copies in a scratch directory outside the repository tree. A guard that passes on both the fixed and the pre-fix subject is vacuous regardless of how green it looks on the fixed code alone.",
+      "ko_type": "technique",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
