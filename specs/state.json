@@ -3462,7 +3462,8 @@
         "note": "One ready record on the sapience postflight write path; nothing else in the open backlog declares that territory."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-24"
       },
       "batches": [
         {
