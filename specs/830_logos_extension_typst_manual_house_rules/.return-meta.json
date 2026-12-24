@@ -1,12 +1,146 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/830_logos_extension_typst_manual_house_rules/summaries/01_logos-extension-typst-house-rules-summary.md",
+      "summary": "Implementation summary: the logos extension (41-rule inventory, nine-lint checker, full wiring), all four phases COMPLETED, owner decisions table recorded, verification detail and cross-task findings."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built the logos extension at agent-system/extensions/logos/: a 41-rule numbered inventory, a nine-lint checker ported with no dependency on the consumer repository, and full manifest/rule-file/docs wiring, taking its own task_type routed to the typst extension's existing agents and core's shared planner. All four plan phases closed COMPLETED; the extension loads, check-extension-docs.sh reports 'logos PASS', lint-routing-wiring.sh's logos-specific checks all pass, and the deployed lint's verdicts match the live consumer's own controls/ fixtures exactly."
+  },
+  "modified_files": [
+    "agent-system/extensions/README.md",
+    "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
+    "agent-system/extensions/logos/EXTENSION.md",
+    "agent-system/extensions/logos/README.md",
+    "agent-system/extensions/logos/context/project/logos/README.md",
+    "agent-system/extensions/logos/context/project/logos/patterns/appendix-proof-pattern.md",
+    "agent-system/extensions/logos/context/project/logos/standards/lean-citation.md",
+    "agent-system/extensions/logos/context/project/logos/standards/manual-structure.md",
+    "agent-system/extensions/logos/context/project/logos/standards/notation.md",
+    "agent-system/extensions/logos/context/project/logos/standards/ordering-and-references.md",
+    "agent-system/extensions/logos/context/project/logos/standards/proofs-in-appendix.md",
+    "agent-system/extensions/logos/context/project/logos/standards/revision-protocol.md",
+    "agent-system/extensions/logos/context/project/logos/standards/statement-environments.md",
+    "agent-system/extensions/logos/context/project/logos/standards/tables-and-figures.md",
+    "agent-system/extensions/logos/context/project/logos/standards/terminology.md",
+    "agent-system/extensions/logos/context/project/logos/standards/typst-overrides.md",
+    "agent-system/extensions/logos/context/project/logos/standards/writing-style.md",
+    "agent-system/extensions/logos/context/project/logos/templates/appendix-template.md",
+    "agent-system/extensions/logos/context/project/logos/templates/chapter-template.md",
+    "agent-system/extensions/logos/index-entries.json",
+    "agent-system/extensions/logos/manifest.json",
+    "agent-system/extensions/logos/rules/logos-manual.md",
+    "agent-system/extensions/logos/scripts/lib/logos-lean-index.awk",
+    "agent-system/extensions/logos/scripts/lib/logos-lint-harness.typ",
+    "agent-system/extensions/logos/scripts/lib/logos-prose-stream.awk",
+    "agent-system/extensions/logos/scripts/logos-manual-lint.sh",
+    "agent-system/extensions/logos/scripts/logos-verify.sh",
+    "agent-system/extensions/logos/scripts/tests/test-logos-manual-lint.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "typst query/compile refuses a query or main file located outside its own --root. A generic compiled-document query harness (a .typ file) meant to be shared across many consuming documents cannot simply live beside the invoking shell script's own scripts/lib/ directory -- it must be copied into the target document's own Typst root for the duration of each typst query/compile invocation and removed afterward (e.g. via a trap-based cleanup). This is why a design like the consumer's own check-manual.sh keeps its lint.typ harness permanently inside the Typst root rather than beside the script.",
+      "category": "TECHNIQUE",
+      "source_artifact": "agent-system/extensions/logos/scripts/logos-manual-lint.sh",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "typst",
+        "query",
+        "root-containment",
+        "compiled-document-harness"
+      ]
+    },
+    {
+      "content": "A bash single-quoted script embedding a gawk/awk /regex/ literal that begins with a slash-word-colon shape (e.g. /module:.../ ) is read by lint-dead-command-recommendations.sh as a candidate slash-command reference ('/module') with no definition file, producing a VIOLATION -- not merely an EXEMPT report. The fix is to rewrite the match() call to use a double-quoted dynamic-regexp string (match($0, \"module:...\") instead of match($0, /module:.../)) -- functionally identical in gawk/POSIX awk, and it removes the literal slash-prefixed substring the lint's heuristic keys on.",
+      "category": "PATTERN",
+      "source_artifact": "agent-system/extensions/logos/scripts/logos-manual-lint.sh",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-dead-command-recommendations",
+        "gawk-regex",
+        "false-positive",
+        "shell-script"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's own nvim --headless invocation only force-loads 'core' then calls manager.resync_all(), which re-deploys every extension ALREADY marked active in .claude-extensions.json -- it has no flag to newly activate a not-yet-loaded extension. The sanctioned headless path for a FIRST-TIME extension load is a direct nvim --headless -c \"lua local manager = ext_init.create(ext_config.claude()); manager.load(name, {confirm=false, force=true, project_dir=TARGET})\" call (the same pattern test-deploy-propagation.sh's Assertion G already uses to headlessly load sapience into a scratch target), followed by an ordinary deploy-headless.sh resync to pick up any further source-store edits.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/830_logos_extension_typst_manual_house_rules/progress/phase-4-progress.json",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-headless",
+        "manager.load",
+        "first-time-load",
+        "headless-nvim",
+        "extension-loading"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "typst query --root containment",
+      "value": "typst query and typst compile refuse a target file located outside the directory named by --root. A query harness shared across many consuming documents must be copied into the target document's own Typst root for the duration of each invocation (and removed afterward), rather than living beside the invoking script.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/logos/scripts/logos-manual-lint.sh"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh false positive on gawk regex literals",
+      "value": "A gawk/awk /regex/ literal beginning with a slash-word-colon shape (e.g. /module:.../ ) inside a single-quoted bash script is misread by lint-dead-command-recommendations.sh as a dead slash-command reference. Rewriting as a double-quoted dynamic-regexp string (match($0, \"module:...\")) is functionally identical in gawk and removes the false positive.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/logos/scripts/logos-manual-lint.sh:234"
+    },
+    {
+      "subject": "headless first-time extension load",
+      "value": "deploy-headless.sh only resyncs extensions already marked active in .claude-extensions.json; it cannot newly activate one. The sanctioned headless path for a first-time load is a direct nvim --headless manager.load(name, {confirm=false, force=true, project_dir=...}) call, the same pattern test-deploy-propagation.sh's Assertion G uses for sapience.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "specs/830_logos_extension_typst_manual_house_rules/progress/phase-4-progress.json"
+    },
+    {
+      "subject": "cross-extension task-type routing, confirmed live end to end",
+      "value": "An extension with its own task_type and no agents of its own, routing_agents pointing entirely at another extension's agents plus core's shared planner-agent, passes both lint-routing-wiring.sh and check-extension-docs.sh cleanly and deploys/loads correctly end to end on a real repository -- confirming, beyond the scratch-tree probe the research/plan phases ran, that this layering shape works against a live deploy.",
+      "predicate": "decision confirmed",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/logos/manifest.json"
+    },
+    {
+      "subject": "generate-context-line-counts.sh --only path format",
+      "value": "generate-context-line-counts.sh's --only flag requires repo-root-relative FULL paths (agent-system/extensions/<ext>/context/<entry.path>), not the bare index-entries.json entry.path value (project/<ext>/...). Passing the bare form is refused with 'does not resolve to any known index-entries.json entry' even though the entry genuinely exists.",
+      "predicate": "correction to",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "concurrent registration into a shared hand-maintained array",
+      "value": "When two concurrent tasks each add one literal to the same hand-maintained array (engine_written_state_paths()), the correct new expected test count must come from re-reading the array's OBSERVED length immediately before editing, not from the plan's own carried starting-commit baseline plus one -- a concurrent sibling's own literal may have already landed, as task 888's translation literal had, making the correct count 30 rather than a naive 29.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
     "phases_total": 4
   }
 }

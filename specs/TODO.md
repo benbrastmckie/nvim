@@ -13,14 +13,10 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,833,887,891,906,912,916,918,919 | -- | literature, neovim, orchestrator, ... |
 | 2 | 883,917 | 887,916,918 | cloud-offload, in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
-
-### Extensions
-
-830 [IMPLEMENTING] — Create a logos extension on top of typst: house rules,...
 
 ### Literature
 
@@ -630,12 +626,13 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
 - **Research**: [830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md]
 - **Plan**: [830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md]
+- **Summary**: [830_logos_extension_typst_manual_house_rules/summaries/01_logos-extension-typst-house-rules-summary.md]
 
 **Description**: Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.
 

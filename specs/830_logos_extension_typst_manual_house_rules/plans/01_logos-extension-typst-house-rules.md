@@ -1,7 +1,7 @@
 # Implementation Plan: Task #830
 
 - **Task**: 830 - Create the `logos` extension at `agent-system/extensions/logos/`
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md

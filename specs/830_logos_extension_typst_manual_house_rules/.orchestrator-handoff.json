@@ -1,37 +1,16 @@
 {
-  "task_number": 830,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1798101957_a7178a_830",
-  "dispatch_seq": 9,
-  "phases_completed": 0,
-  "phases_total": 4,
-  "summary": "Authored a four-phase, three-wave implementation plan for the logos extension at agent-system/extensions/logos/, taking its own task_type routed to the typst extension's agents per the owner's cycle-1 decision. The plan treats the work as a port of the consumer repository's already-proven typst/shared/ house-style system (nine mechanical lints, nine statement environments, the label scheme) plus genuinely new content (reserved terminology, the seven-pass revision protocol, the numbered typst-override statement). Eight owner decisions are recorded in the plan's own Decisions table; the single open one (whether 'axiom' belongs in the decision procedure, given it appears nowhere in the live 36-chapter corpus) is relayed as a non-blocking user_decision. Baselines were measured at starting commit 6217b5fbc before authoring, so Phase 3/4 criteria naming check-extension-docs.sh are phrased baseline-relative against task 888's two in-flight translation findings.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 20,
+  "summary": "Built the logos extension at agent-system/extensions/logos/: a 41-rule numbered inventory, a nine-lint checker ported with no dependency on the consumer repository, and full manifest/rule-file/docs wiring, taking its own task_type routed to the typst extension's existing agents and core's shared planner. All four plan phases closed COMPLETED; the extension loads, check-extension-docs.sh reports 'logos PASS', lint-routing-wiring.sh's logos-specific checks all pass (the two residual overall failures belong to a concurrent sibling task's translation extension), and the deployed lint's verdicts match the live consumer's own controls/ fixtures exactly.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/830_logos_extension_typst_manual_house_rules/plans/01_logos-extension-typst-house-rules.md",
-      "summary": "Four-phase plan (3 waves, 8.5h) for the logos extension: context tree, ported lint plus test suite and verification hook, wiring and registration, then load-deploy-and-confirm."
+      "type": "summary",
+      "path": "specs/830_logos_extension_typst_manual_house_rules/summaries/01_logos-extension-typst-house-rules-summary.md",
+      "summary": "Implementation summary: the logos extension (41-rule inventory, nine-lint checker, full wiring), all four phases COMPLETED, owner decisions table recorded, verification detail and cross-task findings."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the novel cross-extension routing shape is already probe-validated, baselines are measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "lint-routing-wiring.sh measured green at starting commit 6217b5fbc (267 passed / 0 failed)",
-      "check-extension-docs.sh measured at 2 issues at the same commit, both from task 888's in-flight translation extension",
-      "validate-artifact.sh reports 0 warnings on the finished plan",
-      "plan-file-scope-harvest.sh harvests all 28 declared paths plus the __WHOLE_TREE__ sentinel cleanly"
-    ]
-  },
-  "user_decision": {
-    "question": "The task description enumerates 'axiom' among the elements the statement-environment decision procedure must cover, but axiom appears nowhere in the live two-manual, 36-chapter Logos corpus (not as an environment, not as a label prefix, not in either manual's STYLE.md), and both source reports silently excluded it too. Should the logos extension's decision procedure omit axiom, or add it as a new environment the consumers do not yet use?",
-    "options": [
-      "Omit axiom -- match the live consumer precedent, and state the omission with its rationale in statement-environments.md",
-      "Add axiom -- honour the task description's enumeration literally, introducing an environment and an ax: label prefix no consumer currently uses"
-    ],
-    "recommended": "Omit axiom -- match the live consumer precedent, and state the omission with its rationale in statement-environments.md",
-    "blocking": false
-  }
+  "phases_completed": 4,
+  "phases_total": 4,
+  "blockers": []
 }
