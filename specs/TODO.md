@@ -70,7 +70,7 @@ next_project_number: 921
 
 ### Core Agent System
 
-888 [PLANNING] — Translation extension: the five root files and the twelve...
+888 [PLANNED] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 896 [RESEARCHING] — Admission reads what a dispatch will write: a subtractive...
 898 [RESEARCHING] — Make gate verdicts and cost measurements load-aware
@@ -489,7 +489,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (planned)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
@@ -510,10 +510,11 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 ---
 
 ### 888. Translation extension: the five root files and the twelve context files
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Plan**: [888_translation_extension_skeleton_and_routing/plans/01_translation-extension-skeleton-routing.md]
 
 **Description**: Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.
 

@@ -2032,7 +2032,7 @@
     {
       "project_number": 888,
       "project_name": "translation_extension_skeleton_and_routing",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Translation extension: the five root files and the twelve context files",
       "description": "Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.\n\nThe design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section \"The Extension Design\"); read that and its research report before writing a file. A disagreement with it is a finding to record.\n\nFILES.\n- 888, five root files: `manifest.json` (name `translation`, `task_type` \"typescript:port\", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.\n- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.\n- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.\n\nROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for \"typescript:port\" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type \"port\", with keyword overrides and hard contracts moved to the bare key. No third form.\n\nKNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.\n\nDONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.",
@@ -2040,27 +2040,35 @@
       "dependencies": [],
       "file_scope": [
         "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-engine-written-state-paths-lib.sh",
         "agent-system/extensions/translation/EXTENSION.md",
         "agent-system/extensions/translation/README.md",
-        "agent-system/extensions/translation/index-entries.json",
-        "agent-system/extensions/translation/manifest.json",
-        "agent-system/extensions/translation/opencode-agents.json",
         "agent-system/extensions/translation/context/project/translation/README.md",
         "agent-system/extensions/translation/context/project/translation/domain/argument-parsing.md",
         "agent-system/extensions/translation/context/project/translation/domain/exit-code-conventions.md",
         "agent-system/extensions/translation/context/project/translation/domain/flock-to-typed-lock.md",
         "agent-system/extensions/translation/context/project/translation/domain/jq-to-typed-data.md",
         "agent-system/extensions/translation/context/project/translation/domain/subprocess-policy.md",
-        "agent-system/extensions/translation/context/project/translation/patterns/test-strategy-translation.md",
         "agent-system/extensions/translation/context/project/translation/patterns/known-failing-ledger.md",
         "agent-system/extensions/translation/context/project/translation/patterns/port-pipeline-stages.md",
         "agent-system/extensions/translation/context/project/translation/patterns/shared-registration-census.md",
         "agent-system/extensions/translation/context/project/translation/patterns/shell-native-seam.md",
-        "agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md"
+        "agent-system/extensions/translation/context/project/translation/patterns/test-strategy-translation.md",
+        "agent-system/extensions/translation/context/project/translation/standards/module-map-schema.md",
+        "agent-system/extensions/translation/index-entries.json",
+        "agent-system/extensions/translation/manifest.json",
+        "agent-system/extensions/translation/opencode-agents.json",
+        "specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/888_translation_extension_skeleton_and_routing/plans/01_translation-extension-skeleton-routing.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan: context files, root files plus core registration, routing probe and gate."
+        }
+      ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T08:46:44Z",
+      "last_updated": "2026-12-24T09:07:35Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_extension_skeleton_and_routing",
@@ -2080,12 +2088,13 @@
       },
       "dependency_rationale": {},
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Seventeen prose and declaration files at named paths, with the design settled in a closed design record; one light plan orders the files and the routing probe.",
+        "verdict": "implement",
+        "rationale": "Every file path, the manifest's full content, and the probe's mechanism are settled against the closed design record and live code reads; the two spec defects found are resolved in the plan, not left open.",
         "evidence": [
-          "Every file path is named in file_scope",
-          "Design carried by the closed record port_pipeline_and_translation_extension_design",
-          "Only measurement owed is the routing probe, with a pre-authorized fallback"
+          "All 18 declared paths named in specs/state.json file_scope; design settled in the closed record port_pipeline_and_translation_extension_design",
+          "engine_written_state_paths() measured at 28 at HEAD, so the description's stated post-edit count of 28 is one low; corrected to 29 with its suite's literal declared in the same phase",
+          "ROUTE_MANIFEST_ROOT and skill_get_extension_dir read live, giving the probe a runnable staging mechanism without loading the extension",
+          "Phase 2 tier raised to full on a measured suite_selection_select call, not judgment"
         ]
       },
       "route_verdict_history": [
@@ -2095,6 +2104,13 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:12Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-24T09:07:35Z",
+          "disposition": "accepted"
         }
       ],
       "route_verdict_usage": {
@@ -2102,7 +2118,7 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798101957_a7178a_888"
+      "session_id": "sess_1798101957_a7178a"
     },
     {
       "project_number": 891,
