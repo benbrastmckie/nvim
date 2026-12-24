@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
-# PreToolUse hook: BLOCKS task-number citations in authored deliverables via exit code 2.
-# Triggers on Write/Edit to any path outside specs/** (task-management artifacts are exempt --
-# task numbers are expected there). Blocking: denies the write via exit 2 + stderr message when
-# a citation is found; exits 0 (silent) otherwise, and fails OPEN (exit 0) if its own shared
-# pattern library cannot be sourced -- a broken guard must never block every write in the repo.
+# UNREGISTERED as of the commit-time citation enforcement change (see below) -- this hook is no
+# longer wired into any PreToolUse matcher in either settings surface. Kept on disk, with its own
+# regression suite (scripts/tests/test-validate-no-task-references.sh) still exercised directly,
+# as a dormant capability and a record of the Write-path scanning logic the shared library
+# (scripts/lib/task-reference-patterns.sh) still backs -- not dead weight to be deleted outright,
+# since nothing else in the repo currently depends on its absence.
 #
-# Modeled on guard-destructive-git.sh: blocks via exit code 2 + a stderr message (NOT
-# permissionDecision: deny, which is documented-buggy for allow-listed Write/Edit tool calls --
-# see settings.json's permissions.allow bare "Write"/"Edit" entries and GH issues #4669, #13214,
-# #18312). MUST be registered bare (no `2>/dev/null || echo '{}'` wrapper) -- that wrapper
-# converts exit 2 into exit 0 and silently disables the block; see root-files/settings.json's
-# PreToolUse registration.
+# WHY THIS WAS DROPPED, NOT JUST NARROWED: the plan originally expected to narrow this hook's
+# registration from `Write|Edit` to `Write` only (keeping a per-WRITE check, dropping only the
+# per-EDIT reconstruction cost). A measurement gate at implementation time re-tested the Write
+# path itself on a multi-megabyte payload (5.5 MB, matching the report's own Edit-path fixture
+# size) and found it is ALSO not negligible: ~1.1-1.3 s wall-clock, measured directly against
+# this file at HEAD before any edit. This is NOT the Edit path's O(file-size) disk-reconstruction
+# cost (this hook's Write path never read the on-disk file) -- it is the cost of several separate
+# `jq` passes each re-parsing the same multi-megabyte JSON payload (TOOL_JSON extraction, then a
+# further `.content` extraction). Per the plan's Decision ("the Write matcher is retained...
+# subject to a measurement gate... if it is not [negligible], drop the Write matcher too"), both
+# registrations (this hook and validate-no-record-versioning.sh) were removed from
+# PreToolUse:Write|Edit in both settings surfaces instead of narrowed. Citation and
+# record-versioning enforcement for BOTH the Write and Edit cases now lives entirely at commit
+# time: scripts/check-staged-citations.sh, called from git-commit-scoped.sh's own V15 gate and
+# from hooks/guard-commit-citations.sh's bypass-coverage backstop, both of which scan the staged
+# diff (proportional to the DIFF, not the file) rather than a whole-payload scan proportional to
+# the file's full size.
 #
-# Rationale: .claude/rules/no-task-references-in-deliverables.md -- deliverable files (code,
+# ORIGINAL RATIONALE (retained for the dormant Write-path logic below):
+# .claude/rules/no-task-references-in-deliverables.md -- deliverable files (code,
 # docs, .claude/ context/standards/etc.) must not cite ephemeral task-management metadata like
 # "task N" or "tasks N-M", since task numbers are renumbered during vault operations and are
 # meaningless to a future reader with no access to (or interest in) the task tracker. Durable
@@ -23,16 +36,12 @@
 # -- this hook consumes that taxonomy mechanically via the shared library, never re-implementing
 # exemption logic of its own.
 #
-# Write vs. Edit resolution basis: a Write's `content` is already the complete, self-contained
-# new file -- its exemption decision is made from that payload alone, and the on-disk file (the
-# STALE pre-write state) is never consulted. An Edit's `new_string` is only a fragment, so a
-# file-wide marker pair living outside the edited span is otherwise invisible to a payload-only
-# scan; the Edit path below reconstructs the post-edit file (on-disk content with `old_string`
-# spliced to `new_string`) and resolves exemption region-aware, over the inserted lines only,
-# against that reconstruction. Any edit this reconstruction cannot trust (a new file, an
-# absent/unmatched `old_string`, an ambiguous occurrence count, an unreadable target) degrades to
-# exactly today's payload-only scan of `new_string` alone -- never a looser or stricter verdict
-# than before this resolution existed.
+# Scanning basis (Write-path-only, since this file's Edit-path reconstruction code was removed
+# alongside the registration drop above): the payload's `content` (or `new_string`, for a
+# synthetic/legacy payload shape) is scanned directly, stripped of marker-exempted regions, via
+# the shared library -- no on-disk read, no reconstruction. This is unchanged from the hook's
+# original Write-path behavior; only the now-dead Edit-path reconstruction and the registration
+# itself were removed.
 
 set -euo pipefail
 
@@ -146,165 +155,21 @@ scan_and_block() {
   fi
 }
 
-# ─── Tool-path discrimination: by field presence, never by tool_name ──────────────────────────
-# The existing suites' synthetic payloads carry only tool_input (no tool_name at all), and the
-# CLAUDE_TOOL_INPUT env fallback carries no tool name either -- a tool_name dependency would
-# silently change which path the tests exercise. `content` present means Write; `old_string` or
-# `new_string` present means Edit. Neither present (some other Write/Edit variant, or a
-# degenerate fixture) falls through the Write branch, where an empty CONTENT exits 0 exactly as
-# before this phase existed.
-HAS_CONTENT=$(echo "$TOOL_JSON" 2>/dev/null | jq -r 'has("content")' 2>/dev/null) || HAS_CONTENT="false"
-HAS_OLD=$(echo "$TOOL_JSON" 2>/dev/null | jq -r 'has("old_string")' 2>/dev/null) || HAS_OLD="false"
-HAS_NEW=$(echo "$TOOL_JSON" 2>/dev/null | jq -r 'has("new_string")' 2>/dev/null) || HAS_NEW="false"
+# ─── Write-path scan (the only remaining path; the Edit-path reconstruction that used to live
+# here was removed along with this hook's PreToolUse registration -- see header) ───────────────
+# CONTENT comes only from this call's own complete new content; the on-disk file is never read.
+# `.new_string` is kept as a fallback purely so any pre-existing synthetic test payload shaped
+# like a legacy Edit call (no `content` key) still resolves to something scannable -- this hook
+# is unregistered, so no real Edit payload reaches it in practice.
+CONTENT=$(echo "$TOOL_JSON" 2>/dev/null | jq -r '.content // .new_string // empty' 2>/dev/null) || true
 
-if [ "$HAS_CONTENT" != "true" ] && { [ "$HAS_OLD" = "true" ] || [ "$HAS_NEW" = "true" ]; }; then
-  TOOL_MODE="edit"
-else
-  TOOL_MODE="write"
-fi
-
-if [ "$TOOL_MODE" = "write" ]; then
-  # ─── Write path: UNCHANGED. CONTENT comes only from this call's own complete new content; the
-  # on-disk file (the stale pre-write state) is never read here -- it would be the wrong basis
-  # for a Write's exemption decision entirely. ──────────────────────────────────────────────────
-  CONTENT=$(echo "$TOOL_JSON" 2>/dev/null | jq -r '.content // .new_string // empty' 2>/dev/null) || true
-
-  # No content captured (e.g. a Write/Edit variant this hook doesn't recognize) -- nothing to
-  # scan, never block.
-  if [ -z "$CONTENT" ]; then
-    exit 0
-  fi
-
-  # Strip marker-exempted regions (Exemption Taxonomy categories 2-4, 6-7) before matching,
-  # exactly as check-task-references.sh does -- neither consumer implements exemption filtering
-  # itself.
-  SCANNABLE="$(printf '%s' "$CONTENT" | strip_exempt_regions)" || true
-  scan_and_block "$SCANNABLE"
+# No content captured -- nothing to scan, never block.
+if [ -z "$CONTENT" ]; then
   exit 0
 fi
 
-# ─── Edit path: region-aware resolution over the reconstructed post-edit file ──────────────────
-NEW_STRING=$(echo "$TOOL_JSON" 2>/dev/null | jq -r '.new_string // empty' 2>/dev/null) || true
-OLD_STRING=$(echo "$TOOL_JSON" 2>/dev/null | jq -r '.old_string // empty' 2>/dev/null) || true
-REPLACE_ALL=$(echo "$TOOL_JSON" 2>/dev/null | jq -r '.replace_all // false' 2>/dev/null) || REPLACE_ALL="false"
-
-# Nothing inserted -- nothing to scan, never block (mirrors the Write path's empty-CONTENT exit).
-if [ -z "$NEW_STRING" ]; then
-  exit 0
-fi
-
-# degrade_edit: fall back to exactly today's payload-only behavior -- scan new_string alone,
-# stripped of its own markers. Used whenever the post-edit reconstruction cannot be trusted.
-degrade_edit() {
-  local scannable
-  scannable="$(printf '%s' "$NEW_STRING" | strip_exempt_regions)" || true
-  scan_and_block "$scannable"
-  exit 0
-}
-
-# No old_string to locate on disk -- nothing to reconstruct against. Degrade immediately,
-# without attempting a disk read at all.
-if [ -z "$OLD_STRING" ]; then
-  degrade_edit
-fi
-
-# Attempt the disk read. A new file, a race, or a permissions failure all degrade silently --
-# no error, no warning noise, exactly today's verdict for this edit.
-if ! ON_DISK="$(cat "$FILE" 2>/dev/null)"; then
-  degrade_edit
-fi
-
-# splice_edit: one linear awk pass that counts the literal, non-overlapping occurrences of
-# old_string, splices in new_string, and records each insertion's 1-based line range in the merged
-# content: start = (newlines before the insertion) + 1, end = start + (newlines in new_string).
-# Each input is read as one record (RS is a control byte, rejoined if a file does contain it),
-# because appending line by line would copy the whole buffer once per line.
-# awk's index() is a literal search, so no metacharacter in old_string can alter its meaning.
-# Bash's own `${var%%"$needle"*}` / `${var#*"$needle"}` are NOT used: they are quadratic in the
-# length of the file, and on a multi-megabyte target they outlive the harness's hook timeout,
-# which lets the edit through unscanned.
-#
-# stdout: line 1 the occurrence count, line 2 the space-separated "start:end" ranges, then the
-# merged content. Lines 2 onward are omitted when the count is a merge failure (zero occurrences,
-# or more than one with replace_all false).
-splice_edit() {
-  LC_ALL=C awk -v ALL="$REPLACE_ALL" -v RS='\001' '
-    function nl(s,   t) { t = s; return gsub(/\n/, "", t) }
-    FNR == 1 { part++ }
-    { buf[part] = (FNR == 1) ? $0 : buf[part] RS $0 }
-    END {
-      old = buf[1]; new = buf[2]; rest = buf[3]
-      sub(/^x/, "", old); sub(/^x/, "", new); sub(/^x/, "", rest)
-      len = length(old); newnl = nl(new); line = 1; n = 0
-      while ((at = index(rest, old)) > 0) {
-        pre[++n] = substr(rest, 1, at - 1)
-        rest = substr(rest, at + len)
-      }
-      print n
-      if (n == 0 || (n > 1 && ALL != "true")) exit
-      for (i = 1; i <= n; i++) {
-        line += nl(pre[i])
-        printf "%s%d:%d", (i > 1 ? " " : ""), line, line + newnl
-        line += newnl
-      }
-      printf "\n"
-      for (i = 1; i <= n; i++) printf "%s%s", pre[i], new
-      printf "%s", rest
-    }
-  ' <(printf 'x%s' "$OLD_STRING") <(printf 'x%s' "$NEW_STRING") <(printf 'x%s' "$ON_DISK")
-}
-
-if ! SPLICED="$(splice_edit)"; then
-  degrade_edit
-fi
-{ IFS= read -r OCC_COUNT; IFS= read -r RANGES; } < <(printf '%s\n\n' "${SPLICED:0:1048576}") || true
-
-# Occurrence-count guard: zero occurrences, or more than one with replace_all false, is a merge
-# failure -- degrade. Never a looser or stricter verdict than today's.
-if ! [[ "$OCC_COUNT" =~ ^[0-9]+$ ]] || [ "$OCC_COUNT" -eq 0 ]; then
-  degrade_edit
-fi
-if [ "$OCC_COUNT" -gt 1 ] && [ "$REPLACE_ALL" != "true" ]; then
-  degrade_edit
-fi
-
-RANGE_STARTS=()
-RANGE_ENDS=()
-for r in $RANGES; do
-  RANGE_STARTS+=("${r%%:*}")
-  RANGE_ENDS+=("${r##*:}")
-done
-MERGED="${SPLICED:$(( ${#OCC_COUNT} + ${#RANGES} + 2 ))}"
-
-# Run exempt_line_mask over the merged content (process substitution, not a <<< here-string --
-# a here-string appends an extra trailing newline, which would desynchronize this mask array
-# from the line array below by one entry whenever MERGED already ends in a newline).
-mapfile -t MASK_ARR < <(printf '%s' "$MERGED" | exempt_line_mask)
-mapfile -t MERGED_LINES < <(printf '%s' "$MERGED")
-
-# The edit is exempt iff every line in every recorded inserted range is masked exempt; if so,
-# exit 0 without pattern-matching those lines at all -- a covered-but-literally-matching line is
-# the entire point of a marker. Otherwise collect only the non-exempt lines of the inserted
-# ranges for scanning -- never the rest of the file.
-ALL_EXEMPT=1
-NONEXEMPT=""
-for idx in "${!RANGE_STARTS[@]}"; do
-  RANGE_START="${RANGE_STARTS[$idx]}"
-  RANGE_END="${RANGE_ENDS[$idx]}"
-  L="$RANGE_START"
-  while [ "$L" -le "$RANGE_END" ]; do
-    MASK_VAL="${MASK_ARR[$((L - 1))]:-0}"
-    if [ "$MASK_VAL" != "1" ]; then
-      ALL_EXEMPT=0
-      NONEXEMPT="${NONEXEMPT}${MERGED_LINES[$((L - 1))]:-}"$'\n'
-    fi
-    L=$((L + 1))
-  done
-done
-
-if [ "$ALL_EXEMPT" -eq 1 ]; then
-  exit 0
-fi
-
-scan_and_block "$NONEXEMPT"
+# Strip marker-exempted regions (Exemption Taxonomy categories 2-4, 6-7) before matching, exactly
+# as check-task-references.sh does -- neither consumer implements exemption filtering itself.
+SCANNABLE="$(printf '%s' "$CONTENT" | strip_exempt_regions)" || true
+scan_and_block "$SCANNABLE"
 exit 0

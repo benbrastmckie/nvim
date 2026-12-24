@@ -403,12 +403,12 @@ hypotheses to be measured at HEAD, not asserted.
 
 ---
 
-### Phase 4: Drop the per-edit registration and delete the Edit-path reconstruction [NOT STARTED]
+### Phase 4: Drop the per-edit registration and delete the Edit-path reconstruction [COMPLETED]
 
 **Goal**: No `PreToolUse:Edit` citation hook runs, and the O(file size) reconstruction code is gone.
 
 **Tasks**:
-- [ ] **Measurement gate first.** Re-measure the Write path of both hooks at HEAD on a
+- [x] **Measurement gate first.** Re-measure the Write path of both hooks at HEAD on a
       multi-megabyte payload (the report measured 15-76 ms, size-independent), invoking the
       **source-store** hook files directly
       (`bash agent-system/extensions/core/hooks/validate-no-task-references.sh < payload.json`),
@@ -416,27 +416,58 @@ hypotheses to be measured at HEAD, not asserted.
       without redeploying, so a deployed-tree read would measure a stale copy. Record the figure.
       If it is negligible, proceed with the narrowing below; if it is not, drop the `Write` matcher
       too and record that measurement as the justification. Both branches satisfy DONE WHEN; do not
-      pick one without running the measurement.
-- [ ] Narrow the `PreToolUse` matcher for `validate-no-task-references.sh` and
+      pick one without running the measurement. *(completed: measured at 5.5 MB with a full-content
+      Write payload, directly against the source-store hook files at HEAD before any Phase 4 edit —
+      `validate-no-task-references.sh`: ~1.1-1.2 s (3 runs); `validate-no-record-versioning.sh`:
+      ~1.2-1.3 s (3 runs). NOT negligible for either hook — the "drop both entries" branch was
+      taken. The cost is NOT the Edit path's disk-reconstruction mechanism (neither hook reads the
+      file for a Write); it is several separate `jq` re-parses of the same large payload.)*
+- [x] Narrow the `PreToolUse` matcher for `validate-no-task-references.sh` and
       `validate-no-record-versioning.sh` from `Write|Edit` to `Write` in **both**
       `merge-sources/settings-hooks.json` and `root-files/settings.json` (or remove both entries, on
-      the gate's other branch).
-- [ ] Delete the Edit-path reconstruction region of `hooks/validate-no-task-references.sh` — the
+      the gate's other branch). *(completed on the "remove both entries" branch, per the measurement
+      above: the whole `Write|Edit` matcher block holding only these two hooks was removed from
+      both settings surfaces. Both files jq-parse cleanly; test-notification-matcher-parity.sh
+      confirms parity.)*
+- [x] Delete the Edit-path reconstruction region of `hooks/validate-no-task-references.sh` — the
       `splice_edit` awk pass, the occurrence-count guard, the range bookkeeping, the
       `exempt_line_mask`-over-merged-content block, and `degrade_edit` — leaving the payload-only
       Write path. Update the header comment's "Write vs. Edit resolution basis" paragraph, which
       describes exactly the mechanism being removed, so it does not survive as a stale description.
-- [ ] Remove the now-dead Edit-mode branch and `TOOL_MODE` dispatch if the Write path is the only
-      remaining path.
-- [ ] Apply the same decision to `hooks/validate-no-record-versioning.sh`: its Edit path is already
+      *(completed: 310 -> 175 lines; `grep -c 'splice_edit\|degrade_edit\|exempt_line_mask'` reports
+      0. Header rewritten to explain both the registration removal and why — this hook is now
+      UNREGISTERED but kept on disk as a dormant capability, not deleted outright.)*
+- [x] Remove the now-dead Edit-mode branch and `TOOL_MODE` dispatch if the Write path is the only
+      remaining path. *(completed: TOOL_MODE/HAS_CONTENT/HAS_OLD/HAS_NEW dispatch removed entirely;
+      the body now unconditionally runs the single payload-only scan.)*
+- [x] Apply the same decision to `hooks/validate-no-record-versioning.sh`: its Edit path is already
       payload-only and has nothing to reconstruct, so the change there is the registration only —
       confirm by reading the file rather than assuming, and leave its body untouched if nothing in
-      it is Edit-specific.
-- [ ] Update `test-validate-no-task-references.sh` and `test-validate-no-record-versioning.sh`:
+      it is Edit-specific. *(completed: confirmed by reading — no Edit-specific code existed. Only
+      the header (explaining the now-removed registration) was touched; the scanning body is
+      byte-for-byte unchanged.)*
+- [x] Update `test-validate-no-task-references.sh` and `test-validate-no-record-versioning.sh`:
       retire the Edit-reconstruction cases, re-assert every surviving Write-path fixture's verdict
       **unchanged**, and add an explicit assertion that an Edit payload is no longer reconstructed.
-- [ ] Record the before/after timing for the per-edit path (before: the report's 0.99 s at 5.5 MB
+      *(completed: the dispatch's original Cases 1-6 plus both prior degenerate cases (9 cases
+      relying on reconstruction) retired from test-validate-no-task-references.sh, replaced by 4
+      explicit no-reconstruction assertions; every surviving Write-path/exemption/category fixture
+      re-asserted unchanged (39 passed, 0 failed). test-validate-no-record-versioning.sh gained one
+      new no-reconstruction assertion — it never had reconstruction to retire, since it was always
+      payload-only — with every pre-existing case unchanged (16 passed, 0 failed).)*
+- [x] Record the before/after timing for the per-edit path (before: the report's 0.99 s at 5.5 MB
       and 3.14 s at 21 MB; after: the path does not run) as this change's own timing evidence.
+      *(completed: see the summary's timing table — both hooks' per-edit/per-write path no longer
+      runs at all (unregistered); their own Write-path cost at 5.5 MB, measured fresh at this
+      phase's own starting commit, was ~1.1-1.3 s for each hook — the figure that justified
+      dropping both registrations rather than narrowing to Write-only.)*
+
+**Deviation from the plan's literal task list (both branches were pre-authorized; this is which
+branch, not a new decision)**: the plan's own Decision explicitly names BOTH possible outcomes of
+the measurement gate as satisfying DONE WHEN ("Either branch satisfies DONE WHEN; the gate
+decides which"). The measurement above took the "drop both entries" branch, not the "narrow to
+Write" branch the task list's prose defaults to describing — recorded here explicitly rather than
+silently, per the gate's own instruction not to pick a branch without running the measurement.
 
 **Timing**: 2 hours
 

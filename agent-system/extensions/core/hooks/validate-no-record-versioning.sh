@@ -1,4 +1,26 @@
 #!/usr/bin/env bash
+# UNREGISTERED as of the commit-time citation/record-versioning enforcement change -- this hook
+# is no longer wired into any PreToolUse matcher in either settings surface. Kept on disk, with
+# its own regression suite (scripts/tests/test-validate-no-record-versioning.sh) still exercised
+# directly, as a dormant capability -- not dead weight to be deleted outright.
+#
+# WHY: this hook's own per-Write/Edit cost was never the problem (payload-only, size-independent,
+# ~17-76 ms measured in the companion research report) -- its SIBLING,
+# hooks/validate-no-task-references.sh, was. The dispatch directed the SAME registration decision
+# for both hooks regardless (for consistency, and because payload-only scanning shares the same
+# known blind spot -- a marker pair outside the edited/written span -- that commit-time,
+# full-diff scanning removes). A measurement gate at implementation time additionally found that
+# `validate-no-task-references.sh`'s Write path (unlike this hook's) is ALSO not negligible at
+# multi-megabyte scale (~1.1-1.3 s, several separate `jq` passes over a large payload) -- see
+# that hook's own header for the full measurement. Both hooks were therefore unregistered
+# together rather than this one alone being narrowed to Write-only. Record-versioning
+# (BLOCKING-tier only) enforcement for both the Write and Edit cases now lives entirely at commit
+# time: scripts/check-staged-citations.sh, called from git-commit-scoped.sh's own V15 gate and
+# from hooks/guard-commit-citations.sh's bypass-coverage backstop.
+#
+# ORIGINAL RATIONALE (retained for the dormant scanning logic below, unchanged -- this hook's
+# BODY was not edited, since reading it confirmed nothing in it is Edit-specific; only the
+# registration was removed):
 # PreToolUse hook: BLOCKS record-versioning language in authored deliverables via exit code 2.
 # Triggers on Write/Edit to any path outside specs/** (task-management artifacts are exempt --
 # record-version language is expected there, per rules/no-record-versioning-in-deliverables.md).

@@ -248,27 +248,26 @@ else
   common_test_fail "shared-library-missing: expected exit 0 + warning, got exit=$nolib_code out='$nolib_out'"
 fi
 
-# ─── run_hook_edit: Edit-shaped payload (old_string/new_string), region-aware against the
-#     reconstructed post-edit file ────────────────────────────────────────────────────────────
-# run_hook_edit <file_path> <disk_content> <old_string> <new_string> [replace_all]
-# Writes disk_content to file_path (creating parent dirs under WORKDIR as needed), then pipes a
-# synthetic Edit-shaped PreToolUse payload to the hook, built via jq -n --arg (safe against
-# quotes/parens), mirroring run_hook/hook_exit_code's shape. replace_all, if given, is passed as
-# a JSON boolean; omitted means absent from the payload (the hook then defaults it to false).
+# ─── Edit-payload scanning: now PAYLOAD-ONLY, exactly like the Write path -- Phase 4 of task
+#     918's plan removed the region-aware post-edit reconstruction (splice_edit/degrade_edit/
+#     exempt_line_mask-over-merged-content) ENTIRELY, alongside dropping this hook's own
+#     PreToolUse registration (see the hook's own header for the measurement that motivated
+#     dropping the Write matcher too, not just narrowing it). Every case below that depended on
+#     disk reconstruction (the dispatch's original Cases 1-6, both prior "degenerate" cases) is
+#     RETIRED, replaced by the no-reconstruction assertions this phase's task list explicitly
+#     calls for. ────────────────────────────────────────────────────────────────────────────────
+# run_hook_edit <file_path> <disk_content> <old_string> <new_string>
+# Writes disk_content to file_path (so a regression that reintroduced disk reconstruction WOULD
+# be caught here), then pipes a synthetic Edit-shaped PreToolUse payload (old_string/new_string,
+# no content key) to the hook, asserting on exit code only.
 run_hook_edit() {
-  local file_path="$1" disk_content="$2" old_string="$3" new_string="$4" replace_all="${5:-}"
+  local file_path="$1" disk_content="$2" old_string="$3" new_string="$4"
   local out exit_code
   mkdir -p "$(dirname "$file_path")"
   printf '%s' "$disk_content" > "$file_path"
-  if [ -n "$replace_all" ]; then
-    out="$(jq -n --arg fp "$file_path" --arg old "$old_string" --arg new "$new_string" --argjson ra "$replace_all" \
-      '{tool_input: {file_path: $fp, old_string: $old, new_string: $new, replace_all: $ra}}' \
-      | bash "$HOOK" 2>&1 1>/dev/null)"
-  else
-    out="$(jq -n --arg fp "$file_path" --arg old "$old_string" --arg new "$new_string" \
-      '{tool_input: {file_path: $fp, old_string: $old, new_string: $new}}' \
-      | bash "$HOOK" 2>&1 1>/dev/null)"
-  fi
+  out="$(jq -n --arg fp "$file_path" --arg old "$old_string" --arg new "$new_string" \
+    '{tool_input: {file_path: $fp, old_string: $old, new_string: $new}}' \
+    | bash "$HOOK" 2>&1 1>/dev/null)"
   exit_code=$?
   printf '%s|%s' "$exit_code" "$out"
 }
@@ -279,11 +278,6 @@ hook_edit_exit_code() {
   printf '%s' "${result%%|*}"
 }
 
-# ─── Marker tokens for the Edit-path fixtures below, composed at runtime (never a contiguous
-#     literal in this file's own source). Several of the dispatch's six cases are deliberately
-#     constructed on-disk fixtures (an unterminated begin, nested pairs) that this file's own
-#     marker-hygiene trace must never see as real occurrences, regardless of what each case
-#     needs to leave balanced or unbalanced on disk at test time. ───────────────────────────────
 edit_tok="task-ref-ok"
 EDIT_MARK_BEGIN="${edit_tok}:begin"
 EDIT_MARK_END="${edit_tok}:end"
@@ -292,120 +286,63 @@ EDIT_WORKDIR="$WORKDIR/edit-fixtures"
 mkdir -p "$EDIT_WORKDIR"
 
 # =====================================================================
-# Case 1 (dispatch): Edit inside a file-wide pair -- exit 0. This is the dispatch's own
-# observation, asserted directly.
+# No-reconstruction assertion 1: an Edit landing inside a file-wide marker pair that lives
+# ENTIRELY ON DISK, outside the edited span -- before this phase, this exact fixture (the
+# dispatch's own Case 1) exited 0 because the region-aware reconstruction resolved the edit as
+# falling inside the on-disk pair. It must now exit 2: the on-disk markers are never consulted,
+# only new_string itself.
 # =====================================================================
-case1_file="$EDIT_WORKDIR/case1.lua"
-case1_disk="$(printf -- '-- before\n-- %s reason\n-- middle\n-- %s\n-- after\n' "$EDIT_MARK_BEGIN" "$EDIT_MARK_END")"
-case1_new="-- middle, see task 701"  # task-ref-ok inline test fixture, category 6
-case1_code="$(hook_edit_exit_code "$case1_file" "$case1_disk" "-- middle" "$case1_new")"
-if [ "$case1_code" -eq 0 ]; then
-  common_test_pass "Case 1 (dispatch): Edit inside a file-wide pair exits 0"
+noreconstruct1_file="$EDIT_WORKDIR/noreconstruct1.lua"
+noreconstruct1_disk="$(printf -- '-- before\n-- %s reason\n-- middle\n-- %s\n-- after\n' "$EDIT_MARK_BEGIN" "$EDIT_MARK_END")"
+noreconstruct1_new="-- middle, see task 701"  # task-ref-ok inline test fixture, category 6
+noreconstruct1_code="$(hook_edit_exit_code "$noreconstruct1_file" "$noreconstruct1_disk" "-- middle" "$noreconstruct1_new")"
+if [ "$noreconstruct1_code" -eq 2 ]; then
+  common_test_pass "no-reconstruction: an Edit landing inside an on-disk-only marker pair is now scanned as unexempted (exit 2), proving the disk is never consulted"
 else
-  common_test_fail "Case 1 (dispatch): expected exit 0, got exit=$case1_code"
+  common_test_fail "no-reconstruction: expected exit 2 (no reconstruction), got exit=$noreconstruct1_code"
 fi
 
 # =====================================================================
-# Case 2 (dispatch): Edit outside any pair in a file that has one -- exit 2.
+# No-reconstruction assertion 2: the SAME new_string, scanned as a bare payload-only Write (no
+# old_string, no disk fixture at all), produces the IDENTICAL verdict as the Edit shape above --
+# proving the Edit path is now byte-for-byte the same payload-only scan as the Write path, with
+# zero disk dependence either way.
 # =====================================================================
-case2_file="$EDIT_WORKDIR/case2.lua"
-case2_disk="$(printf -- '-- unmarked\n-- %s reason\n-- inside\n-- %s\n' "$EDIT_MARK_BEGIN" "$EDIT_MARK_END")"
-case2_new="-- unmarked, see task 702"  # task-ref-ok inline test fixture, category 6
-case2_code="$(hook_edit_exit_code "$case2_file" "$case2_disk" "-- unmarked" "$case2_new")"
-if [ "$case2_code" -eq 2 ]; then
-  common_test_pass "Case 2 (dispatch): Edit outside any pair exits 2"
+noreconstruct2_write_code="$(hook_exit_code "/does/not/matter.lua" "$noreconstruct1_new")"
+if [ "$noreconstruct2_write_code" -eq "$noreconstruct1_code" ]; then
+  common_test_pass "no-reconstruction: an Edit payload and an equivalent Write payload (same text) now produce the identical verdict"
 else
-  common_test_fail "Case 2 (dispatch): expected exit 2, got exit=$case2_code"
+  common_test_fail "no-reconstruction: Edit (exit=$noreconstruct1_code) and Write (exit=$noreconstruct2_write_code) verdicts diverged -- Edit path is not purely payload-only"
 fi
 
 # =====================================================================
-# Case 3 (dispatch): unterminated marker -- exit 2. The begin that never closes exempts nothing.
+# No-reconstruction assertion 3: an Edit's new_string that is itself INLINE-marker-exempt still
+# exits 0 -- the payload-only marker resolution (strip_exempt_regions over new_string alone)
+# still works unchanged; only the CROSS-SPAN disk reconstruction was removed.
 # =====================================================================
-case3_file="$EDIT_WORKDIR/case3.lua"
-case3_disk="$(printf -- '-- before\n-- %s reason, never closed\n-- editme\n' "$EDIT_MARK_BEGIN")"
-case3_new="-- editme, see task 703"  # task-ref-ok inline test fixture, category 6
-case3_code="$(hook_edit_exit_code "$case3_file" "$case3_disk" "-- editme" "$case3_new")"
-if [ "$case3_code" -eq 2 ]; then
-  common_test_pass "Case 3 (dispatch): unterminated marker exits 2"
+noreconstruct3_file="$EDIT_WORKDIR/noreconstruct3.lua"
+noreconstruct3_new="-- task-ref-ok inline test fixture: task 710"
+noreconstruct3_code="$(hook_edit_exit_code "$noreconstruct3_file" "-- unrelated disk content, no markers at all" "-- old" "$noreconstruct3_new")"
+if [ "$noreconstruct3_code" -eq 0 ]; then
+  common_test_pass "no-reconstruction: an Edit's own inline-marker-exempt new_string still exits 0 (payload-only marker resolution still works)"
 else
-  common_test_fail "Case 3 (dispatch): expected exit 2, got exit=$case3_code"
+  common_test_fail "no-reconstruction: expected exit 0 for an inline-marker-exempt new_string, got exit=$noreconstruct3_code"
 fi
 
 # =====================================================================
-# Case 4 (dispatch): nested pairs -- exit 0 for an edit inside the inner (B) pair, and exit 0
-# for a second edit between B's end and A's end (still inside A only).
-# =====================================================================
-case4_file="$EDIT_WORKDIR/case4.lua"
-case4_disk="$(printf -- '-- %s A\n-- %s B\n-- inner-b\n-- %s\n-- between-b-and-a\n-- %s\n' \
-  "$EDIT_MARK_BEGIN" "$EDIT_MARK_BEGIN" "$EDIT_MARK_END" "$EDIT_MARK_END")"
-case4_new_inner="-- inner-b, task 704"  # task-ref-ok inline test fixture, category 6
-case4_code_inner="$(hook_edit_exit_code "$case4_file" "$case4_disk" "-- inner-b" "$case4_new_inner")"
-if [ "$case4_code_inner" -eq 0 ]; then
-  common_test_pass "Case 4a (dispatch): nested pairs, edit inside the B-within-A nest exits 0"
-else
-  common_test_fail "Case 4a (dispatch): expected exit 0, got exit=$case4_code_inner"
-fi
-case4_new_between="-- between-b-and-a, task 705"  # task-ref-ok inline test fixture, category 6
-case4_code_between="$(hook_edit_exit_code "$case4_file" "$case4_disk" "-- between-b-and-a" "$case4_new_between")"
-if [ "$case4_code_between" -eq 0 ]; then
-  common_test_pass "Case 4b (dispatch): nested pairs, edit between end-B and end-A (still inside A) exits 0"
-else
-  common_test_fail "Case 4b (dispatch): expected exit 0, got exit=$case4_code_between"
-fi
-
-# =====================================================================
-# Case 5 (dispatch): Write of a new file -- no on-disk read is attempted at all. Exit 0 for
-# clean content, exit 2 for a citation-bearing content, no crash/stderr noise either way.
-# =====================================================================
-case5_file="$EDIT_WORKDIR/case5-new.lua"
-if [ -e "$case5_file" ]; then
-  common_test_fail "Case 5 (dispatch) setup: $case5_file unexpectedly exists before the Write fixture runs"
-else
-  common_test_pass "Case 5 (dispatch) setup: $case5_file does not exist on disk (confirms the Write path reads nothing)"
-fi
-case5_clean_code="$(hook_exit_code "$case5_file" "clean content, no citation")"
-if [ "$case5_clean_code" -eq 0 ]; then
-  common_test_pass "Case 5a (dispatch): Write of a new file, clean content, exits 0"
-else
-  common_test_fail "Case 5a (dispatch): expected exit 0, got exit=$case5_clean_code"
-fi
-case5_citation_content="citation-bearing content: task 706"  # task-ref-ok inline test fixture, category 6
-case5_citation_code="$(hook_exit_code "$case5_file" "$case5_citation_content")"
-if [ "$case5_citation_code" -eq 2 ]; then
-  common_test_pass "Case 5b (dispatch): Write of a new file, citation-bearing content, exits 2"
-else
-  common_test_fail "Case 5b (dispatch): expected exit 2, got exit=$case5_citation_code"
-fi
-
-# =====================================================================
-# Case 6 (dispatch): Write that would remove a marker -- the Write's content keeps the citation
-# but drops the markers. Exit 2: the Write path never falls back to stale on-disk markers to
-# rescue content that no longer carries its own.
-# =====================================================================
-case6_file="$EDIT_WORKDIR/case6.lua"
-case6_disk="$(printf -- '-- %s reason\n-- see task 707 here\n-- %s\n' "$EDIT_MARK_BEGIN" "$EDIT_MARK_END")"  # task-ref-ok inline test fixture, category 6
-printf '%s' "$case6_disk" > "$case6_file"
-case6_write_content="see task 707 here"  # task-ref-ok inline test fixture, category 6
-case6_code="$(hook_exit_code "$case6_file" "$case6_write_content")"
-if [ "$case6_code" -eq 2 ]; then
-  common_test_pass "Case 6 (dispatch): Write that drops on-disk markers but keeps the citation exits 2"
-else
-  common_test_fail "Case 6 (dispatch): expected exit 2, got exit=$case6_code"
-fi
-
-# =====================================================================
-# Degenerate Edit cases: old_string absent from the on-disk file, and an unreadable target --
-# both must take the degrade path (today's payload-only scan of new_string alone), exactly as
-# before this phase's region-aware resolution existed.
+# No-reconstruction assertion 4 (retained from the prior "degenerate" coverage, repurposed): an
+# Edit whose file_path points at a file carrying NO old_string match at all (or no file at all)
+# still exits correctly on new_string's own content -- there is no more "degrade" branch to fall
+# into, because payload-only scanning of new_string IS the only path now, unconditionally.
 # =====================================================================
 degen_edit_file="$EDIT_WORKDIR/degen-absent.lua"
 degen_edit_disk="$(printf -- '-- %s reason\n-- unrelated inside\n-- %s\n' "$EDIT_MARK_BEGIN" "$EDIT_MARK_END")"
 degen_edit_new="-- this text never appears on disk, task 708"  # task-ref-ok inline test fixture, category 6
 degen_edit_code="$(hook_edit_exit_code "$degen_edit_file" "$degen_edit_disk" "-- this text does not appear on disk" "$degen_edit_new")"
 if [ "$degen_edit_code" -eq 2 ]; then
-  common_test_pass "Degenerate Edit (old_string absent from disk): degrades to a payload-only scan, exits 2 on the unmarked new_string citation"
+  common_test_pass "Edit with old_string absent from disk: payload-only scan of new_string still exits 2 on the unmarked citation"
 else
-  common_test_fail "Degenerate Edit (old_string absent from disk): expected exit 2, got exit=$degen_edit_code"
+  common_test_fail "Edit with old_string absent from disk: expected exit 2, got exit=$degen_edit_code"
 fi
 
 unreadable_file="$EDIT_WORKDIR/unreadable.lua"
@@ -418,9 +355,9 @@ unreadable_out="$(jq -n --arg fp "$unreadable_file" --arg old "content" --arg ne
 unreadable_code=$?
 chmod 644 "$unreadable_file"
 if [ "$unreadable_code" -eq 2 ]; then
-  common_test_pass "Degenerate Edit (unreadable target): degrades to a payload-only scan, exits 2 on the unmarked new_string citation"
+  common_test_pass "Edit against an unreadable on-disk target: still exits 2 on new_string's own citation (no disk access is ever attempted, so the permission bit is irrelevant)"
 else
-  common_test_fail "Degenerate Edit (unreadable target): expected exit 2, got exit=$unreadable_code out='$unreadable_out'"
+  common_test_fail "Edit against an unreadable target: expected exit 2, got exit=$unreadable_code out='$unreadable_out'"
 fi
 
 # =====================================================================

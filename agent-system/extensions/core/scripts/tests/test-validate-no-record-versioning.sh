@@ -162,6 +162,25 @@ else
   common_test_fail "blocking: Edit-shaped payload expected exit 2 + stderr, got exit=$code stderr='$stderr_out'"
 fi
 
+# =====================================================================
+# No-reconstruction assertion: an on-disk file at the SAME file_path carries
+# an exempting version-ok marker pair wrapped entirely AROUND the blocking text -- if this hook
+# ever started reading the file, that on-disk marker pair would wrongly exempt the Edit below.
+# It must still exit 2: this hook's Edit path was already payload-only (unlike its sibling,
+# validate-no-task-references.sh, which did reconstruct before this change); this assertion
+# makes that fact an explicit, checked regression test rather than only a header-comment claim.
+# =====================================================================
+noreconstruct_file="$WORKDIR/noreconstruct-rv.md"
+printf 'version-ok:begin\n## The widget convention (v2)\nversion-ok:end\n' > "$noreconstruct_file"  # version-ok inline test fixture, category: test fixture for the reference-pattern detector itself
+noreconstruct_new="## The widget convention (v2)"  # version-ok inline test fixture, category: test fixture for the reference-pattern detector itself
+noreconstruct_result="$(run_hook_edit "$noreconstruct_file" "placeholder old text" "$noreconstruct_new")"
+noreconstruct_code="${noreconstruct_result%%|*}"
+if [ "$noreconstruct_code" -eq 2 ]; then
+  common_test_pass "no-reconstruction: an Edit is still blocked even though an on-disk marker pair at the same path would have exempted it if ever read"
+else
+  common_test_fail "no-reconstruction: expected exit 2 (disk never consulted), got exit=$noreconstruct_code"
+fi
+
 # Rule-naming check: the stderr message must name the rule file, so an author knows which
 # policy document to consult.
 result="$(run_hook "docs/notes.md" "$blocking_heading_fixture")"

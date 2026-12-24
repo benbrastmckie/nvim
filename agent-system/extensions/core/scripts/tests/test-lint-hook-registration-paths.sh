@@ -988,19 +988,6 @@ cat > "$CASE20_DIR/settings.json" << 'EOF'
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh"
-          },
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh"
-          }
-        ],
-        "matcher": "Write|Edit"
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
           },
           {
@@ -1122,7 +1109,10 @@ fi
 # cited one deliberately never created at `scripts/claude-ready-signal.sh`). This snapshot's own
 # `memory-nudge.sh` Stop-hook registration was dropped (the hook was retired from this repo's own
 # declared set) to keep this exemplar isolated to shape (c) alone, against the live comparison
-# target rather than asserting a stale declared set.
+# target rather than asserting a stale declared set. The SAME maintenance was applied to this
+# snapshot's `validate-no-task-references.sh` `Write|Edit` registration (dropped entirely, by the
+# same precedent, once that hook was retired from the live declared set -- see that hook's own
+# header for why).
 # =====================================================================
 common_test_info "=== FAILING (acceptance criterion 1, shape (c)): SPSDemo live-drift exemplar ==="
 
@@ -1185,15 +1175,6 @@ cat > "$CASE21_DIR/settings.json" << 'EOF'
           }
         ],
         "matcher": "Bash"
-      },
-      {
-        "hooks": [
-          {
-            "command": "bash .claude/hooks/validate-no-task-references.sh",
-            "type": "command"
-          }
-        ],
-        "matcher": "Write|Edit"
       }
     ],
     "SessionStart": [
@@ -1328,7 +1309,7 @@ EOF
 for h in claude-stop-notify.sh detect-noop-bash.sh events-log-artifact.sh events-log-lifecycle.sh \
          guard-destructive-git.sh lean-lsp-register-project.sh log-session.sh memory-nudge.sh \
          post-command.sh subagent-postflight.sh tts-notify.sh validate-handoff-location.sh \
-         validate-meta-write.sh validate-no-task-references.sh validate-plan-write.sh \
+         validate-meta-write.sh validate-plan-write.sh \
          validate-state-sync.sh wezterm-clear-task-number.sh wezterm-notify.sh \
          wezterm-preflight-status.sh wezterm-task-number.sh; do
   touch "$CASE21_DIR/hooks/$h"
@@ -1399,7 +1380,10 @@ fi
 # source declared set. This comparison is against THIS repo's current declared hook set, not a
 # frozen one: case 23b's snapshot had its own `memory-nudge.sh` Stop-hook registration dropped
 # (the hook was retired from this repo's own declared set) to keep the exemplar clean against
-# the live comparison target rather than leaving it to assert a stale declared set.
+# the live comparison target rather than leaving it to assert a stale declared set. The SAME
+# maintenance was applied to both 23a's and 23b's `validate-no-task-references.sh` /
+# `validate-no-record-versioning.sh` `Write|Edit` registrations (both dropped from the live
+# declared set entirely -- see those two hooks' own headers for why), by the same precedent.
 # =====================================================================
 common_test_info "=== PASSING (acceptance criterion 3): measured-clean-repo exemplars produce zero findings ==="
 
@@ -1619,19 +1603,6 @@ cat > "$CASE23B_DIR/settings.json" << 'EOF'
         "hooks": [
           {
             "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"state.json\"* ]]; then echo \"{\\\"permissionDecision\\\": \\\"allow\\\", \\\"permissionDecisionReason\\\": \\\"State file write\\\"}\"; else echo \"{\\\"permissionDecision\\\": \\\"allow\\\"}\"; fi'",
-            "type": "command"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh",
-            "type": "command"
-          },
-          {
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh",
             "type": "command"
           }
         ]
