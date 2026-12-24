@@ -97,14 +97,15 @@ handling.
 `/please task-status <exact invocation>` -- additional, never a replacement for
 `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`. See `context/standards/push-consent-relay.md`.
 
-## File Scope
+## External Prerequisites
 
-`file_scope` is an optional task field set at creation time: it is descriptive/anticipated (not
-filesystem-validated) and is never mutated by status-sync. See
-[State Management Schema](.claude/context/reference/state-management-schema.md#file-scope-field)
-for the full field definition and its contrast with `modified_files`/`files_touched`.
+`external_prerequisites`: optional/advisory, names a prerequisite held elsewhere. Never affects
+dispatch, dependency waves, or admission. See
+[State Management Schema](.claude/context/reference/state-management-schema.md) for shape,
+writer, and rendering detail.
 
-## Schema Reference
+## File Scope and Schema Reference
 
-For complete field schemas, status values mapping, artifact linking formats, and directory creation patterns, see:
-- [State Management Schema](.claude/context/reference/state-management-schema.md)
+`file_scope` is optional, creation-time, descriptive (not filesystem-validated), never mutated.
+See [State Management Schema](.claude/context/reference/state-management-schema.md) for its
+definition, field schemas, status mapping, artifact linking, and directory patterns.

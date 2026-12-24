@@ -1524,7 +1524,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 978,
+      "line_count": 1016,
       "keywords": [
         "reference",
         "state",
@@ -2960,7 +2960,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit scope",
-      "line_count": 2571,
+      "line_count": 2572,
       "keywords": [
         "patterns",
         "orchestrate",

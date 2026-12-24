@@ -176,6 +176,7 @@ real defect, caught by the schema-to-validator drift test in
 | `roadmap_annotation` | string | No | Documented-optional. A short annotation rendered by `roadmap-integration.sh` as a `<- {text}` suffix on this task's member line in `specs/ROADMAP.md` |
 | `roadmap_ext_blocked` | boolean | No | Documented-optional. When `true`, `roadmap-integration.sh` renders the `EXT-BLOCKED` status token for this task at its position-5 precedence, ahead of the dependency-derived token |
 | `milestone_disposition` | object | No | Documented-optional. `{disposition: "none", decided_at, decided_by, rationale?}`. Records ONLY a deliberate decision that this task belongs to no milestone, never a positive membership (which lives in `roadmap_milestones[].batches[].task_ids`). ABSENT means never asked; present means decided. Written at creation time per `context/patterns/milestone-assignment-pattern.md` |
+| `external_prerequisites` | array of objects | No | Documented-optional, purely advisory. Array of `{repo, anchor, note}` objects naming a prerequisite this task is waiting on that lives in ANOTHER repository's own `specs/state.json`. MUST NEVER affect dispatch eligibility, dependency waves, or admission -- no admission, defer-gate, or cycle-charge path reads it, and no consumer ever reads the named repository. See [External Prerequisites Field](#external-prerequisites-field) |
 
 **Nested batch shape.** Each `roadmap_milestones[].batches[]` entry: `task_ids` (array of
 integers, required, non-empty, in rendered order), `description` (string, required,
@@ -732,6 +733,43 @@ auto-cleared and instead surfaces in Needs Attention. On a pass, the evaluator c
 `hold_until_condition` and `hold_reason` and restores `status` from `prior_status`, the identical
 restore `preflight:unhold` performs. A hold carrying no `hold_until_condition` is never touched
 by this evaluator and remains human-lift-only.
+
+### External Prerequisites Field
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `external_prerequisites` | array of `{repo, anchor, note}` objects | No | absent | Names a prerequisite living in ANOTHER repository's own `specs/state.json`. `repo` is the other repository's name or path; `anchor` prefers that record's durable `project_name` (task numbers are renumbered by vault operations and are not stable across repositories) and falls back to a title; `note` is one sentence stating what is waited on. All three keys are required, non-empty strings, and no other key is admitted |
+
+**Purely advisory -- never gating.** This field MUST NEVER affect dispatch eligibility,
+dependency waves, or admission: no admission, defer-gate, or cycle-charge path reads it anywhere
+in this codebase, and a record carrying it admits and dispatches identically to one without it.
+This is the same non-gating guarantee `rules/state-management.md`'s own section on this field
+states; the two are kept deliberately in sync.
+
+**No external read, no external write, no synchronization.** No consumer ever opens, reads, or
+resolves `repo` as a path, and nothing here writes to, or reads the state.json of, another
+repository. `repo` is rendered as an opaque label on both surfaces below -- an absent, unreadable,
+or mid-write other repository changes neither rendered output nor exit status, by construction
+(there is nothing to read in the first place).
+
+**Writer**: `scripts/update-task-status.sh`'s `--external-prereq-set=<json-array>` (wholesale
+overwrite; a malformed value, including an empty array, is a hard error -- use the clear flag
+instead) and `--external-prereq-clear` (deletes the key entirely, never writing `null` or `[]`).
+Both flags are restricted to a call whose `operation:target_status` pair resolves to the task's
+own CURRENT status -- a TRUE SIBLING of `--depends-on-add`'s own restriction, never
+`--file-scope-add`'s unrestricted one -- using the same `preflight edge_only` no-op-only vehicle
+for a `not_started` task. Refused alongside any other field-setting flag on the same call.
+
+**Two rendering surfaces, no TODO.md rendering.** `scripts/orchestrate-suggest-next-batch.sh`
+renders one line per entry, after every task line in `render_verdict_evidence()` and for both
+members of a colliding pair in `propose_edge_for_pair()`. `scripts/orchestrate-predispatch-review.sh`
+renders the same per-entry line as Class L, in its own fail-soft jq pass. Both use the identical
+label: `external prerequisite (declared, not gated; status not checked)`. Neither
+`generate-todo.sh` nor any other TODO.md renderer surfaces this field.
+
+**Shape check**: `scripts/validate-state.sh` Check 17, WARN-only in base mode (promotable under
+`--strict`) -- a non-array value, a non-object entry, or a missing/empty/non-string `repo`,
+`anchor`, or `note` each WARN, never a hard failure and never a crash.
 
 ### Repository Health Fields
 

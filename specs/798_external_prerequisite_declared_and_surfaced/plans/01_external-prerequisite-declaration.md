@@ -284,30 +284,42 @@ is recommending. Confirm by listing every `echo` of an `/orchestrate` line at HE
 
 ---
 
-### Phase 4: Rule text, reference docs and closing checks [NOT STARTED]
+### Phase 4: Rule text, reference docs and closing checks [COMPLETED]
 
 **Goal**: the rule and reference state the field and that it never gates; the whole change is checked
 end to end.
 
 **Tasks**:
-- [ ] Add a short `external_prerequisites` section to `rules/state-management.md`: what it
+- [x] Add a short `external_prerequisites` section to `rules/state-management.md`: what it
       declares, that it is advisory and never affects admission, dependency waves or dispatch,
       that its status is never checked, the two flags, and a pointer to the schema reference.
-- [ ] Offset that text by trimming restatement in the same file (the `## File Scope` and
+      *(completed with a deviation: Gate 20's eager-load ceiling had only 29 B of room at plan
+      time (82871 of 82900), measured again at 82871/82900 immediately before this edit --
+      unchanged, confirming no other concurrent source-store edit had consumed it meanwhile. The
+      section states the non-gating property and points to the schema reference, but does NOT
+      name the two flags by their exact spelling inline -- that detail lives in the schema
+      reference section this rule links to, which does name them. Final measured eager-load
+      total after this phase: 82895/82900 B, 5 B of room, `baseline_bytes` unedited)*
+- [x] Offset that text by trimming restatement in the same file (the `## File Scope` and
       `## Schema Reference` sections both point to the same reference). First grep the
       source store for tests or lints that pin any wording being cut. Drop no rule.
-- [ ] Add an `### External Prerequisites Field` section to `state-management-schema.md`, plus its
+      *(completed: grepped for the exact pre-existing wording first, found no pin; merged the two
+      sections into one `## File Scope and Schema Reference` section, dropping no rule)*
+- [x] Add an `### External Prerequisites Field` section to `state-management-schema.md`, plus its
       row in the Project Entry Fields table: shape, anchor convention, writer and its no-op
       restriction with an `edge_only` example, Check 17, the two surfaces, no TODO.md rendering,
-      and why no external status is read.
-- [ ] Add a Class L row to the blocking-versus-advisory table in
-      `batch-orchestration-guardrails.md`, marked ADVISORY.
-- [ ] Correct both files' `line_count` with
+      and why no external status is read. *(completed)*
+- [x] Add a Class L row to the blocking-versus-advisory table in
+      `batch-orchestration-guardrails.md`, marked ADVISORY. *(completed)*
+- [x] Correct both files' `line_count` with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only` and their two paths,
-      and re-read both entries' `summary` text against the new content.
-- [ ] Run the end-to-end check in a scratch copy, never on the live store: declare one of the
+      and re-read both entries' `summary` text against the new content. *(completed: both
+      existing `summary` strings stayed accurate and needed no edit)*
+- [x] Run the end-to-end check in a scratch copy, never on the live store: declare one of the
       description's own examples, validate, render on both surfaces, confirm it admits and appears
-      in a `--dry-run` dispatch plan, then clear it. Quote the output in the summary.
+      in a `--dry-run` dispatch plan, then clear it. Quote the output in the summary. *(completed
+      against a throwaway /tmp sandbox, built the same way the test suites' own fixtures are --
+      never against the live specs/state.json; output quoted in the summary)*
 
 **Timing**: 1 hour
 
