@@ -36,7 +36,7 @@ next_project_number: 921
 
 ### Orchestrator
 
-798 [PLANNED] — A task can name a prerequisite in another repository,...
+798 [IMPLEMENTING] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
 
 ### Agent System
@@ -166,7 +166,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -201,7 +201,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -439,7 +439,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -719,7 +719,7 @@ DONE WHEN. The guidance is at the chosen sites with the untracked-file claim ver
 ---
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -810,7 +810,7 @@ DONE WHEN.
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798

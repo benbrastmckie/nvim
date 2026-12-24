@@ -174,9 +174,13 @@ run_case() {
   local name="$1" num="$2" handoff_seq="$3" minted_seq="$4" mtime_offset="$5" \
         expect_accepted="$6" expect_grep="${7:-}" expect_attribution="${8:-}"
   setup_sandbox
-  make_case_dir "$num" "$handoff_seq" "$mtime_offset"
+  # Capture window_start BEFORE the fixture write (make_case_dir), not after: the fixture's
+  # .orchestrator-handoff.json mtime must never be able to land before window_start purely
+  # because of a whole-second tick between the two. The -5 margin additionally covers a file
+  # mtime read back from the kernel's coarser clock, which can lag `date` slightly.
   local window_start
-  window_start=$(now_ts)
+  window_start=$(( $(now_ts) - 5 ))
+  make_case_dir "$num" "$handoff_seq" "$mtime_offset"
   run_sut "specs/${num}_candidate" --session "sess_${num}" --phase implement \
     --task-type general --agent general-implementation-agent \
     --loop-guard-file "specs/${num}_candidate/.orchestrator-loop-guard" \

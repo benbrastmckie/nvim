@@ -1,7 +1,7 @@
 # Implementation Plan: Task #907
 
 - **Task**: 907 - Make test-handoff-dispatch-identity.sh and test-orchestrate-recover-outcome.sh pass under a concurrent run
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: reports/01_concurrent-sweep-fixture-contention.md
@@ -62,20 +62,22 @@ sweeps, and the bare `window_start=$(now_ts)` captures in `test-orchestrate-cycl
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Remove the ordering race and the fixed paths [NOT STARTED]
+### Phase 1: Remove the ordering race and the fixed paths [COMPLETED]
 
 **Goal**: neither suite's verdict depends on elapsed time during fixture setup or on a path
 outside its own `$WORKDIR`.
 
 **Tasks**:
-- [ ] In `test-handoff-dispatch-identity.sh`'s `run_case()`, move the capture between
+- [x] In `test-handoff-dispatch-identity.sh`'s `run_case()`, move the capture between
       `setup_sandbox` and `make_case_dir`, as `window_start=$(( $(now_ts) - 5 ))`. Add a short
-      comment saying why it must precede the fixture write.
-- [ ] In `test-orchestrate-recover-outcome.sh`, for cases 1-4 and 6-8, move the capture above
+      comment saying why it must precede the fixture write. *(completed)*
+- [x] In `test-orchestrate-recover-outcome.sh`, for cases 1-4 and 6-8, move the capture above
       `write_meta` in the same form. Case 5 already uses `- 100` before its write; leave it.
-- [ ] In the same suite, replace every `/tmp/caseN.stderr` with `"$WORKDIR/caseN.stderr"`,
-      including case 2's `grep` read-back.
-- [ ] Run both suites from the source store.
+      *(completed)*
+- [x] In the same suite, replace every `/tmp/caseN.stderr` with `"$WORKDIR/caseN.stderr"`,
+      including case 2's `grep` read-back. *(completed)*
+- [x] Run both suites from the source store. *(completed: 13/13 and 10/10, same totals as
+      before; case 3 still STALE HANDOFF, cases 2/5 still DISPATCH_SEQ MISMATCH)*
 
 **Timing**: 0.5 hours
 

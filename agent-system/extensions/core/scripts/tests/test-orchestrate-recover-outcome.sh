@@ -54,9 +54,12 @@ now_ts() { date -u +%s; }
 # A 2-arg call must behave exactly as before D2: no dispatch_seq comparison at all, even though
 # the file itself carries a dispatch_seq field.
 task_dir=$(new_task_dir)
+# Capture window_start BEFORE write_meta, not after: write_meta's mtime must never be able to
+# land before window_start purely because of a whole-second tick between the two. The -5 margin
+# covers a file mtime read back from the kernel's coarser clock, which can lag `date` slightly.
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"implemented","dispatch_seq":5,"artifacts":[{"type":"summary","path":"x","summary":"y"}],"metadata":{"phases_completed":3,"phases_total":3}}'
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 2>/tmp/case1.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 2>"$WORKDIR/case1.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 if [ "$rc" -eq 0 ] && [ "$recovered" = "true" ]; then
@@ -67,12 +70,12 @@ fi
 
 # ── Case 2: absent-field degradation (3-arg call, file has no dispatch_seq) ────────────────────
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"implemented","artifacts":[{"type":"summary","path":"x","summary":"y"}],"metadata":{"phases_completed":2,"phases_total":2}}'
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 42 2>/tmp/case2.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 42 2>"$WORKDIR/case2.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
-warn_seen=$(grep -c "WARN: orchestrate-recover-outcome.sh: .return-meta.json has no dispatch_seq field" /tmp/case2.stderr || true)
+warn_seen=$(grep -c "WARN: orchestrate-recover-outcome.sh: .return-meta.json has no dispatch_seq field" "$WORKDIR/case2.stderr" || true)
 if [ "$rc" -eq 0 ] && [ "$recovered" = "true" ] && [ "$warn_seen" -ge 1 ]; then
   common_test_pass "case 2: absent dispatch_seq field degrades to mtime-only with a named WARN"
 else
@@ -81,9 +84,9 @@ fi
 
 # ── Case 3: match ───────────────────────────────────────────────────────────────────────────────
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"planned","dispatch_seq":7,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 7 2>/tmp/case3.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 7 2>"$WORKDIR/case3.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 if [ "$rc" -eq 0 ] && [ "$recovered" = "true" ]; then
@@ -94,9 +97,9 @@ fi
 
 # ── Case 4: mismatch ────────────────────────────────────────────────────────────────────────────
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"planned","dispatch_seq":4,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>/tmp/case4.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>"$WORKDIR/case4.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 reason=$(echo "$out" | jq -r '.reason')
@@ -114,7 +117,7 @@ fi
 task_dir=$(new_task_dir)
 window_start=$(( $(now_ts) - 100 ))
 write_meta "$task_dir" '{"status":"implemented","dispatch_seq":4,"artifacts":[{"type":"summary","path":"x","summary":"y"}],"metadata":{"phases_completed":0,"phases_total":0}}'
-out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>/tmp/case5.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>"$WORKDIR/case5.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 reason=$(echo "$out" | jq -r '.reason')
@@ -153,11 +156,11 @@ fi
 # sidecar check must fire ahead of every meta_file-based check, never misreading that file as
 # though it belonged to this (superseded) dispatch.
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"implemented","dispatch_seq":9,"artifacts":[{"type":"summary","path":"x","summary":"y"}],"metadata":{"phases_completed":3,"phases_total":3}}'
 mkdir -p "$task_dir/.dispatch"
 echo '{"dispatch_seq":2,"phase":"plan"}' > "$task_dir/.dispatch/2.superseded.json"
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 2 2>/tmp/case6.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 2 2>"$WORKDIR/case6.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 reason=$(echo "$out" | jq -r '.reason')
@@ -169,9 +172,9 @@ fi
 
 # ── Case 7: sidecar absent -> every existing reason unchanged (mismatch case still fires) ──────
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"planned","dispatch_seq":4,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>/tmp/case7.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 1 2>"$WORKDIR/case7.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 reason=$(echo "$out" | jq -r '.reason')
@@ -183,11 +186,11 @@ fi
 
 # ── Case 8: sidecar present but for a DIFFERENT seq -> existing behavior unchanged ─────────────
 task_dir=$(new_task_dir)
+window_start=$(( $(now_ts) - 5 ))
 write_meta "$task_dir" '{"status":"planned","dispatch_seq":4,"artifacts":[{"type":"plan","path":"x","summary":"y"}]}'
 mkdir -p "$task_dir/.dispatch"
 echo '{"dispatch_seq":1,"phase":"plan"}' > "$task_dir/.dispatch/1.superseded.json"
-window_start=$(now_ts)
-out=$(bash "$SUT" "$task_dir" "$window_start" 7 2>/tmp/case8.stderr)
+out=$(bash "$SUT" "$task_dir" "$window_start" 7 2>"$WORKDIR/case8.stderr")
 rc=$?
 recovered=$(echo "$out" | jq -r '.recovered')
 reason=$(echo "$out" | jq -r '.reason')

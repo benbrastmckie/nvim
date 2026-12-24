@@ -1514,7 +1514,7 @@
     {
       "project_number": 798,
       "project_name": "external_prerequisite_declared_and_surfaced",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "A task can name a prerequisite in another repository, surfaced but never gating",
       "description": "Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.\n\nGROUND (measured 2026-12-09). `dependencies` is an array of integers scoped to one `specs/state.json`: an edge between repositories is not expressible, nothing gates on it and no surface warns. Live instance: the offload-transport record here required proof \"on a real control rather than a toy\", and that proof was a record in `~/Projects/Sapience/sapience-hackathon`; admission here reported the transport ready behind its local chain alone. A second instance: the cost-model record here depended on the primary-source cost check there.\n\nNON-GOAL, deliberate. No cross-repository dependency resolver, no read of another store's `state.json` at admission, no gating, deferring or blocking on an external record's status. That design is rejected as large, stateful and failure-prone, and as putting a cross-store read into an admission path whose single source of truth is local.\n\nWORK.\n1. A declared, advisory field on a task record naming, per external prerequisite: the repository, the record by a durable anchor (numbers are renumbered; research chooses project_name, title or a repo-qualified pair), and one sentence of what is waited on. Research decides the field name and placement, and states why the name will not be mistaken for a gating edge.\n2. Surfacing at exactly two sites: the batch-suggestion command, and `scripts/orchestrate-predispatch-review.sh` as a new class row in its advisory, never-blocking posture, charged against nothing.\n3. Schema and writer: `scripts/validate-state.sh` accepts and shape-checks the field; `scripts/update-task-status.sh` sets and clears it; `rules/state-management.md` documents it with the non-gating property in the rule text.\n4. The status question: either establish a cheap, read-only, fail-soft way to read the external record's status, stating what happens when the other repository is absent, unreadable or mid-write, or rule that the surface names the prerequisite without claiming its state. Guessing a status is worse than declining to show one.\n\nCONSTRAINTS. Additive only: no admission verdict, defer gate, cycle charge or exit status changes, and a record carrying the field admits and dispatches as today. No write to another repository; no synchronisation of records between stores. All paths are under `agent-system/extensions/core/`.\n\nDONE WHEN. A record declares a prerequisite in another store and the declaration survives `validate-state.sh`; both surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; an absent or unreadable other repository degrades without failing the surface; the rule text states the non-gating property.",
@@ -1592,7 +1592,7 @@
         "degradations_count": 45
       },
       "roadmap_annotation": "follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch",
-      "last_updated": "2026-12-24T02:57:47Z",
+      "last_updated": "2026-12-24T02:58:08Z",
       "session_id": "sess_1798079940_0d78ac",
       "route_verdict": {
         "verdict": "implement",
@@ -1620,8 +1620,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 3
+        "overrides": 2,
+        "consumed_seq": 7
       }
     },
     {

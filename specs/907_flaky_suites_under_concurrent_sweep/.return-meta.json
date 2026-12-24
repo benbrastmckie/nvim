@@ -1,55 +1,10 @@
 {
-  "status": "planned",
-  "dispatch_seq": 9,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md",
-      "summary": "Two-phase light plan: fix the timestamp-ordering race in both suites and scope the recover-outcome stderr paths, then land a concurrent-pair guard that forces the race."
-    }
-  ],
-  "next_steps": "Run /orchestrate 907 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Both defects are reproduced and the fixes were prototyped green on scratch copies; nothing is left to research, divide or wait for.",
-    "evidence": [
-      "a forced 1.1s delay at the window_start capture fails 8 of 13 identity checks and 6 of 10 recover-outcome checks on the unfixed suites",
-      "the same delay passes 13/13 and 10/10 on prototyped fixes, including four concurrent instances"
-    ]
-  },
-  "memory_candidates": [
-    {
-      "content": "To prove a shell suite free of whole-second timestamp races, run it with a PATH shim for `date` that sleeps 1.1s on exactly `date -u +%s` and then execs the real binary. This reproduces write-then-capture ordering bugs every time, where CPU load may not (0 failures in 60 loaded runs of a suite the shim fails at once). The durable fix is to capture window_start before the fixture write, less a few seconds, because file mtimes come from a coarser kernel clock than date.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/907_flaky_suites_under_concurrent_sweep/plans/01_concurrent-sweep-suite-isolation.md",
-      "confidence": 0.8,
-      "suggested_keywords": [
-        "flaky-test",
-        "timestamp-race",
-        "date-shim",
-        "mtime",
-        "window_start"
-      ]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 13,
   "metadata": {
-    "session_id": "sess_1798079940_0d78ac_907",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "plan",
-      "planner-agent"
-    ],
-    "phase_count": 2,
-    "estimated_hours": 1.5,
-    "dependency_waves": [
-      [
-        1
-      ],
-      [
-        2
-      ]
-    ]
+    "session_id": "sess_1798079940_0d78ac",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }
