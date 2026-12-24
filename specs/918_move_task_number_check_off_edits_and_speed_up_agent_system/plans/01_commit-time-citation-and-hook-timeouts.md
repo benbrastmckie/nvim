@@ -604,7 +604,7 @@ extension of `test-deploy-propagation.sh`; it is declared below either way.
 
 ---
 
-### Phase 6: Redeploy, before/after timings, and the full gate [NOT STARTED]
+### Phase 6: Redeploy, before/after timings, and the full gate [IN PROGRESS]
 
 **Goal**: The changes are live in the deployed tree, every landed speed-up carries its before/after
 timing and unchanged-verdicts evidence, and the complete gate set is discharged.
