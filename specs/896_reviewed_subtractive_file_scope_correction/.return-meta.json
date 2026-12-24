@@ -1,10 +1,83 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
+      "summary": "A reviewed, recorded, subtractive removal path for file_scope: --file-scope-remove/--file-scope-remove-reason on update-task-status.sh, a file_scope_removed audit array, full test coverage, docs, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a reviewed, recorded removal path for file_scope: --file-scope-remove/--file-scope-remove-reason on update-task-status.sh performs a genuine set-subtraction on .file_scope plus an append-only file_scope_removed audit record in one state-write.sh call, mandatory-reasoned and mutually exclusive with --file-scope-add. Schema/validator registered, full Case-27 test coverage added (204/204 passing), the two-directional contract documented, and the deployed tree regenerated."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When adding a subtractive sibling to an existing additive-only flag on update-task-status.sh (e.g. --file-scope-remove beside --file-scope-add), mirror ALL of: the LEN pre-computation, the validation restriction, a mandatory-reason requirement if the operation needs to be reviewed, mutual exclusion with the additive flag, the external-prereq mutual-exclusion condition, and all three write sites (dry-run preview, status-no-op branch, real-status-transition branch) plus a parallel emit_*_notice() helper with the same stderr-only/no-stdout/no-exit-code-effect contract. A genuine subtraction on a flat string array needs zero consumer-side code change when every consumer already reads the field fresh with no secondary lookup.",
+      "category": "PATTERN",
+      "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["file_scope", "update-task-status.sh", "additive-subtractive flag pair", "audit record", "state-write.sh"]
+    },
+    {
+      "content": "generate-context-line-counts.sh's --only flag requires the FULL repo-relative path as it resolves internally (ext_dir/context/<entry.path>), e.g. agent-system/extensions/core/context/reference/state-management-schema.md -- NOT the bare index-entries.json 'path' field value (reference/state-management-schema.md alone). Passing the bare entry-relative value fails with 'does not resolve to any known index-entries.json entry'.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/summaries/01_reviewed-subtractive-file-scope-correction-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["generate-context-line-counts.sh", "index-entries.json", "--only flag", "line_count"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "file_scope removal mechanism (update-task-status.sh)",
+      "value": "A wrong file_scope entry is now removable via --file-scope-remove/--file-scope-remove-reason, performing a genuine set-subtraction on .file_scope plus an append-only file_scope_removed audit record ({path, reason, session_id, dispatch_seq, removed_at}) in one state-write.sh call. The reason is mandatory; the flag refuses combination with --file-scope-add; the live file_scope array stays flat strings with no per-entry tombstone, so every existing consumer (batch admission collision, task-lock.sh, commit containment, staging derivation) honours a genuine subtraction with zero code change.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "additive-only file_scope design",
+      "value": "The additive-only write contract for file_scope (union-merge via --file-scope-add) deliberately guarantees no false negatives since nothing subtracts, but it also means a wrong entry guessed before research (e.g. a module directory) stays honoured forever by admission collision, commit containment, and staging derivation -- the exact defect the subtractive removal mechanism above corrects.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "generate-context-line-counts.sh --only flag path resolution",
+      "value": "generate-context-line-counts.sh's --only flag requires the full repo-relative path (agent-system/extensions/<ext>/context/<entry.path>), not the bare index-entries.json 'path' field value alone -- a call with just the entry-relative value fails with 'does not resolve to any known index-entries.json entry'.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "verify-deploy.sh fast-gate failure attribution (translation extension)",
+      "value": "verify-deploy.sh's fast gates can fail on an unrelated extension's pre-existing drift during any task's redeploy: at this measurement, 2 of 43 fast-gate checks failed due to agent-system/extensions/translation/manifest.json declaring routing_agents.research/implement.typescript:port against agents/port-research-agent.md and agents/port-implementation-agent.md, neither of which has ever existed in this repository's git history (introduced by a different task's commit, 7eb0dbf92). This is a standing defect independent of any one task's own edits.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "index-entries.json summary review obligation",
+      "value": "When a plan task requires reviewing a context doc's index-entries.json 'summary' field against a newly-added paragraph, a file-level summary (e.g. 'Schema for state.json and TODO.md') does not need amendment for an added subsection within that file's existing subject matter -- the review obligation is satisfied by stating that conclusion explicitly, not by always editing the summary.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 17
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
