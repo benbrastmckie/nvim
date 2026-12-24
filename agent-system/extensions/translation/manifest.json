@@ -6,17 +6,12 @@
   "dependencies": ["core", "typescript"],
   "provides": {
     "agents": ["port-research-agent.md", "port-implementation-agent.md"],
-    "skills": ["skill-port-research", "skill-port-implementation"],
+    "skills": [],
     "commands": [],
     "rules": [],
-    "context": ["project/translation", "contracts"],
+    "context": ["project/translation"],
     "scripts": [
-      "port-case-list-validate.sh",
-      "port-layering-lint.sh",
-      "translation-verify.sh",
-      "tests/test-port-case-list-validate.sh",
-      "tests/test-port-layering-lint.sh",
-      "tests/test-translation-verify.sh"
+      "translation-verify.sh"
     ],
     "hooks": []
   },
