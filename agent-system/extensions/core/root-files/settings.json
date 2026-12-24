@@ -40,24 +40,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
+            "command": "timeout 60 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-destructive-git.sh exceeded 60s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 65000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-commit-citations.sh",
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-commit-citations.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-commit-citations.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
             "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-load-generator.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-task-creation-audit.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-gh-write.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 10000
           }
         ]
       },
@@ -66,7 +70,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-git-push.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 10000
           }
         ]
       }
@@ -77,7 +82,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
+            "command": "timeout 8 bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-state-sync.sh exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+            "timeout": 10000
           }
         ]
       },
@@ -86,11 +92,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: validate-plan-write.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-artifact.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           }
         ]
       }
@@ -101,7 +109,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-clear-task-number.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           }
         ]
       },
@@ -110,7 +119,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: log-session.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           }
         ]
       }
@@ -121,24 +131,27 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: post-command.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: claude-stop-notify.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
+            "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: orchestrate-conclusion-backstop.sh exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
             "timeout": 30000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/recap-session-stop.sh 2>/dev/null || echo '{}'",
+            "command": "timeout 13 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/recap-session-stop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: recap-session-stop.sh exceeded 13s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
             "timeout": 15000
           }
         ]
@@ -150,11 +163,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-task-number.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-preflight-status.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           }
         ]
       }
@@ -165,12 +180,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
+            "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: subagent-postflight.sh exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
             "timeout": 30000
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle.sh exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 10000
           }
         ]
       }
@@ -181,7 +197,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
+            "command": "timeout 15 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: tts-notify.sh exceeded 15s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+            "timeout": 18000
           }
         ]
       }

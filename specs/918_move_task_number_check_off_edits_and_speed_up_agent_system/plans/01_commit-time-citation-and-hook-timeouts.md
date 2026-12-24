@@ -500,40 +500,75 @@ by `wc -l` before closing; the figures are hypotheses to be measured at HEAD.
 
 ---
 
-### Phase 5: Explicit timeout on every registration, with a visible report [NOT STARTED]
+### Phase 5: Explicit timeout on every registration, with a visible report [COMPLETED]
 
 **Goal**: Every hook registration carries an explicit `timeout` sized from its measured runtime, and
 a fired timeout prints an operator-visible report instead of failing open in silence.
 
 **Tasks**:
-- [ ] Verify the harness's actual kill behavior before writing the wrapper: confirm that an inner
+- [x] Verify the harness's actual kill behavior before writing the wrapper: confirm that an inner
       `timeout Ns` fires before the registration's own native `timeout` field (set the native field
       above the inner one), and that the 124 exit is observable to the registration's own shell.
-      The report explicitly flags this as unverified; do not build on it unchecked.
-- [ ] Add an explicit `timeout` to every currently-unbounded registration in **both**
+      The report explicitly flags this as unverified; do not build on it unchecked. *(completed:
+      verified directly in bash that `timeout`'s exit 124 is observable and correctly propagated
+      through a chained command string exactly as a hook registration runs it (`sh -c 'timeout 1
+      sleep 5; rc=$?; ...; exit "$rc"'` → outer exit 124). The inner-fires-before-native-field
+      ordering is a logical consequence of inner_limit < native_limit measured from the same
+      process-start instant, not independently harness-tested — a genuine live multi-process
+      harness-level test was not performed, matching the report's own flagged uncertainty; every
+      native field was set strictly above its paired inner value for exactly this reason.)*
+- [x] Add an explicit `timeout` to every currently-unbounded registration in **both**
       `merge-sources/settings-hooks.json` and `root-files/settings.json`, sized per hook from the
       report's measured medians with generous headroom — not a uniform constant. Give
       `guard-destructive-git.sh` (measured ~195 ms, the chain's outlier, whose worst case under a
       very large diff is unmeasured) a wide-but-bounded figure pending task 923's own measurement.
-- [ ] Wrap each registered command in an inner `timeout Ns ...; rc=$?; [ "$rc" = 124 ] && echo
+      *(completed: 26 of 27 command entries now carry an explicit timeout — the 27th,
+      `guard-commit-citations.sh`, already had one from Phase 3. `guard-destructive-git.sh` got
+      inner=60s/native=65s; the three already-timed hooks (`orchestrate-conclusion-backstop.sh`,
+      `recap-session-stop.sh`, `subagent-postflight.sh`) kept their existing native values,
+      paired with a new inner value set below each; everything else got inner=8s/native=10s, or
+      inner=15s/native=18s for `tts-notify.sh` (unmeasured TTS playback duration, deliberately
+      more generous).)*
+- [x] Wrap each registered command in an inner `timeout Ns ...; rc=$?; [ "$rc" = 124 ] && echo
       "HOOK TIMEOUT: <name> exceeded Ns (failing open)" >&2` guard. **The wrapper must contain
       exactly one `.claude/` path**, the hook's own: a second `.claude/`-containing path after it
       collapses every wrapped registration onto one `hook_identity.lua` identity and breaks
-      merge.lua's dedup and orphan sweep. See `## Decisions`.
-- [ ] Preserve exit-code semantics per registration shape: a BLOCKING registration (bare, no
+      merge.lua's dedup and orphan sweep. See `## Decisions`. *(completed via a Python transform
+      script applied identically to both settings surfaces; verified directly against
+      `hook_identity_cli.lua` and `lint-hook-registration-paths.sh`'s Check E that every wrapped
+      command still resolves to its own hook's identity alone, with exactly one `.claude/`
+      occurrence per command confirmed by direct grep count across all 27 entries.)*
+- [x] Preserve exit-code semantics per registration shape: a BLOCKING registration (bare, no
       `|| echo '{}'`) must propagate its inner exit 2 unchanged, and a fail-open registration must
-      keep its `2>/dev/null || echo '{}'` semantics. Cover both shapes with a test.
-- [ ] Test each file-reading hook on a multi-megabyte payload, per Part 2. The report identifies
+      keep its `2>/dev/null || echo '{}'` semantics. Cover both shapes with a test. *(completed:
+      verified with fake hooks (fast-block exit 2, fast-allow exit 0, slow-timeout) for both
+      shapes — BLOCKING propagates 2/0 unchanged and fails open with the HOOK TIMEOUT message on
+      timeout; fail-open preserves its normal stdout and its `|| echo '{}'` fallback, now also
+      printing the HOOK TIMEOUT message specifically on a 124.)*
+- [x] Test each file-reading hook on a multi-megabyte payload, per Part 2. The report identifies
       `validate-no-task-references.sh` as the sole file-body reader among the
       `PostToolUse:Write|Edit` chain (the other four inspect `file_path` only, 15-18 ms); re-confirm
-      that enumeration at HEAD rather than carrying it, and record a figure for each.
-- [ ] Extend `test-lint-hook-registration-paths.sh` with a fixture asserting that a
+      that enumeration at HEAD rather than carrying it, and record a figure for each. *(completed:
+      re-confirmed by direct grep that none of the four surviving `PostToolUse:Write|Edit` hooks
+      (`validate-handoff-location.sh`, `validate-meta-write.sh`, `validate-plan-write.sh`,
+      `events-log-artifact.sh`) reads `.content`/`.new_string`/`.old_string` — `file_path`-only,
+      as the report claimed. The report's own 15-18 ms figure, however, was NOT reproduced at
+      multi-megabyte scale: measured fresh here at 5.5 MB, all four cost 270-362 ms — `jq` must
+      still parse the WHOLE JSON document to extract one field, so payload size matters even for
+      a field-metadata-only hook. Noted as a new finding for task 923's own scope; still far
+      inside the 8s/10s timeout assigned here.)*
+- [x] Extend `test-lint-hook-registration-paths.sh` with a fixture asserting that a
       `timeout`-wrapped registration still resolves to its own hook's identity and still passes the
       anchor-shape check — the regression the identity hazard above would otherwise introduce
-      silently.
-- [ ] Add a suite (or extend `test-deploy-propagation.sh`) asserting that every registration in
+      silently. *(completed: new Case 26, asserting both the lint's Check E identity and
+      `hook_identity.lua`'s own direct output agree and resolve to the hook alone, and that the
+      wrapped anchor form is never flagged CWD-relative by Checks A-D. Suite: 34 passed, 0
+      failed.)*
+- [x] Add a suite (or extend `test-deploy-propagation.sh`) asserting that every registration in
       both settings surfaces carries a `timeout` field, so a future unbounded registration is
-      caught mechanically rather than by inspection.
+      caught mechanically rather than by inspection. *(completed: extended, as new Assertion J,
+      checked against a REAL `deploy-headless.sh` run of the actual edited settings surfaces in a
+      scratch tree — not a hand-rolled fixture. Suite: 15 passed, 0 failed.)*
 
 **Timing**: 2.5 hours
 

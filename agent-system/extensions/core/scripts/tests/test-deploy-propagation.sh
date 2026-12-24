@@ -194,6 +194,24 @@ else
   else
     common_test_fail "Assertion E: $dup_triples duplicate (event,matcher,hook) registration(s) in deployed settings.json"
   fi
+
+  # =====================================================================
+  # Assertion J (every registration has an explicit timeout): the mechanical backstop for
+  # Part 2 of the citation/hook-timeout task -- an unbounded registration silently inherits the
+  # harness's 600s default and a timed-out PreToolUse hook fails open with no record that a
+  # timeout (as opposed to an ordinary fast pass) occurred. Catches a FUTURE unbounded
+  # registration mechanically rather than by inspection, per that task's own recommendation 3.
+  # =====================================================================
+  missing_timeout=$(jq -r '
+    [.hooks | to_entries[] as $e | $e.value[] as $block | $block.hooks[]? |
+      select((has("timeout") | not))
+    ] | length
+  ' "$DEPLOYED_SETTINGS")
+  if [[ "$missing_timeout" -eq 0 ]]; then
+    common_test_pass "Assertion J: every hook registration in deployed settings.json carries an explicit timeout field"
+  else
+    common_test_fail "Assertion J: $missing_timeout hook registration(s) in deployed settings.json carry no explicit timeout field"
+  fi
 fi
 
 # =====================================================================

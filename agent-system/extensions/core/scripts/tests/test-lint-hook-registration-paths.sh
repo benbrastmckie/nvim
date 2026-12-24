@@ -1770,6 +1770,57 @@ fi
 
 
 # =====================================================================
+# Case 26 (PASSING): a `timeout`-wrapped registration -- the exact shape
+# landed in merge-sources/settings-hooks.json / root-files/settings.json, carrying an inner
+# `timeout Ns ...; rc=$?; ...` guard around the hook invocation, PLUS a native `"timeout"` field
+# -- still resolves to its own hook's `hook_identity.lua` identity (agreeing with the lint's own
+# Check E reported identity) and still passes the anchor-shape checks (A-D: never flagged
+# CWD-relative, since the wrapper's own anchor form is unchanged). The wrapper contains exactly
+# ONE `.claude/` path (the hook's own), which is what keeps
+# hook_identity.lua's "text after the LAST `.claude/` occurrence, up to the end of the invoked
+# `*.sh` token" rule resolving to the hook alone rather than collapsing onto a shared identity
+# with every other wrapped registration.
+# =====================================================================
+CASE26_DIR="$WORKDIR/case26"
+mkdir -p "$CASE26_DIR/empty-scan" "$CASE26_DIR/deployed"
+CASE26_CMD='timeout 8 bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/record-stash-provenance.sh 2>/dev/null; rc=$?; [ "$rc" = 124 ] && echo "HOOK TIMEOUT: record-stash-provenance.sh exceeded 8s (failing open)" >&2; [ "$rc" = 0 ] || echo '"'"'{}'"'"''
+# Built via jq -n (not a raw heredoc substitution): CASE26_CMD embeds literal double quotes
+# ("$CLAUDE_PROJECT_DIR", "$rc", the HOOK TIMEOUT message) that a bare heredoc interpolation
+# would splice into the surrounding JSON string literal unescaped, silently producing invalid
+# JSON -- exactly the defect this case exists to avoid reintroducing (caught here: an unescaped
+# heredoc version of this fixture degraded Check E to "0 settings surfaces checked" rather than
+# erroring loudly).
+jq -n --arg cmd "$CASE26_CMD" \
+  '{hooks: {PostToolUse: [{matcher: "Bash", hooks: [{type: "command", command: $cmd, timeout: 10000}]}]}}' \
+  > "$CASE26_DIR/deployed/settings.json"
+
+case26_out="$(bash "$LINT_SCRIPT" --deployed-settings "$CASE26_DIR/deployed/settings.json" "$CASE26_DIR/empty-scan" 2>&1)"
+case26_lint_identity="$(grep -oE 'identity: [^)]+' <<< "$case26_out" | sed 's/^identity: //')"
+case26_module_identity="$(printf 'command\t%s\n' "$CASE26_CMD" | nvim --headless --noplugin -u NONE -l "$HOOK_IDENTITY_CLI_MODULE" 2>/dev/null)"
+
+if [[ "$case26_lint_identity" == "command:hooks/record-stash-provenance.sh" ]] \
+   && [[ "$case26_lint_identity" == "$case26_module_identity" ]]; then
+  common_test_pass "a timeout-wrapped registration's identity (lint Check E and hook_identity.lua directly) both resolve to the hook alone, agreeing with each other"
+else
+  common_test_fail "timeout-wrapped registration identity did not resolve as expected: lint='$case26_lint_identity' module='$case26_module_identity'
+$case26_out"
+fi
+
+# The anchor-shape checks (A-D: CWD-relative path detection, fragment coverage) are what this
+# half asserts -- NOT Check E's declared-vs-deployed drift, which this minimal single-hook
+# fixture cannot satisfy on its own (it declares nothing for Check E to match against,
+# independent of the wrapper shape under test; case 24 above has the identical property and
+# likewise never asserts zero violations). A CWD-relative-path finding would read "use bash
+# \"\$CLAUDE_PROJECT_DIR\"/.claude/hooks/x.sh" in the Fix block; this wrapper already uses that
+# exact anchor, so no such finding should appear regardless of Check E's own verdict.
+if ! grep -q "CWD-relative" <<< "$case26_out"; then
+  common_test_pass "a timeout-wrapped registration's anchor form is not flagged CWD-relative (Checks A-D pass)"
+else
+  common_test_fail "a timeout-wrapped registration was unexpectedly flagged CWD-relative:
+$case26_out"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
