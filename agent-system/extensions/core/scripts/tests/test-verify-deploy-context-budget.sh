@@ -126,7 +126,23 @@ cp "$REPO_ROOT/.claude-extensions.json" "$FIXTURE/.claude-extensions.json"
 # suite can never again be broken by drift in a hand-maintained file it merely borrows.
 . "${CORE_DIR}/lib/runtime-file-patterns.sh"
 runtime_ignore_block >> "$FIXTURE/.gitignore"
-ln -s "$REPO_ROOT/.claude" "$FIXTURE/.claude"
+# $FIXTURE/.claude is a FIXTURE-OWNED, POINT-IN-TIME COPY, never a symlink to the live deployed
+# tree: the previous `ln -s "$REPO_ROOT/.claude" "$FIXTURE/.claude"` coupled this suite's result
+# to whatever the real repo's deployed tree happened to hold AT RUN TIME, which
+# `context-budget` in this suite's own name never advertised. A targeted copy of only the paths
+# gates 1/2/14/20 individually stat or read was tried first and rejected: the BASELINE assertion
+# below runs the full `--max-cost moderate` gate set, not only 1/2/14/20, and several OTHER
+# free/moderate gates also read deep into $CLAUDE_DIR independently of this suite's own subject
+# (gate5's manifest-driven category parity walks `.claude/extensions/*/manifest.json` for every
+# extension `.claude-extensions.json` declares; gate9 needs `.claude/scripts/lint/
+# lint-postflight-boundary.sh` deployed) -- a 4-gate-scoped copy left the baseline fixture
+# red with findings unrelated to Gate 20 (measured: gate5 "Missing agent/context/hooks/..." for
+# every non-core extension, gate9 "lint-postflight-boundary.sh not found"). A plain point-in-time
+# `cp -a` of the whole tree satisfies every gate the baseline exercises (reproducing exactly what
+# the symlink provided at setup time) while still decoupling this suite from every LATER change
+# to the real repo's deployed tree -- which is what "isolate" in this phase's own goal means:
+# the suite must survive the live tree drifting AFTER setup, not before it.
+cp -a "$REPO_ROOT/.claude" "$FIXTURE/.claude"
 git init -q "$FIXTURE"
 git -C "$FIXTURE" config user.email "test@example.com"
 git -C "$FIXTURE" config user.name "Test"

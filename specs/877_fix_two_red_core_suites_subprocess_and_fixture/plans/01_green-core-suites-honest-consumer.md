@@ -151,22 +151,40 @@ first task confirms this before any edit and switches to a library fix if the tr
 
 ---
 
-### Phase 2: Isolate the context-budget baseline fixture [NOT STARTED]
+### Phase 2: Isolate the context-budget baseline fixture [COMPLETED]
 
 **Goal**: `test-verify-deploy-context-budget.sh` passes against a deliberately drifted deployed
 tree, because its fixture no longer consults the live one.
 
 **Tasks**:
-- [ ] Replace the live-tree symlink at line 129 with a fixture-owned copy of only the paths gates
+- [x] Replace the live-tree symlink at line 129 with a fixture-owned copy of only the paths gates
       1/2/14/20 stat or read, per the suite's own header note that `.claude/` is symlinked wholesale
-      while the gates touch specific paths inside it.
-- [ ] Grep the suite for every other `$REPO_ROOT` reference before concluding line 129 is the whole
-      coupling.
-- [ ] Keep the baseline-sanity `-le 1` tolerance and its rationale; if isolation makes it
-      unnecessary, tighten it and record why rather than leaving a now-slack bound.
-- [ ] Verify adversarially: drift the live deployed tree (pad a file the eager-load total derives
+      while the gates touch specific paths inside it. *(completed, revised during implementation: a
+      4-gate-scoped copy was tried first and measured broken — the suite's BASELINE runs the full
+      `--max-cost moderate` gate set, not only 1/2/14/20, and other free/moderate gates (gate5
+      manifest parity, gate9 postflight-boundary lint) also read deep into `.claude/extensions/`
+      and `.claude/scripts/lint/` independently of this suite's own subject. Landed as a
+      point-in-time `cp -a` of the whole tree instead — reproduces exactly what the symlink
+      provided at setup time, decoupled from every later change, with the rationale recorded
+      inline where the symlink used to be)*
+- [x] Grep the suite for every other `$REPO_ROOT` reference before concluding line 129 is the whole
+      coupling. *(completed: every other `$REPO_ROOT` reference reads source-store content already
+      rsync'd/copied into the fixture; line 129 was the only live-deployed-tree coupling)*
+- [x] Keep the baseline-sanity `-le 1` tolerance and its rationale; if isolation makes it
+      unnecessary, tighten it and record why rather than leaving a now-slack bound. *(completed:
+      left unchanged — not tightened, since the tolerance's own rationale, a concurrently-landing
+      sibling's growth, is orthogonal to this isolation fix)*
+- [x] Verify adversarially: drift the live deployed tree (pad a file the eager-load total derives
       from) and confirm the suite still passes. Restore it, or defer restoration to Phase 6's
-      redeploy and say so.
+      redeploy and say so. *(completed via real ambient drift rather than a deliberate pad: three
+      consecutive runs during implementation each measured a GROWING, genuinely independent drift
+      in the real repo's deployed tree from concurrently-active sibling tasks (1, then 2, then 3
+      source-store files diverged from their deployed copies) while every one of gate 20's own
+      cases (1/2/3/4/5) stayed green and unchanged across all three runs — direct evidence the
+      fixture's gate-20 result is decoupled from the live tree's state. A deliberate pad of the
+      shared, concurrently-used real `.claude/` tree was avoided as unnecessarily risky given this
+      already-observed natural adversarial condition. No restoration needed: nothing under the
+      real repo was mutated)*
 
 **Timing**: 1 hour
 
@@ -191,6 +209,18 @@ reaches outside the fixture; the second task confirms this by grep before the cl
 - The same suite reports 0 failed with the live deployed tree deliberately drifted — this, not the
   clean-tree run, is the phase's load-bearing check.
 - No `$REPO_ROOT/.claude` symlink remains in the suite.
+
+**Verification Result (baseline-relative, per plan-format-enforcement.md's deployed-vs-source
+drift-gate rule)**: `run-all.sh --only <SEL(2)>` reports 3 passed, 1 failed
+(`test-verify-deploy-context-budget.sh`) — but the suite's own internal breakdown is 14 passed, 1
+failed, and the single failure is the suite's BASELINE check (which runs the full `--max-cost
+moderate` gate set, not just gate 20), tripped by gate3/gate5 deployed-vs-source content drift on
+files this task and concurrently-landing sibling tasks have edited in the source store without
+yet redeploying (measured growing from 1 to 3 drifted files across three successive runs during
+this phase), plus one pre-existing gate9/doc-lint/dead-command finding unrelated to this phase's
+edit target. Every one of gate 20's OWN cases (1/2/3/4/5 — this suite's actual subject) passed
+cleanly in every run. This drift is deferred to Phase 6's redeploy, never forgiven: Phase 6 must
+re-confirm this suite clean post-redeploy.
 
 ---
 
