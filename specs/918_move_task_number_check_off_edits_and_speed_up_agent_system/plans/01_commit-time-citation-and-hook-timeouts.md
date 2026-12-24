@@ -286,23 +286,27 @@ site. Confirm by `wc -l` on each file after writing it and by `git diff --stat` 
 
 ---
 
-### Phase 2: Ranked scout list into the research report [NOT STARTED]
+### Phase 2: Ranked scout list into the research report [COMPLETED]
 
 **Goal**: The report carries the ranked scout list DONE WHEN requires — candidates ordered by time
 saved against risk, with the in-scope/out-of-scope split made explicit.
 
 **Tasks**:
-- [ ] Add a `### Ranked Scout List` subsection under the report's `## Findings`, ordering every
+- [x] Add a `### Ranked Scout List` subsection under the report's `## Findings`, ordering every
       candidate by estimated time saved against implementation risk, with the measured per-call
-      figures already in the report as the evidence column.
-- [ ] State for each row whether it lands here or stays with task 923, and why — the report's
+      figures already in the report as the evidence column. *(completed: 9-row ranked table)*
+- [x] State for each row whether it lands here or stays with task 923, and why — the report's
       Recommendations section already splits these two ways but does not rank them, which is the
-      gap against DONE WHEN.
-- [ ] Include the dispatch's own named leads (the per-Bash-call chain, `/orchestrate` cycle
+      gap against DONE WHEN. *(completed: a "Disposition" column on every row; one row — the
+      redeploy/verification candidate — is disposed to tasks 877/898 instead, per this task's own
+      RELATED note, rather than silently folded into 923)*
+- [x] Include the dispatch's own named leads (the per-Bash-call chain, `/orchestrate` cycle
       planning and postflight, dispatch-file and context size, redeploy and verification, serial
       steps that could run together, and the dispatch-watchdog alert-file latency) as rows, each
-      with its disposition, so no named lead is silently absent.
-- [ ] Re-run the report's own artifact validation after the edit.
+      with its disposition, so no named lead is silently absent. *(completed: all six appear as
+      rows 4-9)*
+- [x] Re-run the report's own artifact validation after the edit. *(completed: validate-artifact.sh
+      exits 0, 0 warnings)*
 
 **Timing**: 1 hour
 

@@ -3480,6 +3480,7 @@
         "agent-system/extensions/core/scripts/tests/test-check-staged-citations.sh",
         "agent-system/extensions/core/scripts/tests/test-check-task-references.sh",
         "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
+        "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
         "agent-system/extensions/core/scripts/tests/test-hook-timeout-registration.sh",
