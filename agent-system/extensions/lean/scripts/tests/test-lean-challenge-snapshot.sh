@@ -26,6 +26,14 @@
 # (R11); an anonymous `instance` between two theorems survives with its real body and
 # contributes no name (R12); and the `abbrev` from R11 contributes no name to `theorem_names`,
 # pinning that the boundary widening never also widens what is cross-validated or forced (R13).
+# Cases R22-R23 cover a FIXTURE-DEPENDENT challenge statement -- not merely an abbrev surviving
+# nearby (R11), but a theorem whose own STATEMENT names the surviving abbrev: doubled_eq's body
+# is forced to sorry, Doubled's body survives verbatim, Doubled contributes no name, and
+# doubled_eq's name IS harvested (R22); the assembled module actually elaborates under a real
+# toolchain when one is reachable, recorded-skip otherwise (R23). A live mutation (not R-numbered)
+# widens LEAN_DECL_NAME_KW to include `abbrev` and asserts R22 goes red (cross-validation now
+# rejects the newly-contributed `Doubled` name), with R12's anonymous-instance fixture as the
+# unaffected control.
 # Case R14 covers the leading-identifier-run narrowing: a bullet's own real Goal leads the
 # bullet and is harvested, while non-keyword backticked tokens (both a capitalized
 # namespace-style token and a lowercase prose word) sitting in TRAILING position in that same
@@ -452,6 +460,98 @@ if echo "$r13_out" | grep -q "^# route:" \
   pass "R13: the abbrev in R11's fixture contributes no name to theorem_names (decoupling pinned)"
 else
   fail "R13: expected theorem_names line to never mention 'Doubled', got: $r13_names_line"
+fi
+
+# ===========================================================================
+# Case R22: a fixture-dependent challenge statement -- unlike R11 (an abbrev sitting between
+# two theorems that never reference it), this fixture's own theorem STATEMENT names the
+# surviving abbrev (`Doubled n = n + n`), demonstrating the acceptance bar's actual claim: a
+# gate statement that *depends on* a model-layer fixture is expressible and mechanically
+# checked, not merely that an unrelated abbrev can survive nearby. Asserts: `doubled_eq`'s own
+# body is forced to `:= sorry`; `Doubled`'s body survives verbatim; `Doubled` contributes no
+# name to `theorem_names`; and `doubled_eq`'s name IS harvested.
+# ===========================================================================
+repo=$(make_repo "r18" 937 plan_fixture_dependent.md)
+out=$(run_tool "$repo" 937 "$repo" --dry-run 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] \
+  && echo "$out" | grep -q "^# theorem_names: doubled_eq$" \
+  && echo "$out" | grep -q "^abbrev Doubled (n : Nat) : Nat := n + n$" \
+  && echo "$out" | grep -q "^theorem doubled_eq (n : Nat) : Doubled n = n + n := sorry$"; then
+  pass "R22: a theorem whose statement depends on a surviving abbrev is assembled correctly -- doubled_eq forced to sorry, Doubled's real body intact, Doubled contributes no name"
+else
+  fail "R22: expected exit 0 with doubled_eq sorry-forced, Doubled's real body intact, and theorem_names=doubled_eq only, got rc=$rc: $out"
+fi
+
+# ===========================================================================
+# Case R23: mechanical compile check for R22's assembled module. When a real Lean toolchain
+# (lean + lake) is reachable, --dry-run --compile actually elaborates the module -- proving the
+# fixture-dependent statement is not merely well-formed TEXT but a type-correct Lean term
+# (Doubled's own type, Nat -> Nat, must agree with its use at `Doubled n`). Recorded skip, never
+# a silent pass, when no toolchain is present; the assembled-module-text assertions in R22 above
+# are unconditional regardless.
+# ===========================================================================
+if command -v lean >/dev/null 2>&1 && command -v lake >/dev/null 2>&1; then
+  repo=$(make_repo "r19" 938 plan_fixture_dependent.md)
+  cat > "$repo/lakefile.toml" <<'EOF'
+name = "test"
+defaultTargets = []
+EOF
+  out=$(run_tool "$repo" 938 "$repo" --dry-run --compile 2>&1)
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q "compile: OK"; then
+    pass "R23: a real toolchain compiles the fixture-dependent statement successfully (exit 0) -- Doubled's real definition backs doubled_eq's reference to it"
+  else
+    fail "R23: expected exit 0 with 'compile: OK', got rc=$rc: $out"
+  fi
+else
+  skip "R23: no real Lean toolchain (lean/lake) on PATH -- R22's unconditional text assertions already cover the assembly shape"
+fi
+
+# ===========================================================================
+# Mutation check (new, failing-first for R22): a mutated copy of lean-challenge-snapshot.sh with
+# `abbrev` added to LEAN_DECL_NAME_KW (so a surviving abbrev's own body is ALSO forced to
+# `sorry`, and it ALSO contributes a name) is run against R22's fixture. Pre-mutation R22 passes
+# (exit 0, Doubled verbatim, theorem_names=doubled_eq only); post-mutation, Doubled now
+# contributes a name the Goals section never listed (only `doubled_eq` is a Goal), so
+# cross-validation itself must now fail with exit 71 -- proving R22 actually depends on the
+# narrow NAME_KW, not on some other, coincidentally-passing code path.
+#
+# Control: R12's fixture (an anonymous `instance`, which has no identifier to contribute
+# regardless of NAME_KW's own membership) is run under the SAME mutation and must be unaffected
+# -- confirming the mutation is targeted to abbrev-handling specifically, not overly broad.
+# R11's fixture is deliberately NOT re-run as a second control here: it shares R22's exact
+# surviving-abbrev-contributes-no-name dependency (an unreferenced `Doubled` sitting between two
+# theorems neither Goal names), so it would ALSO flip to exit 71 under this same mutation --
+# that is expected coupling to the same invariant R22 pins, not a sign the mutation is untargeted.
+# ===========================================================================
+MUTATED_NAME_KW_TOOL="$WORKDIR/mutated-lean-challenge-snapshot-namekw.sh"
+sed 's/^export LEAN_DECL_NAME_KW="theorem|lemma|def|instance"$/export LEAN_DECL_NAME_KW="theorem|lemma|def|instance|abbrev"/' \
+  "$TOOL_SRC" > "$MUTATED_NAME_KW_TOOL"
+chmod +x "$MUTATED_NAME_KW_TOOL"
+
+if grep -qF 'LEAN_DECL_NAME_KW="theorem|lemma|def|instance|abbrev"' "$MUTATED_NAME_KW_TOOL"; then
+  repo=$(make_repo "r18-mut" 939 plan_fixture_dependent.md)
+  mut_out_r18=$(cd "$repo" && bash "$MUTATED_NAME_KW_TOOL" 939 "$repo" --dry-run 2>&1)
+  mut_rc_r18=$?
+
+  if [ "$mut_rc_r18" -eq 71 ] && echo "$mut_out_r18" | grep -qi "Doubled"; then
+    pass "Mutation (R22): widening LEAN_DECL_NAME_KW to include abbrev turns R22 red (exit 71, cross-validation now rejects the newly-contributed 'Doubled' name) -- confirms R22 is load-bearing, not vacuous"
+  else
+    fail "Mutation (R22): expected exit 71 naming 'Doubled' once abbrev contributes a name; got rc=$mut_rc_r18: $mut_out_r18"
+  fi
+
+  repo=$(make_repo "r12-mut-control" 940 plan_r12_anon_instance.md)
+  mut_out_r12=$(cd "$repo" && bash "$MUTATED_NAME_KW_TOOL" 940 "$repo" --dry-run 2>&1)
+  mut_rc_r12=$?
+
+  if [ "$mut_rc_r12" -eq 0 ] && echo "$mut_out_r12" | grep -q "theorem_names: assoc,comm"; then
+    pass "Mutation (R22) control: R12's anonymous-instance fixture is unaffected by the same mutation (no identifier to contribute either way) -- confirms the mutation is targeted to abbrev-handling specifically"
+  else
+    fail "Mutation (R22) control: expected R12's fixture to remain unaffected (exit 0, theorem_names=assoc,comm); got rc=$mut_rc_r12: $mut_out_r12"
+  fi
+else
+  fail "Mutation (R22) setup: sed substitution did not find/replace the expected LEAN_DECL_NAME_KW line in $TOOL_SRC -- mutation check did not run"
 fi
 
 # ===========================================================================

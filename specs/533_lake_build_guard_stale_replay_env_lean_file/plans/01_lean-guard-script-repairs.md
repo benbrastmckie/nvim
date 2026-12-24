@@ -301,7 +301,7 @@ rather than silently widening scope.
 
 ---
 
-### Phase 3: A Fixture-Dependent Challenge Statement, Mechanically Checked [NOT STARTED]
+### Phase 3: A Fixture-Dependent Challenge Statement, Mechanically Checked [COMPLETED]
 
 **Goal**: Demonstrate that a gate statement which *depends on* a surviving model-layer fixture is
 expressible and is checked by the suite, and settle whether the surviving-body carve-out opens a
@@ -309,33 +309,49 @@ proof-smuggling hole — implementing the ruling or recording its deferral.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh` lines 241-268
+- [x] Re-read `agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh` lines 241-268
       (the three-role decoupling) and 603-724 (`extract_r1`'s body-forcing) immediately before
-      editing.
-- [ ] Author a new fixture, `plan_fixture_dependent.md`, whose `## Lean Challenge Statements`
+      editing. *(completed: confirmed, no drift from the plan's description)*
+- [x] Author a new fixture, `plan_fixture_dependent.md`, whose `## Lean Challenge Statements`
       block declares a fixture (an `abbrev`, the role the carve-out already supports) AND at least
       one `theorem` whose **statement** mentions that fixture by name. This is the case R11's
       existing fixture does not cover: its `abbrev Doubled` sits between two theorems that never
-      reference it.
-- [ ] Add a suite case asserting, against that fixture: the theorem's body is forced to
+      reference it. *(completed)*
+- [x] Add a suite case asserting, against that fixture: the theorem's body is forced to
       `:= sorry`; the fixture keeps its real body verbatim; the fixture contributes no name to
-      `theorem_names`; and the theorem's own name IS harvested.
-- [ ] Mechanically check that the assembled module actually elaborates. Prefer
+      `theorem_names`; and the theorem's own name IS harvested. *(completed: Case R22)*
+- [x] Mechanically check that the assembled module actually elaborates. Prefer
       `--dry-run --compile`, which the script already supports. When no Lean toolchain is present
       on the host, emit a recorded skip for the compile assertion only — never a silent pass — and
-      keep the assembled-module-text assertions unconditional.
-- [ ] Add the failing-first case: a targeted mutation that adds `abbrev` to `LEAN_DECL_NAME_KW`
+      keep the assembled-module-text assertions unconditional. *(completed: Case R23 — a real
+      toolchain was reachable on this host, so the compile path ran rather than skipped,
+      confirming "compile: OK")*
+- [x] Add the failing-first case: a targeted mutation that adds `abbrev` to `LEAN_DECL_NAME_KW`
       (so the fixture's own body is forced to `sorry` too), asserted to turn the new
       fixture-dependent case red while leaving R11/R12/R13 as the suite's own controls. Demonstrate
-      it red before the fix and green after.
-- [ ] **Decision gate — the `Prop`-typed fixture**: determine whether an `abbrev` whose type is a
+      it red before the fix and green after. *(completed: live-mutated copy of the script flips
+      R22's fixture to exit 71 (cross-validation now rejects the newly-contributed `Doubled`
+      name); R12's anonymous-instance fixture used as the unaffected control, since it has no
+      identifier to contribute regardless of NAME_KW membership. R11's fixture was deliberately
+      not re-run as a second control, since it shares R22's exact invariant and would also flip —
+      expected coupling, not evidence against targeting)*
+- [x] **Decision gate — the `Prop`-typed fixture**: determine whether an `abbrev` whose type is a
       `Prop` can carry a proof term that a challenge statement then discharges, defeating the
       every-body-is-`sorry` intent. Reach a stated verdict. If the hole is real AND closable
       within this phase, implement a loud refusal for a `Prop`-typed surviving body and add
       `plan_prop_abbrev.md` plus its assertion. If the hole is real but closing it exceeds this
       phase, do NOT widen scope — leave the behaviour as-is and carry the finding to Phase 4,
-      which records the deferral by name.
-- [ ] Record issues and wins as they arise.
+      which records the deferral by name. *(completed: verdict is HOLE NOT REAL.
+      `extract_r1`'s body-forcing unconditionally overwrites the text after a forced
+      declaration's `:=` with the literal token `sorry`, discarding whatever was originally
+      written there regardless of content — including any reference to an abbrev's own proof
+      term — so a challenge statement's body can never be discharged by a fixture. The only
+      residual channel is an abbrev referenced inside a theorem's STATEMENT, which could at most
+      trivialize the stated goal — but that is already possible today by writing a trivial goal
+      directly, so the abbrev carve-out opens no NEW hole. No refusal implemented; no
+      `plan_prop_abbrev.md` authored — the contingency branch was not triggered. Recorded via
+      `issue-record.sh`; carried to Phase 4's design record as finding (d))*
+- [x] Record issues and wins as they arise. *(completed)*
 
 **Timing**: 2.5 hours
 
