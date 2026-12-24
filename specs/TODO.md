@@ -45,8 +45,8 @@ next_project_number: 924
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
-921 [NOT STARTED] — Add an efficiency-versus-reliability criterion to every open...
-922 [NOT STARTED] — Cut the eager-context surface back under its own gate...
+921 [PLANNED] — Add an efficiency-versus-reliability criterion to every open...
+922 [PLANNING] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
 
@@ -109,7 +109,7 @@ DONE WHEN.
 ---
 
 ### 922. Reduce eager context surface
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -139,10 +139,11 @@ DONE WHEN.
 ---
 
 ### 921. Efficiency criterion for open tasks
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md]
 
 **Description**: Add an efficiency-versus-reliability criterion to every open task, and resolve the three that leave the expensive branch unchosen. The standing aim is to maximize agent-system efficiency without sacrificing reliability. Open tasks were written against reliability alone, so several would land a correctness win at an unmeasured and unbudgeted wall-clock or token cost.
 

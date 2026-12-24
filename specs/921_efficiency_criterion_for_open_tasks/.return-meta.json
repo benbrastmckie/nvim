@@ -1,0 +1,30 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md",
+      "summary": "Light-tier, two-phase plan: classify and draft revised descriptions for every open task into a record, then apply them in one state-write.sh call and verify the four DONE WHEN items."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The task description is a complete specification and the sanctioned description write path was confirmed by direct read; no research, revision or division is needed.",
+    "evidence": [
+      "skills/skill-reviser/SKILL.md Stage 7 names the state-write.sh object-merge call as the sanctioned route for a dispatched agent",
+      "validate-artifact.sh passes the plan with 0 warnings"
+    ]
+  },
+  "next_steps": "Run /orchestrate 921 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798130911_314721_921",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 2,
+    "estimated_hours": 2.5,
+    "dependency_waves": [[1], [2]]
+  },
+  "dispatch_seq": 1
+}

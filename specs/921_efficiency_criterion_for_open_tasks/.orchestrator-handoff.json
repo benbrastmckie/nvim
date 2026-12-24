@@ -1,0 +1,24 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a light-tier, two-phase plan for task 921: Phase 1 classifies every open task and drafts its revised description (including the three branch resolutions for 906, 912 and 818) into a committed record; Phase 2 applies them in one state-write.sh call and verifies the four DONE WHEN items. No research report existed; the description sufficed. One minor issue recorded: the suite selector maps specs/state.json to 109 suites for a data-only edit.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/921_efficiency_criterion_for_open_tasks/plans/01_efficiency-criterion-open-tasks.md",
+      "summary": "Light-tier, two-phase plan: draft revised descriptions into a record, then apply and verify."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 2,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The task description is a complete specification and the sanctioned description write path was confirmed by direct read; no research, revision or division is needed.",
+    "evidence": [
+      "skills/skill-reviser/SKILL.md Stage 7 names the state-write.sh object-merge call as the sanctioned route for a dispatched agent",
+      "validate-artifact.sh passes the plan with 0 warnings"
+    ]
+  },
+  "dispatch_seq": 1
+}
