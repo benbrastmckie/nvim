@@ -45,8 +45,8 @@ next_project_number: 924
 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
-921 [PLANNED] — Add an efficiency-versus-reliability criterion to every open...
-922 [PLANNED] — Cut the eager-context surface back under its own gate...
+921 [IMPLEMENTING] — Add an efficiency-versus-reliability criterion to every open...
+922 [IMPLEMENTING] — Cut the eager-context surface back under its own gate...
 
 ### Sapience
 
@@ -109,7 +109,7 @@ DONE WHEN.
 ---
 
 ### 922. Reduce eager context surface
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -140,7 +140,7 @@ DONE WHEN.
 ---
 
 ### 921. Efficiency criterion for open tasks
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

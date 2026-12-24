@@ -1,7 +1,7 @@
 # Implementation Plan: Task #922
 
 - **Task**: 922 - reduce_eager_context_surface
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report; the stored route verdict is `phased_plan`, set at
@@ -198,42 +198,42 @@ can route it.
 Phase 2 measures, ratchets and redeploys what Phase 1 lands, so it cannot start until Phase 1 is
 committed. The ten candidates inside Phase 1 share no ordering edge and are one phase.
 
-### Phase 1: Cut the ten candidates from the eager surface [NOT STARTED]
+### Phase 1: Cut the ten candidates from the eager surface [IN PROGRESS]
 
 **Goal**: the source-store eager surface measures at or below 82,900 B, with every removed passage
 either already stated in, or moved to, a named non-eager file.
 
 **Tasks**:
-- [ ] **Open the record.** Re-run `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh
+- [x] **Open the record.** Re-run `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh
       --check` and create the record file with: the starting commit, the TOTAL and four subtotals,
       the active-extension list (`jq -r '.extensions|keys[]' .claude-extensions.json`), and
       `wc -c` for each of the five eager files this phase edits. If any figure differs from
       "Plan-Time Measurements" above, record both and attribute the difference by file or by
-      extension before editing anything.
-- [ ] **G1 — `git-workflow.md`, Commit-Per-Green-Substep Mandate: delete the draft-history
+      extension before editing anything. *(completed: all plan-time figures confirmed unchanged, TOTAL 86,915 B)*
+- [x] **G1 — `git-workflow.md`, Commit-Per-Green-Substep Mandate: delete the draft-history
       sentence** ("This replaces an earlier, contradictory version of this rule ... and has been
       removed."). It narrates the rule's own revision history, which
       `no-record-versioning-in-deliverables.md` forbids in a deliverable. Pure deletion; the
-      mandate itself and its pointer paragraph stay. Est. 310 B.
-- [ ] **G2 — `git-workflow.md`, Never Run: collapse the `git push` bullet** to the prohibition
+      mandate itself and its pointer paragraph stay. Est. 310 B. *(completed: 287 B reclaimed)*
+- [x] **G2 — `git-workflow.md`, Never Run: collapse the `git push` bullet** to the prohibition
       plus a pointer to `pr-prohibition.md` §3, which already states the `/please` exception, the
       git-extension dependency, and that `guard-git-push.sh` holds in every load state. Keep
       "`git push --force` to main/master" and "all `git push` is prohibited" in the bullet. Before
       deleting the `git-push-granted.sh` fail-closed sentence, grep
       `context/standards/git-workflow-narrative.md` for `git-push-granted.sh`; if absent, move the
-      sentence there. Est. 390 B.
-- [ ] **G3 — `git-workflow.md`, `## Branch`: reduce to the rule** (a commit lands on the primary
+      sentence there. Est. 390 B. *(completed: 276 B reclaimed; the fail-closed sentence was already stated in the narrative Git Surface Boundary Map, so deleted, not moved)*
+- [x] **G3 — `git-workflow.md`, `## Branch`: reduce to the rule** (a commit lands on the primary
       tree's checked-out branch; no script creates or switches one during dispatch work except
       `git-snapshot.sh --branch`; an invocation off the declared `integration_branch` is refused
       at admission) plus the existing two pointers. The session-mint ordering and the dirty-path
       warning mechanics are admission-script behavior; confirm each is stated in the narrative's
       "Branch Strategy" section (it cites `batch_admission_evaluate`) and move whichever is not.
-      Est. 600 B.
-- [ ] **G4 — `git-workflow.md`, Session ID: move the generation snippet** (the `**Generation**`
+      Est. 600 B. *(completed: 504 B reclaimed; session-mint ordering and dirty-path warning mechanics are both already stated in repo-level-declarations.md, which the section already cites, so nothing was moved)*
+- [x] **G4 — `git-workflow.md`, Session ID: move the generation snippet** (the `**Generation**`
       label and its code block) to the narrative's "Session ID Lifecycle" section, which today
       holds only the four lifecycle steps. Keep the format line and the example in the rule.
-      Est. 280 B.
-- [ ] **G5 — `git-workflow.md`, No Destructive Git on Uncommitted Work: tighten the exemption and
+      Est. 280 B. *(completed: 162 B reclaimed; snippet moved verbatim to the narrative)*
+- [x] **G5 — `git-workflow.md`, No Destructive Git on Uncommitted Work: tighten the exemption and
       walkthrough prose.** Stays in full: the section heading, the `**Forbidden on a dirty tree**`
       list, both numbered exemptions as one line each, the "run `git-snapshot.sh <task-number>`
       first, task number explicit" instruction, the MUST NOT on the default reverting form with
@@ -242,7 +242,7 @@ either already stated in, or moved to, a named non-eager file.
       the duplicated see-also chain in the closing paragraph. The narrative's "Snapshot Mode
       Detail" section already holds the rollback walkthrough and the `--allow-out-of-scope`
       mechanics; grep it for the `/todo` safety-commit flow and move that sentence there if
-      absent. Est. 450 B.
+      absent. Est. 450 B. *(completed: 450 B reclaimed; the /todo safety-commit sentence was absent from the narrative and was moved there)*
 - [ ] **PR1 — `pr-prohibition.md`, CSLib section: replace the section with one sentence** stating
       that an extension-provided, user-invoked command (CSLib's `/pr`) is the only other path that
       pushes or opens a pull request, and that the prohibitions hold whichever extensions are

@@ -81,7 +81,7 @@
     {
       "project_number": 922,
       "project_name": "reduce_eager_context_surface",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Cut the eager-context surface back under its own gate baseline, which it currently exceeds. Every session and every dispatched subagent pays this surface before reading a single task file.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost. This task IS the measurement; it owes before-and-after figures by construction.\n\nTHE OVERAGE, MEASURED 2026-12-24 via `REPO_ROOT=$(pwd) bash .claude/scripts/measure-eager-context.sh --check`. Total 86,915 B, about 21,728 tokens. `orchestrator-context-budget.json` records `eager_load.baseline_bytes` 82,900 with a last clean measurement of 82,871 B on 2026-12-22, so the surface is roughly 4,015 B over a baseline that `ORCHESTRATOR_BUDGET_GATE_MODE` holds in `hard` mode. Re-derive every figure here before acting [CARRIED-UNVERIFIED].\n\nCOMPOSITION AT THAT MEASUREMENT. Assembled `.claude/CLAUDE.md` 42,990 B; eager rules 40,943 B; repo `CLAUDE.md` 2,982 B; resolved @-imports 0 B. Largest eager rules: `git-workflow.md` 11,507 B, `pr-prohibition.md` 7,101 B, `state-management.md` 5,204 B, `error-handling.md` 4,333 B, `artifact-formats.md` 3,754 B.\n\nATTRIBUTED CAUSE. A completing dispatch recorded the overage as jointly caused by a new `CLAUDE.md` section for the logos extension and a concurrent sibling's `nix` extension load in the same batch cycle -- a cross-task effect neither task owned alone, which is why it needs its own record. Confirm the attribution against `git log` over the merge sources before accepting it.\n\nEDIT TARGET. `agent-system/extensions/core/rules/`, the extensions' `merge-sources/claudemd.md` files, and `agent-system/extensions/core/context/config/orchestrator-context-budget.json`. Source store only; never hand-author under `.claude/**`.\n\nTHE STANDING PATTERN TO BREAK. The archive holds repeated passes at this same surface that each ended by moving the number rather than the content: `rebaseline_or_reduce_eager_context_budget`, `restore_eager_context_budget`, `resolve_gate20_eager_load_budget_overage`, `gate20_eager_load_budget_over_baseline`, `clear_orchestrator_context_budget_gate`. `orchestrator-context-budget.json`'s own comment already states that `baseline_bytes` is a regression ceiling and not a rolling target. Raising it is therefore NOT an admissible remedy here, and the task is refused rather than closed if that is the only outcome reached. Reduce the surface, or record a reasoned exclusion naming what could not be moved and why.\n\nWHAT TO DO. Reduce the eager surface to at or below the recorded baseline without losing an enforced rule. Each rule file is auto-loaded by the harness when a touched path matches its own `paths:` frontmatter glob, independently of CLAUDE.md's own list, so content that only applies to a narrow path family belongs behind that glob rather than in the always-on surface. Candidates, each to be judged on its own merits and none pre-approved: relocate detail from the largest rule files behind pointers into `context/standards/*-narrative.md` files that already exist for several of them; narrow a rule's `paths:` glob where its content is genuinely path-specific; and fold per-extension CLAUDE.md sections to the pointer shape the literature extension already uses, measuring each extension's own contribution first. Do not delete an enforced rule to make the number; a rule whose enforcement is mechanical (a hook, a lint, a script) may have its restatement trimmed, not its enforcement.\n\nDONE WHEN.\n1. `measure-eager-context.sh --check` reports a total at or below `eager_load.baseline_bytes`, with `baseline_bytes` itself unmoved, OR a reasoned exclusion records what could not be moved and why.\n2. Before-and-after byte figures are recorded per touched file, and `measured_bytes`/`measured_at` are refreshed.\n3. Every rule that was enforced before is still enforced after: name each trimmed rule's enforcement mechanism and show it still fires.\n4. `verify-deploy.sh`'s Gate 20 passes in `hard` mode, or its remaining findings are attributed with evidence to something outside this task's scope.",
       "topic": "agent-system",
@@ -133,7 +133,7 @@
         }
       ],
       "created": "2026-12-24T16:45:42Z",
-      "last_updated": "2026-12-24T17:12:24Z",
+      "last_updated": "2026-12-24T17:12:49Z",
       "audit_verdict": {
         "proposal": {
           "id": "reduce_eager_context_surface",
@@ -153,8 +153,8 @@
       },
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 2
       },
       "session_id": "sess_1798130911_314721",
       "artifacts": [
@@ -168,7 +168,7 @@
     {
       "project_number": 921,
       "project_name": "efficiency_criterion_for_open_tasks",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Add an efficiency-versus-reliability criterion to every open task, and resolve the three that leave the expensive branch unchosen. The standing aim is to maximize agent-system efficiency without sacrificing reliability. Open tasks were written against reliability alone, so several would land a correctness win at an unmeasured and unbudgeted wall-clock or token cost.\n\nEFFICIENCY CLASS: (a) no runtime cost -- this task edits task descriptions only.\n\nEDIT TARGET. `specs/` only -- task descriptions in `specs/state.json` and `specs/TODO.md`, through the sanctioned writers (`state-write.sh`, `update-task-status.sh`). No source-store file is edited by this task.\n\nCENSUS, MEASURED 2026-12-24. 21 open tasks: 15 not_started, 4 partial, 2 researched. Of those, 6 already name an efficiency, latency, timeout, token or wall-clock concern in their own description; 15 do not.\n\nPART 1, THE GENERAL SWEEP. Give every open task a stated efficiency criterion in the shape its own DONE WHEN already uses, naming which of three classes it falls in: (a) no runtime cost -- prose, docs or tests only; (b) bounded one-off or rare cost -- runs at deploy, at export regeneration, or once per phase commit; (c) recurring per-dispatch, per-edit, per-Bash-call or per-cycle cost, which must record before-and-after timings and a check that its verdicts are unchanged. Class (c) is the only one that owes a measurement. For the 6 tasks that already state such a concern, classify only; do not add a second criterion.\n\nPART 2, THE THREE UNCHOSEN BRANCHES. Three open tasks each name two remedies, one cheap and one expensive, and commit to neither, so whichever the implementing dispatch happens to pick becomes policy by default. Resolve each in the description itself, with its grounds:\n\n- `verify_touched_lean_path_coverage`. A resolver mapping a Lean path to the project's declared `lake build`/`lake test` gate pays a Lake build on every Lean-touching dispatch: `verify-touched.sh` is invoked from `orchestrate-build-dispatch.sh` and `orchestrate-batch-gate.sh`, so this lands on the dispatch path, measured minutes rather than milliseconds. The NO-SUITE-BY-CLASS branch clears the same 15-row owed roster at zero runtime cost. Recommend NO-SUITE-BY-CLASS unless research shows per-path Lean verification is independently owed.\n- `cmex10_delimiter_glyph_normalizer`. Of its own three named options, plumbing span fonts into the blocks path, and normalizing at span level in both paths, each make every PDF conversion more expensive; gating on the document font list costs one check per document and pays the full cost only for documents that contain CMEX10. Recommend the font-list gate.\n- `jev_decision_model_harness_integration`. Its own DONE WHEN already admits that a verdict of no integration is a success, and the mechanical fix for its motivating miscalibration has already landed. State the efficiency cost it would add -- network, a secret, latency, partial failure, and 282 to 374 input tokens per call, in a script path where no script under `agent-system/extensions/*/scripts/` calls any model API today -- as a factor in that verdict rather than a risk to mitigate.\n\nSCOPE DISCIPLINE. This task revises descriptions. It does not research, plan or implement any revised task, does not change any task's status, and does not create or abandon tasks. Where a revision would change a task's own `file_scope`, record the proposed change in that task's description for its own dispatch to make, rather than widening scope here.\n\nDONE WHEN.\n1. Every open task's description states its efficiency class, (a), (b) or (c), and every class (c) task owes before-and-after timings in its own DONE WHEN.\n2. The three unchosen branches above are each resolved in the description, with grounds and a named recommendation.\n3. `specs/TODO.md` and `specs/state.json` agree, and `validate-state.sh` passes.\n4. No file outside `specs/` changed, and no task's status moved.",
       "topic": "agent-system",
@@ -207,7 +207,7 @@
         }
       ],
       "created": "2026-12-24T16:45:28Z",
-      "last_updated": "2026-12-24T17:12:15Z",
+      "last_updated": "2026-12-24T17:12:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "efficiency_criterion_for_open_tasks",
@@ -227,8 +227,8 @@
       },
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 1
       },
       "session_id": "sess_1798130911_314721",
       "artifacts": [

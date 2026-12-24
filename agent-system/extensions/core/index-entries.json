@@ -3609,7 +3609,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative, session ID lifecycle, branch strategy, and commit-failure error handling",
-      "line_count": 425,
+      "line_count": 436,
       "keywords": [
         "git-workflow",
         "commit-per-green-substep",

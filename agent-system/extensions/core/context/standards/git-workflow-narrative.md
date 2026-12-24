@@ -68,6 +68,11 @@ mode), or a non-mutating stored stash plus an `untracked-backup-{ts}/` copy (`--
 then refreshes a short-lived, single-use freshness marker that the hook consumes on the next
 matching destructive command.
 
+**The clean-tree exemption and the `/todo` safety-commit flow.** The other exemption — a working
+tree that is already clean — is also how the sanctioned `/todo` safety-commit rollback flow (see
+`context/standards/git-safety.md`) stays exempt: the safety commit makes the tree clean *before*
+the `git reset --hard {sha}` / `git clean -fd` rollback runs, so it is never blocked.
+
 **The default and `--branch` modes both REVERT the working tree.** Both leave it clean
 at HEAD, with the uncommitted edits recoverable only from the reported patch, stash, or
 branch; `--branch` changes the recovery handle, not whether the revert happens. That is
@@ -254,6 +259,12 @@ transcript. It exists solely for a human operator working the branch interactive
 **agents MUST NOT use it**.
 
 ## Session ID Lifecycle
+
+**Generation**:
+```bash
+# Portable command (works on NixOS, macOS, Linux - no xxd dependency)
+session_id="sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d ' ')"
+```
 
 1. Generated at CHECKPOINT 1 (GATE IN)
 2. Passed through delegation to skill/agent

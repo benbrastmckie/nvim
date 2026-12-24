@@ -67,10 +67,7 @@ Per-Operation Contract section and `orchestrator-runtime-files.md`'s Fresh-Repo 
 optional-when-convenient practice.** "Intermediate states during multi-phase operations" is NOT
 a reason to withhold a commit: an intermediate state that is *green* (its own verification
 criteria passed — see `checkpoint-before-overflow.md`'s green/RED distinction) MUST be
-committed, not held back until the whole phase or task finishes. This replaces an earlier,
-contradictory version of this rule that listed "intermediate states" as uncommittable; that
-language conflicted directly with the checkpoint-before-overflow and progress-file granularity
-this codebase already relies on for crash recovery, and has been removed.
+committed, not held back until the whole phase or task finishes.
 
 See `context/standards/git-workflow-narrative.md` for the sub-step granularity definition,
 the atomic-batch carve-out, the staging-reuse mechanism, and the message-convention pointer.
@@ -84,14 +81,9 @@ template, and the fail-safe under-stage-not-over-stage direction).
 ## Branch
 
 A commit lands on the primary tree's checked-out branch — the declared `integration_branch`
-where declared, verified at admission; no script creates or switches one during dispatch work
-except `git-snapshot.sh`'s `--branch` recovery path. An invocation off that branch is refused at
-admission — now checked before session mint, so a doomed invocation costs one line rather than
-a full session-mint-through-queue-register pass — arming only where `integration_branch` is
-declared. A tracked path outside the state territory differing from `HEAD` is NOT a refusal: it
-is a non-blocking warning, computed once on the invocation's first cycle and carried into every
-dispatch file that invocation composes, naming the dirty path(s) and forbidding the dispatch's
-own commits from ever staging them.
+where declared; no script creates or switches one during dispatch work except
+`git-snapshot.sh`'s `--branch` recovery path. An invocation off the declared
+`integration_branch` is refused at admission.
 
 See `context/standards/git-workflow-narrative.md`'s Branch Strategy section and
 `context/standards/repo-level-declarations.md` for full detail.
@@ -99,12 +91,9 @@ See `context/standards/git-workflow-narrative.md`'s Branch Strategy section and
 ## Git Safety
 
 ### Never Run
-- `git push --force` to main/master. All `git push` is prohibited (`/please` exception,
-  `pr-prohibition.md`). The exception needs the `git` extension loaded; the block itself
-  (`guard-git-push.sh`, core-provided, always registered) holds in every load state. The grant
-  the exception consumes is spent through `git-push-granted.sh`, which fails CLOSED on every one
-  of its own verification steps (grant lookup, HMAC check, categorical exclusion). See
-  `context/standards/git-workflow-narrative.md` for the mechanism.
+- `git push --force` to main/master. All `git push` is prohibited; `pr-prohibition.md` §3 states
+  the `/please` exception and its `guard-git-push.sh` enforcement, and
+  `context/standards/git-workflow-narrative.md` the grant-spending mechanism.
 - `git reset --hard` on uncommitted work without a snapshot first — see
   "No Destructive Git on Uncommitted Work" below for the full rule and exemptions
 - Bare `git commit --amend` or a HEAD-moving `git reset` while another writer is live in this
@@ -144,24 +133,19 @@ dirty and no fresh snapshot exists.
   local changes when switching branches
 
 **Exemption — allowed when EITHER**:
-1. The working tree is already clean (`git status --porcelain` is empty) — there is
-   nothing to lose, so the hook exits 0 immediately. This is also how the sanctioned
-   `/todo` safety-commit rollback flow (see `context/standards/git-safety.md`)
-   stays exempt: the safety commit makes the tree clean *before* the
-   `git reset --hard {sha}` / `git clean -fd` rollback runs, so it is never blocked.
-2. A snapshot was just taken via `bash .claude/scripts/git-snapshot.sh` (the
-   sanctioned way to snapshot). See `context/standards/git-workflow-narrative.md` for the
-   per-mode detail (default / `--branch` / `--no-revert`).
+1. The working tree is already clean (`git status --porcelain` is empty) — nothing to lose, so
+   the hook exits 0 immediately.
+2. A snapshot was just taken via `bash .claude/scripts/git-snapshot.sh` (the sanctioned way to
+   snapshot).
 
 Before any intentional rollback that would otherwise be blocked, run
 `bash .claude/scripts/git-snapshot.sh <task-number>` first (task number explicit, not the
 no-argument form), then retry the destructive command. Agents MUST NOT emit `git-snapshot.sh` in
 its default (reverting) form as a routine, non-rollback checkpoint — use `--no-revert` for an
-ordinary defensive checkpoint instead. See
+ordinary defensive checkpoint instead (`context/patterns/checkpoint-before-overflow.md`). Per-mode
+detail, the rollback walkthrough and the `--allow-out-of-scope` refusal mechanics:
 `context/standards/git-workflow-narrative.md`'s "No Destructive Git on Uncommitted Work —
-Snapshot Mode Detail" section for the full rollback-procedure walkthrough, the
-`file_scope`/`--allow-out-of-scope` refusal mechanics, and `context/patterns/checkpoint-before-overflow.md`
-for the `--no-revert` checkpoint pattern.
+Snapshot Mode Detail" section.
 
 **Not blocked**: `git restore --staged <path>` and non-forced
 `git checkout`/`git switch` between branches. `git stash pop`/`apply` of an entry THIS SESSION
@@ -208,14 +192,8 @@ Session ID links commits to their originating command execution.
 **Format**: `sess_{unix_timestamp}_{6_char_random}`
 **Example**: `sess_1736700000_a1b2c3`
 
-**Generation**:
-```bash
-# Portable command (works on NixOS, macOS, Linux - no xxd dependency)
-session_id="sess_$(date +%s)_$(od -An -N3 -tx1 /dev/urandom | tr -d ' ')"
-```
-
-See `context/standards/git-workflow-narrative.md` for the Session ID lifecycle, Branch Strategy,
-and commit-failure Error Handling narrative.
+See `context/standards/git-workflow-narrative.md` for Session ID generation and lifecycle, Branch
+Strategy, and commit-failure Error Handling narrative.
 
 ### Examples
 
