@@ -2574,6 +2574,196 @@ else
 fi
 
 # =====================================================================
+# Case 27: --file-scope-remove / --file-scope-remove-reason -- the reviewed, recorded
+# subtractive sibling of --file-scope-add (Case 11). Same restricted four (operation,
+# target_status) combinations, but NEVER a silent no-op: every removal requires a mandatory
+# reason and is permanently recorded in the append-only file_scope_removed audit array. Fresh
+# fixture, own FIXTURE_ROOT, bootstrapped via --file-scope-add (mirroring Case 11's own setup
+# pattern) so there is a real array to subtract from.
+# =====================================================================
+common_test_info "=== Case 27: --file-scope-remove / --file-scope-remove-reason ==="
+FIXTURE_ROOT="$WORKDIR/case27"
+build_fixture_repo "$FIXTURE_ROOT"
+
+UTS preflight 1 research sess_test_c27 >"$WORKDIR/c27pre.out" 2>"$WORKDIR/c27pre.err" || true
+UTS postflight 1 research sess_test_c27 --file-scope-add='["a.sh","b.sh","c.sh"]' \
+  >"$WORKDIR/c27setup.out" 2>"$WORKDIR/c27setup.err" || true
+
+# --- 27a: a malformed value exits non-zero without writing state ---
+BEFORE_27A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove='{"bad":1}' --file-scope-remove-reason="x" \
+    >"$WORKDIR/c27a.out" 2>"$WORKDIR/c27a.err"; then
+  common_test_fail "27a: malformed --file-scope-remove value unexpectedly exited 0"
+else
+  AFTER_27A="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_27A" == "$AFTER_27A" ]]; then
+    common_test_pass "27a: malformed --file-scope-remove value exits non-zero without writing state"
+  else
+    common_test_fail "27a: malformed --file-scope-remove value exited non-zero but state.json changed anyway"
+  fi
+fi
+
+# --- 27b: --file-scope-remove with no --file-scope-remove-reason is a hard error (the "a
+# removal without that record is refused" guarantee), writing nothing ---
+BEFORE_27B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove='["b.sh"]' \
+    >"$WORKDIR/c27b.out" 2>"$WORKDIR/c27b.err"; then
+  common_test_fail "27b: --file-scope-remove with no reason unexpectedly exited 0"
+else
+  AFTER_27B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_27B" == "$AFTER_27B" ]]; then
+    common_test_pass "27b: missing --file-scope-remove-reason exits non-zero without writing state"
+  else
+    common_test_fail "27b: missing-reason rejection exited non-zero but state.json changed anyway"
+  fi
+  if grep -q "removal with no recorded reason is never acceptable" "$WORKDIR/c27b.err"; then
+    common_test_pass "27b: the refusal names the missing-reason requirement"
+  else
+    common_test_fail "27b: the refusal does not name the missing-reason requirement (see $WORKDIR/c27b.err)"
+  fi
+fi
+
+# --- 27c: --file-scope-remove combined with --file-scope-add on the same call is refused ---
+BEFORE_27C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove='["b.sh"]' --file-scope-remove-reason="x" --file-scope-add='["z.sh"]' \
+    >"$WORKDIR/c27c.out" 2>"$WORKDIR/c27c.err"; then
+  common_test_fail "27c: --file-scope-remove combined with --file-scope-add unexpectedly exited 0"
+else
+  AFTER_27C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_27C" == "$AFTER_27C" ]]; then
+    common_test_pass "27c: --file-scope-remove combined with --file-scope-add exits non-zero without writing state"
+  else
+    common_test_fail "27c: combined-flags rejection exited non-zero but state.json changed anyway"
+  fi
+fi
+
+# --- 27d: --file-scope-remove-reason given without --file-scope-remove is itself refused
+# (never a silent, unused flag) ---
+BEFORE_27D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove-reason="x" \
+    >"$WORKDIR/c27d.out" 2>"$WORKDIR/c27d.err"; then
+  common_test_fail "27d: bare --file-scope-remove-reason unexpectedly exited 0"
+else
+  AFTER_27D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_27D" == "$AFTER_27D" ]]; then
+    common_test_pass "27d: bare --file-scope-remove-reason exits non-zero without writing state"
+  else
+    common_test_fail "27d: bare-reason rejection exited non-zero but state.json changed anyway"
+  fi
+fi
+
+# --- 27e: a target_status outside the three permitted (e.g. "partial") is rejected, naming the
+# restriction -- the disqualified operation/target_status axis ---
+BEFORE_27E="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if UTS postflight 1 partial sess_test_c27 --file-scope-remove='["b.sh"]' --file-scope-remove-reason="x" \
+    >"$WORKDIR/c27e.out" 2>"$WORKDIR/c27e.err"; then
+  common_test_fail "27e: --file-scope-remove on postflight/partial unexpectedly exited 0"
+else
+  AFTER_27E="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$BEFORE_27E" == "$AFTER_27E" ]]; then
+    common_test_pass "27e: --file-scope-remove rejected on postflight/partial, state unchanged"
+  else
+    common_test_fail "27e: disqualified target_status rejection exited non-zero but state.json changed anyway"
+  fi
+  if grep -q "target_status in {research, plan, implement}" "$WORKDIR/c27e.err"; then
+    common_test_pass "27e: rejection error names all three permitted target statuses"
+  else
+    common_test_fail "27e: rejection error does not name all three permitted target statuses (see $WORKDIR/c27e.err)"
+  fi
+fi
+
+# --- 27f: a real removal (postflight/plan) genuinely shrinks file_scope and populates
+# file_scope_removed with the verbatim reason, session id, and a timestamp ---
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove='["b.sh"]' --file-scope-remove-reason="guessed wrong module before research" \
+    >"$WORKDIR/c27f.out" 2>"$WORKDIR/c27f.err"; then
+  fs="$(file_scope)"
+  removed="$(jq -c '.active_projects[0].file_scope_removed' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$fs" == '["a.sh","c.sh"]' ]]; then
+    common_test_pass "27f: file_scope genuinely shrinks (b.sh removed)"
+  else
+    common_test_fail "27f: expected [\"a.sh\",\"c.sh\"], got '$fs' (see $WORKDIR/c27f.err)"
+  fi
+  if echo "$removed" | jq -e '. as $r | ($r | length) == 1 and $r[0].path == "b.sh" and $r[0].reason == "guessed wrong module before research" and $r[0].session_id == "sess_test_c27" and ($r[0].removed_at | length) > 0' >/dev/null 2>&1; then
+    common_test_pass "27f: file_scope_removed populated with path, verbatim reason, session_id, and a timestamp"
+  else
+    common_test_fail "27f: file_scope_removed not populated as expected, got '$removed'"
+  fi
+  if grep -q '\[file-scope-removed\].*1 path' "$WORKDIR/c27f.err"; then
+    common_test_pass "27f: [file-scope-removed] notice fires naming a count of 1 (real-write branch)"
+  else
+    common_test_fail "27f: expected a [file-scope-removed] notice naming a count of 1 (see $WORKDIR/c27f.err)"
+  fi
+else
+  common_test_fail "27f: postflight/plan --file-scope-remove exited nonzero (see $WORKDIR/c27f.err)"
+fi
+
+# --- 27g: re-running the identical removal is idempotent on both file_scope and
+# file_scope_removed (the already-absent path contributes neither a further shrink nor a
+# further audit record), and the notice stays silent (cry-wolf avoidance, mirroring 11b) ---
+if UTS postflight 1 plan sess_test_c27 --file-scope-remove='["b.sh"]' --file-scope-remove-reason="guessed wrong module before research" \
+    >"$WORKDIR/c27g.out" 2>"$WORKDIR/c27g.err"; then
+  fs="$(file_scope)"
+  removed_len="$(jq '.active_projects[0].file_scope_removed | length' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$fs" == '["a.sh","c.sh"]' ]]; then
+    common_test_pass "27g: repeated identical removal is idempotent on file_scope"
+  else
+    common_test_fail "27g: expected unchanged [\"a.sh\",\"c.sh\"], got '$fs' (see $WORKDIR/c27g.err)"
+  fi
+  if [[ "$removed_len" -eq 1 ]]; then
+    common_test_pass "27g: repeated identical removal appends no further file_scope_removed record"
+  else
+    common_test_fail "27g: expected file_scope_removed length 1, got '$removed_len'"
+  fi
+  if grep -q '\[file-scope-removed\]' "$WORKDIR/c27g.err"; then
+    common_test_fail "27g: [file-scope-removed] notice fired on a zero-delta repeat (cry-wolf case; see $WORKDIR/c27g.err)"
+  else
+    common_test_pass "27g: no [file-scope-removed] notice on a zero-delta repeat (path already absent)"
+  fi
+else
+  common_test_fail "27g: idempotent repeat exited nonzero (see $WORKDIR/c27g.err)"
+fi
+
+# --- 27h: preflight:implement --file-scope-remove against a task already "implementing" is the
+# status-no-op branch: file_scope shrinks and file_scope_removed grows, but status, last_updated,
+# and session_id stay byte-identical (mirrors Case 19a's shape for the add side) ---
+UTS preflight 1 implement sess_test_c27setup2 >"$WORKDIR/c27setup2.out" 2>"$WORKDIR/c27setup2.err" || true
+BEFORE_27H="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+if UTS preflight 1 implement sess_test_c27h --file-scope-remove='["c.sh"]' --file-scope-remove-reason="no longer touched after research" \
+    >"$WORKDIR/c27h.out" 2>"$WORKDIR/c27h.err"; then
+  fs="$(file_scope)"
+  removed_len="$(jq '.active_projects[0].file_scope_removed | length' "$FIXTURE_ROOT/specs/state.json")"
+  AFTER_27H="$(jq -c '.active_projects[0] | {status, last_updated, session_id}' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$fs" == '["a.sh"]' ]]; then
+    common_test_pass "27h: preflight/implement --file-scope-remove shrinks file_scope against an implementing task"
+  else
+    common_test_fail "27h: expected [\"a.sh\"], got '$fs' (see $WORKDIR/c27h.err)"
+  fi
+  if [[ "$removed_len" -eq 2 ]]; then
+    common_test_pass "27h: file_scope_removed grows to 2 records (status-no-op branch still appends)"
+  else
+    common_test_fail "27h: expected file_scope_removed length 2, got '$removed_len'"
+  fi
+  if [[ "$BEFORE_27H" == "$AFTER_27H" ]]; then
+    common_test_pass "27h: status, last_updated, and session_id stay byte-identical (status-no-op branch)"
+  else
+    common_test_fail "27h: expected status/last_updated/session_id unchanged, before='$BEFORE_27H' after='$AFTER_27H'"
+  fi
+else
+  common_test_fail "27h: preflight/implement --file-scope-remove against an implementing task exited nonzero (see $WORKDIR/c27h.err)"
+fi
+
+# --- 27i: run-all.sh --only test-validate-state.sh (the source-store copy) still exits 0
+# against a state file carrying a populated file_scope_removed ---
+val_out="$(bash "$SOURCE_STORE_SCRIPTS/validate-state.sh" "$FIXTURE_ROOT/specs/state.json" 2>&1)"
+val_rc=$?
+if [[ "$val_rc" -eq 0 ]] && ! grep -q "Unknown entry field" <<< "$val_out" && ! grep -q "Unknown top-level field" <<< "$val_out"; then
+  common_test_pass "27i: the source-store validate-state.sh passes with no unknown-field finding against a populated file_scope_removed"
+else
+  common_test_fail "27i: source-store validate-state.sh unexpectedly found an issue (rc=$val_rc) (see output below)"
+  common_test_info "$val_out"
+fi
+
+# =====================================================================
 # Real-tree contamination guard (delta check against the pre-suite baseline; see
 # test-skill-base-lifecycle.sh's identical guard for why this is a delta, not an absolute
 # emptiness check).

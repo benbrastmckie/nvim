@@ -112,36 +112,38 @@ that actually decides this phase.
 
 ---
 
-### Phase 2: The `--file-scope-remove` / `--file-scope-remove-reason` Flag Pair [IN PROGRESS]
+### Phase 2: The `--file-scope-remove` / `--file-scope-remove-reason` Flag Pair [COMPLETED]
 
 **Goal**: A reviewed removal genuinely shrinks `.file_scope` and appends its audit record in one
 write; an unreviewed one is refused.
 
 **Tasks**:
-- [ ] Parse both flags; pre-compute `FILE_SCOPE_REMOVE_LEN` so an empty/absent flag is a
-      byte-for-byte no-op, mirroring `FILE_SCOPE_ADD_LEN` (line ~869).
-- [ ] Validate like `--file-scope-add` (line ~642): a malformed value is a hard `exit 1` naming
+- [x] Parse both flags; pre-compute `FILE_SCOPE_REMOVE_LEN` so an empty/absent flag is a
+      byte-for-byte no-op, mirroring `FILE_SCOPE_ADD_LEN` (line ~869). *(completed)*
+- [x] Validate like `--file-scope-add` (line ~642): a malformed value is a hard `exit 1` naming
       the bad value; permitted only at `postflight {research, plan, implement}` or
-      `preflight implement`.
-- [ ] Make `--file-scope-remove-reason` **mandatory** whenever `--file-scope-remove` is non-empty
+      `preflight implement`. *(completed)*
+- [x] Make `--file-scope-remove-reason` **mandatory** whenever `--file-scope-remove` is non-empty
       — absent or empty is a hard `exit 1`, mirroring `preflight:hold`'s `--hold-reason`
-      requirement (line ~759).
-- [ ] Refuse `--file-scope-remove` combined with `--file-scope-add` on one invocation.
-- [ ] Add `-n "$FILE_SCOPE_REMOVE"` to the `--external-prereq-set`/`--external-prereq-clear`
-      mutual-exclusion condition (line ~860).
-- [ ] Write both mutations in ONE `state-write.sh` call, never two: the set-subtraction
+      requirement (line ~759). *(completed)*
+- [x] Refuse `--file-scope-remove` combined with `--file-scope-add` on one invocation. *(completed)*
+- [x] Add `-n "$FILE_SCOPE_REMOVE"` to the `--external-prereq-set`/`--external-prereq-clear`
+      mutual-exclusion condition (line ~860). *(completed)*
+- [x] Write both mutations in ONE `state-write.sh` call, never two: the set-subtraction
       `(.file_scope) |= ((. // []) - $remove)` and the append-only
       `file_scope_removed += [{path, reason, session_id, dispatch_seq, removed_at}]`, one record
       per removed path. Never prune or overwrite that array — append-only like `artifacts`.
-- [ ] Mirror every `--file-scope-add` touch point: dry-run preview (~1761), status-no-op branch
+      *(completed)*
+- [x] Mirror every `--file-scope-add` touch point: dry-run preview (~1761), status-no-op branch
       (~1838), real-status-transition branch (~2043), a parallel
       `emit_file_scope_removal_notice()` with the same stderr-only / no-stdout /
-      no-exit-code-effect contract, and usage/help text.
-- [ ] Extend `tests/test-update-task-status.sh` with a Case-11-shaped block: real removal from an
+      no-exit-code-effect contract, and usage/help text. *(completed)*
+- [x] Extend `tests/test-update-task-status.sh` with a Case-11-shaped block: real removal from an
       existing array, idempotent repeat, malformed value hard error, **missing-reason hard
       error**, disqualified operation/target_status rejection, a `preflight:implement`
       status-no-op-branch pass, a `postflight:plan` pass, and an assertion that
       `file_scope_removed` is populated and visible while `file_scope` has genuinely shrunk.
+      *(completed: Case 27, sub-cases 27a-27i)*
 
 **Timing**: 2.5 hours
 

@@ -7,7 +7,7 @@
 #   3. Plan file (optional, via update-plan-status.sh)
 #
 # Usage:
-#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]
+#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--file-scope-remove=<json-array> --file-scope-remove-reason=<string>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]
 #
 # Arguments:
 #   operation     - "preflight" or "postflight"
@@ -148,6 +148,47 @@
 #   so a widening call that also moved status is never silent either. Like
 #   emit_file_scope_notice(), this is purely observational: no stdout output and no exit-code
 #   effect.
+#
+# Optional flag pair: --file-scope-remove=<json-array> / --file-scope-remove-reason=<string>
+#   Absent by default (byte-for-byte no-op). The reviewed, recorded counterpart to
+#   --file-scope-add: a genuine set-subtraction on the target task's `file_scope` in
+#   specs/state.json, never an unreviewed drop. Unlike --file-scope-add, this pair is NEVER a
+#   silent operation -- every removal is paired with a mandatory, non-empty
+#   --file-scope-remove-reason and is permanently recorded in an append-only
+#   `file_scope_removed` audit array on the same entry (one object per genuinely-removed path:
+#   `{path, reason, session_id, dispatch_seq, removed_at}`, `dispatch_seq` null when this
+#   invocation carried none), mirroring `audit_override`'s "never a silent bypass" posture. This
+#   exists because the additive-only union-merge --file-scope-add performs guarantees no false
+#   negatives but also means a wrong `file_scope` entry (e.g. a module directory guessed before
+#   research) is honoured forever by admission collision, commit containment, and staging
+#   derivation -- the only sanctioned correction is a reviewed, attributable removal, never a
+#   bare subtraction.
+#   VALUE must parse as a JSON array of strings, validated the same way --file-scope-add is (a
+#   malformed value is a hard validation error, exit 1, never a silent no-op).
+#   RESTRICTED to the identical four (operation, target_status) combinations as --file-scope-add
+#   -- (operation==postflight && target_status in {research, plan, implement}) or
+#   (operation==preflight && target_status==implement). Any other combination is a validation
+#   error naming the restriction.
+#   --file-scope-remove-reason is MANDATORY (non-empty) whenever --file-scope-remove is
+#   non-empty -- an absent or empty reason is a hard validation error, mirroring
+#   `preflight:hold`'s own `--hold-reason` requirement; this is the "a removal without that
+#   record is refused" guarantee. --file-scope-remove-reason given without a non-empty
+#   --file-scope-remove is itself a validation error (never a silent, unused flag).
+#   --file-scope-remove is REFUSED when combined with --file-scope-add on the same invocation --
+#   the two express opposite intents and a combined call would be ambiguous about ordering.
+#   The subtraction rides along inside update_state_json()'s existing single state-write.sh
+#   invocation (`.file_scope |= ((. // []) - $remove)`, scoped to the matching active_projects[]
+#   entry) -- never a second write, exactly like --file-scope-add. Only the paths genuinely
+#   PRESENT in the task's current file_scope (the intersection of the requested array and the
+#   current array) are ever appended to `file_scope_removed` or counted in the removal notice --
+#   a request naming an already-absent path is a byte-for-byte no-op on both fields, which is
+#   what makes a repeated identical call idempotent. `.file_scope` itself is NEVER pruned or
+#   overwritten beyond the requested subtraction, and `file_scope_removed` is NEVER pruned or
+#   overwritten at all -- append-only, like `artifacts`.
+#   A genuine removal is announced via emit_file_scope_removal_notice(): a single
+#   `[file-scope-removed]` line on stderr naming the task number, the count of genuinely removed
+#   paths, and those paths. Same no-stdout, no-exit-code-effect contract as
+#   emit_file_scope_notice() above.
 #
 # Optional flag: --research-questions=<json-array>
 #   Absent by default (byte-for-byte no-op). Structurally a sibling of --file-scope-add above,
@@ -527,6 +568,8 @@ DRY_RUN=false
 ALLOW_PR_READY=false
 PHASE_CHECK=""
 FILE_SCOPE_ADD=""
+FILE_SCOPE_REMOVE=""
+FILE_SCOPE_REMOVE_REASON=""
 RESEARCH_QUESTIONS=""
 HOLD_REASON=""
 DEPENDS_ON_ADD=""
@@ -546,6 +589,8 @@ for arg in "$@"; do
     --allow-pr-ready) ALLOW_PR_READY=true ;;
     --phase-check=*) PHASE_CHECK="${arg#--phase-check=}" ;;
     --file-scope-add=*) FILE_SCOPE_ADD="${arg#--file-scope-add=}" ;;
+    --file-scope-remove=*) FILE_SCOPE_REMOVE="${arg#--file-scope-remove=}" ;;
+    --file-scope-remove-reason=*) FILE_SCOPE_REMOVE_REASON="${arg#--file-scope-remove-reason=}" ;;
     --research-questions=*) RESEARCH_QUESTIONS="${arg#--research-questions=}" ;;
     --hold-reason=*) HOLD_REASON="${arg#--hold-reason=}" ;;
     --depends-on-add=*) DEPENDS_ON_ADD="${arg#--depends-on-add=}" ;;
@@ -595,7 +640,7 @@ session_id="${POSITIONAL_ARGS[3]:-}"
 
 # --- Validation ---
 if [[ -z "$operation" || -z "$task_number" || -z "$target_status" || -z "$session_id" ]]; then
-  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--allow-planless-direct] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]" >&2
+  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--file-scope-remove=<json-array> --file-scope-remove-reason=<string>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--allow-planless-direct] [--external-prereq-set=<json-array>] [--external-prereq-clear] [--state-file=<path>]" >&2
   echo "  operation:     preflight | postflight" >&2
   echo "  target_status: research | plan | implement | pr_ready | needs_research | partial | blocked | hold | unhold | edge_only (pr_ready requires task_type==pr unless --allow-pr-ready; needs_research/partial/blocked are postflight-only; hold/unhold/edge_only are preflight-only; edge_only is preflight-only and requires --depends-on-add, --external-prereq-set, or --external-prereq-clear)" >&2
   exit 1
@@ -658,6 +703,43 @@ if [[ -n "$FILE_SCOPE_ADD" ]]; then
     echo "Error: --file-scope-add is only valid with (operation=postflight and target_status in {research, plan, implement}) or (operation=preflight and target_status=implement) (got operation='$operation', target_status='$target_status')." >&2
     exit 1
   fi
+fi
+
+# --file-scope-remove / --file-scope-remove-reason validation: a malformed value is a hard
+# validation error, never a silent no-op, same precedent as --file-scope-add above. Restricted
+# to the identical four (operation, target_status) combinations as --file-scope-add -- see this
+# flag pair's own header-comment section for the full rationale.
+if [[ -n "$FILE_SCOPE_REMOVE" ]]; then
+  if ! echo "$FILE_SCOPE_REMOVE" | jq -e 'type == "array" and (all(.[]; type == "string"))' >/dev/null 2>&1; then
+    echo "Error: --file-scope-remove value must be a JSON array of strings, got: $FILE_SCOPE_REMOVE" >&2
+    exit 1
+  fi
+  if [[ ! ( "$operation" == "postflight" && ( "$target_status" == "research" || "$target_status" == "plan" || "$target_status" == "implement" ) ) \
+        && ! ( "$operation" == "preflight" && "$target_status" == "implement" ) ]]; then
+    echo "Error: --file-scope-remove is only valid with (operation=postflight and target_status in {research, plan, implement}) or (operation=preflight and target_status=implement) (got operation='$operation', target_status='$target_status')." >&2
+    exit 1
+  fi
+  # A removal without a recorded reason is never acceptable -- mirrors preflight:hold's own
+  # --hold-reason requirement (see this flag pair's header-comment section).
+  if [[ -z "$FILE_SCOPE_REMOVE_REASON" ]]; then
+    echo "Error: --file-scope-remove-reason=<string> is required and non-empty when --file-scope-remove is non-empty (a removal with no recorded reason is never acceptable)." >&2
+    exit 1
+  fi
+  # --file-scope-remove and --file-scope-add express opposite intents; refusing a combined call
+  # avoids any ambiguity about which mutation the caller actually meant, or in which order the
+  # two would apply.
+  if [[ -n "$FILE_SCOPE_ADD" ]]; then
+    echo "Error: --file-scope-remove cannot be combined with --file-scope-add on the same invocation (two calls instead)." >&2
+    exit 1
+  fi
+fi
+
+# A --file-scope-remove-reason given without a non-empty --file-scope-remove is itself a
+# validation error, never a silent, unused flag (same "never a silent no-op" precedent as every
+# sibling flag in this script).
+if [[ -n "$FILE_SCOPE_REMOVE_REASON" && -z "$FILE_SCOPE_REMOVE" ]]; then
+  echo "Error: --file-scope-remove-reason is only valid alongside a non-empty --file-scope-remove on the same invocation." >&2
+  exit 1
 fi
 
 # --research-questions validation: same malformed-value-is-a-hard-error shape as --file-scope-add
@@ -857,8 +939,8 @@ fi
 # field-setting flag on the same call -- the no-op write branch below (search "state_is_noop")
 # is an if/elif chain, so a combined call would silently drop one of the two writes rather than
 # performing both.
-if [[ ( -n "$EXTERNAL_PREREQ_SET" || "$EXTERNAL_PREREQ_CLEAR" == "true" ) && ( -n "$FILE_SCOPE_ADD" || -n "$RESEARCH_QUESTIONS" || -n "$ROUTE_VERDICT" || -n "$HOLD_REASON" || -n "$BLOCKED_CAUSE_KIND" || -n "$BLOCKED_CAUSE_DETAIL" || -n "$DEPENDS_ON_ADD" ) ]]; then
-  echo "Error: --external-prereq-set/--external-prereq-clear cannot be combined with --file-scope-add, --research-questions, --route-verdict, --hold-reason, --blocked-cause-kind/--blocked-cause-detail, or --depends-on-add on the same call (the no-op write branch is an if/elif chain; a combined call would silently drop one of the writes)." >&2
+if [[ ( -n "$EXTERNAL_PREREQ_SET" || "$EXTERNAL_PREREQ_CLEAR" == "true" ) && ( -n "$FILE_SCOPE_ADD" || -n "$FILE_SCOPE_REMOVE" || -n "$RESEARCH_QUESTIONS" || -n "$ROUTE_VERDICT" || -n "$HOLD_REASON" || -n "$BLOCKED_CAUSE_KIND" || -n "$BLOCKED_CAUSE_DETAIL" || -n "$DEPENDS_ON_ADD" ) ]]; then
+  echo "Error: --external-prereq-set/--external-prereq-clear cannot be combined with --file-scope-add, --file-scope-remove, --research-questions, --route-verdict, --hold-reason, --blocked-cause-kind/--blocked-cause-detail, or --depends-on-add on the same call (the no-op write branch is an if/elif chain; a combined call would silently drop one of the writes)." >&2
   exit 1
 fi
 
@@ -869,6 +951,13 @@ fi
 FILE_SCOPE_ADD_LEN=0
 if [[ -n "$FILE_SCOPE_ADD" ]]; then
   FILE_SCOPE_ADD_LEN=$(echo "$FILE_SCOPE_ADD" | jq 'length')
+fi
+
+# Same "only a genuinely non-empty array triggers the write clause" shape as FILE_SCOPE_ADD_LEN
+# above, applied to the subtractive sibling flag.
+FILE_SCOPE_REMOVE_LEN=0
+if [[ -n "$FILE_SCOPE_REMOVE" ]]; then
+  FILE_SCOPE_REMOVE_LEN=$(echo "$FILE_SCOPE_REMOVE" | jq 'length')
 fi
 
 # Same "only a genuinely non-empty array triggers the write clause" shape as FILE_SCOPE_ADD_LEN
@@ -1750,6 +1839,20 @@ emit_preflight_implement_transition_notice() {
   return 0
 }
 
+# Emits a non-blocking, stderr-only notice when a --file-scope-remove call genuinely removed one
+# or more paths. Takes the INTERSECTION of the requested array and the task's prior file_scope
+# (never the raw requested list): a request naming an already-absent path removes nothing, so a
+# notice printing the raw input would cry wolf exactly like emit_file_scope_notice() guards
+# against on the add side. A zero-length delta prints nothing. Same no-stdout,
+# no-exit-code-effect contract as emit_file_scope_notice() above.
+emit_file_scope_removal_notice() {
+  local num="$1" delta_json="$2" delta_len="$3"
+  if [[ "$delta_len" -gt 0 ]]; then
+    echo "[file-scope-removed] Task ${num}: file_scope reduced by ${delta_len} path(s) via --file-scope-remove: ${delta_json} -- proceeding." >&2
+  fi
+  return 0
+}
+
 update_state_json() {
   local ts
   ts="$(common_timestamp_iso)"
@@ -1759,6 +1862,10 @@ update_state_json() {
     echo "[dry-run] state.json: last_updated -> '$ts', session_id -> '$session_id'"
     if [[ "$FILE_SCOPE_ADD_LEN" -gt 0 ]]; then
       echo "[dry-run] state.json: file_scope union-merge -> add ${FILE_SCOPE_ADD}"
+    fi
+    if [[ "$FILE_SCOPE_REMOVE_LEN" -gt 0 ]]; then
+      echo "[dry-run] state.json: file_scope set-subtraction -> remove ${FILE_SCOPE_REMOVE} (reason: '${FILE_SCOPE_REMOVE_REASON}')"
+      echo "[dry-run] state.json: file_scope_removed append -> one record per genuinely-present removed path"
     fi
     if [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 ]]; then
       echo "[dry-run] state.json: research_questions overwrite -> ${RESEARCH_QUESTIONS}"
@@ -1814,6 +1921,29 @@ update_state_json() {
     _file_scope_delta_len="$(echo "$_file_scope_delta_json" | jq 'length')"
   fi
 
+  # Same pre-write delta computation shape as --file-scope-add's above, mirrored for the
+  # subtractive sibling flag: isolates the INTERSECTION of the requested removal array and the
+  # task's CURRENT file_scope (the paths genuinely present and therefore genuinely about to be
+  # removed) ahead of the state_is_noop branch, so both write sites below share one computation.
+  # Also assembles the append-only audit record array for those same genuinely-present paths --
+  # a request naming an already-absent path produces neither a notice nor a record, which is
+  # what makes a repeated identical removal call idempotent on both `file_scope` and
+  # `file_scope_removed`.
+  local _file_scope_removal_delta_json="[]" _file_scope_removal_delta_len=0 _file_scope_removal_records_json="[]"
+  if [[ "$FILE_SCOPE_REMOVE_LEN" -gt 0 ]]; then
+    local _file_scope_current_for_remove
+    _file_scope_current_for_remove="$(jq -c --arg num "$task_number" \
+      '.active_projects[] | select(.project_number == ($num | tonumber)) | (.file_scope // [])' \
+      "$STATE_FILE")"
+    _file_scope_removal_delta_json="$(jq -c --argjson cur "$_file_scope_current_for_remove" --argjson remove "$FILE_SCOPE_REMOVE" \
+      -n '($remove - ($remove - $cur) | unique)')"
+    _file_scope_removal_delta_len="$(echo "$_file_scope_removal_delta_json" | jq 'length')"
+    _file_scope_removal_records_json="$(jq -c -n --argjson paths "$_file_scope_removal_delta_json" \
+      --arg reason "$FILE_SCOPE_REMOVE_REASON" --arg session_id "$session_id" --arg removed_at "$ts" \
+      --argjson dispatch_seq "${DISPATCH_SEQ:-null}" \
+      '[ $paths[] | {path: ., reason: $reason, session_id: $session_id, dispatch_seq: $dispatch_seq, removed_at: $removed_at} ]')"
+  fi
+
   if [[ "$state_is_noop" == "true" ]]; then
     # RECURRENCE GUARD: every conditional state-write.sh call in this branch that carries a
     # caller-requested mutation MUST, on failure, print a named `Error:` line stating which
@@ -1845,6 +1975,27 @@ update_state_json() {
       else
         echo "Warning: state-write.sh failed during no-op file_scope merge (non-fatal)" >&2
         echo "Error: task $task_number: file_scope merge did not land (state-write.sh failed)" >&2
+        exit 2
+      fi
+    elif [[ "$FILE_SCOPE_REMOVE_LEN" -gt 0 ]]; then
+      # Mirrors the file_scope add no-op branch exactly, but subtracts rather than unions and
+      # additionally appends the mandatory, append-only audit record for every genuinely-present
+      # removed path (computed once above as _file_scope_removal_records_json) -- never pruned or
+      # overwritten, same "a removal without that record is refused" guarantee as the real-write
+      # branch below.
+      if "$SCRIPT_DIR/state-write.sh" \
+        '(.active_projects[] | select(.project_number == ($num | tonumber)) | .file_scope) |= ((. // []) - $remove)
+         | (.active_projects[] | select(.project_number == ($num | tonumber)) | .file_scope_removed) |= ((. // []) + $records)' \
+        --session-id "$session_id" \
+        --arg num "$task_number" \
+        --argjson remove "$FILE_SCOPE_REMOVE" \
+        --argjson records "$_file_scope_removal_records_json" \
+        --state-file "$STATE_FILE" \
+        "${REGEN_TODO_ARGS[@]}"; then
+        emit_file_scope_removal_notice "$task_number" "$_file_scope_removal_delta_json" "$_file_scope_removal_delta_len"
+      else
+        echo "Warning: state-write.sh failed during no-op file_scope removal (non-fatal)" >&2
+        echo "Error: task $task_number: file_scope removal did not land (state-write.sh failed)" >&2
         exit 2
       fi
     elif [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 || "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
@@ -2044,6 +2195,21 @@ update_state_json() {
     jq_args+=(--argjson add "$FILE_SCOPE_ADD")
   fi
 
+  # The --file-scope-remove set-subtraction rides along the same way, mutually exclusive with
+  # the --file-scope-add clause above (refused combined by validation) and with every other
+  # clause below by their own operation/target_status restrictions. Also appends the mandatory
+  # append-only audit record for every genuinely-present removed path -- computed once above as
+  # _file_scope_removal_records_json, shared with the no-op branch.
+  if [[ "$FILE_SCOPE_REMOVE_LEN" -gt 0 ]]; then
+    jq_filter='(.active_projects[] | select(.project_number == ($num | tonumber))) |= . + {
+      status: $status,
+      last_updated: $ts,
+      session_id: $sid
+    } | (.active_projects[] | select(.project_number == ($num | tonumber)) | .file_scope) |= ((. // []) - $remove)
+      | (.active_projects[] | select(.project_number == ($num | tonumber)) | .file_scope_removed) |= ((. // []) + $records)'
+    jq_args+=(--argjson remove "$FILE_SCOPE_REMOVE" --argjson records "$_file_scope_removal_records_json")
+  fi
+
   # The --research-questions overwrite rides along the same way, mutually exclusive with the
   # file_scope clause above by the flags' own operation/target_status restrictions (never both
   # non-zero on the same invocation). OVERWRITE (`= $rq`), not union-merge -- see the flag's own
@@ -2133,6 +2299,10 @@ update_state_json() {
   # call is a no-op for every other target_status/operation combination riding this same
   # closing state-write.sh call (research_questions, hold, unhold, depends-on-add).
   emit_file_scope_notice "$task_number" "$_file_scope_delta_json" "$_file_scope_delta_len"
+
+  # Mirrors the call above for the subtractive sibling flag -- fires only when
+  # FILE_SCOPE_REMOVE_LEN was non-zero on THIS invocation; silent otherwise.
+  emit_file_scope_removal_notice "$task_number" "$_file_scope_removal_delta_json" "$_file_scope_removal_delta_len"
 
   # Decision 1's non-no-op NOTICE: only reachable here (the real write branch), only for the
   # preflight:implement + --file-scope-add pair, and only because reaching this function body at
