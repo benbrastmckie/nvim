@@ -36,7 +36,7 @@ next_project_number: 921
 
 ### Orchestrator
 
-798 [PLANNING] — A task can name a prerequisite in another repository,...
+798 [PLANNED] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
 
 ### Agent System
@@ -50,7 +50,7 @@ next_project_number: 921
 877 [PLANNING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
-907 [PLANNED] — Make test-handoff-dispatch-identity.sh and...
+907 [IMPLEMENTING] — Make test-handoff-dispatch-identity.sh and...
 920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
@@ -166,7 +166,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -201,7 +201,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -338,7 +338,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 907. Flaky suites under concurrent sweep
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -439,7 +439,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -719,11 +719,12 @@ DONE WHEN. The guidance is at the chosen sites with the untracked-file claim ver
 ---
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md]
+- **Plan**: [798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md]
 
 **Description**: Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.
 
@@ -809,7 +810,7 @@ DONE WHEN.
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798

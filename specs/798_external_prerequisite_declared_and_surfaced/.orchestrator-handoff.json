@@ -1,0 +1,25 @@
+{
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 7,
+  "summary": "Wrote a four-phase plan for an advisory external_prerequisites field on task records. The field shape and validator check land first, then the writer flags and the two rendering surfaces, then the rule text and docs. The plan departs from the research report on three points, each recorded in its Decisions section. Task 920 is live on two of the same files, so the implementer must re-read them at HEAD.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md",
+      "summary": "Four-phase implementation plan for external_prerequisites."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next_action_hint": "Dispatch implement, starting with Phase 1.",
+  "next": {
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against the source at HEAD and every open design question is decided, so implementation can start.",
+    "evidence": [
+      "specs/798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md validates with 0 warnings",
+      "Four phases with a shared field shape landing first"
+    ]
+  }
+}
