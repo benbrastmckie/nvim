@@ -4717,50 +4717,30 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798130911_314721",
-    "recorded_at": "2026-12-24T18:00:32Z",
+    "session_id": "sess_1798142286_914793",
+    "recorded_at": "2026-12-24T22:47:32Z",
     "tasks": [
       {
-        "number": 921,
-        "title": "efficiency_criterion_for_open_tasks",
+        "number": 918,
+        "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
         "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 922,
-        "title": "reduce_eager_context_surface",
-        "outcome": "completed",
-        "milestone": null
+        "milestone": "M34"
       }
     ],
-    "milestones": [],
+    "milestones": [
+      "M34"
+    ],
     "route_verdicts": [
       {
-        "task": 921,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 922,
+        "task": 918,
         "verdict": "phased_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 921,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 922,
+        "task": 918,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
