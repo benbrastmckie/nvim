@@ -4397,56 +4397,69 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798079940_0d78ac",
-    "recorded_at": "2026-12-24T07:45:44Z",
+    "session_id": "sess_1798101957_a7178a",
+    "recorded_at": "2026-12-24T15:46:08Z",
     "tasks": [
       {
-        "number": 533,
-        "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
+        "number": 540,
+        "title": "Record eight measured Lean facts in the lean extension's context",
         "outcome": "completed",
         "milestone": "M7"
       },
       {
-        "number": 798,
-        "title": "A task can name a prerequisite in another repository, surfaced but never gating",
+        "number": 546,
+        "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
         "outcome": "completed",
-        "milestone": "M18"
+        "milestone": "M20"
       },
       {
-        "number": 877,
-        "title": "A green core battery in the source store and in a deploy consumer: one red suite, a skip channel, the specs-ignore predicate, orphaned commands",
+        "number": 593,
+        "title": "Six amendments to plan-format.md and its checkers, in one pass",
+        "outcome": "completed",
+        "milestone": "M7"
+      },
+      {
+        "number": 830,
+        "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
+        "outcome": "completed",
+        "milestone": "M29"
+      },
+      {
+        "number": 888,
+        "title": "Translation extension: the five root files and the twelve context files",
+        "outcome": "completed",
+        "milestone": "M32"
+      },
+      {
+        "number": 896,
+        "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
+        "outcome": "completed",
+        "milestone": "M4"
+      },
+      {
+        "number": 898,
+        "title": "Make gate verdicts and cost measurements load-aware",
         "outcome": "completed",
         "milestone": "M12"
       },
       {
-        "number": 904,
-        "title": "Spool and replay Sapience postflight notes so a vault outage no longer loses the batch",
+        "number": 905,
+        "title": "lean_challenge_snapshot_dotted_and_variable",
         "outcome": "completed",
-        "milestone": "M33"
-      },
-      {
-        "number": 907,
-        "title": "flaky_suites_under_concurrent_sweep",
-        "outcome": "completed",
-        "milestone": "M12"
-      },
-      {
-        "number": 920,
-        "title": "Stop /orchestrate --dry-run from writing dependency edges to the task list",
-        "outcome": "completed",
-        "milestone": "M34"
+        "milestone": "M7"
       }
     ],
     "milestones": [
       "M12",
-      "M18",
-      "M33",
-      "M34",
+      "M20",
+      "M29",
+      "M32",
+      "M4",
       "M7"
     ],
     "route_verdicts": [
       {
-        "task": 920,
+        "task": 888,
         "verdict": "light_plan",
         "phase": "creation",
         "from_group": "research",
@@ -4454,7 +4467,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 877,
+        "task": 593,
         "verdict": "light_plan",
         "phase": "creation",
         "from_group": "research",
@@ -4462,15 +4475,47 @@
         "disposition": "accepted"
       },
       {
-        "task": 533,
+        "task": 540,
+        "verdict": "implement_direct",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 830,
         "verdict": "phased_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 798,
+        "task": 905,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 888,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 896,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 898,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -4478,7 +4523,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 920,
+        "task": 593,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4486,7 +4531,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 907,
+        "task": 546,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -4494,15 +4539,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 904,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 533,
+        "task": 830,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4510,7 +4547,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 904,
+        "task": 905,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4518,7 +4555,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 907,
+        "task": 896,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4526,7 +4563,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 798,
+        "task": 898,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -4534,7 +4571,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 877,
+        "task": 546,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
