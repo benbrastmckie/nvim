@@ -1,10 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md",
+      "summary": "Recorded four of five described measured Lean facts plus three plan-authoring checklist conditions in the lean extension's context; excluded the fifth fact (non-existent evidence-probe guard script) after re-verifying the premise."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added four measured Lean working-form pitfalls to tactic-patterns.md and lean4-syntax.md, and three new plan-authoring checklist conditions to plan-authoring-gate-collisions.md, with index-entries.json line_count/keywords updated and deploy-headless.sh redeployed clean. Excluded the fifth described fact (an evidence-probe guard script with WIRED/WIRED_REPO arrays) because re-verification found no such script exists anywhere in this repository, confirmed by a prior task's own landed correction of the same stale citation."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/context/project/lean4/patterns/tactic-patterns.md",
+    "agent-system/extensions/lean/context/project/lean4/domain/lean4-syntax.md",
+    "agent-system/extensions/lean/context/project/lean4/patterns/plan-authoring-gate-collisions.md",
+    "agent-system/extensions/lean/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "This repository's agent-system/extensions/lean/ context tree documents general Lean 4 elaboration/tactic semantics as domain knowledge for Lean projects this extension is loaded into elsewhere -- this Neovim-config repository itself contains no Lean source to measure facts against. Scripts named inside that context tree (check-module-invariants.sh, check-metalogic-cycles.sh, C1-C34 condition numbers) belong to the TARGET Lean project the extension operates on, not to this repository, and cannot be verified from here -- distinct from lake-build-guard.sh, which is a real, generic, in-repo framework script.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lean-extension",
+        "domain-context",
+        "target-repo",
+        "verification-scope"
+      ]
+    },
+    {
+      "content": "A task description's premise can be independently confirmed false by a prior task's own landed commit history, not merely 'unverifiable': grep plus git log --follow are enough to settle whether a named script/behavior-change ever existed before writing a claim about it into indexed context. check-evidence-probes.sh (WIRED/WIRED_REPO arrays) was confirmed never to have existed, via a prior task's commit explicitly titled 'correct the two citations to a non-existent evidence-probe script'.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "carried-figure-discipline",
+        "premise-verification",
+        "stale-citation",
+        "grep",
+        "git-log"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lake-build-guard.sh share/replay window",
+      "predicate": "finding is",
+      "value": "Sharing a prior build result requires ALL of: state==complete, post-build fingerprint equal to the current tree's, the record's own pre==post fingerprint (nothing moved mid-build), scope_key match (lake argv plus every file-argument's content), age < 900s default, and no --no-share. An ordinary content edit already changes the fingerprint and forces a real build on its own; --no-share is only needed for the documented narrow stat-mode edge (identical size + identical nanosecond mtime) or when a criterion must guarantee freshness regardless of fingerprint match.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lake-build-guard.sh (STALENESS POLICY comment block)"
+    },
+    {
+      "subject": "check-evidence-probes.sh (evidence-probe guard script)",
+      "predicate": "correction is",
+      "value": "This script does not exist anywhere in the agent-system source store and never has. A prior task's own commit (titled 'correct the two citations to a non-existent evidence-probe script') already found and fixed two of the stale citations; three further pre-existing citations (two domain files making substantive claims, one manifest external_scripts entry) remain uncorrected and are a known follow-up, not yet executed.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/patterns/task-abandon-mode.md"
+    },
+    {
+      "subject": "Decidable synthesis under nested Finset binders",
+      "predicate": "technique is",
+      "value": "An iff between a Finset membership test and a further Finset-quantified test will not synthesize a single Decidable instance for the whole iff automatically, even though each side is independently decidable. Decide each side to a Bool separately and compare the two Bools with ==, rather than asking Decidable to combine the iff directly.",
+      "ko_type": "technique",
+      "confidence": 0.8
+    },
+    {
+      "subject": "native_decide vs. set_option maxRecDepth",
+      "predicate": "fact is",
+      "value": "native_decide introduces the Lean.ofReduceBool axiom into the proof term; raising set_option maxRecDepth to let plain decide finish by kernel reduction adds no axiom. A maxRecDepth budget overrun is a hazard distinct from search-space size: raising the budget only helps a goal that was always going to finish, never one whose search space is unboundedly large.",
+      "ko_type": "fact",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Class instance synthesis at a coerced carrier",
+      "predicate": "fact is",
+      "value": "Instance search runs at reducible transparency, so a class instance for a carrier reached only through a non-reducible or semireducible coercion/def is not found by plain inferInstance even though it genuinely exists for the underlying type. The diagnostic is a generic 'failed to synthesize instance' error for an instance the reader knows exists. Remedy: inferInstanceAs positionally at every application site.",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Structural recursion over a multi-index inductive and rfl",
+      "predicate": "fact is",
+      "value": "A def compiled by structural recursion over an inductive family indexed by more than one argument goes through the equation compiler's brecOn machinery and does not reduce by rfl, even though the equation is true. A non-recursive sibling def over the same inductive family still reduces by rfl. Remedy: one @[simp]-tagged equation lemma per constructor, rewritten with simp instead of rfl.",
+      "ko_type": "fact",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798101957_a7178a",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 1,
+    "phases_total": 1
   }
 }

@@ -1,0 +1,15 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "phases_completed": 1,
+  "phases_total": 1,
+  "summary": "Recorded four of five described measured Lean facts as prose in the lean extension's context (nested-Finset Decidable-iff synthesis, native_decide-vs-maxRecDepth axiom contrast, coerced-carrier instance synthesis at reducible transparency, structural recursion over a multi-index inductive not reducing by rfl), plus three new plan-authoring-gate-collisions.md checklist conditions, and updated index-entries.json line_count/keywords to match. Excluded the fifth described fact (an evidence-probe guard script with WIRED/WIRED_REPO arrays) after re-verifying the premise and finding the script does not exist anywhere in this repository -- confirmed by a prior task's own landed correction of the same stale citation. Redeployed clean (43/43 checks) and discharged the Batch Gate Deferral's scoped verify-touched.sh pass (102 passed, 0 failed; 3 paths recorded OWED to the once-per-batch close, as expected for markdown context files with no suite mapping).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md",
+      "summary": "Implementation summary covering the four landed facts, the three new checklist conditions, the Fact-3 exclusion with evidence, and verification results."
+    }
+  ]
+}

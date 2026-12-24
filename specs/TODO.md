@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,887,888,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
+| 1 | 437,546,593,640,679,718,808,813,815,818,830,833,887,888,896,898,905,906,912,918 | -- | extensions, literature, neovim, ... |
 | 2 | 883,891,916,919 | 593,887,888,896 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 | 3 | 917 | 916,918 | in-session-clearable consent gates |
 
@@ -39,7 +39,6 @@ next_project_number: 921
 
 ### Agent System
 
-540 [IMPLEMENTING] — Record eight measured Lean facts in the lean extension's context
 546 [RESEARCHING] — Diagnose the zero-result literature retrieval and settle the...
 593 [PLANNED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
@@ -933,10 +932,11 @@ DONE WHEN.
 
 ### 540. Record eight measured Lean facts in the lean extension's context
 - **Effort**: low
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 533
+- **Summary**: [540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md]
 
 **Description**: Record eight measured Lean facts as prose in the lean extension's context, so a planner pins the working form instead of discovering the failure. Nothing is broken: the deliverable is prose plus index wiring.
 

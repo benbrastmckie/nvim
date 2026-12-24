@@ -1080,7 +1080,7 @@
     {
       "project_number": 540,
       "project_name": "lean_decide_authoring_and_probe_guard_facts",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Record eight measured Lean facts in the lean extension's context",
       "description": "Record eight measured Lean facts as prose in the lean extension's context, so a planner pins the working form instead of discovering the failure. Nothing is broken: the deliverable is prose plus index wiring.\n\nEDIT TARGETS (under `agent-system/extensions/lean/`): `context/project/lean4/patterns/tactic-patterns.md`, `context/project/lean4/domain/lean4-syntax.md`, `context/project/lean4/patterns/plan-authoring-gate-collisions.md`, `index-entries.json`. Facts 4 and 5 are elaboration behaviour, not tactic technique; site them accordingly.\n\nFIVE FACTS (540), each stated with its working form.\n1. `Decidable` synthesis under nested `Finset` binders: a membership test iff a further Finset-quantified test will not synthesize as a nested iff. Decide the inner quantifier separately and compare the two `Bool`s; factor each clause of a structure predicate into a named helper. Say why it is worth pinning in advance.\n2. `set_option maxRecDepth` adds no axiom, in contrast with `native_decide`; a budget overrun is a hazard distinct from search-space size. Stated in one place, with a pointer from the other file.\n3. The evidence-probe guard's printed total is the sum of its `WIRED` and `WIRED_REPO` arrays. State the relationship, not figures that drift. `check-evidence-probes.sh`, its arrays and every probe file stay unchanged.\n4. A class at a coerced carrier does not synthesize, because instance search runs at reducible transparency. Pass instances positionally with `inferInstanceAs` at every application site; name the diagnostic shape (failed to synthesize an instance the reader knows exists).\n5. A `def` by structural recursion over a multi-index inductive does not reduce by `rfl` (it goes through `brecOn`). Remedy: one simp-tagged equation lemma per constructor. Discriminating observation: a non-recursive sibling over the same inductive still reduces by `rfl`.\n\nTHREE CHECKLIST CONDITIONS (576, archived) for `plan-authoring-gate-collisions.md`, each with a trigger checkable before a criterion is written and the concrete command or marker form named.\nA. A Verification Tier naming only build-shaped checks is silent about the repository's marker, index and linter-baseline gates; a full build covers none of them. Names all three trigger conditions.\nB. A bracketed bundling binder plus a constraint named in prose owes a marker line; the marker vocabulary is closed; satisfying C34b alone can still fail C34a.\nC. `lake-build-guard.sh` replays a recorded result within its 900 s window, so `--no-share` is needed when an edit is newer than the recorded result. Stated as that condition, not as a blanket flag. This is the window task 533 changes: write C against the landed behaviour.\nNo condition duplicates the checklist's existing Conditions 1 or 7.\n\nDONE WHEN. Each fact is a separately checkable statement; every edited indexed file's `line_count` and keywords in `index-entries.json` agree with the file as landed; the prose carries no run-specific identifier or figure.",
@@ -1096,9 +1096,15 @@
         "agent-system/extensions/lean/index-entries.json",
         "agent-system/extensions/lean/context/project/lean4/patterns/plan-authoring-gate-collisions.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/540_lean_decide_authoring_and_probe_guard_facts/summaries/01_lean-decide-authoring-probe-guard-facts-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering the four landed facts, the three new checklist conditions, the Fact-3 exclusion with evidence, and verification results."
+        }
+      ],
       "created": "2026-10-17T08:20:00Z",
-      "last_updated": "2026-12-24T08:47:09Z",
+      "last_updated": "2026-12-24T09:08:10Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 814,
@@ -1141,7 +1147,8 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798101957_a7178a"
+      "session_id": "sess_1798101957_a7178a",
+      "completion_summary": "Added four measured Lean working-form pitfalls to tactic-patterns.md and lean4-syntax.md, and three new plan-authoring checklist conditions to plan-authoring-gate-collisions.md, with index-entries.json line_count/keywords updated and deploy-headless.sh redeployed clean. Excluded the fifth described fact (an evidence-probe guard script with WIRED/WIRED_REPO arrays) because re-verification found no such script exists anywhere in this repository, confirmed by a prior task's own landed correction of the same stale citation."
     },
     {
       "project_number": 546,
