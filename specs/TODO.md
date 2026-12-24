@@ -50,15 +50,15 @@ next_project_number: 921
 877 [PLANNING] — A green core battery in the source store and in a deploy...
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
-907 [RESEARCHED] — Make test-handoff-dispatch-identity.sh and...
-920 [PLANNED] — Stop /orchestrate --dry-run from writing dependency edges to...
+907 [PLANNING] — Make test-handoff-dispatch-identity.sh and...
+920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
 593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-904 [RESEARCHING] — Spool and replay Sapience postflight notes so a vault outage...
+904 [RESEARCHED] — Spool and replay Sapience postflight notes so a vault outage...
 
 ### Cloud Offload
 
@@ -85,7 +85,7 @@ next_project_number: 921
 ## Tasks
 
 ### 920. Stop /orchestrate --dry-run from writing dependency edges to the task list
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -338,7 +338,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 907. Flaky suites under concurrent sweep
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -371,10 +371,11 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
+- **Research**: [904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md]
 
 **Description**: Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.
 
