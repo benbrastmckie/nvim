@@ -724,6 +724,159 @@ else
   common_test_fail "scenario 17: expected an admit-plus-warning preamble; got: $LAST_STDOUT"
 fi
 
+EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status not checked)"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 18: Class L renders a well-formed external_prerequisites entry, distinct from any
+# Class A dependency finding, with state.json byte-identical afterward (this class never writes).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 18: Class L renders a well-formed external_prerequisites entry"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 6001, "project_name": "extprereq_present", "task_type": "meta", "status": "not_started", "description": "external prerequisite present candidate #6001", "dependencies": [], "file_scope": [], "external_prerequisites": [{"repo": "sapience-hackathon", "anchor": "offload-transport-proof", "note": "waiting on the real-control proof there"}]}]}
+EOF
+BEFORE_18_STATE="$(cat "$STATE_FILE")"
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6001}
+EOF
+run_sut -- 6001
+AFTER_18_STATE="$(cat "$STATE_FILE")"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 18: SUT exits 0"
+else
+  common_test_fail "scenario 18: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF -- "-- Class L: External prerequisite declaration advisory --" \
+   && echo "$LAST_STDOUT" | grep -qF "#6001: ${EXTERNAL_PREREQ_LABEL_TEST}: sapience-hackathon / offload-transport-proof -- waiting on the real-control proof there"; then
+  common_test_pass "scenario 18: Class L renders the entry with the pinned label, repo, anchor, and note"
+else
+  common_test_fail "scenario 18: expected the Class L finding line; got: $LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qF -- "-- Class A: Dependency edge classification --" \
+   && ! echo "$LAST_STDOUT" | grep -A2 -- "-- Class A: Dependency edge classification --" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}"; then
+  common_test_pass "scenario 18: the Class L finding is distinct from Class A's own dependency-edge findings"
+else
+  common_test_fail "scenario 18: expected the Class L line to never appear under Class A; got: $LAST_STDOUT"
+fi
+if [ "$BEFORE_18_STATE" = "$AFTER_18_STATE" ]; then
+  common_test_pass "scenario 18: state.json is byte-identical after the run (Class L never writes)"
+else
+  common_test_fail "scenario 18: state.json changed during a Class L run"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 19: Class L prints the explicit "0 findings" line when no candidate declares the field
+# -- the absent case, same exit status as scenario 18's present case.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 19: Class L's explicit negative when external_prerequisites is absent"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 6002, "project_name": "extprereq_absent", "task_type": "meta", "status": "not_started", "description": "external prerequisite absent candidate #6002", "dependencies": [], "file_scope": []}]}
+EOF
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6002}
+EOF
+run_sut -- 6002
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 19: SUT exits 0 (same status as scenario 18's present case)"
+else
+  common_test_fail "scenario 19: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "0 findings (no candidate declares an external_prerequisites entry)."; then
+  common_test_pass "scenario 19: Class L's explicit '0 findings' line fires when the field is absent"
+else
+  common_test_fail "scenario 19: expected Class L's explicit negative; got: $LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 20: Class L names a malformed external_prerequisites value (pointing to
+# validate-state.sh Check 17) rather than crashing the shared review or silently printing nothing
+# -- same exit status as scenarios 18/19, never the shared Class A/B/F/G program's exit 2.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 20: Class L names a malformed external_prerequisites value"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 6003, "project_name": "extprereq_malformed", "task_type": "meta", "status": "not_started", "description": "external prerequisite malformed candidate #6003", "dependencies": [], "file_scope": [], "external_prerequisites": "sapience-hackathon"}]}
+EOF
+BEFORE_20_STATE="$(cat "$STATE_FILE")"
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6003}
+EOF
+run_sut -- 6003
+AFTER_20_STATE="$(cat "$STATE_FILE")"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 20: SUT exits 0 (same status as the present/absent cases, never exit 2)"
+else
+  common_test_fail "scenario 20: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "#6003: ${EXTERNAL_PREREQ_LABEL_TEST}: malformed external_prerequisites value -- see validate-state.sh Check 17"; then
+  common_test_pass "scenario 20: Class L names the malformed value and points to validate-state.sh Check 17"
+else
+  common_test_fail "scenario 20: expected Class L's malformed-value line; got: $LAST_STDOUT"
+fi
+if [ "$BEFORE_20_STATE" = "$AFTER_20_STATE" ]; then
+  common_test_pass "scenario 20: state.json is byte-identical after a malformed-value run"
+else
+  common_test_fail "scenario 20: state.json changed during a malformed Class L run"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 21: Class L degradation -- `repo` naming a nonexistent path, an unreadable directory,
+# or a directory holding a truncated specs/state.json each render the SAME line apart from the
+# `repo` substring, exit status unchanged. Designed consequence of the field's own contract:
+# `repo` is rendered as an opaque label, never resolved, opened, or read as a path.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 21: Class L degradation (nonexistent path / unreadable dir / truncated state.json dir)"
+NONEXISTENT_REPO_PATH="/nonexistent/sapience-hackathon-$$-${RANDOM}"
+UNREADABLE_REPO_DIR="$(mktemp -d)"
+chmod 000 "$UNREADABLE_REPO_DIR"
+TRUNCATED_REPO_DIR="$(mktemp -d)"
+mkdir -p "$TRUNCATED_REPO_DIR/specs"
+printf '{"active_projects": [' > "$TRUNCATED_REPO_DIR/specs/state.json"
+
+setup_sandbox
+write_state <<EOF
+{"next_project_number": 2, "active_projects": [{"project_number": 6004, "project_name": "extprereq_degraded", "task_type": "meta", "status": "not_started", "description": "external prerequisite degraded candidate #6004", "dependencies": [], "file_scope": [], "external_prerequisites": [{"repo": "${NONEXISTENT_REPO_PATH}", "anchor": "a6004", "note": "n6004"}]}]}
+EOF
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6004}
+EOF
+run_sut -- 6004
+rc_nonexistent=$LAST_EXIT
+line_nonexistent="$(echo "$LAST_STDOUT" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${NONEXISTENT_REPO_PATH}|<PATH>|")"
+
+setup_sandbox
+write_state <<EOF
+{"next_project_number": 2, "active_projects": [{"project_number": 6004, "project_name": "extprereq_degraded", "task_type": "meta", "status": "not_started", "description": "external prerequisite degraded candidate #6004", "dependencies": [], "file_scope": [], "external_prerequisites": [{"repo": "${UNREADABLE_REPO_DIR}", "anchor": "a6004", "note": "n6004"}]}]}
+EOF
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6004}
+EOF
+run_sut -- 6004
+rc_unreadable=$LAST_EXIT
+line_unreadable="$(echo "$LAST_STDOUT" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${UNREADABLE_REPO_DIR}|<PATH>|")"
+
+setup_sandbox
+write_state <<EOF
+{"next_project_number": 2, "active_projects": [{"project_number": 6004, "project_name": "extprereq_degraded", "task_type": "meta", "status": "not_started", "description": "external prerequisite degraded candidate #6004", "dependencies": [], "file_scope": [], "external_prerequisites": [{"repo": "${TRUNCATED_REPO_DIR}", "anchor": "a6004", "note": "n6004"}]}]}
+EOF
+stub_admit <<'EOF'
+{"decision":"admit","task_number":6004}
+EOF
+run_sut -- 6004
+rc_truncated=$LAST_EXIT
+line_truncated="$(echo "$LAST_STDOUT" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${TRUNCATED_REPO_DIR}|<PATH>|")"
+
+chmod 755 "$UNREADABLE_REPO_DIR"; rm -rf "$UNREADABLE_REPO_DIR" "$TRUNCATED_REPO_DIR"
+
+if [ "$rc_nonexistent" -eq 0 ] && [ "$rc_unreadable" -eq 0 ] && [ "$rc_truncated" -eq 0 ] \
+    && [ -n "$line_nonexistent" ] \
+    && [ "$line_nonexistent" = "$line_unreadable" ] && [ "$line_unreadable" = "$line_truncated" ]; then
+  common_test_pass "scenario 21: degraded repo (nonexistent path / unreadable dir / truncated state.json dir) renders the identical line apart from the path, same exit status 0"
+else
+  common_test_fail "scenario 21: degradation case mismatch -- rc=$rc_nonexistent/$rc_unreadable/$rc_truncated nonexistent='$line_nonexistent' unreadable='$line_unreadable' truncated='$line_truncated'"
+fi
+
 echo ""
 echo "==================================================================="
 echo "Results: $PASSED passed, $FAILED failed"

@@ -1378,6 +1378,61 @@ jq --argjson a "$NUM_SR5_A" --argjson b "$NUM_SR5_B" \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # =============================================================================
+# EXTERNAL-PREREQ-NO-EFFECT: the advisory `external_prerequisites` field
+# (context/schemas/state-schema.json) is never read by this admission predicate. Compares the
+# verdict NDJSON for the SAME fixture, once without the field and once with it declared on one
+# candidate, for both an admit (disjoint scope) and a defer (file_scope_collision) -- byte-for-
+# byte identical in each pair, same exit status.
+# =============================================================================
+NUM_EP_ADMIT_A=910
+NUM_EP_ADMIT_B=911
+NUM_EP_DEFER_A=912
+NUM_EP_DEFER_B=913
+
+ep_json=$(jq --argjson aa "$NUM_EP_ADMIT_A" --argjson ab "$NUM_EP_ADMIT_B" \
+  --argjson da "$NUM_EP_DEFER_A" --argjson db "$NUM_EP_DEFER_B" \
+  '.active_projects += [
+    {"project_number": $aa, "project_name": "ep_admit_a", "status": "not_started", "task_type": "general", "file_scope": ["scope/ep-admit-a"], "dependencies": []},
+    {"project_number": $ab, "project_name": "ep_admit_b", "status": "not_started", "task_type": "general", "file_scope": ["scope/ep-admit-b"], "dependencies": []},
+    {"project_number": $da, "project_name": "ep_defer_a", "status": "not_started", "task_type": "general", "file_scope": ["scope/ep-shared"], "dependencies": []},
+    {"project_number": $db, "project_name": "ep_defer_b", "status": "not_started", "task_type": "general", "file_scope": ["scope/ep-shared"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$ep_json" > "$STATE_FILE"
+
+out_ep_admit_before=$("$BA" --invocation-count 2 "$NUM_EP_ADMIT_A" "$NUM_EP_ADMIT_B" 2>/dev/null)
+ep_admit_before_rc=$?
+out_ep_defer_before=$("$BA" --invocation-count 2 "$NUM_EP_DEFER_A" "$NUM_EP_DEFER_B" 2>/dev/null)
+ep_defer_before_rc=$?
+
+ep_with_field=$(jq --argjson aa "$NUM_EP_ADMIT_A" --argjson da "$NUM_EP_DEFER_A" \
+  '(.active_projects[] | select(.project_number == $aa) | .external_prerequisites) =
+     [{"repo":"sapience-hackathon","anchor":"offload-transport-proof","note":"waiting on the real-control proof there"}]
+   | (.active_projects[] | select(.project_number == $da) | .external_prerequisites) =
+     [{"repo":"sapience-hackathon","anchor":"offload-transport-proof","note":"waiting on the real-control proof there"}]' \
+  "$STATE_FILE")
+echo "$ep_with_field" > "$STATE_FILE"
+
+out_ep_admit_after=$("$BA" --invocation-count 2 "$NUM_EP_ADMIT_A" "$NUM_EP_ADMIT_B" 2>/dev/null)
+ep_admit_after_rc=$?
+out_ep_defer_after=$("$BA" --invocation-count 2 "$NUM_EP_DEFER_A" "$NUM_EP_DEFER_B" 2>/dev/null)
+ep_defer_after_rc=$?
+
+if [ "$ep_admit_before_rc" -eq "$ep_admit_after_rc" ] && [ "$out_ep_admit_before" = "$out_ep_admit_after" ]; then
+  common_test_pass "EXTERNAL-PREREQ-NO-EFFECT: admit verdicts are byte-identical with and without a declared external_prerequisites entry, same exit status"
+else
+  common_test_fail "EXTERNAL-PREREQ-NO-EFFECT: admit verdicts differ (rc before=$ep_admit_before_rc after=$ep_admit_after_rc) -- before: $out_ep_admit_before -- after: $out_ep_admit_after"
+fi
+if [ "$ep_defer_before_rc" -eq "$ep_defer_after_rc" ] && [ "$out_ep_defer_before" = "$out_ep_defer_after" ]; then
+  common_test_pass "EXTERNAL-PREREQ-NO-EFFECT: defer verdicts (file_scope_collision) are byte-identical with and without a declared external_prerequisites entry, same exit status"
+else
+  common_test_fail "EXTERNAL-PREREQ-NO-EFFECT: defer verdicts differ (rc before=$ep_defer_before_rc after=$ep_defer_after_rc) -- before: $out_ep_defer_before -- after: $out_ep_defer_after"
+fi
+
+jq --argjson aa "$NUM_EP_ADMIT_A" --argjson ab "$NUM_EP_ADMIT_B" --argjson da "$NUM_EP_DEFER_A" --argjson db "$NUM_EP_DEFER_B" \
+  '.active_projects |= map(select(.project_number != $aa and .project_number != $ab and .project_number != $da and .project_number != $db))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
 # Summary
 # =============================================================================
 echo ""

@@ -1082,9 +1082,45 @@ select_candidates() {
   done
 }
 
+# ── render_external_prerequisites(): one indented line per entry in task $1's own
+#    external_prerequisites (context/schemas/state-schema.json) -- the shared, never-gating label
+#    (Decision 6) followed by repo, anchor, and note, whitespace collapsed. Reads ONLY this
+#    repository's own $STATE_FILE: no consumer here ever opens, reads, or claims the state of the
+#    named external repository -- the `repo` value is rendered as an opaque label, never resolved
+#    as a path. Always returns 0 under `set -euo pipefail` (every internal failure is swallowed by
+#    `|| true` / `2>/dev/null`, never propagated as a non-zero exit from this function), and
+#    prints nothing when the field is absent on this task. A malformed value (caught by
+#    validate-state.sh's own WARN-only Check 17) prints one line pointing there instead of
+#    crashing or silently rendering garbage. ─────────────────────────────────────────────────────
+EXTERNAL_PREREQ_LABEL="external prerequisite (declared, not gated; status not checked)"
+render_external_prerequisites() {
+  local tn="$1"
+  local raw
+  raw=$(jq -c --argjson n "$tn" \
+    '.active_projects[] | select(.project_number == $n) | (.external_prerequisites // empty)' \
+    "$STATE_FILE" 2>/dev/null) || true
+  [ -z "${raw:-}" ] && return 0
+  if ! echo "$raw" | jq -e '
+      type == "array" and length > 0 and
+      all(.[]; type == "object"
+        and (.repo | type == "string" and length > 0)
+        and (.anchor | type == "string" and length > 0)
+        and (.note | type == "string" and length > 0))
+    ' >/dev/null 2>&1; then
+    echo "    ${EXTERNAL_PREREQ_LABEL}: task ${tn} carries a malformed external_prerequisites value -- see validate-state.sh Check 17"
+    return 0
+  fi
+  echo "$raw" | jq -r --arg label "$EXTERNAL_PREREQ_LABEL" '
+      .[] | "    " + $label + ": " + (.repo | gsub("\\s+"; " ")) + " / " + (.anchor | gsub("\\s+"; " ")) + " -- " + (.note | gsub("\\s+"; " "))
+    ' 2>/dev/null || true
+  return 0
+}
+
 # ── render_verdict_evidence(): one line per verdict, "admit" or "defer" with its reason —
 #    shared rendering helper used by both Mode A's admitted-set evidence and Mode B's
-#    alternative-evidence. ───────────────────────────────────────────────────────────────────────
+#    alternative-evidence. Calls render_external_prerequisites() after EACH task line, admit or
+#    defer alike -- the field is purely advisory, so it is shown regardless of the verdict it
+#    rode in on. ───────────────────────────────────────────────────────────────────────────────
 render_verdict_evidence() {
   local verdicts_ndjson="$1"
   local line tn decision reason
@@ -1098,6 +1134,7 @@ render_verdict_evidence() {
       reason=$(echo "$line" | jq -r '.reason // .defer_reason // "deferred"')
       echo "  - task ${tn}: defer (${reason})"
     fi
+    render_external_prerequisites "$tn"
   done <<< "$verdicts_ndjson"
 }
 
@@ -1165,6 +1202,10 @@ propose_edge_for_pair() {
     echo "  operation:target_status no-op token in update-task-status.sh, so the" >&2
     echo "  --depends-on-add call cannot be issued until it leaves that status. Add the" >&2
     echo "  edge by hand, or re-run this suggester after a status transition." >&2
+    # Decision 4: this propose-only path never reaches render_verdict_evidence() below, so it
+    # needs its own render call for both members -- never twice, since this is a `return 1` exit.
+    render_external_prerequisites "$lower"
+    render_external_prerequisites "$higher"
     return 1
   fi
   read -r op target <<< "$token"
@@ -1179,18 +1220,31 @@ propose_edge_for_pair() {
       probe_candidate_set reprobe_verdicts "$reprobe_phase_map" "$lower" "$higher"
       reprobe_rc=$?
       if [ "$reprobe_rc" -eq 0 ]; then
+        # render_verdict_evidence() already calls render_external_prerequisites() for both
+        # members below -- never add a second call on this path (Decision 4's "never rendered
+        # twice" requirement).
         render_verdict_evidence "$reprobe_verdicts"
         return 0
       else
         echo "  WARNING: re-probe after writing the edge failed (exit $reprobe_rc); verify manually." >&2
+        # Decision 4: propose-only path (re-probe failed) -- own render call, never reaches
+        # render_verdict_evidence() above.
+        render_external_prerequisites "$lower"
+        render_external_prerequisites "$higher"
         return 1
       fi
     else
       echo "  WARNING: edge write refused by update-task-status.sh; falling back to propose-only" >&2
       echo "  for this pair." >&2
+      # Decision 4: propose-only path (write refused) -- own render call.
+      render_external_prerequisites "$lower"
+      render_external_prerequisites "$higher"
       return 1
     fi
   fi
+  # Decision 4: the DEFAULT propose-only path (write_edges_flag=false) -- own render call.
+  render_external_prerequisites "$lower"
+  render_external_prerequisites "$higher"
   return 1
 }
 

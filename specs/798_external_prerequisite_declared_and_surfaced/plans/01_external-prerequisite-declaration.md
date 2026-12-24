@@ -212,35 +212,50 @@ that suite as "no failure other than the contamination guard". Gates 3, 4 and 20
 
 ---
 
-### Phase 3: Two surfaces and the no-effect proof [NOT STARTED]
+### Phase 3: Two surfaces and the no-effect proof [COMPLETED]
 
 **Goal**: both surfaces name a declared prerequisite, and admission and dispatch ignore it.
 
 **Tasks**:
-- [ ] In `orchestrate-suggest-next-batch.sh`, add `render_external_prerequisites <task>`: read the
+- [x] In `orchestrate-suggest-next-batch.sh`, add `render_external_prerequisites <task>`: read the
       task's entry from `$STATE_FILE` and print one indented line per entry using Decision 6's
       label, then repo, anchor and note, with whitespace collapsed. It always returns 0 under
       `set -euo pipefail`, and prints nothing when the field is absent. A malformed value prints
-      one line pointing to `validate-state.sh` Check 17.
-- [ ] Call it after each task line in `render_verdict_evidence()`, and for both members in
+      one line pointing to `validate-state.sh` Check 17. *(completed)*
+- [x] Call it after each task line in `render_verdict_evidence()`, and for both members in
       `propose_edge_for_pair()` on every path that does not reach `render_verdict_evidence()`
-      (Decision 4), so no pair is rendered twice.
-- [ ] In `orchestrate-predispatch-review.sh`, add Class L after Class K, in its own fail-soft jq
+      (Decision 4), so no pair is rendered twice. *(completed: four return-1 paths each carry
+      their own render call)*
+- [x] In `orchestrate-predispatch-review.sh`, add Class L after Class K, in its own fail-soft jq
       pass scoped to the candidates: a `-- Class L: ... --` section, one line per entry with the
       same label, and an explicit "0 findings" line. If the read fails, say so instead of printing
       "0 findings". Add the class to the header and correct its class count from eleven to twelve.
-- [ ] Add surface cases to both suites: field present, absent, and malformed; exit status equal
+      *(completed)*
+- [x] Add surface cases to both suites: field present, absent, and malformed; exit status equal
       in all three; the label pinned; the task's rendered line distinct from a `dependencies[]`
       finding and from any `proposed edge:` line; `state.json` byte-identical afterwards.
-- [ ] Add the degradation case to both suites: `repo` naming a nonexistent path, an unreadable
+      *(completed: Case tt/uu/vv in the suggest suite; Scenario 18/19/20 in the predispatch-review
+      suite)*
+- [x] Add the degradation case to both suites: `repo` naming a nonexistent path, an unreadable
       directory, and a directory holding a truncated `specs/state.json` each render the same line
-      apart from the path, with exit status unchanged.
-- [ ] In the suggest suite, cover the propose-only pair and the `--write-edges` pair (each entry
-      rendered once per rendered pair).
-- [ ] In `test-orchestrate-batch-admit.sh`, compare verdict output for one fixture with and
+      apart from the path, with exit status unchanged. *(completed: Case yy and Scenario 21)*
+- [x] In the suggest suite, cover the propose-only pair and the `--write-edges` pair (each entry
+      rendered once per rendered pair). *(completed: Case ww/xx, scoped to each pair's own
+      rendered block since Mode B's separate alternatives search may legitimately re-render one
+      member again in a different, equally correct option elsewhere in the same invocation)*
+- [x] In `test-orchestrate-batch-admit.sh`, compare verdict output for one fixture with and
       without the field, for an admit and for a defer: byte-identical, same exit status.
-- [ ] In `test-orchestrate-cycle-plan.sh`, compare the `--dry-run` dispatch plan with and without
+      *(completed: EXTERNAL-PREREQ-NO-EFFECT)*
+- [x] In `test-orchestrate-cycle-plan.sh`, compare the `--dry-run` dispatch plan with and without
       the field: identical apart from run-specific values such as timestamps, same exit status.
+      *(completed: Group 58. Live inspection found `--dry-run` leaves `model`/`dispatch_file`
+      null on every row and persists nothing, so the composed JSON is fully determined by
+      state.json plus the fixed `--session` value -- no run-specific-value normalization was
+      actually needed, unlike `cycle_plan_dispatch_hash()`'s own dispatch-FILE comparison
+      elsewhere in the main script. This file was concurrently dirty with another task's
+      in-progress work throughout this sub-step; the addition was scoped to a single new,
+      self-contained group appended at the end of the file, verified by a full suite run showing
+      748 passed, 0 failed, including both that task's own fixture and this one)*
 
 **Timing**: 2 hours
 

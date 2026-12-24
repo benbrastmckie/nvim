@@ -256,6 +256,26 @@ add_task_topic_priority() {
   mv "$tmp" "$scratch/specs/state.json"
 }
 
+# add_task_external_prereq <scratch> <number> <status> <file_scope_json> <dependencies_json>
+# <external_prerequisites_json> -- same as add_task(), but with an explicit
+# `external_prerequisites` field, for the render_external_prerequisites() fixtures below.
+# <external_prerequisites_json> is a JSON value verbatim (an array of {repo,anchor,note}
+# objects, a malformed non-array scalar, etc.) -- every other case's tasks carry no such field
+# at all, so this helper is scoped to those fixtures alone rather than widening add_task().
+add_task_external_prereq() {
+  local scratch="$1" num="$2" status="$3" fs="$4" deps="$5" ep="$6"
+  local dir tmp
+  dir=$(printf '%03d' "$num")
+  mkdir -p "$scratch/specs/${dir}_t${num}"
+  tmp="$(mktemp)"
+  jq --argjson n "$num" --arg st "$status" --argjson fs "$fs" --argjson deps "$deps" --argjson ep "$ep" \
+    '.active_projects += [{
+      project_number: $n, project_name: ("t" + ($n|tostring)), status: $st,
+      file_scope: $fs, dependencies: $deps, topic: null, external_prerequisites: $ep
+    }]' "$scratch/specs/state.json" > "$tmp"
+  mv "$tmp" "$scratch/specs/state.json"
+}
+
 # set_shared_record_paths <scratch> <path> -- declares <path> as an exempted shared-record
 # path in the scratch tree's own context/reference/shared-record-paths.json (absent by
 # default in build_scratch(), which is why every other case's exact-file_scope overlap defers
@@ -1392,6 +1412,178 @@ SID="sess_test_$$_suggest"
     common_test_pass "(ss) default form leaves scratch state.json byte-identical, both with and without --goal"
   else
     common_test_fail "(ss) default form byte-identity failed: unscoped $before_sha_unscoped->$after_sha_unscoped goal $before_sha_goal->$after_sha_goal"
+  fi
+}
+
+EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status not checked)"
+
+# =====================================================================================
+# Case (tt): render_external_prerequisites() -- field present on an admitted task (the
+# render_verdict_evidence() admit path). The rendered line is distinct from the "task N: admit"
+# line and carries the pinned label, repo, anchor, and note.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task_external_prereq "$scratch" 990 not_started '["agent-system/extensions/core/tt-990"]' '[]' \
+    '[{"repo":"sapience-hackathon","anchor":"offload-transport-proof","note":"waiting on the real-control proof there"}]'
+  before_sha="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  after_sha="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 990: admit' \
+      && echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}: sapience-hackathon / offload-transport-proof -- waiting on the real-control proof there"; then
+    common_test_pass "(tt.1) field present: rendered once with the pinned label, repo, anchor, and note on an admitted task"
+  else
+    common_test_fail "(tt.1) field present: rc=$rc -- $out"
+  fi
+  if [ "$before_sha" = "$after_sha" ]; then
+    common_test_pass "(tt.2) field present: scratch state.json is byte-identical (the renderer never writes)"
+  else
+    common_test_fail "(tt.2) scratch state.json changed: before=$before_sha after=$after_sha"
+  fi
+}
+
+# =====================================================================================
+# Case (uu): render_external_prerequisites() -- field absent. No external-prerequisite line
+# appears anywhere in the output.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 991 not_started '["agent-system/extensions/core/uu-991"]' '[]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 991: admit' \
+      && ! echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}"; then
+    common_test_pass "(uu) field absent: no external-prerequisite line is rendered"
+  else
+    common_test_fail "(uu) field absent: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (vv): render_external_prerequisites() -- a malformed value prints one line pointing to
+# validate-state.sh Check 17, never a jq error, never a crash, same exit status as (tt)/(uu).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task_external_prereq "$scratch" 992 not_started '["agent-system/extensions/core/vv-992"]' '[]' '"not-an-array"'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 992: admit' \
+      && echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}: task 992 carries a malformed external_prerequisites value -- see validate-state.sh Check 17"; then
+    common_test_pass "(vv) malformed value: names the defect and points to validate-state.sh Check 17, exit status unchanged"
+  else
+    common_test_fail "(vv) malformed value: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (ww): render_external_prerequisites() on the PROPOSE-ONLY path of
+# propose_edge_for_pair() (Decision 4) -- both members of an exact-file_scope-colliding pair
+# carry the field; without --write-edges, each is rendered exactly once WITHIN THIS PAIR'S OWN
+# RENDERED BLOCK, distinct from the "proposed edge:" line and from the ordered-sequence
+# "X, then Y" line. Scoped to the pair's own block (grep -A, not a whole-output count): Mode B's
+# separate alternatives search may legitimately re-render one member again as part of a DIFFERENT
+# disjoint option elsewhere in the same invocation (its own, equally correct, separate rendering
+# occurrence) -- that is this suggester's pre-existing, unrelated-to-this-task behavior, not a
+# double-render within one pair's own block, which is the property Decision 4 actually asserts.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task_external_prereq "$scratch" 993 researched '["agent-system/extensions/core/ww-shared"]' '[]' \
+    '[{"repo":"repo-a","anchor":"anchor-a","note":"note-a"}]'
+  add_task_external_prereq "$scratch" 994 researched '["agent-system/extensions/core/ww-shared"]' '[]' \
+    '[{"repo":"repo-b","anchor":"anchor-b","note":"note-b"}]'
+  before_sha="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  after_sha="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
+  pair_block="$(echo "$out" | grep -A6 -F '993, then 994')"
+  count_a=$(echo "$pair_block" | grep -cF "repo-a / anchor-a -- note-a")
+  count_b=$(echo "$pair_block" | grep -cF "repo-b / anchor-b -- note-b")
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '993, then 994' \
+      && echo "$out" | grep -q -- '--depends-on-add=\[993\]' \
+      && [ "$count_a" -eq 1 ] && [ "$count_b" -eq 1 ]; then
+    common_test_pass "(ww.1) propose-only pair: each member's external prerequisite renders exactly once within this pair's own block, distinct from the proposed-edge and ordered-sequence lines"
+  else
+    common_test_fail "(ww.1) propose-only pair: rc=$rc count_a=$count_a count_b=$count_b -- $pair_block"
+  fi
+  if [ "$before_sha" = "$after_sha" ]; then
+    common_test_pass "(ww.2) propose-only pair: scratch state.json is byte-identical"
+  else
+    common_test_fail "(ww.2) scratch state.json changed under the propose-only pair: before=$before_sha after=$after_sha"
+  fi
+}
+
+# =====================================================================================
+# Case (xx): render_external_prerequisites() on the --write-edges path of
+# propose_edge_for_pair() -- both members are rendered exactly once EACH, WITHIN THIS PAIR'S OWN
+# RENDERED BLOCK, via render_verdict_evidence()'s own post-reprobe call, never twice within that
+# one block (Decision 4's "no pair is rendered twice" requirement -- see case (ww)'s own comment
+# for why this is scoped to the block rather than the whole output).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task_external_prereq "$scratch" 995 researched '["agent-system/extensions/core/xx-shared"]' '[]' \
+    '[{"repo":"repo-c","anchor":"anchor-c","note":"note-c"}]'
+  add_task_external_prereq "$scratch" 996 researched '["agent-system/extensions/core/xx-shared"]' '[]' \
+    '[{"repo":"repo-d","anchor":"anchor-d","note":"note-d"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  rc=$?
+  pair_block="$(echo "$out" | grep -A10 -F '995, then 996')"
+  count_c=$(echo "$pair_block" | grep -cF "repo-c / anchor-c -- note-c")
+  count_d=$(echo "$pair_block" | grep -cF "repo-d / anchor-d -- note-d")
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'edge written' \
+      && echo "$out" | grep -q 'task 995: admit' && echo "$out" | grep -q 'task 996: admit' \
+      && [ "$count_c" -eq 1 ] && [ "$count_d" -eq 1 ]; then
+    common_test_pass "(xx) --write-edges pair: each member's external prerequisite renders exactly once (never twice) within this pair's own block on the admitted re-probe path"
+  else
+    common_test_fail "(xx) --write-edges pair: rc=$rc count_c=$count_c count_d=$count_d -- $pair_block"
+  fi
+}
+
+# =====================================================================================
+# Case (yy): render_external_prerequisites() degradation -- `repo` naming a nonexistent path, an
+# unreadable directory, or a directory holding a truncated specs/state.json each render the SAME
+# line apart from the `repo` substring, exit status unchanged. This is the designed consequence
+# of Decision 5/the render helper's own contract: `repo` is rendered as an opaque label, never
+# resolved, opened, or read as a path -- so a degraded external repository changes nothing here.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  nonexistent_path="/nonexistent/sapience-hackathon-${RANDOM}${RANDOM}"
+  unreadable_dir="$(mktemp -d)"
+  chmod 000 "$unreadable_dir"
+  truncated_dir="$(mktemp -d)"
+  mkdir -p "$truncated_dir/specs"
+  printf '{"active_projects": [' > "$truncated_dir/specs/state.json"
+  add_task_external_prereq "$scratch" 997 not_started '["agent-system/extensions/core/yy-997"]' '[]' \
+    "[{\"repo\":\"${nonexistent_path}\",\"anchor\":\"a997\",\"note\":\"n997\"}]"
+  out_nonexistent="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc_nonexistent=$?
+
+  scratch2="$(build_scratch)"
+  add_task_external_prereq "$scratch2" 997 not_started '["agent-system/extensions/core/yy-997"]' '[]' \
+    "[{\"repo\":\"${unreadable_dir}\",\"anchor\":\"a997\",\"note\":\"n997\"}]"
+  out_unreadable="$(run_suggest "$scratch2" --next-batch --session-id "$SID")"
+  rc_unreadable=$?
+
+  scratch3="$(build_scratch)"
+  add_task_external_prereq "$scratch3" 997 not_started '["agent-system/extensions/core/yy-997"]' '[]' \
+    "[{\"repo\":\"${truncated_dir}\",\"anchor\":\"a997\",\"note\":\"n997\"}]"
+  out_truncated="$(run_suggest "$scratch3" --next-batch --session-id "$SID")"
+  rc_truncated=$?
+  chmod 755 "$unreadable_dir"; rm -rf "$unreadable_dir" "$truncated_dir"
+
+  line_nonexistent="$(echo "$out_nonexistent" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${nonexistent_path}|<PATH>|")"
+  line_unreadable="$(echo "$out_unreadable" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${unreadable_dir}|<PATH>|")"
+  line_truncated="$(echo "$out_truncated" | grep -F "${EXTERNAL_PREREQ_LABEL_TEST}:" | sed "s|${truncated_dir}|<PATH>|")"
+  if [ "$rc_nonexistent" -eq 0 ] && [ "$rc_unreadable" -eq 0 ] && [ "$rc_truncated" -eq 0 ] \
+      && [ -n "$line_nonexistent" ] \
+      && [ "$line_nonexistent" = "$line_unreadable" ] && [ "$line_unreadable" = "$line_truncated" ]; then
+    common_test_pass "(yy) degraded repo (nonexistent path / unreadable dir / truncated state.json dir) renders the identical line apart from the path, same exit status 0"
+  else
+    common_test_fail "(yy) degradation case mismatch -- rc=$rc_nonexistent/$rc_unreadable/$rc_truncated nonexistent='$line_nonexistent' unreadable='$line_unreadable' truncated='$line_truncated'"
   fi
 }
 

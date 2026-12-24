@@ -9851,6 +9851,61 @@ else
   common_test_fail "Case E: expected exactly one defer_ledger entry for #4815, got $g48e_ledger_count (mt_state: $(cat "$mt_g48e" 2>/dev/null))"
 fi
 
+# ── Case F (Phase 2, Part 3): the LIVE edge write honors a NON-DEFAULT --state-file target --
+# the edge lands in the given target, never in the sandbox's own regular/"live" $STATE_FILE
+# (restores the REAL update-task-status.sh first; Case E's fixture forced it to fail and never
+# restored it, matching the group's own existing teardown-at-the-end convention -- this case
+# needs the real script earlier). ──────────────────────────────────────────────────────────────
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4818, "project_name": "g48f_peer", "task_type": "general", "status": "planned", "description": "Group 48 Case F: the peer that stays admitted", "dependencies": [], "file_scope": []},
+    {"project_number": 4817, "project_name": "g48f_dependent", "task_type": "general", "status": "not_started", "description": "Group 48 Case F: the deferred candidate, run against a non-default --state-file target", "dependencies": [], "file_scope": ["scope/g48real6"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48f.json"
+stub_batch_admit_defer "file_scope_collision" "in_batch" "4818" "scope/g48real6"
+
+g48f_alt_state="$WORKDIR/specs/alt-state-g48f.json"
+cp "$STATE_FILE" "$g48f_alt_state"
+g48f_live_state_before="$(cat "$STATE_FILE")"
+
+g48f_stdout_file="$(mktemp)"; g48f_stderr_file="$(mktemp)"
+bash "$SUT" --session g48f --no-plan-cache --state-file "$g48f_alt_state" 4817 >"$g48f_stdout_file" 2>"$g48f_stderr_file"
+LAST_EXIT=$?
+LAST_STDOUT="$(cat "$g48f_stdout_file")"
+LAST_STDERR="$(cat "$g48f_stderr_file")"
+rm -f "$g48f_stdout_file" "$g48f_stderr_file"
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case F: the live cycle against a non-default --state-file target exits 0"
+else
+  common_test_fail "Case F: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+g48f_alt_deps=$(jq -c '.active_projects[] | select(.project_number == 4817) | .dependencies // []' "$g48f_alt_state" 2>/dev/null)
+if [ "$g48f_alt_deps" = "[4818]" ]; then
+  common_test_pass "Case F: candidate #4817 now depends on peer #4818, IN THE --state-file TARGET"
+else
+  common_test_fail "Case F: expected dependencies [4818] in the --state-file target, got $g48f_alt_deps"
+fi
+g48f_live_state_after="$(cat "$STATE_FILE")"
+if [ "$g48f_live_state_before" = "$g48f_live_state_after" ]; then
+  common_test_pass "Case F: the sandbox's own default/live state.json stayed byte-identical"
+else
+  common_test_fail "Case F: the sandbox's own default/live state.json CHANGED when it should have stayed untouched"
+fi
+if [[ "$LAST_STDERR" == *"AUTO-EDGE"* && "$LAST_STDERR" == *"#4817"* && "$LAST_STDERR" == *"#4818"* ]]; then
+  common_test_pass "Case F: stderr names the auto-added edge and both task numbers"
+else
+  common_test_fail "Case F: stderr does not name the auto-added edge: $LAST_STDERR"
+fi
+rm -f "$g48f_alt_state"
+
 # Group-scoped teardown: restore the REAL update-task-status.sh and orchestrate-batch-admit.sh --
 # matching every earlier group's own restore-after-stub convention, even though this is the last
 # group in this suite.
@@ -10739,6 +10794,50 @@ fi
 jq '.active_projects |= map(select(.project_number | IN(5701, 5702, 5703) | not))' \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 rm -f "$g57_mt_state" "$g57b_mt_state" "$g57c_mt_state"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 58: EXTERNAL-PREREQ-NO-EFFECT -- the advisory `external_prerequisites` field
+# (context/schemas/state-schema.json) is never read by this script. Compares the --dry-run
+# composed JSON for a single candidate, once without the field and once with it declared, and
+# asserts they are byte-identical. Under --dry-run, `model`/`dispatch_file` are `null` on every
+# row (nothing is built) and nothing is persisted, so the composed JSON is fully determined by
+# state.json plus the fixed --session value -- no run-specific timestamp/seq normalization is
+# needed here, unlike cycle_plan_dispatch_hash()'s own dispatch-FILE comparison elsewhere in the
+# main script, which strips dispatch_seq/dispatch_start_ts lines for exactly that reason.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 58: external_prerequisites has no effect on the --dry-run dispatch plan"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5801, "project_name": "g58_candidate", "task_type": "general", "status": "not_started", "description": "external_prerequisites no-effect check", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g58_sess.json"
+rm -rf "$WORKDIR/specs/5801_g58_candidate"
+run_sut --session g58_sess --dry-run --no-plan-cache -- 5801
+g58_rc_before=$LAST_EXIT
+g58_out_before="$LAST_STDOUT"
+
+jq '(.active_projects[] | select(.project_number == 5801) | .external_prerequisites) =
+      [{"repo":"sapience-hackathon","anchor":"offload-transport-proof","note":"waiting on the real-control proof there"}]' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g58_sess.json"
+rm -rf "$WORKDIR/specs/5801_g58_candidate"
+run_sut --session g58_sess --dry-run --no-plan-cache -- 5801
+g58_rc_after=$LAST_EXIT
+g58_out_after="$LAST_STDOUT"
+
+if [ "$g58_rc_before" -eq "$g58_rc_after" ] && [ "$g58_out_before" = "$g58_out_after" ]; then
+  common_test_pass "Group 58: the --dry-run composed JSON is byte-identical with and without a declared external_prerequisites entry, same exit status"
+else
+  common_test_fail "Group 58: --dry-run output differs (rc before=$g58_rc_before after=$g58_rc_after) -- before: $g58_out_before -- after: $g58_out_after"
+fi
+
+jq '.active_projects |= map(select(.project_number != 5801))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

@@ -4,7 +4,7 @@
 #
 # Purpose: reads specs/state.json directly — the only place raw, unfiltered dependencies[] is
 # still visible before commands/orchestrate.md's compact STAGE 0 multi-task block discards
-# out-of-batch edges to build its intra-batch-only dependency graph — and reports ELEVEN classes
+# out-of-batch edges to build its intra-batch-only dependency graph — and reports TWELVE classes
 # of pre-dispatch defect, by task number and path, BEFORE that discard happens:
 #
 #   Class A (dependency edge classification): every RAW dependencies[] entry on every candidate,
@@ -87,6 +87,18 @@
 #     budget-independent question (is this plan's TOTAL phase count larger than one dispatch can
 #     plausibly close at all), once per invocation, for any candidate with a plan on disk. Never
 #     blocks, defers, fails, alters a status, or gates admission.
+#   Class L (external prerequisite declaration advisory, NEW): names, per candidate, every entry
+#     of the advisory `external_prerequisites` field (context/schemas/state-schema.json) -- a
+#     prerequisite the record declares living in ANOTHER repository's own specs/state.json, by
+#     repository, durable anchor, and one-sentence note. Runs its own fail-soft jq pass (never
+#     joining the shared Class A/B/F/G program, whose failure exits 2 -- an advisory must not be
+#     able to fail the review), scoped to $candidates_json only. The field is PURELY ADVISORY:
+#     this class reads ONLY this repository's own specs/state.json, never the named repository,
+#     and never claims the external record's status -- a candidate carrying it admits and
+#     dispatches identically to one without it (see that field's own schema description and
+#     rules/state-management.md for the non-gating statement this class never contradicts).
+#     Charged against nothing: like Class K, it never blocks, defers, fails, alters a status, or
+#     gates admission.
 #
 # Single-repository scope: every class above is computed against exactly one repository's
 # specs/state.json, resolved via common_repo_root (see STATE_FILE below). When a second
@@ -1065,5 +1077,50 @@ done
 if [ "$class_k_any" = false ]; then
   echo "0 findings (no candidate's newest plan artifact exceeds ${PHASE_COUNT_ADVISORY_THRESHOLD} conforming phase headings)."
 fi
+
+# ---------------------------------------------------------------------------
+# Class L: external prerequisite declaration advisory. Own fail-soft jq pass (Decision 3) --
+# NEVER joins the shared Class A/B/F/G program above, whose failure exits 2: an advisory must
+# never be able to fail the review. Scoped to $candidates_json only (same candidate-scoped
+# convention Classes A/B/F/G/K already use). Reads ONLY this repository's own STATE_FILE; never
+# reads, resolves, or claims the state of the named external repository -- `repo` is rendered as
+# an opaque label. Charged against nothing: like Class K, never blocks, defers, fails, alters a
+# status, or gates admission.
+# ---------------------------------------------------------------------------
+EXTERNAL_PREREQ_LABEL_L="external prerequisite (declared, not gated; status not checked)"
+_class_l_stderr="$(mktemp)"
+class_l_findings=$(jq -r \
+  --argjson candidates "$candidates_json" \
+  --arg label "$EXTERNAL_PREREQ_LABEL_L" \
+  '
+    .active_projects[] as $entry
+    | select($candidates | index($entry.project_number))
+    | ($entry.project_number) as $pn
+    | ($entry.external_prerequisites) as $raw
+    | if ($raw == null) then empty
+      elif (($raw | type) != "array" or ($raw | length) == 0) then
+        "#\($pn): " + $label + ": malformed external_prerequisites value -- see validate-state.sh Check 17"
+      else
+        $raw[]
+        | if (type == "object"
+              and (.repo | type == "string" and length > 0)
+              and (.anchor | type == "string" and length > 0)
+              and (.note | type == "string" and length > 0)) then
+            "#\($pn): " + $label + ": " + (.repo | gsub("\\s+"; " ")) + " / " + (.anchor | gsub("\\s+"; " ")) + " -- " + (.note | gsub("\\s+"; " "))
+          else
+            "#\($pn): " + $label + ": malformed external_prerequisites entry -- see validate-state.sh Check 17"
+          end
+      end
+  ' "$STATE_FILE" 2>"$_class_l_stderr")
+class_l_rc=$?
+echo "-- Class L: External prerequisite declaration advisory --"
+if [ "$class_l_rc" -ne 0 ]; then
+  echo "INCONCLUSIVE: Class L's read of $STATE_FILE failed (jq exit $class_l_rc) -- $(tr '\n' ' ' < "$_class_l_stderr")"
+elif [ -z "$class_l_findings" ]; then
+  echo "0 findings (no candidate declares an external_prerequisites entry)."
+else
+  echo "$class_l_findings"
+fi
+rm -f "$_class_l_stderr"
 
 exit 0
