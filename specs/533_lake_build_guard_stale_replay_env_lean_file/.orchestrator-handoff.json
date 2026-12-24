@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan after re-deriving all three repairs against starting commit 5eafae7b0 rather than trusting the 73-day-old description. REPAIR 1 (stale replay) is already landed in full, so its phase is confirm-only with an empty-diff hypothesis. REPAIR 2 is partly landed: the abbrev carve-out and the archived namespace-matching fix both hold, leaving a fixture-dependent challenge statement unexercised and five design rulings unrecorded. REPAIR 3 is untouched and gets a machine-readable JSON readiness verdict. A docs/registration phase and a redeploy-and-close phase follow.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/533_lake_build_guard_stale_replay_env_lean_file/plans/01_lean-guard-script-repairs.md",
+      "summary": "Five-phase plan, three waves, 6.25h estimate; validates clean in both default and --strict mode."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Every repair's live state was measured at the starting commit, each phase has concrete file targets and measured verification criteria, and the one genuine open design question is planned as an in-phase decision gate with a declared contingency rather than an unresolved blocker.",
+    "evidence": [
+      "All three suites measured green at starting commit 5eafae7b0 (54/0, 49/0, 24/0) as the plan's recorded baselines",
+      "REPAIR 1 re-derived as already landed (compute_scope_key content fold, header policy condition 4, Test D/E + mutation L, commit ad8c8e6b7)",
+      "REPAIR 2's residual identified by reading the R11 fixture and challenge-snapshot.md's section list",
+      "REPAIR 3's blast radius measured by reading all four consumers of the readiness block: each embeds it verbatim without parsing",
+      "suite_selection_select run once per phase path set; line_count check green at start; check-deploy-freshness.sh already WARN for core, so the drift gate is deferred by name to the redeploy phase"
+    ]
+  },
+  "dispatch_seq": 4
+}

@@ -41,7 +41,7 @@ next_project_number: 921
 
 ### Agent System
 
-533 [PLANNING] — Three Lean guard repairs: the stale env-lean replay, a...
+533 [PLANNED] — Three Lean guard repairs: the stale env-lean replay, a...
   └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
@@ -58,7 +58,7 @@ next_project_number: 921
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-904 [RESEARCHED] — Spool and replay Sapience postflight notes so a vault outage...
+904 [PLANNING] — Spool and replay Sapience postflight notes so a vault outage...
 
 ### Cloud Offload
 
@@ -361,7 +361,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 
 ### 905. Lean challenge snapshot dotted and variable
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planned)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -371,7 +371,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
@@ -651,7 +651,7 @@ DONE WHEN. The verdict is recorded with its evidence. If a site is integrated: t
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planned)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 533
@@ -899,7 +899,7 @@ DONE WHEN.
 ### 540. Record eight measured Lean facts in the lean extension's context
 - **Effort**: low
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 533
@@ -926,10 +926,11 @@ DONE WHEN. Each fact is a separately checkable statement; every edited indexed f
 ---
 
 ### 533. Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [533_lake_build_guard_stale_replay_env_lean_file/plans/01_lean-guard-script-repairs.md]
 
 **Description**: Three repairs to Lean guard scripts, each a measured defect.
 
