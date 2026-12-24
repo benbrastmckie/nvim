@@ -549,7 +549,7 @@ one call.
 
 ---
 
-### Phase 4: Record the Realized State in the Standing Decision Record [NOT STARTED]
+### Phase 4: Record the Realized State in the Standing Decision Record [COMPLETED]
 
 **Goal**: `specs/decisions/suite-cost-delete-keep-verdict.md` carries a realized-state paragraph
 stating the actual measured figures, the actual gate-coverage ratio, and the actual realized
@@ -557,25 +557,30 @@ saving, closing the "Owed follow-up" its own Realized Savings and Residual State
 
 **Tasks**:
 
-- [ ] Re-read `specs/decisions/suite-cost-delete-keep-verdict.md` and locate its
+- [x] Re-read `specs/decisions/suite-cost-delete-keep-verdict.md` and locate its
       `## Realized Savings and Residual State` section and the "Owed follow-up, named explicitly
-      rather than left silent" bullet.
-- [ ] Append a dated realized-state paragraph in the same amendment shape the record already uses
+      rather than left silent" bullet. *(completed)*
+- [x] Append a dated realized-state paragraph in the same amendment shape the record already uses
       for the task-900 amendment, stating: the date and load conditions of the regeneration run;
       both artifacts' actual `# ALL_VALID=` values and generation thresholds; the re-derived hints
       total and the saving realized against the 1,413,403 ms starting baseline measured at this
       plan's starting commit; the re-timed `test-gate-cache-equivalence.sh` figure with the
       explicit note that the 543.0 s hint it replaces predates that suite's own completed SHRINK;
       and whether `gate-cost-model.csv` still covers one gate, stated as the measured
-      coverage-of-32 pair rather than the carried "about 26".
-- [ ] Correct, in the same paragraph, the three carried figures this plan re-derived: the
+      coverage-of-32 pair rather than the carried "about 26". *(completed, with one deviation:
+      no realized SAVING or re-timed `test-gate-cache-equivalence.sh` figure exists to state,
+      since Phase 3 closed with both artifacts unregenerated -- the paragraph states this
+      explicitly as the terminal-arm outcome rather than inventing a figure)*
+- [x] Correct, in the same paragraph, the three carried figures this plan re-derived: the
       1,406,493 ms total (actual 1,413,403 ms over 161 rows), the "about 26" gate count (actual
       32 registered gates), and the hints file's missing `# ALL_VALID=` header at the starting
-      commit.
-- [ ] State the per-gate shapes this task chose, with a pointer to the two files that carry them,
-      so the record's reader can find the gate-verdict policy from the cost record.
-- [ ] If Phase 3 reached its terminal arm, state that explicitly instead: which artifact was not
+      commit. *(completed)*
+- [x] State the per-gate shapes this task chose, with a pointer to the two files that carry them,
+      so the record's reader can find the gate-verdict policy from the cost record. *(completed)*
+- [x] If Phase 3 reached its terminal arm, state that explicitly instead: which artifact was not
       regenerated, the recorded idle-window attempts, and that the threshold was not raised.
+      *(completed: both artifacts named, the idle-window log cross-referenced, and the
+      threshold-never-raised confirmation stated)*
 
 **Timing**: 0.7 hours
 
@@ -595,19 +600,32 @@ saving, closing the "Owed follow-up" its own Realized Savings and Residual State
 - Correction target confirmed present: the record was read in full at plan time and its
   `## Realized Savings and Residual State` section and "Owed follow-up" bullet both exist. If the
   section is absent at implementation time, append the paragraph as a new dated section at the end
-  of the record rather than inventing a host for it, and say so.
+  of the record rather than inventing a host for it, and say so. **Confirmed**: both existed,
+  unchanged, and the new paragraph was appended immediately after the existing "Owed follow-up"
+  bullet.
 - Diff read-through confirms the appended paragraph states only measured figures, with every
   carried figure either re-derived or named as carried. No bare count is cited without the command
-  that re-derives it.
+  that re-derives it. **Confirmed** via `git diff --stat` (51 insertions, 0 deletions -- purely
+  additive) and a full read-through of the diff.
 - No figure is copied from this plan's own Premise Re-Validation table without the Phase 3 run
-  having confirmed it.
+  having confirmed it. **Confirmed**: the three corrected figures (1,413,403 ms/161 rows, 1-of-32
+  gate coverage, the missing `ALL_VALID` header) were all independently re-confirmed as still
+  true at this phase's own implementation time, not merely copied from the plan-time table.
+  Phase 3's own exclusion (neither artifact regenerated) is stated explicitly rather than implied.
 - **In-dispatch obligation under `/orchestrate`**: the scoped touched-path check for this phase's
   single `specs/**` path, which `suite_selection_select` maps to no suite — per `plan-format.md`'s
   sub-case (a), a `specs/**` file that is not a report/plan/summary artifact takes the `prose`
   row's diff read-through, not `--only-gate 3,4` (`specs/**` is the task-reference lint's own
   exempt tree and doc-lint has no bearing on it) — **plus** explicit deferral of the complete gate
   set to the orchestration close at the once-per-invocation batch gate stage. This phase runs no
-  independent full-battery invocation.
+  independent full-battery invocation. **Discharged**: `bash .claude/scripts/verify-touched.sh
+  --task-dir "<task_dir>" specs/decisions/suite-cost-delete-keep-verdict.md` ran the NO
+  APPLICABLE NARROWING FORM path exactly as this dispatch's own directive anticipates -- zero
+  real coverage (no resolved suite, no NO-SUITE-BY-CLASS lint, no project gate for this one
+  `specs/**` path), refused with a `FINDING`-prefixed verdict and exit 3 (the expected signal for
+  this condition, not a suite failure), and recorded the path as OWED in this task's own
+  `records/full-sweep-owed.jsonl`. The prose row's diff read-through above is this phase's real
+  discharge; the touched path is deferred to the once-per-batch close, never forgiven.
 
 ## Testing & Validation
 

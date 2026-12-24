@@ -195,6 +195,57 @@ slow suites.
   likewise contaminated-suspected and should be re-taken under confirmed-idle conditions rather
   than cited as a confirmed figure either way.
 
+**Amended by task 898, 2026-12-24: gate verdicts are now load-aware; the cost-artifact
+regeneration this record left owed is still owed, blocked by a different mechanism than load.**
+`verify-deploy.sh`'s emission loop now reports a load-correlated outer timeout-kill as
+`[INDETERMINATE]` (CHECKS increments, FAILURES does not, the gate stays dirty-listed) rather than
+charging it as a FAIL, for every one of the 32 registered gates whose correctness criterion has
+no wall-clock term — 31 content-correctness gates plus shellcheck (gate 22), which takes the same
+shape despite its `slow` cost class since cost class describes duration, not criterion kind. Gate
+8 alone takes a second, additional shape at its *inner* per-suite layer: `gate8_run()` now scales
+`run-all.sh`'s uniform `RUN_ALL_SUITE_TIMEOUT_S` from the measured entry load by a bounded factor
+(`max(1, min(3, ceil(load / 2.0)))`, so 600s widens to at most 1800s), since Gate 8's purpose
+makes concurrency its normal operating condition rather than noise; Gate 8's *outer* 1500s bound
+keeps the decline shape, since the full battery's own measurement above (Measurement C) already
+shows it is not the binding constraint. `orchestrate-cycle-postflight.sh`'s watchdog fold-in
+already implemented the decline shape (advisory-only, never folded into `verdict`/`status`/
+`failed_tasks`) and received a cross-reference comment pointing back to this record rather than a
+behavioral change. Both shapes, and the per-gate rationale, are recorded in full in
+`agent-system/extensions/core/scripts/verify-deploy.sh` (gates 1-32) and
+`agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` (the watchdog signal).
+
+This same task re-derived three of this section's own carried figures against live state at its
+starting commit (`6217b5fbc1c2bd451df2d82ddc670b702318a12a`): the hints total above is corrected
+from **1,406,493 ms to 1,413,403 ms** (the file on disk sums to that total over **161 rows**, not
+1,406,493); `gate-cost-model.csv`'s coverage is corrected from "about 26" to the measured pair
+**1 of 32** registered gates (confirmed via `grep -c '^[0-9]' gate-registry.data`); and
+`tests/suite-cost-hints.txt` is confirmed to carry **no `# ALL_VALID=` header at all** (generated
+before the hints writer emitted one), distinct from `gate-cost-model.csv`'s own header, which
+reads `ALL_VALID=true` but at `load_threshold=10` — five times this record's own 2.0 ceiling,
+and therefore non-authoritative for compliance at 2.0 regardless of its internal-consistency
+claim.
+
+The regeneration this section already named as owed is **still owed, for a different reason than
+last time.** A confirmed-idle window was reached this attempt (`/proc/loadavg` 1-minute samples
+1.63, 1.45, 1.39, and 1.17 after a settle — all at or below the 2.0 threshold; full attempt log at
+`specs/898_load_aware_gate_verdicts/records/idle-window-log.md`), so host load was not the
+blocker this time. Instead, `measure-gate-costs.sh --regen-hints`'s internal unfiltered
+`run-all.sh` invocation was DEFERRED by `run-all.sh`'s own Batch-Gate Entry Guard (exit 3) because
+this attempt ran inside a live multi-task `/orchestrate` batch with a fresh batch-gate-pending
+marker — the SAME mechanism Measurement B above (the task-900 amendment) already observed once,
+"deferred by a live batch-gate-pending marker ... not overridden." `measure-gate-costs.sh` has no
+awareness of this guard and no passthrough for its override flag, so it read "0 suites measured"
+as vacuously valid and wrote `ALL_VALID=true` over the real 161-row dataset — caught via `git
+diff --stat` before any commit and reverted (`git show HEAD:<path> > <path>`), never landed. The
+threshold was never raised, no artifact was hand-edited, and no other session's process was
+interfered with. Neither `gate-cost-model.csv` nor `tests/suite-cost-hints.txt` was regenerated
+this attempt; both remain at the pre-existing values this section already names (the
+single-row, threshold-10 CSV dated 2026-10-19, and the 1,413,403ms, no-`ALL_VALID`-header hints
+file). The next successful attempt needs an idle host *and* a window outside any live
+`/orchestrate` batch (or a fix teaching `measure-gate-costs.sh` to detect and refuse `run-all.sh`'s
+exit-3 deferral rather than reading it as a clean zero-suite run) — both are named as follow-up
+work, not resolved here.
+
 ## Scope Boundary Honored
 
 This record decides the DELETE/KEEP verdict over the Category-A recursive-meta-suite class, the
