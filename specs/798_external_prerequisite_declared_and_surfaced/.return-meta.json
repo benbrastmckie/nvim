@@ -34,21 +34,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "flatten", "generator", "crash", "debugging"]
+      "suggested_keywords": [
+        "jq",
+        "flatten",
+        "generator",
+        "crash",
+        "debugging"
+      ]
     },
     {
       "content": "When an eager-context budget gate (e.g. a CLAUDE.md-imported rules file ceiling) has very little headroom, adding a new section requires an offsetting trim in the SAME file, not just 'write tersely'. Iteratively measuring with `wc -c` on draft text before editing (rather than editing then discovering overflow) converges much faster: draft the new section and a candidate trim side by side, sum their byte deltas, and only then apply either edit. A merge of two adjacent sections that both point to the same external reference doc is a reliable trim source, since the external doc absorbs the detail without itself being budget-constrained.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["byte-budget", "eager-context", "ceiling", "documentation-trim"]
+      "suggested_keywords": [
+        "byte-budget",
+        "eager-context",
+        "ceiling",
+        "documentation-trim"
+      ]
     },
     {
       "content": "A sanctioned phase-commit wrapper's Containment Self-Check only protects against staging a path OUTSIDE this task's own declared file_scope; it does nothing when a path is legitimately in BOTH of two concurrently-dispatched tasks' declared file_scope (a documented, accepted residual risk -- see git-staging-scope.md's Concurrency Qualifier). The commit succeeded with no refusal even though the session's own contention manifest had the exact path flagged contended between the two tasks at commit time -- the V5 contended-path lease is not guaranteed to fire at every commit against a contended path, only when the sibling is actively holding a live claim at that exact instant. Treat a shared declared-file_scope path as a real, not merely theoretical, contamination risk even when the lease exists; check cross-task dirtiness immediately before AND after a commit to that path, and notify the affected sibling the moment contamination is found rather than assuming the lease caught it.",
       "category": "INSIGHT",
       "source_artifact": "specs/798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["git-commit-phase", "contended-path", "cross-task", "concurrency", "V5-lease"]
+      "suggested_keywords": [
+        "git-commit-phase",
+        "contended-path",
+        "cross-task",
+        "concurrency",
+        "V5-lease"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,7 +114,11 @@
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

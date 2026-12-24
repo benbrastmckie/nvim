@@ -13,9 +13,9 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,540,546,640,679,718,798,808,813,815,818,830,833,877,887,888,898,905,912,920 | -- | extensions, literature, neovim, ... |
-| 2 | 593,883,891,896,906,918 | 798,877,887,888 | agent-system, cloud-offload, core-agent-system |
-| 3 | 916,919 | 593,896 | agent-system, in-session-clearable consent gates |
+| 1 | 437,540,546,593,640,679,718,808,813,815,818,830,833,877,887,888,898,905,912,920 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,896,906,918,919 | 593,877,887,888 | agent-system, cloud-offload, core-agent-system |
+| 3 | 916 | 896 | in-session-clearable consent gates |
 | 4 | 917 | 916,918 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -36,13 +36,14 @@ next_project_number: 921
 
 ### Orchestrator
 
-798 [IMPLEMENTING] — A task can name a prerequisite in another repository,...
 815 [NOT STARTED] — Local build safety: refuse to start under a memory threshold,...
 
 ### Agent System
 
 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
+593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
+  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
@@ -50,8 +51,6 @@ next_project_number: 921
   └─ 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
   └─ 918 [NOT STARTED] — Move the task-number check off every edit, and speed up the...
 920 [IMPLEMENTING] — Stop /orchestrate --dry-run from writing dependency edges to...
-593 [NOT STARTED] — Six amendments to plan-format.md and its checkers, in one pass
-  └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 
 ### Sapience
 
@@ -163,7 +162,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -198,7 +197,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (not_started)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -437,7 +436,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #877 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -717,12 +716,13 @@ DONE WHEN. The guidance is at the chosen sites with the untracked-file claim ver
 ---
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md]
 - **Plan**: [798_external_prerequisite_declared_and_surfaced/plans/01_external-prerequisite-declaration.md]
+- **Summary**: [798_external_prerequisite_declared_and_surfaced/summaries/01_external-prerequisite-declaration-summary.md]
 
 **Description**: Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so, so a cross-repository ordering constraint stops living only in the operator's head.
 
@@ -807,8 +807,7 @@ DONE WHEN.
 
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #798 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798

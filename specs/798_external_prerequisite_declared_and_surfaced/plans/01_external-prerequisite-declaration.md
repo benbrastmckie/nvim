@@ -1,7 +1,7 @@
 # Implementation Plan: Task #798
 
 - **Task**: 798 - A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/798_external_prerequisite_declared_and_surfaced/reports/01_external-prerequisite-declaration.md
