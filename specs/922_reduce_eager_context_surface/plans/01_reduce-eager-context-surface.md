@@ -372,7 +372,7 @@ text, restore that text rather than editing the suite, since no test file is in 
 
 ---
 
-### Phase 2: Measure, ratchet, redeploy and close [IN PROGRESS]
+### Phase 2: Measure, ratchet, redeploy and close [COMPLETED]
 
 **Goal**: the measurement is recorded, the merge-source ceilings are ratcheted to the new sizes,
 the deployed tree carries Phase 1's text, every trimmed rule's enforcement is shown firing, and
@@ -398,12 +398,12 @@ Gate 20 passes in `hard` mode.
       `.claude/rules/pr-prohibition.md` against its source-store original, and
       `wc -c .claude/CLAUDE.md` against the measurement's predicted assembled size. This is the
       first point in the plan at which reading a deployed copy is meaningful. *(completed: both rules, the narrative, the command-modes note and the budget JSON are byte-identical to source; .claude/CLAUDE.md is 39,796 B, exactly the predicted assembled size)*
-- [ ] Run the gates Phase 1 deferred, plus Gate 20:
+- [x] Run the gates Phase 1 deferred, plus Gate 20:
       `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate
       3,4,5,13,20 /home/benjamin/.config/nvim` with `ORCHESTRATOR_BUDGET_GATE_MODE` unset (its
-      default is `hard`).
-- [ ] Re-run Phase 1's Tier Justification suite set against the redeployed tree.
-- [ ] **Show enforcement still fires.** Run
+      default is `hard`). *(completed: gates 4, 5, 13 and 20 PASS in hard mode; gate 3 FAIL on the same 3 baseline translation findings only)*
+- [x] Re-run Phase 1's Tier Justification suite set against the redeployed tree. *(completed: 15 passed, 0 failed, inside the verify-touched run)*
+- [x] **Show enforcement still fires.** Run
       `bash agent-system/extensions/core/scripts/tests/run-all.sh --only
       test-guard-destructive-git.sh,test-guard-git-push.sh,test-guard-gh-write.sh,test-batch-admission-lib.sh`
       and confirm the three guard hooks are registered:
@@ -416,12 +416,12 @@ Gate 20 passes in `hard` mode.
       `guard-gh-write.sh` (`test-guard-gh-write.sh`), with §1's `gh pr create` noted as
       rule-only both before and after, exactly as §5 of the rule already states. G1, G4, L1, S1 and
       C1 remove no enforced rule; the table says so for each and names what normative text, if
-      any, was kept.
-- [ ] Complete the record file: final per-file before/after table, total before/after against the
+      any, was kept. *(completed: all four enforcement suites pass; three guard hooks registered; table written)*
+- [x] Complete the record file: final per-file before/after table, total before/after against the
       unmoved 82,900 B, the corrected attribution from "Plan-Time Measurements", the enforcement
       table, the `validate-context-budgets.sh` violation count (baseline 11), and Decision D8's
-      follow-up stated as an open item for a separate task.
-- [ ] Run the scoped touched-path check over this task's own paths (see Verification).
+      follow-up stated as an open item for a separate task. *(completed)*
+- [x] Run the scoped touched-path check over this task's own paths (see Verification). *(completed: 56 suites, 53 passed; the 3 failures are the two baseline suites, each failing only on translation / typst findings with the eager-load lines gone, plus test-orchestrate-cycle-plan.sh, a 600 s wall-clock timeout under batch load that passes when re-run alone; full gate set deferred to the batch close)*
 
 **Timing**: 1 hour
 
@@ -472,17 +472,17 @@ Gate 20 passes in `hard` mode.
 
 ## Testing & Validation
 
-- [ ] `measure-eager-context.sh --check` reports a TOTAL at or below 82,900 B, with
-      `eager_load.baseline_bytes` still 82,900.
-- [ ] `verify-deploy.sh --only-gate 20` passes in `hard` mode after the redeploy.
-- [ ] The record file holds before and after bytes for every touched eager file and each
-      candidate's actual reclaim, and `measured_bytes` / `measured_at` are refreshed.
-- [ ] The enforcement table names a mechanism for every trimmed rule passage, and the four
-      enforcement suites and the hook-registration grep back it.
-- [ ] Every moved passage is found by grep in its named non-eager home.
-- [ ] Phase 1's 15-suite set passes both before and after the redeploy; gates 4, 5 and 13 pass;
-      gate 3 shows no finding in a file this task touched.
-- [ ] `line_count` check passes; both amended `summary` fields describe their notes' new content.
+- [x] `measure-eager-context.sh --check` reports a TOTAL at or below 82,900 B, with
+      `eager_load.baseline_bytes` still 82,900. *(completed: 81,499 B)*
+- [x] `verify-deploy.sh --only-gate 20` passes in `hard` mode after the redeploy. *(completed)*
+- [x] The record file holds before and after bytes for every touched eager file and each
+      candidate's actual reclaim, and `measured_bytes` / `measured_at` are refreshed. *(completed)*
+- [x] The enforcement table names a mechanism for every trimmed rule passage, and the four
+      enforcement suites and the hook-registration grep back it. *(completed)*
+- [x] Every moved passage is found by grep in its named non-eager home. *(completed)*
+- [x] Phase 1's 15-suite set passes both before and after the redeploy; gates 4, 5 and 13 pass;
+      gate 3 shows no finding in a file this task touched. *(completed)*
+- [x] `line_count` check passes; both amended `summary` fields describe their notes' new content. *(completed)*
 
 ## Artifacts & Outputs
 
