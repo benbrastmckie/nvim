@@ -21,8 +21,8 @@ next_project_number: 921
 
 ### Extensions
 
-830 [RESEARCHED] — Create a logos extension on top of typst: house rules,...
-905 [RESEARCHED] — Make lean-challenge-snapshot.sh able to carry a dotted...
+830 [PLANNING] — Create a logos extension on top of typst: house rules,...
+905 [PLANNING] — Make lean-challenge-snapshot.sh able to carry a dotted...
 
 ### Literature
 
@@ -39,8 +39,8 @@ next_project_number: 921
 
 ### Agent System
 
-546 [RESEARCHED] — Diagnose the zero-result literature retrieval and settle the...
-593 [PLANNED] — Six amendments to plan-format.md and its checkers, in one pass
+546 [PLANNING] — Diagnose the zero-result literature retrieval and settle the...
+593 [IMPLEMENTING] — Six amendments to plan-format.md and its checkers, in one pass
   └─ 919 [NOT STARTED] — Reset a merged milestone's stale review when it is reopened...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
@@ -69,10 +69,10 @@ next_project_number: 921
 
 ### Core Agent System
 
-888 [PLANNED] — Translation extension: the five root files and the twelve...
+888 [IMPLEMENTING] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-896 [RESEARCHED] — Admission reads what a dispatch will write: a subtractive...
-898 [RESEARCHED] — Make gate verdicts and cost measurements load-aware
+896 [PLANNING] — Admission reads what a dispatch will write: a subtractive...
+898 [PLANNING] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -105,7 +105,7 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 
 ### 919. Reset a merged milestone's stale review when it is reopened or gains work
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798
@@ -158,7 +158,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (planning)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -193,7 +193,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (planning)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -386,7 +386,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -436,7 +436,7 @@ FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent
 ---
 
 ### 898. Make gate verdicts and cost measurements load-aware
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 900
@@ -465,7 +465,7 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
@@ -490,7 +490,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
@@ -511,7 +511,7 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 ---
 
 ### 888. Translation extension: the five root files and the twelve context files
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -633,7 +633,7 @@ DONE WHEN. On a fixture, a touched path declared uncommittable is left out of th
 ---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -840,7 +840,7 @@ DONE WHEN.
 
 ### 593. Six amendments to plan-format.md and its checkers, in one pass
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 798
@@ -901,7 +901,7 @@ DONE WHEN. Both files state the measured cap and the notification path and are s
 
 ### 546. Diagnose the zero-result literature retrieval and settle the degraded-signal contract
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

@@ -230,7 +230,7 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
       "topic": "extensions",
@@ -238,7 +238,7 @@
         "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-24T09:07:27Z",
+      "last_updated": "2026-12-24T09:15:37Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -276,7 +276,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798101957_a7178a_905",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Self-contained spec with both premise claims confirmed live and the exact fix (two one-line changes to shared pattern constants) already verified against a real toolchain and the full existing regression suite with zero regressions; a short plan still adds value naming the two edit sites (script + test file) and the three required test additions explicitly.",
@@ -304,7 +304,12 @@
           "summary": "Reproduces all three defects live, root-causes them to two one-line changes in lean-challenge-snapshot.sh (LEAN_IDENT_PATTERN at line 239, LEAN_DECL_BOUNDARY_KW at line 267), verifies the fix against a real Lean/Lake toolchain and the full 53-case regression suite (0 regressions), and recommends concrete test fixtures for each defect."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 887,
@@ -596,12 +601,12 @@
       "description": "Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.\n\nDELIVERABLES.\n- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.\n- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.\n- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.\n- A lint script with a test suite and, if the extension takes its own task type, a verification hook.\n\nRULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.\n\nRESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.\n\nOWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.\n\nDONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.",
       "project_number": 830,
       "project_name": "logos_extension_typst_manual_house_rules",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "topic": "extensions",
       "dependencies": [],
       "created": "2026-12-12T09:09:15Z",
-      "last_updated": "2026-12-24T09:07:19Z",
+      "last_updated": "2026-12-24T09:15:32Z",
       "audit_verdict": {
         "proposal": {
           "id": "logos_extension_typst_manual_house_rules",
@@ -620,7 +625,7 @@
         "degradations_count": 49
       },
       "dependency_rationale": {},
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798101957_a7178a_830",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The extension spans many interdependent deliverables (manifest/rule/11+ context files/lint script+tests/index registration/README+CLAUDE.md merge) with a real build order, and it is substantially a port of an already-proven ~1480-line live system plus a smaller amount of genuinely new content (reserved terminology, revision protocol, two open rulings) -- a multi-phase plan is warranted, not a single-pass edit.",
@@ -648,7 +653,12 @@
           "summary": "Surveys the typst extension, the routing/lint machinery, and the consumer repository's already-built typst/shared/ house-style system (renamed from hackathon-frontend to logos-frontend); confirms via a live lint probe that routing logos to the typst agents is structurally accepted; maps the task's named rules onto what is already mechanically enforced versus genuinely new."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 815,
@@ -1153,7 +1163,7 @@
     {
       "project_number": 546,
       "project_name": "literature_search_zero_result_degraded_contract",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
       "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
@@ -1176,7 +1186,7 @@
         }
       ],
       "created": "2026-10-18T21:59:21Z",
-      "last_updated": "2026-12-24T09:08:47Z",
+      "last_updated": "2026-12-24T09:16:01Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 826,
@@ -1191,7 +1201,7 @@
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
       "dependency_rationale": {},
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798101957_a7178a_546",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Self-contained diagnosis with a narrow, two-site code fix plus one test file and one doc update -- edit sites are already named explicitly in Recommendations, with no cross-file dependency ordering.",
@@ -1210,7 +1220,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 8
+      }
     },
     {
       "project_number": 552,
@@ -1324,7 +1339,7 @@
       "project_number": 593,
       "project_name": "pinned_lean_challenge_signature_measurement",
       "title": "Six amendments to plan-format.md and its checkers, in one pass",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -1353,7 +1368,7 @@
         }
       ],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-12-24T09:08:01Z",
+      "last_updated": "2026-12-24T09:15:56Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -1628,8 +1643,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 6
       },
       "session_id": "sess_1798101957_a7178a"
     },
@@ -2080,7 +2095,7 @@
     {
       "project_number": 888,
       "project_name": "translation_extension_skeleton_and_routing",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Translation extension: the five root files and the twelve context files",
       "description": "Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.\n\nThe design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section \"The Extension Design\"); read that and its research report before writing a file. A disagreement with it is a finding to record.\n\nFILES.\n- 888, five root files: `manifest.json` (name `translation`, `task_type` \"typescript:port\", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.\n- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.\n- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.\n\nROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for \"typescript:port\" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type \"port\", with keyword overrides and hard contracts moved to the bare key. No third form.\n\nKNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.\n\nDONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.",
@@ -2116,7 +2131,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T09:07:35Z",
+      "last_updated": "2026-12-24T09:15:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_extension_skeleton_and_routing",
@@ -2163,8 +2178,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 3
       },
       "session_id": "sess_1798101957_a7178a"
     },
@@ -2249,7 +2264,7 @@
     {
       "project_number": 896,
       "project_name": "reviewed_subtractive_file_scope_correction",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
       "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
@@ -2271,7 +2286,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T09:07:44Z",
+      "last_updated": "2026-12-24T09:15:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "reviewed_subtractive_file_scope_correction",
@@ -2329,7 +2344,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798101957_a7178a_896",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Self-contained correction to one writer script (update-task-status.sh) plus its test suite and the schema/validator pair that must stay drift-test-synced, with a directly analogous audit_override precedent already fully mapped; no dependency waves or phase ordering are needed, just explicit edit sites and one verification pass.",
@@ -2350,12 +2365,17 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 898,
       "project_name": "load_aware_gate_verdicts",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Make gate verdicts and cost measurements load-aware",
       "description": "Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.\n\nWHY. A gate whose pass criterion is fixed (a timeout, a spawn bound, a benchmark band) passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. It reproduced here under a multi-dispatch batch (account: closed record `port_pipeline_and_translation_extension_design`).\n\nEDIT TARGETS (core only, under `agent-system/extensions/core/scripts/`): `verify-deploy.sh`, `orchestrate-cycle-postflight.sh`, `measure-gate-costs.sh` and its two cost artifacts; and `specs/decisions/suite-cost-delete-keep-verdict.md`, which takes a realized-state paragraph.\n\nRESEARCH OWED FIRST. A census of which gates carry fixed timing or spawn-count criteria.\n\nPART 1 (898), gate verdicts. Two admissible shapes: give the gate the load it runs under so its band scales with concurrency, or have it decline to charge a load-induced red and report the measurement as indeterminate. Choose one per gate, recorded and justified against that gate's purpose. Not admissible: widening every band until nothing fails.\n\nPART 2 (842, archived), cost artifacts. Its precondition, sustained idleness, is one this host never offers (one attempt read load 1.49 to 1.77 before and 3.26 to 3.86 after), so it is the same problem as part 1 and is solved with it, not waited for.\n- Regenerate the suite hints (`measure-gate-costs.sh --regen-hints --skip-gate-measure`) and the gate cost model (`measure-gate-costs.sh`); trust a sample by the written file's own `# ALL_VALID=` header.\n- Re-time `test-gate-cache-equivalence.sh`; the earlier 576.6 s reading is void. Its only trustworthy figure is the 543.0 s hint row dated 2026-10-16.\n- Record the realized saving against the 1,406,493 ms baseline, and say whether `gate-cost-model.csv` still covers one gate of about 26.\n- Never: raise the load threshold above 2.0, skip the gate measure while still writing a cost artifact, hand-edit an artifact, or interfere with another session's processes. All figures here [CARRIED-UNVERIFIED: task 842].\n\nORDER. Measure after task 900 moves suites between tiers: the artifacts describe the battery 900 changes.\n\nDONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape; a load-induced red is reported as indeterminate or scaled; both artifacts carry `ALL_VALID=true` figures under the load-aware method, with the realized saving stated.",
@@ -2379,7 +2399,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T09:07:52Z",
+      "last_updated": "2026-12-24T09:15:52Z",
       "audit_verdict": {
         "proposal": {
           "id": "load_aware_gate_verdicts",
@@ -2415,7 +2435,7 @@
           "consumes": "The re-tiered default battery: the cost artifacts are re-measured over the suites as 900 leaves them."
         }
       },
-      "session_id": "sess_1798101957_a7178a",
+      "session_id": "sess_1798101957_a7178a_898",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Two largely independent parts (gate-verdict code changes in verify-deploy.sh; a gated idle-host measurement run plus a decision-record update) each touch a large file at multiple sites and have a real ordering constraint (code changes land before the idle measurement window is used), warranting explicit phases over a single light plan.",
@@ -2435,7 +2455,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 5
+      }
     },
     {
       "project_number": 904,

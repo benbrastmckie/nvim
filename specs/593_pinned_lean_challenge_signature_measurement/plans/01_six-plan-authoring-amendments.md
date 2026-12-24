@@ -1,7 +1,7 @@
 # Implementation Plan: Task 593
 
 - **Task**: 593 - Six amendments to the plan-authoring contract
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; the description is a specification)
@@ -52,21 +52,25 @@ and the Lean compliance suite plus `validate-artifact.sh`'s existing tests pass.
 | 3 | 3 | 2 |
 | 4 | 4 | 3 |
 
-### Phase 1: Survey the Light-Tier Size Residue and Settle Amendment 5 [NOT STARTED]
+### Phase 1: Survey the Light-Tier Size Residue and Settle Amendment 5 [COMPLETED]
 
 **Goal**: Measure how often a `light` plan exceeds the 10240-byte target and what the overage is,
 then choose amendment 5's route from the measurement rather than ahead of it.
 
 **Tasks**:
-- [ ] For every non-terminal, plan-linked task in `specs/state.json`, resolve the linked plan's
+- [x] For every non-terminal, plan-linked task in `specs/state.json`, resolve the linked plan's
       `**Plan Tier**:` and `wc -c`; record the `light` set, its sizes, and how many exceed 10240.
-- [ ] For each over-target `light` plan, measure the byte share of enumerated regions (per-phase
+      *(completed: 2 light plans (593, 888), both over target)*
+- [x] For each over-target `light` plan, measure the byte share of enumerated regions (per-phase
       `Files to modify` lists, task checklists, dependency tables) versus prose.
-- [ ] Choose ONE route and record it with the figures: (a) an enumeration allowance in
+      *(completed: ~28% enumerated in both, prose dominates)*
+- [x] Choose ONE route and record it with the figures: (a) an enumeration allowance in
       `plan-format.md`'s `## Plan Tiers` guidance, (b) a `validate-artifact.sh` change measuring
       the plan minus its enumerated regions, or (c) no change. Do NOT raise 10240 until the
-      observed size fits.
-- [ ] Write the survey, per-plan figures, and chosen route to `records/light-tier-size-survey.md`.
+      observed size fits. *(completed: route (c), no change — measurement contradicts the
+      enumeration-dominance hypothesis; see records/light-tier-size-survey.md)*
+- [x] Write the survey, per-plan figures, and chosen route to `records/light-tier-size-survey.md`.
+      *(completed)*
 
 **Timing**: 1 hour
 
