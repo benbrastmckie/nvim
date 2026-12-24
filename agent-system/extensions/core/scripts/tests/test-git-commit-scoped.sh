@@ -39,7 +39,7 @@ FAILED=0
 # shellcheck disable=SC2329
 
 # --- Loud-skip discipline: verify all three required scripts exist before running anything. ---
-REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh lib/containment-predicate-lib.sh)
+REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh lib/containment-predicate-lib.sh check-staged-citations.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$SRC_SCRIPTS_DIR/$f" ] || missing+=("$f")
@@ -85,7 +85,7 @@ build_repo() {
     # lib/common.sh, lib/task-lookup-lib.sh, lib/derived-artifact-probe-lib.sh, and
     # lib/engine-written-state-paths-lib.sh are sourced, never executed -- matches the other
     # scripts/lib/*.sh files.
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "covered" ]; then
@@ -128,7 +128,7 @@ build_repo_tracked_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/archive"
@@ -203,7 +203,7 @@ build_repo_movable() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/reports"
@@ -2053,7 +2053,7 @@ build_repo_cached_untracked() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "gitignored" ]; then
@@ -2206,7 +2206,7 @@ git -C "$repo_y6" config user.name "Test Suite"
 mkdir -p "$repo_y6/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_y6/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
 done
 mkdir -p "$repo_y6/sub"
 echo "a" > "$repo_y6/sub/a.txt"
@@ -2258,7 +2258,7 @@ build_repo_specs_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies (common.sh, deploy-root-guard.sh already copied
   # above via REQUIRED_SCRIPTS) plus its defensively-guarded central-log-lib.sh, so the real
@@ -2299,7 +2299,7 @@ build_repo_specs_partially_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies -- see build_repo_specs_ignored's identical
   # comment above; this builder needs the same copy for AA10 below.
@@ -2432,7 +2432,7 @@ git -C "$repo_aa5" config user.name "Test Suite"
 mkdir -p "$repo_aa5/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_aa5/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
 done
 mkdir -p "$repo_aa5/specs/999_probe"
 printf 'specs/*\n!specs/999_probe/\n' > "$repo_aa5/.gitignore"
