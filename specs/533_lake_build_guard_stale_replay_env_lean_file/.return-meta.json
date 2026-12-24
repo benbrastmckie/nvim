@@ -1,5 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md",
+      "summary": "Three Lean guard-script repairs: REPAIR 1 confirmed already landed (empty diff); REPAIR 2's fixture-dependent challenge statement now expressible and mechanically checked, with the Prop-typed-fixture proof-smuggling hole ruled not real; REPAIR 3's machine-readable JSON readiness verdict implemented. Docs/registration reconciled; deployed tree redeployed and verified clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Confirmed REPAIR 1 (stale-replay fix) already landed with an empty diff; closed REPAIR 2's residual by authoring a fixture-dependent challenge statement (Case R22/R23) and a live-mutation falsifiability check, ruling the Prop-typed-fixture proof-smuggling hole not real; implemented REPAIR 3's machine-readable JSON readiness verdict in lean-mcp-preflight-check.sh with updated fixtures and a new failing-first mutation; reconciled mcp-tools-guide.md and challenge-snapshot.md plus their registration surfaces; redeployed and verified all three repair suites green against the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+    "agent-system/extensions/lean/context/project/lean4/tools/mcp-tools-guide.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "agent-system/extensions/lean/manifest.json",
+    "agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh",
+    "agent-system/extensions/lean/scripts/tests/fixtures/challenge/plan_fixture_dependent.md",
+    "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
+    "agent-system/extensions/lean/scripts/tests/test-lean-mcp-preflight-check.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "lint-dead-command-recommendations.sh treats any bare '/' immediately followed by word characters as a candidate slash-command reference, even inside ordinary markdown prose. A construct like \"`theorem`/`lemma`/`def`/named-`instance`\" reads as the command '/named-' because the hyphen sits directly after the slash with no space or backtick breaking it. When listing backtick-quoted alternatives separated by '/', avoid letting any unquoted word immediately follow the slash with a hyphen attached -- prefer a space (\"def/named `instance`\" or \"def, or a named `instance`\") over a hyphen-joined compound.",
+      "category": "PATTERN",
+      "source_artifact": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-dead-command-recommendations",
+        "markdown-prose",
+        "false-positive",
+        "slash-command"
+      ]
+    },
+    {
+      "content": "verify-touched.sh splits a touched-path run into two independent batteries: SELECT (paths resolved via a default/explicit-map/declared-backend suite mapping) and OWED (paths with no such mapping, run through a '--cost-class free' fallback battery and durably recorded in <task_dir>/records/full-sweep-owed.jsonl, never silently forgiven). Both batteries' summary lines must be checked separately -- a clean OWED fallback result does not imply the SELECT battery is clean, and vice versa.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "owed-fallback",
+        "suite-selection",
+        "batch-orchestration"
+      ]
+    },
+    {
+      "content": "When a deployed-vs-source drift finding appears mid-dispatch under a multi-task /orchestrate batch, run 'git status --porcelain' (or diff the named deployed/source pair directly) before assuming the finding is one's own regression. If the named source-store files are already modified and uncommitted by a different, still-running dispatch, the drift is a concurrent sibling's in-flight edit re-staling the tree after one's own clean redeploy -- report it via issue-record.sh rather than chasing it with a second redeploy, which only races the sibling's incomplete edit.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-freshness",
+        "concurrent-siblings",
+        "multi-task-batch",
+        "territory"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-dead-command-recommendations.sh false-positive trigger",
+      "value": "A bare '/' immediately followed by a hyphen-joined word (e.g. the literal substring '/named-' inside `def`/named-`instance`) is read as a dead slash-command reference by lint-dead-command-recommendations.sh, even though it is ordinary markdown prose listing alternatives. No space or backtick separates the slash from the word in the offending construct.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "lean-challenge-snapshot.sh extract_r1 body-forcing",
+      "value": "extract_r1()'s body-forcing overwrites the text after a forced declaration's top-level ':=' with the literal token 'sorry' unconditionally, regardless of what was originally written there. This makes a Prop-typed surviving fixture's own proof term structurally unable to discharge any theorem/lemma/def/named-instance body in a Challenge module -- the invariant is a textual overwrite, not a semantic check, so it holds independent of what any fixture contains.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh:603-724"
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback mechanism",
+      "value": "A touched path with no direct suite/class/backend mapping falls into verify-touched.sh's OWED set, which runs a separate '--cost-class free' battery (distinct from the SELECT-mapped battery for other touched paths) and is durably recorded in the task directory's records/full-sweep-owed.jsonl with discharged_ts null, never silently forgiven -- deferred to the once-per-batch verify-deploy.sh close.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "jq -nc compact JSON output spacing",
+      "value": "jq -nc (compact mode) produces no space after ':' or ',' in its output object. A test assertion that greps for a human-readable 'key: value' substring against compact JSON output will not match; assertions against a jq-emitted verdict line should parse the line with jq itself (e.g. jq -r '.field') rather than grep for spaced key:value text.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/lean/scripts/lean-mcp-preflight-check.sh"
+    },
+    {
+      "subject": "Concurrent-sibling deploy staleness under a multi-task /orchestrate batch",
+      "value": "A deployed-vs-source drift finding for a file this task never declared or touched, appearing immediately after this task's own redeploy measured clean, is attributable to a different, still-running sibling dispatch's in-flight uncommitted edit to the same shared extension -- confirmed in one measurement by checking 'git status --porcelain' for the specific files the drift finding names. The correct response is to report it, not to re-run the redeploy, since a second redeploy only races the sibling's own still-incomplete edit.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
@@ -8,9 +109,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "dispatch_seq": 11,
   "proposed_file_scope": [
     "agent-system/extensions/lean/manifest.json"
   ]

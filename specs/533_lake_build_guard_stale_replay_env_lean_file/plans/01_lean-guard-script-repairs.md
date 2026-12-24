@@ -1,7 +1,7 @@
 # Implementation Plan: Task #533
 
 - **Task**: 533 - Three repairs to Lean guard scripts, each a measured defect
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.25 hours
 - **Dependencies**: None
 - **Research Inputs**: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md` (folded-in finding for REPAIR 2); no research report authored for this round

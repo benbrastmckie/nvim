@@ -13,8 +13,8 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,912,920 | -- | extensions, literature, neovim, ... |
-| 2 | 540,593,815,883,891,896,905,906,918 | 533,798,877,887,888 | extensions, orchestrator, agent-system, ... |
+| 1 | 437,540,546,640,679,718,798,808,813,815,818,830,833,877,887,888,898,905,912,920 | -- | extensions, literature, neovim, ... |
+| 2 | 593,883,891,896,906,918 | 798,877,887,888 | agent-system, cloud-offload, core-agent-system |
 | 3 | 916,919 | 593,896 | agent-system, in-session-clearable consent gates |
 | 4 | 917 | 916,918 | in-session-clearable consent gates |
 
@@ -41,8 +41,7 @@ next_project_number: 921
 
 ### Agent System
 
-533 [IMPLEMENTING] — Three Lean guard repairs: the stale env-lean replay, a...
-  └─ 540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
+540 [NOT STARTED] — Record eight measured Lean facts in the lean extension's context
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
@@ -360,8 +359,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 905. Lean challenge snapshot dotted and variable
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 533
@@ -653,8 +651,7 @@ DONE WHEN. The verdict is recorded with its evidence. If a site is integrated: t
 ---
 
 ### 815. Local build safety: refuse to start under a memory threshold, and never resume a build its operator halted
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 533
@@ -902,8 +899,7 @@ DONE WHEN.
 
 ### 540. Record eight measured Lean facts in the lean extension's context
 - **Effort**: low
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 533
@@ -930,11 +926,12 @@ DONE WHEN. Each fact is a separately checkable statement; every edited indexed f
 ---
 
 ### 533. Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [533_lake_build_guard_stale_replay_env_lean_file/plans/01_lean-guard-script-repairs.md]
+- **Summary**: [533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md]
 
 **Description**: Three repairs to Lean guard scripts, each a measured defect.
 

@@ -928,7 +928,7 @@
     {
       "project_number": 533,
       "project_name": "lake_build_guard_stale_replay_env_lean_file",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Three Lean guard repairs: the stale env-lean replay, a fixture-dependent Challenge pin, and the LSP index tier",
       "description": "Three repairs to Lean guard scripts, each a measured defect.\n\nREPAIR 1 (533), stale replay. `lake-build-guard.sh build -- env lean FILE` replayed the previous run's captured output, with errors citing line numbers of FILE's old contents, after FILE was rewritten at the same path. The staleness fingerprint does not cover a file argument forwarded to `env lean`. Edit `agent-system/extensions/core/scripts/lake-build-guard.sh`; extend `tests/test-lake-build-guard.sh`. Acceptance: a failing-first test runs `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the identical command without `--no-share`, and asserts the new outcome; the test is shown failing against the unmodified script. The header's staleness policy agrees in writing with the landed behaviour, so a reader of the header alone can predict the file-argument case.\n\nREPAIR 2 (544, archived), fixture-dependent pin. `lean/scripts/lean-challenge-snapshot.sh` forces every matched declaration body to `sorry`, fixture `def`s included, so a gate statement mentioning a model-layer fixture cannot be pinned. Acceptance: the failure is reproduced against the source-store script and the summary names which elaboration step fails; one design option is implemented and the rejected ones recorded, stating what remains of the every-body-is-`sorry` invariant and why a challenge module still cannot smuggle in a proof; a fixture-dependent statement is expressible and mechanically checked; `test-lean-challenge-snapshot.sh` reports zero failures with a failing-first case; the exit-code distinction is implemented or its deferral recorded. Research report: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md`.\n\nREPAIR 3 (550, archived), index tier. `lean_local_search` reported `index: unavailable` at research start, so every absence claim that round was grep-backed, and nothing carried that to the planner. `lean/scripts/lean-mcp-preflight-check.sh --dispatch-block` already injects a readiness block: change what its verdict line says, not the prose under it. Acceptance: a degraded index is measured, or its possibility surfaced, at dispatch start and reaches the planner in machine-readable form. The probe's contract holds: always exits 0, one line of valid JSON, warns and never blocks, silent on success.\n\nDONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-guide.md` matches the landed probe behaviour.",
@@ -956,10 +956,15 @@
           "path": "specs/533_lake_build_guard_stale_replay_env_lean_file/plans/01_lean-guard-script-repairs.md",
           "type": "plan",
           "summary": "Five-phase plan, three waves, 6.25h estimate; validates clean in both default and --strict mode."
+        },
+        {
+          "path": "specs/533_lake_build_guard_stale_replay_env_lean_file/summaries/01_lean-guard-script-repairs-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all five phases, decisions, verification, and the concurrent-sibling staleness observation."
         }
       ],
       "created": "2026-10-11T10:03:21Z",
-      "last_updated": "2026-12-24T02:54:27Z",
+      "last_updated": "2026-12-24T06:47:03Z",
       "parent_task": null,
       "migrated_from": {
         "repo": "BimodalLogic",
@@ -1005,7 +1010,8 @@
         "overrides": 2,
         "consumed_seq": 4
       },
-      "session_id": "sess_1798079940_0d78ac"
+      "session_id": "sess_1798079940_0d78ac",
+      "completion_summary": "Confirmed REPAIR 1 (stale-replay fix) already landed with an empty diff; closed REPAIR 2's residual by authoring a fixture-dependent challenge statement (Case R22/R23) and a live-mutation falsifiability check, ruling the Prop-typed-fixture proof-smuggling hole not real; implemented REPAIR 3's machine-readable JSON readiness verdict in lean-mcp-preflight-check.sh with updated fixtures and a new failing-first mutation; reconciled mcp-tools-guide.md and challenge-snapshot.md plus their registration surfaces; redeployed and verified all three repair suites green against the deployed tree."
     },
     {
       "project_number": 540,
