@@ -247,20 +247,20 @@ either already stated in, or moved to, a named non-eager file.
       that an extension-provided, user-invoked command (CSLib's `/pr`) is the only other path that
       pushes or opens a pull request, and that the prohibitions hold whichever extensions are
       loaded. The workflow pointer is already carried by cslib's own
-      `context/project/cslib/pr-command-workflow.md`; do not edit any cslib file. Est. 300 B. *(completed: 191 B reclaimed; a one-clause pointer to the cslib workflow note is kept so that note stays reachable from the rule)*
+      `context/project/cslib/pr-command-workflow.md`; do not edit any cslib file. Est. 300 B. *(completed: 190 B reclaimed; a one-clause pointer to the cslib workflow note is kept so that note stays reachable from the rule)*
 - [x] **PR2 — `pr-prohibition.md`, Rationale: keep the first paragraph, move the second** (the two
       review failure modes and "neither is caught by the push guard") into a new short section of
       `git-workflow-narrative.md`, leaving a one-line pointer. §4 of the rule already carries the
       normative half ("Read before you write"; published text is never altered). §1–§5 and
       "Required Behavior" are not touched. Est. 440 B. *(completed: 353 B reclaimed; paragraph moved verbatim to a new narrative section)*
-- [ ] **L1 — literature `merge-sources/claudemd.md`: move the five `--lit` reference
+- [x] **L1 — literature `merge-sources/claudemd.md`: move the five `--lit` reference
       subsections** (`specs/literature/ Directory Convention`, `When to Use --lit`,
       `Relationship to --clean`, `Composability`, `Per-Invocation Only`; 1,726 B) into a new
       section of `patterns/literature-command-modes.md`, verbatim, and replace them with one
       pointer sentence under the `## Literature Mode (--lit)` heading. Keep that section's three
       opening paragraphs. Then re-read core's `## Literature Mode (--lit) — Extension Pointer`
       sentence against the shortened section and fix its wording only if it now misdescribes it,
-      never growing it. Est. 1,500 B.
+      never growing it. Est. 1,500 B. *(completed: 1,453 B reclaimed, 4,918 -> 3,465 B; the 1,728 B block moved verbatim under a new "--lit Flag Reference" section; the core pointer sentence is re-read and fixed in the C1 commit, which edits the same file)*
 - [ ] **S1 — sapience `EXTENSION.md`: fold four descriptive paragraphs to pointers, delete-only.**
       Candidates: "Per-repo activation" (hook-by-hook enumeration), "What this extension adds"
       (the four-script list), "Primary-session content-scoping residual", and "Mechanical gap".

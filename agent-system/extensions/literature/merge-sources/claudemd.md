@@ -29,7 +29,7 @@ FTS5-backed search, agent context briefing, and Zotero integration.
 ### Context Pointers
 
 - `context/project/literature/domain/literature-index.md` — global/per-repo index schemas, repo layout
-- `context/project/literature/patterns/literature-command-modes.md` — two-mode `/literature`, discovery tiers
+- `context/project/literature/patterns/literature-command-modes.md` — two-mode `/literature`, discovery tiers, `--lit` flag reference
 - `context/project/literature/patterns/agent-exploration.md` — `--lit` briefing+tools pattern, corpus navigation
 - `context/project/literature/tools/zotero-scripts.md` — Zotero script inventory, setup, and related pointers
 - `context/project/literature/domain/format-decision.md` — markdown retained as the sole convert/chunk/index format
@@ -52,42 +52,7 @@ consult "the literature" is handled by the primary/root session via
 `context/project/literature/patterns/adhoc-navigation-directive.md`, which surfaces the same
 interactive options defined in `lit-stage4a-flow.md`.
 
-### specs/literature/ Directory Convention
-
-The `specs/literature/` directory is user-maintained and not task-scoped:
-- Place paper summaries, specification documents, algorithm descriptions, or reference PDFs
-  (converted to .md/.txt) here
-- All files in the directory are available to any task when `--lit` is active
-- The directory is not created automatically — create it before using `--lit`
-- Suitable content: academic paper summaries, RFC/spec excerpts, algorithm pseudocode,
-  mathematical definitions the agent should treat as ground truth
-
-### When to Use `--lit`
-
-- Task requires implementing from a paper or formal specification
-- Agent needs stable reference material beyond what is in memory
-- Using `--hard` with H3 reference grounding tier "literature"
-- Task description mentions "paper to code", "spec to implementation", or cites a specific document
-
-### Relationship to `--clean`
-
-The two flags are independent:
-
-| Flag combination | Memory retrieval | Literature injection |
-|------------------|-----------------|---------------------|
-| (neither)        | active          | inactive            |
-| `--clean`        | suppressed      | inactive            |
-| `--lit`          | active          | active              |
-| `--clean --lit`  | suppressed      | active              |
-
-### Composability
-
-- `--lit` works with `--hard`, `--fast`, and model flags
-- `--lit` is threaded through all dispatch contexts in skill-orchestrate
-- Per-invocation only: no sticky state in state.json
-
-### Per-Invocation Only
-
-`--lit` has no persistent state. Each `/orchestrate` invocation (whichever of `--research`,
-`--plan`, or `--implement` it carries) must explicitly pass `--lit` to activate literature injection.
-
+The `specs/literature/` directory convention, when to use `--lit`, its relationship to
+`--clean`, composability, and its per-invocation scope are in
+`context/project/literature/patterns/literature-command-modes.md`'s "`--lit` Flag Reference"
+section.

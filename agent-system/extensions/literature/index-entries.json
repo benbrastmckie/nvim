@@ -333,8 +333,8 @@
         "arxiv",
         "SOURCES.md"
       ],
-      "summary": "The two-mode /literature command: argument-shape mode detection, Mode A three-tier discovery (index, Zotero, online) with ingest-or-record outcomes, and Mode B ingestion",
-      "line_count": 41,
+      "summary": "The two-mode /literature command: argument-shape mode detection, Mode A three-tier discovery (index, Zotero, online) with ingest-or-record outcomes, and Mode B ingestion; plus the --lit flag reference (specs/literature/ directory convention, when to use, relationship to --clean, composability, per-invocation scope)",
+      "line_count": 86,
       "load_when": {
         "agents": [
           "literature-agent"
