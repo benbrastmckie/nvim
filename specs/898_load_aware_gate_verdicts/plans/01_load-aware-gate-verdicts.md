@@ -1,7 +1,7 @@
 # Implementation Plan: Task #898
 
 - **Task**: 898 - Make gate verdicts and cost measurements load-aware
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8 hours
 - **Dependencies**: task 900 (battery tier changes) — landed at `b378c27c8`, ORDER constraint satisfied
 - **Research Inputs**: specs/898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md

@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,898,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
 | 2 | 883,917 | 887,916,918 | cloud-offload, in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -66,7 +66,6 @@ next_project_number: 921
 ### Core Agent System
 
 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-898 [IMPLEMENTING] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
 
@@ -430,7 +429,7 @@ FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent
 ---
 
 ### 898. Make gate verdicts and cost measurements load-aware
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 900
