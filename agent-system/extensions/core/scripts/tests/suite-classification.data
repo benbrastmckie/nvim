@@ -59,6 +59,7 @@ test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
 test-check-gate-evidence.sh	unit	-
 test-check-record-versioning.sh	unit	-
+test-check-stranded-research.sh	unit	-
 test-check-task-references.sh	integration	invokes:verify-deploy.sh
 test-check-working-tree-residue.sh	unit	-
 test-claude-refresh-matcher.sh	integration	invokes:verify-deploy.sh
@@ -67,6 +68,7 @@ test-commit-attribution-lib.sh	unit	-
 test-commit-source-store-path.sh	unit	-
 test-common-git-guard.sh	unit	-
 test-common-lib.sh	integration	invokes:run-all.sh
+test-conclusion-promotion-candidates.sh	unit	-
 test-consumer-freshness.sh	unit	-
 test-containment-predicate-lib.sh	unit	-
 test-context-reachability.sh	unit	-
@@ -83,6 +85,7 @@ test-deploy-verify-overlap.sh	integration	invokes:deploy-headless.sh,verify-depl
 test-deploy-verify-wiring.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh,run-all.sh
 test-derived-artifact-probe-lib.sh	unit	-
 test-detect-noop-bash.sh	unit	-
+test-discharge-blocker.sh	unit	-
 test-dispatch-metrics.sh	unit	-
 test-dispatch-return-meta-probe.sh	unit	-
 test-dispatch-strand-probe.sh	unit	-
@@ -113,6 +116,7 @@ test-git-snapshot.sh	unit	-
 test-guard-destructive-git.sh	unit	-
 test-guard-gh-write.sh	unit	-
 test-guard-git-push.sh	unit	-
+test-guard-local-solve.sh	unit	-
 test-handoff-dispatch-identity.sh	unit	-
 test-handoff-reader-parity.sh	unit	-
 test-handoff-recover-outcome-concurrent.sh	unit	-
@@ -174,6 +178,7 @@ test-milestone-maturity-lib.sh	unit	-
 test-milestone-review-handoff.sh	unit	-
 test-mint-dispatch-seq.sh	unit	-
 test-notification-matcher-parity.sh	unit	-
+test-offload-run-probe-lib.sh	unit	-
 test-option-render.sh	integration	references:deploy-headless.sh,verify-deploy.sh,run-all.sh (own classification comment naming all three, not a spawn)
 test-orchestrate-admit-held-task.sh	unit	-
 test-orchestrate-batch-admit.sh	unit	-
@@ -204,6 +209,7 @@ test-orchestrate-unwind-dispatch.sh	unit	-
 test-pending-decision-lib.sh	unit	-
 test-phase-heading-patterns.sh	unit	-
 test-phase-heartbeat.sh	unit	-
+test-plan-cloud-target-harvest.sh	unit	-
 test-plan-file-scope-harvest.sh	integration	invokes:deploy-headless.sh
 test-please-grant.sh	unit	-
 test-postflight-deploy-gate.sh	integration	invokes:deploy-headless.sh
@@ -243,19 +249,28 @@ test-sapience-vault-read.sh	unit	-
 test-scope-excursion-record-lib.sh	unit	-
 test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
+test-slice-ci-tracker.sh	unit	-
 test-slice-gate-forecast.sh	unit	-
 test-slice-greenness.sh	unit	-
 test-slice-series.sh	integration	references:verify-deploy.sh (asserted literal in a generated body, not a spawn)
 test-solver-offload-candidate-check.sh	unit	-
+test-solver-offload-census.sh	unit	-
 test-solver-offload-cost.sh	unit	-
+test-solver-offload-dispose.sh	unit	-
 test-solver-offload-estimate.sh	unit	-
 test-solver-offload-fingerprint.sh	unit	-
 test-solver-offload-guard.sh	unit	-
 test-solver-offload-ledger.sh	unit	-
+test-solver-offload-memwatch.sh	unit	-
+test-solver-offload-notify.sh	unit	-
 test-solver-offload-policy.sh	unit	-
+test-solver-offload-preflight-shape.sh	unit	-
 test-solver-offload-provider-seam.sh	unit	-
+test-solver-offload-replay-gate.sh	unit	-
 test-solver-offload-run-dryrun.sh	unit	-
 test-solver-offload-runstate.sh	unit	-
+test-solver-offload-sweep-timer.sh	unit	-
+test-solver-offload-sweep.sh	unit	-
 test-source-store-path-lib.sh	unit	-
 test-specs-artifact-corpus.sh	unit	-
 test-specs-ignore-lib.sh	unit	-
@@ -288,6 +303,7 @@ test-validate-artifact.sh	integration	invokes:deploy-headless.sh,verify-deploy.s
 test-validate-bounded-waiter.sh	unit	-
 test-validate-handoff-location.sh	unit	-
 test-validate-handoff.sh	unit	-
+test-validate-load-generator.sh	unit	-
 test-validate-no-python-state-write.sh	unit	-
 test-validate-no-record-versioning.sh	unit	-
 test-validate-no-task-references.sh	unit	-
