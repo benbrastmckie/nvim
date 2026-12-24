@@ -376,6 +376,63 @@ rc="${out%%$'\n'*}"; body="${out#*$'\n'}"
 assert_exit "--multi with empty stdin: exit 1" "$rc" "1"
 assert_contains "--multi with empty stdin: error body" "$body" "Multi-query list is empty"
 
+# ============================================================
+# Mode K: degraded/fallback_tier/query_error three-way contract on an empty result set
+# (pins the fix: degraded is honest on empty results -- false when query_error is null
+# (a genuine zero-result), true when query_error is non-null (retrieval broke) -- rather
+# than always true on empty, regardless of whether anything actually failed). Covers both
+# the single-query path (do_search -> run_single_search) and the --multi path
+# (do_multi_search's inline envelope construction).
+# ============================================================
+
+# K1: single-query, genuine zero-result (no term in the fixture corpus matches, no
+# syntax hazard) -> degraded=false, fallback_tier=none, query_error=null.
+out=$(run_search "degraded-single-clean-empty" "nonexistenttermxyz")
+rc="${out%%$'\n'*}"; body="${out#*$'\n'}"
+assert_exit "single-query clean empty: exit 0" "$rc" "0"
+assert_contains "single-query clean empty: results empty" "$body" '"results": []'
+assert_contains "single-query clean empty: degraded=false" "$body" '"degraded": false'
+assert_contains "single-query clean empty: fallback_tier=none" "$body" '"fallback_tier": "none"'
+assert_contains "single-query clean empty: query_error=null" "$body" '"query_error": null'
+
+# K2: single-query, retrieval failure on empty. A space-preceded leading hyphen survives
+# sanitize_query() unchanged (only mid-word hyphens are folded), and FTS5 raises
+# "no such column" on it from bm25's bareword rung; the phrase_retry and trigram rungs
+# both quote the whole (still-hostile) string, which is syntactically safe but matches
+# nothing -- so the net result is empty with the rung-0 query_error preserved. The query
+# is a single multi-word positional argument (not a bare leading-hyphen first token, which
+# the CLI's own flag parser would instead reject as "Unknown flag") -> degraded=true,
+# fallback_tier=none, query_error non-null.
+out=$(run_search "degraded-single-broken-empty" "nonexistentalphaxyz -hostiletermxyz")
+rc="${out%%$'\n'*}"; body="${out#*$'\n'}"
+assert_exit "single-query broken empty: exit 0" "$rc" "0"
+assert_contains "single-query broken empty: results empty" "$body" '"results": []'
+assert_contains "single-query broken empty: degraded=true" "$body" '"degraded": true'
+assert_contains "single-query broken empty: fallback_tier=none" "$body" '"fallback_tier": "none"'
+assert_not_contains "single-query broken empty: query_error not null" "$body" '"query_error": null'
+
+# K3: --multi, genuine zero-result (two terms, neither in the fixture corpus, no syntax
+# hazard) -> degraded=false, fallback_tier=none, query_error=null.
+out=$(run_search_stdin "degraded-multi-clean-empty" $'nonexistentalphaxyz\nnonexistentbetaxyz' --multi)
+rc="${out%%$'\n'*}"; body="${out#*$'\n'}"
+assert_exit "multi clean empty: exit 0" "$rc" "0"
+assert_contains "multi clean empty: results empty" "$body" '"results": []'
+assert_contains "multi clean empty: degraded=false" "$body" '"degraded": false'
+assert_contains "multi clean empty: fallback_tier=none" "$body" '"fallback_tier": "none"'
+assert_contains "multi clean empty: query_error=null" "$body" '"query_error": null'
+
+# K4: --multi, retrieval failure on empty (every sub-query hostile) -> degraded=true,
+# fallback_tier=none, query_error non-null (mirrors literature-briefing.sh's Section I3a
+# all-hostile case, but asserted directly against literature-search.sh's own raw JSON
+# rather than through the briefing wrapper).
+out=$(run_search_stdin "degraded-multi-broken-empty" $'-hostiletermxyz1\n-hostiletermxyz2' --multi)
+rc="${out%%$'\n'*}"; body="${out#*$'\n'}"
+assert_exit "multi broken empty: exit 0" "$rc" "0"
+assert_contains "multi broken empty: results empty" "$body" '"results": []'
+assert_contains "multi broken empty: degraded=true" "$body" '"degraded": true'
+assert_contains "multi broken empty: fallback_tier=none" "$body" '"fallback_tier": "none"'
+assert_not_contains "multi broken empty: query_error not null" "$body" '"query_error": null'
+
 t_log "CAPTURE_DIR=$CAPTURE_DIR"
 t_log "Results: $PASS passed, $FAIL failed"
 if [ "$FAIL" -gt 0 ]; then

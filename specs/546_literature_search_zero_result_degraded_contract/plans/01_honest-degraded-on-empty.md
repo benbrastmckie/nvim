@@ -127,21 +127,21 @@ the stale deployed mirror.
 
 ---
 
-### Phase 2: Pin the Contract in Both Suites [NOT STARTED]
+### Phase 2: Pin the Contract in Both Suites [COMPLETED]
 
 **Goal**: The new contract is pinned by tests, and the briefing consumer's three accepted envelope
 shapes plus its untouched banner gate are covered by regression cases.
 
 **Tasks**:
-- [ ] In `tests/test-literature-search.sh`: add a case pinning `degraded=false, fallback_tier='none'`
+- [x] In `tests/test-literature-search.sh`: add a case pinning `degraded=false, fallback_tier='none'`
       on an empty result with `query_error` null, and a case pinning `degraded=true,
       fallback_tier='none'` on an empty result with a non-null `query_error`. Cover both the
-      single-query and `--multi` paths.
-- [ ] In `test-lit-pipeline.sh`'s briefing section: add regression cases confirming all three accepted
+      single-query and `--multi` paths. *(completed: Mode K, 4 cases -- K1/K3 clean-empty, K2/K4 broken-empty, single-query and --multi)*
+- [x] In `test-lit-pipeline.sh`'s briefing section: add regression cases confirming all three accepted
       envelope shapes still parse (legacy bare array, single-query object, multi-query object) and that
-      the banner fires in none of the empty-result cases.
-- [ ] Assert the banner gate's byte-identity (the gate line and its three variant strings) rather than
-      rewriting any of them.
+      the banner fires in none of the empty-result cases. *(completed: Section J, cases J1-J3, via a stub literature-search.sh since the three shapes and exact degraded/query_error combination need to be dictated directly)*
+- [x] Assert the banner gate's byte-identity (the gate line and its three variant strings) rather than
+      rewriting any of them. *(completed: Section J cases J4/J5 assert the trigram and phrase_retry variant strings byte-for-byte; J6 pins the bm25-clean no-banner case)*
 
 **Timing**: 45 minutes
 

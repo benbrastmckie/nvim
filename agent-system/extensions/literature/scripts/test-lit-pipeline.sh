@@ -130,6 +130,7 @@ TEMP_LIT_DIR_F=""
 TEMP_LIT_DIR_G=""
 TEMP_LIT_DIR_H=""
 TEMP_LIT_DIR_I=""
+TEMP_LIT_DIR_J=""
 
 cleanup() {
   if [[ -n "$TEMP_LIT_DIR" ]] && [[ -d "$TEMP_LIT_DIR" ]]; then
@@ -158,6 +159,11 @@ cleanup() {
   # Section I's own scratch corpus (separate from Sections E/F/G/H's own TEMP_LIT_DIR_*)
   if [[ -n "$TEMP_LIT_DIR_I" ]] && [[ -d "$TEMP_LIT_DIR_I" ]]; then
     rm -rf "$TEMP_LIT_DIR_I"
+  fi
+  # Section J's own scratch dir (a copied briefing script plus a stub search script, not a
+  # real corpus -- separate from Sections E/F/G/H/I's own TEMP_LIT_DIR_*)
+  if [[ -n "$TEMP_LIT_DIR_J" ]] && [[ -d "$TEMP_LIT_DIR_J" ]]; then
+    rm -rf "$TEMP_LIT_DIR_J"
   fi
 }
 trap 'cleanup' EXIT
@@ -1271,6 +1277,157 @@ ISQL
 }
 
 # ============================================================
+# SECTION J: envelope-shape and degraded-banner-gate regression (opt-in via --runtime)
+# ============================================================
+# Pins literature-briefing.sh's --global shape-aware parsing (legacy bare array,
+# single-query object, multi-query object -- all three still parse without the
+# "unparseable payload" warning) and the degraded-tier banner gate against the honest
+# empty-set degraded contract landed by this task (degraded=false on a genuine
+# zero-result, degraded=true only when results is non-empty with fallback_tier != bm25,
+# or empty with a non-null query_error). Uses a stub literature-search.sh (not a real
+# FTS5 corpus, unlike Section I) because the three envelope shapes and the exact
+# degraded/fallback_tier/query_error combination under test need to be dictated
+# directly, not derived from what a real query happens to match. The stub sits beside a
+# copy of literature-briefing.sh and literature-term-match.sh in a scratch SCRIPT_DIR so
+# the hardcoded `$SCRIPT_DIR/literature-search.sh` resolution picks up the stub.
+section_j() {
+  echo ""
+  log_info "Section J: envelope-shape and degraded-banner-gate regression tests (--runtime)"
+  echo "----------------------------------------"
+
+  local briefing_src="$SCRIPT_DIR/literature-briefing.sh"
+  local term_match_src="$SCRIPT_DIR/literature-term-match.sh"
+
+  if [[ ! -f "$briefing_src" ]] || [[ ! -f "$term_match_src" ]]; then
+    log_fail "Section J: literature-briefing.sh or literature-term-match.sh not found relative to $SCRIPT_DIR"
+    return
+  fi
+
+  TEMP_LIT_DIR_J=$(mktemp -d)
+  cp "$briefing_src" "$TEMP_LIT_DIR_J/literature-briefing.sh"
+  cp "$term_match_src" "$TEMP_LIT_DIR_J/literature-term-match.sh"
+  chmod +x "$TEMP_LIT_DIR_J/literature-briefing.sh"
+
+  local j_briefing="$TEMP_LIT_DIR_J/literature-briefing.sh"
+  local j_stub="$TEMP_LIT_DIR_J/literature-search.sh"
+  local j_lit_dir="$TEMP_LIT_DIR_J/litdir"
+  mkdir -p "$j_lit_dir"
+  cat > "$j_lit_dir/index.json" <<'JINDEX'
+{"entries": []}
+JINDEX
+
+  # write_stub SHAPE: writes a literature-search.sh stub that ignores its arguments and
+  # prints the envelope named by SHAPE, so each case below dictates the exact shape and
+  # field combination under test rather than deriving it from a real query match.
+  write_stub() {
+    local shape="$1"
+    case "$shape" in
+      legacy_array)
+        printf '#!/usr/bin/env bash\necho "[]"\n' > "$j_stub"
+        ;;
+      empty_clean)
+        # Single-query-object shape, genuine zero-result: query_error null -> degraded=false.
+        printf '#!/usr/bin/env bash\necho '"'"'{"results": [], "degraded": false, "fallback_tier": "none", "query_error": null}'"'"'\n' > "$j_stub"
+        ;;
+      empty_broken)
+        # Single-query-object shape, retrieval failure on empty: query_error set -> degraded=true.
+        printf '#!/usr/bin/env bash\necho '"'"'{"results": [], "degraded": true, "fallback_tier": "none", "query_error": "all 1 sub-query failed: stub error"}'"'"'\n' > "$j_stub"
+        ;;
+      nonempty_trigram)
+        # Multi-query-object shape, non-empty, degraded via the trigram fallback tier.
+        printf '#!/usr/bin/env bash\ncat <<'"'"'EOF'"'"'\n{"results": [{"chunk_id": "stub_c1", "doc_id": "stub_doc", "title": "Stub Doc", "match_tier": "trigram_fallback"}], "degraded": true, "fallback_tier": "trigram", "query_error": null, "total_matched": 1, "corroborated_count": 0}\nEOF\n' > "$j_stub"
+        ;;
+      nonempty_phrase_retry)
+        printf '#!/usr/bin/env bash\ncat <<'"'"'EOF'"'"'\n{"results": [{"chunk_id": "stub_c1", "doc_id": "stub_doc", "title": "Stub Doc", "match_tier": "phrase_retry"}], "degraded": true, "fallback_tier": "phrase_retry", "query_error": null, "total_matched": 1, "corroborated_count": 0}\nEOF\n' > "$j_stub"
+        ;;
+      nonempty_clean)
+        # Non-empty, primary bm25 tier answered -> degraded=false, no banner.
+        printf '#!/usr/bin/env bash\ncat <<'"'"'EOF'"'"'\n{"results": [{"chunk_id": "stub_c1", "doc_id": "stub_doc", "title": "Stub Doc", "match_tier": "bm25"}], "degraded": false, "fallback_tier": "bm25", "query_error": null, "total_matched": 1, "corroborated_count": 0}\nEOF\n' > "$j_stub"
+        ;;
+    esac
+    chmod +x "$j_stub"
+  }
+
+  # --- Case J1: legacy bare-array shape still parses (no unparseable-payload warning). ---
+  write_stub legacy_array
+  local j1_out j1_err
+  local j1_err_file="$TEMP_LIT_DIR_J/j1.stderr"
+  j1_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "legacy shape probe" --top-n 8 2>"$j1_err_file") || true
+  j1_err=$(cat "$j1_err_file" 2>/dev/null || true); rm -f "$j1_err_file"
+  if ! echo "$j1_err" | grep -qi 'unparseable payload'; then
+    log_pass "Case J1 (legacy bare-array shape): parsed without an unparseable-payload warning"
+  else
+    log_fail "Case J1 (legacy bare-array shape): unexpected unparseable-payload warning. stderr: $j1_err"
+  fi
+  if echo "$j1_out" | grep -q 'seg_count=0'; then
+    log_pass "Case J1 (legacy bare-array shape): seg_count=0 for an empty array"
+  else
+    log_fail "Case J1 (legacy bare-array shape): expected seg_count=0. Got: $j1_out"
+  fi
+
+  # --- Case J2: single-query-object shape, genuine zero-result (query_error null) ---
+  # parses cleanly and never fires the degraded banner (there are no result lines to
+  # prefix regardless of the degraded value, but this pins the honest degraded=false
+  # case specifically, matching the three-way rule in fts5-query-semantics.md).
+  write_stub empty_clean
+  local j2_out
+  j2_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "clean zero result probe" --top-n 8 2>/dev/null) || true
+  if ! echo "$j2_out" | grep -q 'DEGRADED RETRIEVAL'; then
+    log_pass "Case J2 (genuine zero-result, query_error null): no DEGRADED RETRIEVAL banner"
+  else
+    log_fail "Case J2 (genuine zero-result, query_error null): unexpected banner. Got: $j2_out"
+  fi
+
+  # --- Case J3: single-query-object shape, retrieval failure on empty (query_error set,
+  # degraded=true) also never fires the banner -- the banner gate requires non-empty
+  # results, independent of degraded, and that gate stays byte-identical. ---
+  write_stub empty_broken
+  local j3_out
+  j3_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "broken retrieval probe" --top-n 8 2>/dev/null) || true
+  if ! echo "$j3_out" | grep -q 'DEGRADED RETRIEVAL'; then
+    log_pass "Case J3 (retrieval failure, empty results, degraded=true): banner gate correctly withholds the banner on an empty result set"
+  else
+    log_fail "Case J3 (retrieval failure, empty results, degraded=true): unexpected banner fired on empty results. Got: $j3_out"
+  fi
+
+  # --- Case J4: multi-query-object shape, non-empty, trigram-degraded -> banner fires,
+  # byte-identical to its declared variant string. ---
+  write_stub nonempty_trigram
+  local j4_out
+  j4_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "trigram degraded probe" --top-n 8 2>/dev/null) || true
+  if echo "$j4_out" | grep -qF "[DEGRADED RETRIEVAL - fallback_tier: trigram] The primary full-text ranking found nothing for this query; these results come from a SUBSTRING (trigram) fallback match, not full-text ranking -- lower precision, verify relevance yourself."; then
+    log_pass "Case J4 (trigram-degraded, non-empty): banner fires, byte-identical to the declared trigram variant"
+  else
+    log_fail "Case J4 (trigram-degraded, non-empty): expected byte-identical trigram banner. Got: $j4_out"
+  fi
+
+  # --- Case J5: multi-query-object shape, non-empty, phrase_retry-degraded -> banner
+  # fires, byte-identical to its declared variant string. ---
+  write_stub nonempty_phrase_retry
+  local j5_out
+  j5_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "phrase retry degraded probe" --top-n 8 2>/dev/null) || true
+  if echo "$j5_out" | grep -qF "[DEGRADED RETRIEVAL - fallback_tier: phrase_retry] The original query triggered an FTS5 syntax error; these results come from a whole-query phrase retry, not the primary ranked search -- verify relevance yourself."; then
+    log_pass "Case J5 (phrase_retry-degraded, non-empty): banner fires, byte-identical to the declared phrase_retry variant"
+  else
+    log_fail "Case J5 (phrase_retry-degraded, non-empty): expected byte-identical phrase_retry banner. Got: $j5_out"
+  fi
+
+  # --- Case J6: multi-query-object shape, non-empty, bm25-clean -> no banner. ---
+  write_stub nonempty_clean
+  local j6_out
+  j6_out=$(LITERATURE_DIR="$j_lit_dir" bash "$j_briefing" --global "clean bm25 probe" --top-n 8 2>/dev/null) || true
+  if ! echo "$j6_out" | grep -q 'DEGRADED RETRIEVAL'; then
+    log_pass "Case J6 (non-empty, bm25-clean): no banner"
+  else
+    log_fail "Case J6 (non-empty, bm25-clean): unexpected banner. Got: $j6_out"
+  fi
+
+  unset -f write_stub
+
+  log_info "Section J complete. Temp corpus will be cleaned up."
+}
+
+# ============================================================
 # MAIN
 # ============================================================
 main() {
@@ -1295,6 +1452,7 @@ main() {
     section_g
     section_h
     section_i
+    section_j
   fi
 
   # --- Summary ---
