@@ -327,8 +327,8 @@ rule, and add the `hooks.verification` lifecycle hook the extension's own task t
       repository's Typst document directories, runs `logos-manual-lint.sh` over each, and reports
       per-document counts; it exits non-zero only on a real lint failure, and reports a clean
       no-op (exit 0) in a repository with no `typst/` tree.
-- [ ] Make all three scripts executable (`chmod +x`).
-- [ ] Run the new suite directly and confirm it is green.
+- [x] Make all three scripts executable (`chmod +x`).
+- [x] Run the new suite directly and confirm it is green.
 
 **Timing**: 3 hours
 
@@ -554,21 +554,32 @@ location, and the rule file reaches a `typst` dispatch editing a `.typ` file.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/logos/scripts/tests/test-logos-manual-lint.sh` — `0 failed`,
-      with a compliant and a non-compliant case per mechanical rule.
-- [ ] `bash .claude/scripts/tests/run-all.sh --only test-logos-manual-lint.sh` — green from the
-      deployed location after Phase 4's redeploy.
-- [ ] `bash agent-system/extensions/core/scripts/lint/lint-routing-wiring.sh` — 0 failures,
-      passes at least 267.
-- [ ] `bash agent-system/extensions/core/scripts/check-extension-docs.sh` — `logos  PASS`, overall
-      issue count at most the starting-commit baseline of 2.
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-engine-written-state-paths-lib.sh,test-index-entries-schema.sh,test-lint-extension-readme-table.sh,test-manifest-scripts-sync.sh,test-context-reachability.sh`
-      — `0 failed`.
-- [ ] `wc -l agent-system/extensions/logos/EXTENSION.md` — at most 60.
-- [ ] The ported lint's verdicts over the live consumer `controls/` fixtures match each fixture's
-      `expect` file.
-- [ ] Complete gate set (`bash .claude/scripts/verify-deploy.sh`) — deferred to the orchestration
-      close, owed once per invocation, never forgiven.
+- [x] `bash agent-system/extensions/logos/scripts/tests/test-logos-manual-lint.sh` — `0 failed`,
+      with a compliant and a non-compliant case per mechanical rule. *(completed: 42 passed, 0
+      failed)*
+- [x] `bash .claude/scripts/tests/run-all.sh --only test-logos-manual-lint.sh` — green from the
+      deployed location after Phase 4's redeploy. *(completed: 1 passed, 0 failed)*
+- [x] `bash agent-system/extensions/core/scripts/lint/lint-routing-wiring.sh` — 0 failures,
+      passes at least 267. *(completed with a caveat: 275 passed (>= 267); overall 2 failures
+      remain, both belonging to task 888's concurrent, in-flight translation extension, unrelated
+      to this task -- logos's own 5 routing checks all PASS; see the summary's Verification
+      section)*
+- [x] `bash agent-system/extensions/core/scripts/check-extension-docs.sh` — `logos  PASS`, overall
+      issue count at most the starting-commit baseline of 2. *(completed with a caveat: `logos
+      PASS` as required; overall count is 3 at close, all three belonging to task 888's
+      translation extension -- the plan's carried baseline of 2 had already drifted to 3 for that
+      extension by Phase 1, independent of this task; see the summary's Verification section)*
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-engine-written-state-paths-lib.sh,test-index-entries-schema.sh,test-lint-extension-readme-table.sh,test-manifest-scripts-sync.sh,test-context-reachability.sh`
+      — `0 failed`. *(completed: 5 passed, 0 failed, verified against the source store with
+      `CORE_TEST_SUBJECT_MODE=source-store` before Phase 4's redeploy and against the deployed
+      copy after)*
+- [x] `wc -l agent-system/extensions/logos/EXTENSION.md` — at most 60. *(completed: 38 lines)*
+- [x] The ported lint's verdicts over the live consumer `controls/` fixtures match each fixture's
+      `expect` file. *(completed: pass-base plus four fail-* cases, every diagnostic line
+      matched exactly)*
+- [x] Complete gate set (`bash .claude/scripts/verify-deploy.sh`) — deferred to the orchestration
+      close, owed once per invocation, never forgiven. *(deferred as declared; not run
+      independently in this dispatch per the Batch Gate Deferral directive)*
 
 ## Artifacts & Outputs
 
