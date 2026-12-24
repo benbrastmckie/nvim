@@ -1,24 +1,16 @@
 {
-  "phase": "plan",
-  "status": "planned",
-  "summary": "Wrote a single-phase light plan for spooling and replaying failed Sapience postflight notes. It departs from the research report in three places: exit-2 notes are parked rather than replayed (set_aside would duplicate permanently), the spool is a self-ignoring directory so consumer repos are covered without a root .gitignore edit, and two locks replace one. It also reclassifies server error bodies as exit 1 in sapience-remember.sh.",
+  "phase": "implement",
+  "status": "implemented",
+  "summary": "Implemented the spool/replay mechanism for failed Sapience postflight notes: sapience-remember.sh now classifies a bare server-error body as exit 1 (replayable) rather than falling through to exit 2; a new scripts/lib/sapience-spool-lib.sh provides the filesystem-and-jq spool primitives; postflight-sapience-notes.sh sources it, drains the spool before the zero-notes branch, dedupes against a live note, and spools/parks a failed live note. Extended both test suites (41->78 and 11->16 cases) and the per-repo-scoping.md contract doc. All green locally; a Batch Gate Deferral scoped verify-touched.sh run and deploy-headless.sh's fast-gate check each surfaced only pre-existing/unrelated findings (concurrent-load flaky suites, and an unrelated lean-extension lint finding), neither touching this task's file_scope.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md",
-      "summary": "Single-phase light plan: self-ignoring specs/.sapience-spool/ queue, drain at the start of postflight-sapience-notes.sh, content-hash dedupe, exit-1-only replay, tests and contract doc."
+      "type": "summary",
+      "path": "specs/904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md",
+      "summary": "Spool-on-failure/replay-on-later-run implementation for Sapience postflight notes, covering the writer classification change, the new spool library, the postflight wiring, the 15 new test cases, and the contract doc update."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 1,
   "phases_total": 1,
   "blockers": [],
-  "dispatch_seq": 10,
-  "next": {
-    "verdict": "implement",
-    "rationale": "Design is fully scoped against completed research; the remaining choices are settled in the plan's Decisions section.",
-    "evidence": [
-      "research confirmed /ingest-kos accepts no idempotency key",
-      "plan passes validate-artifact.sh"
-    ]
-  }
+  "dispatch_seq": 12
 }

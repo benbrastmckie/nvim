@@ -1,10 +1,119 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md",
+      "summary": "Spool-on-failure/replay-on-later-run implementation for Sapience postflight notes: writer response classification split, new spool library, postflight drain/dedupe/park wiring, 15 new test cases across two suites, and the updated per-repo-scoping.md contract."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "A Sapience postflight note that fails to post is now spooled to specs/.sapience-spool/notes.jsonl and replayed at the start of a later postflight-sapience-notes.sh run, with exit-1/exit-2 response classification, content-hash dedupe, and attempts+age-gated parking, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch."
+  },
+  "modified_files": [
+    "agent-system/extensions/sapience/scripts/sapience-remember.sh",
+    "agent-system/extensions/sapience/scripts/lib/sapience-spool-lib.sh",
+    "agent-system/extensions/sapience/manifest.json",
+    "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh",
+    "agent-system/extensions/sapience/scripts/tests/test-postflight-sapience-notes.sh",
+    "agent-system/extensions/sapience/scripts/tests/test-sapience-remember.sh",
+    "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
+    "agent-system/extensions/sapience/index-entries.json",
+    "agent-system/extensions/sapience/context/project/sapience/README.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "sapience-remember.sh's /ingest-kos success classification requires BOTH written >= 1 AND ok == \"true\" in the JSON response -- a body with only {\"written\":1} (no ok key, ok defaults to false) is classified as exit 2 (durable server rejection), not success. Any future test stub against this endpoint must include \"ok\":true alongside \"written\":1 or it will silently misclassify a success as a durable failure.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "sapience-remember.sh",
+        "ingest-kos",
+        "curl stub",
+        "exit code classification",
+        "ok field"
+      ]
+    },
+    {
+      "content": "A durable local spool/replay for a failed write benefits from TWO separate flock-based locks rather than one: a blocking .data.lock held only for the duration of a single read-modify-write (append/remove/record-failure/park), and a separate non-blocking .drain.lock held by the CALLER across its own network calls for the whole drain pass. One whole-cycle lock would block a concurrent completion's own append behind another run's network calls; splitting the two lets a new failure queue immediately even while a drain from a different run is in flight.",
+      "category": "PATTERN",
+      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "flock",
+        "spool",
+        "replay",
+        "two-lock design",
+        "concurrent writer"
+      ]
+    },
+    {
+      "content": "bash .claude/scripts/verify-touched.sh's suite classification is not necessarily cheap even for a handful of touched paths in one extension: 9 touched files under agent-system/extensions/sapience/** resolved to a 73-suite narrowed battery (run-all.sh --only) taking ~15-20 minutes wall-clock on a loaded machine, plus 2 OWED (no-map-row) paths. Budget accordingly when planning a Batch Gate Deferral scoped discharge rather than assuming the narrowing invocation is always fast.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "Batch Gate Deferral",
+        "suite classification",
+        "narrowing invocation"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Sapience /ingest-kos success response shape",
+      "value": "A genuine write success requires the JSON response to carry BOTH written >= 1 AND ok == true; a body with only written:1 and no ok key is classified as a durable rejection (exit 2), not success, because ok defaults to false when absent.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/sapience/scripts/sapience-remember.sh"
+    },
+    {
+      "subject": "Sapience /ingest-kos idempotency key",
+      "value": "As of this check, /ingest-kos accepts no idempotency key -- confirmed directly against the live vendor client (~/.sapience/mcp.py, extract_local.py), which carries no such parameter either. A spool/replay mechanism for a failed write must therefore rely on local content-hash dedupe and accept a narrow residual duplicate-write window.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md"
+    },
+    {
+      "subject": "Sapience postflight spool drain timing",
+      "value": "The spool/replay drain for a failed postflight note runs only at the start of postflight-sapience-notes.sh, deliberately never via a SessionStart hook -- adding a hooks.postflight manifest entry or a SessionStart drain was rejected specifically to avoid widening the sapience extension's settings-fragment.json hook surface, which every repo loading the extension inherits.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh"
+    },
+    {
+      "subject": "Sapience spool entry parking threshold",
+      "value": "A replayable (exit-1) spool entry is parked only once BOTH conditions hold: 5 or more replay attempts AND the entry was originally staged over 24 hours ago. Either condition alone was rejected: attempts-only would park a note still recoverable within a longer outage, and age-only would park a note that simply hasn't been retried enough times yet.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/sapience/scripts/lib/sapience-spool-lib.sh"
+    },
+    {
+      "subject": "Sapience postflight note spool/replay implementation",
+      "value": "A Sapience postflight note that fails to post through sapience-remember.sh is spooled to <repo-toplevel>/specs/.sapience-spool/notes.jsonl and replayed at the start of a later postflight-sapience-notes.sh run, closing a gap where a vault outage longer than the per-note ~30-second retry ceiling previously lost the whole batch of notes for a completed task permanently.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/sapience/scripts/postflight-sapience-notes.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798079940_0d78ac",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 1,
+    "phases_total": 1
   }
 }

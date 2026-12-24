@@ -1,7 +1,7 @@
 # Implementation Plan: Task #904
 
 - **Task**: 904 - Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 0.5 hours (agent time)
 - **Dependencies**: None
 - **Research Inputs**: specs/904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md

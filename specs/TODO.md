@@ -13,7 +13,7 @@ next_project_number: 921
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,904,912,920 | -- | extensions, literature, neovim, ... |
+| 1 | 437,533,546,640,679,718,798,808,813,818,830,833,877,887,888,898,912,920 | -- | extensions, literature, neovim, ... |
 | 2 | 540,593,815,883,891,896,905,906,918 | 533,798,877,887,888 | extensions, orchestrator, agent-system, ... |
 | 3 | 916,919 | 593,896 | agent-system, in-session-clearable consent gates |
 | 4 | 917 | 916,918 | in-session-clearable consent gates |
@@ -57,7 +57,6 @@ next_project_number: 921
 ### Sapience
 
 679 [RESEARCHED] — Sapience collaborator setup for plain Claude Code
-904 [IMPLEMENTING] — Spool and replay Sapience postflight notes so a vault outage...
 
 ### Cloud Offload
 
@@ -372,12 +371,13 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 904. Spool and replay Sapience postflight notes so a vault outage no longer loses the batch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [904_spool_and_replay_sapience_postflight_notes/reports/01_spool-replay-sapience-notes.md]
 - **Plan**: [904_spool_and_replay_sapience_postflight_notes/plans/01_spool-replay-sapience-notes.md]
+- **Summary**: [904_spool_and_replay_sapience_postflight_notes/summaries/01_spool-replay-sapience-notes-summary.md]
 
 **Description**: Persist Sapience postflight notes that fail to post to a durable local spool, and replay them on a later run, so a vault outage longer than the per-note retry ceiling no longer loses the whole batch.
 
