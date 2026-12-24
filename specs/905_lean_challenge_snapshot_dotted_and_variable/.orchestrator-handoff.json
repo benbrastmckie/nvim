@@ -1,0 +1,27 @@
+{
+  "task_number": 905,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a light-tier 2-phase plan for the three lean-challenge-snapshot.sh defects, which reduce to two one-line widenings of the script's shared os.environ-exported pattern constants. Phase 1 lands both constants plus every surface quoting them (in-script comments, challenge-snapshot.md, and its index-entries.json registration, whose line_count and (abbrev/anonymous instance) summary both go stale); Phase 2 adds one regression case per defect with the file's own mutation-check and no-name pairings. Both phases name the source-store run-all.sh form, because verify-touched.sh resolves the deployed mirror first and would test the pre-edit script. Issue log carries three entries (one minor artifact-size WARN, two wins).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md",
+      "summary": "Light-tier 2-phase plan: two one-line pattern-constant widenings plus coupled doc/registration updates, then three regression cases with mutation pairings."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against research whose premise claims and candidate fix were both verified live; no further research, revision, or division needed.",
+    "evidence": [
+      "both root-cause lines confirmed present at HEAD (239, 267) by direct grep",
+      "suite selector run once per phase over each phase's whole declared path set",
+      "two coupled surfaces research reported absent were found and declared in Phase 1",
+      "no territory overlap with any of the six concurrently-dispatched sibling tasks"
+    ]
+  },
+  "dispatch_seq": 10
+}

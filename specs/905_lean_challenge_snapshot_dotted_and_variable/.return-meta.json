@@ -1,43 +1,33 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1798101957_a7178a_905",
-  "dispatch_seq": 2,
-  "findings_count": 3,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md",
-      "summary": "Reproduces all three defects live, root-causes them to two one-line changes in lean-challenge-snapshot.sh (LEAN_IDENT_PATTERN at line 239, LEAN_DECL_BOUNDARY_KW at line 267), verifies the fix against a real Lean/Lake toolchain and the full 53-case regression suite (0 regressions), and recommends concrete test fixtures for each defect."
+      "type": "plan",
+      "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md",
+      "summary": "Light-tier 2-phase plan: two one-line pattern-constant widenings plus coupled doc/registration updates, then three regression cases with mutation pairings."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained spec with both premise claims confirmed live and the exact fix (two one-line changes to shared pattern constants) already verified against a real toolchain and the full existing regression suite with zero regressions; a short plan still adds value naming the two edit sites (script + test file) and the three required test additions explicitly.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against research whose premise claims and candidate fix were both verified live; no further research, revision, or division needed.",
     "evidence": [
-      "premise claims (three described defects) all reproduced and confirmed live, not stale",
-      "no unknowns remain central to scoping -- exact root-cause lines and a verified 2-line fix are in hand",
-      "two files touched (lean-challenge-snapshot.sh + its test file), no dependency ordering between them",
-      "no shared territory with any concurrently-dispatched sibling task in this cycle",
-      "fix verified against the full 53-case existing regression suite with 0 regressions"
+      "both root-cause lines confirmed present at HEAD (239, 267) by direct grep",
+      "suite selector run once per phase over each phase's whole declared path set; Tier Justification names the measured suite list",
+      "two coupled surfaces research reported absent were found and declared in Phase 1 (index-entries.json line_count 443, and its summary's (abbrev/anonymous instance) enumeration)",
+      "no territory overlap with any of the six concurrently-dispatched sibling tasks",
+      "validate-artifact.sh: PASS with one advisory size WARN"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "In lean-challenge-snapshot.sh (and similarly-shaped shell+Python text tools), testing a dropped/mangled variable binding only via content-inspection (--dry-run) can miss real breakage: if the dropped identifier is only ever used as a plain value (not applied as a function) in a later statement, Lean 4's autoImplicit silently invents a same-shaped implicit binder and the module still compiles. A compile-level regression test for 'dropped intervening declaration' must use the identifier in function-application position to force a genuine, non-maskable failure -- confirmed live: `variable (n : Nat)` used as `n > 0`/`n ≠ 0` still compiled after being dropped, but `variable (f : Nat -> Nat)` used as `f n` failed loudly once dropped.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lean4", "autoImplicit", "compile-test", "regression-test-design", "challenge-snapshot"]
-    },
-    {
-      "content": "lean-challenge-snapshot.sh's design pattern of defining one shared regex/keyword-alternation constant as an exported shell variable, read via os.environ inside every separately-quoted Python heredoc, means a single one-line widening of that constant propagates correctly to every consuming site (Goals-harvest, R1 extraction, R2 fallback, --check) with no per-site code changes needed. Two live defects (dot-free identifier pattern truncating qualified Lean names; a declaration-boundary keyword set missing `variable`, causing a swallowed-and-deleted mid-block command) were both fixed this way, each verified against the full existing regression suite with zero regressions.",
-      "category": "PATTERN",
-      "source_artifact": "specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["shared-pattern-constant", "os.environ-heredoc", "lean-challenge-snapshot", "boundary-keyword-widening"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 905 to create implementation plan"
+  "next_steps": "Run /orchestrate 905 to execute the plan",
+  "phase_count": 2,
+  "estimated_hours": 2.5,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a_905",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 10
 }

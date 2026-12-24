@@ -230,15 +230,20 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
       "topic": "extensions",
       "file_scope": [
-        "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
+        "agent-system/extensions/lean/context/project/lean4/domain/challenge-snapshot.md",
+        "agent-system/extensions/lean/index-entries.json",
+        "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh",
+        "agent-system/extensions/lean/scripts/tests/fixtures/challenge/plan_dotted_name.md",
+        "agent-system/extensions/lean/scripts/tests/fixtures/challenge/plan_variable_between.md",
+        "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-24T09:15:37Z",
+      "last_updated": "2026-12-24T09:34:51Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -276,16 +281,16 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798101957_a7178a_905",
+      "session_id": "sess_1798101957_a7178a",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained spec with both premise claims confirmed live and the exact fix (two one-line changes to shared pattern constants) already verified against a real toolchain and the full existing regression suite with zero regressions; a short plan still adds value naming the two edit sites (script + test file) and the three required test additions explicitly.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against research whose premise claims and candidate fix were both verified live; no further research, revision, or division needed.",
         "evidence": [
-          "premise claims (three described defects) all reproduced and confirmed live, not stale",
-          "no unknowns remain central to scoping -- exact root-cause lines and a verified 2-line fix are in hand",
-          "two files touched (lean-challenge-snapshot.sh + its test file), no dependency ordering between them",
-          "no shared territory with any concurrently-dispatched sibling task in this cycle",
-          "fix verified against the full 53-case existing regression suite with 0 regressions"
+          "both root-cause lines confirmed present at HEAD (239, 267) by direct grep",
+          "suite selector run once per phase over each phase's whole declared path set; Tier Justification names the measured suite list",
+          "two coupled surfaces research reported absent were found and declared in Phase 1 (index-entries.json line_count 443, and its summary's (abbrev/anonymous instance) enumeration)",
+          "no territory overlap with any of the six concurrently-dispatched sibling tasks",
+          "validate-artifact.sh: PASS with one advisory size WARN"
         ]
       },
       "route_verdict_history": [
@@ -295,6 +300,13 @@
           "dispatch_seq": 2,
           "timestamp": "2026-12-24T09:07:27Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 10,
+          "timestamp": "2026-12-24T09:34:51Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -302,6 +314,11 @@
           "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/reports/01_dotted_variable_fixes.md",
           "type": "report",
           "summary": "Reproduces all three defects live, root-causes them to two one-line changes in lean-challenge-snapshot.sh (LEAN_IDENT_PATTERN at line 239, LEAN_DECL_BOUNDARY_KW at line 267), verifies the fix against a real Lean/Lake toolchain and the full 53-case regression suite (0 regressions), and recommends concrete test fixtures for each defect."
+        },
+        {
+          "path": "specs/905_lean_challenge_snapshot_dotted_and_variable/plans/01_dotted-name-variable-block-fixes.md",
+          "type": "plan",
+          "summary": "Light-tier 2-phase plan: two one-line pattern-constant widenings plus coupled doc/registration updates, then three regression cases with mutation pairings."
         }
       ],
       "next_artifact_number": 2,
