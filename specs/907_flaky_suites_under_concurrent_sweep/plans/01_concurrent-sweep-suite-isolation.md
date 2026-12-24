@@ -109,30 +109,32 @@ recover-outcome suite, one capture in the identity suite. Confirm with
 
 ---
 
-### Phase 2: Land the concurrent-pair regression guard [NOT STARTED]
+### Phase 2: Land the concurrent-pair regression guard [COMPLETED]
 
 **Goal**: a suite that runs the pair concurrently, demands both pass, and fails if either defect
 returns.
 
 **Tasks**:
-- [ ] Create `test-handoff-recover-outcome-concurrent.sh` (executable), using `lib/common.sh`'s
+- [x] Create `test-handoff-recover-outcome-concurrent.sh` (executable), using `lib/common.sh`'s
       `common_test_workdir_init` and pass/fail helpers. All output and the shim live in `$WORKDIR`.
-- [ ] Build the `date` shim, resolving the real `date` before altering `PATH`. Have it log each
-      delayed call to a per-instance file.
-- [ ] Launch two instances of each suite at once with the shim on `PATH`, `wait` on each PID, and
+      *(completed)*
+- [x] Build the `date` shim, resolving the real `date` before altering `PATH`. Have it log each
+      delayed call to a per-instance file. *(completed)*
+- [x] Launch two instances of each suite at once with the shim on `PATH`, `wait` on each PID, and
       assert each exits 0. On failure, print that instance's `[FAIL]` lines. Assert each instance
       logged at least one delayed call, so the guard cannot pass vacuously if a suite stops using
-      `date -u +%s`.
-- [ ] Run the same four instances once more without the shim, asserting exit 0.
-- [ ] Assert statically that neither suite redirects to a literal `/tmp/` path. The delay cannot
-      force a path collision, so this check is what covers that defect.
-- [ ] Do not add an inner timeout; `run-all.sh` already bounds each suite.
-- [ ] Register the suite: a `manifest.json` entry beside `tests/test-handoff-reader-parity.sh`,
+      `date -u +%s`. *(completed)*
+- [x] Run the same four instances once more without the shim, asserting exit 0. *(completed)*
+- [x] Assert statically that neither suite redirects to a literal `/tmp/` path. The delay cannot
+      force a path collision, so this check is what covers that defect. *(completed)*
+- [x] Do not add an inner timeout; `run-all.sh` already bounds each suite. *(completed)*
+- [x] Register the suite: a `manifest.json` entry beside `tests/test-handoff-reader-parity.sh`,
       and a tab-separated `unit` / `-` row in `suite-classification.data`. Leave the generated
-      `suite-cost-hints.txt` alone.
-- [ ] Prove it fails on the unfixed suites: run its checks against copies of both taken from the
+      `suite-cost-hints.txt` alone. *(completed)*
+- [x] Prove it fails on the unfixed suites: run its checks against copies of both taken from the
       commit before Phase 1, with `SCRIPT_DIR` in the copies pointed at the real `tests/`
-      directory. Record the failing output in the summary.
+      directory. Record the failing output in the summary. *(completed: all 4 shimmed instances
+      exit 1 against the pre-Phase-1 copies -- see summary for the captured output)*
 
 **Timing**: 1 hour
 

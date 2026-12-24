@@ -449,6 +449,7 @@
       "tests/test-guard-git-push.sh",
       "tests/test-handoff-dispatch-identity.sh",
       "tests/test-handoff-reader-parity.sh",
+      "tests/test-handoff-recover-outcome-concurrent.sh",
       "tests/test-index-entries-schema.sh",
       "tests/test-init-specs.sh",
       "tests/test-install-uninstall-extension.sh",

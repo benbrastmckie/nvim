@@ -115,6 +115,7 @@ test-guard-gh-write.sh	unit	-
 test-guard-git-push.sh	unit	-
 test-handoff-dispatch-identity.sh	unit	-
 test-handoff-reader-parity.sh	unit	-
+test-handoff-recover-outcome-concurrent.sh	unit	-
 test-index-entries-schema.sh	unit	-
 test-init-specs.sh	unit	-
 test-install-uninstall-extension.sh	unit	-
