@@ -1,0 +1,61 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
+      "summary": "Surveys the typst extension, the routing/lint machinery, and the consumer repository's already-built typst/shared/ house-style system (renamed from hackathon-frontend to logos-frontend); confirms via a live lint probe that routing logos to the typst agents is structurally accepted; maps the task's named rules onto what is already mechanically enforced versus genuinely new."
+    }
+  ],
+  "next_steps": "Run /orchestrate 830 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a_830",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "dispatch_seq": 1,
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The extension spans many interdependent deliverables (manifest/rule/11+ context files/lint script+tests/index registration/README+CLAUDE.md merge) with a real build order, and it is substantially a port of an already-proven ~1480-line live system plus a smaller amount of genuinely new content (reserved terminology, revision protocol, two open rulings) -- a multi-phase plan is warranted, not a single-pass edit.",
+    "evidence": [
+      "Deliverables list spans manifest.json, EXTENSION.md, README.md, index-entries.json, a path-scoped rule file, ~11 context files, a lint script with test suite, and a verification hook -- more than a light-plan edit set",
+      "Port target (typst/shared/house.typ + STYLE.md + check-manual.sh + lint.typ + prose-stream.awk + controls/) is proven but needs adaptation to a new directory layout and a new test suite, a distinct phase from authoring the genuinely new content",
+      "Index/manifest wiring (engine-written-state-paths-lib.sh registration, agent-system/extensions/README.md row, sync-manifest-scripts.sh --check) has its own dependency order relative to the context/rule files",
+      "Two owner-facing rulings (axiom inclusion, table-size threshold) and one scope decision (D-O10, repairing typst's own stale entries) remain open and should be resolved explicitly in the plan rather than deferred further",
+      "No signal supports divide (one cohesive extension, no independent splittable territory) or needs_more_research (the stale premise was fully re-derived this round) or implement_direct/light_plan (deliverable count and build order are too large for either)"
+    ]
+  },
+  "user_decision": {
+    "question": "Should the logos extension get its own task_type (routed to the typst extension's own research/implementation agents), or should Logos manuals stay routed under the typst task_type with only context, a rule file, and keyword overrides added?",
+    "options": [
+      "Own task_type \"logos\", routed to typst-research-agent/typst-implementation-agent -- unlocks the extension's own verification lifecycle hook at gate-out; confirmed structurally viable by a live probe (both lint-routing-wiring.sh and check-extension-docs.sh accept the routing shape cleanly)",
+      "Context-only: keep tasks typed \"typst\", add only context files, a path-scoped rule, and keyword overrides -- simpler, no new routing precedent, but the verification hook can never fire for this extension"
+    ],
+    "recommended": "Own task_type \"logos\", routed to typst-research-agent/typst-implementation-agent -- unlocks the extension's own verification lifecycle hook at gate-out; confirmed structurally viable by a live probe (both lint-routing-wiring.sh and check-extension-docs.sh accept the routing shape cleanly)",
+    "blocking": false
+  },
+  "memory_candidates": [
+    {
+      "content": "To test a draft agent-system manifest.json against lint-routing-wiring.sh and check-extension-docs.sh without touching the live source tree: build a scratch copy of agent-system/extensions/ via `cp -r` (NOT symlinks -- lint-routing-wiring.sh's agent-existence check uses `find ... -type f`, which does not follow a directory symlink and produces spurious Check-B failures), add the draft extension's manifest.json under the scratch tree, then invoke both scripts with REPO_ROOT (and, for check-extension-docs.sh, also EXT_DIR) pointed at the scratch root. This isolates a pre-flight routing/doc-lint probe entirely from the real repository.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lint-routing-wiring", "check-extension-docs", "draft manifest", "scratch probe", "extension validation"]
+    },
+    {
+      "content": "A research dispatch's named input path can go stale not just because a task gets archived in place, but because the CONSUMER repository itself was renamed after the research was written (e.g. hackathon-frontend -> logos-frontend). The dispatch's Recorded Starting Position / staleness-reminder instruction to re-derive premises against live state catches this, but it is worth actively checking sibling/parent directory names (e.g. `ls` the parent dir) when a named absolute path 404s, rather than assuming the whole research input is lost.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
+      "confidence": 0.55,
+      "suggested_keywords": ["stale premise", "consumer repo rename", "research-input staleness", "recorded starting position"]
+    },
+    {
+      "content": "A consumer repository can pre-declare, in its own prose (e.g. a STYLE.md 'Authority' section), that a not-yet-built agent-system extension is its intended authority and that its own local house-style files are only a stand-in until that extension is deployed. When building such an extension, grep the consumer repo for this kind of forward-pointing authority statement before designing from scratch -- it is strong evidence the extension's job is to port already-proven content rather than invent fresh rules.",
+      "category": "PATTERN",
+      "source_artifact": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
+      "confidence": 0.5,
+      "suggested_keywords": ["extension authority pointer", "port vs design", "consumer repo precedent", "house style"]
+    }
+  ]
+}

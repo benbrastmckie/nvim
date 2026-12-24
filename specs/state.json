@@ -230,7 +230,7 @@
     {
       "project_number": 905,
       "project_name": "lean_challenge_snapshot_dotted_and_variable",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Make lean-challenge-snapshot.sh able to carry a dotted declaration name, a variable-based Challenge block, and a variable line between two declarations. Three measured defects in agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh, all reached during one run and each stopping the tool before a verdict. First, LEAN_IDENT_PATTERN is dot-free, so a declaration named Ok.adj harvests as the bare Ok on the declaration side and a backticked dotted token terminates a Goals bullet leading identifier run; --check then refuses with \"Ok resolves to more than one declaration in the current tree\", naming one file twice, which is a false ambiguity rather than a real collision. Second, --dry-run --compile exits 74 on any variable-based Challenge block: the assembler truncates each forced declaration chunk at its top-level :=, so a mid-block variable line or structure is deleted outright. Third, the R1 extractor keeps the preamble up to the first declaration and then only declaration chunks, so a variable line sitting between two declarations is silently dropped from the assembled Challenge module. Land the three fixes in that script plus a test for each, so --check gives a verdict on a tree holding a dotted name and --compile assembles a variable-based block unchanged.",
       "topic": "extensions",
@@ -238,7 +238,7 @@
         "agent-system/extensions/lean/scripts/lean-challenge-snapshot.sh"
       ],
       "created": "2026-12-20T15:42:18Z",
-      "last_updated": "2026-12-20T15:42:18Z",
+      "last_updated": "2026-12-24T08:46:37Z",
       "audit_verdict": {
         "proposal": {
           "id": "lean_challenge_snapshot_dotted_and_variable",
@@ -275,7 +275,8 @@
         "533": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1798101957_a7178a_905"
     },
     {
       "project_number": 887,
@@ -567,12 +568,12 @@
       "description": "Create a `logos` extension at `agent-system/extensions/logos/`, depending on `typst`, that carries the house rules for Logos manuals written in Typst, so every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the manual on the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`.\n\nDELIVERABLES.\n- `manifest.json` (dependencies core and typst; routing to the existing typst research and implementation agents; no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`, and the extension's row in `agent-system/extensions/README.md`.\n- One rule file scoped by `paths:` to `typst/**/*.typ`: a path-scoped rule is the only channel that reaches the typst agent without a discovery step.\n- Context files under `context/project/logos/`: writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, chapter and appendix templates.\n- A lint script with a test suite and, if the extension takes its own task type, a verification hook.\n\nRULES TO ENCODE, each with a rationale, a compliant and a non-compliant example, and its check. No semicolon unless it follows a colon in the same sentence. No large table where prose or displayed clauses serve. No technical term before its one defining occurrence. No proof, sketch or lemma outside the appendix. No forward reference of any kind. An exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark. Terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'). Sentence, paragraph, punctuation and economy rules. A seven-pass revision protocol. The extension states by rule number which `typst` standards it overrides: proofs after statements, informal previews, required chapter outlines, summaries and exercises.\n\nRESEARCH INPUTS, read first: `05_typst-assets-and-extension-survey.md` (the 85-rule catalogue, manifest sketch, lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` (sixty rules, the environment procedure, the revision protocol, the checks to build), both in `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/`.\n\nOWNER DECISIONS during research, listed in those reports: the exact semicolon exception; the size at which a table is large; whether a result may be followed by up to two sentences on why it holds; whether an introduction may describe later chapters; dashes and footnotes; own task type or `typst` routing; whether to repair the `typst` extension's own inconsistencies here or only override them. Routing a task type to another domain extension's agents has no precedent: research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning.\n\nDONE WHEN. The extension loads; both lints pass; the rule file reaches a typst dispatch editing a `.typ` file; the lint suite passes with a compliant and a non-compliant case per mechanical rule; the owner decisions are recorded.",
       "project_number": 830,
       "project_name": "logos_extension_typst_manual_house_rules",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "topic": "extensions",
       "dependencies": [],
       "created": "2026-12-12T09:09:15Z",
-      "last_updated": "2026-12-18T08:18:10Z",
+      "last_updated": "2026-12-24T09:07:19Z",
       "audit_verdict": {
         "proposal": {
           "id": "logos_extension_typst_manual_house_rules",
@@ -590,7 +591,36 @@
         },
         "degradations_count": 49
       },
-      "dependency_rationale": {}
+      "dependency_rationale": {},
+      "session_id": "sess_1798101957_a7178a",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The extension spans many interdependent deliverables (manifest/rule/11+ context files/lint script+tests/index registration/README+CLAUDE.md merge) with a real build order, and it is substantially a port of an already-proven ~1480-line live system plus a smaller amount of genuinely new content (reserved terminology, revision protocol, two open rulings) -- a multi-phase plan is warranted, not a single-pass edit.",
+        "evidence": [
+          "Deliverables list spans manifest.json, EXTENSION.md, README.md, index-entries.json, a path-scoped rule file, ~11 context files, a lint script with test suite, and a verification hook -- more than a light-plan edit set",
+          "Port target (typst/shared/house.typ + STYLE.md + check-manual.sh + lint.typ + prose-stream.awk + controls/) is proven but needs adaptation to a new directory layout and a new test suite, a distinct phase from authoring the genuinely new content",
+          "Index/manifest wiring (engine-written-state-paths-lib.sh registration, agent-system/extensions/README.md row, sync-manifest-scripts.sh --check) has its own dependency order relative to the context/rule files",
+          "Two owner-facing rulings (axiom inclusion, table-size threshold) and one scope decision (D-O10, repairing typst's own stale entries) remain open and should be resolved explicitly in the plan rather than deferred further",
+          "No signal supports divide (one cohesive extension, no independent splittable territory) or needs_more_research (the stale premise was fully re-derived this round) or implement_direct/light_plan (deliverable count and build order are too large for either)"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-24T09:07:19Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/830_logos_extension_typst_manual_house_rules/reports/01_typst-house-rules-extension-survey.md",
+          "type": "report",
+          "summary": "Surveys the typst extension, the routing/lint machinery, and the consumer repository's already-built typst/shared/ house-style system (renamed from hackathon-frontend to logos-frontend); confirms via a live lint probe that routing logos to the typst agents is structurally accepted; maps the task's named rules onto what is already mechanically enforced versus genuinely new."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 815,
@@ -1022,7 +1052,7 @@
     {
       "project_number": 540,
       "project_name": "lean_decide_authoring_and_probe_guard_facts",
-      "status": "not_started",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Record eight measured Lean facts in the lean extension's context",
       "description": "Record eight measured Lean facts as prose in the lean extension's context, so a planner pins the working form instead of discovering the failure. Nothing is broken: the deliverable is prose plus index wiring.\n\nEDIT TARGETS (under `agent-system/extensions/lean/`): `context/project/lean4/patterns/tactic-patterns.md`, `context/project/lean4/domain/lean4-syntax.md`, `context/project/lean4/patterns/plan-authoring-gate-collisions.md`, `index-entries.json`. Facts 4 and 5 are elaboration behaviour, not tactic technique; site them accordingly.\n\nFIVE FACTS (540), each stated with its working form.\n1. `Decidable` synthesis under nested `Finset` binders: a membership test iff a further Finset-quantified test will not synthesize as a nested iff. Decide the inner quantifier separately and compare the two `Bool`s; factor each clause of a structure predicate into a named helper. Say why it is worth pinning in advance.\n2. `set_option maxRecDepth` adds no axiom, in contrast with `native_decide`; a budget overrun is a hazard distinct from search-space size. Stated in one place, with a pointer from the other file.\n3. The evidence-probe guard's printed total is the sum of its `WIRED` and `WIRED_REPO` arrays. State the relationship, not figures that drift. `check-evidence-probes.sh`, its arrays and every probe file stay unchanged.\n4. A class at a coerced carrier does not synthesize, because instance search runs at reducible transparency. Pass instances positionally with `inferInstanceAs` at every application site; name the diagnostic shape (failed to synthesize an instance the reader knows exists).\n5. A `def` by structural recursion over a multi-index inductive does not reduce by `rfl` (it goes through `brecOn`). Remedy: one simp-tagged equation lemma per constructor. Discriminating observation: a non-recursive sibling over the same inductive still reduces by `rfl`.\n\nTHREE CHECKLIST CONDITIONS (576, archived) for `plan-authoring-gate-collisions.md`, each with a trigger checkable before a criterion is written and the concrete command or marker form named.\nA. A Verification Tier naming only build-shaped checks is silent about the repository's marker, index and linter-baseline gates; a full build covers none of them. Names all three trigger conditions.\nB. A bracketed bundling binder plus a constraint named in prose owes a marker line; the marker vocabulary is closed; satisfying C34b alone can still fail C34a.\nC. `lake-build-guard.sh` replays a recorded result within its 900 s window, so `--no-share` is needed when an edit is newer than the recorded result. Stated as that condition, not as a blanket flag. This is the window task 533 changes: write C against the landed behaviour.\nNo condition duplicates the checklist's existing Conditions 1 or 7.\n\nDONE WHEN. Each fact is a separately checkable statement; every edited indexed file's `line_count` and keywords in `index-entries.json` agree with the file as landed; the prose carries no run-specific identifier or figure.",
@@ -1040,7 +1070,7 @@
       ],
       "artifacts": [],
       "created": "2026-10-17T08:20:00Z",
-      "last_updated": "2026-12-18T08:18:07Z",
+      "last_updated": "2026-12-24T08:47:09Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 814,
@@ -1077,12 +1107,18 @@
           "timestamp": "2026-12-18T08:18:07Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798101957_a7178a"
     },
     {
       "project_number": 546,
       "project_name": "literature_search_zero_result_degraded_contract",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Diagnose the zero-result literature retrieval and settle the degraded-signal contract",
       "description": "Diagnose why a ranked literature query over indexed material returned nothing, and settle what the `degraded` field means on an empty result set. Two coupled items in `agent-system/extensions/literature/scripts/literature-search.sh`: item 2 is the signal that misled the caller about item 1, and its remedy depends on what item 1 turns out to be.\n\nNOT A DATA REPAIR. Do not re-ingest, re-convert or re-chunk any source. If the diagnosis concludes a reindex is needed, state that and raise it.\n\nITEM 1, diagnosis first. `literature-search.sh` returned `degraded=true` with zero results for a query about the HWZ quasimodel construction, while a grep of the corpus source directory found the material [CARRIED-UNVERIFIED: task 546, iss_1791766528048_mRmvAU]. The sub-index `specs/literature-index.json` and the ranked search read different stores: presence in the former is not presence in the FTS5 database over chunk files. Settle which cause it was before changing code:\n(a) the chunks were never indexed or the database is stale: a coverage problem whose fix is not in this script;\n(b) the chunks are indexed and the query did not match: tokenization, query construction or ranking;\n(c) an FTS5 error was swallowed into an empty result: check whether the envelope's `query_error` was populated and why the caller did not see it.\n\nITEM 2, the field. At three envelope-construction sites, `fallback_tier` is `'none'` whenever the result set is empty and `degraded = fallback_tier != 'bm25'`, so `degraded` is true on every empty result. A genuine zero-result and a degraded one are indistinguishable, which contradicts the comment above the first site. Choose in research, with every consumer of `degraded` and `fallback_tier` enumerated (the legacy bare-array envelope included):\n- make the value honest: `degraded=false` when results are empty and `query_error` is null. This is an interface change;\n- or keep the value and correct the contract: `degraded` is meaningful only when `results` is non-empty, with a stated rule for raw-JSON consumers.\nDo not change `literature-briefing.sh`'s banner gate (`degraded` and a non-empty line array): it is the one guard that works. Its three banner variants (trigram_fallback, phrase_retry, generic) are preserved verbatim. A fourth banner for degraded-plus-zero-results, proposed by a record folded in here, is not adopted as written; it becomes applicable only once `degraded=true` on an empty set is reserved for real degradation.\n\nDONE WHEN.\n1. The diagnosis names (a), (b) or (c) with its evidence and says whether the FTS5 database covered the chunks.\n2. If the cause was coverage, no speculative change was made to ranking or query construction, and guidance keeps the next caller from reading a coverage gap as a tool failure.\n3. The field's code and its comment agree at all three sites.\n4. A raw-JSON consumer has a stated, checkable rule for telling \"nothing matched\" from \"retrieval broke\", with the chosen shape and its reason recorded.\n5. If the value changed, every consumer was checked or updated.\n6. The banner gate is byte-identical to its current text, and the landed files carry none of the originating run's query strings or counts.",
@@ -1099,7 +1135,7 @@
       ],
       "artifacts": [],
       "created": "2026-10-18T21:59:21Z",
-      "last_updated": "2026-12-18T08:18:07Z",
+      "last_updated": "2026-12-24T08:47:16Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 826,
@@ -1113,7 +1149,8 @@
         "migrated": "2026-11-08"
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
-      "dependency_rationale": {}
+      "dependency_rationale": {},
+      "session_id": "sess_1798101957_a7178a_546"
     },
     {
       "project_number": 552,
@@ -1227,7 +1264,7 @@
       "project_number": 593,
       "project_name": "pinned_lean_challenge_signature_measurement",
       "title": "Six amendments to plan-format.md and its checkers, in one pass",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -1247,7 +1284,7 @@
       "description": "Six amendments to the plan-authoring contract, made in one pass over `plan-format.md` so six records do not serialize on one file.\n\nEDIT TARGETS (under `agent-system/extensions/`): `core/context/formats/plan-format.md`, `core/agents/planner-agent.md`, `core/context/guides/hard-mode-routing.md`, `core/scripts/validate-artifact.sh` (only if amendment 5 changes the checker), `lean/rules/plan-compliance.md`, `lean/scripts/lean-plan-compliance-check.sh` and its suite. State each rule's enforcement level (blocking or advisory) in the style of the file's existing enforcement-level subsections.\n\nAMENDMENTS.\n1. 593, measured pins. A pinned Lean Challenge signature is compiled sorry-free at plan time with the evidence recorded, or marked unpinned or gate-dependent. Define \"measured\" operationally (command, evidence, where recorded) and what the compliance checker does with an unmeasured pin. Statement Fidelity stays intact: the point is to surface the disagreement at plan time, not to permit weakening a pin.\n2. 594 (archived), symmetric pairs. A phase claiming both directions of a pair, biconditional or round trip sizes and schedules each direction separately; an iteration or closure obligation on a landed primitive is its own named task item.\n3. 595 (archived), decision gates. Goal Polarity gets a `conditional` value with defined check semantics, or the non-`refutation` workaround is named the sanctioned route. Choose one; the cheaper second may be correct. Existing `refutation` and mixed-polarity behaviour does not change.\n4. 596 (archived), generated files. Generator-written files are a category distinct from hand-edited read-only ones, so a risk table and a phase's regeneration surface cannot disagree; settle how such a file meets the Scope-Hypothesis obligation and a sibling's `file_scope` claim.\n5. 824 (archived), enumerated plans. Survey how often a light-tier plan exceeds the size target and what the overage is, then choose: an enumeration allowance in the guidance, a checker that measures the plan minus its enumerated regions, or no change. Do not raise the number until the observed size fits. If the checker changes, runs show it passing the measured 12,509-byte enumerated plan and still warning on a same-size prose plan; guidance and implementation state the same figure.\n6. 566 (archived), `--deep`. Guidance says a verification criterion citing the dependency-cycle check must name `validate-state.sh --deep`, because Check D5 runs only in the deep block. No change to which checks run in which mode.\n\nMEASURED FACTS [CARRIED-UNVERIFIED: tasks 593, 824]. A pin authored unmeasured was unprovable by exactly one hypothesis and forced a mid-task revision (iss_1794374793101_psy7sY). A light-tier plan for an 8-site edit landed at 12,509 bytes against a target of about 10,240.\n\nDONE WHEN. All six rules are in `plan-format.md` with an enforcement level each; the Lean compliance suite and `validate-artifact.sh`'s existing tests pass.",
       "artifacts": [],
       "created": "2026-11-11T11:00:23Z",
-      "last_updated": "2026-12-18T08:18:07Z",
+      "last_updated": "2026-12-24T08:47:03Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -1512,7 +1549,13 @@
           "timestamp": "2026-12-18T08:18:07Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798101957_a7178a_593"
     },
     {
       "project_number": 718,
@@ -1961,7 +2004,7 @@
     {
       "project_number": 888,
       "project_name": "translation_extension_skeleton_and_routing",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "title": "Translation extension: the five root files and the twelve context files",
       "description": "Create the translation extension's prose: its five root files and its twelve context files, under `agent-system/extensions/translation/`.\n\nThe design of this shell-to-TypeScript port extension is settled in the closed design record `port_pipeline_and_translation_extension_design` (plan artifact, section \"The Extension Design\"); read that and its research report before writing a file. A disagreement with it is a finding to record.\n\nFILES.\n- 888, five root files: `manifest.json` (name `translation`, `task_type` \"typescript:port\", dependencies core and typescript, all three `routing_agents` phases explicit, `merge_targets` mirroring the typescript extension, a top-level `hooks` block naming `scripts/translation-verify.sh`; `provides.rules` and `provides.hooks` stay empty), `README.md`, `EXTENSION.md`, `index-entries.json`, `opencode-agents.json`. Also register the index file in `core/scripts/lib/engine-written-state-paths-lib.sh`.\n- 889 (archived), seven idiom-mapping files: the context `README.md`, five under `domain/` and `patterns/test-strategy-translation.md`.\n- 890 (archived), five pipeline and seam files: `patterns/` known-failing-ledger, port-pipeline-stages, shared-registration-census, shell-native-seam; and `standards/module-map-schema.md`.\n\nROUTING PROBE, this record's own closing measurement. No compound-type extension is loaded to confirm the compound type. Resolve research, plan and implement agents and the lifecycle hook for \"typescript:port\" through the live ladder and record each result verbatim. Pre-authorized fallback if either rung fails: the bare type \"port\", with keyword overrides and hard contracts moved to the bare key. No third form.\n\nKNOWN LIMITATION, to state in the README and not fight: `detect_task_type()` checks meta strong anchors before keyword overrides, so a port description naming `.claude/`, `specs/`, `manifest.json` or a `*-agent` token resolves to `meta`.\n\nDONE WHEN. `check-extension-docs.sh` is clean for `translation`; `EXTENSION.md` is at most 60 lines; `manifest.json` parses with the keys above; `engine_written_state_paths()` returns 28 members including the translation entry; all twelve context files exist, each with one index entry whose `line_count` matches the file; `module-map-schema.md` states the import-direction invariant precisely enough that the layering lint (task 891) needs no further design; the probe's results and the adopted type form are in the summary.",
@@ -1989,7 +2032,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-18T08:18:12Z",
+      "last_updated": "2026-12-24T08:46:44Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_extension_skeleton_and_routing",
@@ -2025,7 +2068,13 @@
           "timestamp": "2026-12-18T08:18:12Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798101957_a7178a_888"
     },
     {
       "project_number": 891,
@@ -2108,7 +2157,7 @@
     {
       "project_number": 896,
       "project_name": "reviewed_subtractive_file_scope_correction",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
       "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
@@ -2124,7 +2173,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-18T08:18:12Z",
+      "last_updated": "2026-12-24T08:46:50Z",
       "audit_verdict": {
         "proposal": {
           "id": "reviewed_subtractive_file_scope_correction",
@@ -2181,12 +2230,13 @@
         "798": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1798101957_a7178a_896"
     },
     {
       "project_number": 898,
       "project_name": "load_aware_gate_verdicts",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Make gate verdicts and cost measurements load-aware",
       "description": "Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.\n\nWHY. A gate whose pass criterion is fixed (a timeout, a spawn bound, a benchmark band) passes on an idle machine and fails with four sibling dispatches running, and the red says nothing about the change. It reproduced here under a multi-dispatch batch (account: closed record `port_pipeline_and_translation_extension_design`).\n\nEDIT TARGETS (core only, under `agent-system/extensions/core/scripts/`): `verify-deploy.sh`, `orchestrate-cycle-postflight.sh`, `measure-gate-costs.sh` and its two cost artifacts; and `specs/decisions/suite-cost-delete-keep-verdict.md`, which takes a realized-state paragraph.\n\nRESEARCH OWED FIRST. A census of which gates carry fixed timing or spawn-count criteria.\n\nPART 1 (898), gate verdicts. Two admissible shapes: give the gate the load it runs under so its band scales with concurrency, or have it decline to charge a load-induced red and report the measurement as indeterminate. Choose one per gate, recorded and justified against that gate's purpose. Not admissible: widening every band until nothing fails.\n\nPART 2 (842, archived), cost artifacts. Its precondition, sustained idleness, is one this host never offers (one attempt read load 1.49 to 1.77 before and 3.26 to 3.86 after), so it is the same problem as part 1 and is solved with it, not waited for.\n- Regenerate the suite hints (`measure-gate-costs.sh --regen-hints --skip-gate-measure`) and the gate cost model (`measure-gate-costs.sh`); trust a sample by the written file's own `# ALL_VALID=` header.\n- Re-time `test-gate-cache-equivalence.sh`; the earlier 576.6 s reading is void. Its only trustworthy figure is the 543.0 s hint row dated 2026-10-16.\n- Record the realized saving against the 1,406,493 ms baseline, and say whether `gate-cost-model.csv` still covers one gate of about 26.\n- Never: raise the load threshold above 2.0, skip the gate measure while still writing a cost artifact, hand-edit an artifact, or interfere with another session's processes. All figures here [CARRIED-UNVERIFIED: task 842].\n\nORDER. Measure after task 900 moves suites between tiers: the artifacts describe the battery 900 changes.\n\nDONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape; a load-induced red is reported as indeterminate or scaled; both artifacts carry `ALL_VALID=true` figures under the load-aware method, with the realized saving stated.",
@@ -2204,7 +2254,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-18T08:18:12Z",
+      "last_updated": "2026-12-24T08:46:57Z",
       "audit_verdict": {
         "proposal": {
           "id": "load_aware_gate_verdicts",
@@ -2239,7 +2289,8 @@
           "kind": "semantic",
           "consumes": "The re-tiered default battery: the cost artifacts are re-measured over the suites as 900 leaves them."
         }
-      }
+      },
+      "session_id": "sess_1798101957_a7178a_898"
     },
     {
       "project_number": 904,
@@ -2658,7 +2709,7 @@
       "status": "not_started",
       "task_type": "meta",
       "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
-      "description": "Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.\n\nDEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled \"Non-Git Open Form (`task-status`): No Execution From This Command\", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.\n\nDEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.\n\nVERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.\n\nCandidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.\n\nCONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.\n\nDONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write.",
+      "description": "Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.\n\nDEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled \"Non-Git Open Form (`task-status`): No Execution From This Command\", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.\n\nDEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.\n\nVERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.\n\nCandidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.\n\nCONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.\n\nDONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write.\n\nDEFECT 3 — the hold-lift path compounds Defect 1, measured live 2026-12-24. Lifting a `[HOLD]`\nis itself free: `preflight <N> unhold <session_id>` carries no grant requirement and restores\n`prior_status` without consulting PHASE 0.4. The dead end arrives one step later, because a held\nimplement-phase task restores to `implementing`, and the write that finishes it is exactly the\nfinalizing `postflight <N> implement` the two defects above already block. So an operator who\nonly wants to retire a held task whose work is fully landed must clear a consent gate that was\ndesigned to stop a dispatched implementer from completing a task mid-flight — a case that cannot\narise here, since the hold is being lifted precisely because the phases are closed. The status\nmodel's own claim in CLAUDE.md, that resuming a held task costs \"at most one interactive\nacceptance ... never a hand-run script\", holds for ADMITTING one dispatch\n(`orchestrate-admit-held-task.sh` is the interactive path) and has no counterpart for LIFTING.\nThat asymmetry, not the gate's existence, is the defect.\n\nA FOURTH REMEDY THE REFUSAL MESSAGE DOES NOT NAME, verified end to end. PHASE 0.4's refusal text\nnames three routes: the `/please task-status` mint (unusable per Defect 1, and self-defeating per\nDefect 2), the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` hatch (which an agent must not\nset), and the `preflight ... --file-scope-add` no-transition call (which performs no completion).\nIt omits `reconcile-task-status.sh <N> <session_id>`, which is itself one of the enumerated\nlegitimate lead-side issuers and sets the cooperative signal at its own call sites. Measured on a\nreal stuck task: with status `implementing`, 5 of 5 phases closed and the work committed, a direct\n`postflight <N> implement` refused at PHASE 0.4, while `reconcile-task-status.sh <N> <session_id>`\npromoted `implementing -> completed` cleanly, having first verified phase accounting (5/5 closed),\nthe deploy-overlap check, and the landing proof (2 commits, 3 paths) before writing. No hatch, no\nlaundered signal, no grant.\n\nPRECONDITION, stated so this remedy is not overclaimed: that promotion fired because a summary\nartifact existed for the task — reconcile's own trigger is \"status=implementing but summary\nexists, replaying postflight\". A task with phases closed but no summary written is not reached by\nthis route, so naming it in the refusal message must carry that precondition with it. Adding this\none line to PHASE 0.4's refusal text is the cheapest candidate on this task's list: it changes no\nmechanism, weakens no gate, and converts the message from naming only routes that cannot work to\nnaming one that does.",
       "topic": "in-session-clearable consent gates",
       "dependencies": [
         798,
@@ -2673,7 +2724,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-23T22:16:40Z",
-      "last_updated": "2026-12-23T22:16:40Z",
+      "last_updated": "2026-12-24T08:41:50Z",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Self-contained description naming 5 edit sites with a real dependency order: register the class behaviour in push-grant-lib.sh, change the consume points in update-task-status.sh, rewrite the please.md contract section, then update the push-consent-relay.md standard.",
