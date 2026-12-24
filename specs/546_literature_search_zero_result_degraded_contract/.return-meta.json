@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/546_literature_search_zero_result_degraded_contract/plans/01_honest-degraded-on-empty.md",
-      "summary": "Three-phase light-tier plan making degraded honest on an empty result set at both live envelope sites, pinning the contract in both literature suites, documenting the raw-JSON consumer rule, and redeploying."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose premise corrections were re-validated at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "two live envelope-construction sites confirmed by grep at HEAD, matching the report's correction of the description's stale three-site count",
-      "sole code consumer (literature-briefing.sh) enumerated and declared untouched, byte-identity asserted as a verification criterion",
-      "suite selector run once per phase over each phase's whole declared path set; both Tier Justifications name the selector's real-suite output"
-    ]
-  },
-  "next_steps": "Run /orchestrate 546 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1798101957_a7178a_546",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1798101957_a7178a",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 15
+  "dispatch_seq": 18
 }

@@ -30,6 +30,27 @@ does not relax the "all terms present" requirement either (its query is also a q
 Neither rung is a general recall improvement for long queries; both exist for syntax-error/zero
 -row *robustness*, not for over-constraint relief.
 
+### A short query is not immune: one out-of-vocabulary term still poisons the whole AND
+
+The bareword-AND ceiling above is usually framed as a long-query problem, but the same
+all-terms-required rule bites a short, hand-typed query just as hard when even one of its 2-6
+terms is out-of-vocabulary for the corpus (a misspelling, a term from a different sub-field, or a
+word the corpus's source material never uses). A query like `"construction algorithm quasimodel"`
+returns zero rows in full if the corpus never uses that exact spelling anywhere, even when
+`"construction"` and `"algorithm"` are both richly present — the single absent term vetoes every
+row a bareword AND would otherwise match. This is the same mechanism as the long-query case
+above, just triggered by one bad term instead of many; it is not a separate defect and is not
+fixed by `sanitize_query()`, which only neutralizes syntax hazards, never vocabulary mismatch.
+
+**Existing mitigation, already in this codebase**: `--multi` per-term recall (see "The
+multi-query envelope" below). Decomposing the same short query into one sub-query per term and
+merging with OR, rather than a single bareword-AND call, means a single absent term drops only
+its own contribution instead of vetoing the whole query — the other terms still return their own
+rows. A caller suspecting vocabulary mismatch (an unexpected zero-result on a query whose topic
+is plausibly in-corpus) should retry via `--multi` before concluding the corpus lacks the
+material; see the next section's three-way rule for how to tell that retry's result apart from an
+actual retrieval failure.
+
 ## The FTS5-hostile character set `sanitize_query()` owns
 
 `sanitize_query()` (in `literature-search.sh`) is the single source of truth for stripping/folding
@@ -72,6 +93,31 @@ proactively did not clearly help in practice).
 caller with more than one short query to run pays the cost of **one** database open and **one**
 fidelity-map load, not one per query. Its envelope is additive over the single-query envelope
 (`{results, degraded, fallback_tier, query_error}`):
+
+### The envelope's three-way rule: telling "nothing matched" from "retrieval broke"
+
+Both envelope-construction sites (`run_single_search()` in `literature_search_pylib.py`, and the
+inline `--multi` python block in `literature-search.sh`) populate `degraded`, `fallback_tier`,
+and `query_error` under one rule, checkable by any consumer that reads the raw JSON directly
+rather than going through `literature-briefing.sh`'s banner gate:
+
+| `results` | `query_error` | `degraded` | Meaning |
+|---|---|---|---|
+| non-empty | — | `fallback_tier != 'bm25'` | the primary tier did not answer every row; a real, present-result degradation |
+| empty | `null` | `false` | a genuine zero-result: the query ran cleanly and nothing matched |
+| empty | non-null | `true` | retrieval itself broke (every sub-query against every existing database failed) |
+
+The checkable test for a raw-JSON consumer: **never read `degraded=true` on an empty `results`
+array as "the tool failed" by itself — check `query_error` too.** `degraded=true` with
+`results: []` and `query_error: null` cannot occur under this rule; if a consumer observes it,
+that is a defect in the envelope construction, not an expected shape. This three-way rule is what
+distinguishes a genuine zero-result from an actual retrieval failure on an empty set — the two
+were previously indistinguishable, because `degraded` was derived from `fallback_tier` alone,
+which is always `'none'` (and therefore always "not bm25") whenever `results` is empty, regardless
+of whether the search failed or simply found nothing. `literature-briefing.sh`'s own banner gate
+(`degraded` AND a non-empty line array) is unaffected by this rule and stays byte-identical: it
+never fires on an empty result set either way, because its line array is itself always empty when
+`results` is empty.
 
 - **`total_matched`** (top-level integer): the de-duplicated (by `chunk_id`), post-quarantine
   count **before** the `limit` slice. This is the field a caller pins its own "how many did we

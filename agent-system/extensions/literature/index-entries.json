@@ -647,10 +647,11 @@
         "total_matched",
         "matched_terms",
         "corroborated_count",
-        "query_error"
+        "query_error",
+        "degraded"
       ],
-      "summary": "FTS5's bareword-AND recall ceiling, the full FTS5-hostile character set sanitize_query() owns, the three-rung fallback ladder's actual (narrow, not general) recall behavior, and the --multi envelope contract (total_matched, matched_terms sort priority, corroborated_count sparse signal, conservative query_error aggregation)",
-      "line_count": 142,
+      "summary": "FTS5's bareword-AND recall ceiling (including the short-query out-of-vocabulary-term variant and the --multi per-term mitigation), the full FTS5-hostile character set sanitize_query() owns, the three-rung fallback ladder's actual (narrow, not general) recall behavior, and the --multi envelope contract (total_matched, matched_terms sort priority, corroborated_count sparse signal, conservative query_error aggregation, and the degraded/fallback_tier/query_error three-way rule a raw-JSON consumer checks to tell a genuine zero-result from a broken retrieval)",
+      "line_count": 188,
       "load_when": {
         "agents": [
           "literature-agent",

@@ -508,20 +508,6 @@ corroborated_count = sum(1 for r in merged if r['matched_terms'] >= 2)
 merged.sort(key=lambda r: (-r['matched_terms'], r['rank']))
 merged = merged[:limit]
 
-if merged:
-    tiers_present = {r.get('match_tier', 'bm25') for r in merged}
-    if 'bm25' in tiers_present:
-        fallback_tier = 'bm25'
-    elif 'phrase_retry' in tiers_present:
-        fallback_tier = 'phrase_retry'
-    elif 'trigram_fallback' in tiers_present:
-        fallback_tier = 'trigram'
-    else:
-        fallback_tier = 'none'
-else:
-    fallback_tier = 'none'
-degraded = fallback_tier != 'bm25'
-
 # Conservative query_error aggregation: a hard, non-null query_error surfaces
 # ONLY when every sub-query attempted against every database that actually
 # exists failed outright -- one hostile term among valid ones (or a term that
@@ -537,6 +523,29 @@ if total_attempted > 0 and total_failed == total_attempted:
     query_error = f"all {n} sub-quer{'y' if n == 1 else 'ies'} failed: " + "; ".join(all_errors[:5])
 else:
     query_error = None
+
+# fallback_tier reflects the rows actually surviving quarantine. degraded is computed after
+# query_error because its derivation branches on it. The three-way contract: non-empty results
+# -> degraded is true whenever the primary bm25 tier is not what answered (retrieval degraded,
+# not a zero-result); empty results with query_error is None -> degraded is false (a genuine
+# zero-result, not a tool failure); empty results with query_error set -> degraded is true
+# (retrieval broke). This is the honest, never-silent signal literature-briefing.sh consumes
+# downstream, and it is what lets a raw-JSON consumer tell "nothing matched" from "retrieval
+# broke" (see fts5-query-semantics.md's envelope-shape rule).
+if merged:
+    tiers_present = {r.get('match_tier', 'bm25') for r in merged}
+    if 'bm25' in tiers_present:
+        fallback_tier = 'bm25'
+    elif 'phrase_retry' in tiers_present:
+        fallback_tier = 'phrase_retry'
+    elif 'trigram_fallback' in tiers_present:
+        fallback_tier = 'trigram'
+    else:
+        fallback_tier = 'none'
+    degraded = fallback_tier != 'bm25'
+else:
+    fallback_tier = 'none'
+    degraded = query_error is not None
 
 envelope = {
     'results': merged,

@@ -299,11 +299,16 @@ def run_single_search(local_db, global_db, query, limit, allowed_doc_ids, litera
     merged = merged[:limit]
 
     # --- Envelope construction ---
-    # fallback_tier/degraded reflect the rows actually surviving quarantine (a tier whose rows
-    # were all quarantined does not count as having "answered"). "degraded" is true whenever the
-    # primary bm25 tier is not what answered -- this is the honest, never-silent signal that
-    # distinguishes "retrieval degraded" from "genuine zero-result", which literature-briefing.sh
-    # consumes downstream.
+    # fallback_tier reflects the rows actually surviving quarantine (a tier whose rows were all
+    # quarantined does not count as having "answered"). query_error is computed before degraded
+    # because degraded's derivation branches on it. The three-way contract: non-empty results ->
+    # degraded is true whenever the primary bm25 tier is not what answered (retrieval degraded,
+    # not a zero-result); empty results with query_error is None -> degraded is false (a genuine
+    # zero-result, not a tool failure); empty results with query_error set -> degraded is true
+    # (retrieval broke). This is the honest, never-silent signal literature-briefing.sh consumes
+    # downstream, and it is what lets a raw-JSON consumer tell "nothing matched" from "retrieval
+    # broke" (see fts5-query-semantics.md's envelope-shape rule).
+    query_error = next((o['query_error'] for o in (local_out, global_out) if o['query_error']), None)
     if merged:
         tiers_present = {r.get('match_tier', 'bm25') for r in merged}
         if 'bm25' in tiers_present:
@@ -314,10 +319,10 @@ def run_single_search(local_db, global_db, query, limit, allowed_doc_ids, litera
             fallback_tier = 'trigram'
         else:
             fallback_tier = 'none'
+        degraded = fallback_tier != 'bm25'
     else:
         fallback_tier = 'none'
-    degraded = fallback_tier != 'bm25'
-    query_error = next((o['query_error'] for o in (local_out, global_out) if o['query_error']), None)
+        degraded = query_error is not None
 
     # Remove internal fields from output
     for r in merged:

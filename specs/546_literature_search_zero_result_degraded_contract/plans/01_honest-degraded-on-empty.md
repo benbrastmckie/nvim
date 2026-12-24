@@ -1,7 +1,7 @@
 # Implementation Plan: Task 546
 
 - **Task**: 546 - Diagnose the zero-result literature retrieval and settle the degraded-signal contract
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/546_literature_search_zero_result_degraded_contract/reports/01_zero-result-degraded-contract-diagnosis.md
@@ -61,31 +61,31 @@ gate and three variants stay byte-identical; adopting the proposed fourth banner
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Make `degraded` Honest and Agree With Its Comment [NOT STARTED]
+### Phase 1: Make `degraded` Honest and Agree With Its Comment [COMPLETED]
 
 **Goal**: At every live envelope-construction site, `degraded` is `false` on an empty result set
 with a `null` `query_error` and `true` on an empty set with a non-null one; the comment above each
 site states that contract; and the context doc records the rule a raw-JSON consumer checks.
 
 **Tasks**:
-- [ ] Re-run `grep -rn "degraded = fallback_tier" agent-system/extensions/literature/` at HEAD and
-      confirm the site set before editing (see Scope Hypothesis).
-- [ ] In `lib/literature_search_pylib.py`'s `run_single_search()`: compute `query_error` before
+- [x] Re-run `grep -rn "degraded = fallback_tier" agent-system/extensions/literature/` at HEAD and
+      confirm the site set before editing (see Scope Hypothesis). *(completed: confirmed exactly two sites, matching the Scope Hypothesis)*
+- [x] In `lib/literature_search_pylib.py`'s `run_single_search()`: compute `query_error` before
       `degraded`, then derive `degraded = (fallback_tier != 'bm25') if merged else (query_error is not None)`.
-      Leave the non-empty branch, every `fallback_tier` value, and `fallback_tier = 'none'` on empty unchanged.
-- [ ] In `literature-search.sh`'s `do_multi_search()`: same reordering and same derivation; leave the
-      conservative `query_error` aggregation block itself byte-identical.
-- [ ] Rewrite each site's comment to state the implemented contract (empty + `query_error` null =>
-      genuine zero-result; empty + non-null => retrieval broke; non-empty => `fallback_tier != 'bm25'`).
-- [ ] Extend `fts5-query-semantics.md` with (i) the short-query variant of bareword-AND poisoning by a
+      Leave the non-empty branch, every `fallback_tier` value, and `fallback_tier = 'none'` on empty unchanged. *(completed)*
+- [x] In `literature-search.sh`'s `do_multi_search()`: same reordering and same derivation; leave the
+      conservative `query_error` aggregation block itself byte-identical. *(completed)*
+- [x] Rewrite each site's comment to state the implemented contract (empty + `query_error` null =>
+      genuine zero-result; empty + non-null => retrieval broke; non-empty => `fallback_tier != 'bm25'`). *(completed)*
+- [x] Extend `fts5-query-semantics.md` with (i) the short-query variant of bareword-AND poisoning by a
       single out-of-vocabulary term, naming `--multi` per-term recall as the existing mitigation, and
       (ii) the three-way envelope rule above as the raw-JSON consumer's checkable test. Use a neutral
-      illustrative example — no originating-run query string, theorem number, or count.
-- [ ] Review this doc's registration description — its `index-entries.json` `summary` field — against
+      illustrative example — no originating-run query string, theorem number, or count. *(completed)*
+- [x] Review this doc's registration description — its `index-entries.json` `summary` field — against
       the new content and record a stated conclusion either way; a repo-wide grep found no extension
-      `README.md` row for this doc, so the `summary` is its only registration description (re-confirm).
-- [ ] Regenerate the coupled `line_count`: `bash .claude/scripts/generate-context-line-counts.sh --write`
-      (writes the source store; never hand-edit the field), then `--check`.
+      `README.md` row for this doc, so the `summary` is its only registration description (re-confirm). *(completed: summary text updated to mention the OOV variant and the three-way rule, not merely reviewed-and-left-unchanged)*
+- [x] Regenerate the coupled `line_count`: `bash .claude/scripts/generate-context-line-counts.sh --write`
+      (writes the source store; never hand-edit the field), then `--check`. *(completed: 142 -> 188; --check reports CHECK PASSED for this entry, 0 mismatch)*
 
 **Timing**: 1 hour
 
