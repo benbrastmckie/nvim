@@ -72,7 +72,7 @@ next_project_number: 921
 
 888 [PLANNED] — Translation extension: the five root files and the twelve...
   └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
-896 [RESEARCHING] — Admission reads what a dispatch will write: a subtractive...
+896 [RESEARCHED] — Admission reads what a dispatch will write: a subtractive...
 898 [RESEARCHING] — Make gate verdicts and cost measurements load-aware
 
 ## Tasks
@@ -159,7 +159,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researched)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -194,7 +194,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #896 (researched)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896
@@ -465,10 +465,11 @@ DONE WHEN. The census is recorded; each fixed-criterion gate has a chosen shape;
 ---
 
 ### 896. Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 798, Task 877
+- **Research**: [896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md]
 
 **Description**: Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.
 

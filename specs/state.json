@@ -2201,7 +2201,7 @@
     {
       "project_number": 896,
       "project_name": "reviewed_subtractive_file_scope_correction",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Admission reads what a dispatch will write: a subtractive file_scope correction and phase-aware collision",
       "description": "Two corrections to how admission reads what a dispatch will write. Both are core-only findings from driving a real Bash-to-TypeScript port; the closed design record `port_pipeline_and_translation_extension_design` carries the account.\n\nPART 1 (896), a subtractive `file_scope` correction.\n- Defect: a declared `file_scope` can name the wrong path, most often a module directory guessed before research. The correcting mechanism unions the right entry beside the wrong one, so the wrong entry stays forever and admission collision, commit containment and staging derivation keep honouring a path the task never touches.\n- Constraint to preserve: the additive-only design guarantees no false negatives, since nothing subtracts. The remedy is therefore a reviewed removal, recorded, attributable and visible on the entry itself, in the spirit of the audit gate's recorded override. It is not an unreviewed `--file-scope-remove`.\n- Research first: the union-merge call sites and their consumers.\n- Edit target: `agent-system/extensions/core/scripts/update-task-status.sh` and its suite.\n\nPART 2 (897, archived), phase-aware collision.\n- Defect: batch collision admission is phase-blind. It defers a plan-phase dispatch behind a sibling implementation over a `file_scope` overlap, although a plan-phase dispatch writes only under `specs/`. The deferral buys nothing and costs a dispatch slot.\n- Establish before changing anything: that a plan-phase dispatch writes nothing outside `specs/`, measured against the planner's actual write surface. If any plan-phase write reaches outside, narrow the exemption to the paths that are safe or decline it with that measurement as the ground. A wrong exemption produces a real concurrent-write collision, which is worse than the deferral.\n- Edit targets: `agent-system/extensions/core/scripts/lib/batch-admission-lib.sh`, `orchestrate-batch-admit.sh` and their suites.\n\nDONE WHEN. A wrong `file_scope` entry can be removed through a path that records who removed it and why, and no consumer honours the removed entry; a removal without that record is refused; the planner's write surface is measured and recorded; a plan-phase dispatch is admitted beside an overlapping implementation where the measurement allows it, with a negative control showing two implementations still collide.",
@@ -2215,9 +2215,15 @@
         "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md",
+          "type": "report",
+          "summary": "Maps every file_scope union-merge call site and consumer in update-task-status.sh, proposes a reviewed --file-scope-remove/--file-scope-remove-reason pair recorded into a new append-only file_scope_removed audit field, and confirms task 897 (Part 2) is archived with no artifacts and out of scope."
+        }
+      ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T08:46:50Z",
+      "last_updated": "2026-12-24T09:07:44Z",
       "audit_verdict": {
         "proposal": {
           "id": "reviewed_subtractive_file_scope_correction",
@@ -2275,7 +2281,28 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798101957_a7178a_896"
+      "session_id": "sess_1798101957_a7178a",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained correction to one writer script (update-task-status.sh) plus its test suite and the schema/validator pair that must stay drift-test-synced, with a directly analogous audit_override precedent already fully mapped; no dependency waves or phase ordering are needed, just explicit edit sites and one verification pass.",
+        "evidence": [
+          "single writer script (update-task-status.sh) owns every file_scope mutation call site",
+          "5 files total: update-task-status.sh, its test suite, validate-state.sh, state-schema.json, state-management-schema.md",
+          "no consumer code change needed -- a real set-subtraction is transparently honoured by every existing reader",
+          "existing audit_override precedent in state-write.sh supplies the exact shape to mirror",
+          "verification is mechanical: existing test-validate-state.sh drift test plus a mirrored Case-11-shaped test block"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-24T09:07:44Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 898,

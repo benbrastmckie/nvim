@@ -1,0 +1,46 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md",
+      "summary": "Maps every file_scope union-merge call site and consumer in update-task-status.sh, proposes a reviewed --file-scope-remove/--file-scope-remove-reason pair recorded into a new append-only file_scope_removed audit field, and confirms task 897 (Part 2) is archived with no artifacts and out of scope."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798101957_a7178a_896",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "dispatch_seq": 4,
+  "findings_count": 8,
+  "next_steps": "Run /orchestrate 896 to create implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained correction to one writer script (update-task-status.sh) plus its test suite and the schema/validator pair that must stay drift-test-synced, with a directly analogous audit_override precedent already fully mapped; no dependency waves or phase ordering are needed, just explicit edit sites and one verification pass.",
+    "evidence": [
+      "single writer script (update-task-status.sh) owns every file_scope mutation call site",
+      "5 files total: update-task-status.sh, its test suite, validate-state.sh, state-schema.json, state-management-schema.md",
+      "no consumer code change needed -- a real set-subtraction is transparently honoured by every existing reader",
+      "existing audit_override precedent in state-write.sh supplies the exact shape to mirror",
+      "verification is mechanical: existing test-validate-state.sh drift test plus a mirrored Case-11-shaped test block"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "update-task-status.sh's file_scope is additive-only by design (--file-scope-add is a pure union-merge with no subtractive counterpart). Every consumer (file-scope-overlap.sh, territory-contention-lib.sh, git-commit-scoped.sh, git-commit-phase.sh, orchestrate-batch-admit.sh) reads .file_scope as a flat array of plain strings with no secondary lookup -- so a real set-subtraction removal would be transparently honoured by all of them with zero consumer-side code changes. The one precedent for a 'reviewed, recorded, attributable' escape hatch from an additive-only/gated design is state-write.sh's --audit-override REASON flag: a mandatory human-authored reason recorded verbatim into a new, permanent, mutually-exclusive-with-the-normal-path field on the entry.",
+      "category": "PATTERN",
+      "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["file_scope", "additive-only", "audit_override", "update-task-status.sh", "state-write.sh", "reviewed removal"]
+    },
+    {
+      "content": "Adding any new specs/state.json per-entry field requires updating both validate-state.sh's KNOWN_ENTRY_FIELDS array and context/schemas/state-schema.json's definitions.projectEntry.properties in the same change -- tests/test-validate-state.sh runs a drift test asserting set equality between the two (sorted, both directions) and fails loudly if only one side is updated.",
+      "category": "CONFIG",
+      "source_artifact": "specs/896_reviewed_subtractive_file_scope_correction/reports/01_reviewed-subtractive-file-scope-correction.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["validate-state.sh", "state-schema.json", "KNOWN_ENTRY_FIELDS", "drift test", "state.json schema"]
+    }
+  ]
+}
