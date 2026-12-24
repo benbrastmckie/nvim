@@ -1,7 +1,7 @@
 # Implementation Plan: Task #533
 
 - **Task**: 533 - Three repairs to Lean guard scripts, each a measured defect
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.25 hours
 - **Dependencies**: None
 - **Research Inputs**: `specs/archive/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md` (folded-in finding for REPAIR 2); no research report authored for this round
@@ -147,7 +147,7 @@ suite and fixtures), so the wave-1 grouping is a territory grouping, not a thema
 
 ---
 
-### Phase 1: Confirm REPAIR 1 Is Discharged [NOT STARTED]
+### Phase 1: Confirm REPAIR 1 Is Discharged [COMPLETED]
 
 **Goal**: Establish by measurement that the stale-replay defect is fixed, that its failing-first
 case exists and is load-bearing, and that the header's staleness policy agrees in writing with the
@@ -155,23 +155,27 @@ landed behaviour — or, if any of those three is false, close the specific gap 
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/lake-build-guard.sh` lines 219-227 (STALENESS
+- [x] Re-read `agent-system/extensions/core/scripts/lake-build-guard.sh` lines 219-227 (STALENESS
       POLICY condition 4) and 515-546 (`compute_scope_key()` and its STALE-SCRATCH-FILE FIX
       comment). Confirm the header's written policy predicts the file-argument case without the
-      reader consulting the implementation.
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` Test D (line
+      reader consulting the implementation. *(completed: confirmed — condition 4 and the
+      content-fold comment agree in writing, no gap)*
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` Test D (line
       1132), Test E (line 1160) and mutation L (line 1479). Confirm Test D runs
       `build -- env lean FILE`, rewrites FILE at the same path so its outcome changes, re-runs the
       identical command without `--no-share`, and asserts the new outcome; confirm Test E proves
       the fix did not disable sharing for that argument shape outright; confirm mutation L is the
-      failing-first demonstration (neutering the content fold turns Test D red).
-- [ ] Run `bash agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` from the
+      failing-first demonstration (neutering the content fold turns Test D red). *(completed:
+      confirmed — all three present and load-bearing exactly as described)*
+- [x] Run `bash agent-system/extensions/core/scripts/tests/test-lake-build-guard.sh` from the
       source store and confirm it reports 54 passed, 0 failed — the plan-time baseline, or better.
-- [ ] If and only if one of the three confirmations fails, close that specific gap: extend the
+      *(completed: 54 passed, 0 failed)*
+- [x] If and only if one of the three confirmations fails, close that specific gap: extend the
       header's policy text, or add the missing assertion to the suite, or correct
-      `compute_scope_key()`. Do not restructure anything that already holds.
-- [ ] Record the confirmation (or the gap closed) via `issue-record.sh` as it is observed, not
-      reconstructed at the end.
+      `compute_scope_key()`. Do not restructure anything that already holds. *(completed: not
+      triggered — all three confirmations held, empty diff)*
+- [x] Record the confirmation (or the gap closed) via `issue-record.sh` as it is observed, not
+      reconstructed at the end. *(completed)*
 
 **Timing**: 0.5 hours
 
