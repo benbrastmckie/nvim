@@ -439,6 +439,7 @@ FILE SCOPE: agent-system/extensions/sapience/scripts/sapience-remember.sh, agent
 - **Dependencies**: Task 900
 - **Research**: [898_load_aware_gate_verdicts/reports/01_load-aware-gate-verdicts.md]
 - **Plan**: [898_load_aware_gate_verdicts/plans/01_load-aware-gate-verdicts.md]
+- **Summary**: [898_load_aware_gate_verdicts/summaries/01_load-aware-gate-verdicts-summary.md]
 
 **Description**: Make gate verdicts and cost measurements load-aware, so a fixed timeout or benchmark band stops acting as a load detector.
 

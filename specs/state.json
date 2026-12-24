@@ -2524,6 +2524,11 @@
           "path": "specs/898_load_aware_gate_verdicts/plans/01_load-aware-gate-verdicts.md",
           "type": "plan",
           "summary": "Four-phase plan: load-aware gate verdicts in verify-deploy.sh; a cross-reference comment recording orchestrate-cycle-postflight.sh's already-chosen decline shape; regeneration of both cost artifacts at threshold 2.0 under a gated idle window; and the realized-state paragraph in the standing decision record."
+        },
+        {
+          "path": "specs/898_load_aware_gate_verdicts/summaries/01_load-aware-gate-verdicts-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all four phases, verification results, deviations, and follow-ups."
         }
       ],
       "created": "2026-12-18T01:21:07Z",
@@ -2595,7 +2600,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 13
-      }
+      },
+      "completion_summary": "Made every registered verify-deploy.sh gate load-aware: 31 content-correctness gates (plus shellcheck) now report a load-correlated timeout-kill as [INDETERMINATE] rather than FAIL, and Gate 8 additionally scales its inner per-suite bound with measured load (capped at 3x). Added full regression coverage for both behaviors and annotated orchestrate-cycle-postflight.sh's already-correct advisory handling. Cost-artifact regeneration (Part 2) was attempted under a confirmed-idle host but discovered a different blocker (the live /orchestrate batch's own batch-gate-pending marker silently corrupting measure-gate-costs.sh's output); the corruption was caught and reverted before commit, and Phase 3 closed COMPLETED WITH EXCLUSIONS with the finding fully documented in both the task record and the standing decision record."
     },
     {
       "project_number": 904,
