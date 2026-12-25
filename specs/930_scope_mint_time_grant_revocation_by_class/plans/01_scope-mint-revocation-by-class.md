@@ -150,23 +150,27 @@ command that mints one.
 
 ---
 
-### Phase 3: Suite Coverage for the Measured Interleaving [NOT STARTED]
+### Phase 3: Suite Coverage for the Measured Interleaving [COMPLETED]
 
 **Goal**: the interleaving that produced the defect, and the wrapper path, are both asserted.
 
 **Tasks**:
-- [ ] Add to `test-please-grant.sh` the measured interleaving: `/slice --pr` mints the series set,
+- [x] Add to `test-please-grant.sh` the measured interleaving: `/slice --pr` mints the series set,
       a `/please push origin <branch>` mint follows, the series grants are still live and a slice
       push through the guard is admitted; assert the symmetric case (series mint after a
-      `push_branch` mint leaves the branch grant live).
-- [ ] Assert a second `/slice --pr` mint replaces only earlier series grants.
-- [ ] Assert the deletion report: the mint's stdout names each deleted grant, and a flushed
-      `push_grant_revoked` event appears in the fixture's `specs/events.jsonl`.
-- [ ] Add a wrapper-path case to `test-please-grant.sh`: give the series fixture a deployed-shaped
+      `push_branch` mint leaves the branch grant live). *(completed)*
+- [x] Assert a second `/slice --pr` mint replaces only earlier series grants. *(completed)*
+- [x] Assert the deletion report: the mint's stdout names each deleted grant, and a flushed
+      `push_grant_revoked` event appears in the fixture's `specs/events.jsonl`. *(completed)*
+- [x] Add a wrapper-path case to `test-please-grant.sh`: give the series fixture a deployed-shaped
       `.claude/scripts/` tree (the `deployify` pattern already in `test-guard-git-push.sh`), mint
       the series, push a slice ref through the wrapper against the fixture's bare remote, and
-      assert the remote ref moved and exactly one grant was consumed.
-- [ ] Assert in `test-guard-git-push.sh` that a slice-ref refusal's stderr names `/slice --pr`.
+      assert the remote ref moved and exactly one grant was consumed. *(completed: deployify
+      helper copies from EXPLICIT source-store paths rather than this suite's own
+      deploy-tree-first PHOOK/GHOOK/LIB, since this repository's deployed tree pre-dates this
+      task's edits -- see progress/phase-3-progress.json's approaches_tried)*
+- [x] Assert in `test-guard-git-push.sh` that a slice-ref refusal's stderr names `/slice --pr`.
+      *(completed)*
 
 **Timing**: 1.25 hours
 

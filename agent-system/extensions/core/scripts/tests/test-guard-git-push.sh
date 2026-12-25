@@ -1067,6 +1067,32 @@ else
 fi
 
 # =====================================================================
+# BLOCKED-message command naming: a slice-shaped ref names /slice --pr; every other ref keeps
+# the unchanged /please push text. No grant is minted in either case -- the assertion is purely
+# on the refusal's own wording.
+# =====================================================================
+slice_msg_repo="$(make_push_fixture)"
+slice_msg_err="$( ( cd "$slice_msg_repo" && jq -n --arg c "git push origin slice/sid1/leaf" \
+  '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$HOOK" ) 2>&1 >/dev/null )"
+rm -rf "$slice_msg_repo"
+if printf '%s' "$slice_msg_err" | grep -qF "/slice --pr"; then
+  common_test_pass "BLOCKED message: a slice-shaped ref's refusal names /slice --pr"
+else
+  common_test_fail "BLOCKED message: slice-shaped ref" "$slice_msg_err"
+fi
+
+nonslice_msg_repo="$(make_push_fixture)"
+nonslice_msg_err="$( ( cd "$nonslice_msg_repo" && jq -n --arg c "git push origin feature-nonslice" \
+  '{tool_name:"Bash", tool_input:{command:$c}}' | bash "$HOOK" ) 2>&1 >/dev/null )"
+rm -rf "$nonslice_msg_repo"
+if printf '%s' "$nonslice_msg_err" | grep -qF "/please push origin feature-nonslice" \
+  && ! printf '%s' "$nonslice_msg_err" | grep -qF "/slice --pr"; then
+  common_test_pass "BLOCKED message: a non-slice ref's refusal keeps the unchanged /please push text, never naming /slice --pr"
+else
+  common_test_fail "BLOCKED message: non-slice ref" "$nonslice_msg_err"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

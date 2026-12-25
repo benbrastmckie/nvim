@@ -947,6 +947,78 @@ run_mint_series_in() {
   ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" jq -n --arg p "$prompt" '{prompt:$p}' | PUSH_GRANT_PROJECT_ROOT="$repo" bash "$PHOOK" 2>&1 )
 }
 
+# deployify_series_fixture <repo> -- gives <repo> a deployed-shaped .claude/{scripts,hooks}
+# tree (the same pattern test-guard-git-push.sh's own deployify applies), so that:
+#   (1) pg_audit_flush's own PG_EVENTS_APPEND (resolved relative to whichever push-grant-lib.sh
+#       copy a caller sourced) is a DEPLOYED events-append.sh copy, not the source-store one --
+#       the source-store one refuses via deploy-root-guard.sh's own structural check (its own
+#       SCRIPT_DIR is not under a .claude/ or .opencode/ tree), exactly as push-grant-lib.sh's
+#       own header comment on "Audit: buffer-then-flush" describes needing for this assertion;
+#   (2) git-push-granted.sh (the wrapper) can run at all, same reason.
+#
+# Copies from EXPLICIT SOURCE-STORE paths ($EXT_ROOT/core/..., $EXT_ROOT/git/...), deliberately
+# NEVER from PHOOK/GHOOK/LIB: those three resolve deploy-tree-first, so on a real repository
+# that already has an OLDER deployed .claude/ tree (the ordinary pre-redeploy state this phase
+# runs in -- deploy-headless.sh is Phase 4's own job, not this phase's), they would silently
+# pick up the STALE deployed copy instead of the source-store edit this phase just made,
+# making every assertion below exercise yesterday's code. This is this phase's declared
+# true-read mechanism for a pre-redeploy run (see this phase's own Verification criteria).
+SOURCE_LIB="${EXT_ROOT}/core/scripts/lib/push-grant-lib.sh"
+SOURCE_COMMON="${EXT_ROOT}/core/scripts/lib/common.sh"
+SOURCE_DEPLOY_GUARD="${EXT_ROOT}/core/scripts/deploy-root-guard.sh"
+SOURCE_EVENTS_APPEND="${EXT_ROOT}/core/scripts/events-append.sh"
+SOURCE_WRAPPER="${EXT_ROOT}/core/scripts/git-push-granted.sh"
+SOURCE_PHOOK="${EXT_ROOT}/git/hooks/please-grant.sh"
+SOURCE_GHOOK="${EXT_ROOT}/core/hooks/guard-git-push.sh"
+for f in "$SOURCE_LIB" "$SOURCE_COMMON" "$SOURCE_DEPLOY_GUARD" "$SOURCE_EVENTS_APPEND" \
+  "$SOURCE_WRAPPER" "$SOURCE_PHOOK" "$SOURCE_GHOOK"; do
+  [ -f "$f" ] || { echo "ERROR: expected source-store file at $f" >&2; exit 1; }
+done
+deployify_series_fixture() {
+  local repo="$1"
+  mkdir -p "${repo}/.claude/scripts/lib" "${repo}/.claude/hooks"
+  cp "$SOURCE_LIB" "${repo}/.claude/scripts/lib/push-grant-lib.sh"
+  cp "$SOURCE_COMMON" "${repo}/.claude/scripts/lib/common.sh"
+  cp "$SOURCE_DEPLOY_GUARD" "${repo}/.claude/scripts/deploy-root-guard.sh"
+  cp "$SOURCE_EVENTS_APPEND" "${repo}/.claude/scripts/events-append.sh"
+  cp "$SOURCE_WRAPPER" "${repo}/.claude/scripts/git-push-granted.sh"
+  cp "$SOURCE_PHOOK" "${repo}/.claude/hooks/please-grant.sh"
+  cp "$SOURCE_GHOOK" "${repo}/.claude/hooks/guard-git-push.sh"
+  chmod +x "${repo}/.claude/hooks/please-grant.sh" "${repo}/.claude/hooks/guard-git-push.sh" \
+    "${repo}/.claude/scripts/git-push-granted.sh" "${repo}/.claude/scripts/events-append.sh"
+}
+
+# run_mint_deployed_in / run_guard_deployed_in -- same shape as run_mint_series_in /
+# run_guard_series_in, but invoke the FIXTURE's own deployed-tree copies (deployify_series_fixture
+# above) rather than the suite-top-level PHOOK/GHOOK, so pg_audit_flush's events-append.sh
+# resolution lands on a deployed copy too.
+run_mint_deployed_in() {
+  local repo="$1" prompt="$2"
+  ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" jq -n --arg p "$prompt" '{prompt:$p}' \
+    | PUSH_GRANT_PROJECT_ROOT="$repo" bash "${repo}/.claude/hooks/please-grant.sh" 2>&1 )
+}
+
+run_guard_deployed_in() {
+  local repo="$1" cmd="$2" code
+  ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" jq -n --arg c "$cmd" '{tool_name:"Bash", tool_input:{command:$c}}' \
+    | PUSH_GRANT_PROJECT_ROOT="$repo" bash "${repo}/.claude/hooks/guard-git-push.sh" ) >/dev/null 2>/dev/null
+  echo $?
+}
+
+# flush_deployed_in <repo> -- flushes the pending-audit buffer through the FIXTURE's own
+# deployed push-grant-lib.sh/events-append.sh copies, so the flushed push_grant_* events land
+# in the fixture's own specs/events.jsonl for inspection.
+flush_deployed_in() {
+  local repo="$1"
+  ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" PUSH_GRANT_KEY_PATH="$PUSH_GRANT_KEY_PATH" \
+    PUSH_GRANT_DIR="$PUSH_GRANT_DIR" bash -c '
+      set +u
+      # shellcheck source=/dev/null
+      source "'"${repo}"'/.claude/scripts/lib/push-grant-lib.sh" >/dev/null 2>&1
+      pg_audit_flush
+    ' ) >/dev/null 2>&1
+}
+
 # run_guard_series_in <repo> <command> -- echoes the guard's exit code, with the same override.
 run_guard_series_in() {
   local repo="$1" cmd="$2" code
@@ -1140,6 +1212,103 @@ if [ "$ps_matcher_ok" -eq 1 ]; then
   common_test_pass "push_slice_series matcher: only a concrete slice ref inside the pattern's own series matches; a wider pattern, a nested id, a non-slice ref and a non-wildcard pattern all do not"
 else
   common_test_fail "push_slice_series matcher: one or more rows mismatched" ""
+fi
+
+# --- scoped mint-time revocation (per-class buckets) -----------------------------------------
+# The measured interleaving from the task description: a typed `/slice --pr` minted a series
+# set, a separate `/please push` minted a push_branch grant seconds later, and every series
+# grant was deleted unused. These cases assert the fix: a mint of one bucket never deletes a
+# live grant of the other bucket, in either order, and a second series mint replaces only the
+# earlier series grants.
+
+# Interleaving A: series mint, then a push_branch mint -- the series grants must survive, and a
+# slice push through the guard must still be admitted afterward.
+repo="$(make_series_fixture s1)"
+deployify_series_fixture "$repo"
+run_mint_deployed_in "$repo" "/slice --pr" >/dev/null
+il_series_only="$(grant_count_in "$repo")"
+run_mint_deployed_in "$repo" "/please push origin feature-x" >/dev/null
+il_after_branch="$(grant_count_in "$repo")"
+il_push_code="$(run_guard_deployed_in "$repo" "git push origin slice/s1/a")"
+rm -rf "$repo"
+if [ "$il_series_only" -eq 2 ] && [ "$il_after_branch" -eq 3 ] && [ "$il_push_code" -eq 0 ]; then
+  common_test_pass "scoped revoke interleaving: a /please push mint after /slice --pr leaves the series grants live (2 -> 3, never 1), and a slice push through the guard is still admitted"
+else
+  common_test_fail "scoped revoke interleaving: series survives push_branch mint" "series_only=$il_series_only after_branch=$il_after_branch push_code=$il_push_code"
+fi
+
+# Interleaving B (symmetric): a push_branch mint, then a series mint -- the earlier push_branch
+# grant (same file) must survive untouched.
+repo="$(make_series_fixture s1)"
+deployify_series_fixture "$repo"
+run_mint_deployed_in "$repo" "/please push origin feature-x" >/dev/null
+il2_branch_file="$(grant_files_in "$repo" | head -n1)"
+run_mint_deployed_in "$repo" "/slice --pr" >/dev/null
+il2_total="$(grant_count_in "$repo")"
+il2_branch_survived=0
+[ -e "$il2_branch_file" ] && il2_branch_survived=1
+rm -rf "$repo"
+if [ "$il2_total" -eq 3 ] && [ "$il2_branch_survived" -eq 1 ]; then
+  common_test_pass "scoped revoke interleaving (reverse): a /slice --pr mint after a /please push mint leaves the earlier push_branch grant live, same file"
+else
+  common_test_fail "scoped revoke interleaving (reverse)" "total=$il2_total branch_survived=$il2_branch_survived"
+fi
+
+# A second series mint replaces only the earlier series grants -- the unrelated push_branch
+# grant minted in between stays live and untouched throughout.
+repo="$(make_series_fixture s1)"
+deployify_series_fixture "$repo"
+run_mint_deployed_in "$repo" "/please push origin feature-x" >/dev/null
+sr_branch_file="$(grant_files_in "$repo" | head -n1)"
+run_mint_deployed_in "$repo" "/slice --pr" >/dev/null
+sr_first_series="$(grant_files_in "$repo" | grep -vF "$sr_branch_file" | sort)"
+run_mint_deployed_in "$repo" "/slice --pr" >/dev/null
+sr_second_series="$(grant_files_in "$repo" | grep -vF "$sr_branch_file" | sort)"
+sr_total="$(grant_count_in "$repo")"
+sr_branch_survived=0
+[ -e "$sr_branch_file" ] && sr_branch_survived=1
+rm -rf "$repo"
+if [ "$sr_total" -eq 3 ] && [ "$sr_branch_survived" -eq 1 ] && [ -n "$sr_first_series" ] \
+  && [ -n "$sr_second_series" ] && [ "$sr_first_series" != "$sr_second_series" ]; then
+  common_test_pass "scoped revoke: a second /slice --pr mint replaces only the earlier series grants (new file set), never the unrelated push_branch grant"
+else
+  common_test_fail "scoped revoke: second series mint replacement" "total=$sr_total branch_survived=$sr_branch_survived first=[$sr_first_series] second=[$sr_second_series]"
+fi
+
+# Deletion report: a mint's stdout names each deleted grant, and a flushed push_grant_revoked
+# event reaches specs/events.jsonl. Minting the same push_branch class twice in a row is the
+# simplest real revoke-then-mint sequence available through the hook's own grammar.
+repo="$(make_series_fixture s1)"
+deployify_series_fixture "$repo"
+run_mint_deployed_in "$repo" "/please push origin feature-x" >/dev/null
+dr_out="$(run_mint_deployed_in "$repo" "/please push origin feature-x")"
+flush_deployed_in "$repo"
+dr_events="$(cat "${repo}/specs/events.jsonl" 2>/dev/null)"
+rm -rf "$repo"
+if printf '%s' "$dr_out" | grep -qF "revoked grant: class=push_branch remote=origin ref=feature-x" \
+  && printf '%s' "$dr_events" | grep -q '"event_type":"push_grant_revoked"'; then
+  common_test_pass "deletion report: a mint's stdout names the deleted grant, and a flushed push_grant_revoked event reaches specs/events.jsonl"
+else
+  common_test_fail "deletion report" "out=$dr_out events=$dr_events"
+fi
+
+# Wrapper path: a live series grant admits a slice push through git-push-granted.sh against the
+# fixture's own bare remote, consuming exactly one grant.
+repo="$(make_series_fixture s1)"
+bare_remote="$(dirname "$repo")/bare.git"
+deployify_series_fixture "$repo"
+run_mint_deployed_in "$repo" "/slice --pr" >/dev/null
+wp_before="$(grant_count_in "$repo")"
+wp_out="$( ( cd "$repo" && PUSH_GRANT_PROJECT_ROOT="$repo" bash .claude/scripts/git-push-granted.sh --remote origin --ref slice/s1/a ) 2>&1 )"
+wp_code=$?
+wp_after="$(grant_count_in "$repo")"
+wp_remote_has_ref=1
+git -C "$bare_remote" show-ref --verify --quiet refs/heads/slice/s1/a && wp_remote_has_ref=0
+rm -rf "$repo" "$bare_remote"
+if [ "$wp_before" -eq 2 ] && [ "$wp_code" -eq 0 ] && [ "$wp_after" -eq 1 ] && [ "$wp_remote_has_ref" -eq 0 ]; then
+  common_test_pass "wrapper path: git-push-granted.sh consumes a push_slice_series grant for a slice ref, lands it on the remote, and consumes exactly one grant"
+else
+  common_test_fail "wrapper path" "before=$wp_before code=$wp_code after=$wp_after remote_has_ref=$wp_remote_has_ref out=$wp_out"
 fi
 
 # Summary
