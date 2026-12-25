@@ -2357,24 +2357,41 @@ else
   common_test_fail "static check: could not locate STEP 4 / STEP 4b heading bounds" "start=[${step4_start_line}] end=[${step4_end_line}]"
 fi
 
-# 7. Trigger (A)'s definition does not name path_unassigned as a reachable fresh-draft refusal
-#    (the dead-trigger guard), and (since the unclaimed-deletion-or-rename fix) DOES name
-#    unclaimed_deletion_or_rename as reachable, pinned exactly as path_in_two_slices and
-#    glob_empty already are.
+# 7. Trigger (A)'s definition names exactly the two refusals a narrowed fresh draft can still
+#    reach -- depends_on_cycle and unclaimed_deletion_or_rename -- and names none of
+#    path_unassigned, path_in_two_slices or glob_empty as reachable: `narrow` produced the
+#    candidate, so a trigger keyed on any of those three would be dead (the dead-trigger guard).
 trigger_a_reachable_line="$(grep -n 'reachable refusal set here is exactly' "$CMD" || true)"
 if [ -n "$trigger_a_reachable_line" ]; then
   trigger_a_window_start="$(printf '%s' "$trigger_a_reachable_line" | head -1 | cut -d: -f1)"
   trigger_a_window="$(sed -n "${trigger_a_window_start},$((trigger_a_window_start + 2))p" "$CMD")"
-  if printf '%s' "$trigger_a_window" | grep -q 'path_in_two_slices' \
-    && printf '%s' "$trigger_a_window" | grep -q 'glob_empty' \
+  if printf '%s' "$trigger_a_window" | grep -q 'depends_on_cycle' \
     && printf '%s' "$trigger_a_window" | grep -q 'unclaimed_deletion_or_rename' \
+    && ! printf '%s' "$trigger_a_window" | grep -q 'path_in_two_slices' \
+    && ! printf '%s' "$trigger_a_window" | grep -q 'glob_empty' \
     && ! printf '%s' "$trigger_a_window" | grep -q 'path_unassigned'; then
-    common_test_pass "static check: trigger (A)'s reachable-set definition names path_in_two_slices, glob_empty, and unclaimed_deletion_or_rename, and does not name path_unassigned as reachable (dead-trigger guard)"
+    common_test_pass "static check: trigger (A)'s reachable-set definition names depends_on_cycle and unclaimed_deletion_or_rename, and names none of path_unassigned, path_in_two_slices or glob_empty as reachable (dead-trigger guard)"
   else
-    common_test_fail "static check: trigger (A)'s reachable-set definition is missing expected codes, or wrongly names path_unassigned as reachable" "$trigger_a_window"
+    common_test_fail "static check: trigger (A)'s reachable-set definition is missing expected codes, or wrongly names a code narrow makes unreachable" "$trigger_a_window"
   fi
 else
   common_test_fail "static check: could not locate trigger (A)'s reachable-set definition in commands/slice.md" "$trigger_a_reachable_line"
+fi
+
+# 7b. Both drafting branches route through the one `narrow` call, and no sentence of the
+#     command prescribes removing a file_scope entry as the remedy for a drafting refusal.
+#     The second half is a line-level scan: any line pairing a removal verb with file_scope
+#     must also carry "never", "no " or "not" -- i.e. every such line is a prohibition.
+narrow_call_hits="$(grep -c -F 'slice-series.sh narrow' "$CMD" || true)"
+goal_branch_narrow="$(sed -n '/^\*\*When `slice_grain == "goal"`\*\*/,/^\*\*The diff is a defect detector/p' "$CMD" | grep -c -F 'slice-series.sh narrow' || true)"
+milestone_branch_narrow="$(sed -n '/^\*\*When `slice_grain == "milestone"`\*\*/,/^\*\*When the included milestones cannot be partitioned/p' "$CMD" | grep -c -F 'bash .claude/scripts/slice-series.sh narrow' || true)"
+removal_remedy_hits="$(grep -nE 'file_scope' "$CMD" | grep -iE '\b(remov|delet|drop)[a-z]*\b' | grep -viE '\b(never|no|not|neither)\b' || true)"
+if [ "${narrow_call_hits:-0}" -ge 2 ] && [ "${goal_branch_narrow:-0}" -ge 1 ] && [ "${milestone_branch_narrow:-0}" -eq 1 ] \
+  && grep -qF 'ever grounds for removing a `file_scope` entry' "$CMD" \
+  && [ -z "$removal_remedy_hits" ]; then
+  common_test_pass "static check: both drafting branches route through slice-series.sh narrow, and no line prescribes removing a file_scope entry as a refusal remedy"
+else
+  common_test_fail "static check: narrow routing / no-removal remedy" "narrow_calls=${narrow_call_hits} goal=${goal_branch_narrow} milestone=${milestone_branch_narrow} removal_lines=[${removal_remedy_hits}]"
 fi
 
 # =====================================================================
@@ -4857,9 +4874,10 @@ if [ -n "$ar_step4_line" ] && [ -n "$ar_step4b_line" ]; then
   else
     common_test_fail "all-ready: STEP 4 drafter" "stop_at_first_hits=${ar_stop_at_first}"
   fi
-  # 5. The drafter emits the trailing-slash directory form and names the dir/* silent drop.
+  # 5. The narrowing step keeps the trailing-slash directory form, forbids hand-retyping an
+  #    entry, and names the dir/* silent drop by its refusal code.
   if printf '%s\n' "$ar_step4_body" | grep -qF 'TRAILING-SLASH directory form' \
-    && printf '%s\n' "$ar_step4_body" | grep -qF 'and never a literal enumeration' \
+    && printf '%s\n' "$ar_step4_body" | grep -qF "Entry forms are \`narrow\`'s output, never retyped" \
     && printf '%s\n' "$ar_step4_body" | grep -qF 'glob_drops_nested_paths'; then
     common_test_pass "all-ready: STEP 4's narrowing step emits the trailing-slash form and names the dir/* silent drop by its refusal code"
   else
@@ -5371,8 +5389,8 @@ fi
 if printf '%s' "$a_paths" | jq -e 'index("dirA/x.txt") != null and index("solo/only.txt") != null' >/dev/null 2>&1 \
   && printf '%s' "$NARROW_OUT" | jq -e '
       (.report.pending_overlap | map(.path)) == ["dirA/x.txt", "solo/only.txt"]
-      and (.report.pending_overlap | all(.owner == "A" and .pending == ["P"]))
-      and .report.pending == ["later/pending.txt"]
+      and (.report.pending_overlap | all(.owner == "A" and .claimants == ["P"]))
+      and .report.pending == [{"path": "later/pending.txt", "claimants": ["P"]}]
       and (.document.not_landing | index("later/pending.txt")) != null' >/dev/null 2>&1; then
   common_test_pass "narrow cases 7-8: a pending claim never takes a path from an included slice, and a pending-only path is folded and reported pending"
 else
