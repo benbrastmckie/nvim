@@ -10,8 +10,8 @@
 # forge. Grepping this file for any of the forbidden WRITE-shaped invocations (outside this
 # header) returns nothing; the test suite asserts it over the script's non-comment lines.
 #
-# SUBCOMMANDS (exactly eight; any other argument, including none, is a named refusal)
-# -------------------------------------------------------------------------------------
+# SUBCOMMANDS (any other argument, including none, is a named refusal)
+# ----------------------------------------------------------------------
 #   reconcile                  Takes NO document-path argument (the one exception to the
 #                               CANDIDATE-DOCUMENT convention below): brings TWO layers up to
 #                               date before anything else reads them. The SERIES layer globs
@@ -82,6 +82,68 @@
 #                               order); (e) every slice is at or under the bar or carries one of
 #                               the two accepted over_bar_reason values. Prints the counts a
 #                               caller's proposal table needs.
+#   narrow <document-path|->   Turns a SKELETON document -- the fields `check` reads, with each
+#                               slice's `paths` holding an UN-NARROWED union of declared entries
+#                               (for example a milestone's member file_scope union), slices in
+#                               series order -- into a candidate `check` accepts, and reports what
+#                               it decided. Writes nothing; prints one JSON object on stdout,
+#                               `{"document": ..., "report": ...}`. An optional top-level
+#                               `pending_claims` array of `{id, paths}` objects names claims that
+#                               belong to work NOT in this cut; it never changes which slice owns
+#                               a path and is used only to classify the fold (below). It is
+#                               removed from the emitted document. Path-grain only: a slice
+#                               declaring `cut_commit` refuses (10). The rules, in order:
+#                                 1. MATCHING is _ss_path_matches_glob, the matcher `check` uses,
+#                                    against `git diff --name-only <target> <work_ref>` -- the
+#                                    same enumeration ss_check_assignment_and_globs runs. A
+#                                    directory-form entry (`dir/`) keeps its whole territory, and
+#                                    a `D`-status path is in that enumeration, so a declared
+#                                    deletion stays in `paths`.
+#                                 2. AN ENTRY MATCHING NO DIFFERENCE PATH is dropped from this
+#                                    cut (it would refuse 25).
+#                                 3. A PATH UNDER THE STANDING HOLD-BACK (SS_STANDING_NOT_LANDING)
+#                                    is never claimed by a narrowed slice, so an entry reaching
+#                                    only such paths is dropped: task artifacts never land in a
+#                                    slice, and two unions naming the same bookkeeping file would
+#                                    otherwise refuse 24.
+#                                 4. ONE OWNER PER CLAIMED PATH. A slice claiming the path by an
+#                                    entry that names exactly that one path (no wildcard, no
+#                                    trailing slash) outranks a slice reaching it through a
+#                                    pattern or directory entry; among equally specific
+#                                    claimants the earliest slice in document order owns it. No
+#                                    claim is removed from any declaration -- only this cut's
+#                                    `paths` are narrowed.
+#                                 5. ENTRY REBUILDING. An entry whose every matched path its own
+#                                    slice owns survives verbatim; any other entry is replaced by
+#                                    the individual paths that slice still owns through it
+#                                    (glob-escaped, so a path containing a wildcard character
+#                                    names only itself). A one-level `dir/*` entry reaching a
+#                                    nested path is always replaced the same way, since it would
+#                                    refuse 40. A slice left with no paths is omitted, reported,
+#                                    and removed from every remaining slice's `depends_on`.
+#                                 6. RENAMES. For each `R###` pair whose NEW half a slice owns,
+#                                    the OLD half is added to that slice's `old_path_claims`
+#                                    (alongside any `old_path_claims` the skeleton already
+#                                    carried). A declaration naming only one half of a rename is
+#                                    enough.
+#                                 7. THE FOLD. Every difference path of status other than `D`
+#                                    that no slice owns, that no `not_landing` entry of the
+#                                    skeleton already matches, and that the standing hold-back
+#                                    does not cover is appended to `not_landing`. It is reported
+#                                    `pending` when a `pending_claims` entry matches it and
+#                                    `defect` otherwise. An unowned `D` path, and the old half of
+#                                    a rename whose new half is unowned, are left unclaimed and
+#                                    reported, so `check` still refuses them by name (36).
+#                               No `depends_on` edge is derived: ownership follows specificity,
+#                               so derived edges could point both ways between two slices.
+#                               The `report` object carries `counts`; `slices` (per kept slice:
+#                               `id`, `owned`, `entries`, `old_path_claims`); `shared` (each path
+#                               two or more slices claimed: `path`, `owner`, `others`);
+#                               `pending_overlap` (each owned path a `pending_claims` entry also
+#                               matches: `path`, `owner`, `pending`); `pending` and `defect` (the
+#                               two halves of the fold); `omitted_slices`; and
+#                               `unclaimed_deletions` (`path`, `status`). Running `narrow` on its
+#                               own emitted document reproduces that document.
 #   build [--only <id>] <document-path|->   Turns an approved series document into one commit
 #                               per buildable slice (private index overlay, write-tree,
 #                               commit-tree) and moves each slice's ref by compare-and-swap.
@@ -338,6 +400,7 @@
 # USAGE
 # -----
 #   slice-series.sh check <document-path|->
+#   slice-series.sh narrow <document-path|->
 #   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
 #   slice-series.sh next <document-path|->
@@ -476,7 +539,7 @@ PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 cd "$PROJECT_ROOT" || exit 1
 
 ss_usage() {
-  echo "Usage: $0 {check|status|next} <document-path|->" >&2
+  echo "Usage: $0 {check|narrow|status|next} <document-path|->" >&2
   echo "       $0 build [--only <id>] <document-path|->" >&2
   echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
@@ -1615,6 +1678,406 @@ ss_cmd_check() {
   ss_print_unfinished_milestone_notes
   ss_check_bar
   ss_print_generated_line
+}
+
+# _ss_glob_escape <path> -- sets SS_ESCAPED to <path> with every character
+# _ss_path_matches_glob (and git's `:(glob)` pathspec) reads as a wildcard backslash-escaped, so
+# the result names exactly that one path under both matchers. A result variable, never
+# "$(...)": `narrow` calls this once per emitted path and a fork per path is the whole cost.
+SS_ESCAPED=""
+_ss_glob_escape() {
+  SS_ESCAPED="$1"
+  case "$SS_ESCAPED" in
+    *[\\\*\?\[]*) ;;
+    *) return 0 ;;
+  esac
+  SS_ESCAPED="${SS_ESCAPED//\\/\\\\}"
+  SS_ESCAPED="${SS_ESCAPED//\*/\\*}"
+  SS_ESCAPED="${SS_ESCAPED//\?/\\?}"
+  SS_ESCAPED="${SS_ESCAPED//\[/\\[}"
+}
+
+# _ss_entry_names_one_path <entry> -- succeeds when <entry> can match at most ONE path under
+# _ss_path_matches_glob: it has no trailing slash and no unescaped wildcard character. Sets
+# SS_ENTRY_PATH to the path it names (backslash escapes removed). This is `narrow`'s whole
+# definition of a specific claim, and it is also what lets such an entry be resolved by one
+# lookup instead of a scan of the difference -- for an entry of this shape the lookup and
+# _ss_path_matches_glob agree by construction, since a pattern with no live wildcard matches
+# exactly the string it spells.
+SS_ENTRY_PATH=""
+_ss_entry_names_one_path() {
+  local e="$1"
+  case "$e" in
+    */) return 1 ;;
+  esac
+  case "$e" in
+    *[\\\*\?\[]*) ;;
+    *)
+      SS_ENTRY_PATH="$e"
+      return 0
+      ;;
+  esac
+  local stripped="${e//\\?/}"
+  case "$stripped" in
+    *[\*\?\[]*) return 1 ;;
+  esac
+  local out="" i=0 n="${#e}" c
+  while [ "$i" -lt "$n" ]; do
+    c="${e:i:1}"
+    if [ "$c" = "\\" ] && [ $((i + 1)) -lt "$n" ]; then
+      i=$((i + 1))
+      c="${e:i:1}"
+    fi
+    out="${out}${c}"
+    i=$((i + 1))
+  done
+  SS_ENTRY_PATH="$out"
+  return 0
+}
+
+# ss_cmd_narrow <document-path|-> -- turns a skeleton document whose slices carry un-narrowed
+# unions into a candidate `check` accepts, and reports what it decided. The rules are stated
+# once, in this script's header under the `narrow` subcommand; the numbered comments below point
+# at them rather than restating them. Writes nothing: the only output is one JSON object on
+# stdout.
+#
+# Shape of the work: every matching decision is made here in bash, through
+# _ss_path_matches_glob, so `narrow` and `check` can never disagree about what an entry reaches;
+# the decisions are then handed to one jq program as a flat record stream (record separator
+# \x1e, field separator \x1f) that only assembles the two output objects. The document itself
+# reaches jq through a process substitution, never an argument, because a union-bearing skeleton
+# routinely exceeds the kernel's per-argument size limit.
+ss_cmd_narrow() {
+  ss_load_document "$1"
+  ss_check_landing_mode
+  ss_resolve_commits pin
+  ss_check_ancestor
+  if ! printf '%s' "$SS_DOC" | jq -e 'all(.slices[]; (.cut_commit // "") == "")' >/dev/null 2>&1; then
+    ss_refuse 10 document_invalid "narrow resolves path-grain slices only; a slice declaring cut_commit has no paths to narrow"
+  fi
+  if ! printf '%s' "$SS_DOC" | jq -e '
+      (.pending_claims // []) as $pc
+      | ($pc | type) == "array"
+        and all($pc[]; type == "object" and ((.paths // []) | type) == "array")' >/dev/null 2>&1; then
+    ss_refuse 10 document_invalid "pending_claims must be an array of {id, paths} objects when present"
+  fi
+
+  local us=$'\x1f' rs=$'\x1e'
+
+  # The difference, enumerated exactly as ss_check_assignment_and_globs enumerates it (rule 1).
+  local -a dp=()
+  mapfile -d '' -t dp < <(git diff --name-only -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+  local n_dp="${#dp[@]}"
+  local -A p_idx=()
+  local i
+  for ((i = 0; i < n_dp; i++)); do
+    [ -n "${dp[i]}" ] && p_idx["${dp[i]}"]="$i"
+  done
+
+  # Statuses and rename pairs, from the same rename-aware enumeration
+  # ss_check_no_unclaimed_deletions runs. ren_old maps a rename's NEW path to its OLD path.
+  local -A p_status=() ren_old=()
+  local -a tokens=()
+  mapfile -d '' -t tokens < <(git diff --find-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT")
+  local n_tok="${#tokens[@]}" status
+  i=0
+  while [ "$i" -lt "$n_tok" ]; do
+    status="${tokens[i]}"
+    i=$((i + 1))
+    case "$status" in
+      R*)
+        if [ -n "${tokens[i + 1]:-}" ]; then
+          p_status["${tokens[i + 1]}"]="R"
+          ren_old["${tokens[i + 1]}"]="${tokens[i]}"
+        fi
+        i=$((i + 2))
+        ;;
+      *)
+        [ -n "${tokens[i]:-}" ] && p_status["${tokens[i]}"]="${status:0:1}"
+        i=$((i + 1))
+        ;;
+    esac
+  done
+
+  # Rule 3: a difference path under the standing hold-back is never claimed.
+  local -a standing=()
+  local standing_pattern standing_total=0
+  for ((i = 0; i < n_dp; i++)); do
+    standing[i]=0
+    for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
+      if _ss_path_matches_glob "${dp[i]}" "$standing_pattern"; then
+        standing[i]=1
+        standing_total=$((standing_total + 1))
+        break
+      fi
+    done
+  done
+
+  # Pass 1 over every declared entry, in document order: what it reaches (rules 1 and 2), and
+  # which slices claim each path, how specifically (rule 4). claimants[i] is the ordered list of
+  # distinct slice indices claiming path i; first_specific[i] is the earliest slice naming
+  # exactly that path.
+  local -a e_slice=() e_pat=() e_match=()
+  local -a claimants=() first_specific=()
+  local entry s pat matches specific n_e=0
+  while IFS= read -r -d '' entry; do
+    [ -n "$entry" ] || continue
+    s="${entry%%"$us"*}"
+    pat="${entry#*"$us"}"
+    [ -n "$pat" ] || continue
+    matches=""
+    if _ss_entry_names_one_path "$pat"; then
+      specific=1
+      matches="${p_idx["$SS_ENTRY_PATH"]:-}"
+    else
+      specific=0
+      for ((i = 0; i < n_dp; i++)); do
+        if _ss_path_matches_glob "${dp[i]}" "$pat"; then
+          matches="${matches}${matches:+ }${i}"
+        fi
+      done
+    fi
+    [ -n "$matches" ] || continue
+    e_slice[n_e]="$s"
+    e_pat[n_e]="$pat"
+    e_match[n_e]="$matches"
+    n_e=$((n_e + 1))
+    for i in $matches; do
+      [ "${standing[i]}" -eq 1 ] && continue
+      case " ${claimants[i]:-} " in
+        *" ${s} "*) ;;
+        *) claimants[i]="${claimants[i]:+${claimants[i]} }${s}" ;;
+      esac
+      if [ "$specific" -eq 1 ] && [ -z "${first_specific[i]:-}" ]; then
+        first_specific[i]="$s"
+      fi
+    done
+  done < <(printf '%s' "$SS_DOC" | jq -j '
+    def sep: "\u001f";
+    .slices | to_entries[] | .key as $s
+    | (.value.paths // [])[] | select(type == "string")
+    | ($s | tostring) + sep + . + "\u0000"')
+
+  # Rule 4: one owner per claimed path.
+  local -a owner=()
+  local -A owned_count=()
+  local owned_total=0
+  for ((i = 0; i < n_dp; i++)); do
+    [ -n "${claimants[i]:-}" ] || continue
+    owner[i]="${first_specific[i]:-${claimants[i]%% *}}"
+    owned_count["${owner[i]}"]=$((${owned_count["${owner[i]}"]:-0} + 1))
+    owned_total=$((owned_total + 1))
+  done
+
+  # Rule 5: rebuild each slice's entries.
+  local recs="" e all prefix rest
+  for ((e = 0; e < n_e; e++)); do
+    s="${e_slice[e]}"
+    pat="${e_pat[e]}"
+    all=1
+    for i in ${e_match[e]}; do
+      if [ "${owner[i]:-}" != "$s" ]; then
+        all=0
+        break
+      fi
+    done
+    if [ "$all" -eq 1 ]; then
+      case "$pat" in
+        */\*\*) ;;
+        */\*)
+          # The one shape `check` and `build` match differently (40): expand it whenever it
+          # reaches a path nested below its own directory.
+          prefix="${pat%\*}"
+          for i in ${e_match[e]}; do
+            case "${dp[i]}" in
+              "${prefix}"*) rest="${dp[i]#"$prefix"}" ;;
+              *) rest="/" ;;
+            esac
+            case "$rest" in
+              */*)
+                all=0
+                break
+                ;;
+            esac
+          done
+          ;;
+      esac
+    fi
+    if [ "$all" -eq 1 ]; then
+      recs="${recs}P${us}${s}${us}${pat}${rs}"
+    else
+      for i in ${e_match[e]}; do
+        [ "${owner[i]:-}" = "$s" ] || continue
+        _ss_glob_escape "${dp[i]}"
+        recs="${recs}P${us}${s}${us}${SS_ESCAPED}${rs}"
+      done
+    fi
+  done
+
+  # What the skeleton's own not_landing already holds back, and what pending_claims reach.
+  # pend[i] is the ordered list of distinct pending_claims indices matching path i.
+  local -a nl_hit=() pend=()
+  while IFS= read -r -d '' entry; do
+    [ -n "$entry" ] || continue
+    if _ss_entry_names_one_path "$entry"; then
+      i="${p_idx["$SS_ENTRY_PATH"]:-}"
+      [ -n "$i" ] && nl_hit[i]=1
+    else
+      for ((i = 0; i < n_dp; i++)); do
+        _ss_path_matches_glob "${dp[i]}" "$entry" && nl_hit[i]=1
+      done
+    fi
+  done < <(printf '%s' "$SS_DOC" | jq -j '(.not_landing // [])[] | select(type == "string") | . + "\u0000"')
+  while IFS= read -r -d '' entry; do
+    [ -n "$entry" ] || continue
+    s="${entry%%"$us"*}"
+    pat="${entry#*"$us"}"
+    [ -n "$pat" ] || continue
+    matches=""
+    if _ss_entry_names_one_path "$pat"; then
+      matches="${p_idx["$SS_ENTRY_PATH"]:-}"
+    else
+      for ((i = 0; i < n_dp; i++)); do
+        if _ss_path_matches_glob "${dp[i]}" "$pat"; then
+          matches="${matches}${matches:+ }${i}"
+        fi
+      done
+    fi
+    for i in $matches; do
+      case " ${pend[i]:-} " in
+        *" ${s} "*) ;;
+        *) pend[i]="${pend[i]:+${pend[i]} }${s}" ;;
+      esac
+    done
+  done < <(printf '%s' "$SS_DOC" | jq -j '
+    def sep: "\u001f";
+    (.pending_claims // []) | to_entries[] | .key as $s
+    | (.value.paths // [])[] | select(type == "string")
+    | ($s | tostring) + sep + . + "\u0000"')
+
+  # Rule 7 (the fold), plus the shared and pending-overlap disclosures.
+  local st
+  for ((i = 0; i < n_dp; i++)); do
+    [ -n "${dp[i]}" ] || continue
+    [ "${standing[i]}" -eq 1 ] && continue
+    st="${p_status["${dp[i]}"]:-M}"
+    if [ -n "${owner[i]:-}" ]; then
+      case "${claimants[i]}" in
+        *" "*) recs="${recs}S${us}${dp[i]}${us}${owner[i]}${us}${claimants[i]}${rs}" ;;
+      esac
+      if [ -n "${pend[i]:-}" ]; then
+        recs="${recs}Q${us}${dp[i]}${us}${owner[i]}${us}${pend[i]}${rs}"
+      fi
+      continue
+    fi
+    if [ "$st" = "D" ]; then
+      recs="${recs}U${us}${dp[i]}${us}D${rs}"
+      continue
+    fi
+    [ "${nl_hit[i]:-0}" -eq 1 ] && continue
+    _ss_glob_escape "${dp[i]}"
+    if [ -n "${pend[i]:-}" ]; then
+      recs="${recs}F${us}${SS_ESCAPED}${us}${dp[i]}${us}pending${rs}"
+    else
+      recs="${recs}F${us}${SS_ESCAPED}${us}${dp[i]}${us}defect${rs}"
+    fi
+  done
+
+  # Rule 6: carry each owned rename's OLD half into its owner's old_path_claims. An old half
+  # whose new half nobody owns is reported unclaimed unless the standing hold-back covers it,
+  # which is the same exemption ss_check_no_unclaimed_deletions applies.
+  local new_path old_path standing_hit
+  for new_path in "${!ren_old[@]}"; do
+    old_path="${ren_old["$new_path"]}"
+    i="${p_idx["$new_path"]:-}"
+    if [ -n "$i" ] && [ -n "${owner[i]:-}" ]; then
+      recs="${recs}O${us}${owner[i]}${us}${old_path}${rs}"
+      continue
+    fi
+    standing_hit=0
+    for standing_pattern in "${SS_STANDING_NOT_LANDING[@]}"; do
+      if _ss_path_matches_glob "$old_path" "$standing_pattern"; then
+        standing_hit=1
+        break
+      fi
+    done
+    [ "$standing_hit" -eq 1 ] || recs="${recs}U${us}${old_path}${us}R${rs}"
+  done
+
+  for s in "${!owned_count[@]}"; do
+    recs="${recs}N${us}${s}${us}${owned_count["$s"]}${rs}"
+  done
+
+  if ! jq -n \
+    --rawfile recs <(printf '%s' "$recs") \
+    --slurpfile doc <(printf '%s' "$SS_DOC") \
+    --arg target "$SS_TARGET_COMMIT" --arg work "$SS_WORK_COMMIT" \
+    --argjson diff_total "$n_dp" --argjson standing "$standing_total" --argjson owned "$owned_total" '
+    $doc[0] as $d
+    | [ $recs | split("\u001e")[] | select(length > 0) | split("\u001f") ] as $r
+    | def of($t): [ $r[] | select(.[0] == $t) ];
+      def idx_list: split(" ") | map(tonumber);
+    ($d.slices | map(.id)) as $ids
+    | [ ($d.pending_claims // [])[] | (.id // "") ] as $pids
+    | (reduce of("P")[] as $x ({}; .[$x[1]] += [$x[2]])) as $paths
+    | (reduce of("O")[] as $x ({}; .[$x[1]] += [$x[2]])) as $olds
+    | (reduce of("N")[] as $x ({}; .[$x[1]] = ($x[2] | tonumber))) as $owned_by
+    | [ $d.slices | to_entries[]
+        | (.key | tostring) as $k
+        | .value
+        | .paths = (($paths[$k] // []) | unique)
+        | .old_path_claims = (((.old_path_claims // []) + ($olds[$k] // [])) | unique)
+        | {k: $k, slice: .} ] as $all
+    | [ $all[] | select((.slice.paths | length) == 0) | .slice.id ] as $omitted
+    | [ $all[] | select((.slice.paths | length) > 0) ] as $kept
+    | (of("F") | sort_by(.[2])) as $fold
+    | {
+        document: (
+          $d | del(.pending_claims)
+          | .slices = [ $kept[] | .slice
+              | if has("depends_on") then .depends_on = ((.depends_on // []) - $omitted) else . end ]
+          | .not_landing = ((.not_landing // []) + [ $fold[] | .[1] ])
+        ),
+        report: {
+          target: $target,
+          work_ref: $work,
+          counts: {
+            diff_total: $diff_total,
+            owned: $owned,
+            shared: (of("S") | length),
+            pending_overlap: (of("Q") | length),
+            fold: ($fold | length),
+            pending: ([ $fold[] | select(.[3] == "pending") ] | length),
+            defect: ([ $fold[] | select(.[3] == "defect") ] | length),
+            standing: $standing,
+            unclaimed_deletions: (of("U") | length),
+            slices: ($kept | length),
+            omitted_slices: ($omitted | length)
+          },
+          slices: [ $kept[] | {
+            id: .slice.id,
+            owned: ($owned_by[.k] // 0),
+            entries: (.slice.paths | length),
+            old_path_claims: (.slice.old_path_claims | length)
+          } ],
+          shared: [ of("S") | sort_by(.[1])[] | (.[2] | tonumber) as $o | {
+            path: .[1],
+            owner: $ids[$o],
+            others: [ .[3] | idx_list[] | select(. != $o) | $ids[.] ]
+          } ],
+          pending_overlap: [ of("Q") | sort_by(.[1])[] | {
+            path: .[1],
+            owner: $ids[.[2] | tonumber],
+            pending: [ .[3] | idx_list[] | $pids[.] ]
+          } ],
+          pending: [ $fold[] | select(.[3] == "pending") | .[2] ],
+          defect: [ $fold[] | select(.[3] == "defect") | .[2] ],
+          omitted_slices: $omitted,
+          unclaimed_deletions: [ of("U") | sort_by(.[1])[] | {path: .[1], status: .[2]} ]
+        }
+      }'; then
+    ss_refuse 10 document_invalid "narrow could not assemble its output from this document"
+  fi
 }
 
 # ss_slice_diff_entries <id> -- NUL-delimited "<status>\0<path>\0..." pairs: this slice's own
@@ -3172,6 +3635,11 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_check "$1"
       ;;
+    narrow)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      ss_cmd_narrow "$1"
+      ;;
     build)
       shift
       local only_id=""
@@ -3227,10 +3695,10 @@ ss_main() {
       ss_cmd_landing_mode "$lm_action" "${1:-}"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
       ;;
   esac
 }
