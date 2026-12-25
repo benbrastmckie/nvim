@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan for the dependency-closed suggester fix: a shared closure derivation in task-readiness-lib.sh (with lint finding (h) refactored to call it), the widening wired into both suggester candidate sources with a closure-preserving cap and a closure-preserving shrink, the doctrine restated in four documents, then redeploy and close. Measured and recorded every baseline at the starting commit before any edit, working around the fact that an unfiltered verify-deploy.sh and run-all.sh both DEFER inside a live orchestration. Corrected two premises: the research report's claim about test letter (p) (the real fixtures are (s) and (cc)), and the dispatch's SURFACES list (conclusion-stage.md's Step 7 paragraph and index-entries.json's coupled line_count are both in scope).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/plans/01_dependency-closed-suggester.md",
+      "summary": "Four-phase plan: shared dependency-closure derivation, suggester wiring in both candidate sources, doctrine text in four documents, redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with every surface read, every baseline measured at the starting commit, and the one design ambiguity the description left open resolved as a stated decision; no further research, revision, or division needed.",
+    "evidence": [
+      "Complete gate set measured at plan time via an explicit --only-gate 1..32: FAIL, 4 of 44 checks, with per-gate findings recorded for gates 3, 7 and 9 and a 161-suite corpus baseline of 156 passed / 5 failed.",
+      "Every suite this task touches PASSED at baseline, so each phase's suite criterion is asserted absolutely rather than baseline-relatively.",
+      "The research report's claim that test letter (p) encodes the ready-only contract was measured and corrected to letters (s) and (cc) before any edit."
+    ]
+  },
+  "dispatch_seq": 6
+}

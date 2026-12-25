@@ -1,62 +1,31 @@
 {
-  "status": "researched",
-  "dispatch_seq": 5,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md",
-      "summary": "Confirms the suggester's ready-only filter (task_is_ready) drops non-terminal predecessors and their dependents; the real admission script never gates on dependency state, so widening candidate selection to a dependency-closed, predecessor-first closure (reusing lint-roadmap-batch-proposals.sh finding (h)'s predicate) is a safe, selection-only fix."
+      "type": "plan",
+      "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/plans/01_dependency-closed-suggester.md",
+      "summary": "Four-phase plan: a shared dependency-closure derivation in task-readiness-lib.sh, wired into both suggester candidate sources with a closure-preserving cap and shrink, then the doctrine text in four documents, then redeploy and close."
     }
   ],
-  "next_steps": "Run /orchestrate 925 to create an implementation plan",
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh (suggest_from_roadmap_batches) plus a new shared closure predicate in agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "full_plan",
-    "rationale": "Multi-file selection-logic change across a mature script, its shared library, two doc surfaces, and an existing large test suite's fixtures/assertions -- needs phased implementation planning, not a light plan.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with every surface read, every baseline measured at the starting commit, and the one design ambiguity the description left open resolved as a stated decision; no further research, revision, or division needed.",
     "evidence": [
-      "primary edit site (suggest_from_roadmap_batches) plus new shared predicate in task-readiness-lib.sh",
-      "doc updates required in commands/next.md, skills/skill-next/SKILL.md, batch-orchestration-guardrails.md",
-      "existing 1530-line test suite's letter-(p) assertion encodes the old contract and needs updated fixtures",
-      "DONE WHEN criterion requires a measured pre-change verify-deploy.sh baseline before any edit"
+      "Complete gate set measured at plan time via an explicit --only-gate 1..32: FAIL, 4 of 44 checks, with per-gate findings recorded for gates 3, 7 and 9 and a 161-suite corpus baseline of 156 passed / 5 failed.",
+      "Every suite this task touches PASSED at baseline, so each phase's suite criterion is asserted absolutely rather than baseline-relatively.",
+      "The research report's claim that test letter (p) encodes the ready-only contract was measured and corrected to letters (s) and (cc) before any edit."
     ]
   },
+  "next_steps": "Run /orchestrate 925 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 9,
+  "dependency_waves": [[1], [2], [3], [4]],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1798165912_7c3c35_925",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "In this repo's orchestrator, orchestrate-batch-admit.sh (the real admission predicate) never gates on dependency-satisfaction state -- it only checks territory/self-modification/session/whole-tree-claim collisions. Dependency data there is used solely to EXEMPT a dependency-chain-connected pair from the territory-collision comparison set. A suggester or similar tool widening its candidate set to include non-ready (non-terminal) predecessors can safely hand the whole widened set to this admission script unmodified.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-batch-admit", "dependency-closed", "admission", "readiness", "orchestrator"]
-    },
-    {
-      "content": "lint-roadmap-batch-proposals.sh's finding (h) already implements the authoritative 'dependency-closed batch' jq predicate (every dependency of every batch member is either terminal, in-batch, or covered by a closed milestone). This is the single reusable closure predicate for this repo's orchestrator tooling -- any future dependency-closure need (suggesters, other lints) should extract/share this rather than re-deriving it inline.",
-      "category": "PATTERN",
-      "source_artifact": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["dependency-closure", "lint-roadmap-batch-proposals", "task_is_ready", "jq-predicate"]
-    }
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
-    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
-    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
-    "agent-system/extensions/core/skills/skill-next/SKILL.md",
-    "agent-system/extensions/core/commands/next.md",
-    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
-    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
-    "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh"
-  ]
+  "dispatch_seq": 6
 }
