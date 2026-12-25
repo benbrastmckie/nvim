@@ -13,8 +13,8 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923,925,929 | 887,888,916,918,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,906,912,916,918,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,917,923,925,929 | 887,916,918,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 | 3 | 927 | 923 | scribe |
 | 4 | 928 | 926,927 | scribe |
 
@@ -78,8 +78,7 @@ next_project_number: 930
 
 ### Core Agent System
 
-888 [PARTIAL] — Translation extension: the five root files and the twelve...
-  └─ 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
+891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
 
@@ -767,8 +766,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #888 (partial)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
@@ -791,7 +789,7 @@ DONE WHEN. All three suites pass, the agent-contract lint passes, and the load s
 ---
 
 ### 888. Translation extension: the five root files and the twelve context files
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
