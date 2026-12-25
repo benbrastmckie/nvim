@@ -13,9 +13,8 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,923,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,917,925,927,929 | 887,916,923,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
-| 3 | 928 | 926,927 | scribe |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,924,926,927 | -- | extensions, literature, neovim, ... |
+| 2 | 883,917,925,928,929 | 887,916,924,926,927 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -42,7 +41,6 @@ next_project_number: 930
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-923 [IMPLEMENTING] — Rank and land the agent system's remaining latency...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -122,8 +120,7 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 927. State one prose contract for commits, PR bodies and comments, and gate commit messages on it
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #923 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 918, Task 923
@@ -216,11 +213,12 @@ Removes: the multi-block mechanical render and its three parallel option section
 ---
 
 ### 923. Hook and dispatch latency programme
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 918
 - **Plan**: [923_hook_and_dispatch_latency_programme/plans/01_hook-dispatch-latency-programme.md]
+- **Summary**: [923_hook_and_dispatch_latency_programme/summaries/01_hook-dispatch-latency-programme-summary.md]
 
 **Description**: Rank and land the agent system's remaining latency reductions, starting from the per-Bash-call hook chain and the measured cross-repo transcript record. Consumes the ranked scout list that `move_task_number_check_off_edits_and_speed_up_agent_system` produces and is explicitly asked to defer: that task's own Part 4 says to land the small, safe speed-ups there and propose each large one as a follow-up. This is that follow-up.
 

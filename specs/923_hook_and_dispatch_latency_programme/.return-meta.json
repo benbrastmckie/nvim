@@ -1,10 +1,130 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/923_hook_and_dispatch_latency_programme/summaries/01_hook-dispatch-latency-programme-summary.md",
+      "summary": "All 5 phases completed: ranked every latency candidate by measured cost against risk, landed the two provably-safe highest-saving narrowings (guard-destructive-git.sh's git-token precondition, ~201ms/call saved; record-stash-provenance.sh's fork-elimination, ~50-85ms/call saved), redeployed, and wrote up every deferred item with its measurement."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Measured the per-Bash hook chain and per-cycle orchestrate wall clock with a new rerunnable probe, ranked every candidate by measured cost against risk, and landed the two provably-safe, highest-saving narrowings: a git-token precondition in guard-destructive-git.sh (~201ms saved per non-git Bash call) and a subprocess-fork elimination in record-stash-provenance.sh's sp_record_new_owned (~50-85ms saved at this repo's stash-entry count, scaling with it). Both carry before/after timings and two-direction fixture proof that guard coverage is unchanged (120/120 and 11/11 passing). Every deferred candidate (8 remaining per-Bash hooks, shared-process merging, cycle wall-clock/concurrency candidates, the mid-dispatch watchdog reader, probe promotion, and guard-local-solve.sh) is written up with its own measurement in deferred-latency-items.md. Redeployed and confirmed no drift on the two gates this task's own edits bear on."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+    "agent-system/extensions/core/scripts/lib/stash-provenance-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+    "agent-system/extensions/core/scripts/tests/test-record-stash-provenance.sh",
+    "specs/923_hook_and_dispatch_latency_programme/records/deferred-latency-items.md",
+    "specs/923_hook_and_dispatch_latency_programme/records/fixtures/payload-git.json",
+    "specs/923_hook_and_dispatch_latency_programme/records/fixtures/payload-nogit.json",
+    "specs/923_hook_and_dispatch_latency_programme/records/full-sweep-owed.jsonl",
+    "specs/923_hook_and_dispatch_latency_programme/records/hook-latency-probe.sh",
+    "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.jsonl",
+    "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md",
+    "specs/923_hook_and_dispatch_latency_programme/records/ranked-latency-list.md",
+    "specs/923_hook_and_dispatch_latency_programme/summaries/01_hook-dispatch-latency-programme-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A per-Bash-call hook chain cost dominated by one unconditional expensive subprocess call (e.g. `git status --porcelain`) ahead of otherwise-cheap text-pattern detectors can often be narrowed by hoisting a single cheap precondition (one token-presence check) before the expensive call, with ZERO semantic risk IF every downstream detector can be shown (by exhaustive grep read-through of every match site, not by argument) to require the same token the precondition tests for. This pattern generalizes beyond this one hook: any guard with a 'scan the command text, then unconditionally shell out' shape is a candidate for the same reordering.",
+      "category": "PATTERN",
+      "source_artifact": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "hook latency",
+        "precondition hoisting",
+        "guard-destructive-git",
+        "command-shape narrowing"
+      ]
+    },
+    {
+      "content": "A bash loop that forks a `grep` (or any external command) subprocess PER ITERATION over a set whose size is an external/live count (here, `git stash list`'s entry count) is an O(N) cost that is easy to miss in casual review because each individual fork looks cheap. Replacing per-iteration forking with a bash associative-array (`declare -A`) membership test built once up front eliminates the forking entirely while preserving exact per-entry decision order, and is far lower-risk to verify equivalence for than switching to a sort+comm algorithm (no reordering to reason about).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash performance",
+        "subprocess fork elimination",
+        "associative array",
+        "stash-provenance-lib"
+      ]
+    },
+    {
+      "content": "Claude Code's hook-result transcript recording is NOT uniform across transcript kinds: PostToolUse records one `hook_success` attachment per registered hook per matching tool call in every sampled transcript kind, but a PASSING PreToolUse hook leaves no structured record at all in a top-level interactive session transcript (only a denial produces a record, via a different, non-`hookName`-keyed shape), and even in a subagent-run log where PreToolUse success IS recorded, only one opaque, position-labelled ('command hook N') record appears per call rather than one per registered hook. Any cross-session aggregate count of `PreToolUse:*` vs `PostToolUse:*` transcript occurrences is therefore not directly comparable without accounting for this recording-shape asymmetry.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "transcript schema",
+        "hook recording",
+        "PreToolUse",
+        "PostToolUse",
+        "counting rule"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "guard-destructive-git.sh per-Bash-call cost",
+      "value": "Measured at 196-237ms per Bash call on a loaded host (1m loadavg 3.5-5.5), dominated (~85-90%) by an unconditional `git status --porcelain` call paid even for commands with no git token at all; hoisting a single git-token precondition ahead of it cut the no-git-token case to ~34-35ms with zero coverage narrowing (120/120 fixture tests unchanged).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md"
+    },
+    {
+      "subject": "record-stash-provenance.sh's sp_record_new_owned cost driver",
+      "value": "The hook's own documented cost ('two git calls') undersold the real driver: an O(N) loop forking one `grep -qxF` subprocess per entry in `git stash list` (N=21 in this repo). Replacing the fork loop with an in-process bash associative-array membership test cut cost from ~96ms to ~15ms at a 25-entry synthetic corpus (~84% reduction), verified byte-identical to an independent comm-based oracle.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md"
+    },
+    {
+      "subject": "Claude Code transcript recording of PreToolUse vs PostToolUse hook results",
+      "value": "PostToolUse records one hook_success attachment per registered hook per call, in every sampled transcript kind; a passing PreToolUse hook leaves NO structured per-hook record in a top-level interactive session (only a denial is recorded, via a different shape), and even in a subagent-run log where PreToolUse success is recorded, only one position-labelled, hook-identity-opaque record appears per call. This is the dominant explanation for a corpus-scale PreToolUse:Bash vs PostToolUse:Bash occurrence-count asymmetry, more than any real difference in hook-chain length.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md"
+    },
+    {
+      "subject": "move_task_number_check_off_edits_and_speed_up_agent_system Part 2 (hook timeouts) landing status",
+      "value": "As of this task's measurement (2026-12-25), 24 of 28 registered Claude Code hook entries in the deployed settings.json carry a timeout field; the 4 that do not are two UserPromptSubmit hooks (please-grant.sh, solve-local-grant.sh), one Write-matched PreToolUse permission-decision hook, and guard-local-solve.sh (the only Bash-matched one of the 4, provided by the solver extension). The task's own prior plan-time claim of 'zero timeouts, every registration' was already stale by the time this task's implementation dispatch ran.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md"
+    },
+    {
+      "subject": "Live concurrent multi-task /orchestrate batches and shared-tree verification noise",
+      "value": "During a live multi-task /orchestrate batch with a dozen-plus concurrent sibling dispatches editing the same agent-system/extensions/ tree, a whole-tree deploy-headless.sh run can report unrelated RED fast-gate findings (doc-lint, routing-wiring lint, postflight-boundary lint) that trace entirely to OTHER in-flight tasks' uncommitted edits, not to the running task's own changes. Each gate's own standalone invocation, naming its failing subject directly, is the fast way to attribute a RED finding to the correct task rather than assuming it is self-caused.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md"
+    },
+    {
+      "subject": "Background/async Bash tool calls inside a dispatched implementation agent",
+      "value": "Ending a dispatch's turn while awaiting a harness background-task completion notification for a long-running local verification (e.g. a 23-suite test battery) is a real stall hazard: the notification can arrive late enough that the orchestrator's own postflight classifies the dispatch as stalled and issues a stall re-prompt before the notification lands. The correct pattern is a bounded, foreground timeout with output redirected to a file, re-run fresh rather than trusted from an interrupted/background context, exactly as context/patterns/bounded-build-waiter.md prescribes.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/923_hook_and_dispatch_latency_programme/progress/phase-4-progress.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798215782_b0f919",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }

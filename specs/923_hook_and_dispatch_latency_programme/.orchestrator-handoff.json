@@ -1,27 +1,31 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a five-phase, four-wave plan for the hook and dispatch latency programme, grounded in plan-time direct measurement at f7dec23ec rather than the carried transcript figures. Measured the per-Bash hook chain at ~527 ms per Bash call across 11 hooks, and located the dominant item precisely: guard-destructive-git.sh pays an unconditional git status --porcelain (115.9 ms) at line 447 on every Bash call, where every detector below that line reads only COMMAND_SCAN and can match only literal git argv text, making a token precondition provably verdict-identical. Phases 1-2 measure and rank, 3-4 land only what the ranking admits in disjoint territory, 5 redeploys and writes up every deferral; both named suite sets were measured green at the starting commit, so Phase 3 and 4 criteria are absolute rather than baseline-relative, with gates 2 and 5 deferred by name to the redeploy phase.",
+  "dispatch_seq": 11,
+  "summary": "Implemented all 5 phases of the hook and dispatch latency programme. Built a rerunnable probe, ranked every latency candidate by measured cost against risk, and landed the two provably-safe, highest-saving narrowings: a git-token precondition in guard-destructive-git.sh (~201ms saved per non-git Bash call, 236.5ms->35.3ms) and a subprocess-fork elimination in record-stash-provenance.sh's sp_record_new_owned (~50-85ms saved at this repo's live stash-entry count, ~84% at a 25-entry synthetic corpus). Both carry two-direction fixture proof of unchanged guard coverage (120/120 and 11/11 passing); the 19-suite and 23-suite D4 sets both pass 19/19 and 23/23. Redeployed, re-measured against the deployed tree, and wrote up every deferred candidate with its own measurement. One mid-dispatch stall occurred (an earlier verification run ended the turn awaiting a background-task notification); resumed in the foreground per the orchestrator's stall re-prompt, with every cited verification re-derived fresh afterward.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/923_hook_and_dispatch_latency_programme/plans/01_hook-dispatch-latency-programme.md",
-      "summary": "Five-phase, four-wave plan: measure, rank, land admitted narrowings with two-direction fixture checks, redeploy and write up deferrals."
+      "type": "summary",
+      "path": "specs/923_hook_and_dispatch_latency_programme/summaries/01_hook-dispatch-latency-programme-summary.md",
+      "summary": "Full implementation summary: landed narrowings, before/after timings, deferred items, verification results."
+    },
+    {
+      "type": "record",
+      "path": "specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md",
+      "summary": "Counting rule, per-hook baseline, cost decompositions, residual timeout-gap list, Phase 3/5 before/after tables, redeploy verification attribution."
+    },
+    {
+      "type": "record",
+      "path": "specs/923_hook_and_dispatch_latency_programme/records/ranked-latency-list.md",
+      "summary": "Every candidate's measured cost, saving, risk note, and verdict; cycle-side disposition; per-guard coverage demonstration."
+    },
+    {
+      "type": "record",
+      "path": "specs/923_hook_and_dispatch_latency_programme/records/deferred-latency-items.md",
+      "summary": "Every defer-to-user item with its measurement, for the user to decide on."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against plan-time measurement at the starting commit; both named suite sets are green, the top-ranked change has a provable verdict-identity argument, and no further research, revision or division is needed.",
-    "evidence": [
-      "per-hook chain measured at 527 ms/Bash call over 20 iterations; guard-destructive-git.sh 187.0 ms of it",
-      "git status --porcelain measured at 115.9 ms, called unconditionally at guard-destructive-git.sh:447",
-      "Phase 3's 19-suite selector set: 19 passed, 0 failed at f7dec23ec",
-      "Phase 4's 23-suite selector set: 23 passed, 0 failed at f7dec23ec",
-      "dependency task 918 landed at f7dec23ec; its Part 2 hook timeouts verified present in the deployed settings.json"
-    ]
-  },
-  "dispatch_seq": 9
+  ]
 }

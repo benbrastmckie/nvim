@@ -1,7 +1,7 @@
 # Implementation Plan: Task #923
 
 - **Task**: 923 - Hook and dispatch latency programme
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: 918 (`move_task_number_check_off_edits_and_speed_up_agent_system`) -- landed at `f7dec23ec`
 - **Research Inputs**: None (no research round ran this cycle; `route_verdict_usage.research_rounds` is 0 and one override is recorded, so this plan was authored directly from the task specification plus direct codebase measurement)
