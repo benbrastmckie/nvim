@@ -45,7 +45,7 @@ next_project_number: 926
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
 919 [PLANNED] — Repair a milestone's stale state at the write layer: a merged...
-924 [PLANNING] — Next-batch surfaces lead with the milestone's aim and the...
+924 [PLANNED] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
@@ -76,7 +76,7 @@ next_project_number: 926
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
@@ -98,10 +98,11 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md]
 
 **Description**: Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.
 

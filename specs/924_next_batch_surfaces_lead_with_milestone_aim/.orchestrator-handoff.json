@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a two-phase light-tier plan for the aim-led next-batch render. Phase 1 adds two shared render helpers (aim header, one diagnostics footer) to orchestrate-suggest-next-batch.sh, widens the primary probe unit from a single authored batch to the chosen milestone's whole ready member set, reduces the three mechanical option sections to one honest exception path, adds a --diagnostics flag so a skipped batch's reason stays reachable, and covers all four DONE WHEN dimensions in the existing suite. Phase 2 retires every prose restatement of the render shape (the results template, conclusion-stage.md Step 7, skill-next, commands/next.md) so the script is its single definition, reviews the template's two registration descriptions, then redeploys. Measured at plan time: the Tier Justification selector, the harvest of all 11 declared entries, and validate-artifact.sh (PASS, one size WARN).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md",
+      "summary": "Two-phase light-tier plan for the aim-led render, footer collapse, milestone-wide widening, and honest fallback."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Scope is fully resolved against read code: every edit site, the shared-helper seam, the widening unit and the fallback rule are named; no further research, revision or division needed.",
+    "evidence": [
+      "suite_selection_select measured the Phase 1 path set to test-orchestrate-suggest-next-batch.sh + test-task-readiness-lib.sh",
+      "plan-file-scope-harvest.sh harvests all 11 declared entries including the __WHOLE_TREE__ sentinel",
+      "validate-artifact.sh: PASS with one size WARN"
+    ]
+  },
+  "dispatch_seq": 2
+}

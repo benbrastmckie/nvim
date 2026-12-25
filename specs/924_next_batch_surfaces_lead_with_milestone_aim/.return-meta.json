@@ -1,0 +1,39 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md",
+      "summary": "Two-phase light-tier plan: rebuild the suggester's Mode A render around a shared aim-led header and one diagnostics footer, widen the probe unit to the milestone's whole ready set, reduce three mechanical options to one honest fallback; then retire every prose restatement of the render shape and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Scope is fully resolved against read code: every edit site, the shared-helper seam, the widening unit and the fallback rule are named; no further research, revision or division needed.",
+    "evidence": [
+      "suite_selection_select measured the Phase 1 path set to test-orchestrate-suggest-next-batch.sh + test-task-readiness-lib.sh",
+      "plan-file-scope-harvest.sh harvests all 11 declared entries including the __WHOLE_TREE__ sentinel",
+      "validate-artifact.sh: PASS with one size WARN"
+    ]
+  },
+  "phase_count": 2,
+  "estimated_hours": 4,
+  "dependency_waves": 2,
+  "memory_candidates": [
+    {
+      "content": "A `Files to modify` entry written in plan-format.md's doubled-backtick PROSE rendering form (`` `__WHOLE_TREE__` ``) is silently dropped by plan-file-scope-harvest.sh, which only reads single-backtick-delimited entries. The sentinel must be authored as a plain `- `__WHOLE_TREE__` - reason` line. Separately, a phase that runs deploy-headless.sh owes `.claude-extensions.json` as a REAL entry alongside the sentinel, because the deploy rewrites that tracked file. Both omissions are invisible at authoring time and surface only downstream as a missing commit pathspec or an undeclared whole-tree claim -- running `plan-file-scope-harvest.sh <plan>` at plan time and diffing its output against the declared entries catches both for the cost of one command.",
+      "category": "PATTERN",
+      "source_artifact": "specs/924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["plan-authoring", "file-scope-harvest", "whole-tree-claim", "files-to-modify", "deploy-headless"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 924 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1798165912_7c3c35_924",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 2
+}
