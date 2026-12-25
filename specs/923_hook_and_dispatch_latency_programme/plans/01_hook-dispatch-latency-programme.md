@@ -1,7 +1,7 @@
 # Implementation Plan: Task #923
 
 - **Task**: 923 - Hook and dispatch latency programme
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 918 (`move_task_number_check_off_edits_and_speed_up_agent_system`) -- landed at `f7dec23ec`
 - **Research Inputs**: None (no research round ran this cycle; `route_verdict_usage.research_rounds` is 0 and one override is recorded, so this plan was authored directly from the task specification plus direct codebase measurement)
@@ -188,44 +188,58 @@ Phases within the same wave can execute in parallel. Phases 3 and 4 own disjoint
 (`hooks/**` plus their suites, versus `scripts/orchestrate-*.sh` plus theirs), which is the
 ground for their concurrency.
 
-### Phase 1: Rerunnable Latency Probe, Counting Rule, and Pre-Change Baseline [NOT STARTED]
+### Phase 1: Rerunnable Latency Probe, Counting Rule, and Pre-Change Baseline [COMPLETED]
 
 **Goal**: produce the measured baseline every later phase is judged against, and settle what one
 transcript hook-event occurrence actually counts before any total is derived from it.
 
 **Tasks**:
-- [ ] Write `specs/923_hook_and_dispatch_latency_programme/records/hook-latency-probe.sh`. It
+- [x] Write `specs/923_hook_and_dispatch_latency_programme/records/hook-latency-probe.sh`. It
       MUST accept `--hook-dir DIR` (so a source-store directory can be measured before any
       redeploy), `--iterations N` (default 20), and a payload fixture path; it MUST emit one
       JSONL row per hook carrying `{hook, event, iterations, mean_ms, min_ms, max_ms, hook_dir,
       loadavg_1m, measured_at, commit}`; and it MUST write only under this task's `records/`
       directory. It stays rerunnable: every later phase invokes this same script at the same
-      iteration count rather than re-deriving a timing by hand.
-- [ ] Establish and STATE THE COUNTING RULE for the carried transcript figures. Read the
+      iteration count rather than re-deriving a timing by hand. *(completed)*
+- [x] Establish and STATE THE COUNTING RULE for the carried transcript figures. Read the
       transcript schema under `~/.claude/projects/` and determine what one recorded hook-event
       occurrence counts -- one hook process, one hook-group result block, or one tool call -- and
       account for the `PreToolUse:Bash` 9,732 against `PostToolUse:Bash` 146,994 discrepancy
       before deriving any per-week total. Record the rule and the re-derived counts; a figure
       that cannot be re-derived is recorded as unverifiable, never carried forward silently.
-- [ ] Measure the per-hook baseline with the probe for the 9 `PreToolUse:Bash` hooks and the 2
+      *(completed: rule differs by transcript kind -- PostToolUse records one attachment per
+      registered hook per call; PreToolUse records nothing on a passing call in top-level
+      sessions and only one identity-opaque record per call in subagent logs -- see
+      latency-baseline.md Section 2)*
+- [x] Measure the per-hook baseline with the probe for the 9 `PreToolUse:Bash` hooks and the 2
       `PostToolUse:Bash` hooks, on two payloads: a benign no-`git` command (`ls -la`) and a
-      `git`-shaped command (`git status`). Record both.
-- [ ] Decompose the two largest. For `guard-destructive-git.sh`, attribute its cost between
+      `git`-shaped command (`git status`). Record both. *(completed)*
+- [x] Decompose the two largest. For `guard-destructive-git.sh`, attribute its cost between
       `sp_snapshot_pre`, the two `sed` passes, the history-rewrite and stash-pop grep gates, and
       the `git status --porcelain` call. For `record-stash-provenance.sh`, attribute its cost
       between shell start, library sourcing, its `jq` calls, and its two `git` calls -- the
       plan-authoring measurement (83.1 ms) exceeds the sum of those parts as separately measured
-      (~14 ms), and that gap must be explained before the hook is ranked.
-- [ ] Measure the per-cycle orchestrate wall clock: `orchestrate-cycle-plan.sh`,
+      (~14 ms), and that gap must be explained before the hook is ranked. *(completed: the gap is
+      a 21-entry `git stash list`-driven, one-`grep`-fork-per-entry loop inside
+      `sp_record_new_owned`, not "two git calls" -- see latency-baseline.md Section 4)*
+- [x] Measure the per-cycle orchestrate wall clock: `orchestrate-cycle-plan.sh`,
       `orchestrate-build-dispatch.sh`, `orchestrate-cycle-postflight.sh --dry-run`, the deploy
       step, and `verify-deploy.sh`. Record each as its own JSONL row. Use
       `run-all.sh --timings FILE` for the gate-8 share rather than timing it by hand.
-- [ ] Verify what `move_task_number_check_off_edits_and_speed_up_agent_system` Part 2 actually
+      *(deviation: altered -- substituted real historical `specs/events.jsonl` `lifecycle_stage`
+      duration data (preflight/postflight aggregates) plus the plan's own carried gate-8 estimate
+      for a live re-run of the three state-mutating scripts and `verify-deploy.sh`'s full gate
+      battery, both of which carry real concurrency/batch-gate risk during this live multi-task
+      batch -- see latency-baseline.md Section 5 and the phase-1 progress file's deviations array)*
+- [x] Verify what `move_task_number_check_off_edits_and_speed_up_agent_system` Part 2 actually
       landed: enumerate every registration in the deployed `settings.json` that still carries no
       `timeout` field, and record the list as THAT task's residual to close. Set no timeout here.
-- [ ] Record the harness invariant in the baseline record: later phases re-run this probe at the
+      *(completed: 24 of 28 registrations now carry a timeout; the 4 residual, including the
+      Bash-matched `guard-local-solve.sh`, are named by file in latency-baseline.md Section 6 and
+      attributed to that task, with none set here)*
+- [x] Record the harness invariant in the baseline record: later phases re-run this probe at the
       same iteration count and report the load average beside each figure, so a before/after pair
-      measured under different load is reported as such and never as a saving.
+      measured under different load is reported as such and never as a saving. *(completed)*
 
 **Timing**: 2 hours
 
