@@ -426,6 +426,128 @@ write_manifest2 '[
     ]'
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# provides.hooks coverage: sync-manifest-scripts.sh's extension of the same scripts/ mechanism
+# to the hooks/ category (the Claude-Code-native settings-hook file-copy array deployed to
+# .claude/hooks/ -- NOT the unrelated top-level `hooks` lifecycle-hook object). Deliberately a
+# wholly separate, isolated repo/EXT_DIR (mirroring the EXTSTORE_REPO pattern further below)
+# rather than a third fixture sharing $FIXTURE_EXT_DIR: fixture/ and fixture2/ above are mutated
+# in and out of gapped states throughout this file, so an assertion here that depends on the
+# GLOBAL exit code being clean would be fragile against unrelated state earlier in this file.
+# Isolation sidesteps that entirely.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+FIXTURE3_REPO="$WORKDIR/fixture3-repo"
+mkdir -p "$FIXTURE3_REPO"
+( cd "$FIXTURE3_REPO" && git init -q && git config user.email t@t.com && git config user.name t )
+FIXTURE3_EXT_DIR="$FIXTURE3_REPO/extensions"
+FIXTURE3="$FIXTURE3_EXT_DIR/fixture3"
+mkdir -p "$FIXTURE3/scripts" "$FIXTURE3/hooks/deprecated"
+
+write_manifest3() {
+  # Usage: write_manifest3 <scripts_json_array_literal> <hooks_json_array_literal>
+  cat > "$FIXTURE3/manifest.json" <<EOF
+{
+  "name": "fixture3",
+  "version": "0.0.1",
+  "provides": {
+    "scripts": $1,
+    "hooks": $2
+  }
+}
+EOF
+}
+
+: > "$FIXTURE3/scripts/only-script.sh"
+: > "$FIXTURE3/hooks/known-hook.sh"
+: > "$FIXTURE3/hooks/new-hook.sh"
+: > "$FIXTURE3/hooks/deprecated/old-hook.sh"
+# "hooks" declared as a one-line, NON-EMPTY inline array -- the exact shape
+# books/manifest.json uses in the real repo for provides.hooks, and the shape that exposed a
+# gap in _sync_rewrite_provides_array's original (scripts-only) inline-array handling: only an
+# EMPTY inline array (`"hooks": []`) or a multi-line array were handled: a one-line, non-empty
+# array silently matched neither branch and --write was a silent no-op. This fixture pins that
+# fix.
+write_manifest3 '["only-script.sh"]' '["known-hook.sh"]'
+( cd "$FIXTURE3_REPO" && git add extensions/fixture3 && git commit -q -m fixture3 )
+
+run_sync3() {
+  SYNC3_OUTPUT="$(REPO_ROOT="$FIXTURE3_REPO" EXT_DIR="$FIXTURE3_EXT_DIR" bash "$SYNC_SCRIPT" "$@" 2>&1)"
+  SYNC3_EXIT=$?
+}
+
+# ── --check: flags the undeclared hook, exempts hooks/deprecated/*, leaves scripts/ alone ──────
+run_sync3 --check
+if [[ "$SYNC3_EXIT" -ne 0 ]]; then
+  common_test_pass "sync-manifest-scripts.sh --check exits nonzero on an unregistered-hook fixture"
+else
+  common_test_fail "sync-manifest-scripts.sh --check exited 0 on an unregistered-hook fixture (output: $SYNC3_OUTPUT)"
+fi
+if grep -q "fixture3: hook file on disk NOT in provides.hooks: hooks/new-hook.sh" <<< "$SYNC3_OUTPUT"; then
+  common_test_pass "sync-manifest-scripts.sh --check names hooks/new-hook.sh with the hook-specific noun"
+else
+  common_test_fail "sync-manifest-scripts.sh --check did not name hooks/new-hook.sh (output: $SYNC3_OUTPUT)"
+fi
+if grep -q "deprecated/old-hook.sh" <<< "$SYNC3_OUTPUT"; then
+  common_test_fail "sync-manifest-scripts.sh --check incorrectly flagged hooks/deprecated/old-hook.sh"
+else
+  common_test_pass "sync-manifest-scripts.sh --check exempts hooks/deprecated/old-hook.sh"
+fi
+if grep -q "only-script.sh" <<< "$SYNC3_OUTPUT"; then
+  common_test_fail "sync-manifest-scripts.sh --check incorrectly flagged the already-declared only-script.sh"
+else
+  common_test_pass "sync-manifest-scripts.sh --check leaves the fully-declared provides.scripts category alone while provides.hooks has a gap"
+fi
+
+# ── --write: repairs the one-line NON-EMPTY inline provides.hooks array, leaves provides.scripts
+#    untouched, and produces valid JSON ──────────────────────────────────────────────────────────
+run_sync3 --write
+AFTER_WRITE3="$(cat "$FIXTURE3/manifest.json")"
+if jq -e . <<< "$AFTER_WRITE3" > /dev/null 2>&1; then
+  common_test_pass "sync-manifest-scripts.sh --write leaves valid JSON after repairing a one-line non-empty provides.hooks array"
+else
+  common_test_fail "sync-manifest-scripts.sh --write produced invalid JSON repairing a one-line non-empty provides.hooks array (output: $AFTER_WRITE3)"
+fi
+EXPECTED_AFTER3='{
+  "name": "fixture3",
+  "version": "0.0.1",
+  "provides": {
+    "scripts": ["only-script.sh"],
+    "hooks": [
+      "known-hook.sh",
+      "new-hook.sh"
+    ]
+  }
+}'
+if [[ "$AFTER_WRITE3" == "$EXPECTED_AFTER3" ]]; then
+  common_test_pass "sync-manifest-scripts.sh --write converts the one-line non-empty provides.hooks array to a sorted multi-line array holding both entries, and leaves the unrelated one-line provides.scripts array byte-identical"
+else
+  common_test_fail "sync-manifest-scripts.sh --write produced unexpected content:
+--- expected ---
+$EXPECTED_AFTER3
+--- actual ---
+$AFTER_WRITE3"
+fi
+run_sync3 --check
+if [[ "$SYNC3_EXIT" -eq 0 ]]; then
+  common_test_pass "sync-manifest-scripts.sh --check is clean immediately after repairing provides.hooks (idempotent repair)"
+else
+  common_test_fail "sync-manifest-scripts.sh --check still reports a gap after repairing provides.hooks (output: $SYNC3_OUTPUT)"
+fi
+
+# ── --only narrowing also resolves a hooks/ path, not only a scripts/ path ─────────────────────
+write_manifest3 '["only-script.sh"]' '["known-hook.sh"]'
+run_sync3 --write --only "extensions/fixture3/hooks/new-hook.sh"
+if [[ "$SYNC3_EXIT" -eq 0 ]]; then
+  common_test_pass "narrowed --write naming a hooks/ path exits 0"
+else
+  common_test_fail "narrowed --write naming a hooks/ path exited $SYNC3_EXIT (output: $SYNC3_OUTPUT)"
+fi
+if grep -q '"new-hook.sh"' "$FIXTURE3/manifest.json"; then
+  common_test_pass "narrowed --write naming a hooks/ path inserts the named hook entry"
+else
+  common_test_fail "narrowed --write naming a hooks/ path did not insert new-hook.sh (content: $(cat "$FIXTURE3/manifest.json"))"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Rule Q (check-extension-docs.sh / check_undeclared_scripts) -- its own first fixture coverage.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 write_manifest '[
