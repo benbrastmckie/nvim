@@ -536,31 +536,37 @@ own verdicts before editing any of them.
 
 ---
 
-### Phase 5: Redeploy, After-Measurement, Deferred Writeup, and Close [NOT STARTED]
+### Phase 5: Redeploy, After-Measurement, Deferred Writeup, and Close [COMPLETED]
 
 **Goal**: redeploy the source-store edits, re-measure the deployed chain, write up every deferred
 item with its measurement for the user, and demonstrate per touched guard that coverage is not
 narrower than it was.
 
 **Tasks**:
-- [ ] Redeploy so the deployed `.claude/hooks` and `.claude/scripts` mirror the source store
+- [x] Redeploy so the deployed `.claude/hooks` and `.claude/scripts` mirror the source store
       (`bash .claude/scripts/deploy-headless.sh`, or the extension picker's regenerate entry).
       This is the whole-tree regeneration this phase's `__WHOLE_TREE__` declaration names.
-- [ ] Re-run Phase 1's probe against the DEPLOYED hook directory (`--hook-dir .claude/hooks`),
+      *(completed: 12 extensions resynced; the two touched files confirmed byte-identical to the
+      source store post-redeploy)*
+- [x] Re-run Phase 1's probe against the DEPLOYED hook directory (`--hook-dir .claude/hooks`),
       now that it is no longer stale, and record the final before-and-after table. This table is
-      what DONE WHEN clause 2 is satisfied by.
-- [ ] Write the deferred-items record: every `defer-to-user` entry with its measured cost,
+      what DONE WHEN clause 2 is satisfied by. *(completed; see latency-baseline.md Section 10)*
+- [x] Write the deferred-items record: every `defer-to-user` entry with its measured cost,
       estimated saving, risk note, and the reason it was not landed here -- including candidate
       2 (shared-process hooks, bounded by the measured startup floor), `guard-local-solve.sh`'s
       `python3` start in the `solver` extension's territory, and promoting the probe itself to a
       durable `scripts/` entry. This record is what DONE WHEN clause 3 is satisfied by.
-- [ ] Demonstrate per touched guard that coverage is not narrower: for each hook Phases 3 and 4
+      *(completed: deferred-latency-items.md, 6 items)*
+- [x] Demonstrate per touched guard that coverage is not narrower: for each hook Phases 3 and 4
       touched, record its suite verdict and the specific previously-tripping fixture that still
-      trips, naming the fixture. This is what DONE WHEN clause 4 is satisfied by.
-- [ ] Carry the residual timeout-gap list from Phase 1 into the writeup, unchanged, attributed to
+      trips, naming the fixture. This is what DONE WHEN clause 4 is satisfied by. *(completed;
+      see ranked-latency-list.md's "Phase 5: Per-Guard Coverage Demonstration" section)*
+- [x] Carry the residual timeout-gap list from Phase 1 into the writeup, unchanged, attributed to
       `move_task_number_check_off_edits_and_speed_up_agent_system` as that task's to close.
-- [ ] Write the implementation summary at
+      *(completed: deferred-latency-items.md's own closing section)*
+- [x] Write the implementation summary at
       `specs/923_hook_and_dispatch_latency_programme/summaries/01_hook-dispatch-latency-programme-summary.md`.
+      *(completed)*
 
 **Timing**: 1 hour
 

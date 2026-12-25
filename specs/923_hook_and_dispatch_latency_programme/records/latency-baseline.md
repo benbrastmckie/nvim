@@ -333,3 +333,48 @@ invocation stranded this dispatch's wait — see this phase's own handoff note):
 failed (0 expected, 0 NEW), 0 skipped, 23 total**, matching D4's starting-commit baseline exactly.
 No files were touched on the cycle side this phase (Phase 2 admitted nothing on candidates 2-5),
 so this run is a pure confirmation that nothing on the orchestrate-cycle side regressed.
+
+## 10. Phase 5: Deployed-Tree After-Measurement
+
+Re-measured against `.claude/hooks` (post-redeploy, confirmed byte-identical to the source store
+for both touched files via `diff -q`), same probe, same 20 iterations:
+
+| Hook | Payload | Source-store after (Phase 3) | Deployed after (Phase 5) | Agreement |
+|------|---------|-------------------------------|----------------------------|-----------|
+| `guard-destructive-git.sh` | no-git | 35.3 ms (loadavg 3.91) | 34.3 ms (loadavg 6.50) | within noise band despite higher load -- consistent |
+| `guard-destructive-git.sh` | git | 183.6 ms (loadavg 3.68) | 198.9 ms (loadavg 6.50) | within this host's ±25% noise band |
+| `record-stash-provenance.sh` | no-git | 35.5 ms (loadavg 3.91) | 33.5 ms (loadavg 6.50) | within noise band |
+
+The deployed-tree measurement confirms the source-store result: the dominant saving holds for the
+no-git payload in both environments, and the git-payload / git-stash-count-dependent costs are
+unaffected by the redeploy itself (as expected -- redeploying changes which bytes run, not the
+runtime behavior of unchanged code paths).
+
+## 11. Redeploy Verification
+
+`bash .claude/scripts/deploy-headless.sh` landed the whole-tree regeneration
+(`__WHOLE_TREE__`, 12 extensions resynced). `verify-deploy.sh`'s fast-gate pass inside that same
+invocation reported 3 of 43 checks RED: doc-lint (the `translation` extension), routing-wiring
+lint (`translation` extension's `port-research-agent`/`port-implementation-agent` referenced but
+absent), and postflight-boundary lint (`skill-typst-research/SKILL.md` missing a required
+section). **None of these three is attributable to this task** -- confirmed by running each gate
+standalone and reading its own named subject: all three name a file or extension this task never
+touched (`translation`, `typst`). These are pre-existing drift from other concurrently-dispatched
+sibling tasks sharing this same working tree during this task's own dispatch window (the git
+status at this task's start already recorded 4 unrelated uncommitted source-store edits from a
+different task, and several other sibling task directories carry their own in-flight
+`records/close-battery-red.jsonl` evidence of the same phenomenon). This task's own two touched
+gates -- gate 2 (hook registrations) and gate 5 (manifest-driven category parity + content-hash
+equality), the two Phase 3/4 explicitly deferred to this phase by name -- both report **PASS**,
+confirming no drift between the deployed tree and the source store for anything this task edited.
+
+Per this dispatch's own Batch Gate Deferral directive, the complete gate set is not independently
+re-run to green here; this task's own in-dispatch obligation is the scoped touched-path check:
+
+`bash .claude/scripts/verify-touched.sh --task-dir specs/923_hook_and_dispatch_latency_programme <this task's 10 touched paths>`
+
+Result: 13 directly-resolved suites, **13/13 passing**; the OWED fallback set (5 paths with no
+suite/gate mapping — the task-record files under `specs/923_.../records/`) ran the free-cost-class
+battery, **103/103 passing**, with the 5 OWED paths recorded (not forgiven) in this task's own
+`records/full-sweep-owed.jsonl`. The complete gate set remains deferred to the once-per-invocation
+batch close.

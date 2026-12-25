@@ -192,3 +192,23 @@ evidence gathered at that time by direct reading of `orchestrate-cycle-postfligh
 This phase's own verification (`run-all.sh --only <the 23 suites named in D4>`) confirms the
 23-suite set remains green with no touched files on the cycle side (see `latency-baseline.md`'s
 own verification record for the exact run).
+
+## Phase 5: Per-Guard Coverage Demonstration (DONE WHEN clause 4)
+
+For every guard this task touched, its full suite was re-run against the DEPLOYED tree
+(post-redeploy) and reports the same pass count as the source-store runs in Phases 1-3:
+
+- **`guard-destructive-git.sh`**: `test-guard-destructive-git.sh`, 120/120 passing against the
+  deployed tree. Named previously-tripping fixture still trips: `git reset --hard` on a dirty
+  repo still exits 2 (see `assert_blocked_dirty` case "direction (b)"); the full 117-case
+  pre-existing battery (concurrency-gated history-rewrite predicate, stash-identity foreign-pop
+  refusal, every over-staging shape, every grant-consumption case) is unchanged.
+- **`record-stash-provenance.sh` / `stash-provenance-lib.sh`**: `test-record-stash-provenance.sh`,
+  11/11 passing against the deployed tree. Named previously-tripping-equivalent fixture still
+  correct: the real-stash-push acceptance case ("a call that creates a new stash appends exactly
+  one line to the owned-file") and the fail-closed missing-pre-file case are both unchanged; the
+  new equivalence case independently confirms the rewritten function's output against a
+  `comm`-based oracle at repository-relevant scale (25 entries).
+
+No guard's coverage is narrower after this task than before: both touched guards' full fixture
+suites pass identically pre- and post-narrowing, pre- and post-redeploy.
