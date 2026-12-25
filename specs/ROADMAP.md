@@ -5,7 +5,7 @@
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 1/2 tasks done
-  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 0/2 tasks done
+  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 0/3 tasks done
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
@@ -67,7 +67,7 @@
 **M35 batch 1** -- Alone behind admission: the completion-consent grant becomes clearable in-session
 
 ```
-/orchestrate 916
+/orchestrate 930, 916
 ```
 
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
@@ -144,8 +144,9 @@ Close the two consent gates that today need a terminal to clear: a completion-co
 **Batch 1** -- Alone behind admission: the completion-consent grant becomes clearable in-session
 
 ```
-/orchestrate 916
-916 ready           Make the completion-consent path clearable in-session: /please executes the t...
+/orchestrate 930, 916
+916 blocked:930     Make the completion-consent path clearable in-session: /please executes the t...
+930 ready           Scope mint-time grant revocation by class so a /please push cannot delete a s...
 ```
 
 **Batch 2** -- Last of the chain: landing verification exempts specs-only work in a gitignored tree

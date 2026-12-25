@@ -1,5 +1,5 @@
 ---
-next_project_number: 930
+next_project_number: 931
 ---
 
 # TODO
@@ -13,8 +13,9 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,917,925,928,929 | 887,916,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,924,926,930 | -- | extensions, literature, neovim, ... |
+| 2 | 883,916,925,928,929 | 887,924,926,930 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 3 | 917 | 916 | in-session-clearable consent gates |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -60,8 +61,9 @@ next_project_number: 930
 
 ### In Session Clearable Consent Gates
 
-916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
-  └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
+930 [NOT STARTED] — Scope mint-time grant revocation by class so a /please push...
+  └─ 916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
+    └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -74,6 +76,36 @@ next_project_number: 930
 891 [NOT STARTED] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
+
+### 930. Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: in-session-clearable consent gates
+- **Dependencies**: None
+
+**Description**: A grant mint deletes every live push grant, including grants of an unrelated class minted by another session.
+
+EVIDENCE (sapience-app specs/events.jsonl, recorded_at, 2026-12-25): a typed `/slice --pr` minted 11 `push_slice_series` grants at 22:08:26Z. At 22:08:49Z a separate `/please push origin integration/work` minted one `push_branch` grant. All 11 series grants were deleted unused, no message and no audit event recorded it, and every slice push was refused with "no matching grant".
+
+CAUSE: `git/hooks/please-grant.sh:646` runs `pg_grant_revoke || true` before every mint, and `pg_grant_revoke` in `core/scripts/lib/push-grant-lib.sh` removes every `grant-*.kv` whatever its class.
+
+SECOND GAP: `core/scripts/git-push-granted.sh:135-138` selects only `push_branch` or `push_tag`, so the sanctioned wrapper can never consume a `push_slice_series` grant, though `core/hooks/guard-git-push.sh:253` does try that class. The guard's refusal also sends a slice ref to `/please push` and never names `/slice --pr`.
+
+DONE WHEN:
+1. A mint of another class leaves live `push_slice_series` grants intact. At most one grant stays live among the other classes, and a new series mint replaces only earlier series grants.
+2. Explicit `--revoke` still deletes every grant.
+3. Any grant a mint deletes is named on stdout and recorded as an audit event.
+4. `git-push-granted.sh` falls back to `push_slice_series` for `slice/<series>/<id>` refs only, never for a force form.
+5. The guard's refusal for a slice ref names `/slice --pr`.
+6. `test-please-grant.sh` covers the measured interleaving (series mint, then `/please push`, then a slice push is admitted) and the wrapper path.
+
+CONSTRAINT: no fail-closed check, expiry, HMAC, pin or consume-once behaviour is weakened.
+
+LANDING TARGET: hook and library code: `git/hooks/please-grant.sh` and `core/scripts/lib/push-grant-lib.sh` in the source store.
+
+Removes: the class-blind revoke at mint time. Net: about +60 lines, mostly tests.
+
+---
 
 ### 929. Declare each extension's documentation layers in its manifest
 - **Status**: [BLOCKED]
@@ -444,10 +476,11 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #930 (not_started)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
-- **Dependencies**: Task 798, Task 896
+- **Dependencies**: Task 798, Task 896, Task 930
 
 **Description**: Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.
 

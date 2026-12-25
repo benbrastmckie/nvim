@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 930,
+  "next_project_number": 931,
   "active_projects": [
     {
       "project_number": 923,
@@ -3398,7 +3398,8 @@
       "topic": "in-session-clearable consent gates",
       "dependencies": [
         798,
-        896
+        896,
+        930
       ],
       "file_scope": [
         "agent-system/extensions/git/commands/please.md",
@@ -3435,6 +3436,9 @@
         "896": {
           "kind": "serialization",
           "consumes": "Auto-added overlaps-open edge: shared agent-system/extensions/core/scripts/update-task-status.sh."
+        },
+        "930": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
@@ -4436,6 +4440,72 @@
         },
         "degradations_count": 49
       }
+    },
+    {
+      "project_number": 930,
+      "project_name": "scope_mint_time_grant_revocation_by_class",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants",
+      "description": "A grant mint deletes every live push grant, including grants of an unrelated class minted by another session.\n\nEVIDENCE (sapience-app specs/events.jsonl, recorded_at, 2026-12-25): a typed `/slice --pr` minted 11 `push_slice_series` grants at 22:08:26Z. At 22:08:49Z a separate `/please push origin integration/work` minted one `push_branch` grant. All 11 series grants were deleted unused, no message and no audit event recorded it, and every slice push was refused with \"no matching grant\".\n\nCAUSE: `git/hooks/please-grant.sh:646` runs `pg_grant_revoke || true` before every mint, and `pg_grant_revoke` in `core/scripts/lib/push-grant-lib.sh` removes every `grant-*.kv` whatever its class.\n\nSECOND GAP: `core/scripts/git-push-granted.sh:135-138` selects only `push_branch` or `push_tag`, so the sanctioned wrapper can never consume a `push_slice_series` grant, though `core/hooks/guard-git-push.sh:253` does try that class. The guard's refusal also sends a slice ref to `/please push` and never names `/slice --pr`.\n\nDONE WHEN:\n1. A mint of another class leaves live `push_slice_series` grants intact. At most one grant stays live among the other classes, and a new series mint replaces only earlier series grants.\n2. Explicit `--revoke` still deletes every grant.\n3. Any grant a mint deletes is named on stdout and recorded as an audit event.\n4. `git-push-granted.sh` falls back to `push_slice_series` for `slice/<series>/<id>` refs only, never for a force form.\n5. The guard's refusal for a slice ref names `/slice --pr`.\n6. `test-please-grant.sh` covers the measured interleaving (series mint, then `/please push`, then a slice push is admitted) and the wrapper path.\n\nCONSTRAINT: no fail-closed check, expiry, HMAC, pin or consume-once behaviour is weakened.\n\nLANDING TARGET: hook and library code: `git/hooks/please-grant.sh` and `core/scripts/lib/push-grant-lib.sh` in the source store.\n\nRemoves: the class-blind revoke at mint time. Net: about +60 lines, mostly tests.\n",
+      "topic": "in-session-clearable consent gates",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+        "agent-system/extensions/core/scripts/git-push-granted.sh",
+        "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"
+      ],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Edit sites and cause are measured to the line; six done-when items across four files and two suites need a short plan, not research.",
+        "evidence": [
+          "agent-system/extensions/git/hooks/please-grant.sh:646",
+          "agent-system/extensions/core/scripts/git-push-granted.sh:135"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-25T22:19:46Z",
+          "disposition": "accepted"
+        }
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "scope_mint_time_grant_revocation_by_class",
+          "project_number": null,
+          "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 37,
+          "overlaps-open": 1,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 916,
+            "project_name": "make_the_completion_consent_path_clearable_in_session",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+              "agent-system/extensions/git/hooks/please-grant.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08066795101320941
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
     }
   ],
   "completed_projects": [],
@@ -4747,6 +4817,7 @@
       "batches": [
         {
           "task_ids": [
+            930,
             916
           ],
           "description": "Alone behind admission: the completion-consent grant becomes clearable in-session",
