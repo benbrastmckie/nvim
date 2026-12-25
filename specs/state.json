@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 926,
+  "next_project_number": 930,
   "active_projects": [
     {
       "project_number": 923,
@@ -3916,7 +3916,7 @@
     {
       "project_number": 925,
       "project_name": "suggest_the_dependencyclosed_sequence_batch_not_on",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
       "description": "The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.\n\nMEASURED, in the lean-agents consumer repo on 2026-12-25. Of 37 open tasks exactly two carried zero unmet dependencies, so `/next` rendered `/orchestrate 104` and reported a ready pool of 3. The genuinely admissible dependency-closed batch was eight tasks -- `80, 81, 82, 83, 84, 85, 86, 104` once two in-flight predecessors land, or `78, 79, 80, 81, 82, 83, 84, 104` including those predecessors -- which is exactly MAX_TASKS. A dry run of the eight-task form dispatched cleanly with nothing blocked and no territory collision; the same dry run with the predecessor OMITTED reported its dependents blocked, naming the remedy in its own text: 'dependencies[] names non-terminal task(s) 78 that are not in this batch; no cycle of this run can advance them, so this task cannot be dispatched -- add them to the invocation (e.g. /orchestrate 78,80)'.\n\nThe suggester therefore contradicts two things the system already states. `orchestrate-cycle-plan.sh` names adding the predecessor as the remedy, in the blocked reason quoted above. `context/patterns/batch-orchestration-guardrails.md` already rules that batching is the default rather than an optimization, and that an unordered overlap should add the edge and run as a sequence rather than excluding a member. A suggester whose primary output is a width-1 batch on a graph whose dependency-closed set reaches MAX_TASKS is not reporting the backlog truthfully.\n\nWHAT THE FIX MUST ESTABLISH. The suggestion surfaces compute and offer the maximal dependency-closed set as the PRIMARY suggestion whenever the graph is chain-shaped -- capped at MAX_TASKS, and ordered so that a predecessor always precedes its dependents in the rendered `/orchestrate` line. Dependency-closed means every member's `dependencies[]` resolves either to a terminal task or to another member of the same batch. A predecessor MUST NOT be dropped from the set merely because a live session currently holds it: a transient lock defers that one task for a cycle, which the engine already handles, and it never makes the batch itself wrong. The ready-now pool stays available as a distinct, labelled rendering rather than becoming the only answer.\n\nSCOPE DECIDED BY THE OWNER: the suggestion surfaces only. `/orchestrate`'s own admission in `orchestrate-cycle-plan.sh` is explicitly OUT OF SCOPE and is not to be changed -- an explicit invocation that omits a predecessor must keep refusing with the blocked reason it already gives, rather than silently widening a batch the user typed. This task changes what is SUGGESTED, never what an explicit invocation means.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: `scripts/orchestrate-suggest-next-batch.sh` (Mode A's candidate walk and its selection-doctrine rendering); `scripts/lib/task-readiness-lib.sh` (`READY_PRIORITY_RANK` and the shared readiness predicate -- note both `/next` and the conclusion stage's Step 7 consume this, and `lint/lint-roadmap-batch-proposals.sh` findings (g) and (h) already derive readiness and dependency-closure from `task_ids` against `active_projects[].status`/`.dependencies`, so reuse that derivation rather than writing a second copy); `skills/skill-next/SKILL.md`; `commands/next.md`; and the selection-doctrine text in `context/patterns/batch-orchestration-guardrails.md`.\n\nDONE WHEN: on a chain-shaped graph the suggester's primary rendering is the dependency-closed sequence batch, predecessors first, capped at MAX_TASKS; a predecessor held by a live session is still included; the ready-now pool remains available as its own labelled option; `/next` and the conclusion stage's Step 7 agree because they share one derivation rather than two; `commands/next.md`, `skills/skill-next/SKILL.md` and `batch-orchestration-guardrails.md` state the new doctrine; the existing suggester and readiness test suites pass with assertions updated to the new contract where they encoded the old one; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, which must be measured and recorded before any edit.",
@@ -3985,9 +3985,243 @@
           "kind": "serialization"
         }
       },
-      "last_updated": "2026-12-25T05:44:47Z",
-      "session_id": "sess_1798165912_7c3c35",
+      "last_updated": "2026-12-25T05:45:09Z",
+      "session_id": "sess_1798165912_7c3c35_925",
       "next_artifact_number": 2
+    },
+    {
+      "project_number": 926,
+      "project_name": "add_a_manifest_documentation_block_and_a_doclayer_",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Add a manifest documentation block and a doc-layer registry",
+      "description": "Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. The scribe is a core dimension, always on; extensions only ADD layers. The declaration follows the precedent of the `observers` block, which `scripts/run-task-observers.sh` reads at run time from the deployed `.claude/extensions/*/manifest.json`, so the extension loader needs no new merge target. In-source comments, script headers and docstrings are OUT OF SCOPE as layers.\n\nWHAT A LAYER DECLARES. Each entry names: an id; the paths or globs it covers, and whether they are relative to the consuming repository or to the source store; the standard that governs it, as a context-file path; an optional lint or check command with its blocking or advisory tier; and its trigger -- which changed paths make the layer due for reconciliation. Research settles the exact field set against the existing `observers` and `hooks` blocks and `docs/reference/standards/extension-slim-standard.md`; the fields above are the minimum the registry's consumers need.\n\nCORE'S OWN LAYERS. Core declares the layers it already maintains without a declaration: the per-extension README.md / EXTENSION.md pair that `scripts/check-extension-docs.sh` lints, `docs/**`, the context tree with its `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` artifacts as the layer the two no-citation rules exempt.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: a new `scripts/lib/doc-layers-lib.sh` (resolve the registry, list layers, match a set of changed paths to the layers they make due -- sourced by every consumer, never redefined); `scripts/check-extension-docs.sh`, which gains schema validation of the block (unknown field, missing standard file, unresolvable lint command); `manifest.json` (core's own block, and the new library in `provides.scripts`); and the three authoring documents plus the standard that must state the block: `docs/guides/creating-extensions.md`, `context/guides/extension-development.md`, `docs/architecture/extension-system.md`, `context/standards/documentation-standards.md`.\n\nDONE WHEN: an extension can declare its layers, and a consumer repository's registry lists them only while that extension is loaded; core's own layers are declared; a malformed block fails `check-extension-docs.sh`; the library has a test suite covering resolution across loaded and unloaded extensions and changed-path matching; the authoring documents state the block; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
+      "topic": "scribe",
+      "dependencies": [],
+      "artifacts": [],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-25T06:11:49Z",
+        "decided_by": "/meta",
+        "rationale": "new scribe dimension; no open milestone covers it; /roadmap to author one"
+      },
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh",
+        "agent-system/extensions/core/scripts/check-extension-docs.sh",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/docs/guides/creating-extensions.md",
+        "agent-system/extensions/core/context/guides/extension-development.md",
+        "agent-system/extensions/core/docs/architecture/extension-system.md",
+        "agent-system/extensions/core/context/standards/documentation-standards.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "add_a_manifest_documentation_block_and_a_doclayer_",
+          "project_number": null,
+          "title": "Add a manifest documentation block and a doc-layer registry"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 160,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 927,
+      "project_name": "state_one_prose_contract_for_commits_pr_bodies_and",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it",
+      "description": "What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Committing agents keep writing their own messages: there is NO agent dispatch per commit, because the commit-per-green-substep mandate makes that the expensive option. The scribe owns the contract and a mechanical gate instead.\n\nWHAT THIS TASK ESTABLISHES. (1) One contract, a new `context/contracts/scribe-prose.md`, stating for each of three prose kinds -- a commit message, a pull-request or merge-request body, and a pull-request, review or issue comment -- its required shape, what it must and must not contain, and its voice. Existing statements of the same rules are replaced by pointers to it by path, never restated. (2) A commit-time message check inside the existing commit primitive `scripts/git-commit-scoped.sh`, with the bare-`git commit` bypass covered the way `hooks/guard-commit-citations.sh` already covers it for citations. The BLOCKING tier is limited to what is mechanically decidable -- subject shape (`task {N}: {action}` and the system-operation forms), the session line, attribution-trailer rules, length bounds; every judgment rule (voice, whether the body says why) is ADVISORY and is never allowed to affect an exit code.\n\nCONSTRAINTS. A recorded audit ruled that the seven git-management surfaces stay separate; this task gives them one contract to point at and adds one check to the existing primitive, and merges none of them. Pull-request and comment text stays DRAFT-ONLY for an agent: `rules/pr-prohibition.md`, `hooks/guard-gh-write.sh` and `hooks/guard-git-push.sh` are not changed, and publishing stays behind `/slice` and `/please`. The gate must refuse no conforming message already in the history: measure it against the existing log before it is made blocking.\n\nDONE WHEN: the contract exists and is indexed; `rules/git-workflow.md`, `git-workflow-narrative.md` and `skill-git-workflow` point at it rather than restating it; a non-conforming message is refused through both the scoped primitive and a bare `git commit`, with a named reason; the check's false-refusal rate against the existing commit log is measured and recorded as zero for the blocking tier; tests cover each blocking rule and the bypass path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
+      "topic": "scribe",
+      "dependencies": [
+        918
+      ],
+      "artifacts": [],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-25T06:11:50Z",
+        "decided_by": "/meta",
+        "rationale": "new scribe dimension; no open milestone covers it; /roadmap to author one"
+      },
+      "dependency_rationale": {
+        "918": {
+          "kind": "serialization"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/context/contracts/scribe-prose.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/rules/git-workflow.md",
+        "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+        "agent-system/extensions/core/skills/skill-git-workflow/SKILL.md",
+        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/hooks/guard-commit-citations.sh"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "state_one_prose_contract_for_commits_pr_bodies_and",
+          "project_number": null,
+          "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 235,
+          "overlaps-open": 3,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 923,
+            "project_name": "hook_and_dispatch_latency_programme",
+            "shared_paths": [
+              "agent-system/extensions/core/hooks/guard-commit-citations.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.04769716444497084
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 917,
+            "project_name": "landing_verification_recognizes_the_gitignored_specs_posture",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08938155356028102
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 918,
+            "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
+            "shared_paths": [
+              "agent-system/extensions/core/hooks/guard-commit-citations.sh",
+              "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.06953509069601102
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 928,
+      "project_name": "add_scribeagent_and_a_pertask_postflight_documenta",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Add scribe-agent and a per-task postflight documentation pass",
+      "description": "Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Contract + gate + postflight pass. The scribe is a core dimension, always on. Its scope for 'comments' is pull-request, review and issue comments -- text published to GitHub -- and NOT in-source comments or docstrings.\n\nTHE PASS. At the `[IMPLEMENTING]` -> `[COMPLETED]` transition, on both completion paths, a mechanical pre-check matches the task's changed paths against the doc-layer registry. If no layer is due, nothing is dispatched and the pass costs no agent call. Otherwise `scribe-agent` is dispatched once with the due layers and: reconciles each due layer against the standard the layer declares; runs the layer's own lint; commits the documentation changes through `scripts/git-commit-scoped.sh`; and writes DRAFT pull-request-body and comment text as task artifacts under the prose contract. The anchoring is mechanical, not instruction-dependent -- the same property `scripts/postflight-sapience-notes.sh` has in the sapience extension, and `scripts/run-task-observers.sh` has from `scripts/orchestrate-cycle-postflight.sh`.\n\nON DEMAND. A `/scribe` command and `skill-scribe`: `/scribe N` runs the pass for one task; `/scribe` with no argument reports, read-only, which declared layers are stale against the working tree.\n\nHARD BOUNDARIES. The scribe never publishes: `rules/pr-prohibition.md` holds, submission is blocked by `hooks/guard-gh-write.sh` and editing a published comment is blocked unconditionally. Drafts are files a human or `/slice` picks up; research settles how a draft reaches `/slice`'s own body files under `specs/.orchestration/slices/` without a second source of truth. The scribe writes to the layer's declared paths only, and a layer whose paths resolve under a deployed `.claude/**` tree is edited at its source store per `rules/source-store-deploy-boundary.md`. A failed or timed-out scribe pass never blocks a task's completion; it is logged through `issue-record.sh` and reported.\n\nOPEN FOR RESEARCH: where in the postflight sequence the pass sits relative to the observers and the sapience notes; the agent's model tier under `docs/reference/standards/agent-frontmatter-standard.md`; the draft artifact's path and format under `rules/artifact-formats.md`; and the per-task cost ceiling.\n\nDONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered in core's manifest and CLAUDE.md merge source; a completing task whose changed paths make a layer due gets exactly one scribe dispatch, and one that makes none due gets zero; the pass runs on both completion paths; drafts land as artifacts and nothing is published; a failing pass leaves the task completed with a logged issue; tests cover the due/not-due pre-check and the failure path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
+      "topic": "scribe",
+      "dependencies": [
+        926,
+        927
+      ],
+      "artifacts": [],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-25T06:11:51Z",
+        "decided_by": "/meta",
+        "rationale": "new scribe dimension; no open milestone covers it; /roadmap to author one"
+      },
+      "dependency_rationale": {
+        "926": {
+          "kind": "semantic",
+          "consumes": "scripts/lib/doc-layers-lib.sh: the registry and the changed-path-to-due-layer matcher the postflight pre-check calls"
+        },
+        "927": {
+          "kind": "semantic",
+          "consumes": "context/contracts/scribe-prose.md: the contract every draft PR body and comment is written under"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/core/agents/scribe-agent.md",
+        "agent-system/extensions/core/skills/skill-scribe/SKILL.md",
+        "agent-system/extensions/core/commands/scribe.md",
+        "agent-system/extensions/core/scripts/postflight-scribe-pass.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/merge-sources/claudemd.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "add_scribeagent_and_a_pertask_postflight_documenta",
+          "project_number": null,
+          "title": "Add scribe-agent and a per-task postflight documentation pass"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 219,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 929,
+      "project_name": "declare_each_extensions_documentation_layers_in_it",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Declare each extension's documentation layers in its manifest",
+      "description": "With the manifest `documentation` block in place, the extensions that own documentation must declare it, or the scribe sees only core's layers.\n\nWHAT. For each extension that maintains documentation of its own, add its `documentation` block to its `manifest.json`: every layer's paths, governing standard, lint with its tier, and trigger. Each declaration cites a standard and a check that ALREADY exist in that extension; a layer with no written standard is declared with the gap named, never with an invented one.\n\nKNOWN LAYERS AT FILING, to be confirmed per extension by research: books -- `book.typ` beside `book.toml`, governed by the convention record and `rules/books.md`, checked by `docs-stage.sh` and `book-health.sh`; typst -- chapter and manual prose, governed by `standards/chapter-quality.md` and `standards/semantic-element-usage.md`, checked by `chapter-quality-check.sh` and `typst-element-lint.sh`; lean -- the copyright-header `Authors:` line under `rules/authorship-attribution.md` (a header, not a docstring; docstrings stay out of scope); literature -- the sub-index and its citations, checked by `/cite`; git -- the pull-request body files `/slice` writes; sapience -- the orientation documents under `context/project/sapience/`. Research sweeps the remaining extensions in `agent-system/extensions/` and adds any that own a layer; an extension that owns none declares nothing.\n\nSCOPE. Declarations only. No extension's standards or lints are rewritten here, and no new lint is added.\n\nDONE WHEN: every extension that owns a documentation layer declares it; every declared standard path and lint command resolves; `scripts/check-extension-docs.sh` passes over every declared block; a consumer repository loading a subset of extensions lists exactly that subset's layers plus core's; `docs/guides/creating-extensions.md` shows one worked declaration from a real extension; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
+      "topic": "scribe",
+      "dependencies": [
+        926
+      ],
+      "artifacts": [],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-25T06:11:51Z",
+        "decided_by": "/meta",
+        "rationale": "new scribe dimension; no open milestone covers it; /roadmap to author one"
+      },
+      "dependency_rationale": {
+        "926": {
+          "kind": "semantic",
+          "consumes": "the manifest documentation block schema, as scripts/check-extension-docs.sh validates it"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/books/manifest.json",
+        "agent-system/extensions/typst/manifest.json",
+        "agent-system/extensions/lean/manifest.json",
+        "agent-system/extensions/literature/manifest.json",
+        "agent-system/extensions/git/manifest.json",
+        "agent-system/extensions/sapience/manifest.json",
+        "agent-system/extensions/core/docs/guides/creating-extensions.md"
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "declare_each_extensions_documentation_layers_in_it",
+          "project_number": null,
+          "title": "Declare each extension's documentation layers in its manifest"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 73,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
     }
   ],
   "completed_projects": [],
@@ -4030,7 +4264,8 @@
     "cloud-offload",
     "nix-extension",
     "slice target auto-resolution and dependency-minimal stacking",
-    "in-session-clearable consent gates"
+    "in-session-clearable consent gates",
+    "scribe"
   ],
   "vault_count": 1,
   "vault_history": [

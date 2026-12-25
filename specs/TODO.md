@@ -1,5 +1,5 @@
 ---
-next_project_number: 926
+next_project_number: 930
 ---
 
 # TODO
@@ -13,8 +13,9 @@ next_project_number: 926
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,925 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,925,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923,927,929 | 887,888,916,918,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 3 | 928 | 926,927 | scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -44,7 +45,7 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-925 [RESEARCHED] — Suggest the dependency-closed sequence batch, not only the...
+925 [PLANNING] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -65,6 +66,14 @@ next_project_number: 926
 916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
   └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
+### Scribe
+
+926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
+  └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
+  └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
+927 [NOT STARTED] — State one prose contract for commits, PR bodies and comments,...
+  └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass (see above)
+
 ### Core Agent System
 
 888 [PARTIAL] — Translation extension: the five root files and the twelve...
@@ -72,8 +81,89 @@ next_project_number: 926
 
 ## Tasks
 
+### 929. Declare each extension's documentation layers in its manifest
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (not_started)
+- **Task Type**: meta
+- **Topic**: scribe
+- **Dependencies**: Task 926
+
+**Description**: With the manifest `documentation` block in place, the extensions that own documentation must declare it, or the scribe sees only core's layers.
+
+WHAT. For each extension that maintains documentation of its own, add its `documentation` block to its `manifest.json`: every layer's paths, governing standard, lint with its tier, and trigger. Each declaration cites a standard and a check that ALREADY exist in that extension; a layer with no written standard is declared with the gap named, never with an invented one.
+
+KNOWN LAYERS AT FILING, to be confirmed per extension by research: books -- `book.typ` beside `book.toml`, governed by the convention record and `rules/books.md`, checked by `docs-stage.sh` and `book-health.sh`; typst -- chapter and manual prose, governed by `standards/chapter-quality.md` and `standards/semantic-element-usage.md`, checked by `chapter-quality-check.sh` and `typst-element-lint.sh`; lean -- the copyright-header `Authors:` line under `rules/authorship-attribution.md` (a header, not a docstring; docstrings stay out of scope); literature -- the sub-index and its citations, checked by `/cite`; git -- the pull-request body files `/slice` writes; sapience -- the orientation documents under `context/project/sapience/`. Research sweeps the remaining extensions in `agent-system/extensions/` and adds any that own a layer; an extension that owns none declares nothing.
+
+SCOPE. Declarations only. No extension's standards or lints are rewritten here, and no new lint is added.
+
+DONE WHEN: every extension that owns a documentation layer declares it; every declared standard path and lint command resolves; `scripts/check-extension-docs.sh` passes over every declared block; a consumer repository loading a subset of extensions lists exactly that subset's layers plus core's; `docs/guides/creating-extensions.md` shows one worked declaration from a real extension; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.
+
+---
+
+### 928. Add scribe-agent and a per-task postflight documentation pass
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (not_started)
+- **Task Type**: meta
+- **Topic**: scribe
+- **Dependencies**: Task 926, Task 927
+
+**Description**: Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.
+
+DESIGN DECIDED BY THE OWNER, 2026-12-24. Contract + gate + postflight pass. The scribe is a core dimension, always on. Its scope for 'comments' is pull-request, review and issue comments -- text published to GitHub -- and NOT in-source comments or docstrings.
+
+THE PASS. At the `[IMPLEMENTING]` -> `[COMPLETED]` transition, on both completion paths, a mechanical pre-check matches the task's changed paths against the doc-layer registry. If no layer is due, nothing is dispatched and the pass costs no agent call. Otherwise `scribe-agent` is dispatched once with the due layers and: reconciles each due layer against the standard the layer declares; runs the layer's own lint; commits the documentation changes through `scripts/git-commit-scoped.sh`; and writes DRAFT pull-request-body and comment text as task artifacts under the prose contract. The anchoring is mechanical, not instruction-dependent -- the same property `scripts/postflight-sapience-notes.sh` has in the sapience extension, and `scripts/run-task-observers.sh` has from `scripts/orchestrate-cycle-postflight.sh`.
+
+ON DEMAND. A `/scribe` command and `skill-scribe`: `/scribe N` runs the pass for one task; `/scribe` with no argument reports, read-only, which declared layers are stale against the working tree.
+
+HARD BOUNDARIES. The scribe never publishes: `rules/pr-prohibition.md` holds, submission is blocked by `hooks/guard-gh-write.sh` and editing a published comment is blocked unconditionally. Drafts are files a human or `/slice` picks up; research settles how a draft reaches `/slice`'s own body files under `specs/.orchestration/slices/` without a second source of truth. The scribe writes to the layer's declared paths only, and a layer whose paths resolve under a deployed `.claude/**` tree is edited at its source store per `rules/source-store-deploy-boundary.md`. A failed or timed-out scribe pass never blocks a task's completion; it is logged through `issue-record.sh` and reported.
+
+OPEN FOR RESEARCH: where in the postflight sequence the pass sits relative to the observers and the sapience notes; the agent's model tier under `docs/reference/standards/agent-frontmatter-standard.md`; the draft artifact's path and format under `rules/artifact-formats.md`; and the per-task cost ceiling.
+
+DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered in core's manifest and CLAUDE.md merge source; a completing task whose changed paths make a layer due gets exactly one scribe dispatch, and one that makes none due gets zero; the pass runs on both completion paths; drafts land as artifacts and nothing is published; a failing pass leaves the task completed with a logged issue; tests cover the due/not-due pre-check and the failure path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.
+
+---
+
+### 927. State one prose contract for commits, PR bodies and comments, and gate commit messages on it
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (partial)
+- **Task Type**: meta
+- **Topic**: scribe
+- **Dependencies**: Task 918
+
+**Description**: What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.
+
+DESIGN DECIDED BY THE OWNER, 2026-12-24. Committing agents keep writing their own messages: there is NO agent dispatch per commit, because the commit-per-green-substep mandate makes that the expensive option. The scribe owns the contract and a mechanical gate instead.
+
+WHAT THIS TASK ESTABLISHES. (1) One contract, a new `context/contracts/scribe-prose.md`, stating for each of three prose kinds -- a commit message, a pull-request or merge-request body, and a pull-request, review or issue comment -- its required shape, what it must and must not contain, and its voice. Existing statements of the same rules are replaced by pointers to it by path, never restated. (2) A commit-time message check inside the existing commit primitive `scripts/git-commit-scoped.sh`, with the bare-`git commit` bypass covered the way `hooks/guard-commit-citations.sh` already covers it for citations. The BLOCKING tier is limited to what is mechanically decidable -- subject shape (`task {N}: {action}` and the system-operation forms), the session line, attribution-trailer rules, length bounds; every judgment rule (voice, whether the body says why) is ADVISORY and is never allowed to affect an exit code.
+
+CONSTRAINTS. A recorded audit ruled that the seven git-management surfaces stay separate; this task gives them one contract to point at and adds one check to the existing primitive, and merges none of them. Pull-request and comment text stays DRAFT-ONLY for an agent: `rules/pr-prohibition.md`, `hooks/guard-gh-write.sh` and `hooks/guard-git-push.sh` are not changed, and publishing stays behind `/slice` and `/please`. The gate must refuse no conforming message already in the history: measure it against the existing log before it is made blocking.
+
+DONE WHEN: the contract exists and is indexed; `rules/git-workflow.md`, `git-workflow-narrative.md` and `skill-git-workflow` point at it rather than restating it; a non-conforming message is refused through both the scoped primitive and a bare `git commit`, with a named reason; the check's false-refusal rate against the existing commit log is measured and recorded as zero for the blocking tier; tests cover each blocking rule and the bypass path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.
+
+---
+
+### 926. Add a manifest documentation block and a doc-layer registry
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: scribe
+- **Dependencies**: None
+
+**Description**: Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.
+
+DESIGN DECIDED BY THE OWNER, 2026-12-24. The scribe is a core dimension, always on; extensions only ADD layers. The declaration follows the precedent of the `observers` block, which `scripts/run-task-observers.sh` reads at run time from the deployed `.claude/extensions/*/manifest.json`, so the extension loader needs no new merge target. In-source comments, script headers and docstrings are OUT OF SCOPE as layers.
+
+WHAT A LAYER DECLARES. Each entry names: an id; the paths or globs it covers, and whether they are relative to the consuming repository or to the source store; the standard that governs it, as a context-file path; an optional lint or check command with its blocking or advisory tier; and its trigger -- which changed paths make the layer due for reconciliation. Research settles the exact field set against the existing `observers` and `hooks` blocks and `docs/reference/standards/extension-slim-standard.md`; the fields above are the minimum the registry's consumers need.
+
+CORE'S OWN LAYERS. Core declares the layers it already maintains without a declaration: the per-extension README.md / EXTENSION.md pair that `scripts/check-extension-docs.sh` lints, `docs/**`, the context tree with its `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` artifacts as the layer the two no-citation rules exempt.
+
+SURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: a new `scripts/lib/doc-layers-lib.sh` (resolve the registry, list layers, match a set of changed paths to the layers they make due -- sourced by every consumer, never redefined); `scripts/check-extension-docs.sh`, which gains schema validation of the block (unknown field, missing standard file, unresolvable lint command); `manifest.json` (core's own block, and the new library in `provides.scripts`); and the three authoring documents plus the standard that must state the block: `docs/guides/creating-extensions.md`, `context/guides/extension-development.md`, `docs/architecture/extension-system.md`, `context/standards/documentation-standards.md`.
+
+DONE WHEN: an extension can declare its layers, and a consumer repository's registry lists them only while that extension is loaded; core's own layers are declared; a malformed block fails `check-extension-docs.sh`; the library has a test suite covering resolution across loaded and unloaded extensions and changed-path matching; the authoring documents state the block; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.
+
+---
+
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
