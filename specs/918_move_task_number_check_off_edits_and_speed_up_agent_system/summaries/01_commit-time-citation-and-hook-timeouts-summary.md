@@ -3,8 +3,9 @@
 - **Task**: 918 - Move task-number check off edits and speed up agent system
 - **Status**: [COMPLETED]
 - **Started**: 2026-12-24T00:00:00Z
-- **Completed**: 2026-12-24T04:45:00Z
-- **Effort**: ~6 hours
+- **Completed**: 2026-12-25T17:14:14Z (re-dispatched at seq 7 for the landing-verify
+  reconciliation fix recorded under `## Follow-ups`)
+- **Effort**: ~6 hours + ~1 hour (reconciliation)
 - **Dependencies**: 877
 - **Artifacts**: plans/01_commit-time-citation-and-hook-timeouts.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md
@@ -56,6 +57,19 @@ that reports a fired timeout instead of silently failing open.
   `EXCLUDED_FILES` allowlist entries for the new hook/scanner's own prose and test fixtures.
 - `specs/918_.../reports/01_task-ref-check-and-hook-timeouts.md` — added the ranked scout list
   the report's own DONE WHEN criterion required.
+- `agent-system/extensions/core/scripts/check-staged-citations.sh`,
+  `agent-system/extensions/core/scripts/tests/test-check-staged-citations.sh` — re-dispatched
+  (seq 7) to reconcile a later, unattributed "orchestrate conclusion" commit that reworked this
+  phase's own citation exempt-span mask to resolve against the WHOLE staged file instead of just
+  the diff's added lines (closing the added-lines-only blind spot for that half). While
+  confirming the rework was safe to accept, found and fixed a genuine bug it introduced: its new
+  fast-path marker check, `printf ... | grep -q task-ref-ok`, SIGPIPE-kills `printf` under this
+  script's own `set -o pipefail` when `grep` exits early on a match found partway through a
+  multi-megabyte file, and pipefail then reports `printf`'s 141 instead of `grep`'s 0 — the check
+  wrongly concluded no marker was present and skipped the whole-file mask build, silently
+  false-flagging a legitimately exempted citation inside a real `task-ref-ok` span on any
+  sufficiently large file. Fixed with a herestring (hands `grep` the content directly, with no
+  second writer process to SIGPIPE). See `## Follow-ups` for why this was needed to land at all.
 
 ## Decisions
 
@@ -91,6 +105,10 @@ that reports a fired timeout instead of silently failing open.
   `test-git-commit-phase.sh`, `test-orchestrate-cycle-plan.sh`,
   `test-orchestrate-conclusion-roadmap.sh`, `test-orchestrate-conclusion-aggregate.sh`,
   `test-orchestrate-cycle-postflight.sh`) all pass, 0 failed.
+- The seq-7 reconciliation's new Case 13 (`test-check-staged-citations.sh`) reproduced the
+  SIGPIPE/pipefail bug failing-first against the pre-fix content (12 passed, 1 failed), then
+  13/13 passed after the fix, with no regression in the other 12 cases or in
+  `test-guard-commit-citations.sh`'s 7/7.
 - Files verified: Yes — `grep -c 'splice_edit\|degrade_edit\|exempt_line_mask'` on the rewritten
   hook reports 0; `jq` confirms no `PreToolUse:Edit` registration matches either citation hook in
   the deployed tree; every registration declared by core's own two settings surfaces carries a
@@ -125,6 +143,16 @@ that reports a fired timeout instead of silently failing open.
 
 ## Follow-ups
 
+- The landing-verify check (`task-landing-verify.sh`) refused this task's completion at an
+  earlier dispatch (seq 5) with a V4 blob-equality mismatch: an unattributed "orchestrate
+  conclusion" commit had reworked `check-staged-citations.sh`'s own exempt-span mask without
+  crediting this task, and a task-919 commit had added an unrelated test case to
+  `test-orchestrate-conclusion-roadmap.sh`, both landing after this task's prior end commit. The
+  reconciliation (new task-918-attributed commit `c4bca09dc`, landing a real SIGPIPE/pipefail
+  fix the unattributed rework had introduced) advanced the end commit and resolved the refusal
+  (re-verified: LANDING-VERIFIED). Worth noting for future dispatches: any out-of-band edit to a
+  file in a task's own declared `file_scope`, however well-intentioned, can silently block that
+  task's own completion landing check until reconciled under the task's own commit subject.
 - Task 923 (already seeded, dependent on this task): the per-Bash-call hook chain, `/orchestrate`
   cycle-level cost, dispatch-file/context size, redeploy/verification cost, concurrency
   opportunities, the dispatch-watchdog alert-file latency gap, and `guard-destructive-git.sh`'s
