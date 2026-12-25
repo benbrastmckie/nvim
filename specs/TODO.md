@@ -13,8 +13,8 @@ next_project_number: 926
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,924,925 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,924 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923,925 | 887,888,916,918,924 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -44,9 +44,9 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-919 [NOT STARTED] — Repair a milestone's stale state at the write layer: a merged...
-924 [NOT STARTED] — Next-batch surfaces lead with the milestone's aim and the...
-925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
+919 [PLANNED] — Repair a milestone's stale state at the write layer: a merged...
+924 [PLANNING] — Next-batch surfaces lead with the milestone's aim and the...
+  └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -75,10 +75,11 @@ next_project_number: 926
 ## Tasks
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (planning)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 924
 
 **Description**: The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.
 
@@ -97,7 +98,7 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -252,10 +253,11 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 ---
 
 ### 919. Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798
+- **Plan**: [919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md]
 
 **Description**: A milestone that gains work after its slice merged keeps `review.state = "merged"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.
 

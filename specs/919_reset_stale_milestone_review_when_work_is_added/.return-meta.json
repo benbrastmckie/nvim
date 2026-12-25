@@ -1,0 +1,31 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md",
+      "summary": "Four-phase light-tier plan: a before/after milestone comparison in state-write.sh's locked transform that drops a carried-over merged review and moves terminal batch members into a done_ids ledger, plus a validator warning and the two authoring-surface records."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a specification-grade description re-derived at HEAD; the two disagreements found are resolved in the plan's own Decisions, and neither needs research or the user's judgment.",
+    "evidence": [
+      "Every named edit site was read directly in the source store during planning",
+      "The terminal-member finding was located at orchestrate-suggest-next-batch.sh:685, not the lint the description names; that file is sibling 924's territory and is excluded with a recorded follow-up",
+      "The prune's three full-membership consumers were enumerated and the done_ids resolution designed against them"
+    ]
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 919 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 4,
+  "dependency_waves": 4,
+  "metadata": {
+    "session_id": "sess_1798165912_7c3c35_919",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 1
+}
