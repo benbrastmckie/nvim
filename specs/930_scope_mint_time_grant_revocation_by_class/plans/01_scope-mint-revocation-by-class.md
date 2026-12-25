@@ -1,7 +1,7 @@
 # Implementation Plan: Task #930
 
 - **Task**: 930 - Scope mint-time grant revocation by class
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; edit sites measured in the task description)

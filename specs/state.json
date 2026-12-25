@@ -4444,7 +4444,7 @@
     {
       "project_number": 930,
       "project_name": "scope_mint_time_grant_revocation_by_class",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants",
       "description": "A grant mint deletes every live push grant, including grants of an unrelated class minted by another session.\n\nEVIDENCE (sapience-app specs/events.jsonl, recorded_at, 2026-12-25): a typed `/slice --pr` minted 11 `push_slice_series` grants at 22:08:26Z. At 22:08:49Z a separate `/please push origin integration/work` minted one `push_branch` grant. All 11 series grants were deleted unused, no message and no audit event recorded it, and every slice push was refused with \"no matching grant\".\n\nCAUSE: `git/hooks/please-grant.sh:646` runs `pg_grant_revoke || true` before every mint, and `pg_grant_revoke` in `core/scripts/lib/push-grant-lib.sh` removes every `grant-*.kv` whatever its class.\n\nSECOND GAP: `core/scripts/git-push-granted.sh:135-138` selects only `push_branch` or `push_tag`, so the sanctioned wrapper can never consume a `push_slice_series` grant, though `core/hooks/guard-git-push.sh:253` does try that class. The guard's refusal also sends a slice ref to `/please push` and never names `/slice --pr`.\n\nDONE WHEN:\n1. A mint of another class leaves live `push_slice_series` grants intact. At most one grant stays live among the other classes, and a new series mint replaces only earlier series grants.\n2. Explicit `--revoke` still deletes every grant.\n3. Any grant a mint deletes is named on stdout and recorded as an audit event.\n4. `git-push-granted.sh` falls back to `push_slice_series` for `slice/<series>/<id>` refs only, never for a force form.\n5. The guard's refusal for a slice ref names `/slice --pr`.\n6. `test-please-grant.sh` covers the measured interleaving (series mint, then `/please push`, then a slice push is admitted) and the wrapper path.\n\nCONSTRAINT: no fail-closed check, expiry, HMAC, pin or consume-once behaviour is weakened.\n\nLANDING TARGET: hook and library code: `git/hooks/please-grant.sh` and `core/scripts/lib/push-grant-lib.sh` in the source store.\n\nRemoves: the class-blind revoke at mint time. Net: about +60 lines, mostly tests.\n",
@@ -4455,6 +4455,11 @@
           "path": "specs/930_scope_mint_time_grant_revocation_by_class/plans/01_scope-mint-revocation-by-class.md",
           "type": "plan",
           "summary": "Four-phase light plan: per-class bucket revocation, reported deletions, wrapper series fallback, slice-aware refusal, suite coverage, redeploy."
+        },
+        {
+          "path": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all four phases, verification results, and plan deviations."
         }
       ],
       "file_scope": [
@@ -4529,8 +4534,9 @@
         "overrides": 2,
         "consumed_seq": 1
       },
-      "last_updated": "2026-12-25T22:46:28Z",
-      "session_id": "sess_1798237633_f97520"
+      "last_updated": "2026-12-25T23:22:36Z",
+      "session_id": "sess_1798237633_f97520",
+      "completion_summary": "Added pg_grant_revoke_scoped to partition mint-time revocation by class, wired it into please-grant.sh's mint and git-push-granted.sh's --revoke path, taught the wrapper a push_slice_series fallback, pointed both the wrapper's and the guard's slice-ref refusal at /slice --pr, added 7 new test cases across both suites, and redeployed. All four phases are COMPLETED and committed; the deployed tree is confirmed byte-identical to the source store."
     }
   ],
   "completed_projects": [],
@@ -4842,11 +4848,13 @@
       "batches": [
         {
           "task_ids": [
-            930,
             916
           ],
           "description": "Alone behind admission: the completion-consent grant becomes clearable in-session",
-          "rationale": "Wave 3 -- predecessors 798 (M18) and 896 (M4), both in earlier milestones. Alone because 917 is wave 4 and names 916 itself as a predecessor."
+          "rationale": "Wave 3 -- predecessors 798 (M18) and 896 (M4), both in earlier milestones. Alone because 917 is wave 4 and names 916 itself as a predecessor.",
+          "done_ids": [
+            930
+          ]
         },
         {
           "task_ids": [

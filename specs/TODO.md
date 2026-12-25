@@ -13,9 +13,8 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,924,926,930 | -- | extensions, literature, neovim, ... |
-| 2 | 883,916,925,928,929 | 887,924,926,930 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
-| 3 | 917 | 916 | in-session-clearable consent gates |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,917,925,928,929 | 887,916,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -61,9 +60,8 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-930 [IMPLEMENTING] — Scope mint-time grant revocation by class so a /please push...
-  └─ 916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
-    └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
+916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
+  └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -78,11 +76,12 @@ next_project_number: 931
 ## Tasks
 
 ### 930. Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: None
 - **Plan**: [930_scope_mint_time_grant_revocation_by_class/plans/01_scope-mint-revocation-by-class.md]
+- **Summary**: [930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md]
 
 **Description**: A grant mint deletes every live push grant, including grants of an unrelated class minted by another session.
 
@@ -477,8 +476,7 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #930 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930

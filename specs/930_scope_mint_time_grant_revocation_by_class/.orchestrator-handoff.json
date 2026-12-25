@@ -1,24 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase light-tier plan for scoping mint-time grant revocation by class. Phase 1 adds a bucket-scoped revoke with stdout naming and a push_grant_revoked audit event while leaving pg_grant_revoke byte-compatible for the nine harness reset call sites; Phase 2 adds the wrapper's push_slice_series fallback and the slice-aware refusal text; Phase 3 covers the measured interleaving and the wrapper path; Phase 4 redeploys and compares against a Phase 1 baseline. Phases 1 and 2 are disjoint in territory and run in one wave.",
+  "summary": "Implemented all four plan phases: partitioned mint-time grant revocation into per-class buckets (push_slice_series vs. singleton) with stdout naming and a push_grant_revoked audit event, left pg_grant_revoke byte-compatible for all nine existing reset call sites, added the wrapper's push_slice_series fallback and slice-aware refusal text in both the wrapper and the guard, added 7 new test cases across test-please-grant.sh and test-guard-git-push.sh, and redeployed. Deployed tree confirmed byte-identical to the source store; the post-deploy fast-gate pass's 2 failures are pre-existing and confined to the unrelated translation extension.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/930_scope_mint_time_grant_revocation_by_class/plans/01_scope-mint-revocation-by-class.md",
-      "summary": "Four-phase light plan: per-class bucket revocation, reported deletions, wrapper series fallback, slice-aware refusal, suite coverage, redeploy."
+      "type": "summary",
+      "path": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+      "summary": "Implementation summary covering all four phases, verification results, and plan deviations."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Cause, edit sites, and acceptance bar are measured to the line in the description; the plan is fully scoped with no open research, revision, or division need.",
-    "evidence": [
-      "agent-system/extensions/core/scripts/lib/push-grant-lib.sh:1115 pg_grant_revoke deletes every grant-*.kv regardless of class",
-      "agent-system/extensions/core/scripts/git-push-granted.sh:135-138 selects only push_branch/push_tag"
-    ]
-  },
-  "dispatch_seq": 1
+  "dispatch_seq": 2
 }

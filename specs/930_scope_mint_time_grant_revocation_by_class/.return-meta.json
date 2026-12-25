@@ -1,9 +1,120 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+      "summary": "Partitioned mint-time grant revocation into per-class buckets (push_slice_series vs. singleton), reported every deletion on stdout and as a push_grant_revoked audit event, added the wrapper's push_slice_series fallback, and pointed both refusal texts at /slice --pr."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added pg_grant_revoke_scoped to partition mint-time revocation by class, wired it into please-grant.sh's mint and git-push-granted.sh's --revoke path, taught the wrapper a push_slice_series fallback, pointed both the wrapper's and the guard's slice-ref refusal at /slice --pr, added 7 new test cases across both suites, and redeployed. All four phases are COMPLETED and committed; the deployed tree is confirmed byte-identical to the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/hooks/guard-git-push.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "specs/930_scope_mint_time_grant_revocation_by_class/records/verify-deploy-baseline.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a test suite resolves its subject-under-test via a deploy-tree-first fallback (e.g. common_test_resolve_subject \"deploy-tree-first\"), a fixture validating a NOT-YET-REDEPLOYED source-store edit must copy from EXPLICIT source-store paths, never from those suite-level resolved variables -- otherwise the fixture silently exercises the repository's older deployed copy and every assertion passes or fails against stale code, not the edit under test. Confirmed by reproducing the failure (5 new test cases failed, matching old unscoped behavior) then fixing it by hardcoding source-store paths.",
+      "category": "PATTERN",
+      "source_artifact": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "test-fixture-staleness",
+        "source-store",
+        "pre-redeploy-testing",
+        "common_test_resolve_subject"
+      ]
+    },
+    {
+      "content": "push-grant-lib.sh's push_slice_series class resolves its match-time HEAD_SHA via pg_series_pinned_commit, which reads specs/.orchestration/slices/<series_id>.json's work_ref.commit (falling back to work_ref.name). A grant minted for this class can never match without this durable document on disk, regardless of how correctly the grant file itself was written -- a fixture minting a push_slice_series grant must create this document (series_id, work_ref.name/commit, slices[] with state != merged) before minting.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "push_slice_series",
+        "pg_series_pinned_commit",
+        "slice-series-document",
+        "push-grant-lib",
+        "grant-matching"
+      ]
+    },
+    {
+      "content": "To widen a shared delete-everything primitive into class-scoped behavior for exactly one call site without touching N existing silent reset call sites, add a NEW function (pg_grant_revoke_scoped) alongside the unchanged original (pg_grant_revoke), rather than adding a parameter to the original. The original keeps its exact signature, silence, and semantics for every existing caller; only the one call site that needed scoping switches to the new function. A sentinel argument (PG_REVOKE_ALL) lets the new function also serve the 'delete everything, but now reported/audited' case.",
+      "category": "PATTERN",
+      "source_artifact": "specs/930_scope_mint_time_grant_revocation_by_class/summaries/01_scope-mint-revocation-by-class-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "byte-compatible-widening",
+        "scoped-revoke",
+        "sentinel-argument",
+        "additive-function",
+        "backward-compatibility"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-please-grant.sh's PHOOK/GHOOK/LIB resolution",
+      "predicate": "measured fact is",
+      "value": "These suite-level variables resolve via common_test_resolve_subject's deploy-tree-first fallback: on a repository whose .claude/ tree predates a source-store edit, they silently point at the STALE deployed copy, not the edit. A deployify-style fixture validating that edit must copy from explicit $EXT_ROOT/<extension>/... source-store paths instead.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
+    },
+    {
+      "subject": "push_slice_series grant matching",
+      "predicate": "constraint is",
+      "value": "pg_grant_find_match's push_slice_series branch resolves HEAD_SHA via pg_series_pinned_commit, which requires specs/.orchestration/slices/<series_id>.json with a resolvable work_ref.commit or work_ref.name on disk. Without that document, match always fails regardless of the grant file's own correctness.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+    },
+    {
+      "subject": "pg_is_default_branch in a minimal git fixture",
+      "predicate": "measured fact is",
+      "value": "A fixture lacking refs/remotes/<remote>/HEAD and init.defaultBranch makes pg_is_default_branch return true unconditionally (deliberate fail-closed design), so a --force-with-lease push in that fixture is refused with the generic default-branch message rather than any class-specific force-exclusion message. This is pre-existing library behavior, not a defect in a newly added class-specific check.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh's containment warning for an undeclared files_touched path",
+      "predicate": "measured fact is",
+      "value": "A phase commit touching a file already in the task's declared file_scope, but never recorded in any objective's progress-file files_touched array, triggers a non-fatal WARNING naming the omitted path and drops it from that commit. Recovery is a direct scoped follow-up commit of just that path via git-commit-scoped.sh -- no file_scope widening is needed when the path was already declared.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "Claude Code's Bash tool default timeout and verify-touched.sh",
+      "predicate": "measured fact is",
+      "value": "A verify-touched.sh invocation covering 8 touched paths (broad suite selection, ~103 suites) exceeded the Bash tool's 120000ms default and was auto-backgrounded by the harness. Recovery: locate the live PID via pgrep and run a bounded kill -0 liveness loop rather than re-issuing the command. Raising the Bash tool's timeout parameter up front avoids the auto-background for a call expected to run long.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798237633_f97520",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 2
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }
