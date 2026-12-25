@@ -1,6 +1,6 @@
 {
   "status": "implemented",
-  "dispatch_seq": 3,
+  "dispatch_seq": 5,
   "artifacts": [
     {
       "type": "summary",
@@ -9,33 +9,23 @@
     }
   ],
   "completion_data": {
-    "completion_summary": "Implemented all 6 plan phases: a commit-time added-lines-only citation/record-versioning scanner (scripts/check-staged-citations.sh) wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh); dropped both citation hooks' PreToolUse:Write|Edit registrations entirely (the measurement gate found the Write path also not negligible, not just Edit); wrapped all 27 remaining hook-registration command entries in both settings surfaces with an explicit timeout and an inner report-on-timeout guard; redeployed, fixing 4 distinct deploy-pipeline gaps and extending 5 more scratch-repo test suites that shared Phase 1's missing-dependency gap; verified end-to-end at ~5.7 MB scale."
+    "completion_summary": "Re-dispatched for implement (seq 5) after an earlier dispatch (seq 3) had already landed and committed all 6 plan phases (status briefly reached 'completed' at commit 5cd88ee3c) but was demoted back to 'partial' by an orchestrate-conclusion close-battery-red event unrelated to this task's own scope (records/close-battery-red.jsonl: gate7 findings about the translation extension's manifest.json naming two nonexistent port-research-agent/port-implementation-agent agent files). This dispatch re-verified the landed implementation directly: all 6 phase commits and the 'complete implementation' commit are intact at HEAD; the deployed tree is current (newer than the source-store edits); the task's own direct suites (test-check-staged-citations.sh 12/12, test-guard-commit-citations.sh 7/7, test-git-commit-scoped.sh 104/104 twice) pass cleanly; and the Batch Gate Deferral's scoped verify-touched.sh probe surfaced 7 'NEW' failures, every one individually re-run and traced to a cause outside this task's edit targets (one non-reproducible --jobs-auto concurrency flake, one pre-existing deployed-tree-vs-source-store test-design gap predating this task, one transient live-tree pollution from a concurrent sibling dispatch, and three instances of the same unrelated translation-extension gate7 defect). No code changes were made this dispatch; nothing in task 918's own scope regressed."
   },
-  "modified_files": [
-    "agent-system/extensions/core/hooks/guard-commit-citations.sh",
-    "agent-system/extensions/core/hooks/validate-no-record-versioning.sh",
-    "agent-system/extensions/core/hooks/validate-no-task-references.sh",
-    "agent-system/extensions/core/manifest.json",
-    "agent-system/extensions/core/merge-sources/settings-hooks.json",
-    "agent-system/extensions/core/root-files/settings.json",
-    "agent-system/extensions/core/scripts/check-staged-citations.sh",
-    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
-    "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh",
-    "agent-system/extensions/core/scripts/tests/test-check-staged-citations.sh",
-    "agent-system/extensions/core/scripts/tests/test-deploy-propagation.sh",
-    "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
-    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
-    "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
-    "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
-    "agent-system/extensions/core/scripts/tests/test-validate-no-record-versioning.sh",
-    "agent-system/extensions/core/scripts/tests/test-validate-no-task-references.sh",
-    "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md"
-  ],
+  "modified_files": [],
   "memory_candidates": [
+    {
+      "content": "An orchestrate-conclusion 'close-battery-red' event can demote an already-'completed' task back to 'partial' when the full gate set is red at batch-close time, even when the red finding is entirely in another task's scope (e.g. a sibling extension's manifest.json). The demoted task's own plan-level `- **Status**:` field reverts too (owned by update-plan-status.sh, never hand-edited). A re-dispatch into implement for such a task should first check `records/close-battery-red.jsonl` and the task's own prior `.return-meta.json`/commit history before assuming new work is needed -- the fastest path is often to re-verify the already-landed commits are intact and trace the red finding to its real (possibly unrelated) owner, rather than re-implementing anything.",
+      "category": "PATTERN",
+      "source_artifact": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "close-battery-red",
+        "orchestrate-conclusion",
+        "status-demotion",
+        "re-dispatch",
+        "batch-gate"
+      ]
+    },
     {
       "content": "When one script must source two shared libraries that define same-named functions with different semantics (e.g. two libraries each exporting is_exempt_path/strip_exempt_regions), source one at top level normally and route every call into the other through a `( . \"$LIB\"; function_call )` subshell wrapper. The subshell's function definitions never leak back to the parent shell, so neither library's logic is reimplemented and neither clobbers the other's top-level functions.",
       "category": "PATTERN",
@@ -76,6 +66,38 @@
   ],
   "sapience_notes": [
     {
+      "subject": "close-battery-red can demote a completed task over an unrelated finding",
+      "value": "In this agent-system (Neovim config repo, /orchestrate engine), an orchestrate-conclusion 'close-battery-red' event demoted task 918 from 'completed' back to 'partial' solely because the full gate battery (verify-deploy.sh gate7, routing-wiring lint) was red at batch-close time due to a DIFFERENT task's (translation extension) manifest.json naming two nonexistent agent files (port-research-agent, port-implementation-agent). Task 918's own commits, deployed tree, and test suites were all intact and green; only the close-time aggregate gate check caused the demotion. Re-dispatching into implement for a demoted-but-actually-done task should check for `records/close-battery-red.jsonl` in the task directory before assuming re-implementation is needed.",
+      "predicate": "finding is",
+      "ko_type": "measured_fact",
+      "confidence": 0.9,
+      "source_loc": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/records/close-battery-red.jsonl"
+    },
+    {
+      "subject": "deployed-tree-only test suites can structurally fail against a deployed mirror",
+      "value": "test-notification-matcher-parity.sh (agent-system/extensions/core/scripts/tests/) compares merge-sources/settings-hooks.json against root-files/settings.json using paths relative to its own SCRIPT_DIR. Those two directories exist only in the source store, not in a deployed `.claude/` tree (deploy-headless.sh does not copy merge-sources/ or root-files/ themselves). Running the deployed-tree copy of this test (.claude/scripts/tests/test-notification-matcher-parity.sh) therefore always fails with 'expected file at ... not found', regardless of any change under test; the source-store copy passes 3/3. This is a pre-existing test-design gap (file predates task 918), not a regression from any particular task's edits.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-notification-matcher-parity.sh"
+    },
+    {
+      "subject": "verify-touched.sh's scoped suite selection can expand far beyond the literal touched-path list",
+      "value": "Invoking verify-touched.sh with ~20 explicit touched paths (all under agent-system/extensions/core/hooks, scripts, and their tests) caused it to select and run 104 test suites via run-all.sh, pulling in suites with no apparent direct relationship to the named paths (e.g. test-slice-series.sh, test-orchestrate-unwind-dispatch.sh). This is presumably corpus/dependency-graph-driven expansion, not a 1:1 path-to-suite mapping -- a narrow PATH... argument list to verify-touched.sh is not a guarantee of a narrow suite run.",
+      "predicate": "measured fact is",
+      "ko_type": "measured_fact",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-git-commit-scoped.sh is flaky only under concurrent --jobs auto execution",
+      "value": "test-git-commit-scoped.sh (104 cases) passed 104/104 in two separate standalone invocations but was reported as a 'NEW' failure when run inside a 104-suite run-all.sh --jobs auto batch alongside ~30 other concurrently active /orchestrate dispatches on the same shared machine/repo. The failure did not reproduce in isolation immediately before or after the batch run, consistent with transient resource contention (parallel scratch-git-repo creation, CPU/IO pressure) rather than a real defect in the script or its recent edits.",
+      "predicate": "finding is",
+      "ko_type": "measured_fact",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+    },
+    {
       "subject": "jq payload-size scaling",
       "value": "jq's parsing cost scales with the size of the whole JSON document being parsed, regardless of which field a `-r '.field'` filter ultimately extracts -- a PreToolUse/PostToolUse hook that reads only `.tool_input.file_path` (never `.content`) still costs hundreds of milliseconds on a multi-megabyte Write payload, because jq must tokenize the entire document tree first. Measured directly: 4 'metadata-only' hooks in this codebase cost 270-362 ms each on a 5.5 MB payload, not the previously-cited 15-18 ms (which was apparently measured at a much smaller payload size).",
       "predicate": "finding is",
@@ -100,22 +122,6 @@
       "source_loc": "agent-system/extensions/core/hooks/validate-no-task-references.sh"
     },
     {
-      "subject": "frozen exemplar test fixtures drift when a declared hook registration is retired",
-      "value": "A test suite that asserts a hardcoded, frozen JSON settings.json snapshot (a 'measured-clean exemplar' captured from a real consumer repo at a point in time) produces zero lint findings against the LIVE declared hook set will start failing whenever a core hook registration it still embeds is retired from that live declared set -- the frozen snapshot now reads as 'undeclared'. The correct fix is to update the embedded snapshot itself (drop the retired registration from it), matching the existing precedent already documented inline in the suite for an earlier hook retirement (memory-nudge.sh) -- never to treat the exemplar's own content as untouchable history.",
-      "predicate": "finding is",
-      "ko_type": "insight",
-      "confidence": 0.85,
-      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-hook-registration-paths.sh"
-    },
-    {
-      "subject": "naive .sh-suffix substring extraction in advisory lints collides with repeated hook names in wrapper messages",
-      "value": "Two separate checks in this codebase (check-extension-docs.sh's duplicate-hook-registration advisory, and verify-deploy.sh's STRICT_CORE_DEPLOY event-file count) extract `.sh`-suffixed basenames from raw command TEXT via a naive regex (grep -oE '[A-Za-z0-9_.-]+\\.sh'), then count duplicates/occurrences across the whole settings file. A hook-timeout wrapper message that repeats the hook's OWN basename+.sh suffix inside its own command string (e.g. 'HOOK TIMEOUT: foo.sh exceeded 8s') is counted as a SECOND occurrence of that same hook name within one registration, producing cascading false positives in both checks. Fix: never repeat a hook's own `name.sh` token a second time inside its own wrapped command string's message text -- drop the `.sh` suffix (or omit the name) in any echoed diagnostic.",
-      "predicate": "finding is",
-      "ko_type": "insight",
-      "confidence": 0.85,
-      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
-    },
-    {
       "subject": "a hook registration's own echoed diagnostic text can trip the same-codebase lints that scan command text",
       "value": "lint-scoped-commit-boundary.sh's bare-git-commit detector scans raw command TEXT for the literal substring 'git commit -m', including inside PROSE comments and test-fixture string literals, not only real executable invocations -- a hook header comment explaining the hazard it guards against, or a test suite's own synthetic payload strings, both trip it and require an explicit file-level allowlist entry with inline reasoning (matching the pre-existing guard-destructive-git.sh/test-guard-destructive-git.sh precedent), never a rewording that avoids the detector's pattern.",
       "predicate": "finding is",
@@ -125,7 +131,7 @@
     }
   ],
   "metadata": {
-    "session_id": "sess_1798142286_914793",
+    "session_id": "sess_1798215782_b0f919",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
     "delegation_path": [

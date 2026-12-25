@@ -1,7 +1,7 @@
 # Implementation Plan: Move the task-number check off edits and bound every hook
 
 - **Task**: 918 - Move task-number check off edits and speed up agent system
-- **Status**: [COMPLETED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 877
 - **Research Inputs**: specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/reports/01_task-ref-check-and-hook-timeouts.md

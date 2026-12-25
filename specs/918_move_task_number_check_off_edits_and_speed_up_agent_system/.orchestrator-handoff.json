@@ -1,9 +1,9 @@
 {
   "status": "implemented",
-  "dispatch_seq": 3,
+  "dispatch_seq": 5,
   "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Moved task-number citation and record-versioning enforcement from a per-edit write-time hook to a commit-time, added-lines-only scan (scripts/check-staged-citations.sh), wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh). Both citation hooks were unregistered entirely from both settings surfaces (the measurement gate found the Write path also not negligible, not just Edit). Every remaining hook registration in both settings surfaces now carries an explicit timeout plus an inner visible-report-on-timeout wrapper. Redeployed successfully; verified end-to-end refusal at ~5.7 MB scale through both the direct-commit and bare-commit-bypass paths. All 6 plan phases complete and committed.",
+  "summary": "Re-dispatched into implement after an earlier dispatch (seq 3) had already landed and committed all 6 plan phases, but the task's status was demoted from 'completed' back to 'partial' by an orchestrate-conclusion close-battery-red event unrelated to this task's own scope (gate7: the translation extension's manifest.json names two nonexistent agent files, port-research-agent/port-implementation-agent -- see records/close-battery-red.jsonl). This dispatch made no code changes: it re-verified the landed implementation is intact (all 6 phase commits plus the 'complete implementation' commit at HEAD, deployed tree current), re-ran the task's own direct suites clean, and ran the Batch Gate Deferral's scoped verify-touched.sh probe, individually tracing all 7 'NEW' failures it surfaced to causes outside this task's edit targets (a non-reproducible --jobs-auto concurrency flake, a pre-existing deployed-tree-vs-source-store test-design gap, transient live-tree pollution from a concurrent sibling dispatch, and the same unrelated translation-extension gate7 defect three times). Task 918's own scope is unaffected and remains fully implemented.",
   "artifacts": [
     {
       "type": "summary",
