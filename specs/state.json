@@ -574,6 +574,11 @@
           "path": "specs/906_verify_touched_lean_path_coverage/plans/01_covered-by-gate-class-for-lean.md",
           "type": "plan",
           "summary": "Three-phase light-tier plan for the Lean covered-by-gate class."
+        },
+        {
+          "path": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed, decisions, the fixture-collision deviation, verification evidence, and the unrelated drift observed but not actioned."
         }
       ],
       "next_artifact_number": 2,
@@ -581,7 +586,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 6
-      }
+      },
+      "completion_summary": "Added a zero-cost COVERED-BY-GATE disposition to verify-touched.sh's classification chain (unmapped-fallback-lib.sh, verify-touched.sh, suite-selection-noclass.data's *.lean row, repo-level-declarations.md's Resolver vs. Class decision rule, and matching test coverage), so a Lean-only touched set classifies covered rather than owed. Confirmed both pre-redeploy (source-store) and post-redeploy (deployed, byte-for-byte match) over the dispatch's own four-path and two-path measurements."
     },
     {
       "project_number": 905,

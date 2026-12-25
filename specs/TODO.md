@@ -641,6 +641,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 - **Dependencies**: Task 877
 - **Research**: [906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md]
 - **Plan**: [906_verify_touched_lean_path_coverage/plans/01_covered-by-gate-class-for-lean.md]
+- **Summary**: [906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md]
 
 **Description**: Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to.
 

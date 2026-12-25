@@ -27,21 +27,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["verify-touched", "suite-selection-lib", "basename-collision", "test-fixture", "stratum-b-grep"]
+      "suggested_keywords": [
+        "verify-touched",
+        "suite-selection-lib",
+        "basename-collision",
+        "test-fixture",
+        "stratum-b-grep"
+      ]
     },
     {
       "content": "generate-context-line-counts.sh refuses to run from the agent-system source-store tree at all (even --check mode) -- it must be invoked via the deployed entry point (.claude/scripts/generate-context-line-counts.sh), which still correctly reads/writes the SOURCE agent-system/extensions/<ext>/index-entries.json regardless of which copy invoked it. --only requires --write (never valid with --check).",
       "category": "CONFIG",
       "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts", "deployed-entry-point", "index-entries", "line_count"]
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "deployed-entry-point",
+        "index-entries",
+        "line_count"
+      ]
     },
     {
       "content": "In this repository's agent-system tooling, lakefile.lean and lean-toolchain already resolve SELECT via suite-selection-lib.sh's default backend (basename/grep-reference pairing to several real suites), never UNRESOLVED -- confirmed directly via a source-store suite_resolver_resolve probe. A future Lean-path coverage change does not need a dedicated row for either filename.",
       "category": "INSIGHT",
       "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["lean", "lakefile.lean", "lean-toolchain", "suite-selection-lib", "resolved"]
+      "suggested_keywords": [
+        "lean",
+        "lakefile.lean",
+        "lean-toolchain",
+        "suite-selection-lib",
+        "resolved"
+      ]
     }
   ],
   "sapience_notes": [
@@ -90,8 +107,14 @@
     "session_id": "sess_1798215782_b0f919",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }
