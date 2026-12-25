@@ -1502,6 +1502,37 @@ else
 fi
 
 # =====================================================================
+# Case 34b (skip is never silent): commit-source-store-path.sh is deployed WITHOUT its execute
+# bit, so the second-repository block cannot run -- the classified path is named on a SKIPPED
+# line carrying the manual command, and this repository's own commit is unaffected.
+# =====================================================================
+common_test_info "=== Case 34b: a non-executable commit-source-store-path.sh is reported, not skipped silently ==="
+
+repo34b="$(build_repo)"
+read -r source_repo34b ssp34b < <(build_source_store_repo "$repo34b")
+write_progress "$repo34b" 1 "[{\"id\":1,\"status\":\"done\",\"files_touched\":[\"src/a.txt\",\"${ssp34b}\"]}]"
+echo "mod a" > "$repo34b/src/a.txt"
+echo "edited by this phase" > "$source_repo34b/agent-system/extensions/core/doc.md"
+chmod -x "$repo34b/.claude/scripts/commit-source-store-path.sh"
+
+before_src_head34b="$(git -C "$source_repo34b" rev-parse HEAD)"
+out34b="$(run_phase_commit "$repo34b" --task 999 --project probe --phase 1 --message "case34b" --session sess_34b 2>&1)"
+rc34b=$?
+after_src_head34b="$(git -C "$source_repo34b" rev-parse HEAD)"
+
+if [ "$rc34b" -eq 0 ] && [ "$after_src_head34b" = "$before_src_head34b" ]; then
+  common_test_pass "Case 34b: this repository's own commit succeeds and the second repository is left untouched"
+else
+  common_test_fail "Case 34b: expected rc=0 and an unmoved second-repository HEAD; got rc=$rc34b before=$before_src_head34b after=$after_src_head34b out=$out34b"
+fi
+
+if echo "$out34b" | grep -qF "second-repository commit SKIPPED" && echo "$out34b" | grep -qF "$source_repo34b" && echo "$out34b" | grep -qF "Run it by hand"; then
+  common_test_pass "Case 34b: the skip is reported with the repository name and the manual command"
+else
+  common_test_fail "Case 34b: expected a SKIPPED notice naming '$source_repo34b' and a manual command; got out=$out34b"
+fi
+
+# =====================================================================
 # Case 35 (derived-output-prefix admit case): a files_touched path under a DECLARED
 # derived_artifact_probes.derived_output_dirs prefix survives the Containment Self-Check and
 # lands in the commit even though it is NOT in the task's own declared file_scope -- mirroring
