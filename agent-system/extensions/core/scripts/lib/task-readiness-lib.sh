@@ -471,6 +471,18 @@ _closure_apply_inflight_restriction() {
         fi
       fi
     done
+    # (a2) a member that is itself OUTSIDE DISPATCHABLE_SET (terminal, or
+    # hold/blocked/roadmap_ext_blocked) is never itself dispatchable, regardless of its own
+    # dependencies[] -- the upward/downward pulls never ADD such a member (both gate on
+    # DISPATCHABLE_SET membership), but a raw SEED member bypasses that gate entirely (the seed
+    # is admitted unconditionally in compute_dependency_closure() above), so a seed member that
+    # is itself e.g. `blocked` with no declared dependencies at all (which rule (b) below would
+    # never catch, having nothing to find unresolved) must be removed here instead.
+    for m in "${!CLOSURE_SET[@]}"; do
+      [ -n "${DISPATCHABLE_SET[$m]:-}" ] && continue
+      unset 'CLOSURE_SET[$m]'
+      changed=true
+    done
     # (b) dependency-closed definition: drop a member with an unresolved dependency
     local -a deps=()
     local d ok dreason

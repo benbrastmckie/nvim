@@ -826,6 +826,15 @@ SID="sess_test_$$_suggest"
 # line read. A bare `[ cond ] && action` there would silently abort the whole script under
 # `set -e` at exactly that point. Asserts the script still renders a suggestion and exits 0,
 # never a silent exit 1 with no output.
+#
+# Updated for the dependency-closed closure (Decision 4 of the task that widened this -- one of
+# only two fixtures in this file declaring a non-empty dependencies[], per that decision): 200
+# is ready and 201 depends on it (unmet). The mechanical fallback's own width criterion selects
+# {200} (the only ready member) as its seed, but the shared closure over that seed pulls 201 in
+# too -- it is a genuine dependent of 200, which is already in-set -- so the closure {200,201}
+# is strictly larger than the ready-only selection {200} and becomes the primary render,
+# predecessor-first. This is the mechanical-fallback half of "both candidate sources" benefiting
+# from the same widening Case (cc) already covers for the milestone-batch half.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -833,8 +842,11 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 201 not_started '["agent-system/extensions/core/s201"]' '[200]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && [ -n "$out" ] && echo "$out" | grep -q '^/orchestrate 200$'; then
-    common_test_pass "(s) set -e footgun regression: the highest-numbered ready-pool-scan task having an unmet dependency (all_ok=false) on the last line read does not silently abort the script"
+  if [ "$rc" -eq 0 ] && [ -n "$out" ] \
+    && echo "$out" | grep -q '^/orchestrate 200,201$' \
+    && echo "$out" | grep -qF '(ready-now pool, zero unmet dependencies today: 200)' \
+    && echo "$out" | grep -qF 'dependency-closed sequence: 2 task(s) vs. 1 ready-now'; then
+    common_test_pass "(s) set -e footgun regression: the highest-numbered ready-pool-scan task having an unmet dependency (all_ok=false) on the last line read does not silently abort the script; the closure now pulls its dependent in too, predecessor-first"
   else
     common_test_fail "(s) set -e footgun regression: rc=$rc -- $out"
   fi
@@ -962,11 +974,18 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Case (cc): an authored batch presenting EXACTLY what it will run, per-omission. 501 is
-# terminal (completed) -- flagged by name as a FINDING, by default. 502 depends on 503 (not yet
-# completed, same batch) -- named as waiting on its predecessor under --diagnostics, and stays
-# includable (it is never dropped from the batch definition, only excluded from THIS round's
-# command). 500 and 503 are ready and both appear in the rendered command.
+# Case (cc): an authored batch presenting EXACTLY what it will run, per-omission -- updated for
+# the dependency-closed closure (Decision 4 of the task that widened this): 501 is terminal
+# (completed) -- flagged by name as a FINDING, by default, same as before. 502 depends on 503
+# (not yet completed, same batch): the ready-only union would have excluded 502 and reported it
+# "waiting... stays includable once that predecessor completes", but the closure over the WHOLE
+# authored union (500,501,502,503) is strictly larger than the ready-only union (500,503) --
+# 502's own predecessor 503 is itself in that same authored union and dispatchable, so the
+# closure pulls 502 in too, predecessor-first: 500, 503, 502 (503 before its dependent 502; 500
+# has no edges to either, so it sorts first on the ascending tie-break). 502 is now a member of
+# the RENDERED set, not an omitted one -- the honesty requirement means it no longer gets an
+# omission/diagnostics line at all (never a stale "stays includable once..." line, which would
+# now be actively false: its predecessor is IN this very batch).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -981,9 +1000,10 @@ SID="sess_test_$$_suggest"
     && echo "$out" | grep -qF 'Case cc batch' \
     && echo "$out" | grep -qE 'FINDING:.*terminal member\(s\) 501' \
     && echo "$out" | grep -q 'task 501: terminal (completed) -- never includable' \
-    && echo "$out" | grep -q 'task 502: waiting on task 503 (status: not_started) -- stays includable once that predecessor completes' \
-    && echo "$out" | grep -q '^/orchestrate 500,503$'; then
-    common_test_pass "(cc) terminal member flagged by name; waiting member names its predecessor and stays includable; ready members both rendered"
+    && echo "$out" | grep -q '^/orchestrate 500,503,502$' \
+    && echo "$out" | grep -qF '(ready-now pool, zero unmet dependencies today: 500,503)' \
+    && echo "$out" | grep -qF 'dependency-closed sequence: 3 task(s) vs. 2 ready-now'; then
+    common_test_pass "(cc) terminal member flagged by name; the closure pulls in 502 predecessor-first after its own predecessor 503 and 502 gets no stale omission line; the ready-now pool survives as its own labelled line"
   else
     common_test_fail "(cc) terminal/waiting/in-batch-ordered omission reasons: rc=$rc -- $out"
   fi
@@ -1518,6 +1538,56 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
     common_test_pass "(yy) degraded repo (nonexistent path / unreadable dir / truncated state.json dir) renders the identical line apart from the path, same exit status 0"
   else
     common_test_fail "(yy) degradation case mismatch -- rc=$rc_nonexistent/$rc_unreadable/$rc_truncated nonexistent='$line_nonexistent' unreadable='$line_unreadable' truncated='$line_truncated'"
+  fi
+}
+
+# =====================================================================================
+# Case (zz1): the closure-preserving cap at the milestone-batch level (Phase 2 integration of
+# Phase 1's dependency_closure_capped()) -- a nine-task chain (810-818) seeded by the milestone's
+# own batch naming ONLY the last member (818); the upward pull reaches all the way back to 810,
+# but MAX_TASKS=8 caps the render at the first 8 in predecessor-first order (810..817),
+# trimming 818 off the tail rather than orphaning any rendered dependent.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 810 not_started '["agent-system/extensions/core/zz1-810"]' '[]'
+  for __zz1_n in 811 812 813 814 815 816 817 818; do
+    add_task "$scratch" "$__zz1_n" not_started "[\"agent-system/extensions/core/zz1-${__zz1_n}\"]" "[$((__zz1_n - 1))]"
+  done
+  set_roadmap_batches "$scratch" '[{"task_ids":[818],"description":"Case zz1 tail-only batch"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 810,811,812,813,814,815,816,817$'; then
+    common_test_pass "(zz1) a nine-task chain seeded by its own tail member caps at MAX_TASKS=8 over the predecessor-first order, never orphaning a rendered dependent"
+  else
+    common_test_fail "(zz1) closure-preserving cap at the milestone-batch level: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (zz2): the closed-milestone exemption at the milestone-batch level -- 820 (implementing,
+# covered by a CLOSED milestone's own batch) <- 821 (depends on 820, authored in the OPEN
+# milestone M1's own batch alongside 820 itself). The closure must treat 820 as resolved (like a
+# terminal task) rather than excluding 821 for depending on a non-terminal predecessor, and must
+# never pull 820 itself into the render (it is done in substance per the closed-milestone rule).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 820 implementing '["agent-system/extensions/core/zz2-820"]' '[]'
+  add_task "$scratch" 821 not_started '["agent-system/extensions/core/zz2-821"]' '[820]'
+  jq '.roadmap_milestones = [
+      {"id":"CLOSED1","title":"Done","aim":"a","progress":{"status":"closed","closed":"2026-01-01"},
+       "batches":[{"task_ids":[820],"description":"zz2 closed-milestone batch"}]},
+      {"id":"M1","title":"Fixture milestone","aim":"Fixture aim","progress":{"status":"active"},
+       "batches":[{"task_ids":[821],"description":"zz2 open batch"}]}]' \
+    "$scratch/specs/state.json" > "$scratch/specs/state.json.tmp"
+  mv "$scratch/specs/state.json.tmp" "$scratch/specs/state.json"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 821$' && ! echo "$out" | grep -qE '(^|[^0-9])820([^0-9]|$)'; then
+    common_test_pass "(zz2) a predecessor covered by a closed milestone is exempted at the milestone-batch level: its dependent renders alone, the predecessor itself never appears"
+  else
+    common_test_fail "(zz2) closed-milestone exemption at the milestone-batch level: rc=$rc -- $out"
   fi
 }
 

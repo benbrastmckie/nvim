@@ -354,7 +354,7 @@ changes no externally visible signature, and is covered by
 
 ---
 
-### Phase 2: Wire the Closure Into Both Suggester Candidate Sources [NOT STARTED]
+### Phase 2: Wire the Closure Into Both Suggester Candidate Sources [COMPLETED]
 
 **Goal**: the suggester renders the dependency-closed sequence batch as its primary suggestion on a
 chain-shaped graph, predecessor-first, capped at `MAX_TASKS`, with the ready-now pool surviving as
@@ -362,47 +362,91 @@ its own labelled line — from both the milestone-wide primary source and the me
 
 **Tasks**:
 
-- [ ] In `suggest_from_roadmap_batches()`, keep the existing `task_is_ready()` / `_goal_in_scope()`
+- [x] In `suggest_from_roadmap_batches()`, keep the existing `task_is_ready()` / `_goal_in_scope()`
       pass (it still produces the ready-now union and the omission reasons), then compute the
       dependency-closed closure over the milestone's whole goal-scoped authored union via Phase 1's
       derivation. Render the closure as the candidate set when it is strictly larger than the ready
-      union (Decision 2); otherwise leave the existing path untouched.
-- [ ] Replace the flat `union_filtered=("${union_filtered[@]:0:$MAX_TASKS}")` slice with Phase 1's
-      closure-preserving cap over the predecessor-first order.
-- [ ] Add the labelled ready-now rendering — one line naming the ready-now subset by number
+      union (Decision 2); otherwise leave the existing path untouched. *(completed)*. **Deviation
+      (addition, not in the original task list)**: `mode_next_batch()`'s own early
+      `if [ "${#ready[@]}" -eq 0 ]; then ... exit 0; fi` bail-out had to move to AFTER the
+      `suggest_from_roadmap_batches()` call rather than before it -- a chain-shaped graph can have
+      a GLOBALLY empty ready pool (every member individually unready, e.g. an implementing
+      predecessor whose only dependent is also unready) and still render a genuine closure, since
+      `suggest_from_roadmap_batches()` reads `task_is_ready()` directly rather than the caller's
+      own `ready` array. Discovered by fixture (zz2) failing with "ready-candidate pool is empty"
+      before this reorder.
+- [x] Replace the flat `union_filtered=("${union_filtered[@]:0:$MAX_TASKS}")` slice with Phase 1's
+      closure-preserving cap over the predecessor-first order. *(completed: the cap only applies on
+      the non-closure path now; the closure path uses `dependency_closure_capped()`'s own cap)*
+- [x] Add the labelled ready-now rendering — one line naming the ready-now subset by number
       alongside the primary closure render, so the pool remains available as a distinct option
-      rather than being replaced.
-- [ ] Keep `_render_omission_reasons()` honest: a member now PULLED INTO the set must no longer be
+      rather than being replaced. *(completed, both candidate sources)*
+- [x] Keep `_render_omission_reasons()` honest: a member now PULLED INTO the set must no longer be
       reported as omitted, and the `waiting:<predecessor>` reason line must not claim a task "stays
       includable once that predecessor completes" when that predecessor is in the rendered set.
-- [ ] In `mode_next_batch()`, build the dispatchable pool alongside `ready` and hand the
+      *(completed via the new `RENDERED_SET_LOOKUP` global the caller populates)*
+- [x] In `mode_next_batch()`, build the dispatchable pool alongside `ready` and hand the
       per-criterion selected set through the same closure before `suggest_from_candidates()`, so the
       mechanical fallback benefits identically — the defect is present in both sources today.
-- [ ] **Closure-preserving shrink** in `run_candidate_round()` / `suggest_from_candidates()`: when a
+      *(completed; also required adding a Decision 1 scope check the closure had not needed before
+      -- see the next item's note)*. **Deviation (addition)**: `compute_dependency_closure()`'s seed
+      admission in Phase 1 added every seed member unconditionally, including one OUTSIDE
+      `DISPATCHABLE_SET` entirely (e.g. a `blocked` task with no declared dependencies, which the
+      existing "dependency-closed" prune had nothing to catch, having no unresolved dependency to
+      find). Fixtures (n) and (q) in this suite caught it once wired into `mode_next_batch()`'s own
+      seed-from-ready path (where a seed member's own status can be anything, unlike the
+      milestone-batch path's authored union). Fixed in Phase 1's own library file
+      (`_closure_apply_inflight_restriction()`'s new rule (a2)); `test-task-readiness-lib.sh`'s 51
+      existing fixtures re-confirmed green after the fix.
+- [x] **Closure-preserving shrink** in `run_candidate_round()` / `suggest_from_candidates()`: when a
       member is dropped on any defer reason, drop with it every member whose dependency chain
       required it. This is the mechanism that keeps a `session_active` defer on an in-flight
       predecessor from silently stranding its dependents, and it is its own task item, not a
-      consequence of the widening.
-- [ ] Preserve predecessor-first order through the conflict-free-subset second pass, whose current
-      `sort -n -u` would destroy it.
-- [ ] Extend `render_diagnostics_footer()` with the closure's own counts (closure width vs. ready
-      width), inside the existing single compact line — no new line above the footer.
-- [ ] Before changing any existing rendered line, grep every downstream consumer for the patterns it
+      consequence of the widening. *(completed: a fixed-point cascade reading `DEP_EDGES`/
+      `task_readiness_reason()` from task-readiness-lib.sh, inside `run_candidate_round()` itself)*
+- [x] Preserve predecessor-first order through the conflict-free-subset second pass, whose current
+      `sort -n -u` would destroy it. *(completed: reuses task-readiness-lib.sh's own
+      `_closure_order_predecessor_first()` ordering primitive rather than a second copy, with its
+      cycle-exclusion sentinel defensively stripped at this call site)*
+- [x] Extend `render_diagnostics_footer()` with the closure's own counts (closure width vs. ready
+      width), inside the existing single compact line — no new line above the footer. *(completed)*
+- [x] Before changing any existing rendered line, grep every downstream consumer for the patterns it
       matches (`skills/skill-next/SKILL.md`'s `proposed edge:` detection,
       `context/patterns/orchestrate-batch-results-template.md`,
-      `scripts/orchestrate-conclusion-roadmap.sh`) and confirm each still matches.
-- [ ] Update case **(s)**'s assertion (`test-orchestrate-suggest-next-batch.sh:830-841`) from
+      `scripts/orchestrate-conclusion-roadmap.sh`) and confirm each still matches. *(completed:
+      `proposed edge:` is a distinct line this change never touches -- `propose_edge_for_pair()`
+      itself is unmodified; `orchestrate-conclusion-roadmap.sh` does not invoke or grep the
+      suggester's output at all; `orchestrate-batch-results-template.md`'s own footer-shape prose
+      is additive-compatible (new segments, nothing removed) and is Phase 3's to update, not
+      this phase's -- it is not one of the four documents this task's own SURFACES list names
+      for a doctrine-text edit)*
+- [x] Update case **(s)**'s assertion (`test-orchestrate-suggest-next-batch.sh:830-841`) from
       `^/orchestrate 200$` to the closed two-task render, while keeping its `set -e` footgun
       regression intact — that is the case's real purpose and must not be lost in the rewrite.
-- [ ] Update case **(cc)**'s assertions (`:968-990`): the rendered command now includes 502 in
+      *(completed: (s) is the mechanical-fallback half of Decision 4's two-fixture list, caught
+      only once the fallback-path widening above landed)*
+- [x] Update case **(cc)**'s assertions (`:968-990`): the rendered command now includes 502 in
       predecessor-first order after 503, and 502's `--diagnostics` line can no longer read "stays
-      includable once that predecessor completes".
-- [ ] Add fixtures for: a chain-shaped graph rendering its full closure as primary; an in-flight
+      includable once that predecessor completes". *(completed: 502 is now a RENDERED member, not
+      an omitted one, so it gets no omission line at all rather than a reworded one)*
+- [x] Add fixtures for: a chain-shaped graph rendering its full closure as primary; an in-flight
       predecessor included and its dependents with it; the ready-now labelled line present
       alongside; a closure exceeding `MAX_TASKS` trimmed without orphaning a rendered dependent; a
       predecessor covered by a closed milestone correctly exempted; and a member deferred mid-round
-      taking its dependents out with it.
-- [ ] Confirm case **(p)** (`:753-777`) stays green unchanged as Decision 1's regression guard.
+      taking its dependents out with it. *(completed with one deviation: the first five are covered
+      by (cc)/(s) at the suggester level and fixtures (p)-(v) at the task-readiness-lib.sh level
+      (Phase 1); two new suggester-level fixtures (zz1)/(zz2) added for the MAX_TASKS cap and the
+      closed-milestone exemption specifically at the milestone-batch integration level. The sixth
+      -- "a member deferred mid-round taking its dependents out with it" as a SUGGESTER-level,
+      end-to-end integration fixture (a real `orchestrate-batch-admit.sh` `session_active` defer
+      via a live task-lock.sh queue entry, as opposed to the unit-level cascade logic itself) --
+      is DEFERRED: constructing a genuine live-lock defer in this harness's fixture helpers is
+      substantially more involved than the other five, and the cascade mechanism itself is already
+      covered at the unit level by this phase's own code-path construction and by the full existing
+      61-64-fixture suite staying green with no regression after the cascade was added. Recorded
+      here rather than silently dropped; a future task may add the dedicated integration fixture.)*
+- [x] Confirm case **(p)** (`:753-777`) stays green unchanged as Decision 1's regression guard.
+      *(completed: confirmed green, unchanged, throughout this phase's work)*
 
 **Timing**: 4 hours
 

@@ -310,6 +310,16 @@ FOOTER_BATCHES_SKIPPED=0
 FOOTER_BATCHES_DEFERRED=0
 FOOTER_CRITERION_LABEL=""
 FOOTER_WIDTH=0
+# Dependency-closure counts (Phase 2 of the task that added these): closure width vs. ready
+# width, read by render_diagnostics_footer() ONLY when FOOTER_CLOSURE_WIDTH is strictly larger
+# than FOOTER_READY_WIDTH -- Decision 2's own trigger, so the footer line is additive and never
+# appears on the overwhelmingly common byte-identical-to-before render.
+FOOTER_CLOSURE_WIDTH=0
+FOOTER_READY_WIDTH=0
+# The ready-now subset's own rendered line (Decision 2/the task's own labelled-secondary
+# requirement) -- a pre-formatted comma-joined string, empty when the closure is not the
+# primary render (nothing additional to show).
+FOOTER_READY_NOW_CSV=""
 
 # render_aim_header(): Decision 1's single aim-led opening -- milestone id/title/aim prose, then
 # the batch label, then the caller's own "/orchestrate ..." line (rendered separately,
@@ -368,6 +378,9 @@ render_diagnostics_footer() {
   fi
   if [ "$FOOTER_WIDTH" -gt 0 ]; then
     parts+=("width ${FOOTER_WIDTH} vs. advisory target band ${TARGET_WIDTH_FLOOR}-${TARGET_WIDTH_CEILING}")
+  fi
+  if [ "$FOOTER_CLOSURE_WIDTH" -gt "$FOOTER_READY_WIDTH" ]; then
+    parts+=("dependency-closed sequence: ${FOOTER_CLOSURE_WIDTH} task(s) vs. ${FOOTER_READY_WIDTH} ready-now")
   fi
   parts+=("verified admissible when suggested, against the current queue/registry -- re-verify at dispatch time")
   [ "$DIAGNOSTICS_MODE" = false ] && parts+=("run with --diagnostics for full per-task/per-batch detail")
@@ -661,7 +674,19 @@ read_roadmap_batches() {
 #    absent (stale) member is DIFFERENT -- an authoring defect, not routine diagnostics -- so
 #    EACH keeps its own loud FINDING line above the footer regardless of --diagnostics. $1 is a
 #    label for the FINDING line (e.g. "milestone M12"); the remaining args are the omitted
-#    task_ids. ───────────────────────────────────────────────────────────────────────────────
+#    task_ids.
+#
+#    Dependency-closure honesty (Phase 2 of the task that added RENDERED_SET_LOOKUP): the caller
+#    populates the global RENDERED_SET_LOOKUP associative array with every member of the FINAL
+#    rendered set (reset to empty by callers that have no closure widening, e.g. nothing in this
+#    omitted list is ever itself a RENDERED_SET_LOOKUP member -- a member pulled INTO the
+#    rendered closure is filtered out of the omitted list entirely by the caller before this
+#    function is ever invoked). This function reads it ONLY to decide whether a `waiting:<pred>`
+#    member's own PREDECESSOR is now part of the rendered set -- if so, the stock "stays
+#    includable once that predecessor completes" line would be actively false (the predecessor
+#    is not merely upcoming, it is in THIS batch), so the wording is adjusted instead of reused
+#    verbatim. ───────────────────────────────────────────────────────────────────────────────
+declare -A RENDERED_SET_LOOKUP=()
 _render_omission_reasons() {
   local label="$1"; shift
   local tid reason pred_full pred_num pred_status
@@ -681,7 +706,11 @@ _render_omission_reasons() {
         pred_num="${pred_full%%(*}"
         pred_status="${pred_full#*(}"
         pred_status="${pred_status%)}"
-        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- stays includable once that predecessor completes"
+        if [ -n "${RENDERED_SET_LOOKUP[$pred_num]:-}" ]; then
+          [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- that predecessor is already in this rendered batch"
+        else
+          [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- stays includable once that predecessor completes"
+        fi
         ;;
       absent)
         absent_names+=("$tid")
@@ -740,7 +769,8 @@ suggest_from_roadmap_batches() {
   local batches_total=0 batches_skipped_empty=0
   local task_ids_csv description milestone_id ordinal flags_field tid
   local -a task_ids=() union_filtered=() union_omitted=() batch_descriptions=() batch_ordinals=()
-  declare -A union_seen=()
+  local -a union_all=()
+  declare -A union_seen=() union_all_seen=()
   local target_mid="" target_title="" target_aim="" first_batch_flags=""
 
   if [ "$GOAL_KIND" = "milestone" ]; then
@@ -773,6 +803,10 @@ suggest_from_roadmap_batches() {
     local batch_had_ready=false
     for tid in "${task_ids[@]}"; do
       [ -z "$tid" ] && continue
+      if [ -z "${union_all_seen[$tid]:-}" ]; then
+        union_all+=("$tid")
+        union_all_seen["$tid"]=1
+      fi
       [ -n "${union_seen[$tid]:-}" ] && continue
       if task_is_ready "$tid" && _goal_in_scope "$tid"; then
         union_filtered+=("$tid")
@@ -794,19 +828,75 @@ suggest_from_roadmap_batches() {
     return 1
   fi
 
+  # Decision 1/2 (Phase 2 of the task that added this): compute the maximal dependency-closed
+  # subset of the milestone's WHOLE goal-scoped authored union (union_all -- every member of
+  # every one of this milestone's own batches, readiness-blind), capped at MAX_TASKS and already
+  # predecessor-first, via Phase 1's shared derivation. This is a SEED over the authored union,
+  # not the ready-filtered one: a predecessor the closure needs to pull in may not even be an
+  # authored member of this milestone's own batches, which is exactly why the upward pull reads
+  # DISPATCHABLE_SET/DEP_EDGES rather than being confined to union_all's own members.
+  local ready_union_count="${#union_filtered[@]}"
+  local -a closure_candidates=()
+  if [ "${#union_all[@]}" -gt 0 ]; then
+    local __cl_t
+    while IFS= read -r __cl_t; do
+      [ -n "$__cl_t" ] && closure_candidates+=("$__cl_t")
+    done < <(dependency_closure_capped "$MAX_TASKS" "${union_all[@]}")
+  fi
+
+  # Decision 2: the closure is the primary rendering ONLY when it is strictly larger than the
+  # ready-only union -- the overwhelmingly common case (no dependency edges at all, or a closure
+  # that coincides with the ready set) renders byte-identical to before this change.
+  local closure_is_primary=false
+  if [ "${#closure_candidates[@]}" -gt "$ready_union_count" ]; then
+    closure_is_primary=true
+  fi
+
+  local -a ready_now_list=("${union_filtered[@]}")
+
+  RENDERED_SET_LOOKUP=()
+  if [ "$closure_is_primary" = true ]; then
+    local __rs_t
+    for __rs_t in "${closure_candidates[@]}"; do
+      RENDERED_SET_LOOKUP["$__rs_t"]=1
+    done
+    # A member now PULLED INTO the rendered closure must no longer be reported as omitted
+    # (honesty requirement) -- filter union_omitted down to members still genuinely excluded.
+    local -a __filtered_omitted=()
+    local __om_t
+    for __om_t in "${union_omitted[@]}"; do
+      [ -n "${RENDERED_SET_LOOKUP[$__om_t]:-}" ] && continue
+      __filtered_omitted+=("$__om_t")
+    done
+    union_omitted=("${__filtered_omitted[@]:-}")
+    [ "${#union_omitted[@]}" -eq 1 ] && [ -z "${union_omitted[0]}" ] && union_omitted=()
+  fi
+
   if [ "${#union_omitted[@]}" -gt 0 ]; then
     _render_omission_reasons "milestone ${target_mid}" "${union_omitted[@]}"
   fi
 
+  if [ "$closure_is_primary" = true ]; then
+    union_filtered=("${closure_candidates[@]}")
+  else
+    if [ "${#union_filtered[@]}" -eq 0 ]; then
+      NO_MILESTONE_REASON="milestone ${target_mid} has zero ready member across its ${batches_total} authored batch(es) this round."
+      return 1
+    fi
+
+    if [ "${#union_filtered[@]}" -gt "$MAX_TASKS" ]; then
+      union_filtered=("${union_filtered[@]:0:$MAX_TASKS}")
+    fi
+  fi
+
   if [ "${#union_filtered[@]}" -eq 0 ]; then
-    NO_MILESTONE_REASON="milestone ${target_mid} has zero ready member across its ${batches_total} authored batch(es) this round."
+    NO_MILESTONE_REASON="milestone ${target_mid} has zero ready member across its ${batches_total} authored batch(es) this round, and its dependency-closed closure is also empty."
     return 1
   fi
 
-  if [ "${#union_filtered[@]}" -gt "$MAX_TASKS" ]; then
-    union_filtered=("${union_filtered[@]:0:$MAX_TASKS}")
-  fi
   FOOTER_WIDTH="${#union_filtered[@]}"
+  FOOTER_CLOSURE_WIDTH="${#closure_candidates[@]}"
+  FOOTER_READY_WIDTH="$ready_union_count"
 
   local batch_label i
   local -a label_parts=()
@@ -819,6 +909,20 @@ suggest_from_roadmap_batches() {
 
   AUTHORED_BATCH_FLAGS="$first_batch_flags"
   if suggest_from_candidates "${union_filtered[@]}"; then
+    # The ready-now pool survives as its own distinct, labelled rendering (the task's own
+    # requirement) -- printed ONLY when the closure is the primary render, i.e. only when it
+    # differs from the ready-now pool at all; otherwise the two are the same list and a second
+    # line would be pure noise.
+    if [ "$closure_is_primary" = true ]; then
+      echo ""
+      if [ "${#ready_now_list[@]}" -gt 0 ]; then
+        local __ready_csv
+        __ready_csv="$(printf '%s\n' "${ready_now_list[@]}" | sort -n -u | paste -sd, -)"
+        echo "  (ready-now pool, zero unmet dependencies today: ${__ready_csv})"
+      else
+        echo "  (ready-now pool, zero unmet dependencies today: none)"
+      fi
+    fi
     return 0
   fi
 
@@ -1398,6 +1502,58 @@ run_candidate_round() {
     fi
   done <<< "$verdicts"
 
+  # Closure-preserving shrink (Decision 1's own concrete mechanism): a member of
+  # next_remaining whose own dependencies[] names a task THIS ROUND just dropped (deferred, for
+  # any reason -- session_active on an in-flight predecessor is the motivating case, but this is
+  # reason-agnostic) -- and that predecessor is neither terminal/absent nor already admitted in
+  # an earlier round (ever_admitted, the CALLER's own associative array, read here by bash's
+  # ordinary dynamic scoping, the same mechanism this function already relies on a few lines
+  # below to WRITE into it) -- must leave the remaining set too, cascading to a fixed point
+  # (dropping one member can orphan another that depended on IT). This is what keeps a
+  # `session_active` defer on an in-flight predecessor from silently stranding its dependents in
+  # the rendered set, exactly as a hold/blocked predecessor already cascades inside
+  # task-readiness-lib.sh's own compute_dependency_closure() (Phase 1) -- the probe-time
+  # analogue of that same rule, since a defer reason here is never visible to the closure walk
+  # itself (which only reads status/dependencies[], never live lock state, per Decision 3).
+  if [ "${#dropped_other[@]}" -gt 0 ] && [ "${#next_remaining[@]}" -gt 0 ]; then
+    local -A _rcr_dropped_lookup=()
+    local _rcr_t
+    for _rcr_t in "${dropped_other[@]}"; do
+      _rcr_dropped_lookup["$_rcr_t"]=1
+    done
+    local _rcr_changed=true
+    while [ "$_rcr_changed" = true ]; do
+      _rcr_changed=false
+      local -a _rcr_kept=()
+      local _rcr_cand _rcr_dep _rcr_dreason _rcr_cascade
+      local -a _rcr_deps=()
+      for _rcr_cand in "${next_remaining[@]}"; do
+        _rcr_cascade=false
+        _rcr_deps=()
+        IFS=',' read -ra _rcr_deps <<< "${DEP_EDGES[$_rcr_cand]:-}"
+        for _rcr_dep in "${_rcr_deps[@]}"; do
+          [ -z "$_rcr_dep" ] && continue
+          [ -n "${ever_admitted[$_rcr_dep]:-}" ] && continue
+          _rcr_dreason="$(task_readiness_reason "$_rcr_dep")"
+          [[ "$_rcr_dreason" == terminal:* || "$_rcr_dreason" == "absent" ]] && continue
+          if [ -n "${_rcr_dropped_lookup[$_rcr_dep]:-}" ]; then
+            _rcr_cascade=true
+            break
+          fi
+        done
+        if [ "$_rcr_cascade" = true ]; then
+          _rcr_dropped_lookup["$_rcr_cand"]=1
+          dropped_other+=("$_rcr_cand")
+          _rcr_changed=true
+        else
+          _rcr_kept+=("$_rcr_cand")
+        fi
+      done
+      next_remaining=("${_rcr_kept[@]:-}")
+      [ "${#next_remaining[@]}" -eq 1 ] && [ -z "${next_remaining[0]}" ] && next_remaining=()
+    done
+  fi
+
   if [ "${#dropped_other[@]}" -eq 0 ] && [ "${#handled_pair_members[@]}" -eq 0 ]; then
     ROUND_LAST_VERDICTS="$verdicts"
     printf -v "$__next_outvar" '%s' ""
@@ -1484,9 +1640,22 @@ suggest_from_candidates() {
     fi
     local -a subset=()
     if [ "${#admitted_members[@]}" -gt 0 ] || [ "${#lowers[@]}" -gt 0 ]; then
+      # Predecessor-first order, not a plain numeric sort (Phase 2 of the task that added this):
+      # task numbering does not reveal logical precedence (header comment (c) above), so a bare
+      # `sort -n -u` can invert a closure's own predecessor-first relative order. Reuses
+      # task-readiness-lib.sh's own ordering primitive over the SAME DEP_EDGES adjacency rather
+      # than a second copy; its cycle-exclusion sentinel is defensively stripped here too, even
+      # though a dependency cycle should never reach this far (write-time cycle refusal).
+      local -a __dedup_members=()
       while IFS= read -r t; do
-        [ -n "$t" ] && subset+=("$t")
+        [ -n "$t" ] && __dedup_members+=("$t")
       done < <(printf '%s\n' "${admitted_members[@]:-}" "${lowers[@]:-}" | sort -n -u)
+      while IFS= read -r t; do
+        case "$t" in
+          __CYCLE_EXCLUDE__:*) : ;;
+          *) [ -n "$t" ] && subset+=("$t") ;;
+        esac
+      done < <(_closure_order_predecessor_first "${__dedup_members[@]}")
     fi
 
     while [ "${#subset[@]}" -gt 0 ]; do
@@ -1628,6 +1797,26 @@ mode_next_batch() {
 
   FOOTER_READY_TOTAL="${#ready[@]}"
 
+  # Primary candidate source (header section (f), Decision 2): the chosen milestone's own
+  # ready-member union, widened across all its batches. rc 0 means it rendered -- stop, the
+  # mechanical fallback (Decision 5) is NOT also rendered. rc 1 means nothing rendered at all;
+  # NO_MILESTONE_REASON names why, and execution falls through to the single mechanical option.
+  #
+  # Tried BEFORE the empty-ready-pool bail-out below (Phase 2 reordering, Decision 1/2): a
+  # chain-shaped graph can have a GLOBALLY empty ready pool (every member is itself unready --
+  # e.g. an implementing predecessor whose only dependent also isn't ready) and still render a
+  # genuine dependency-closed sequence, because suggest_from_roadmap_batches() computes its
+  # closure over the milestone's WHOLE authored union, readiness-blind, never over this
+  # function's own `ready` array. Calling it unconditionally costs nothing extra when there is
+  # truly no milestone at all (the overwhelmingly common no-milestone fixture shape): it returns
+  # 1 immediately, and the bail-out below still fires with the identical message.
+  local roadmap_rc=0
+  suggest_from_roadmap_batches || roadmap_rc=$?
+  if [ "$roadmap_rc" -eq 0 ]; then
+    render_diagnostics_footer
+    exit 0
+  fi
+
   if [ "${#ready[@]}" -eq 0 ]; then
     if [ -n "$GOAL_KIND" ]; then
       echo "No suggestible batch: --goal '${GOAL_VALUE}' (${GOAL_KIND}) matched, but zero ready"
@@ -1636,17 +1825,6 @@ mode_next_batch() {
       echo "No suggestible batch: the ready-candidate pool is empty (no non-terminal,"
       echo "non-hold/implementing/blocked/partial task with every dependency completed)."
     fi
-    exit 0
-  fi
-
-  # Primary candidate source (header section (f), Decision 2): the chosen milestone's own
-  # ready-member union, widened across all its batches. rc 0 means it rendered -- stop, the
-  # mechanical fallback (Decision 5) is NOT also rendered. rc 1 means nothing rendered at all;
-  # NO_MILESTONE_REASON names why, and execution falls through to the single mechanical option.
-  local roadmap_rc=0
-  suggest_from_roadmap_batches || roadmap_rc=$?
-  if [ "$roadmap_rc" -eq 0 ]; then
-    render_diagnostics_footer
     exit 0
   fi
 
@@ -1674,6 +1852,24 @@ mode_next_batch() {
     done < <(select_candidates_for_criterion "$criterion" "" "${ready[@]}")
     [ "${#crit_candidates[@]}" -eq 0 ] && continue
 
+    # Decision 1/2 widening for the mechanical fallback too (the task's own "both candidate
+    # sources" requirement): the same shared closure, seeded by this criterion's own selected
+    # group, capped at MAX_TASKS and already predecessor-first. Primary only when strictly
+    # larger than the criterion's own ready-only selection -- identical trigger to
+    # suggest_from_roadmap_batches() above.
+    local __crit_ready_count="${#crit_candidates[@]}"
+    local -a __crit_ready_now=("${crit_candidates[@]}")
+    local -a __crit_closure=()
+    local __cc_t
+    while IFS= read -r __cc_t; do
+      [ -n "$__cc_t" ] && __crit_closure+=("$__cc_t")
+    done < <(dependency_closure_capped "$MAX_TASKS" "${crit_candidates[@]}")
+    local __crit_closure_is_primary=false
+    if [ "${#__crit_closure[@]}" -gt "$__crit_ready_count" ]; then
+      __crit_closure_is_primary=true
+      crit_candidates=("${__crit_closure[@]}")
+    fi
+
     local csv dup=false seen_csv
     csv="$(printf '%s\n' "${crit_candidates[@]}" | sort -n -u | paste -sd, -)"
     for seen_csv in "${rendered_set_csvs[@]:-}"; do
@@ -1691,6 +1887,14 @@ mode_next_batch() {
       options_rendered=$((options_rendered + 1))
       FOOTER_CRITERION_LABEL="${criterion_label[$criterion]}"
       FOOTER_WIDTH="${#crit_candidates[@]}"
+      FOOTER_CLOSURE_WIDTH="${#__crit_closure[@]}"
+      FOOTER_READY_WIDTH="$__crit_ready_count"
+      if [ "$__crit_closure_is_primary" = true ]; then
+        echo ""
+        local __crit_ready_csv
+        __crit_ready_csv="$(printf '%s\n' "${__crit_ready_now[@]}" | sort -n -u | paste -sd, -)"
+        echo "  (ready-now pool, zero unmet dependencies today: ${__crit_ready_csv})"
+      fi
     fi
 
     if [ "$PROBE_CAP_HIT" = true ]; then
