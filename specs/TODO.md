@@ -13,7 +13,7 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,925,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,891,917,923,927,929 | 887,888,916,918,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 | 3 | 928 | 926,927 | scribe |
 
@@ -45,7 +45,6 @@ next_project_number: 930
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-925 [IMPLEMENTING] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -163,12 +162,13 @@ DONE WHEN: an extension can declare its layers, and a consumer repository's regi
 ---
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
 - **Research**: [925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md]
 - **Plan**: [925_suggest_the_dependencyclosed_sequence_batch_not_on/plans/01_dependency-closed-suggester.md]
+- **Summary**: [925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md]
 
 **Description**: The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.
 

@@ -3916,7 +3916,7 @@
     {
       "project_number": 925,
       "project_name": "suggest_the_dependencyclosed_sequence_batch_not_on",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
       "description": "The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.\n\nMEASURED, in the lean-agents consumer repo on 2026-12-25. Of 37 open tasks exactly two carried zero unmet dependencies, so `/next` rendered `/orchestrate 104` and reported a ready pool of 3. The genuinely admissible dependency-closed batch was eight tasks -- `80, 81, 82, 83, 84, 85, 86, 104` once two in-flight predecessors land, or `78, 79, 80, 81, 82, 83, 84, 104` including those predecessors -- which is exactly MAX_TASKS. A dry run of the eight-task form dispatched cleanly with nothing blocked and no territory collision; the same dry run with the predecessor OMITTED reported its dependents blocked, naming the remedy in its own text: 'dependencies[] names non-terminal task(s) 78 that are not in this batch; no cycle of this run can advance them, so this task cannot be dispatched -- add them to the invocation (e.g. /orchestrate 78,80)'.\n\nThe suggester therefore contradicts two things the system already states. `orchestrate-cycle-plan.sh` names adding the predecessor as the remedy, in the blocked reason quoted above. `context/patterns/batch-orchestration-guardrails.md` already rules that batching is the default rather than an optimization, and that an unordered overlap should add the edge and run as a sequence rather than excluding a member. A suggester whose primary output is a width-1 batch on a graph whose dependency-closed set reaches MAX_TASKS is not reporting the backlog truthfully.\n\nWHAT THE FIX MUST ESTABLISH. The suggestion surfaces compute and offer the maximal dependency-closed set as the PRIMARY suggestion whenever the graph is chain-shaped -- capped at MAX_TASKS, and ordered so that a predecessor always precedes its dependents in the rendered `/orchestrate` line. Dependency-closed means every member's `dependencies[]` resolves either to a terminal task or to another member of the same batch. A predecessor MUST NOT be dropped from the set merely because a live session currently holds it: a transient lock defers that one task for a cycle, which the engine already handles, and it never makes the batch itself wrong. The ready-now pool stays available as a distinct, labelled rendering rather than becoming the only answer.\n\nSCOPE DECIDED BY THE OWNER: the suggestion surfaces only. `/orchestrate`'s own admission in `orchestrate-cycle-plan.sh` is explicitly OUT OF SCOPE and is not to be changed -- an explicit invocation that omits a predecessor must keep refusing with the blocked reason it already gives, rather than silently widening a batch the user typed. This task changes what is SUGGESTED, never what an explicit invocation means.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: `scripts/orchestrate-suggest-next-batch.sh` (Mode A's candidate walk and its selection-doctrine rendering); `scripts/lib/task-readiness-lib.sh` (`READY_PRIORITY_RANK` and the shared readiness predicate -- note both `/next` and the conclusion stage's Step 7 consume this, and `lint/lint-roadmap-batch-proposals.sh` findings (g) and (h) already derive readiness and dependency-closure from `task_ids` against `active_projects[].status`/`.dependencies`, so reuse that derivation rather than writing a second copy); `skills/skill-next/SKILL.md`; `commands/next.md`; and the selection-doctrine text in `context/patterns/batch-orchestration-guardrails.md`.\n\nDONE WHEN: on a chain-shaped graph the suggester's primary rendering is the dependency-closed sequence batch, predecessors first, capped at MAX_TASKS; a predecessor held by a live session is still included; the ready-now pool remains available as its own labelled option; `/next` and the conclusion stage's Step 7 agree because they share one derivation rather than two; `commands/next.md`, `skills/skill-next/SKILL.md` and `batch-orchestration-guardrails.md` state the new doctrine; the existing suggester and readiness test suites pass with assertions updated to the new contract where they encoded the old one; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, which must be measured and recorded before any edit.",
@@ -3934,6 +3934,11 @@
           "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/plans/01_dependency-closed-suggester.md",
           "type": "plan",
           "summary": "Four-phase plan: shared dependency-closure derivation, suggester wiring in both candidate sources, doctrine text in four documents, redeploy and close."
+        },
+        {
+          "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md",
+          "type": "summary",
+          "summary": "Full per-phase account plus a per-check comparison table against the Measured Baselines table recorded at plan time."
         }
       ],
       "file_scope": [
@@ -4003,9 +4008,10 @@
           "kind": "serialization"
         }
       },
-      "last_updated": "2026-12-25T06:15:21Z",
+      "last_updated": "2026-12-25T07:43:50Z",
       "session_id": "sess_1798165912_7c3c35",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "The next-batch suggester now renders the maximal dependency-closed sequence batch as its primary suggestion (predecessor-first, capped at MAX_TASKS) whenever it is strictly larger than the ready-only union, from both the milestone-wide union and the mechanical fallback, with the ready-now pool surviving as its own labelled line. Four documents (commands/next.md, skills/skill-next/SKILL.md, batch-orchestration-guardrails.md, conclusion-stage.md) state the new doctrine. The deployed tree was redeployed and true-read; all 9 suites this task touches pass against the deployed copy."
     },
     {
       "project_number": 926,
@@ -4495,11 +4501,12 @@
           "rationale": "Unchanged from the previous pass."
         },
         {
-          "task_ids": [
-            925
-          ],
+          "task_ids": [],
           "description": "Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph",
-          "rationale": "M18 is about the system telling the truth about its own backlog. A suggester whose primary output is width-1 where the dependency-closed set reaches MAX_TASKS is that misreport, measured."
+          "rationale": "M18 is about the system telling the truth about its own backlog. A suggester whose primary output is width-1 where the dependency-closed set reaches MAX_TASKS is that misreport, measured.",
+          "done_ids": [
+            925
+          ]
         }
       ]
     },

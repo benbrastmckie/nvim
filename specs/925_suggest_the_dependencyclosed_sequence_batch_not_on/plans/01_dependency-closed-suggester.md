@@ -1,7 +1,7 @@
 # Implementation Plan: Suggest the Dependency-Closed Sequence Batch
 
 - **Task**: 925 - Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: 924
 - **Research Inputs**: specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md

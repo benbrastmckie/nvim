@@ -1,12 +1,130 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md",
+      "summary": "All four plan phases completed: the shared dependency-closure derivation in task-readiness-lib.sh, wiring it into both suggester candidate sources with a closure-preserving cap/shrink and honest omission reasons, the doctrine restated in four documents, and the redeploy/true-read/close phase (two shellcheck fixes along the way)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "The next-batch suggester now renders the maximal dependency-closed sequence batch as its primary suggestion (predecessor-first, capped at MAX_TASKS) whenever it is strictly larger than the ready-only union, from both the milestone-wide union and the mechanical fallback, with the ready-now pool surviving as its own labelled line. Four documents (commands/next.md, skills/skill-next/SKILL.md, batch-orchestration-guardrails.md, conclusion-stage.md) state the new doctrine. The deployed tree was redeployed and true-read; all 9 suites this task touches pass against the deployed copy."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/commands/next.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh",
+    "agent-system/extensions/core/skills/skill-next/SKILL.md",
+    "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "bash array assembled via command substitution inside a `< <(...)` process substitution (e.g. a helper function that needs to mutate a global associative array as a side effect of the values it emits) cannot mutate caller state from inside that subshell. Workaround: emit mutation requests as specially-prefixed sentinel lines on the SAME stdout stream (e.g. '__CYCLE_EXCLUDE__:<id>') and have the caller, reading the stream in its own (non-subshell) scope via a `while read` loop, parse the prefix and perform the actual mutation itself.",
+      "category": "PATTERN",
+      "source_artifact": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "process-substitution",
+        "subshell",
+        "associative-array",
+        "sentinel-line"
+      ]
+    },
+    {
+      "content": "When extending a shared bash library function (build_ready_set()-style, called once per invocation and populating script-level associative arrays) with a graph-closure walk, a seed member admitted unconditionally (not gated by the same scope predicate the walk's own pull steps use) can smuggle a disallowed status (e.g. a `blocked` task with no dependencies) through unnoticed, since the existing prune rules may have nothing to catch it (no unresolved dependency to find). Always re-apply the scope predicate to seed members too, not only to pulled-in members.",
+      "category": "PATTERN",
+      "source_artifact": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bash",
+        "closure-walk",
+        "dependency-graph",
+        "seed-admission",
+        "scope-predicate"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's narrowing is only as narrow as its broadest-mapped touched path: a single edited file with a broad mapping (here, index-entries.json) can pull the whole scoped check up to a suite roster of 50+, surfacing failures from suites the actual edit never touched. When this happens, cross-check any surfaced failure against the plan's own pre-recorded 'NEW at baseline' list before treating it as a regression -- it is frequently a pre-existing, already-known issue rather than something the current edit caused.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/summaries/01_dependency-closed-suggester-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "verify-touched",
+        "index-entries.json",
+        "baseline-drift",
+        "scoped-verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash process substitution and caller-scope mutation",
+      "value": "A bash function invoked via `< <(fn args)` process substitution runs in a forked subshell; any mutation it makes to a global associative array (e.g. `unset 'ARR[$x]'`) never propagates to the calling shell. The fix is to emit mutation intent as sentinel-prefixed lines on the function's own stdout stream and have the caller (reading via a plain `while read` loop in its own shell scope) perform the actual mutation.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh"
+    },
+    {
+      "subject": "shellcheck SC2034 false positive on unset with a single-quoted array subscript",
+      "value": "`unset 'ARR[$x]'` (single-quoted) still lets bash expand $x for the subscript at unset-time, but shellcheck's static analysis cannot see that use and flags `x appears unused` (SC2034) when $x has no OTHER use elsewhere in the same scope. Switching to `unset \"ARR[$x]\"` (double-quoted) performs the identical expansion but is visible to shellcheck as a normal variable reference, clearing the false positive without changing behavior.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh:411"
+    },
+    {
+      "subject": "generate-context-line-counts.sh and check-record-versioning.sh source-store invocation",
+      "value": "Several of this repo's maintenance scripts (generate-context-line-counts.sh, check-record-versioning.sh, and similar repo-root-sensitive tools) refuse to run directly from the agent-system source-store path, requiring the DEPLOYED copy (.claude/scripts/<name>.sh) to be invoked instead -- the deployed copy resolves the real repo root correctly and, for generate-context-line-counts.sh specifically, still writes back to the SOURCE STORE's own index-entries.json (never to the deployed mirror), so running the deployed script is the correct way to update a source-store data file.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "dependency-closed batch suggestion semantics",
+      "value": "A chain-shaped dependency graph with only one ready-now task can have a genuinely dispatchable set far larger than 1, because /orchestrate dispatches a batch in dependency-aware waves -- a predecessor and its dependents can run together, unattended, in one invocation, even though only the predecessor itself has zero unmet dependencies right now. A next-batch suggester that filters strictly by readiness (zero unmet dependencies) therefore systematically understates the admissible batch on such a graph.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "closure-preserving cap correctness via topological order",
+      "value": "Truncating a predecessor-first (topologically sorted) order to its first N entries can never orphan an included dependent, because topological order guarantees every predecessor sits at a strictly earlier position than its dependent -- so if the dependent survives the cut (position < N), its predecessor (earlier position) survives too, automatically. The only extra work a 'closure-preserving cap' needs beyond a plain prefix truncation is re-validating any status-based membership restriction (e.g. an in-flight predecessor's own justification) that the truncation may have invalidated by removing the specific member that justified it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh"
+    },
+    {
+      "subject": "test-orchestrate-suggest-next-batch.sh fixture (i) environment-load flakiness",
+      "value": "Fixture (i) (Decision 5 one-option: territory/topic/width selection) in test-orchestrate-suggest-next-batch.sh intermittently fails or times out under heavy concurrent system load (observed during a multi-task /orchestrate batch with many sibling dispatches running simultaneously), reproducing as both passing and failing on byte-identical code across repeated runs. This fixture is orthogonal to dependency-closure logic, so the flakiness is environment-induced, not a logic defect.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798165912_7c3c35",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
     "phases_total": 4
-  },
-  "dispatch_seq": 7
+  }
 }
