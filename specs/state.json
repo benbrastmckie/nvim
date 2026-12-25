@@ -4179,7 +4179,7 @@
     {
       "project_number": 927,
       "project_name": "state_one_prose_contract_for_commits_pr_bodies_and",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it",
       "description": "What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Committing agents keep writing their own messages: there is NO agent dispatch per commit, because the commit-per-green-substep mandate makes that the expensive option. The scribe owns the contract and a mechanical gate instead.\n\nWHAT THIS TASK ESTABLISHES. (1) One contract, a new `context/contracts/scribe-prose.md`, stating for each of three prose kinds -- a commit message, a pull-request or merge-request body, and a pull-request, review or issue comment -- its required shape, what it must and must not contain, and its voice. Existing statements of the same rules are replaced by pointers to it by path, never restated. (2) A commit-time message check inside the existing commit primitive `scripts/git-commit-scoped.sh`, with the bare-`git commit` bypass covered the way `hooks/guard-commit-citations.sh` already covers it for citations. The BLOCKING tier is limited to what is mechanically decidable -- subject shape (`task {N}: {action}` and the system-operation forms), the session line, attribution-trailer rules, length bounds; every judgment rule (voice, whether the body says why) is ADVISORY and is never allowed to affect an exit code.\n\nCONSTRAINTS. A recorded audit ruled that the seven git-management surfaces stay separate; this task gives them one contract to point at and adds one check to the existing primitive, and merges none of them. Pull-request and comment text stays DRAFT-ONLY for an agent: `rules/pr-prohibition.md`, `hooks/guard-gh-write.sh` and `hooks/guard-git-push.sh` are not changed, and publishing stays behind `/slice` and `/please`. The gate must refuse no conforming message already in the history: measure it against the existing log before it is made blocking.\n\nDONE WHEN: the contract exists and is indexed; `rules/git-workflow.md`, `git-workflow-narrative.md` and `skill-git-workflow` point at it rather than restating it; a non-conforming message is refused through both the scoped primitive and a bare `git commit`, with a named reason; the check's false-refusal rate against the existing commit log is measured and recorded as zero for the blocking tier; tests cover each blocking rule and the bypass path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -4188,7 +4188,13 @@
         918,
         923
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md",
+          "type": "report",
+          "summary": "Confirms the premise (diff-content gates exist, no message-content gate exists), finds two undocumented system-operation commit-prefix families (meta:, orchestrate conclusion:) that a BLOCKING subject-shape rule must accept, measures the historical subject-length distribution (no existing length convention), clarifies the Co-Authored-By/Claude-Session trailer is harness-injected and optional, and recommends mirroring the existing task-reference/record-version two-library pattern for the new message check inside git-commit-scoped.sh plus an extension of guard-commit-citations.sh."
+        }
+      ],
       "milestone_disposition": {
         "disposition": "none",
         "decided_at": "2026-12-25T06:11:50Z",
@@ -4261,7 +4267,29 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "last_updated": "2026-12-25T19:16:35Z",
+      "session_id": "sess_1798215782_b0f919",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Design is already decided by the owner in the task description (contract shape, BLOCKING scope, which primitive gets the new check); research confirmed the premise and filled in concrete enumeration/measurement gaps (prefix families, length distribution, trailer optionality) a plan can consume directly without further exploration.",
+        "evidence": [
+          "owner-decided design stated verbatim in task description",
+          "premise mechanically confirmed against source",
+          "mechanical precedent (two-library/one-scanner pattern) already exists to mirror",
+          "no open design question left for planning to resolve, only enumeration/measurement inputs now in hand"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 12,
+          "timestamp": "2026-12-25T19:16:35Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 928,
