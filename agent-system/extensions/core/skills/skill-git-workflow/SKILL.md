@@ -44,28 +44,12 @@ This skill activates when:
 - Artifacts are created
 - Task lifecycle operations occur
 
-## Commit Message Formats
+## Commit Message Shape
 
-### Task Operations
-
-| Operation | Format | CI Triggered |
-|-----------|--------|--------------|
-| Create task | `task {N}: create {title}` | No |
-| Complete research | `task {N}: complete research` | No |
-| Create plan | `task {N}: create implementation plan` | No |
-| Complete phase | `task {N} phase {P}: {phase_name}` | No |
-| Complete task | `task {N}: complete implementation` | No |
-| Complete task (with CI) | `task {N}: complete implementation [ci]` | Yes |
-| Revise plan | `task {N}: revise plan (v{V})` | No |
-
-### System Operations
-
-| Operation | Format |
-|-----------|--------|
-| Archive tasks | `todo: archive {N} completed tasks` |
-| Error fixes | `errors: create fix plan for {N} errors` |
-| Code review | `review: {scope} code review` |
-| State sync | `sync: reconcile TODO.md and state.json` |
+Subject shape, length bound, trailer rules, and voice are owned by
+`@.claude/context/contracts/scribe-prose.md`'s §1, not restated here — including the
+`[ci]`-marker suffix documented below under "CI Triggering", which is additive to that
+contract's subject shape, never a separate convention.
 
 ## Execution Flow
 
@@ -146,12 +130,6 @@ never fall back to staging the entire working tree.
   same over-staging problem as `git add -A`/`.` in a narrower disguise; an explicit multi-file
   list (`git add -- a.lean b.lean`) remains permitted
 - `git commit -am` (implicitly stages all tracked-file modifications — same over-staging problem)
-
-## Message Template
-
-```
-{scope}: {action} {description}
-```
 
 ## CI Triggering
 

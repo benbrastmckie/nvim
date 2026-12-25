@@ -3608,8 +3608,8 @@
       "path": "standards/git-workflow-narrative.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative (including the clean-tree exemption and the /todo safety-commit flow), session ID generation and lifecycle, branch strategy, the git surface boundary map, the review-and-comment prohibition's motivating failure modes, and commit-failure error handling",
-      "line_count": 449,
+      "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative (including the clean-tree exemption and the /todo safety-commit flow), session ID generation and lifecycle, branch strategy, the git surface boundary map, the review-and-comment prohibition's motivating failure modes, and commit-failure error handling. Commit-message SHAPE itself is owned by contracts/scribe-prose.md, not restated here.",
+      "line_count": 454,
       "keywords": [
         "git-workflow",
         "commit-per-green-substep",
@@ -4603,7 +4603,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Single owner of commit-message, PR/MR-body, and PR/review/issue-comment prose shape, content, and voice; BLOCKING subject-shape/length/trailer rules mechanically enforced by git-commit-scoped.sh and guard-commit-citations.sh, every judgment rule ADVISORY-only",
-      "line_count": 209,
+      "line_count": 210,
       "keywords": [
         "scribe-prose",
         "commit-message",

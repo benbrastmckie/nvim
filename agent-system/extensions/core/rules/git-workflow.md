@@ -6,34 +6,13 @@ paths: ["specs/**/*", ".claude/**/*"]
 
 ## Commit Conventions
 
-### Task-Scoped Commits
-
-All commits related to tasks use this format:
-```
-task {N}: {action} {description}
-```
-
-### Standard Actions
-
-| Operation | Commit Message |
-|-----------|----------------|
-| Create task | `task {N}: create {title}` |
-| Complete research | `task {N}: complete research` |
-| Create plan | `task {N}: create implementation plan` |
-| Green sub-step (in-progress phase) | `task {N} phase {P}.{O}: {objective_description}` |
-| Complete phase | `task {N} phase {P}: {phase_name}` |
-| Complete implementation | `task {N}: complete implementation` |
-| Revise plan | `task {N}: revise plan (v{V})` |
-
-### System Operations
-
-| Operation | Commit Message |
-|-----------|----------------|
-| Archive tasks | `todo: archive {N} completed tasks` |
-| Error fixes | `errors: create fix plan for {N} errors (task {M})` |
-| Review | `review: {summary}` |
-| State sync | `sync: reconcile TODO.md and state.json` |
-| Write/update slice plan | `slice: write plan {series_id}` / `slice: update plan {series_id}` |
+A commit message's required subject shape (`task {N}[ phase {P}[.{O}]]: {action}` and the
+system-operation prefixes — `todo:`, `errors:`, `review:`, `sync:`, `slice:`, `meta:`,
+`orchestrate conclusion:`), its length bound, its mandatory and attribution trailer rules, and
+its voice are all owned by `context/contracts/scribe-prose.md` §1 — BLOCKING vs. ADVISORY tier
+labelled there, not restated here. That contract is also the single owner of PR/MR body and
+PR/review/issue comment prose (its §2 and §3); `rules/pr-prohibition.md` still owns whether and
+when an agent may publish either.
 
 ## Commit Timing
 
@@ -179,28 +158,8 @@ Permitted: `git-commit-scoped.sh`, solo `--amend` with no live writer, pathspec-
 
 ## Commit Message Format
 
-```
-{scope}: {action} {description}
-
-Session: {session_id}
-```
-
-### Session ID
-
-Session ID links commits to their originating command execution.
-
-**Format**: `sess_{unix_timestamp}_{6_char_random}`
-**Example**: `sess_1736700000_a1b2c3`
-
-See `context/standards/git-workflow-narrative.md` for Session ID generation and lifecycle, Branch
-Strategy, and commit-failure Error Handling narrative.
-
-### Examples
-
-<!-- task-ref-ok:begin canonical rendered commit-message example -->
-```
-task 259 phase 2: implement modal semantics evaluator
-
-Session: sess_1736701234_d4e5f6
-```
-<!-- task-ref-ok:end -->
+See `context/contracts/scribe-prose.md`'s §1 for the full subject shape, length bound, and
+mandatory/attribution trailer rules (BLOCKING vs. ADVISORY tier labelled there). Session ID
+*generation* and lifecycle (as opposed to the trailer's shape, which the contract owns) stay
+documented in `context/standards/git-workflow-narrative.md`'s Session ID Lifecycle section,
+along with Branch Strategy and the commit-failure Error Handling narrative.

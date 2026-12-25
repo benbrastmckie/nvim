@@ -118,21 +118,28 @@ at HEAD, never by carrying the report's figure forward.
 
 ---
 
-### Phase 2: Replace the Three Restatements with Pointers [NOT STARTED]
+### Phase 2: Replace the Three Restatements with Pointers [COMPLETED]
 
 **Goal**: the rule file, the narrative, and the skill point at the contract by path instead of
 restating its rules.
 
 **Tasks**:
-- [ ] Replace `rules/git-workflow.md`'s message-shape content with a pointer, keeping what that
-      rule file itself owns (staging scope, git safety, commit timing).
-- [ ] Replace `skills/skill-git-workflow/SKILL.md`'s duplicated "Commit Message Formats" tables
-      with a pointer.
-- [ ] Trim `context/standards/git-workflow-narrative.md`'s overlapping message-shape prose to a
+- [x] Replace `rules/git-workflow.md`'s message-shape content with a pointer, keeping what that
+      rule file itself owns (staging scope, git safety, commit timing). *(completed)*
+- [x] Replace `skills/skill-git-workflow/SKILL.md`'s duplicated "Commit Message Formats" tables
+      with a pointer. *(completed: also removed the duplicated "Message Template" block)*
+- [x] Trim `context/standards/git-workflow-narrative.md`'s overlapping message-shape prose to a
       pointer, leaving the Git Surface Boundary Map and the review/comment rationale intact.
-- [ ] Read the narrative's `index-entries.json` `summary` against its new content and reach a
+      *(completed: trimmed the intro paragraph's stale "carries every commit-format table" claim
+      and the per-objective message-convention bullet's dangling reference to the now-removed
+      Standard Actions table; confirmed `context/contracts/conclusion-stage.md` only emits
+      literal message templates, never restates a rule — no edit needed there)*
+- [x] Read the narrative's `index-entries.json` `summary` against its new content and reach a
       stated conclusion (amend it, or record "no registration change required"); the core
-      extension's `README.md` carries no row for this note, confirmed at plan time.
+      extension's `README.md` carries no row for this note, confirmed at plan time. *(completed:
+      summary already accurate for every topic it names -- none were removed -- so appended one
+      clause noting scribe-prose.md's shape ownership rather than a full rewrite; corrected
+      line_count 449->454)*
 
 **Timing**: 1 hour
 

@@ -93,3 +93,29 @@ read against, since the unfiltered full-sweep baseline itself was deferred (see 
 three are already red before this task's own Phase 2 onward edits land, and a Phase 6 check
 showing the same three (and no more) is the correct "no worse than baseline" outcome, not a
 regression.
+
+## Addendum 2: Phase 2's verify-touched.sh Run Surfaced Two "NEW" Suite Failures — Both Confirmed Pre-Existing
+
+Phase 2's scoped `verify-touched.sh` run over its four touched source-store paths reported
+`run-all.sh`'s `--fail-on-new` flagging `test-routing-resolution.sh` and
+`test-verify-deploy-context-budget.sh` as newly failing. Each was re-run standalone and traced
+to a root cause with zero connection to `scribe-prose.md`/`git-workflow.md`/
+`skill-git-workflow/SKILL.md`/`git-workflow-narrative.md`:
+
+- `test-routing-resolution.sh`: 13 passed, 2 failed — both failures are
+  `routing_agents.{research,implement}.typescript:port` in `translation/manifest.json` naming
+  agent files (`port-research-agent.md`, `port-implementation-agent.md`) that do not exist on
+  disk. Same pre-existing translation-extension gap recorded in Addendum 1.
+- `test-verify-deploy-context-budget.sh`: 14 passed, 1 failed — the one failure is its own
+  precondition check ("baseline fixture is not clean") requiring a fully clean
+  `verify-deploy.sh` run before it can measure gate20 in isolation. That precondition is
+  currently unmet for two independent reasons, neither caused by this task: (a) expected
+  deployed-vs-source drift on the four files this phase just edited, not yet redeployed — this
+  clears at Phase 6; and (b) the same pre-existing translation-extension and
+  `skill-typst-research/SKILL.md` gaps from Addendum 1, which do not clear on redeploy since
+  they are unrelated to this task's own edits.
+
+Neither failure names, touches, or depends on any file this task has edited. Both are recorded
+here rather than "fixed" — fixing either would mean editing the `translation` extension's
+manifest/agent files or `typst-research`'s SKILL.md, squarely outside this task's own declared
+scope and likely another task's (888's) territory.

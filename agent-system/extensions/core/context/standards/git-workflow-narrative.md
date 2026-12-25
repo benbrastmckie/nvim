@@ -1,10 +1,12 @@
 # Git Workflow Narrative and Elaboration
 
-This is the lazily-loaded companion to `rules/git-workflow.md`. The eager core there carries every
-commit-format table, forbidden-operation list, and write-gating prohibition an agent must know
-**before** committing or running a destructive git command. This file carries the reactive
-elaboration: mechanism detail, lifecycle description, and narrative that is useful once an agent
-is already following the core's rules, but is never itself a pre-action gate.
+This is the lazily-loaded companion to `rules/git-workflow.md`. The eager core there carries
+every forbidden-operation list and write-gating prohibition an agent must know **before**
+committing or running a destructive git command; commit-message SHAPE itself (the subject
+convention, length bound, and trailer rules) is owned by `context/contracts/scribe-prose.md`, not
+by either of these two files. This file carries the reactive elaboration: mechanism detail,
+lifecycle description, and narrative that is useful once an agent is already following the
+core's rules, but is never itself a pre-action gate.
 
 ## Commit-Per-Green-Substep Mandate — Elaboration
 
@@ -35,9 +37,12 @@ The eager core states the mandate in one binding sentence. The mechanism detail 
   `checkpoint-before-overflow.md`'s green-commit branch. This is NOT a second staging codepath:
   the same under-stage-never-over-stage discipline and the same forbidden `git add -A` /
   `git commit -am` operations apply identically to sub-step commits.
-- **Message convention**: see the `task {N} phase {P}.{O}: {objective_description}` row in the
-  eager core's Standard Actions table — finer-grained than the existing per-phase row, used
-  specifically for a single objective's green commit within a phase still in progress.
+- **Message convention**: `task {N} phase {P}.{O}: {objective_description}` — a finer-grained
+  subject than the whole-phase `task {N} phase {P}: {phase_name}` form, used specifically for a
+  single objective's green commit within a phase still in progress. Both forms satisfy
+  `context/contracts/scribe-prose.md` §1's task-scoped subject shape, which owns the convention
+  now; this is the one surviving per-objective naming detail that contract's general shape rule
+  does not spell out on its own.
 
 ## Never-Run Over-Staging Bullets — Full Per-Form Rationale
 
