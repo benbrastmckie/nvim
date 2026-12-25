@@ -13,7 +13,7 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,906,912,916,923,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,923,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,917,925,927,929 | 887,916,923,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 | 3 | 928 | 926,927 | scribe |
 
@@ -42,7 +42,6 @@ next_project_number: 930
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-906 [IMPLEMENTING] — Give verify-touched.sh a real coverage answer for a Lean...
 923 [IMPLEMENTING] — Rank and land the agent system's remaining latency...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
@@ -635,7 +634,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 906. Verify touched lean path coverage
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877

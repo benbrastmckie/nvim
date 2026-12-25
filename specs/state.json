@@ -484,7 +484,7 @@
     {
       "project_number": 906,
       "project_name": "verify_touched_lean_path_coverage",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to.\n\nEFFICIENCY CLASS: (b) bounded cost -- under the recommended branch, one class row read by `verify-touched.sh` once at a phase close, no build. The resolver branch would be class (c).\n\nREMEDY, RESOLVED: NO-SUITE-BY-CLASS. Two remedies answer the gap: a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Land the class. GROUNDS. `verify-touched.sh` is on the dispatch path: `orchestrate-build-dispatch.sh` writes its invocation into each implement dispatch's Batch Gate Deferral directive, the dispatched agent runs it once per full-tier phase, and `orchestrate-batch-gate.sh` discharges the rows it leaves (measured by grep, 2026-12-24; neither script executes it directly). A resolver would add a Lake build, minutes [CARRIED-UNVERIFIED: task 921], to every Lean-touching phase close. The class clears the owed obligation with no build, and `lake build` stays that phase's own gate, which is what covered-by-gate records.\n\nALTERNATIVE. Take the resolver only if research shows per-path Lean verification is independently owed: that a Lean-touching phase can close without the project's Lean gate having run over the touched paths. The task is then class (c) and is done only with before-and-after timings of a Lean-touching phase close and a check that verdicts on non-Lean paths are unchanged. Research how the `verification_scope` declarable resolver backend is meant to be used before planning, and say how the 15 open rows are closed.\n\nPROPOSED FILE_SCOPE CHANGE, for this task's own dispatch: add `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` and `agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh`. Each row of that data file names a lint suite, and a Lean class has none, so the row format must admit a covered-by-gate row.",
       "topic": "agent-system",
@@ -500,7 +500,7 @@
         "agent-system/extensions/core/scripts/verify-touched.sh"
       ],
       "created": "2026-12-20T15:43:05Z",
-      "last_updated": "2026-12-25T17:25:38Z",
+      "last_updated": "2026-12-25T18:02:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "verify_touched_lean_path_coverage",
@@ -4528,11 +4528,12 @@
           "rationale": "Unchanged from the previous pass; 900 is terminal, so this batch is runnable today."
         },
         {
-          "task_ids": [
-            906
-          ],
+          "task_ids": [],
           "description": "Alone behind the battery: give a Lean-only touched set a real coverage answer",
-          "rationale": "Wave 2 -- 906's only predecessor is 877 in batch 1. Narrow by necessity: no other open member of this milestone sits in wave 2."
+          "rationale": "Wave 2 -- 906's only predecessor is 877 in batch 1. Narrow by necessity: no other open member of this milestone sits in wave 2.",
+          "done_ids": [
+            906
+          ]
         },
         {
           "task_ids": [
