@@ -13,8 +13,8 @@ next_project_number: 926
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,924 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923,925 | 887,888,916,918,924 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,925 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923 | 887,888,916,918 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -44,8 +44,7 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-924 [IMPLEMENTING] — Next-batch surfaces lead with the milestone's aim and the...
-  └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
+925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -74,8 +73,7 @@ next_project_number: 926
 ## Tasks
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
@@ -97,7 +95,7 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 919

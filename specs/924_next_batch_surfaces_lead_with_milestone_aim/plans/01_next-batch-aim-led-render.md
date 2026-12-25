@@ -1,7 +1,7 @@
 # Implementation Plan: Task #924
 
 - **Task**: 924 - Make both next-batch surfaces lead with the milestone aim
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research artifact this round; the description carries the defect,

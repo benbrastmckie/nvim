@@ -1,10 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/summaries/01_next-batch-aim-led-render-summary.md",
+      "summary": "Rebuilt the next-batch suggester's render around an aim-led header and one diagnostics footer, widened the primary source to a milestone's whole ready-member union, reduced three mechanical options to one, then retired every prose restatement and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "orchestrate-suggest-next-batch.sh's Mode A now opens with the chosen milestone's aim/title and its widest admissible ready-member union (across all its own batches), collapses every mechanical detail into one --diagnostics-restorable footer line, and falls back to a single honest mechanical option (with a one-sentence reason) only when no milestone is admissible at all. Every prose surface restating the old render shape (orchestrate-batch-results-template.md, conclusion-stage.md, skill-next/SKILL.md, commands/next.md, batch-orchestration-guardrails.md) was rewritten to point at the script as its single definition, and the tree was redeployed."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/commands/next.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/skills/skill-next/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "check-staged-citations.sh's V15 citation gate masks exempt spans (task-ref-ok:begin/end) over the DIFF's added-line text only (git diff --unified=0), never the whole staged file. A begin/end marker pair that is itself unchanged in the current commit never appears in that added-lines stream, so any newly-added line between them that happens to contain a literal 'task N' substring is scored as unexempted regardless of the surrounding span already existing in the file. Fix: reword the assertion to avoid the literal pattern (e.g. check '\\b21\\b' or drop the word 'task' from a grep target) rather than relying on a pre-existing marker span to cover a brand-new line.",
+      "category": "PATTERN",
+      "source_artifact": "specs/924_next_batch_surfaces_lead_with_milestone_aim/summaries/01_next-batch-aim-led-render-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "check-staged-citations",
+        "task-ref-ok",
+        "added-lines-only",
+        "citation-gate",
+        "git-diff-unified0"
+      ]
+    },
+    {
+      "content": "When rewriting a bash script's test suite for a behavior change, build a disposable scratch .claude/scripts/ tree (mirroring the suite's own build_scratch() helper) and hand-run the script under test against each new fixture shape BEFORE touching the real test file. This verifies every rewritten assertion's exact expected string against the script's actual output first, catching wrong assumptions (e.g. an exact-match regex that should have been a substring/membership check) before they land as a false pass/fail in the slower full-suite harness.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/924_next_batch_surfaces_lead_with_milestone_aim/summaries/01_next-batch-aim-led-render-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-rewrite",
+        "scratch-harness",
+        "bash-suite",
+        "verify-before-write"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "check-staged-citations.sh exemption masking",
+      "value": "The V15 citation gate's exempt_line_mask runs only over a file's ADDED diff lines (git diff --unified=0), never the whole staged file -- an unchanged task-ref-ok:begin/end marker pair never appears in that stream, so a newly-added line between them containing a literal task-citation substring is still flagged. Avoid the literal pattern when adding new lines inside an existing exempt span.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/check-staged-citations.sh"
+    },
+    {
+      "subject": "orchestrate-suggest-next-batch.sh Mode A render (post-task-924)",
+      "value": "The primary candidate source is now the chosen milestone's own ready-member union widened across ALL its own batches (never a batch-at-a-time walk, never a size-adjusted-target short-circuit). It renders once, successfully or not; on failure the mechanical fallback tries exactly ONE selection-doctrine criterion (territory, then topic, then width), never three. Per-task admit/defer verdicts and routine readiness-omission detail are gated behind a new --diagnostics flag; a terminal or absent member keeps an unconditional FINDING line regardless.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "Decision 2's one-milestone-only pinning, deliberate narrowing",
+      "value": "When the chosen (maturity-candidate or --goal-matched) milestone has no ready member or no batch at all, the suggester falls through to the GENERIC mechanical fallback over the whole ready pool -- never to a DIFFERENT milestone's own batch, even if that other milestone has an obviously ready batch. This retires the pre-existing read_roadmap_batches() stable-partition behavior that used to walk every open milestone's batches in partition order. The retirement is intentional: the whole point of an aim-led render is picking ONE milestone to lead with, not the next-best batch wherever it lives.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "bash $* join with a multi-character IFS",
+      "value": "local IFS='; '; echo \"${arr[*]}\" joins using only the FIRST character of IFS under bash's own $* semantics -- a multi-character separator like '; ' silently collapses to just ';' with no space. Verified by direct reproduction while building a footer-line renderer. Fix: a manual loop-based join helper, not IFS array-expansion, when the separator is more than one character.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "translation extension mid-flight during task 924's verification",
+      "value": "During task 924's deploy and verify-touched.sh runs, the translation extension's manifest declared agents/port-research-agent.md, agents/port-implementation-agent.md, and scripts/translation-verify.sh, none yet present on disk -- causing doc-lint, routing-wiring-lint, and test-routing-resolution.sh/test-verify-deploy-context-budget.sh failures unrelated to task 924's own file_scope. Attributed to a concurrently in-flight sibling task in the same /orchestrate batch, not fixed by task 924.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/translation/manifest.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798165912_7c3c35",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

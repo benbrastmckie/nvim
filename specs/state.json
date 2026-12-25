@@ -3822,7 +3822,7 @@
     {
       "project_number": 924,
       "project_name": "next_batch_surfaces_lead_with_milestone_aim",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it",
       "description": "Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.\n\nEFFICIENCY CLASS: (d) operator-facing output quality -- every `/next` invocation and every `/orchestrate` conclusion pays it.\n\nWHY. `roadmap_milestones[].aim` already holds motivated prose: M12's reads \"Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.\" `orchestrate-suggest-next-batch.sh` never reads the field -- a `grep` for `aim` in its 1746 lines returns only unrelated prose. What the operator sees instead is authored-batch skip lines, per-task `admit` verdicts, band arithmetic (\"narrower than its own size-adjusted target of 7 (band: floor 3, ceiling 7)\") and \"2 of a possible 3 selection-doctrine option(s)\" -- machinery, with no statement of purpose. Observed 2026-12-24: the render led with a 1-task authored batch (M12 batch 3) followed by two unexplained mechanical fallbacks, and the operator could not tell what any of it was for.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/orchestrate-suggest-next-batch.sh`, `skills/skill-next/SKILL.md`, `context/patterns/orchestrate-batch-results-template.md`, `commands/next.md`, and the suggester's own suite.\n\nPARTS.\n1. Lead with the aim. Both surfaces -- the suggester's Mode A render, and `orchestrate-batch-results-template.md`'s `### Next Batch` block, which `skill-next` and the conclusion stage both consume -- open with the milestone's `aim`, its title and the batch label, then the `/orchestrate` command line. One render shape, defined once and shared, not two copies that can drift.\n2. Collapse the diagnostics. Every mechanical detail -- authored-batch skip lines, per-task `admit` verdicts, band arithmetic, selection-doctrine option labels, the ready-candidate tally -- collapses into one compact footer line. No flag is needed to read the default output. Decide where a skipped batch's reason survives; a reason the operator can never reach is not a reason.\n3. Widen toward the aim. Selection prefers the widest admissible set of ready tasks serving the rendered milestone's aim. A `file_scope` collision between two members is sequenced by proposing a dependency edge, not by excluding a member and not by falling through to a mechanical option unrelated to the aim. The existing single `--write-edges` approval gate is kept -- this changes what is offered, never how many times the operator is asked.\n4. Keep the fallback honest. When no milestone is admissible at all, say so in one sentence naming why, then render the mechanical option. The fallback is the exception path, not the default presentation.\n\nDONE WHEN. `/next` and the conclusion-stage `### Next Batch` block both open with the milestone's aim in prose a reader can act on. Neither prints band arithmetic, selection-doctrine labels, per-task admit verdicts or authored-batch skip lines above the footer. A milestone whose ready members exceed the currently-rendered batch width renders the wider set, with any dependency edge needed to sequence it shown at the one existing approval gate. A run with no admissible milestone states that in one sentence before any mechanical option. Tests cover the aim render, the footer collapse, the widening, and the no-milestone fallback.\n\nRELATED. Task 919 owns keeping milestone batch membership current (terminal members pruned, stale review reset); this task consumes that membership and never repairs it.\n\nRemoves: the multi-block mechanical render and its three parallel option sections, replaced by one aim-led block plus a footer line. Net: about -60 lines in the render path, +40 in tests.",
@@ -3847,7 +3847,7 @@
         {
           "path": "specs/924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md",
           "type": "plan",
-          "summary": "Two-phase light-tier plan for the aim-led render, footer collapse, milestone-wide widening, and honest fallback."
+          "summary": "Two-phase light-tier plan for the aim-led render, footer collapse, milestone-wide widening, and honest fallback -- both phases closed [COMPLETED]."
         }
       ],
       "route_verdict": {
@@ -3882,7 +3882,7 @@
         "rationale": "No open milestone covers 'the planning surfaces say what the next move is for'. M18 (self-description truthfulness) and M23 (goal maturity feeding the slice invitation and a Neovim dashboard) are adjacent but different concerns. Recording none deliberately rather than forcing a poor fit; grouping this with the stale-milestone-state repair into a new milestone is /roadmap's call."
       },
       "created": "2026-12-25T01:57:19Z",
-      "last_updated": "2026-12-25T04:18:45Z",
+      "last_updated": "2026-12-25T05:27:45Z",
       "audit_verdict": {
         "proposal": {
           "id": "next_batch_surfaces_lead_with_milestone_aim",
@@ -3910,7 +3910,8 @@
         "919": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "orchestrate-suggest-next-batch.sh's Mode A now opens with the chosen milestone's aim/title and its widest admissible ready-member union (across all its own batches), collapses every mechanical detail into one --diagnostics-restorable footer line, and falls back to a single honest mechanical option (with a one-sentence reason) only when no milestone is admissible at all. Every prose surface restating the old render shape (orchestrate-batch-results-template.md, conclusion-stage.md, skill-next/SKILL.md, commands/next.md, batch-orchestration-guardrails.md) was rewritten to point at the script as its single definition, and the tree was redeployed."
     },
     {
       "project_number": 925,
