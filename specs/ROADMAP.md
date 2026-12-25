@@ -14,8 +14,8 @@
   - M9: Cut slices from milestones one at a time, verified, until the branch is covered -- completed, ready to slice -- gate not met
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 6/7 tasks done
-  - M34: A dry run writes nothing, and no check is paid on every edit -- planned -- 1/2 tasks done
+  - M12: The verification battery means what it says, and narrows to what an edit touched -- completed, ready to slice -- 7/7 tasks done -- gate not met
+  - M34: A dry run writes nothing, and no check is paid on every edit -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
   - M28: A value the system was handed, silently discarded -- completed, ready to slice
@@ -51,12 +51,6 @@
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
 
 ## Available now
-
-**M12 batch 3** -- Alone behind the battery: give a Lean-only touched set a real coverage answer
-
-```
-/orchestrate 906
-```
 
 **M18 batch 2** -- The census pass's one open member: a derived-percentage bug class in the standard
 
@@ -118,31 +112,6 @@
 /orchestrate 437, 912
 ```
 
-<a id="milestone-m12"></a>
-## M12: The verification battery means what it says, and narrows to what an edit touched
-
-Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
-
-**Batch 3** -- Alone behind the battery: give a Lean-only touched set a real coverage answer
-
-```
-/orchestrate 906
-906 ready           verify_touched_lean_path_coverage
-```
-
-<a id="milestone-m34"></a>
-## M34: A dry run writes nothing, and no check is paid on every edit
-
-Stop the orchestration tooling costing what it should not: a planning dry run that writes dependency edges into the task store, and a citation check paid on every single edit. Both are measured, and both sit in the tooling's own path.
-
-**Batch 2** -- Alone behind the battery: take the citation check off every edit without losing it
-
-No command: no open member is ready
-
-```
-918 PARTIAL         Move the task-number check off every edit, and speed up the agent system with...
-```
-
 <a id="milestone-m18"></a>
 ## M18: What the system says about its own backlog and its own docs is true
 
@@ -181,10 +150,10 @@ Close the two consent gates that today need a terminal to clear: a completion-co
 
 **Batch 2** -- Last of the chain: landing verification exempts specs-only work in a gitignored tree
 
-No command: waiting on 916, 918 outside this batch
+No command: waiting on 916 outside this batch
 
 ```
-917 blocked:916,918 Landing verification exempts specs-only work in a gitignored-specs repository...
+917 blocked:916     Landing verification exempts specs-only work in a gitignored-specs repository...
 ```
 
 <a id="milestone-m7"></a>
@@ -292,4 +261,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 923, 924, 925, 926, 927, 928, 929
+818, 924, 925, 926, 928, 929
