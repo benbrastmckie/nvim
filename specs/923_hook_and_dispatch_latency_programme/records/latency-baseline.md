@@ -324,3 +324,12 @@ green. Recorded here as a genuine process finding, not swept past silently.)
   existing 9-case suite (covering the real-stash-push acceptance path, the no-op-push path, the
   missing-pre-file fail-closed path, and `sp_is_owned`'s fail-closed session-id checks) passes
   unchanged.
+
+## 9. Phase 4: Verification
+
+`bash agent-system/extensions/core/scripts/tests/run-all.sh --only <the 23 suites named in D4>`,
+run fresh in the foreground with a bounded 580s timeout (re-derived after an earlier background
+invocation stranded this dispatch's wait — see this phase's own handoff note): **23 passed, 0
+failed (0 expected, 0 NEW), 0 skipped, 23 total**, matching D4's starting-commit baseline exactly.
+No files were touched on the cycle side this phase (Phase 2 admitted nothing on candidates 2-5),
+so this run is a pure confirmation that nothing on the orchestrate-cycle side regressed.

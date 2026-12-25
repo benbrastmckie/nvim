@@ -456,28 +456,34 @@ library rather than the hook; it is likewise a contingency path.
 
 ---
 
-### Phase 4: Cycle Wall-Clock Disposition and the Watchdog-Reader Residual [IN PROGRESS]
+### Phase 4: Cycle Wall-Clock Disposition and the Watchdog-Reader Residual [COMPLETED]
 
 **Goal**: dispose of candidates 3, 4 and 5 -- land what Phase 2 admits on the orchestrate-cycle
 side, and record with measurement whatever it defers.
 
 **Tasks**:
-- [ ] For each `admit-phase-4` entry, land it with before-and-after timings drawn from Phase 1's
-      cycle-stage rows, re-measured with the same probe at the same iteration count.
-- [ ] Confirm by direct reading -- `orchestrate-cycle-postflight.sh`'s `--alert-file` block and
+- [x] For each `admit-phase-4` entry, land it with before-and-after timings drawn from Phase 1's
+      cycle-stage rows, re-measured with the same probe at the same iteration count. *(deviation:
+      skipped — Phase 2's ranking admits zero `admit-phase-4` entries; there is nothing to land)*
+- [x] Confirm by direct reading -- `orchestrate-cycle-postflight.sh`'s `--alert-file` block and
       `test-stall-reprompt-wiring.sh` -- exactly which part of candidate 5 already landed, and
       record the residual: nothing reads the watchdog's alert file DURING a dispatch, so a
-      stalled dispatch is still only noticed at the next postflight.
-- [ ] If and only if Phase 2 admits a mid-dispatch alert reader, land it, with its own
+      stalled dispatch is still only noticed at the next postflight. *(completed in Phase 2,
+      re-confirmed here -- see ranked-latency-list.md's "Phase 4: Cycle-Side Disposition,
+      Confirmed" section)*
+- [x] If and only if Phase 2 admits a mid-dispatch alert reader, land it, with its own
       two-direction check on `test-orchestrate-dispatch-watchdog.sh` and
       `test-stall-reprompt-wiring.sh`: the reader fires on a planted `stranded` row and stays
       silent on a healthy dispatch. If Phase 2 defers it, record the measurement and the reason
-      and land nothing.
-- [ ] For any serial step made concurrent, name the gate it sits before and demonstrate -- by
+      and land nothing. *(completed: Phase 2 deferred it; nothing landed, per its own
+      Scope Hypothesis)*
+- [x] For any serial step made concurrent, name the gate it sits before and demonstrate -- by
       test, not by argument -- that the gate still observes the same inputs it observed when the
-      step was serial.
-- [ ] Record the cycle-side disposition in the ranked-list record, so a reader sees which cycle
+      step was serial. *(deviation: skipped — no concurrency candidate was named; Phase 2 found
+      no per-script breakdown existed to name one against, see ranked-latency-list.md)*
+- [x] Record the cycle-side disposition in the ranked-list record, so a reader sees which cycle
       candidates were landed and which were deferred, with the measurement behind each.
+      *(completed)*
 
 **Timing**: 1.5 hours
 
