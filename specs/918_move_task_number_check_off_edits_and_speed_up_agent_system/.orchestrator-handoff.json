@@ -1,19 +1,19 @@
 {
   "status": "implemented",
-  "dispatch_seq": 5,
+  "dispatch_seq": 7,
   "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Re-dispatched into implement after an earlier dispatch (seq 3) had already landed and committed all 6 plan phases, but the task's status was demoted from 'completed' back to 'partial' by an orchestrate-conclusion close-battery-red event unrelated to this task's own scope (gate7: the translation extension's manifest.json names two nonexistent agent files, port-research-agent/port-implementation-agent -- see records/close-battery-red.jsonl). This dispatch made no code changes: it re-verified the landed implementation is intact (all 6 phase commits plus the 'complete implementation' commit at HEAD, deployed tree current), re-ran the task's own direct suites clean, and ran the Batch Gate Deferral's scoped verify-touched.sh probe, individually tracing all 7 'NEW' failures it surfaced to causes outside this task's edit targets (a non-reproducible --jobs-auto concurrency flake, a pre-existing deployed-tree-vs-source-store test-design gap, transient live-tree pollution from a concurrent sibling dispatch, and the same unrelated translation-extension gate7 defect three times). Task 918's own scope is unaffected and remains fully implemented.",
+  "summary": "Re-dispatched into implement (seq 7) because the postflight landing gate refused task 918's completion at seq 5 with a V4 blob-equality mismatch: two later, unattributed commits had touched 3 of this task's own file_scope paths after its prior end commit, and V4's exemption is all-or-nothing across every mismatched path. While confirming one of those edits (a channel-(a) fix reworking check-staged-citations.sh's exempt-span mask) was safe to accept, found and fixed a real, independent bug it introduced: a SIGPIPE/pipefail false negative in its whole-file marker fast-path check that silently false-flagged a legitimately exempted citation inside a real task-ref-ok span on any sufficiently large file. Fixed with a herestring, reproduced failing-first with a new test case, 13/13 pass after the fix with no regression. Landed as a new task-918-attributed commit, redeployed, and re-verified: task-landing-verify.sh now reports LANDING-VERIFIED, and the Batch Gate Deferral's scoped verify-touched.sh probe over the 2 reconciliation-touched paths resolved cleanly to 8 suites, all 8 PASS, 0 owed. The only 3 post-redeploy verify-deploy findings are the same pre-existing, unrelated translation-extension and typst-extension findings already recorded; none touch this task's edit targets.",
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
-      "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923."
+      "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923 -- now including the seq-7 landing-verify reconciliation and its SIGPIPE/pipefail fix."
     },
     {
       "type": "plan",
       "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/plans/01_commit-time-citation-and-hook-timeouts.md",
-      "summary": "All 6 phases marked [COMPLETED] with detailed per-task completion annotations and a recorded deviation note under Phase 4."
+      "summary": "All 6 phases marked [COMPLETED] with detailed per-task completion annotations, a recorded deviation note under Phase 4, and a new Phase 1 item recording the seq-7 reconciliation."
     }
   ],
   "blockers": [],

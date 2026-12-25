@@ -3508,7 +3508,7 @@
     {
       "project_number": 918,
       "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
       "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nEFFICIENCY CLASS: (c) recurring per-edit and per-Bash-call cost -- DONE WHEN already owes the timings and the unchanged-verdicts check.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
@@ -3562,7 +3562,7 @@
         {
           "path": "specs/918_move_task_number_check_off_edits_and_speed_up_agent_system/summaries/01_commit-time-citation-and-hook-timeouts-summary.md",
           "type": "summary",
-          "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923."
+          "summary": "Full implementation summary: what changed, decisions, plan deviations, before/after timing table, verification evidence, and follow-ups for task 923 -- now including the seq-7 landing-verify reconciliation and its SIGPIPE/pipefail fix."
         }
       ],
       "milestone_disposition": {
@@ -3572,7 +3572,7 @@
         "rationale": "no open milestone covers hook cost or agent-system speed"
       },
       "created": "2026-12-24T02:04:51Z",
-      "last_updated": "2026-12-25T16:23:38Z",
+      "last_updated": "2026-12-25T17:24:33Z",
       "audit_verdict": {
         "proposal": {
           "id": "move_task_number_check_off_edits_and_speed_up_agent_system",
@@ -3650,7 +3650,7 @@
         "overrides": 2,
         "consumed_seq": 2
       },
-      "completion_summary": "Implemented all 6 plan phases: a commit-time added-lines-only citation/record-versioning scanner (scripts/check-staged-citations.sh) wired into git-commit-scoped.sh's new V15 gate and a new bypass-coverage hook (guard-commit-citations.sh); dropped both citation hooks' PreToolUse:Write|Edit registrations entirely (the measurement gate found the Write path also not negligible, not just Edit); wrapped all 27 remaining hook-registration command entries in both settings surfaces with an explicit timeout and an inner report-on-timeout guard; redeployed, fixing 4 distinct deploy-pipeline gaps and extending 5 more scratch-repo test suites that shared Phase 1's missing-dependency gap; verified end-to-end at ~5.7 MB scale."
+      "completion_summary": "Re-dispatched for implement (seq 7) because update-task-status.sh's postflight landing gate refused task 918's completion at seq 5 with a V4 blob-equality mismatch: two later, unattributed commits (an 'orchestrate conclusion' channel-(a) fix reworking check-staged-citations.sh's exempt-span mask, and a task-919 commit adding an unrelated test case to test-orchestrate-conclusion-roadmap.sh) had touched 3 of this task's own file_scope paths after its prior end commit, and V4's exemption is all-or-nothing across every mismatched path. While confirming the channel-(a) rework was safe to accept, found and fixed a real, independent bug it introduced: its new whole-file 'task-ref-ok' marker fast-path check ('printf ... | grep -q') SIGPIPE-kills printf under this script's own 'set -o pipefail' when grep exits early on a match found partway through a multi-megabyte file, and pipefail reports printf's 141 instead of grep's 0 -- silently false-flagging a legitimately exempted citation inside a real task-ref-ok span on any sufficiently large file. Fixed with a herestring; reproduced failing-first in a new test case (Case 13, multi-megabyte scale with an early marker span) against the pre-fix content, 13/13 pass after the fix with no regression. Landed as a new task-918-attributed commit, which advanced the landing-verify end commit and resolved the refusal (re-verified: LANDING-VERIFIED). Redeployed; the Batch Gate Deferral's scoped verify-touched.sh probe over the reconciliation's 2 touched paths resolved cleanly to 8 suites, all 8 PASS, 0 owed. The only 3 post-redeploy verify-deploy findings are the same pre-existing, unrelated translation-extension and typst-extension findings already recorded in records/close-battery-red.jsonl, none touching this task's edit targets."
     },
     {
       "project_number": 919,
@@ -4506,11 +4506,12 @@
           "rationale": "Wave 1 and the only ready member here. Narrow by necessity: this milestone's other member waits on 877, so co-dispatching the pair would strand it."
         },
         {
-          "task_ids": [
-            918
-          ],
+          "task_ids": [],
           "description": "Alone behind the battery: take the citation check off every edit without losing it",
-          "rationale": "Wave 2 -- 918's only predecessor is 877 in M12, which sits above this milestone. 917 in turn waits on 918."
+          "rationale": "Wave 2 -- 918's only predecessor is 877 in M12, which sits above this milestone. 917 in turn waits on 918.",
+          "done_ids": [
+            918
+          ]
         }
       ],
       "review": {
