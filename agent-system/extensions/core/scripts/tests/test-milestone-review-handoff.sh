@@ -199,6 +199,39 @@ else
 fi
 
 # =====================================================================
+# done_ids: the SAME fully-done milestone, but with both members already pruned by
+# state-write.sh's own locked transform (task_ids empty, done_ids carries both) -- DERIVE_JQ's
+# task_ids-union-done_ids fix must still resolve a branch and list every task, exactly as the
+# unpruned fixture above does.
+# =====================================================================
+pruned_repo="$(make_fixture_repo "yes")"
+# The two trailing "complete implementation" empty commits (see make_fixture_repo) land AFTER
+# the fixture's own commit "c2" -- HEAD~2 names it without a commit-message grep, which would
+# otherwise have to spell out the fixture's own synthetic task numbers as literal digits.
+pruned_end="$(git -C "$pruned_repo" rev-parse HEAD~2)"
+fixture_t1=931 fixture_t2=932
+jq --argjson t1 "$fixture_t1" --argjson t2 "$fixture_t2" \
+  '.roadmap_milestones[0].batches[0].task_ids = [] | .roadmap_milestones[0].batches[0].done_ids = [$t1, $t2]' \
+  "$pruned_repo/specs/state.json" > "$pruned_repo/specs/state.json.new" \
+  && mv "$pruned_repo/specs/state.json.new" "$pruned_repo/specs/state.json"
+run_handoff "$pruned_repo"
+pruned_code="$LAST_CODE"
+pruned_review="$(review_of "$pruned_repo")"
+pruned_summary="$(summary_of "$pruned_repo")"
+rm -rf "$pruned_repo"
+if [ "$pruned_code" -eq 0 ] && [ "$(echo "$pruned_review" | jq -r '.state')" = "prepared" ]; then
+  common_test_pass "done_ids: a wholly-pruned milestone (task_ids empty, done_ids carries both members) still transitions none -> prepared"
+else
+  common_test_fail "done_ids: expected review.state=prepared -- got code=$pruned_code review=$pruned_review"
+fi
+if grep -qF -- "- task ${fixture_t1}: complete implementation -- 2 attributed commit(s), end commit \`${pruned_end}\`" <<< "$pruned_summary" \
+   && grep -q -- "- task ${fixture_t2}: complete implementation -- 2 attributed commit(s), last commit .* (no landing proof; attributed by commit subject since 2020-01-01T00:00:00Z)" <<< "$pruned_summary"; then
+  common_test_pass "done_ids: both done_ids members are still listed in the handoff summary, branch still resolved"
+else
+  common_test_fail "done_ids: expected both tasks listed despite being in done_ids -- got: $pruned_summary"
+fi
+
+# =====================================================================
 # Case 3: single output contract -- every finished milestone prints exactly one actionable
 # line, `/slice`, with no REFUSED: line, no /please line, and no /merge line anywhere in the
 # output.

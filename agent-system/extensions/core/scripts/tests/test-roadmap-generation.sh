@@ -879,6 +879,25 @@ else
   common_test_fail "merged exit: an unmerged completed milestone should stay at the top ($(grep -F 'M3' "$scratch_unmerged/print.md" | tr '\n' ';'))"
 fi
 
+# done_ids: the SAME "not yet merged, every member done" shape, but with its member already
+# pruned by state-write.sh's own locked transform (task_ids empty, done_ids carries the member)
+# -- $members (this file's own task_ids-union-done_ids fix) must read the union, or this would
+# wrongly render "no tasks yet" instead of "completed, ready to slice -- 1/1 tasks done".
+scratch_doneids="$(build_scratch)"
+write_state_fixture_milestones "$scratch_doneids"
+jq '(.roadmap_milestones[] | select(.id == "M3")).review.state = "approved"
+    | (.roadmap_milestones[] | select(.id == "M3")).batches[0].task_ids = []
+    | (.roadmap_milestones[] | select(.id == "M3")).batches[0].done_ids = [6]' \
+  "$scratch_doneids/specs/state.json" >"$scratch_doneids/specs/state.json.new" \
+  && mv "$scratch_doneids/specs/state.json.new" "$scratch_doneids/specs/state.json"
+run_ri "$scratch_doneids" --print >"$scratch_doneids/print.md" 2>/dev/null
+if grep -qxF -- '  - M3: Merged and gone -- completed, ready to slice -- 1/1 tasks done' "$scratch_doneids/print.md" \
+    && [[ -z "$(line_of "$scratch_doneids/print.md" "## M3: Merged and gone")" ]]; then
+  common_test_pass "done_ids: a wholly-pruned milestone (task_ids empty, done_ids carries the member) still renders completed with the correct done count"
+else
+  common_test_fail "done_ids: expected the done_ids union to still count as 1/1 done ($(grep -F 'M3' "$scratch_doneids/print.md" | tr '\n' ';'))"
+fi
+
 # ── Body: a runnable batch prints its command; its open members render with their tokens ────
 ms_batch1="$(sed -n "/^\*\*Batch 1\*\* -- Foundations/,/^\`\`\`$/p" "$scratch_ms/print.md" | tr '\n' ';')"
 if grep -qxF '**Batch 1** -- Foundations' "$scratch_ms/print.md" \

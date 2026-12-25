@@ -195,6 +195,28 @@ else
   fail "evaluate: expected refuse/no_declared_members, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE"
 fi
 
+# ─── Case group 3b: a wholly-pruned milestone (task_ids empty, every member in done_ids) is
+# full authored membership, never no_declared_members -- the state-write.sh prune
+# must not make a maximally-done milestone look vacuous. ───────────────────────────────────────
+info "=== Case group 3b: done_ids counts toward declared membership ==="
+
+STATE_3B='{
+  "active_projects": [
+    {"project_number": 40, "status": "completed"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M_PRUNED", "progress": {"status": "active"},
+     "batches": [{"task_ids": [], "done_ids": [40]}]}
+  ]
+}'
+read -r S3B A3B < <(write_fixture case3b "$STATE_3B")
+milestone_maturity_evaluate "$S3B" "$A3B" "M_PRUNED"
+if [ "$MILESTONE_MATURITY_VERDICT" = "ready" ]; then
+  pass "evaluate: a wholly-pruned milestone (all members in done_ids) is ready, never no_declared_members"
+else
+  fail "evaluate: expected ready, got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
+fi
+
 # ─── Case group 4: member_partial_or_blocked ───────────────────────────────────────────────────
 info "=== Case group 4: member_partial_or_blocked ==="
 
@@ -382,6 +404,26 @@ else
   fail "member_file_scope: expected 'a.sh b.sh c.sh ', got '$fs9'"
 fi
 
+# A member already pruned into done_ids still contributes its file_scope to the
+# union -- it is a declared member, not a vanished one.
+STATE_9AA='{
+  "active_projects": [
+    {"project_number": 62, "status": "completed", "file_scope": ["d.sh"]},
+    {"project_number": 63, "status": "implementing", "file_scope": ["e.sh"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M9AA", "progress": {"status": "active"},
+     "batches": [{"task_ids": [63], "done_ids": [62]}]}
+  ]
+}'
+read -r S9AA A9AA < <(write_fixture case9aa "$STATE_9AA")
+fs9aa="$(milestone_maturity_member_file_scope "$S9AA" "$A9AA" "M9AA" | tr '\n' ' ')"
+if [ "$fs9aa" = "d.sh e.sh " ]; then
+  pass "member_file_scope: a done_ids member still contributes its file_scope to the union"
+else
+  fail "member_file_scope: expected 'd.sh e.sh ', got '$fs9aa'"
+fi
+
 # Deduplication of a path declared by two members.
 STATE_9B='{
   "active_projects": [
@@ -539,6 +581,27 @@ if [ "$rep10a" = "$expected_10a" ]; then
   pass "member_report: members resolvable from active_projects report status and title in declared order"
 else
   fail "member_report: expected '$expected_10a', got '$rep10a'"
+fi
+
+# A done_ids member still appears in the report, in declared order alongside a
+# task_ids survivor -- the report is over FULL membership, never only the runnable set.
+STATE_10AA='{
+  "active_projects": [
+    {"project_number": 73, "status": "completed", "title": "Member Pruned"},
+    {"project_number": 74, "status": "partial", "title": "Member Open"}
+  ],
+  "roadmap_milestones": [
+    {"id": "M10AA", "progress": {"status": "active"},
+     "batches": [{"task_ids": [74], "done_ids": [73]}]}
+  ]
+}'
+read -r S10AA A10AA < <(write_fixture case10aa "$STATE_10AA")
+rep10aa="$(milestone_maturity_member_report "$S10AA" "$A10AA" "M10AA")"
+expected_10aa="$(printf '74 status=partial title=Member Open\n73 status=completed title=Member Pruned')"
+if [ "$rep10aa" = "$expected_10aa" ]; then
+  pass "member_report: a done_ids member still appears in the report alongside a task_ids survivor"
+else
+  fail "member_report: expected '$expected_10aa', got '$rep10aa'"
 fi
 
 # Members resolvable only from the archive: status reports "archived", title still resolves.
@@ -728,6 +791,23 @@ read -r SG6 AG6 < <(write_fixture caseg6 "$STATE_G6")
 goal_maturity_evaluate "$SG6" "$AG6" "G6"
 if [ "$GOAL_MATURITY_VERDICT" = "ready" ] && [ -z "$GOAL_MATURITY_CLAUSE" ] && [ -z "$GOAL_MATURITY_MESSAGE" ]; then
   pass "goal_maturity_evaluate: a closed member plus a fully-done member -> ready, clause and message both empty"
+else
+  fail "goal_maturity_evaluate: expected ready with empty clause/message, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE: $GOAL_MATURITY_MESSAGE"
+fi
+
+# ready -- a milestone whose only batch is wholly pruned (task_ids empty, member in done_ids) is
+# b=1, b_done=1, never a b=0 vacuous "closed" shape (the done_ids union).
+STATE_G6B='{
+  "primary_goals": [{"id": "G6B", "milestone_ids": ["M93"]}],
+  "roadmap_milestones": [
+    {"id": "M93", "progress": {"status": "active"}, "batches": [{"task_ids": [], "done_ids": [93]}]}
+  ],
+  "active_projects": [{"project_number": 93, "status": "completed"}]
+}'
+read -r SG6B AG6B < <(write_fixture caseg6b "$STATE_G6B")
+goal_maturity_evaluate "$SG6B" "$AG6B" "G6B"
+if [ "$GOAL_MATURITY_VERDICT" = "ready" ] && [ -z "$GOAL_MATURITY_CLAUSE" ] && [ -z "$GOAL_MATURITY_MESSAGE" ]; then
+  pass "goal_maturity_evaluate: a wholly-pruned milestone (member in done_ids) counts toward b_done and is ready"
 else
   fail "goal_maturity_evaluate: expected ready with empty clause/message, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE: $GOAL_MATURITY_MESSAGE"
 fi

@@ -348,7 +348,10 @@ def milestone_line($indent):
       | if has($k) then . else .[$k] = ($t.title // $t.project_name // "") end) ) as $titles
 | [ (.roadmap_milestones // [])[]
     | . as $m
-    | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] | unique ) as $members
+    # $members is a batch FULL authored membership (task_ids union done_ids), not its
+    # runnable set, so t/t_done/derived_complete/milestone_line keep their present meanings
+    # once state-write.sh starts pruning a terminal member out of task_ids into done_ids.
+    | ( [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[] ] | unique ) as $members
     | [ ($m.batches // []) | to_entries[]
         | (.value.task_ids // []) as $ids
         | [$ids[] | select(IN($open[]))] as $open_ids

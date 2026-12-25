@@ -5122,6 +5122,77 @@ run_ss "$repo" merge-up candidate2.json
 assert_refusal "merge-up: a document recording no work_ref.name refuses 21 work_ref_unresolvable" 21 work_ref_unresolvable
 rm -rf "$repo"
 
+# =====================================================================================
+# done_ids: two full-authored-membership reads inside slice-series.sh (PR-body member titles
+# and the milestone-close candidate predicate) must read task_ids UNION done_ids, never
+# task_ids alone -- a milestone "ready to cut" has, by construction, every member already
+# pruned into done_ids by state-write.sh, so a task_ids-only read would empty itself for
+# exactly the milestones these two jq expressions exist to act on. Exercised directly against
+# the fixed jq expression (extracted verbatim from slice-series.sh) rather than through the
+# full git/merge/close workflow those two call sites sit inside, which a unit-scale fixture
+# cannot cheaply reach.
+# =====================================================================================
+
+# member_titles-shaped expression: a milestone whose only batch is wholly pruned still yields
+# every declared member, in task_ids-then-done_ids order.
+STATE_DONEIDS_TITLES='{
+  "active_projects": [{"project_number": 80, "title": "Still open"}],
+  "roadmap_milestones": [
+    {"id": "MDONE", "batches": [{"task_ids": [80], "done_ids": [81]}]}
+  ]
+}'
+ARCHIVE_DONEIDS='{"completed_projects": [{"project_number": 81, "title": "Already done"}]}'
+titles_doneids="$(echo "$STATE_DONEIDS_TITLES" | jq -j --arg id "MDONE" --slurpfile arch <(echo "$ARCHIVE_DONEIDS") '
+  ($arch[0] // {}) as $a
+  | [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
+  | (.active_projects // []) as $ap
+  | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+  | ( [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[] ] ) as $mids
+  | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
+  | $ordered[] as $mid
+  | first( ($ap[] | select(.project_number == $mid) | .title),
+           ($archived[] | select(.project_number == $mid) | .title) )
+  | . + "\u0000"
+' | tr '\0' '|')"
+if [ "$titles_doneids" = "Still open|Already done|" ]; then
+  common_test_pass "done_ids: PR-body member-titles reads task_ids union done_ids, in declared order"
+else
+  common_test_fail "done_ids: expected 'Still open|Already done|'" "$titles_doneids"
+fi
+
+# close-candidate expression: a milestone whose only member is already in done_ids (task_ids
+# empty) is still found as a close candidate once that member is done. Sources
+# MILESTONE_MATURITY_JQ_DEFS directly from the source-store lib (never the deploy tree, whose
+# freshness this ad hoc expression test does not depend on).
+# shellcheck source=../../core/scripts/lib/milestone-maturity-lib.sh disable=SC1091
+source "$EXT_ROOT/core/scripts/lib/milestone-maturity-lib.sh"
+STATE_DONEIDS_CLOSE='{
+  "active_projects": [{"project_number": 82, "status": "completed"}],
+  "roadmap_milestones": [
+    {"id": "MDONE2", "progress": {"status": "active"}, "batches": [{"task_ids": [], "done_ids": [82]}]}
+  ]
+}'
+close_doneids="$(echo "$STATE_DONEIDS_CLOSE" | jq -c --argjson ids '["MDONE2"]' --slurpfile arch <(echo '{}') "${MILESTONE_MATURITY_JQ_DEFS}"'
+  def terminal: ["completed","abandoned","expanded"];
+  ($arch[0] // {}) as $a
+  | (.active_projects // []) as $ap
+  | milestone_maturity_done_open($a; $ap; terminal) as $mm
+  | [ (.roadmap_milestones // [])[]
+      | select((.progress.status // "") != "closed")
+      | select((.id | tostring) as $mid | $ids | index($mid) != null)
+      | . as $m
+      | ([($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[]] | unique) as $members
+      | select(($members | length) > 0)
+      | select(($members - $mm.done) | length == 0)
+      | (.id | tostring)
+    ]
+')"
+if [ "$close_doneids" = '["MDONE2"]' ]; then
+  common_test_pass "done_ids: close-candidate predicate reads task_ids union done_ids and still finds a wholly-pruned milestone"
+else
+  common_test_fail "done_ids: expected [\"MDONE2\"]" "$close_doneids"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

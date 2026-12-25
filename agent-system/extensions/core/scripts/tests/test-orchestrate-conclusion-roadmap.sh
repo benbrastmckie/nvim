@@ -965,6 +965,40 @@ else
   common_test_fail "Case NM-A: expected milestone attribution M1 on the record" "$(jq -c '.roadmap_previous_batch' "$SCRATCH_NMA/specs/state.json" 2>/dev/null)"
 fi
 
+# --- Case NM-AA: the completed task's own milestone has ALREADY pruned it out of task_ids into
+#     done_ids -- the shape state-write.sh's locked transform leaves behind the moment
+#     it takes a task terminal, which is exactly the write this stage runs immediately after.
+#     The "changes:" line must still resolve the milestone from TASK_TO_MILESTONE_JSON's
+#     task_ids-union-done_ids inversion, never lose the attribution.
+common_test_info "Case NM-AA: a completed task already pruned into done_ids still attributes to its milestone"
+SCRATCH_NMAA="$(build_sandbox)"
+cat > "$SCRATCH_NMAA/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 954, "status": "completed", "title": "Fixture item 954", "dependencies": []}
+  ],
+  "roadmap_milestones": [
+    {"id": "M4", "title": "Pruned milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [], "done_ids": [954], "description": "pruned work"}]}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_NMAA"
+git -C "$SCRATCH_NMAA" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_NMAA" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[954]' '[]' '{"954": 1700000010}' '[954]' '{"954": "completed"}'
+run_sut "$SCRATCH_NMAA" --session sess_caseNMAA --state-file "$MT_STATE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case NM-AA: SUT exits 0"
+else
+  common_test_fail "Case NM-AA: expected exit 0, got exit=$LAST_EXIT stderr=$LAST_STDERR"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "changes: completed 1 task(s) (954 [M4]); route verdicts: none recorded this invocation; spawned: none recorded this invocation"; then
+  common_test_pass "Case NM-AA: 'changes:' names the completed task with its milestone even though it was already in done_ids"
+else
+  common_test_fail "Case NM-AA: unexpected 'changes:' line" "stdout=$LAST_STDOUT"
+fi
+
 # --- Case NM-B: degrade arm (classic hand-authored roadmap) -- both new lines still render,
 #     reading the authored roadmap_milestones entries directly rather than the rendered file.
 common_test_info "Case NM-B: degrade arm (classic) -- both new outcome lines still present"

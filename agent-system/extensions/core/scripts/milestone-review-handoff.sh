@@ -212,7 +212,10 @@ archive_arg="specs/archive/state.json"
 # restricted to the fields this script needs (milestone id, review.state, and each batch's
 # done/open split). This script's own per-batch `open` ("ids not in done") is a narrower,
 # deliberately different quantity from the renderer's `open` and is NOT replaced by the shared
-# def's `open` field.
+# def's `open` field. Per-batch `$ids` is the FULL authored membership (task_ids union
+# done_ids), matching roadmap-integration.sh's own `$members` -- `t_ids`, the `open` split,
+# `b_done` and the integration-branch resolution below all keep their present meanings once a
+# terminal member moves out of task_ids into done_ids.
 DERIVE_JQ="${MILESTONE_MATURITY_JQ_DEFS}"'
 def terminal: ["completed","abandoned","expanded"];
 ($arch[0] // {}) as $a
@@ -221,7 +224,7 @@ def terminal: ["completed","abandoned","expanded"];
 | $mm.done as $done
 | [ (.roadmap_milestones // [])[]
     | . as $m
-    | [ ($m.batches // [])[] | (.task_ids // []) as $ids
+    | [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // [])) as $ids
         | { ids: $ids, open: [$ids[] | select(IN($done[]) | not)] } ] as $bs
     | { id: ($m.id | tostring),
         review_state: ($m.review.state // "none"),
@@ -259,7 +262,7 @@ def terminal: ["completed","abandoned","expanded"];
         members: [ ($g.milestone_ids // [])[]
                    | tostring as $mid
                    | ($ms[] | select((.id | tostring) == $mid)) as $m
-                   | [ ($m.batches // [])[] | (.task_ids // []) as $ids
+                   | [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // [])) as $ids
                        | { ids: $ids, open: [$ids[] | select(IN($done[]) | not)] } ] as $bs
                    | { id: $mid,
                        status: ($m.progress.status // "none"),

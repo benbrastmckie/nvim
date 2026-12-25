@@ -222,7 +222,7 @@ result rather than assuming it.
 
 ---
 
-### Phase 2: Prune terminal batch members into a per-batch done ledger [NOT STARTED]
+### Phase 2: Prune terminal batch members into a per-batch done ledger [COMPLETED]
 
 **Goal**: Extend the SAME before/after comparison so a transform that takes a member to a
 terminal status moves that member from `batches[].task_ids` into a sibling `done_ids` array on

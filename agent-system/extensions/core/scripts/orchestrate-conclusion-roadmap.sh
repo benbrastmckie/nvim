@@ -175,14 +175,18 @@ mt_json="$(jq -c '.' "$state_file" 2>/dev/null)" || {
   exit 2
 }
 
-# ─── Task-to-milestone map: the same derivation the lint's class-(i) jq program already uses
-# (roadmap_milestones[].batches[].task_ids inverted), never a second milestone-membership
-# structure. Used by both the "changes:" line's per-task attribution and (indirectly, via
-# milestone_maturity_candidate()) the "next milestone:" line below. Reads specs/state.json
-# directly, on every verdict arm, since the authored entries are the source of truth regardless
-# of whether the rendered roadmap file exists or regenerated this invocation.
+# ─── Task-to-milestone map: inverted over FULL authored membership (task_ids union done_ids),
+# never task_ids alone -- state-write.sh's own locked transform can prune a task INTO
+# done_ids in the SAME write that takes it terminal, which is exactly the write this attribution
+# runs immediately after. Reading task_ids alone would silently drop the milestone attribution
+# for the very task whose completion this "changes:" line is reporting. Used by both the
+# "changes:" line's per-task attribution and (indirectly, via milestone_maturity_candidate())
+# the "next milestone:" line below. Reads specs/state.json directly, on every verdict arm, since
+# the authored entries are the source of truth regardless of whether the rendered roadmap file
+# exists or regenerated this invocation.
 TASK_TO_MILESTONE_JSON="$(jq -c '
-  [ (.roadmap_milestones // [])[] | .id as $mid | (.batches // [])[].task_ids[]?
+  [ (.roadmap_milestones // [])[] | .id as $mid | (.batches // [])[]
+    | ((.task_ids // []) + (.done_ids // []))[]
     | {key: (. | tostring), value: $mid} ] | from_entries
 ' "$STATE_JSON_PATH" 2>/dev/null)" || TASK_TO_MILESTONE_JSON='{}'
 [ -z "$TASK_TO_MILESTONE_JSON" ] && TASK_TO_MILESTONE_JSON='{}'

@@ -1796,18 +1796,22 @@ ss_write_pr_body_if_absent() {
       arch_arg="$archive_file"
     fi
 
-    # Member titles, in the milestone's own declared batches[].task_ids order, de-duplicated
-    # without re-sorting -- unlike milestone_maturity_member_file_scope's `unique | sort`, member
-    # order here is the milestone's declared order, not an alphabetized union. Each id is
-    # resolved from active_projects first and the flattened archive second, mirroring
-    # milestone_maturity_member_file_scope's own two-source shape with .title in place of
-    # .file_scope[]; an id resolving to nothing is skipped rather than rendered as a bare number.
+    # Member titles, in the milestone's own declared batches[].task_ids-then-done_ids order,
+    # de-duplicated without re-sorting -- unlike milestone_maturity_member_file_scope's
+    # `unique | sort`, member order here is the milestone's declared order, not an alphabetized
+    # union. FULL authored membership (task_ids union done_ids): a milestone that is "ready to
+    # cut" has, by construction, every member already pruned into done_ids by state-write.sh,
+    # so reading task_ids alone here would empty $mids for exactly the milestones
+    # this PR body exists to describe. Each id is resolved from active_projects first and the
+    # flattened archive second, mirroring milestone_maturity_member_file_scope's own two-source
+    # shape with .title in place of .file_scope[]; an id resolving to nothing is skipped rather
+    # than rendered as a bare number.
     mapfile -d '' -t member_titles < <(jq -j --arg id "$id" --slurpfile arch "$arch_arg" '
       ($arch[0] // {}) as $a
       | [ ($a.archived_projects // [])[], ($a.completed_projects // [])[], ($a.abandoned_projects // [])[] ] as $archived
       | (.active_projects // []) as $ap
       | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
-      | ( [ ($m.batches // [])[] | (.task_ids // [])[] ] ) as $mids
+      | ( [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[] ] ) as $mids
       | ( reduce $mids[] as $mid ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $ordered
       | $ordered[] as $mid
       | first( ($ap[] | select(.project_number == $mid) | .title),
@@ -3052,7 +3056,11 @@ ss_cmd_reconcile() {
           | select((.progress.status // "") != "closed")
           | select((.id | tostring) as $mid | $ids | index($mid) != null)
           | . as $m
-          | ([($m.batches // [])[] | (.task_ids // [])[]] | unique) as $members
+          # FULL authored membership (task_ids union done_ids): a milestone whose members have
+          # already been pruned by state-write.sh must still be found as a close
+          # candidate once every member is done -- task_ids alone would empty $members for
+          # exactly the wholly-done milestones this predicate exists to find.
+          | ([($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[]] | unique) as $members
           | select(($members | length) > 0)
           | select(($members - $mm.done) | length == 0)
           | (.id | tostring)

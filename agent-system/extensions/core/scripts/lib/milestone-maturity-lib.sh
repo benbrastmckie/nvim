@@ -288,8 +288,10 @@ milestone_maturity_evaluate() {
     return 0
   fi
 
-  # Clause 2: no_declared_members (D1's vacuity guard)
-  member_ids="$(printf '%s' "$m_json" | jq -c '[(.batches // [])[] | (.task_ids // [])[]] | unique')"
+  # Clause 2: no_declared_members (D1's vacuity guard). FULL authored membership (task_ids
+  # union done_ids) -- a milestone whose every member is already pruned into done_ids by
+  # state-write.sh is maximally "ready to cut", never vacuously no_declared_members.
+  member_ids="$(printf '%s' "$m_json" | jq -c '[(.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[]] | unique')"
   member_count="$(printf '%s' "$member_ids" | jq 'length' 2>/dev/null)"
   if [ -z "$member_count" ] || [ "$member_count" -eq 0 ] 2>/dev/null; then
     MILESTONE_MATURITY_CLAUSE="no_declared_members"
@@ -421,7 +423,9 @@ milestone_maturity_member_file_scope() {
     | milestone_maturity_done_open($a; $ap; '"$_mml_terminal"') as $mm
     | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
     | if $m == null then empty else
-        ( [ (($m.batches // [])[] | (.task_ids // [])[]) ] | unique ) as $mids
+        # FULL authored membership (task_ids union done_ids): a done member still contributed
+        # files, and still belongs in the aggregated file-scope union this helper returns.
+        ( [ (($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[]) ] | unique ) as $mids
         | $mm.archived as $archived
         | ( [ $mids[] as $mid
               | ( ($ap[] | select(.project_number == $mid) | (.file_scope // [])[]),
@@ -459,7 +463,9 @@ milestone_maturity_member_report() {
     | milestone_maturity_done_open($a; $ap; '"$_mml_terminal"') as $mm
     | ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
     | if $m == null then empty else
-        ( reduce (($m.batches // [])[] | (.task_ids // [])[]) as $mid
+        # FULL authored membership (task_ids union done_ids): a report over "every declared
+        # member" must still list a member once it has been pruned into done_ids.
+        ( reduce (($m.batches // [])[] | ((.task_ids // []) + (.done_ids // []))[]) as $mid
             ([]; if any(.[]; . == $mid) then . else . + [$mid] end) ) as $mids
         | $mm.archived as $archived
         | (reduce $ap[] as $t ({}; .[($t.project_number | tostring)] =
@@ -534,7 +540,10 @@ goal_maturity_evaluate() {
     | [ $mids[] | . as $mid | select(($ms | map(.id | tostring) | index($mid)) == null) ] as $dangling
     | [ $mids[] as $mid
         | ($ms[] | select((.id | tostring) == $mid)) as $m
-        | ( [ ($m.batches // [])[] | (.task_ids // []) as $ids
+        # FULL authored membership (task_ids union done_ids): matches
+        # milestone-review-handoff.shs own DERIVE_JQ/GOAL_DERIVE_JQ so b/b_done never
+        # diverge between the two "is this goals milestone ready" derivations.
+        | ( [ ($m.batches // [])[] | ((.task_ids // []) + (.done_ids // [])) as $ids
               | { ids: $ids, open: [$ids[] | select(IN($done[]) | not)] } ] ) as $bs
         | { id: $mid,
             status: ($m.progress.status // "none"),
