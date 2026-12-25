@@ -4179,7 +4179,7 @@
     {
       "project_number": 927,
       "project_name": "state_one_prose_contract_for_commits_pr_bodies_and",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it",
       "description": "What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Committing agents keep writing their own messages: there is NO agent dispatch per commit, because the commit-per-green-substep mandate makes that the expensive option. The scribe owns the contract and a mechanical gate instead.\n\nWHAT THIS TASK ESTABLISHES. (1) One contract, a new `context/contracts/scribe-prose.md`, stating for each of three prose kinds -- a commit message, a pull-request or merge-request body, and a pull-request, review or issue comment -- its required shape, what it must and must not contain, and its voice. Existing statements of the same rules are replaced by pointers to it by path, never restated. (2) A commit-time message check inside the existing commit primitive `scripts/git-commit-scoped.sh`, with the bare-`git commit` bypass covered the way `hooks/guard-commit-citations.sh` already covers it for citations. The BLOCKING tier is limited to what is mechanically decidable -- subject shape (`task {N}: {action}` and the system-operation forms), the session line, attribution-trailer rules, length bounds; every judgment rule (voice, whether the body says why) is ADVISORY and is never allowed to affect an exit code.\n\nCONSTRAINTS. A recorded audit ruled that the seven git-management surfaces stay separate; this task gives them one contract to point at and adds one check to the existing primitive, and merges none of them. Pull-request and comment text stays DRAFT-ONLY for an agent: `rules/pr-prohibition.md`, `hooks/guard-gh-write.sh` and `hooks/guard-git-push.sh` are not changed, and publishing stays behind `/slice` and `/please`. The gate must refuse no conforming message already in the history: measure it against the existing log before it is made blocking.\n\nDONE WHEN: the contract exists and is indexed; `rules/git-workflow.md`, `git-workflow-narrative.md` and `skill-git-workflow` point at it rather than restating it; a non-conforming message is refused through both the scoped primitive and a bare `git commit`, with a named reason; the check's false-refusal rate against the existing commit log is measured and recorded as zero for the blocking tier; tests cover each blocking rule and the bypass path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -4198,6 +4198,11 @@
           "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/plans/01_scribe-prose-contract-and-gate.md",
           "type": "plan",
           "summary": "Six-phase light-tier plan for the scribe-prose contract and the commit-message gate."
+        },
+        {
+          "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all 6 phases, decisions, deviations, and verification evidence."
         }
       ],
       "milestone_disposition": {
@@ -4226,8 +4231,13 @@
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/lib/scribe-prose-patterns.sh",
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
         "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-scribe-prose-patterns.sh",
         "agent-system/extensions/core/skills/skill-git-workflow/SKILL.md",
@@ -4285,7 +4295,7 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-25T19:24:40Z",
+      "last_updated": "2026-12-25T21:56:46Z",
       "session_id": "sess_1798215782_b0f919",
       "route_verdict": {
         "verdict": "implement",
@@ -4317,7 +4327,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 13
-      }
+      },
+      "completion_summary": "Established context/contracts/scribe-prose.md as the single owner of commit-message, PR-body, and PR-comment prose shape; repointed the three existing restatements to it; and wired a new BLOCKING/ADVISORY commit-message gate (V16, exit 12) into both scripts/git-commit-scoped.sh and the bare-git-commit bypass hook, measured to zero false refusals against 13,641 conforming historical commits before shipping. Along the way, fixed forward 7 pre-existing or newly-introduced test-suite gaps across the repo (2 from a sibling task's same-day V15 addition, 5 from this task's own V16 wiring) so the full suite battery stays green."
     },
     {
       "project_number": 928,

@@ -1,5 +1,116 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+      "summary": "All 6 phases completed: authored and indexed context/contracts/scribe-prose.md, repointed the three restating surfaces, built the pattern library and its test suite, measured zero false refusals against live history, wired the check into git-commit-scoped.sh (V16) and guard-commit-citations.sh's bypass path, then redeployed, live-demonstrated both refusal and acceptance, and closed with the gate battery unchanged from the Phase 1 baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Established context/contracts/scribe-prose.md as the single owner of commit-message, PR-body, and PR-comment prose shape; repointed the three existing restatements to it; and wired a new BLOCKING/ADVISORY commit-message gate (V16, exit 12) into both scripts/git-commit-scoped.sh and the bare-git-commit bypass hook, measured to zero false refusals against 13,641 conforming historical commits before shipping. Along the way, fixed forward 7 pre-existing or newly-introduced test-suite gaps across the repo (2 from a sibling task's same-day V15 addition, 5 from this task's own V16 wiring) so the full suite battery stays green."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/scribe-prose.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/hooks/guard-commit-citations.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/lib/scribe-prose-patterns.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-scribe-prose-patterns.sh",
+    "agent-system/extensions/core/skills/skill-git-workflow/SKILL.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/records/false-refusal-measurement.md",
+    "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/records/verify-deploy-baseline.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Bash bug pattern: `if out=$(cmd); rc=$?; then ... else ... fi` does NOT branch on cmd's exit status -- it branches on the trailing `rc=$?` assignment's own (always-zero) exit status, since `if LIST; then` tests the LAST command in LIST. This silently always takes the then-branch regardless of cmd's real outcome. Correct form: capture `out` and `rc` as two separate statements before any `if`/`[[` test on `rc`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "exit-status",
+        "if-then",
+        "command-substitution",
+        "test-writing"
+      ]
+    },
+    {
+      "content": "Adding a new BLOCKING check (or a new shared library dependency) to a widely-reused commit primitive like git-commit-scoped.sh requires auditing every test suite that builds its OWN isolated fixture copy of that primitive -- a repo-wide grep for actual fixture-builders (cp .../git-commit-scoped.sh into a scratch .claude/scripts/ tree), not just suites that mention the filename textually, is the reliable way to find every affected suite. verify-touched.sh's own suite-cost mapping only samples a subset and is not sufficient on its own for this class of change.",
+      "category": "PATTERN",
+      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-commit-scoped.sh",
+        "fixture-builder",
+        "test-coverage-audit",
+        "shared-primitive-change"
+      ]
+    },
+    {
+      "content": "common_test_resolve_subject's \"deploy-tree-first\" mode ALWAYS prefers the deployed copy when it exists on disk, regardless of staleness relative to source store -- it only emits an advisory stderr warning, never falls back. A test fixture built this way will silently exercise a stale (pre-edit) version of a script until the next deploy-headless.sh run; this is a documented, deliberate design (the Inter-Cycle Redeploy Checkpoint relies on it), not a bug, but it means a source-store-only fix cannot be live-verified through such a fixture until redeploy.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "deploy-tree-first",
+        "deploy-staleness",
+        "test-harness"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh and hooks/guard-commit-citations.sh commit-message validation",
+      "predicate": "decision is",
+      "value": "Session-trailer PRESENCE and attribution-trailer PAIRING were deliberately made ADVISORY, not BLOCKING, in the new scribe-prose-patterns.sh library, despite the originating task description's \"mandatory Session: trailer\" framing -- a direct measurement against 13,638 conforming-subject historical commits found ~400 with no Session: line at all (commits via one of six OTHER git-management surfaces, or direct human commits) and ~3,958 of 4,522+566 attribution-trailer occurrences carrying only one of the pair (OpenCode's own Co-Authored-By: has no Claude-Session: at all). Each trailer's own FORMAT, when present, stays BLOCKING.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/contracts/scribe-prose.md"
+    },
+    {
+      "subject": "git-commit-scoped.sh exit code 12",
+      "predicate": "finding is",
+      "value": "A new commit-time BLOCKING gate added to git-commit-scoped.sh (V16, the message-content check) was assigned exit code 12 -- the next integer after V15's exit 11, which itself was the prior highest documented code. The script's header carries an explicit, enumerated exit-code contract (0-11 before this change) that any new gate must extend rather than reuse.",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+    },
+    {
+      "subject": "check-staged-citations.sh (V15) test-fixture coverage gap",
+      "predicate": "finding is",
+      "value": "Two test suites -- test-orchestrate-unwind-dispatch.sh and test-slice-series.sh (git extension) -- never copied check-staged-citations.sh (or, for the first, its two pattern libraries) into their own git-commit-scoped.sh fixtures, a gap from a SIBLING task's (918's) same-day V15 addition, independent of and pre-existing relative to this task's own V16 work. Both gaps were fixed forward in this task since the files needed editing anyway for the V16 fix.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh"
+    },
+    {
+      "subject": "this repository's commit-subject history at 2026-12-25",
+      "predicate": "measured fact is",
+      "value": "Across 16,615 historical commits, 13,641 subjects match a task-scoped-or-system-operation shape (task {N}[ phase {P}[.{O}]]: text, or one of seven prefixes: todo:, errors:, review:, sync:, slice:, meta:, orchestrate conclusion:). Subject length distribution: min 3, mean 54.07, p50 54, p90 82, p99 112, max 412 characters. The System Operations table in rules/git-workflow.md was missing two live, script-produced prefix families (meta: at 318 occurrences, orchestrate conclusion: at ~498) before this task's contract absorbed them.",
+      "confidence": 0.95,
+      "source_loc": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/records/false-refusal-measurement.md"
+    },
+    {
+      "subject": "guard-commit-citations.sh bare-git-commit message extraction",
+      "predicate": "technique is",
+      "value": "Extracting a commit message's real text from a raw (unstripped) Bash command string for a PreToolUse hook requires handling two shapes: a plain-quoted -m \"...\"/-m '...' argument, and this harness's own heredoc convention (-m \"$(cat <<'EOF' ... EOF)\"). The heredoc form is extracted by locating the <<MARKER opening line and the bare-MARKER closing line via awk, never via a single regex, since the body can span arbitrarily many lines and contain anything including further quote characters.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/hooks/guard-commit-citations.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798215782_b0f919",
     "agent_type": "general-implementation-agent",
@@ -8,9 +119,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "dispatch_seq": 14,
   "proposed_file_scope": [
     "agent-system/extensions/core/manifest.json",
     "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",

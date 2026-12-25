@@ -1,7 +1,7 @@
 # Implementation Plan: Task #927
 
 - **Task**: 927 - State one prose contract for commits, PR bodies, and comments; check the message text mechanically
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md

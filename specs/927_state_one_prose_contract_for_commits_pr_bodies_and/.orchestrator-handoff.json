@@ -1,25 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase light-tier plan for task 927. Phase 1 authors and indexes context/contracts/scribe-prose.md (and captures the verify-deploy baseline before any edit); Phase 2 repoints rules/git-workflow.md, git-workflow-narrative.md and skill-git-workflow; Phase 3 builds scripts/lib/scribe-prose-patterns.sh plus its suite and classification row; Phase 4 measures the false-refusal rate against the conforming commit subset as a decision gate; Phase 5 wires the check into git-commit-scoped.sh and extends the existing bare-commit bypass hook; Phase 6 redeploys and closes. The dispatch's flagged premise line was re-checked live at HEAD and holds unchanged: the existing gates scan the staged diff only, and $full_message reaches git commit -m with no validation.",
+  "summary": "All 6 plan phases completed. Authored and indexed context/contracts/scribe-prose.md, repointed the three restating surfaces, built scripts/lib/scribe-prose-patterns.sh plus its 15-case suite, measured zero false refusals against 13,641 conforming historical commits, wired the new BLOCKING/ADVISORY gate (V16, exit 12) into git-commit-scoped.sh and the bare-commit bypass hook, then redeployed and live-demonstrated refusal and acceptance through the deployed tree. Also fixed forward 7 test suites (2 from a sibling task's pre-existing V15 gap, 5 newly exposed by this task's own V16 wiring) so the full battery stays green; gate battery unchanged from the Phase 1 baseline.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/plans/01_scribe-prose-contract-and-gate.md",
-      "summary": "Six-phase light-tier plan for the scribe-prose contract and the commit-message gate."
+      "type": "summary",
+      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/summaries/01_scribe-prose-contract-and-gate-summary.md",
+      "summary": "Implementation summary covering all 6 phases, decisions, deviations, and verification evidence."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Design was owner-decided and research confirmed the premise against live source; the plan is fully scoped with no open question research, revision, or division could resolve.",
-    "evidence": [
-      "premise re-confirmed live at HEAD: check-staged-citations.sh scans git diff --cached/HEAD; git-commit-scoped.sh builds $full_message at line 1450 and passes it to git commit -m at 1533/1535 with no validation between",
-      "all five Tier Justification selector claims measured and validator-clean",
-      "no coupled generated surface left undeclared (index-entries.json line_count declared in the phases that move it)"
-    ]
-  },
-  "dispatch_seq": 13
+  "continuation_path": null,
+  "dispatch_seq": 14
 }
