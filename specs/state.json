@@ -4444,27 +4444,38 @@
     {
       "project_number": 930,
       "project_name": "scope_mint_time_grant_revocation_by_class",
-      "status": "not_started",
+      "status": "planned",
       "task_type": "meta",
       "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants",
       "description": "A grant mint deletes every live push grant, including grants of an unrelated class minted by another session.\n\nEVIDENCE (sapience-app specs/events.jsonl, recorded_at, 2026-12-25): a typed `/slice --pr` minted 11 `push_slice_series` grants at 22:08:26Z. At 22:08:49Z a separate `/please push origin integration/work` minted one `push_branch` grant. All 11 series grants were deleted unused, no message and no audit event recorded it, and every slice push was refused with \"no matching grant\".\n\nCAUSE: `git/hooks/please-grant.sh:646` runs `pg_grant_revoke || true` before every mint, and `pg_grant_revoke` in `core/scripts/lib/push-grant-lib.sh` removes every `grant-*.kv` whatever its class.\n\nSECOND GAP: `core/scripts/git-push-granted.sh:135-138` selects only `push_branch` or `push_tag`, so the sanctioned wrapper can never consume a `push_slice_series` grant, though `core/hooks/guard-git-push.sh:253` does try that class. The guard's refusal also sends a slice ref to `/please push` and never names `/slice --pr`.\n\nDONE WHEN:\n1. A mint of another class leaves live `push_slice_series` grants intact. At most one grant stays live among the other classes, and a new series mint replaces only earlier series grants.\n2. Explicit `--revoke` still deletes every grant.\n3. Any grant a mint deletes is named on stdout and recorded as an audit event.\n4. `git-push-granted.sh` falls back to `push_slice_series` for `slice/<series>/<id>` refs only, never for a force form.\n5. The guard's refusal for a slice ref names `/slice --pr`.\n6. `test-please-grant.sh` covers the measured interleaving (series mint, then `/please push`, then a slice push is admitted) and the wrapper path.\n\nCONSTRAINT: no fail-closed check, expiry, HMAC, pin or consume-once behaviour is weakened.\n\nLANDING TARGET: hook and library code: `git/hooks/please-grant.sh` and `core/scripts/lib/push-grant-lib.sh` in the source store.\n\nRemoves: the class-blind revoke at mint time. Net: about +60 lines, mostly tests.\n",
       "topic": "in-session-clearable consent gates",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/930_scope_mint_time_grant_revocation_by_class/plans/01_scope-mint-revocation-by-class.md",
+          "type": "plan",
+          "summary": "Four-phase light plan: per-class bucket revocation, reported deletions, wrapper series fallback, slice-aware refusal, suite coverage, redeploy."
+        }
+      ],
       "file_scope": [
-        "agent-system/extensions/git/hooks/please-grant.sh",
-        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
-        "agent-system/extensions/core/scripts/git-push-granted.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/formats/events-format.md",
         "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "agent-system/extensions/core/scripts/git-push-granted.sh",
+        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/git/hooks/please-grant.sh",
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
-        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh"
+        "specs/930_scope_mint_time_grant_revocation_by_class/records/verify-deploy-baseline.md"
       ],
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Edit sites and cause are measured to the line; six done-when items across four files and two suites need a short plan, not research.",
+        "verdict": "implement",
+        "rationale": "Cause, edit sites, and acceptance bar are measured to the line in the description; the plan is fully scoped with no open research, revision, or division need.",
         "evidence": [
-          "agent-system/extensions/git/hooks/please-grant.sh:646",
-          "agent-system/extensions/core/scripts/git-push-granted.sh:135"
+          "agent-system/extensions/core/scripts/lib/push-grant-lib.sh:1115 pg_grant_revoke deletes every grant-*.kv regardless of class",
+          "agent-system/extensions/git/hooks/please-grant.sh:646 calls it before every mint",
+          "agent-system/extensions/core/scripts/git-push-granted.sh:135-138 selects only push_branch/push_tag",
+          "agent-system/extensions/core/hooks/guard-git-push.sh:253 already has the push_slice_series arm the wrapper lacks"
         ]
       },
       "route_verdict_history": [
@@ -4473,6 +4484,13 @@
           "phase": "creation",
           "dispatch_seq": 0,
           "timestamp": "2026-12-25T22:19:46Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-25T22:46:11Z",
           "disposition": "accepted"
         }
       ],
@@ -4505,7 +4523,14 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "last_updated": "2026-12-25T22:46:11Z",
+      "session_id": "sess_1798237633_f97520"
     }
   ],
   "completed_projects": [],

@@ -1,0 +1,24 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase light-tier plan for scoping mint-time grant revocation by class. Phase 1 adds a bucket-scoped revoke with stdout naming and a push_grant_revoked audit event while leaving pg_grant_revoke byte-compatible for the nine harness reset call sites; Phase 2 adds the wrapper's push_slice_series fallback and the slice-aware refusal text; Phase 3 covers the measured interleaving and the wrapper path; Phase 4 redeploys and compares against a Phase 1 baseline. Phases 1 and 2 are disjoint in territory and run in one wave.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/930_scope_mint_time_grant_revocation_by_class/plans/01_scope-mint-revocation-by-class.md",
+      "summary": "Four-phase light plan: per-class bucket revocation, reported deletions, wrapper series fallback, slice-aware refusal, suite coverage, redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Cause, edit sites, and acceptance bar are measured to the line in the description; the plan is fully scoped with no open research, revision, or division need.",
+    "evidence": [
+      "agent-system/extensions/core/scripts/lib/push-grant-lib.sh:1115 pg_grant_revoke deletes every grant-*.kv regardless of class",
+      "agent-system/extensions/core/scripts/git-push-granted.sh:135-138 selects only push_branch/push_tag"
+    ]
+  },
+  "dispatch_seq": 1
+}
