@@ -104,9 +104,14 @@ esac
 
 # --- unmapped_fallback_classify: COVERED-BY-GATE (disposition (d)) ----------------------------
 
+# Fixture path basenames here are deliberately FICTIONAL, never the real Lean filenames this
+# task's own production row is measured against (the suite-selection-lib.sh stratum (b) grep
+# pairs on a touched path's bare BASENAME against every real test-*.sh file's own TEXT content --
+# reusing a real measurement filename here would plant an accidental basename-collision SELECT
+# pairing that contaminates the real `verify-touched.sh` measurement over that real filename).
 cbg_task_dir="${WORKDIR}/t-covered"; mkdir -p "$cbg_task_dir"
-out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "SpecialCases.lean")"; rc=$?
-expected="$(printf 'COVERED-BY-GATE\tSpecialCases.lean\t%s' "covered by the phase's own mandatory lake build")"
+out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "FixtureCoveredByGate.lean")"; rc=$?
+expected="$(printf 'COVERED-BY-GATE\tFixtureCoveredByGate.lean\t%s' "covered by the phase's own mandatory lake build")"
 if [ "$rc" -eq 0 ] && [ "$out" = "$expected" ]; then
   common_test_pass "classify: a sentinel-matched path yields COVERED-BY-GATE with the row's reason"
 else
@@ -121,7 +126,7 @@ else
   common_test_fail "classify: a COVERED-BY-GATE path wrote an owed record it does not owe"
 fi
 
-out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "Examples/CanConditions.lean")"
+out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "fixtures/nested/FixtureNested.lean")"
 case "$out" in
   COVERED-BY-GATE*) common_test_pass "classify: '*.lean' glob crosses '/' and still classifies COVERED-BY-GATE" ;;
   *) common_test_fail "classify: nested .lean path did not classify COVERED-BY-GATE"; common_test_info "actual: $(printf '%q' "$out")" ;;

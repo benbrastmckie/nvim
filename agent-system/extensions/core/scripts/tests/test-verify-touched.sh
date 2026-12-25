@@ -533,14 +533,21 @@ fi
 # Case R: a pure COVERED-BY-GATE touched set (disposition (d)) exits 0, prints the COVERED-BY-GATE
 # summary block, runs no suite and no --cost-class fallback for those paths, and writes no owed
 # record -- the Lean-path gap this task closes.
+#
+# Fixture basenames are deliberately FICTIONAL, never the real Lean filenames this task's own
+# production row is measured against (suite-selection-lib.sh's stratum (b) grep pairs on a
+# touched path's bare BASENAME against every real test-*.sh file's own TEXT content -- this
+# file is itself one of those real files, so reusing a real measurement filename here would
+# plant an accidental basename-collision SELECT pairing contaminating the real, non-sandboxed
+# measurement over that filename, even though run_vt itself executes inside the sandbox).
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 rm -f "$stub_args_file"
 rm -rf "$TASKDIR/records"
-R_OUT="$(run_vt "SpecialCases.lean" "Examples/CanConditions.lean" 2>&1)"
+R_OUT="$(run_vt "FixtureCoveredByGate.lean" "fixtures/nested/FixtureNested.lean" 2>&1)"
 R_RC=$?
 if [ "$R_RC" -eq 0 ] && printf '%s' "$R_OUT" | grep -qF "COVERED-BY-GATE" \
-   && printf '%s' "$R_OUT" | grep -qF "SpecialCases.lean" \
-   && printf '%s' "$R_OUT" | grep -qF "Examples/CanConditions.lean" \
+   && printf '%s' "$R_OUT" | grep -qF "FixtureCoveredByGate.lean" \
+   && printf '%s' "$R_OUT" | grep -qF "fixtures/nested/FixtureNested.lean" \
    && printf '%s' "$R_OUT" | grep -qF "touched-path run complete" \
    && ! printf '%s' "$R_OUT" | grep -qF "FINDING verify-touched.sh: zero real coverage"; then
   common_test_pass "Case R: a pure covered-by-gate touched set exits 0 with the COVERED-BY-GATE summary block naming both paths"
@@ -567,7 +574,7 @@ fi
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 rm -f "$stub_args_file"
 rm -rf "$TASKDIR/records"
-S_OUT="$(run_vt "SpecialCases.lean" "totally/unmapped/unknown/path.sh" 2>&1)"
+S_OUT="$(run_vt "FixtureCoveredByGate.lean" "totally/unmapped/unknown/path.sh" 2>&1)"
 S_RC=$?
 if [ "$S_RC" -eq 3 ] && printf '%s' "$S_OUT" | grep -qF "FINDING" && printf '%s' "$S_OUT" | grep -qF "OWED" \
    && printf '%s' "$S_OUT" | grep -qF "COVERED-BY-GATE"; then
