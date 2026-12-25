@@ -31,7 +31,7 @@ FAILED=0
 
 
 # --- Loud-skip discipline: verify every required script exists before running anything. ---
-REQUIRED_SCRIPTS=(git-commit-phase.sh git-commit-scoped.sh deploy-root-guard.sh task-lock.sh issue-record.sh commit-source-store-path.sh check-staged-citations.sh lib/common.sh lib/task-lookup-lib.sh lib/engine-written-state-paths-lib.sh lib/source-store-path-lib.sh lib/derived-artifact-probe-lib.sh lib/scope-excursion-record-lib.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh)
+REQUIRED_SCRIPTS=(git-commit-phase.sh git-commit-scoped.sh deploy-root-guard.sh task-lock.sh issue-record.sh commit-source-store-path.sh check-staged-citations.sh lib/common.sh lib/task-lookup-lib.sh lib/engine-written-state-paths-lib.sh lib/source-store-path-lib.sh lib/derived-artifact-probe-lib.sh lib/scope-excursion-record-lib.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh lib/scribe-prose-patterns.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$SRC_SCRIPTS_DIR/$f" ] || missing+=("$f")
@@ -62,7 +62,7 @@ build_repo() {
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     mkdir -p "$repo/.claude/scripts/$(dirname "$f")"
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/source-store-path-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/source-store-path-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   cat > "$repo/.gitignore" <<'GITIGNORE_EOF'
@@ -186,7 +186,7 @@ HOOK_EOF
 chmod +x "$repo1/.git/hooks/pre-commit"
 
 before1=$(git -C "$repo1" rev-list --count HEAD)
-out1="$(run_phase_commit "$repo1" --task 999 --project probe --phase 1 --message "case1" --session sess_1 2>&1)"
+out1="$(run_phase_commit "$repo1" --task 999 --project probe --phase 1 --message "sync: case1" --session sess_1 2>&1)"
 rc1=$?
 after1=$(git -C "$repo1" rev-list --count HEAD)
 
@@ -232,7 +232,7 @@ echo "mod b" > "$repo2/src/b.txt"
 echo "mod c" > "$repo2/src/c.txt"
 
 before2=$(git -C "$repo2" rev-list --count HEAD)
-out2="$(run_phase_commit "$repo2" --task 999 --project probe --phase 1 --message "case2" --session sess_2 2>&1)"
+out2="$(run_phase_commit "$repo2" --task 999 --project probe --phase 1 --message "sync: case2" --session sess_2 2>&1)"
 rc2=$?
 after2=$(git -C "$repo2" rev-list --count HEAD)
 show2="$(git -C "$repo2" show --name-only --format= HEAD)"
@@ -257,7 +257,7 @@ write_progress "$repo3" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"
 echo "mod a only" > "$repo3/src/a.txt"
 echo "mod b too (not yet committed by objective 1)" > "$repo3/src/b.txt"
 
-out3="$(run_phase_commit "$repo3" --task 999 --project probe --phase 1 --objective 1 --message "case3" --session sess_3 2>&1)"
+out3="$(run_phase_commit "$repo3" --task 999 --project probe --phase 1 --objective 1 --message "sync: case3" --session sess_3 2>&1)"
 rc3=$?
 show3="$(git -C "$repo3" show --name-only --format= HEAD)"
 
@@ -284,7 +284,7 @@ repo4="$(build_repo)"
 # No progress file written for phase 1 at all.
 echo "updated marker" > "$repo4/specs/999_probe/marker.txt"
 
-out4="$(run_phase_commit "$repo4" --task 999 --project probe --phase 1 --message "case4" --session sess_4 2>&1)"
+out4="$(run_phase_commit "$repo4" --task 999 --project probe --phase 1 --message "sync: case4" --session sess_4 2>&1)"
 rc4=$?
 
 if [ "$rc4" -eq 0 ]; then
@@ -317,7 +317,7 @@ repo5="$(build_repo)"
 echo "{not valid json" > "$repo5/specs/999_probe/progress/phase-1-progress.json"
 echo "updated marker" > "$repo5/specs/999_probe/marker.txt"
 
-out5="$(run_phase_commit "$repo5" --task 999 --project probe --phase 1 --message "case5" --session sess_5 2>&1)"
+out5="$(run_phase_commit "$repo5" --task 999 --project probe --phase 1 --message "sync: case5" --session sess_5 2>&1)"
 rc5=$?
 
 if [ "$rc5" -eq 0 ] && echo "$out5" | grep -q "WARNING.*not valid JSON" && ! echo "$out5" | grep -q "completeness check failed"; then
@@ -335,7 +335,7 @@ repo6="$(build_repo)"
 write_progress "$repo6" 1 '[{"id":1,"status":"done","files_touched":[]}]'
 echo "updated marker" > "$repo6/specs/999_probe/marker.txt"
 
-out6="$(run_phase_commit "$repo6" --task 999 --project probe --phase 1 --message "case6" --session sess_6 2>&1)"
+out6="$(run_phase_commit "$repo6" --task 999 --project probe --phase 1 --message "sync: case6" --session sess_6 2>&1)"
 rc6=$?
 
 if [ "$rc6" -eq 0 ] && echo "$out6" | grep -q "WARNING.*nothing to derive" && ! echo "$out6" | grep -q "completeness check failed"; then
@@ -359,7 +359,7 @@ write_progress "$repo7" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"
 echo "mod a" > "$repo7/src/a.txt"
 echo "mod outside" > "$repo7/other/outside.txt"
 
-out7="$(run_phase_commit "$repo7" --task 999 --project probe --phase 1 --message "case7" --session sess_7 2>&1)"
+out7="$(run_phase_commit "$repo7" --task 999 --project probe --phase 1 --message "sync: case7" --session sess_7 2>&1)"
 rc7=$?
 show7="$(git -C "$repo7" show --name-only --format= HEAD)"
 
@@ -396,7 +396,7 @@ git -C "$repo8" commit -q -m "seed anything.txt"
 write_progress "$repo8" 1 '[{"id":1,"status":"done","files_touched":["other/anything.txt"]}]'
 echo "modified anything" > "$repo8/other/anything.txt"
 
-out8="$(run_phase_commit "$repo8" --task 999 --project probe --phase 1 --message "case8" --session sess_8 2>&1)"
+out8="$(run_phase_commit "$repo8" --task 999 --project probe --phase 1 --message "sync: case8" --session sess_8 2>&1)"
 rc8=$?
 show8="$(git -C "$repo8" show --name-only --format= HEAD)"
 
@@ -421,7 +421,7 @@ write_progress "$repo9" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"
 git -C "$repo9" add specs/999_probe/progress/phase-1-progress.json
 git -C "$repo9" commit -q -m "seed progress file baseline"
 
-out9="$(run_phase_commit "$repo9" --task 999 --project probe --phase 1 --message "case9" --session sess_9 2>&1)"
+out9="$(run_phase_commit "$repo9" --task 999 --project probe --phase 1 --message "sync: case9" --session sess_9 2>&1)"
 rc9=$?
 
 if [ "$rc9" -eq 1 ] && ! echo "$out9" | grep -q "completeness check failed"; then
@@ -456,7 +456,7 @@ write_progress "$repo10" 1 '[{"id":1,"status":"done","files_touched":["other/wid
 echo "modified direct" > "$repo10/other/widget-area/direct.txt"
 echo "modified nested" > "$repo10/other/widget-area/deep/deeper/nested.txt"
 
-out10="$(run_phase_commit "$repo10" --task 999 --project probe --phase 1 --message "case10" --session sess_10 2>&1)"
+out10="$(run_phase_commit "$repo10" --task 999 --project probe --phase 1 --message "sync: case10" --session sess_10 2>&1)"
 rc10=$?
 show10="$(git -C "$repo10" show --name-only --format= HEAD)"
 
@@ -490,7 +490,7 @@ write_progress "$repo11" 1 '[{"id":1,"status":"done","files_touched":["other/wid
 echo "modified direct" > "$repo11/other/widget-area/direct.txt"
 echo "modified sibling" > "$repo11/other/widget-area-sibling/x.txt"
 
-out11="$(run_phase_commit "$repo11" --task 999 --project probe --phase 1 --message "case11" --session sess_11 2>&1)"
+out11="$(run_phase_commit "$repo11" --task 999 --project probe --phase 1 --message "sync: case11" --session sess_11 2>&1)"
 rc11=$?
 show11="$(git -C "$repo11" show --name-only --format= HEAD)"
 
@@ -530,7 +530,7 @@ git -C "$repo12" commit -q -m "seed widget-area fixture"
 write_progress "$repo12" 1 '[{"id":1,"status":"done","files_touched":["other/widget-area/direct.txt"]}]'
 echo "modified direct" > "$repo12/other/widget-area/direct.txt"
 
-out12="$(run_phase_commit "$repo12" --task 999 --project probe --phase 1 --message "case12" --session sess_12 2>&1)"
+out12="$(run_phase_commit "$repo12" --task 999 --project probe --phase 1 --message "sync: case12" --session sess_12 2>&1)"
 rc12=$?
 show12="$(git -C "$repo12" show --name-only --format= HEAD)"
 
@@ -565,7 +565,7 @@ echo "mod outside" > "$repo13/other/outside.txt"
 echo '{"event":"appended"}' >> "$repo13/specs/events.jsonl"
 echo '{"errors":[{"id":1}]}' > "$repo13/specs/errors.json"
 
-out13="$(run_phase_commit "$repo13" --task 999 --project probe --phase 1 --message "case13" --session sess_13 2>&1)"
+out13="$(run_phase_commit "$repo13" --task 999 --project probe --phase 1 --message "sync: case13" --session sess_13 2>&1)"
 rc13=$?
 show13="$(git -C "$repo13" show --name-only --format= HEAD)"
 
@@ -613,7 +613,7 @@ git -C "$repo14" commit -q -m "seed baseline specs/events.jsonl"
 write_progress "$repo14" 1 '[{"id":1,"status":"done","files_touched":["specs/events.jsonl"]}]'
 echo '{"event":"dirtied"}' >> "$repo14/specs/events.jsonl"
 
-out14="$(run_phase_commit "$repo14" --task 999 --project probe --phase 1 --message "case14" --session sess_14 2>&1)"
+out14="$(run_phase_commit "$repo14" --task 999 --project probe --phase 1 --message "sync: case14" --session sess_14 2>&1)"
 rc14=$?
 show14="$(git -C "$repo14" show --name-only --format= HEAD)"
 
@@ -644,7 +644,7 @@ git -C "$repo15" commit -q -m "seed baseline own-task-directory report"
 write_progress "$repo15" 1 '[{"id":1,"status":"done","files_touched":["specs/999_probe/reports/01_probe-report.md"]}]'
 echo "updated report" > "$repo15/specs/999_probe/reports/01_probe-report.md"
 
-out15="$(run_phase_commit "$repo15" --task 999 --project probe --phase 1 --message "case15" --session sess_15 2>&1)"
+out15="$(run_phase_commit "$repo15" --task 999 --project probe --phase 1 --message "sync: case15" --session sess_15 2>&1)"
 rc15=$?
 show15="$(git -C "$repo15" show --name-only --format= HEAD)"
 
@@ -683,7 +683,7 @@ write_progress "$repo16" 1 '[{"id":1,"status":"done","files_touched":["specs/999
 echo "updated report" > "$repo16/specs/999_probe/reports/01_probe-report.md"
 echo "mod outside" > "$repo16/other/outside.txt"
 
-out16="$(run_phase_commit "$repo16" --task 999 --project probe --phase 1 --message "case16" --session sess_16 2>&1)"
+out16="$(run_phase_commit "$repo16" --task 999 --project probe --phase 1 --message "sync: case16" --session sess_16 2>&1)"
 rc16=$?
 show16="$(git -C "$repo16" show --name-only --format= HEAD)"
 
@@ -733,7 +733,7 @@ git -C "$repo17a" commit -q -m "seed own-task-directory report"
 write_progress "$repo17a" 1 '[{"id":1,"status":"done","files_touched":["specs/999_probe/reports/01_probe-report.md"]}]'
 echo "updated report" > "$repo17a/specs/999_probe/reports/01_probe-report.md"
 
-out17a="$(run_phase_commit "$repo17a" --task 999 --project probe --phase 1 --message "case17a" --session sess_17a 2>&1)"
+out17a="$(run_phase_commit "$repo17a" --task 999 --project probe --phase 1 --message "sync: case17a" --session sess_17a 2>&1)"
 rc17a=$?
 show17a="$(git -C "$repo17a" show --name-only --format= HEAD)"
 
@@ -757,7 +757,7 @@ git -C "$repo17b" commit -q -m "seed own-task-directory report"
 write_progress "$repo17b" 1 '[{"id":1,"status":"done","files_touched":["specs/999_probe/reports/01_probe-report.md"]}]'
 echo "updated report" > "$repo17b/specs/999_probe/reports/01_probe-report.md"
 
-out17b="$(run_phase_commit "$repo17b" --task 999 --project probe --phase 1 --message "case17b" --session sess_17b 2>&1)"
+out17b="$(run_phase_commit "$repo17b" --task 999 --project probe --phase 1 --message "sync: case17b" --session sess_17b 2>&1)"
 rc17b=$?
 show17b="$(git -C "$repo17b" show --name-only --format= HEAD)"
 
@@ -781,7 +781,7 @@ git -C "$repo17c" commit -q -m "seed own-task-directory report"
 write_progress "$repo17c" 1 '[{"id":1,"status":"done","files_touched":["specs/999_probe/reports/01_probe-report.md"]}]'
 echo "updated report" > "$repo17c/specs/999_probe/reports/01_probe-report.md"
 
-out17c="$(run_phase_commit "$repo17c" --task 999 --project probe --phase 1 --message "case17c" --session sess_17c 2>&1)"
+out17c="$(run_phase_commit "$repo17c" --task 999 --project probe --phase 1 --message "sync: case17c" --session sess_17c 2>&1)"
 rc17c=$?
 show17c="$(git -C "$repo17c" show --name-only --format= HEAD)"
 
@@ -809,7 +809,7 @@ write_progress "$repo18" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "mod a" > "$repo18/src/a.txt"
 echo "mod outside" > "$repo18/other/outside.txt"
 
-out18="$(run_phase_commit "$repo18" --task 999 --project probe --phase 1 --message "case18" --session sess_18 2>&1)"
+out18="$(run_phase_commit "$repo18" --task 999 --project probe --phase 1 --message "sync: case18" --session sess_18 2>&1)"
 rc18=$?
 show18="$(git -C "$repo18" show --name-only --format= HEAD)"
 proposed18="$(jq -c '.proposed_file_scope // []' "$repo18/specs/999_probe/.return-meta.json" 2>/dev/null)"
@@ -853,7 +853,7 @@ fi
 common_test_info "=== Case 20: a repeated drop of the same path appends to proposed_file_scope exactly once ==="
 
 echo "mod outside again" > "$repo18/other/outside.txt"
-out20="$(run_phase_commit "$repo18" --task 999 --project probe --phase 1 --message "case20" --session sess_20 2>&1)"
+out20="$(run_phase_commit "$repo18" --task 999 --project probe --phase 1 --message "sync: case20" --session sess_20 2>&1)"
 rc20=$?
 proposed20="$(jq -c '.proposed_file_scope // []' "$repo18/specs/999_probe/.return-meta.json" 2>/dev/null)"
 count20="$(echo "$proposed20" | jq '[.[] | select(. == "other/outside.txt")] | length' 2>/dev/null)"
@@ -887,7 +887,7 @@ with open(path, "w") as f:
     json.dump(data, f)
 PYEOF
 
-out21="$(run_phase_commit "$repo21" --task 999 --project probe --phase 1 --message "case21" --session sess_21 2>&1)"
+out21="$(run_phase_commit "$repo21" --task 999 --project probe --phase 1 --message "sync: case21" --session sess_21 2>&1)"
 rc21=$?
 show21="$(git -C "$repo21" show --name-only --format= HEAD)"
 proposed21="$(jq -c '.proposed_file_scope // []' "$repo21/specs/999_probe/.return-meta.json" 2>/dev/null)"
@@ -928,7 +928,7 @@ run_case22_shape() {
   echo "modified anything" > "$repo/other/anything.txt"
 
   local out rc proposed
-  out="$(run_phase_commit "$repo" --task 999 --project probe --phase 1 --message "case22-$shape_label" --session "sess_22_$shape_label" 2>&1)"
+  out="$(run_phase_commit "$repo" --task 999 --project probe --phase 1 --message "sync: case22-$shape_label" --session "sess_22_$shape_label" 2>&1)"
   rc=$?
   proposed="$(jq -c '.proposed_file_scope // []' "$repo/specs/999_probe/.return-meta.json" 2>/dev/null)"
 
@@ -966,7 +966,7 @@ write_progress "$repo23a" 1 '[{"id":1,"status":"done","files_touched":["src/a.tx
 echo "mod a" > "$repo23a/src/a.txt"
 echo "mod outside" > "$repo23a/other/outside.txt"
 
-out23a="$(run_phase_commit "$repo23a" --task 999 --project probe --phase 1 --message "case23a" --session sess_23a 2>&1)"
+out23a="$(run_phase_commit "$repo23a" --task 999 --project probe --phase 1 --message "sync: case23a" --session sess_23a 2>&1)"
 rc23a=$?
 show23a="$(git -C "$repo23a" show --name-only --format= HEAD)"
 
@@ -996,7 +996,7 @@ write_progress "$repo23b" 1 '[{"id":1,"status":"done","files_touched":["src/a.tx
 echo "mod a" > "$repo23b/src/a.txt"
 echo "mod outside" > "$repo23b/other/outside.txt"
 
-out23b="$(run_phase_commit "$repo23b" --task 999 --project probe --phase 1 --message "case23b" --session sess_23b 2>&1)"
+out23b="$(run_phase_commit "$repo23b" --task 999 --project probe --phase 1 --message "sync: case23b" --session sess_23b 2>&1)"
 rc23b=$?
 show23b="$(git -C "$repo23b" show --name-only --format= HEAD)"
 content23b="$(cat "$repo23b/specs/999_probe/.return-meta.json")"
@@ -1061,7 +1061,7 @@ echo "mod a" > "$repo25/src/a.txt"
 echo "mod outside" > "$repo25/other/outside.txt"
 echo "mod stray" > "$repo25/.claude/scripts/stray.sh"
 
-out25="$(run_phase_commit "$repo25" --task 999 --project probe --phase 1 --message "case25" --session sess_25 2>&1)"
+out25="$(run_phase_commit "$repo25" --task 999 --project probe --phase 1 --message "sync: case25" --session sess_25 2>&1)"
 rc25=$?
 show25="$(git -C "$repo25" show --name-only --format= HEAD)"
 proposed25="$(jq -c '.proposed_file_scope // []' "$repo25/specs/999_probe/.return-meta.json" 2>/dev/null)"
@@ -1130,7 +1130,7 @@ git -C "$repo26" commit -q -m "declare claude-only file_scope"
 write_progress "$repo26" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
 echo "mod a" > "$repo26/src/a.txt"
 
-out26="$(run_phase_commit "$repo26" --task 999 --project probe --phase 1 --message "case26" --session sess_26 2>&1)"
+out26="$(run_phase_commit "$repo26" --task 999 --project probe --phase 1 --message "sync: case26" --session sess_26 2>&1)"
 rc26=$?
 show26="$(git -C "$repo26" show --name-only --format= HEAD 2>/dev/null)"
 proposed26="$(jq -c '.proposed_file_scope // []' "$repo26/specs/999_probe/.return-meta.json" 2>/dev/null)"
@@ -1175,7 +1175,7 @@ echo "mod a" > "$repo27/src/a.txt"
 echo "mod outside" > "$repo27/other/outside.txt"
 
 # First drop (phase 1): plain warning, no annotation yet (nothing known before this run).
-out27a="$(run_phase_commit "$repo27" --task 999 --project probe --phase 1 --message "case27a" --session sess_27a 2>&1)"
+out27a="$(run_phase_commit "$repo27" --task 999 --project probe --phase 1 --message "sync: case27a" --session sess_27a 2>&1)"
 if echo "$out27a" | grep -qF "already recorded in proposed_file_scope"; then
   common_test_fail "Case 27a: the FIRST drop should not yet carry the already-known annotation; got out=$out27a"
 else
@@ -1185,7 +1185,7 @@ fi
 # Second drop (simulated subsequent phase 2, same repo, same path): annotated warning.
 write_progress "$repo27" 2 '[{"id":1,"status":"done","files_touched":["other/outside.txt"]}]'
 echo "mod outside again" > "$repo27/other/outside.txt"
-out27b="$(run_phase_commit "$repo27" --task 999 --project probe --phase 2 --message "case27b" --session sess_27b 2>&1)"
+out27b="$(run_phase_commit "$repo27" --task 999 --project probe --phase 2 --message "sync: case27b" --session sess_27b 2>&1)"
 rc27b=$?
 proposed27b="$(jq -c '.proposed_file_scope // []' "$repo27/specs/999_probe/.return-meta.json" 2>/dev/null)"
 count27b="$(echo "$proposed27b" | jq '[.[] | select(. == "other/outside.txt")] | length' 2>/dev/null)"
@@ -1233,7 +1233,7 @@ write_progress "$repo28" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "mod a" > "$repo28/src/a.txt"
 echo "mod planted" > "$repo28/.claude/scripts/planted.sh"
 
-out28="$(run_phase_commit "$repo28" --task 999 --project probe --phase 1 --message "case28" --session sess_28 2>&1)"
+out28="$(run_phase_commit "$repo28" --task 999 --project probe --phase 1 --message "sync: case28" --session sess_28 2>&1)"
 
 if echo "$out28" | grep -qF "already recorded in proposed_file_scope"; then
   common_test_fail "Case 28: a planted deployed-tree proposed_file_scope entry must never draw the already-known annotation; got out=$out28"
@@ -1261,7 +1261,7 @@ write_progress "$repo29" 1 "[{\"id\":1,\"status\":\"done\",\"files_touched\":[\"
 echo "mod a" > "$repo29/src/a.txt"
 
 before29=$(git -C "$repo29" rev-list --count HEAD)
-out29="$(run_phase_commit "$repo29" --task 999 --project probe --phase 1 --message "case29" --session sess_29 2>&1)"
+out29="$(run_phase_commit "$repo29" --task 999 --project probe --phase 1 --message "sync: case29" --session sess_29 2>&1)"
 rc29=$?
 after29=$(git -C "$repo29" rev-list --count HEAD)
 show29="$(git -C "$repo29" show --name-only --format= HEAD)"
@@ -1316,7 +1316,7 @@ echo "mod a" > "$repo30/src/a.txt"
 mkdir -p "$(dirname "$repo30")"
 echo "outside" > "$(dirname "$repo30")/outside-this-repo-entirely.txt"
 
-out30="$(run_phase_commit "$repo30" --task 999 --project probe --phase 1 --message "case30" --session sess_30 2>&1)"
+out30="$(run_phase_commit "$repo30" --task 999 --project probe --phase 1 --message "sync: case30" --session sess_30 2>&1)"
 rc30=$?
 show30="$(git -C "$repo30" show --name-only --format= HEAD)"
 
@@ -1349,7 +1349,7 @@ echo "mod a" > "$repo31/src/a.txt"
 mkdir -p "$repo31/other"
 echo "outside" > "$repo31/other/outside.txt"
 
-out31="$(run_phase_commit "$repo31" --task 999 --project probe --phase 1 --message "case31" --session sess_31 2>&1)"
+out31="$(run_phase_commit "$repo31" --task 999 --project probe --phase 1 --message "sync: case31" --session sess_31 2>&1)"
 show31="$(git -C "$repo31" show --name-only --format= HEAD)"
 
 if echo "$out31" | grep -qF "dropping out-of-scope path 'other/outside.txt' from phase commit — not in task 999's declared file_scope"; then
@@ -1402,7 +1402,7 @@ write_progress "$repo32" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "mod a" > "$repo32/src/a.txt"
 echo "mod owned" > "$repo32/agent-system/extensions/core/owned.md"
 
-out32="$(run_phase_commit "$repo32" --task 999 --project probe --phase 1 --message "case32" --session sess_32 2>&1)"
+out32="$(run_phase_commit "$repo32" --task 999 --project probe --phase 1 --message "sync: case32" --session sess_32 2>&1)"
 rc32=$?
 show32="$(git -C "$repo32" show --name-only --format= HEAD)"
 
@@ -1435,7 +1435,7 @@ echo "mod a" > "$repo33/src/a.txt"
 echo "edited by this phase" > "$source_repo33/agent-system/extensions/core/doc.md"
 
 before_src_head33="$(git -C "$source_repo33" rev-parse HEAD)"
-out33="$(run_phase_commit "$repo33" --task 999 --project probe --phase 1 --message "case33" --session sess_33 2>&1)"
+out33="$(run_phase_commit "$repo33" --task 999 --project probe --phase 1 --message "sync: case33" --session sess_33 2>&1)"
 rc33=$?
 after_src_head33="$(git -C "$source_repo33" rev-parse HEAD)"
 
@@ -1478,7 +1478,7 @@ echo "mod a" > "$repo34/src/a.txt"
 touch "$source_repo34/.git/index.lock"
 
 before34=$(git -C "$repo34" rev-list --count HEAD)
-out34="$(run_phase_commit "$repo34" --task 999 --project probe --phase 1 --message "case34" --session sess_34 2>&1)"
+out34="$(run_phase_commit "$repo34" --task 999 --project probe --phase 1 --message "sync: case34" --session sess_34 2>&1)"
 rc34=$?
 after34=$(git -C "$repo34" rev-list --count HEAD)
 rm -f "$source_repo34/.git/index.lock"
@@ -1516,7 +1516,7 @@ echo "edited by this phase" > "$source_repo34b/agent-system/extensions/core/doc.
 chmod -x "$repo34b/.claude/scripts/commit-source-store-path.sh"
 
 before_src_head34b="$(git -C "$source_repo34b" rev-parse HEAD)"
-out34b="$(run_phase_commit "$repo34b" --task 999 --project probe --phase 1 --message "case34b" --session sess_34b 2>&1)"
+out34b="$(run_phase_commit "$repo34b" --task 999 --project probe --phase 1 --message "sync: case34b" --session sess_34b 2>&1)"
 rc34b=$?
 after_src_head34b="$(git -C "$source_repo34b" rev-parse HEAD)"
 
@@ -1554,7 +1554,7 @@ write_progress "$repo35" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "mod a" > "$repo35/src/a.txt"
 echo "regenerated inventory" > "$repo35/derived/inventory.md"
 
-out35="$(run_phase_commit "$repo35" --task 999 --project probe --phase 1 --message "case35" --session sess_35 2>&1)"
+out35="$(run_phase_commit "$repo35" --task 999 --project probe --phase 1 --message "sync: case35" --session sess_35 2>&1)"
 rc35=$?
 show35="$(git -C "$repo35" show --name-only --format= HEAD)"
 
@@ -1590,7 +1590,7 @@ write_progress "$repo36" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "mod a" > "$repo36/src/a.txt"
 echo "regenerated inventory" > "$repo36/derived/inventory.md"
 
-out36="$(run_phase_commit "$repo36" --task 999 --project probe --phase 1 --message "case36" --session sess_36 2>&1)"
+out36="$(run_phase_commit "$repo36" --task 999 --project probe --phase 1 --message "sync: case36" --session sess_36 2>&1)"
 rc36=$?
 show36="$(git -C "$repo36" show --name-only --format= HEAD)"
 proposed36="$(jq -c '.proposed_file_scope // []' "$repo36/specs/999_probe/.return-meta.json" 2>/dev/null)"
@@ -1631,13 +1631,13 @@ git -C "$repo37a" commit -q -m "seed failing probe declaration"
 write_progress "$repo37a" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
 echo "mod a" > "$repo37a/src/a.txt"
 
-out37a="$(run_phase_commit "$repo37a" --task 999 --project probe --phase 1 --message "case37a" --session sess_37a 2>&1)"
+out37a="$(run_phase_commit "$repo37a" --task 999 --project probe --phase 1 --message "sync: case37a" --session sess_37a 2>&1)"
 rc37a=$?
 
 repo37b="$(build_repo)"
 write_progress "$repo37b" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
 echo "mod a" > "$repo37b/src/a.txt"
-run_phase_commit "$repo37b" --task 999 --project probe --phase 1 --message "case37b" --session sess_37b >/dev/null 2>&1
+run_phase_commit "$repo37b" --task 999 --project probe --phase 1 --message "sync: case37b" --session sess_37b >/dev/null 2>&1
 rc37b=$?
 
 if echo "$out37a" | grep -q "DERIVED-STALENESS: component 'flaky-check'"; then
@@ -1679,7 +1679,7 @@ git -C "$repo38" commit -q -m "seed passing probe declaration"
 write_progress "$repo38" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
 echo "mod a" > "$repo38/src/a.txt"
 
-out38="$(run_phase_commit "$repo38" --task 999 --project probe --phase 1 --message "case38" --session sess_38 2>&1)"
+out38="$(run_phase_commit "$repo38" --task 999 --project probe --phase 1 --message "sync: case38" --session sess_38 2>&1)"
 rc38=$?
 
 if [ "$rc38" -eq 0 ] && ! echo "$out38" | grep -q "DERIVED-STALENESS" && ! echo "$out38" | grep -q "derived-artifact probe is stale"; then
@@ -1705,7 +1705,7 @@ repo39="$(build_repo)"
 write_progress "$repo39" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt"]}]'
 echo "mod a" > "$repo39/src/a.txt"
 
-out39="$(run_phase_commit "$repo39" --task 999 --project probe --phase 1 --message "case39" --session sess_39 2>&1)"
+out39="$(run_phase_commit "$repo39" --task 999 --project probe --phase 1 --message "sync: case39" --session sess_39 2>&1)"
 rc39=$?
 
 if [ "$rc39" -eq 0 ] && ! echo "$out39" | grep -q "DERIVED-STALENESS" && ! echo "$out39" | grep -q "derived-artifact probe is stale"; then
@@ -1741,7 +1741,7 @@ write_progress "$repo40" 1 '[{"id":1,"status":"done","files_touched":["specs/999
 echo '{"status":"implemented","artifacts":[]}' > "$repo40/specs/999_probe/.return-meta.json"
 echo '{"phases_completed":1,"phases_total":1,"status":"implemented","summary":"updated","blockers":[]}' > "$repo40/specs/999_probe/.orchestrator-handoff.json"
 
-out40="$(run_phase_commit "$repo40" --task 999 --project probe --phase 1 --message "case40" --session sess_40 2>&1)"
+out40="$(run_phase_commit "$repo40" --task 999 --project probe --phase 1 --message "sync: case40" --session sess_40 2>&1)"
 rc40=$?
 show40="$(git -C "$repo40" show --name-only --format= HEAD)"
 
@@ -1796,7 +1796,7 @@ HOOK_EOF
 chmod +x "$repo41/.git/hooks/pre-commit"
 
 before41=$(git -C "$repo41" rev-list --count HEAD)
-out41="$(run_phase_commit "$repo41" --task 999 --project probe --phase 1 --message "case41" --session sess_41 2>&1)"
+out41="$(run_phase_commit "$repo41" --task 999 --project probe --phase 1 --message "sync: case41" --session sess_41 2>&1)"
 rc41=$?
 after41=$(git -C "$repo41" rev-list --count HEAD)
 
@@ -1833,7 +1833,7 @@ git -C "$repo41b" commit -q -m "seed baseline own-task-directory plan"
 write_progress "$repo41b" 1 '[{"id":1,"status":"done","files_touched":["specs/999_probe/plans/01_probe-plan.md"]}]'
 echo "updated plan" > "$repo41b/specs/999_probe/plans/01_probe-plan.md"
 
-out41b="$(run_phase_commit "$repo41b" --task 999 --project probe --phase 1 --message "case41b" --session sess_41b 2>&1)"
+out41b="$(run_phase_commit "$repo41b" --task 999 --project probe --phase 1 --message "sync: case41b" --session sess_41b 2>&1)"
 rc41b=$?
 
 if [ "$rc41b" -eq 0 ] \
@@ -1868,7 +1868,7 @@ echo "diff --git a/x b/x" > "$repo42/specs/999_probe/working-progress-1700000000
 mkdir -p "$repo42/specs/999_probe/untracked-backup-1700000000/specs/901_foreign_task"
 echo "foreign content" > "$repo42/specs/999_probe/untracked-backup-1700000000/specs/901_foreign_task/foreign-file.txt"
 
-out42="$(run_phase_commit "$repo42" --task 999 --project probe --phase 1 --message "case42" --session sess_42 2>&1)"
+out42="$(run_phase_commit "$repo42" --task 999 --project probe --phase 1 --message "sync: case42" --session sess_42 2>&1)"
 rc42=$?
 
 patch_tracked42="$(git -C "$repo42" ls-files -- 'specs/999_probe/working-progress-*.patch')"
@@ -1902,7 +1902,7 @@ echo "x1" > "$repo43/other/x1.txt"
 echo "x2" > "$repo43/other/x2.txt"
 echo "x3" > "$repo43/other/x3.txt"
 
-out43="$(run_phase_commit "$repo43" --task 999 --project probe --phase 1 --message "case43" --session sess_43 2>&1)"
+out43="$(run_phase_commit "$repo43" --task 999 --project probe --phase 1 --message "sync: case43" --session sess_43 2>&1)"
 rc43=$?
 issues43="$repo43/specs/999_probe/issues.jsonl"
 
@@ -1961,7 +1961,7 @@ HOOK_EOF
 chmod +x "$repo44/.git/hooks/pre-commit"
 
 before44=$(git -C "$repo44" rev-list --count HEAD)
-out44="$(run_phase_commit "$repo44" --task 999 --project probe --phase 1 --message "case44" --session sess_44 2>&1)"
+out44="$(run_phase_commit "$repo44" --task 999 --project probe --phase 1 --message "sync: case44" --session sess_44 2>&1)"
 rc44=$?
 after44=$(git -C "$repo44" rev-list --count HEAD)
 issues44="$repo44/specs/999_probe/issues.jsonl"
@@ -2009,7 +2009,7 @@ echo "mod a" > "$repo45/src/a.txt"
 echo "updated lib" > "$repo45/agent-system/extensions/foo/scripts/lib/new-lib.sh"
 echo '{"name":"foo","provides":{"scripts":["scripts/lib/new-lib.sh"]}}' > "$repo45/agent-system/extensions/foo/manifest.json"
 
-out45="$(run_phase_commit "$repo45" --task 999 --project probe --phase 1 --message "case45" --session sess_45 2>&1)"
+out45="$(run_phase_commit "$repo45" --task 999 --project probe --phase 1 --message "sync: case45" --session sess_45 2>&1)"
 rc45=$?
 show45="$(git -C "$repo45" show --name-only --format= HEAD)"
 
@@ -2053,7 +2053,7 @@ write_progress "$repo46" 1 '[{"id":1,"status":"done","files_touched":["agent-sys
 echo "touched old" > "$repo46/agent-system/extensions/foo/scripts/deprecated/old.sh"
 echo '{"name":"foo","note":"unrelated edit"}' > "$repo46/agent-system/extensions/foo/manifest.json"
 
-out46="$(run_phase_commit "$repo46" --task 999 --project probe --phase 1 --message "case46" --session sess_46 2>&1)"
+out46="$(run_phase_commit "$repo46" --task 999 --project probe --phase 1 --message "sync: case46" --session sess_46 2>&1)"
 rc46=$?
 show46="$(git -C "$repo46" show --name-only --format= HEAD)"
 
@@ -2096,7 +2096,7 @@ write_progress "$repo47" 1 '[{"id":1,"status":"done","files_touched":["agent-sys
 echo "updated x" > "$repo47/agent-system/extensions/foo/scripts/lib/x.sh"
 echo '{"name":"bar","note":"unrelated edit"}' > "$repo47/agent-system/extensions/bar/manifest.json"
 
-out47="$(run_phase_commit "$repo47" --task 999 --project probe --phase 1 --message "case47" --session sess_47 2>&1)"
+out47="$(run_phase_commit "$repo47" --task 999 --project probe --phase 1 --message "sync: case47" --session sess_47 2>&1)"
 rc47=$?
 show47="$(git -C "$repo47" show --name-only --format= HEAD)"
 
@@ -2141,7 +2141,7 @@ echo "updated y" > "$repo48/agent-system/extensions/foo/scripts/lib/y.sh"
 echo '{"name":"foo","provides":{"scripts":["scripts/lib/y.sh"]}}' > "$repo48/agent-system/extensions/foo/manifest.json"
 echo "updated outside" > "$repo48/other/outside.txt"
 
-out48="$(run_phase_commit "$repo48" --task 999 --project probe --phase 1 --message "case48" --session sess_48 2>&1)"
+out48="$(run_phase_commit "$repo48" --task 999 --project probe --phase 1 --message "sync: case48" --session sess_48 2>&1)"
 rc48=$?
 show48="$(git -C "$repo48" show --name-only --format= HEAD)"
 issues48="$repo48/specs/999_probe/issues.jsonl"
@@ -2192,7 +2192,7 @@ run_case49_shape() {
   echo '{"name":"foo","provides":{"scripts":["scripts/lib/z.sh"]}}' > "$repo/agent-system/extensions/foo/manifest.json"
 
   local out rc proposed
-  out="$(run_phase_commit "$repo" --task 999 --project probe --phase 1 --message "case49-$shape_label" --session "sess_49_$shape_label" 2>&1)"
+  out="$(run_phase_commit "$repo" --task 999 --project probe --phase 1 --message "sync: case49-$shape_label" --session "sess_49_$shape_label" 2>&1)"
   rc=$?
   proposed="$(jq -c '.proposed_file_scope // []' "$repo/specs/999_probe/.return-meta.json" 2>/dev/null)"
 
@@ -2226,7 +2226,7 @@ repo50="$(build_repo)"
 write_dispatch_file "$repo50" 5 1000
 echo "updated marker" > "$repo50/specs/999_probe/marker.txt"
 
-out50="$(run_phase_commit "$repo50" --task 999 --project probe --phase 1 --message "case50" --session sess_50 --dispatch-seq 5 2>&1)"
+out50="$(run_phase_commit "$repo50" --task 999 --project probe --phase 1 --message "sync: case50" --session sess_50 --dispatch-seq 5 2>&1)"
 rc50=$?
 
 if [ "$rc50" -eq 0 ] && ! echo "$out50" | grep -qi "plan linkage"; then
@@ -2246,7 +2246,7 @@ write_dispatch_file "$repo51" 5 2000
 write_sentinel "$repo51" 1000 "specs/999_probe/plans/01_old.md" "an earlier, now-irrelevant revision"
 echo "updated marker" > "$repo51/specs/999_probe/marker.txt"
 
-out51="$(run_phase_commit "$repo51" --task 999 --project probe --phase 1 --message "case51" --session sess_51 --dispatch-seq 5 2>&1)"
+out51="$(run_phase_commit "$repo51" --task 999 --project probe --phase 1 --message "sync: case51" --session sess_51 --dispatch-seq 5 2>&1)"
 rc51=$?
 
 if [ "$rc51" -eq 0 ] && ! echo "$out51" | grep -qi "plan linkage"; then
@@ -2269,7 +2269,7 @@ write_sentinel "$repo52" 1000 "specs/999_probe/plans/02_new.md" "withdrew phase 
 echo "updated marker" > "$repo52/specs/999_probe/marker.txt"
 
 before52=$(git -C "$repo52" rev-list --count HEAD)
-out52="$(run_phase_commit "$repo52" --task 999 --project probe --phase 1 --message "case52" --session sess_52 --dispatch-seq 5 2>&1)"
+out52="$(run_phase_commit "$repo52" --task 999 --project probe --phase 1 --message "sync: case52" --session sess_52 --dispatch-seq 5 2>&1)"
 rc52=$?
 after52=$(git -C "$repo52" rev-list --count HEAD)
 log52="$(git -C "$repo52" log --oneline -1)"
@@ -2312,7 +2312,7 @@ repo53="$(build_repo)"
 write_sentinel "$repo53" 9999999999 "specs/999_probe/plans/02_new.md" "would fire if --dispatch-seq were passed"
 echo "updated marker" > "$repo53/specs/999_probe/marker.txt"
 
-out53="$(run_phase_commit "$repo53" --task 999 --project probe --phase 1 --message "case53" --session sess_53 2>&1)"
+out53="$(run_phase_commit "$repo53" --task 999 --project probe --phase 1 --message "sync: case53" --session sess_53 2>&1)"
 rc53=$?
 
 if [ "$rc53" -eq 0 ] && ! echo "$out53" | grep -qi "plan linkage"; then
@@ -2332,7 +2332,7 @@ write_dispatch_file "$repo54" 5 1000
 echo "{not valid json" > "$repo54/specs/999_probe/.plan-revised.json"
 echo "updated marker" > "$repo54/specs/999_probe/marker.txt"
 
-out54="$(run_phase_commit "$repo54" --task 999 --project probe --phase 1 --message "case54" --session sess_54 --dispatch-seq 5 2>&1)"
+out54="$(run_phase_commit "$repo54" --task 999 --project probe --phase 1 --message "sync: case54" --session sess_54 --dispatch-seq 5 2>&1)"
 rc54=$?
 
 if [ "$rc54" -eq 0 ] && ! echo "$out54" | grep -qi "plan linkage"; then
@@ -2354,7 +2354,7 @@ cat > "$repo55/specs/state.json" <<'STATE_EOF'
 STATE_EOF
 echo "updated marker" > "$repo55/specs/999_probe/marker.txt"
 
-out55="$(run_phase_commit "$repo55" --task 999 --project probe --phase 1 --message "case55" --session sess_55 --plan-path "specs/999_probe/plans/02_new.md" 2>&1)"
+out55="$(run_phase_commit "$repo55" --task 999 --project probe --phase 1 --message "sync: case55" --session sess_55 --plan-path "specs/999_probe/plans/02_new.md" 2>&1)"
 rc55=$?
 
 if [ "$rc55" -eq 7 ] && echo "$out55" | grep -qi "plan linkage" \
@@ -2392,7 +2392,7 @@ chmod +x "$repo56/.git/hooks/pre-commit"
 echo "updated marker" > "$repo56/specs/999_probe/marker.txt"
 
 before56=$(git -C "$repo56" rev-list --count HEAD)
-out56="$(run_phase_commit "$repo56" --task 999 --project probe --phase 1 --message "case56" --session sess_56 --dispatch-seq 5 2>&1)"
+out56="$(run_phase_commit "$repo56" --task 999 --project probe --phase 1 --message "sync: case56" --session sess_56 --dispatch-seq 5 2>&1)"
 rc56=$?
 after56=$(git -C "$repo56" rev-list --count HEAD 2>/dev/null || echo "$before56")
 
@@ -2429,7 +2429,7 @@ write_progress "$repo57" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "modified a" > "$repo57/src/a.txt"
 echo "modified b -- never recorded anywhere" > "$repo57/src/b.txt"
 
-out57="$(run_phase_commit "$repo57" --task 999 --project probe --phase 1 --message "case57" --session sess_57 2>&1)"
+out57="$(run_phase_commit "$repo57" --task 999 --project probe --phase 1 --message "sync: case57" --session sess_57 2>&1)"
 rc57=$?
 
 if echo "$out57" | grep -q "never named in any objective's files_touched" \
@@ -2465,7 +2465,7 @@ write_progress "$repo58" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "modified a" > "$repo58/src/a.txt"
 echo "modified b" > "$repo58/src/b.txt"
 
-out58="$(run_phase_commit "$repo58" --task 999 --project probe --phase 1 --message "case58" --session sess_58 2>&1)"
+out58="$(run_phase_commit "$repo58" --task 999 --project probe --phase 1 --message "sync: case58" --session sess_58 2>&1)"
 rc58=$?
 
 if [ "$rc58" -eq 0 ] && ! echo "$out58" | grep -q "never named in any objective's files_touched"; then
@@ -2491,7 +2491,7 @@ write_progress "$repo59" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt
 echo "modified a" > "$repo59/src/a.txt"
 echo "modified b -- unrecorded, but there is no declared scope to sweep" > "$repo59/src/b.txt"
 
-out59="$(run_phase_commit "$repo59" --task 999 --project probe --phase 1 --message "case59" --session sess_59 2>&1)"
+out59="$(run_phase_commit "$repo59" --task 999 --project probe --phase 1 --message "sync: case59" --session sess_59 2>&1)"
 rc59=$?
 
 if ! echo "$out59" | grep -q "never named in any objective's files_touched"; then

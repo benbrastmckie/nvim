@@ -4800,6 +4800,9 @@ cp "$CORE_DIR/git-commit-scoped.sh" "$WORKDIR/.claude/scripts/git-commit-scoped.
 cp "$CORE_DIR/check-staged-citations.sh" "$WORKDIR/.claude/scripts/check-staged-citations.sh"
 cp "$CORE_DIR/lib/task-reference-patterns.sh" "$WORKDIR/.claude/scripts/lib/task-reference-patterns.sh"
 cp "$CORE_DIR/lib/record-version-patterns.sh" "$WORKDIR/.claude/scripts/lib/record-version-patterns.sh"
+# scribe-prose-patterns.sh: git-commit-scoped.sh's own V16-gate dependency (the commit-MESSAGE
+# content check) -- without it, any real commit attempt here refuses with exit 12.
+cp "$CORE_DIR/lib/scribe-prose-patterns.sh" "$WORKDIR/.claude/scripts/lib/scribe-prose-patterns.sh"
 chmod +x "$WORKDIR"/.claude/scripts/*.sh
 
 # g29_build_source_and_extensions: a throwaway git repo standing in for the source store, plus a

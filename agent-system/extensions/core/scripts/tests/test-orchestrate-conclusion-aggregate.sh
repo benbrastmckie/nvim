@@ -69,6 +69,13 @@ RECORD_VERSION_PATTERNS_SCRIPT="$(common_test_resolve_subject "lib/record-versio
   "$REPO_ROOT/.claude/scripts/lib/record-version-patterns.sh" \
   "$SCRIPT_DIR/../lib/record-version-patterns.sh" 2>/dev/null)" || RECORD_VERSION_PATTERNS_SCRIPT=""
 [[ -n "$RECORD_VERSION_PATTERNS_SCRIPT" ]] && common_test_declare_subject "$RECORD_VERSION_PATTERNS_SCRIPT"
+# scribe-prose-patterns.sh: git-commit-scoped.sh's own V16-gate dependency (the commit-MESSAGE
+# content check, distinct from V15's diff-content check above) -- without it, a real commit in
+# the case (i) fixture below would refuse with exit 12 rather than landing.
+SCRIBE_PROSE_PATTERNS_SCRIPT="$(common_test_resolve_subject "lib/scribe-prose-patterns.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/lib/scribe-prose-patterns.sh" \
+  "$SCRIPT_DIR/../lib/scribe-prose-patterns.sh" 2>/dev/null)" || SCRIBE_PROSE_PATTERNS_SCRIPT=""
+[[ -n "$SCRIBE_PROSE_PATTERNS_SCRIPT" ]] && common_test_declare_subject "$SCRIBE_PROSE_PATTERNS_SCRIPT"
 
 PASSED=0
 FAILED=0
@@ -411,8 +418,8 @@ SID="sess_test_$$_aggregate"
 # git-commit-scoped.sh itself (another task's territory); only exercises it.
 # =====================================================================================
 {
-  if [[ -z "$GIT_COMMIT_SCOPED_SCRIPT" ]] || [[ -z "$TASK_LOCK_SCRIPT" ]] || [[ -z "$CHECK_STAGED_CITATIONS_SCRIPT" ]] || [[ -z "$TASK_REF_PATTERNS_SCRIPT" ]] || [[ -z "$RECORD_VERSION_PATTERNS_SCRIPT" ]]; then
-    common_test_info "(i) commit-scope fixture: git-commit-scoped.sh, task-lock.sh, or check-staged-citations.sh (plus its two pattern libraries) not found -- skipping (environment limitation, not a case failure)"
+  if [[ -z "$GIT_COMMIT_SCOPED_SCRIPT" ]] || [[ -z "$TASK_LOCK_SCRIPT" ]] || [[ -z "$CHECK_STAGED_CITATIONS_SCRIPT" ]] || [[ -z "$TASK_REF_PATTERNS_SCRIPT" ]] || [[ -z "$RECORD_VERSION_PATTERNS_SCRIPT" ]] || [[ -z "$SCRIBE_PROSE_PATTERNS_SCRIPT" ]]; then
+    common_test_info "(i) commit-scope fixture: git-commit-scoped.sh, task-lock.sh, check-staged-citations.sh (plus its two pattern libraries), or scribe-prose-patterns.sh not found -- skipping (environment limitation, not a case failure)"
   else
     cs_repo="$(mktemp -d -p "$TOP_WORKDIR")"
     git -C "$cs_repo" init -q
@@ -427,6 +434,7 @@ SID="sess_test_$$_aggregate"
     cp "$CHECK_STAGED_CITATIONS_SCRIPT" "$cs_repo/.claude/scripts/check-staged-citations.sh"
     cp "$TASK_REF_PATTERNS_SCRIPT" "$cs_repo/.claude/scripts/lib/task-reference-patterns.sh"
     cp "$RECORD_VERSION_PATTERNS_SCRIPT" "$cs_repo/.claude/scripts/lib/record-version-patterns.sh"
+    cp "$SCRIBE_PROSE_PATTERNS_SCRIPT" "$cs_repo/.claude/scripts/lib/scribe-prose-patterns.sh"
     chmod +x "$cs_repo/.claude/scripts/git-commit-scoped.sh" "$cs_repo/.claude/scripts/task-lock.sh" "$cs_repo/.claude/scripts/deploy-root-guard.sh" "$cs_repo/.claude/scripts/check-staged-citations.sh"
 
     # Two disjoint per-channel pathspec classes: channel (a)-shaped fix paths, and the
@@ -443,10 +451,10 @@ SID="sess_test_$$_aggregate"
     echo "# TODO" > "$cs_repo/specs/TODO.md"
 
     (cd "$cs_repo" && bash "$cs_repo/.claude/scripts/git-commit-scoped.sh" \
-      --message "channel (a) fix commit" --session "sess_commitscope_a" \
+      --message "sync: channel (a) fix commit" --session "sess_commitscope_a" \
       -- agent-system/extensions/core/scripts/channel-a-fix.sh >/dev/null 2>&1)
     (cd "$cs_repo" && bash "$cs_repo/.claude/scripts/git-commit-scoped.sh" \
-      --message "channel (c) follow-up commit" --session "sess_commitscope_c" \
+      --message "sync: channel (c) follow-up commit" --session "sess_commitscope_c" \
       -- specs/state.json specs/TODO.md >/dev/null 2>&1)
 
     commit_count=$(git -C "$cs_repo" log --oneline | wc -l | tr -d ' ')
