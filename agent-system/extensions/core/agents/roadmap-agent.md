@@ -117,13 +117,23 @@ measurement, not assumption:
   `active` -> `closed` only when its gate is met, and then `progress.closed` carries the closure
   date (`YYYY-MM-DD`). `progress.note` (optional, <= 140) is one line of context. Batch and task
   done-counts are derived by the renderer and are never stored.
-- **Completed members stay while a milestone is open**: a finished task remains in its batch's
-  `task_ids`, so the milestone's done-count means something. When closing a milestone, drop its
-  completed members' batches -- a closed milestone renders as one line, and stale ids left in
-  state outlive the numbering they were written against.
+- **Completed members move to `done_ids`, automatically, at the write layer**: `state-write.sh`
+  itself moves a batch's member into a sibling `batches[].done_ids` array the moment that task's
+  own status goes terminal (completed/abandoned/expanded), leaving `task_ids` as the batch's
+  runnable membership and `task_ids` + `done_ids` as its full authored membership -- the
+  milestone's done-count still means something, now read from the union. This agent never
+  performs that move by hand, never restores a member `state-write.sh` has already pruned back
+  into `task_ids`, and never authors a `done_ids` array itself; it is write-layer-maintained,
+  exactly like the reset below. When closing a milestone, nothing further is owed here --
+  `state-write.sh`'s close write already moves every now-terminal member into `done_ids` as part
+  of the same write that sets `progress.status` to `closed`.
 - **`review`**: the stored git review/approval state (`state`, `ref`, `request`, `updated`). Write
   it ONLY on an explicit instruction that states the new value; never infer it from branch names,
-  commits or task statuses, and never fetch it.
+  commits or task statuses, and never fetch it. `state-write.sh` itself drops a carried-over
+  `review` whose `state` was `merged` the moment the milestone is reopened (`progress.status`
+  leaving `closed`) or gains a member -- this agent neither performs that reset by hand nor
+  re-authors the dropped value afterward; a milestone `state-write.sh` has just reset stays
+  without a `review` key until a fresh, explicit instruction states a new one.
 - **`primary_goals`**: each entry is EITHER a bare string (<= 500, the default; revise when the
   instruction calls for it) OR a goal object carrying `id`, `title`, `aim`, optional `gate`,
   optional `gate_evidence[]`, optional `milestone_ids[]`, and optional `review`. A bare string remains a fully valid, permanent entry shape — never

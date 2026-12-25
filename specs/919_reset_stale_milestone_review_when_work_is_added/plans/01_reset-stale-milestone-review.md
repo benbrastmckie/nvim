@@ -369,7 +369,7 @@ and after.
 
 ---
 
-### Phase 4: Record the reset and the ledger in the authoring surfaces [NOT STARTED]
+### Phase 4: Record the reset and the ledger in the authoring surfaces [COMPLETED]
 
 **Goal**: `roadmap-agent.md` states that the write layer performs this one reset, so the agent
 neither does it by hand nor restores the old value; `roadmap-format.md` records the reset beside

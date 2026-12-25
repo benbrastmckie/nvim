@@ -174,7 +174,8 @@ lives.
 | `roadmap_milestones[].progress.note` | 140, optional | **not rendered** |
 | `roadmap_milestones[].review.state` | `none`/`prepared`/`in_review`/`changes_requested`/`approved`/`merged` | **not rendered as text**; `merged` on a completed milestone removes it from the file |
 | `roadmap_milestones[].review.ref`, `.request`, `.updated` | optional | **not rendered** |
-| `roadmap_milestones[].batches[].task_ids` | non-empty | member rows, the `/orchestrate` line, every derived count |
+| `roadmap_milestones[].batches[].task_ids` | the batch's RUNNABLE membership; may be empty once every member is in `done_ids` | member rows, the `/orchestrate` line, every derived count |
+| `roadmap_milestones[].batches[].done_ids` | write-layer-maintained, never authored; `task_ids` + `done_ids` is the batch's full membership | **not rendered**; summed into the done-count and the completion derivation alongside `task_ids` |
 | `roadmap_milestones[].batches[].description` | 100 | batch line, "Available now" entry |
 | `roadmap_milestones[].batches[].flags` | 60, optional | appended to the `/orchestrate` line |
 | `roadmap_milestones[].batches[].rationale` | unbounded | **not rendered** (kept for the next judgment pass) |
@@ -281,7 +282,15 @@ re-enter the body as an empty open section.
 A completed milestone appears ONLY in Section 1, marked `completed, ready to slice`, and is
 omitted from the body. It leaves the file entirely once its `review.state` is `merged`, so
 completed lines do not pile up at the top either. A milestone that is merged but NOT completed
-keeps rendering -- it still holds open work.
+keeps rendering -- it still holds open work. This omission is correct and permanent for an
+UNCHANGED merged milestone; it is not a standing exemption from re-entering the roadmap. The
+write layer (`scripts/state-write.sh`) drops a carried-over `merged` review, as an unconditional
+side effect of its own locked transform, the moment such a milestone is reopened
+(`progress.status` leaving `closed`) or gains a member -- even a member that is already
+completed at the moment it is added. Once dropped, the milestone has no `review` key at all and
+renders again under the ordinary completeness rule above; nothing here authors the reset or
+restores the dropped value, and a close itself (removing nothing, adding no member) never
+triggers it.
 
 `gate not met` renders beside a completed milestone that declares a `gate` but attaches no
 executable `gate_evidence`. The renderer never runs a `check_command`: doing so would read the
