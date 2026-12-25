@@ -252,6 +252,9 @@
 # `commit-source-store-path.sh`'s own exit-code vocabulary (0/1/2-9) is DISTINCT from, and never
 # collides with, this script's own (0-6) -- the two are never compared or forwarded to each
 # other, only inspected by this wiring's own three-way case split above.
+# When `commit-source-store-path.sh` is missing or not executable beside this script, none of the
+# three branches runs; each `source_store_commits` entry is instead named on one SKIPPED line
+# carrying the same manual recovery command, so the path is never left uncommitted silently.
 #
 # NON-BLOCKING DERIVED-ARTIFACT STALENESS BACKSTOP
 # --------------------------------------------------
@@ -1084,6 +1087,11 @@ if [ "${#source_store_commits[@]}" -gt 0 ] && [ -x "${SCRIPT_DIR}/commit-source-
           >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
         ;;
     esac
+  done
+elif [ "${#source_store_commits[@]}" -gt 0 ]; then
+  for _ssc_record in "${source_store_commits[@]}"; do
+    IFS=$'\t' read -r _ssc_ext _ssc_toplevel _ssc_rel _ssc_orig <<< "$_ssc_record"
+    warn "second-repository commit SKIPPED for '${_ssc_orig}' (extension '${_ssc_ext}') in ${_ssc_toplevel}: '${SCRIPT_DIR}/commit-source-store-path.sh' is missing or not executable -- it was NOT committed there. Run it by hand: bash '${SCRIPT_DIR}/commit-source-store-path.sh' '${_ssc_toplevel}' '${_ssc_rel}' '<message>' '${session_id}'"
   done
 fi
 
