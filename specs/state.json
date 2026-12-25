@@ -5395,51 +5395,57 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798165912_7c3c35",
-    "recorded_at": "2026-12-25T07:45:24Z",
+    "session_id": "sess_1798215782_b0f919",
+    "recorded_at": "2026-12-25T21:57:40Z",
     "tasks": [
       {
-        "number": 919,
-        "title": "Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished",
+        "number": 906,
+        "title": "verify_touched_lean_path_coverage",
         "outcome": "completed",
-        "milestone": "M36"
+        "milestone": "M12"
       },
       {
-        "number": 924,
-        "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it",
+        "number": 918,
+        "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
+        "outcome": "completed",
+        "milestone": "M34"
+      },
+      {
+        "number": 923,
+        "title": "hook_and_dispatch_latency_programme",
         "outcome": "completed",
         "milestone": null
       },
       {
-        "number": 925,
-        "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
+        "number": 927,
+        "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it",
         "outcome": "completed",
-        "milestone": "M18"
+        "milestone": null
       }
     ],
     "milestones": [
-      "M18",
-      "M36"
+      "M12",
+      "M34"
     ],
     "route_verdicts": [
       {
-        "task": 919,
+        "task": 906,
         "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
+        "phase": "research",
+        "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 924,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
+        "task": 906,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
         "disposition": "accepted"
       },
       {
-        "task": 925,
+        "task": 923,
         "verdict": "phased_plan",
         "phase": "creation",
         "from_group": "research",
@@ -5447,7 +5453,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 919,
+        "task": 923,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -5455,15 +5461,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 924,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
+        "task": 927,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 925,
+        "task": 927,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
