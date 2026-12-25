@@ -1,0 +1,33 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/923_hook_and_dispatch_latency_programme/plans/01_hook-dispatch-latency-programme.md",
+      "summary": "Five-phase, four-wave plan: measure the per-Bash hook chain and per-cycle orchestrate stages with a rerunnable probe, rank every candidate by saving against risk, land only admitted narrowings with two-direction fixture checks, then redeploy, re-measure and write up every deferral."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against plan-time measurement at the starting commit; both named suite sets are green, the top-ranked change has a provable verdict-identity argument, and no further research, revision or division is needed.",
+    "evidence": [
+      "per-hook chain measured at 527 ms/Bash call over 20 iterations; guard-destructive-git.sh 187.0 ms of it",
+      "git status --porcelain measured at 115.9 ms, called unconditionally at guard-destructive-git.sh:447",
+      "Phase 3's 19-suite selector set: 19 passed, 0 failed at f7dec23ec",
+      "Phase 4's 23-suite selector set: 23 passed, 0 failed at f7dec23ec",
+      "dependency task 918 landed at f7dec23ec; its Part 2 hook timeouts verified present in the deployed settings.json"
+    ]
+  },
+  "next_steps": "Run /orchestrate 923 to execute the plan",
+  "phase_count": 5,
+  "estimated_hours": 9,
+  "dependency_waves": 4,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798215782_b0f919_923",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 9
+}
