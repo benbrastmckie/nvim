@@ -1,7 +1,7 @@
 # Implementation Plan: Task #927
 
 - **Task**: 927 - State one prose contract for commits, PR bodies, and comments; check the message text mechanically
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md
@@ -69,23 +69,30 @@ settings-fragment registration.
 
 Phases 2 and 3 share a wave and hold disjoint file territory.
 
-### Phase 1: Author and Index the Contract [NOT STARTED]
+### Phase 1: Author and Index the Contract [COMPLETED]
 
 **Goal**: the contract exists, states all three prose kinds, and is reachable through the index.
 
 **Tasks**:
-- [ ] Capture the pre-change `bash .claude/scripts/verify-deploy.sh` baseline (per-gate
-      pass/fail) into `records/verify-deploy-baseline.md`, before any edit.
-- [ ] Re-bucket `git log --format=%s` at HEAD to confirm the enumerated system-operation forms.
-- [ ] Write the contract with three named subsections (commit message; PR/MR body; PR, review or
+- [x] Capture the pre-change `bash .claude/scripts/verify-deploy.sh` baseline (per-gate
+      pass/fail) into `records/verify-deploy-baseline.md`, before any edit. *(completed:
+      unfiltered run is DEFERRED (exit 3) under this batch's own batch-gate-pending marker;
+      recorded the deferral rationale plus a fast-gate addendum showing 3 pre-existing,
+      unrelated failures from this phase's own interim deploy)*
+- [x] Re-bucket `git log --format=%s` at HEAD to confirm the enumerated system-operation forms.
+      *(completed: meta: 318, orchestrate conclusion: 498, total 16612 commits -- premise holds)*
+- [x] Write the contract with three named subsections (commit message; PR/MR body; PR, review or
       issue comment), each giving required shape, must/must-not content, and voice, every rule
-      explicitly labelled BLOCKING or ADVISORY.
-- [ ] State the conforming-subset scoping of the false-refusal measurement inside the contract,
-      so a future reader does not re-litigate it against the whole log.
-- [ ] Add the `contracts/scribe-prose.md` entry to `index-entries.json`, mirroring the existing
+      explicitly labelled BLOCKING or ADVISORY. *(completed: context/contracts/scribe-prose.md,
+      209 lines)*
+- [x] State the conforming-subset scoping of the false-refusal measurement inside the contract,
+      so a future reader does not re-litigate it against the whole log. *(completed)*
+- [x] Add the `contracts/scribe-prose.md` entry to `index-entries.json`, mirroring the existing
       `contracts/*.md` entries, then run
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only contracts/scribe-prose.md`
-      to set its derived `line_count`.
+      to set its derived `line_count`. *(completed: line_count=209, exact match, 0 changed;
+      the deployed-tree copy of the script required `--only` with the full repo-relative path,
+      not the short index-entries.json path literal)*
 
 **Timing**: 1.5 hours
 

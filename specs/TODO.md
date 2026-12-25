@@ -68,7 +68,7 @@ next_project_number: 930
 926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
-927 [PLANNED] — State one prose contract for commits, PR bodies and comments,...
+927 [IMPLEMENTING] — State one prose contract for commits, PR bodies and comments,...
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass (see above)
 
 ### Core Agent System
@@ -120,7 +120,7 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 927. State one prose contract for commits, PR bodies and comments, and gate commit messages on it
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 918, Task 923

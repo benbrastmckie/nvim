@@ -4599,6 +4599,34 @@
       "on_demand": true
     },
     {
+      "path": "contracts/scribe-prose.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Single owner of commit-message, PR/MR-body, and PR/review/issue-comment prose shape, content, and voice; BLOCKING subject-shape/length/trailer rules mechanically enforced by git-commit-scoped.sh and guard-commit-citations.sh, every judgment rule ADVISORY-only",
+      "line_count": 209,
+      "keywords": [
+        "scribe-prose",
+        "commit-message",
+        "pr-body",
+        "pr-comment",
+        "subject-shape",
+        "attribution-trailers",
+        "BLOCKING",
+        "ADVISORY"
+      ],
+      "topics": [
+        "contracts",
+        "git-workflow",
+        "commit-conventions"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
       "path": "standards/cause-first-response.md",
       "domain": "core",
       "subdomain": "standards",
