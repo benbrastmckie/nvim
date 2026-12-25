@@ -1,4 +1,4 @@
--- Tests for neotex.plugins.ai.shared.extensions.loader: authoritative-key reconcile behavior
+-- Tests for neotex.plugins.ai.shared.extensions.loader: authoritative-key reconcile and deployed script mode
 -- Run with: nvim --headless -c "PlenaryBustedFile %"
 --
 -- Exercises the module's PUBLIC API only (M.copy_category over the "root_files" category,
@@ -168,5 +168,32 @@ describe("shared.extensions.loader authoritative-key reconcile", function()
     run_reconcile(source_dir, target_dir)
 
     assert.same(before, vim.fn.readfile(target_path))
+  end)
+end)
+
+describe("shared.extensions.loader deployed script mode", function()
+  local scratch_dir
+
+  before_each(function()
+    scratch_dir = vim.fn.tempname()
+    vim.fn.mkdir(scratch_dir .. "/source/scripts", "p")
+    vim.fn.mkdir(scratch_dir .. "/target", "p")
+  end)
+
+  after_each(function()
+    if scratch_dir and vim.fn.isdirectory(scratch_dir) == 1 then
+      vim.fn.delete(scratch_dir, "rf")
+    end
+  end)
+
+  it("deploys a script executable when its source file has no execute bit", function()
+    local source_path = scratch_dir .. "/source/scripts/probe.sh"
+    write_raw(source_path, "#!/usr/bin/env bash")
+    vim.fn.setfperm(source_path, "rw-r--r--")
+
+    local manifest = { provides = { scripts = { "probe.sh" } } }
+    loader.copy_category("scripts", manifest, scratch_dir .. "/source", scratch_dir .. "/target", nil, {})
+
+    assert.equals("rwxr-xr-x", vim.fn.getfperm(scratch_dir .. "/target/scripts/probe.sh"))
   end)
 end)
