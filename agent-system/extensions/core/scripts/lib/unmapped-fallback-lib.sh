@@ -15,6 +15,14 @@
 #       unnarrowed batch-gate run discharges. Owed is never forgiven: a row is appended, never
 #       deleted, and the only mutation ever applied to an existing row is the discharge stamp
 #       (scripts/orchestrate-batch-gate.sh).
+#   (d) COVERED-BY-GATE -- a path whose scripts/tests/suite-selection-noclass.data row's `lints`
+#       field is EXACTLY the reserved sentinel UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL below
+#       (never mixed with a real basename -- a mixed row is malformed, refused by
+#       scripts/verify-touched.sh's own preflight). Asserts the path's class is already covered
+#       by a declared project gate that is MANDATORILY run elsewhere in the same phase close
+#       (e.g. a Lean path and the phase's own whole-library `lake build`), never that THIS
+#       invocation ran anything for it. Runs nothing, writes NO owed record -- unlike (c), never
+#       OWED, because the covering gate is not optional or deferred, it already always runs.
 #
 # Sourced (never executed) -- same discipline as suite-selection-lib.sh / suite-resolver-lib.sh:
 # no shell options set, no `exit` ever called, internal names prefixed `_umf_`.
@@ -42,6 +50,15 @@
 
 UNMAPPED_FALLBACK_COST_CLASS="${UNMAPPED_FALLBACK_COST_CLASS:-free}"
 
+# UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL -- a reserved, slashless token (shaped after
+# scripts/lib/suite-selection-lib.sh's SUITE_SELECTION_FULL_SWEEP_SENTINEL) a
+# suite-selection-noclass.data row's `lints` field may hold, EXACTLY and alone, to declare
+# disposition (d) COVERED-BY-GATE above for every path that row's glob matches. Never a real
+# suite/lint basename -- scripts/verify-touched.sh's own preflight exempts an exact match of
+# this value from its suite-existence check, but still refuses a row mixing it with a real
+# basename (see that script's `_vt_preflight_check_data_file`).
+UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL="${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL:-__COVERED_BY_PROJECT_GATE__}"
+
 _UMF_SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 _UMF_DEFAULT_NOCLASS_DATA="${_UMF_SELF_DIR}/../tests/suite-selection-noclass.data"
 
@@ -53,9 +70,11 @@ unmapped_fallback_cost_class() {
   return 0
 }
 
-# _umf_noclass_lookup <noclass_file> <path> -- stdout: comma-separated lint basenames from the
-# FIRST matching row of <noclass_file>, or nothing when no row matches or the file is absent.
-# Internal; not part of the public API.
+# _umf_noclass_lookup <noclass_file> <path> -- stdout: ONE TAB-separated line
+# "<lints>\t<reason>" from the FIRST matching row of <noclass_file>, or nothing when no row
+# matches or the file is absent. <lints> is either comma-separated lint basenames, or the
+# UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL value alone (disposition (d)); callers distinguish
+# the two by exact-string comparison, never by shape. Internal; not part of the public API.
 _umf_noclass_lookup() {
   local _umf_file="$1"
   local _umf_path="$2"
@@ -69,7 +88,7 @@ _umf_noclass_lookup() {
     esac
     # shellcheck disable=SC2053
     if [[ "${_umf_path}" == ${_umf_glob} ]]; then
-      printf '%s\n' "${_umf_lints}"
+      printf '%s\t%s\n' "${_umf_lints}" "${_umf_reason}"
       unset _umf_file _umf_path _umf_glob _umf_lints _umf_reason
       return 0
     fi
@@ -133,11 +152,14 @@ unmapped_fallback_record_owed() {
 # For each PATH (normally the UNRESOLVED set from suite_resolver_resolve), prints exactly one
 # line:
 #   NO-SUITE-BY-CLASS <path>	<comma-separated lints>
+#   COVERED-BY-GATE <path>	<reason>
 #   OWED <path>	<reason>
 # and, for every OWED path, appends (idempotently) an owed-record row via
-# unmapped_fallback_record_owed above. Never silent: every input path produces exactly one output
-# line. Always returns 0 (classification itself cannot fail; a jq-absent owed-record write
-# degrades to a warning, not a block -- see unmapped_fallback_record_owed).
+# unmapped_fallback_record_owed above. A COVERED-BY-GATE path (disposition (d): its matched row's
+# `lints` field is EXACTLY UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL) never calls
+# unmapped_fallback_record_owed -- it is never owed. Never silent: every input path produces
+# exactly one output line. Always returns 0 (classification itself cannot fail; a jq-absent
+# owed-record write degrades to a warning, not a block -- see unmapped_fallback_record_owed).
 unmapped_fallback_classify() {
   local _umfc_task_dir="${1:?unmapped_fallback_classify: task_dir required}"
   local _umfc_session_id="${2:-}"
@@ -147,13 +169,16 @@ unmapped_fallback_classify() {
     return 0
   fi
   local -a _umfc_paths=("$@")
-  local _umfc_p _umfc_lints _umfc_noclass_file
+  local _umfc_p _umfc_lints _umfc_reason _umfc_noclass_file _umfc_lookup_out
 
   _umfc_noclass_file="${UNMAPPED_FALLBACK_NOCLASS_DATA:-${_UMF_DEFAULT_NOCLASS_DATA}}"
 
   for _umfc_p in "${_umfc_paths[@]}"; do
-    _umfc_lints="$(_umf_noclass_lookup "${_umfc_noclass_file}" "${_umfc_p}")"
-    if [ -n "${_umfc_lints}" ]; then
+    _umfc_lookup_out="$(_umf_noclass_lookup "${_umfc_noclass_file}" "${_umfc_p}")"
+    IFS=$'\t' read -r _umfc_lints _umfc_reason <<< "${_umfc_lookup_out}"
+    if [ "${_umfc_lints}" = "${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}" ]; then
+      printf 'COVERED-BY-GATE\t%s\t%s\n' "${_umfc_p}" "${_umfc_reason}"
+    elif [ -n "${_umfc_lints}" ]; then
       printf 'NO-SUITE-BY-CLASS\t%s\t%s\n' "${_umfc_p}" "${_umfc_lints}"
     else
       printf 'OWED\t%s\t%s\n' "${_umfc_p}" "owed: no map row (suite-selection-map.data) and no class row (suite-selection-noclass.data); falls back to the --cost-class ${UNMAPPED_FALLBACK_COST_CLASS} set now"
@@ -163,6 +188,6 @@ unmapped_fallback_classify() {
     fi
   done
 
-  unset _umfc_task_dir _umfc_session_id _umfc_dispatch_seq _umfc_paths _umfc_p _umfc_lints _umfc_noclass_file
+  unset _umfc_task_dir _umfc_session_id _umfc_dispatch_seq _umfc_paths _umfc_p _umfc_lints _umfc_reason _umfc_noclass_file _umfc_lookup_out
   return 0
 }

@@ -42,6 +42,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/../lib/unmapped-fallback-lib.sh"
+COVERED_BY_GATE_SENTINEL="${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL:-__COVERED_BY_PROJECT_GATE__}"
+
 if [ -z "$REPO_ROOT" ]; then
   echo "ERROR: test-suite-selection-data-shape.sh: could not resolve repo root from $SCRIPT_DIR" >&2
   exit 2
@@ -96,6 +100,16 @@ check_shape() {
     if [ -z "$middle" ]; then
       echo "  line $lineno: $field_label field is empty (inert -- falls through to OWED, never a real zero-suite declaration): $raw_line"
       violations=$((violations + 1))
+      continue
+    fi
+
+    # The reserved COVERED-BY-GATE sentinel, when it is the ENTIRE lints field, is a correct
+    # declaration (disposition (d), unmapped-fallback-lib.sh), never a suite/lint basename --
+    # exempt it from the existence loop below. Only the "lints" column has a sentinel concept;
+    # "suites" (map.data) does not, so this never applies there. A row MIXING the sentinel with
+    # a real basename does NOT match this exact-equality test and falls through to the ordinary
+    # existence loop, where the sentinel token itself fails existence and the row is rejected.
+    if [ "$field_label" = "lints" ] && [ "$middle" = "$COVERED_BY_GATE_SENTINEL" ]; then
       continue
     fi
 
@@ -169,6 +183,31 @@ run_polarity_case "nonexistent-lint row (noclass.data)" "$NOCLASS_DATA" "lints" 
 
 run_polarity_case "empty-lints row (noclass.data)" "$NOCLASS_DATA" "lints" \
   $'agent-system/extensions/*/does-not-exist/*.md\t\tfixture malformation: inert empty lints field'
+
+# ─── Sentinel polarities (noclass.data only): the COVERED-BY-GATE sentinel is a CORRECT
+# declaration, not a malformation -- a sentinel-only row must be ACCEPTED, and a row mixing it
+# with a real basename must be REJECTED (the sentinel must be the entire field). ───────────────
+sentinel_accept_copy="$WORKDIR/$(basename "$NOCLASS_DATA").sentinel-accept.$$.tmp"
+cp "$NOCLASS_DATA" "$sentinel_accept_copy"
+printf '%s\n' "agent-system/extensions/*/does-not-exist/sentinel-accept/*.lean	${COVERED_BY_GATE_SENTINEL}	fixture: covered-by-gate sentinel row, covering gate is lake build" \
+  >> "$sentinel_accept_copy"
+if out="$(check_shape "$sentinel_accept_copy" "lints")"; then
+  common_test_pass "sentinel row (noclass.data): a lints field that is exactly the sentinel is accepted, not flagged as a nonexistent suite"
+else
+  common_test_fail "sentinel row (noclass.data): a correct sentinel-only row was rejected" "$out"
+fi
+rm -f "$sentinel_accept_copy"
+
+sentinel_mixed_copy="$WORKDIR/$(basename "$NOCLASS_DATA").sentinel-mixed.$$.tmp"
+cp "$NOCLASS_DATA" "$sentinel_mixed_copy"
+printf '%s\n' "agent-system/extensions/*/does-not-exist/sentinel-mixed/*.lean	${COVERED_BY_GATE_SENTINEL},test-verify-touched.sh	fixture malformation: sentinel mixed with a real basename must be refused" \
+  >> "$sentinel_mixed_copy"
+if out="$(check_shape "$sentinel_mixed_copy" "lints")"; then
+  common_test_fail "sentinel-mixed row (noclass.data): mixing the sentinel with a real basename was NOT rejected (expected a violation)"
+else
+  common_test_pass "sentinel-mixed row (noclass.data): mixing the sentinel with a real basename is rejected"
+fi
+rm -f "$sentinel_mixed_copy"
 
 echo ""
 echo "==================================================================="

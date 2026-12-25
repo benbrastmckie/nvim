@@ -42,8 +42,8 @@ next_project_number: 930
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
-906 [PLANNED] — Give verify-touched.sh a real coverage answer for a Lean...
-923 [NOT STARTED] — Rank and land the agent system's remaining latency...
+906 [IMPLEMENTING] — Give verify-touched.sh a real coverage answer for a Lean...
+923 [PLANNING] — Rank and land the agent system's remaining latency...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -124,7 +124,7 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 
 ### 927. State one prose contract for commits, PR bodies and comments, and gate commit messages on it
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #923 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #923 (planning)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 918, Task 923
@@ -217,7 +217,7 @@ Removes: the multi-block mechanical render and its three parallel option section
 ---
 
 ### 923. Hook and dispatch latency programme
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 918
@@ -634,7 +634,7 @@ Related but separate gate observation, not in scope here: the sentence-boundary-
 ---
 
 ### 906. Verify touched lean path coverage
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 877

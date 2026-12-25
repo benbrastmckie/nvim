@@ -45,6 +45,7 @@ printf '%s\n' \
   'docs/*.md	lint-markdown.sh	prose under docs cannot change a suite verdict' \
   '*.txt	lint-trailing-whitespace.sh,lint-eol.sh	records file read only by corpus-wide lints' \
   'specs/**	lint-records.sh	task records' \
+  "*.lean	${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}	covered by the phase's own mandatory lake build" \
   > "$NOCLASS"
 export UNMAPPED_FALLBACK_NOCLASS_DATA="$NOCLASS"
 
@@ -99,6 +100,31 @@ out="$(unmapped_fallback_classify "$task_dir" sess_x 1 "# comment row must be sk
 case "$out" in
   OWED*) common_test_pass "classify: a '#' row is a comment, never a matchable glob" ;;
   *) common_test_fail "classify: a '#' comment row was treated as a glob"; common_test_info "actual: $(printf '%q' "$out")" ;;
+esac
+
+# --- unmapped_fallback_classify: COVERED-BY-GATE (disposition (d)) ----------------------------
+
+cbg_task_dir="${WORKDIR}/t-covered"; mkdir -p "$cbg_task_dir"
+out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "SpecialCases.lean")"; rc=$?
+expected="$(printf 'COVERED-BY-GATE\tSpecialCases.lean\t%s' "covered by the phase's own mandatory lake build")"
+if [ "$rc" -eq 0 ] && [ "$out" = "$expected" ]; then
+  common_test_pass "classify: a sentinel-matched path yields COVERED-BY-GATE with the row's reason"
+else
+  common_test_fail "classify: sentinel-matched path (rc=$rc)"
+  common_test_info "expected: $(printf '%q' "$expected")"
+  common_test_info "actual:   $(printf '%q' "$out")"
+fi
+
+if [ ! -f "$(owed_file "$cbg_task_dir")" ]; then
+  common_test_pass "classify: a COVERED-BY-GATE path writes NO owed record (never owed)"
+else
+  common_test_fail "classify: a COVERED-BY-GATE path wrote an owed record it does not owe"
+fi
+
+out="$(unmapped_fallback_classify "$cbg_task_dir" sess_cbg 1 "Examples/CanConditions.lean")"
+case "$out" in
+  COVERED-BY-GATE*) common_test_pass "classify: '*.lean' glob crosses '/' and still classifies COVERED-BY-GATE" ;;
+  *) common_test_fail "classify: nested .lean path did not classify COVERED-BY-GATE"; common_test_info "actual: $(printf '%q' "$out")" ;;
 esac
 
 # --- unmapped_fallback_classify: OWED ---------------------------------------------------------
@@ -197,6 +223,31 @@ out="$(unmapped_fallback_classify "$task_dir" sess_m 1 "specs/033/notes.txt")"
 case "$out" in
   *"lint-trailing-whitespace.sh,lint-eol.sh"*) common_test_pass "classify: first matching class row wins over a later one" ;;
   *) common_test_fail "classify: first-match precedence"; common_test_info "actual: $(printf '%q' "$out")" ;;
+esac
+
+# First-match-wins ordering against the sentinel row is unchanged by disposition (d)'s addition:
+# a NARROWER sentinel row placed BEFORE a BROADER non-sentinel row wins (sentinel first), and
+# reversing the file order flips which row wins -- confirming the precedence mechanism itself
+# drives the outcome, not merely the sentinel's own presence.
+precedence_noclass="${WORKDIR}/precedence-noclass.data"
+printf '%s\n' \
+  "fixtures/*.lean	${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}	narrower sentinel row, placed first" \
+  '*.lean	lint-markdown.sh	broader non-sentinel row, placed second' \
+  > "$precedence_noclass"
+out="$(UNMAPPED_FALLBACK_NOCLASS_DATA="$precedence_noclass" unmapped_fallback_classify "$task_dir" sess_prec 1 "fixtures/Sample.lean")"
+case "$out" in
+  COVERED-BY-GATE*) common_test_pass "classify: a narrower sentinel row placed first wins over a broader later row" ;;
+  *) common_test_fail "classify: expected the first-placed sentinel row to win"; common_test_info "actual: $(printf '%q' "$out")" ;;
+esac
+
+printf '%s\n' \
+  '*.lean	lint-markdown.sh	broader non-sentinel row, placed first' \
+  "fixtures/*.lean	${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}	narrower sentinel row, now placed second" \
+  > "$precedence_noclass"
+out="$(UNMAPPED_FALLBACK_NOCLASS_DATA="$precedence_noclass" unmapped_fallback_classify "$task_dir" sess_prec 1 "fixtures/Sample.lean")"
+case "$out" in
+  NO-SUITE-BY-CLASS*) common_test_pass "classify: reversing row order flips the winner to the now-first broader row (precedence is order-driven, not sentinel-biased)" ;;
+  *) common_test_fail "classify: expected the now-first broader row to win after reordering"; common_test_info "actual: $(printf '%q' "$out")" ;;
 esac
 
 # --- sourcing posture -------------------------------------------------------------------------

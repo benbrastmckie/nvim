@@ -1,7 +1,7 @@
 # Implementation Plan: Task #906
 
 - **Task**: 906 - verify_touched_lean_path_coverage
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: 877 (serialization)
 - **Research Inputs**: specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md
@@ -76,34 +76,38 @@ repo-wide hard-fails `exit 2` on "names '<sentinel>', which does not exist".
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Teach the covered-by-gate sentinel to the classifier, entry point, and shape checker [NOT STARTED]
+### Phase 1: Teach the covered-by-gate sentinel to the classifier, entry point, and shape checker [IN PROGRESS]
 
 **Goal**: The sentinel is recognized everywhere a row could be read, with no row yet using it —
 so existing behaviour on every current path class is provably unchanged.
 
 **Tasks**:
-- [ ] `lib/unmapped-fallback-lib.sh`: add a `COVERED-BY-GATE` branch to
+- [x] `lib/unmapped-fallback-lib.sh`: add a `COVERED-BY-GATE` branch to
       `unmapped_fallback_classify` — a row whose `lints` field is exactly the sentinel prints
       `COVERED-BY-GATE\t<path>\t<reason>` and does **not** call
       `unmapped_fallback_record_owed`. Document the new disposition as `(d)` in the file's own
-      header disposition list alongside (a)/(b)/(c).
-- [ ] `verify-touched.sh`: exempt the sentinel from `_vt_preflight_check_data_file`'s
+      header disposition list alongside (a)/(b)/(c). *(completed)*
+- [x] `verify-touched.sh`: exempt the sentinel from `_vt_preflight_check_data_file`'s
       suite-existence loop (line 322-344) while still refusing a row that mixes the sentinel with
-      real basenames, and still refusing an empty field.
-- [ ] `verify-touched.sh`: add a `COVERED-BY-GATE)` case to the classification loop (near line
+      real basenames, and still refusing an empty field. *(completed)*
+- [x] `verify-touched.sh`: add a `COVERED-BY-GATE)` case to the classification loop (near line
       453) collecting into a new `COVERED_BY_GATE_LINES` array; do **not** append to
-      `NOCLASS_SUITES` or `MAIN_SUITES` (line 478).
-- [ ] `verify-touched.sh`: print a `COVERED-BY-GATE (matched a covered-by-gate class row; the
+      `NOCLASS_SUITES` or `MAIN_SUITES` (line 478). *(completed)*
+- [x] `verify-touched.sh`: print a `COVERED-BY-GATE (matched a covered-by-gate class row; the
       named gate is the phase's own, not run here)` block in the resolution summary, modelled on
       the existing `PROJECT-GATE` block, and add the covered count to both verdict lines.
-- [ ] `tests/test-suite-selection-data-shape.sh`: exempt the sentinel from the live-corpus
+      *(completed: covered count added to the pass verdict line and to the zero-coverage FINDING
+      refusal line)*
+- [x] `tests/test-suite-selection-data-shape.sh`: exempt the sentinel from the live-corpus
       suite-existence check (the assertion at line 125) and add polarity cases — sentinel row
-      accepted, sentinel-mixed-with-a-real-basename row rejected.
-- [ ] `tests/test-unmapped-fallback-lib.sh`: add cases over a planted fixture — a sentinel row
+      accepted, sentinel-mixed-with-a-real-basename row rejected. *(completed)*
+- [x] `tests/test-unmapped-fallback-lib.sh`: add cases over a planted fixture — a sentinel row
       yields exactly one `COVERED-BY-GATE` line, writes **no** `full-sweep-owed.jsonl` row, and
-      first-match-wins ordering against a following broader glob is unchanged.
-- [ ] `tests/test-verify-touched.sh`: add a sandbox case asserting a sentinel row produces the
+      first-match-wins ordering against a following broader glob is unchanged. *(completed: also
+      added a reversed-order precedence case confirming the winner flips with file order)*
+- [x] `tests/test-verify-touched.sh`: add a sandbox case asserting a sentinel row produces the
       summary block, zero owed rows, and no `--only`/`--cost-class` invocation for that path.
+      *(completed: Case R plus Case S for the mixed covered-by-gate-plus-owed refusal)*
 
 **Timing**: 1.5 hours
 

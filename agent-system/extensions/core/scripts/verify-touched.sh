@@ -330,6 +330,15 @@ _vt_preflight_check_data_file() {
     if [ -z "${_vt_names:-}" ] || [ -z "${_vt_reason:-}" ]; then
       _vt_preflight_fail "${_vt_file} line ${_vt_lineno}: malformed row (expected 3 TAB-separated fields: path_glob, ${_vt_col}, reason)"
     fi
+    # The reserved COVERED-BY-GATE sentinel is exempt from suite-existence checking when it is
+    # the ENTIRE field (never a real suite/lint basename) -- applies only to the "lints" column
+    # (suite-selection-noclass.data); suite-selection-map.data's "suites" column has no sentinel
+    # concept. A row MIXING the sentinel with a real basename falls through to the ordinary
+    # comma-split existence loop below, where the sentinel token itself fails
+    # `_vt_suite_exists` and the row is refused -- never half-honoured.
+    if [ "$_vt_col" = "lints" ] && [ "$_vt_names" = "${UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL}" ]; then
+      continue
+    fi
     local -a _vt_name_arr=()
     IFS=',' read -r -a _vt_name_arr <<< "$_vt_names"
     local _vt_n
@@ -443,6 +452,7 @@ unset _vt_gi _vt_gate_json _vt_gate_name _vt_gate_cmd _vt_gate_accepts_paths _vt
 declare -a NOCLASS_SUITES=()
 declare -a OWED_PATHS=()
 declare -a NOCLASS_LINES=()
+declare -a COVERED_BY_GATE_LINES=()
 if [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
   declare -a CLASSIFY_OUT=()
   mapfile -t CLASSIFY_OUT < <(unmapped_fallback_classify "${TASK_DIR:-/dev/null/no-task-dir}" "$SESSION_ID" "$DISPATCH_SEQ" "${UNRESOLVED_PATHS[@]}")
@@ -460,6 +470,12 @@ if [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
             _vt_noclass_seen[$_vt_lint]=1
           fi
         done
+        ;;
+      COVERED-BY-GATE)
+        # Never appended to NOCLASS_SUITES or MAIN_SUITES below -- a covered-by-gate path's
+        # declared gate is this phase's own and is never run here (see unmapped-fallback-lib.sh's
+        # disposition (d) header).
+        COVERED_BY_GATE_LINES+=("$_vt_line")
         ;;
       OWED)
         OWED_PATHS+=("$_vt_path")
@@ -488,6 +504,10 @@ fi
 if [ "${#NOCLASS_LINES[@]}" -gt 0 ]; then
   echo "  NO-SUITE-BY-CLASS:"
   printf '      %s\n' "${NOCLASS_LINES[@]}"
+fi
+if [ "${#COVERED_BY_GATE_LINES[@]}" -gt 0 ]; then
+  echo "  COVERED-BY-GATE (matched a covered-by-gate class row; the named gate is the phase's own, not run here):"
+  printf '      %s\n' "${COVERED_BY_GATE_LINES[@]}"
 fi
 if [ "${#PROJECT_GATE_SUMMARY[@]}" -gt 0 ]; then
   echo "  PROJECT-GATE (matched a declared verification_scope.project_gates entry; never reaches OWED):"
@@ -555,12 +575,15 @@ if [ "$overall_rc" -eq 0 ] && [ "${#MAIN_SUITES[@]}" -eq 0 ] && [ "$PROJECT_GATE
    && [ "${#OWED_PATHS[@]}" -gt 0 ]; then
   echo "FINDING verify-touched.sh: zero real coverage ran this invocation -- ${#OWED_PATHS[@]} owed path(s), no resolved suite, no NO-SUITE-BY-CLASS lint, and no project gate; refusing rather than printing a pass (touched-path narrowed via verify-touched.sh, NOT a full-battery pass):" >&2
   printf '    %s\n' "${OWED_PATHS[@]}" >&2
+  if [ "${#COVERED_BY_GATE_LINES[@]}" -gt 0 ]; then
+    echo "  (${#COVERED_BY_GATE_LINES[@]} other touched path(s) classified COVERED-BY-GATE -- not owed, listed in the resolution summary above; this refusal is solely for the owed path(s) named above, which genuinely ran nothing this invocation):" >&2
+  fi
   exit "$ZERO_COVERAGE_REFUSAL_RC"
 fi
 
 # ─── Verdict (see header "VERDICT STRINGS") ─────────────────────────────────────────────────────
 if [ "$overall_rc" -eq 0 ]; then
-  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${PROJECT_GATE_COUNT} project gate(s) run, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
+  echo "verify-touched.sh: touched-path run complete -- ${#MAIN_SUITES[@]} suite(s) selected, ${PROJECT_GATE_COUNT} project gate(s) run, ${#COVERED_BY_GATE_LINES[@]} covered-by-gate, ${#OWED_PATHS[@]} owed, ${#NOCLASS_LINES[@]} no-suite-by-class, across ${#TOUCHED[@]} touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass."
 else
   echo "verify-touched.sh: touched-path run reported a failure -- see the run-all.sh output above (touched-path narrowed via verify-touched.sh, NOT a full-battery pass)."
 fi

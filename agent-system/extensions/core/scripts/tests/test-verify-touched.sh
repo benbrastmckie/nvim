@@ -72,6 +72,14 @@ for _vt_req in "${REQUIRED_LIB_SCRIPTS[@]}"; do
 done
 unset _vt_req
 
+# COVERED_BY_GATE_SENTINEL -- read from the SAME copied lib the sandbox itself runs against
+# (never a second, independently-typed literal), so this suite's sentinel fixture row always
+# matches whatever disposition-(d) sentinel value verify-touched.sh's own classification will
+# actually compare against.
+# shellcheck source=/dev/null
+source "$SANDBOX/.claude/scripts/lib/unmapped-fallback-lib.sh"
+COVERED_BY_GATE_SENTINEL="$UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL"
+
 # Placeholder suite files: never run for real (run-all.sh itself is a stub below) -- they exist
 # only so suite-selection-lib.sh's own basename-pairing/existence checks, and verify-touched.sh's
 # own preflight existence check, find something real on disk.
@@ -84,8 +92,10 @@ EOF
 
 printf 'agent-system/extensions/core/scripts/mapped/explicit-row.sh\ttest-foo.sh\tfixture map row\n' \
   > "$SANDBOX/.claude/scripts/tests/suite-selection-map.data"
-printf 'agent-system/extensions/core/docs/*.md\ttest-lint-fake.sh\tfixture noclass row\n' \
-  > "$SANDBOX/.claude/scripts/tests/suite-selection-noclass.data"
+{
+  printf 'agent-system/extensions/core/docs/*.md\ttest-lint-fake.sh\tfixture noclass row\n'
+  printf '*.lean\t%s\tfixture: covered by the mandatory lake build\n' "$COVERED_BY_GATE_SENTINEL"
+} > "$SANDBOX/.claude/scripts/tests/suite-selection-noclass.data"
 
 # STUBBED run-all.sh: records every argument received (one per line) to .stub-received-args
 # beside itself, writes a plausible per-suite --timings CSV when --timings names a file, and
@@ -517,6 +527,53 @@ if [ "$Q_RC" -eq 0 ] && printf '%s' "$Q_OUT" | grep -qF "test-foo.sh" && printf 
   common_test_pass "Case Q: a mixed resolvable-plus-owed run exits 0 with the ordinary pass verdict (refusal is narrow, not any-owed-path)"
 else
   common_test_fail "Case Q: expected exit 0 and the ordinary pass verdict despite the owed path, got rc=$Q_RC output=<<<$Q_OUT>>>"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case R: a pure COVERED-BY-GATE touched set (disposition (d)) exits 0, prints the COVERED-BY-GATE
+# summary block, runs no suite and no --cost-class fallback for those paths, and writes no owed
+# record -- the Lean-path gap this task closes.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+R_OUT="$(run_vt "SpecialCases.lean" "Examples/CanConditions.lean" 2>&1)"
+R_RC=$?
+if [ "$R_RC" -eq 0 ] && printf '%s' "$R_OUT" | grep -qF "COVERED-BY-GATE" \
+   && printf '%s' "$R_OUT" | grep -qF "SpecialCases.lean" \
+   && printf '%s' "$R_OUT" | grep -qF "Examples/CanConditions.lean" \
+   && printf '%s' "$R_OUT" | grep -qF "touched-path run complete" \
+   && ! printf '%s' "$R_OUT" | grep -qF "FINDING verify-touched.sh: zero real coverage"; then
+  common_test_pass "Case R: a pure covered-by-gate touched set exits 0 with the COVERED-BY-GATE summary block naming both paths"
+else
+  common_test_fail "Case R: expected exit 0 and a COVERED-BY-GATE summary naming both paths, got rc=$R_RC output=<<<$R_OUT>>>"
+fi
+if [ ! -f "$stub_args_file" ]; then
+  common_test_pass "Case R: no --only/--cost-class suite invocation ran for the covered-by-gate paths (the stub was never invoked)"
+else
+  common_test_fail "Case R: the stub was invoked despite every touched path being covered-by-gate: $(cat "$stub_args_file" 2>/dev/null)"
+fi
+R_OWED_FILE="$TASKDIR/records/full-sweep-owed.jsonl"
+if [ ! -f "$R_OWED_FILE" ] || [ ! -s "$R_OWED_FILE" ]; then
+  common_test_pass "Case R: no owed record was written for the covered-by-gate paths"
+else
+  common_test_fail "Case R: an owed record was written despite both paths being covered-by-gate: $(cat "$R_OWED_FILE" 2>/dev/null)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case S: a MIXED covered-by-gate-plus-genuinely-owed run still refuses (exit 3, FINDING) --
+# covered-by-gate never buys an exemption for an unrelated owed path in the same invocation (the
+# Decisions-section ruling: covered-by-gate asserts a gate ran ELSEWHERE, never that THIS
+# invocation ran anything for the genuinely owed path).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+S_OUT="$(run_vt "SpecialCases.lean" "totally/unmapped/unknown/path.sh" 2>&1)"
+S_RC=$?
+if [ "$S_RC" -eq 3 ] && printf '%s' "$S_OUT" | grep -qF "FINDING" && printf '%s' "$S_OUT" | grep -qF "OWED" \
+   && printf '%s' "$S_OUT" | grep -qF "COVERED-BY-GATE"; then
+  common_test_pass "Case S: a mixed covered-by-gate-plus-owed run still refuses (exit 3, FINDING) -- covered-by-gate buys no exemption for the unrelated owed path"
+else
+  common_test_fail "Case S: expected a non-zero FINDING refusal naming both OWED and COVERED-BY-GATE, got rc=$S_RC output=<<<$S_OUT>>>"
 fi
 
 echo ""
