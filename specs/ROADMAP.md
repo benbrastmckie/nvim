@@ -15,7 +15,7 @@
 
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
   - M12: The verification battery means what it says, and narrows to what an edit touched -- active -- 6/7 tasks done
-  - M34: A dry run writes nothing, and no check is paid on every edit -- completed, ready to slice -- 2/2 tasks done -- gate not met
+  - M34: A dry run writes nothing, and no check is paid on every edit -- planned -- 1/2 tasks done
   - M17: The bounded wait: no stranded dispatch, no self-refusing contract -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M31: A write that escapes its scratch, and a dispatch death reported as the wrong one -- completed, ready to slice -- gate not met
   - M28: A value the system was handed, silently discarded -- completed, ready to slice
@@ -25,7 +25,7 @@
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 6/7 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- active -- 6/8 tasks done
   - M36: A milestone's review state never outlives the work it covers -- planned -- 0/1 tasks done
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
@@ -62,6 +62,12 @@
 
 ```
 /orchestrate 640
+```
+
+**M18 batch 4** -- Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph
+
+```
+/orchestrate 925
 ```
 
 **M4 batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
@@ -130,6 +136,19 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 906 ready           verify_touched_lean_path_coverage
 ```
 
+<a id="milestone-m34"></a>
+## M34: A dry run writes nothing, and no check is paid on every edit
+
+Stop the orchestration tooling costing what it should not: a planning dry run that writes dependency edges into the task store, and a citation check paid on every single edit. Both are measured, and both sit in the tooling's own path.
+
+**Batch 2** -- Alone behind the battery: take the citation check off every edit without losing it
+
+No command: no open member is ready
+
+```
+918 PARTIAL         Move the task-number check off every edit, and speed up the agent system with...
+```
+
 <a id="milestone-m18"></a>
 ## M18: What the system says about its own backlog and its own docs is true
 
@@ -140,6 +159,13 @@ Make the system self-description trustworthy: a topic taxonomy that classifies r
 ```
 /orchestrate 640
 640 ready           Add a derived-percentage bug class to the census methodology standard
+```
+
+**Batch 4** -- Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph
+
+```
+/orchestrate 925
+925 ready           Suggest the dependency-closed sequence batch, not only the ready-now pool
 ```
 
 <a id="milestone-m4"></a>
@@ -168,10 +194,10 @@ Close the two consent gates that today need a terminal to clear: a completion-co
 
 **Batch 2** -- Last of the chain: landing verification exempts specs-only work in a gitignored tree
 
-No command: waiting on 916 outside this batch
+No command: waiting on 916, 918 outside this batch
 
 ```
-917 blocked:916     Landing verification exempts specs-only work in a gitignored-specs repository...
+917 blocked:916,918 Landing verification exempts specs-only work in a gitignored-specs repository...
 ```
 
 <a id="milestone-m7"></a>
@@ -196,7 +222,7 @@ A milestone that gains work after its slice merged keeps a merged review state, 
 
 ```
 /orchestrate 919
-919 ready           Reset a merged milestone's stale review when it is reopened or gains work
+919 ready           Repair a milestone's stale state at the write layer: a merged review that out...
 ```
 
 <a id="milestone-m27"></a>
@@ -293,4 +319,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 923
+818, 923, 924
