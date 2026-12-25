@@ -1,0 +1,55 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md",
+      "summary": "Reproduces the Lean-path OWED/zero-coverage gap empirically, confirms the project_gates resolver already landed (task 854/848) before the resolver branch, and confirms via lean-implementation-agent.md's mandatory full lake build that per-path Lean verification is not independently owed -- so the task's own NO-SUITE-BY-CLASS/covered-by-gate branch is the right one, not the resolver."
+    }
+  ],
+  "next_steps": "Run /orchestrate 906 to create an implementation plan for the covered-by-gate NO-SUITE-BY-CLASS disposition.",
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
+    "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/verify-touched.sh",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Single-area change (one entry point already in scope, two confirmed sibling touch points -- a lib classifier and a data file -- plus an expected test update); no dependency ordering or phase waves needed, but more than one file/edit-site makes a short plan worth writing rather than implementing directly.",
+    "evidence": [
+      "three confirmed files to touch: verify-touched.sh (declared), unmapped-fallback-lib.sh, suite-selection-noclass.data",
+      "the task's own ALTERNATIVE resolver branch is refuted by direct evidence (lean-implementation-agent.md's mandatory full lake build), closing the one open design question the description left unresolved",
+      "no shared territory with the dispatched sibling (task 918) -- disjoint file sets",
+      "zero phase ordering required: classifier change, data-file row, and entry-point verdict-composition change are additive, not sequentially dependent on each other landing first"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh's project_gates mechanism (declared via a consumer repo's own .claude-extensions.json verification_scope.project_gates) already resolves a touched path to a project-specific gate command (e.g. a Lean lake build) ahead of the OWED fallback, invoked once per matching gate (never once per path). It landed in task 854/848 (2026-12-15), layered on the verification_scope schema from task 650/599 (2026-11-18/11-26). Before proposing a new 'resolver' for a path class with no suite mapping, check whether project_gates already covers it via a consumer-side declaration -- it often does, and the missing piece is usually the declaration, not new resolution code.",
+      "category": "PATTERN",
+      "source_artifact": "specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "project_gates", "verification_scope", "resolver", "OWED"]
+    },
+    {
+      "content": "suite-selection-noclass.data's NO-SUITE-BY-CLASS row format requires its `lints` field to name real, on-disk suite basenames; an empty lints field is explicitly documented as inert and falls a path straight through to OWED. There is no existing 'covered, zero suites to run' disposition in this format or in unmapped-fallback-lib.sh's classifier -- landing one (for a path class covered by an external project gate rather than by any suite in this battery) requires touching the classifier and verify-touched.sh's MAIN_SUITES union / zero-coverage-refusal predicate, not just adding a data row.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["NO-SUITE-BY-CLASS", "unmapped-fallback-lib.sh", "suite-selection-noclass.data", "OWED-NOT-PAID"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798215782_b0f919_906",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 5
+  },
+  "dispatch_seq": 4
+}

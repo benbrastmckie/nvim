@@ -429,15 +429,17 @@
     {
       "project_number": 906,
       "project_name": "verify_touched_lean_path_coverage",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "description": "Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to.\n\nEFFICIENCY CLASS: (b) bounded cost -- under the recommended branch, one class row read by `verify-touched.sh` once at a phase close, no build. The resolver branch would be class (c).\n\nREMEDY, RESOLVED: NO-SUITE-BY-CLASS. Two remedies answer the gap: a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Land the class. GROUNDS. `verify-touched.sh` is on the dispatch path: `orchestrate-build-dispatch.sh` writes its invocation into each implement dispatch's Batch Gate Deferral directive, the dispatched agent runs it once per full-tier phase, and `orchestrate-batch-gate.sh` discharges the rows it leaves (measured by grep, 2026-12-24; neither script executes it directly). A resolver would add a Lake build, minutes [CARRIED-UNVERIFIED: task 921], to every Lean-touching phase close. The class clears the owed obligation with no build, and `lake build` stays that phase's own gate, which is what covered-by-gate records.\n\nALTERNATIVE. Take the resolver only if research shows per-path Lean verification is independently owed: that a Lean-touching phase can close without the project's Lean gate having run over the touched paths. The task is then class (c) and is done only with before-and-after timings of a Lean-touching phase close and a check that verdicts on non-Lean paths are unchanged. Research how the `verification_scope` declarable resolver backend is meant to be used before planning, and say how the 15 open rows are closed.\n\nPROPOSED FILE_SCOPE CHANGE, for this task's own dispatch: add `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` and `agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh`. Each row of that data file names a lint suite, and a Lean class has none, so the row format must admit a covered-by-gate row.",
       "topic": "agent-system",
       "file_scope": [
+        "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
+        "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
         "agent-system/extensions/core/scripts/verify-touched.sh"
       ],
       "created": "2026-12-20T15:43:05Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-25T16:32:03Z",
       "audit_verdict": {
         "proposal": {
           "id": "verify_touched_lean_path_coverage",
@@ -474,7 +476,35 @@
         "877": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1798215782_b0f919",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Single-area change (one entry point already in scope, two confirmed sibling touch points -- a lib classifier and a data file -- plus an expected test update); no dependency ordering or phase waves needed, but more than one file/edit-site makes a short plan worth writing rather than implementing directly.",
+        "evidence": [
+          "three confirmed files to touch: verify-touched.sh (declared), unmapped-fallback-lib.sh, suite-selection-noclass.data",
+          "the task's own ALTERNATIVE resolver branch is refuted by direct evidence (lean-implementation-agent.md's mandatory full lake build), closing the one open design question the description left unresolved",
+          "no shared territory with the dispatched sibling (task 918) -- disjoint file sets",
+          "zero phase ordering required: classifier change, data-file row, and entry-point verdict-composition change are additive, not sequentially dependent on each other landing first"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-25T16:32:03Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md",
+          "type": "report",
+          "summary": "Reproduces the Lean-path OWED/zero-coverage gap empirically, confirms the project_gates resolver already landed (task 854/848) before the resolver branch, and confirms via lean-implementation-agent.md's mandatory full lake build that per-path Lean verification is not independently owed -- so the task's own NO-SUITE-BY-CLASS/covered-by-gate branch is the right one, not the resolver."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 905,
@@ -3456,7 +3486,7 @@
     {
       "project_number": 918,
       "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
-      "status": "partial",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
       "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nEFFICIENCY CLASS: (c) recurring per-edit and per-Bash-call cost -- DONE WHEN already owes the timings and the unchanged-verdicts check.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
@@ -3520,7 +3550,7 @@
         "rationale": "no open milestone covers hook cost or agent-system speed"
       },
       "created": "2026-12-24T02:04:51Z",
-      "last_updated": "2026-12-24T22:53:25Z",
+      "last_updated": "2026-12-25T16:23:38Z",
       "audit_verdict": {
         "proposal": {
           "id": "move_task_number_check_off_edits_and_speed_up_agent_system",
@@ -3565,7 +3595,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1798142286_914793",
+      "session_id": "sess_1798215782_b0f919",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against stable research, with every named gate and suite measured green at the starting commit and both of the report's unsafe design sketches corrected at plan time; no further research, revision, or division is needed.",
