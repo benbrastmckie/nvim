@@ -5197,30 +5197,75 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798142286_914793",
-    "recorded_at": "2026-12-24T22:47:32Z",
+    "session_id": "sess_1798165912_7c3c35",
+    "recorded_at": "2026-12-25T07:45:24Z",
     "tasks": [
       {
-        "number": 918,
-        "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
+        "number": 919,
+        "title": "Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished",
         "outcome": "completed",
-        "milestone": "M34"
+        "milestone": "M36"
+      },
+      {
+        "number": 924,
+        "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 925,
+        "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
+        "outcome": "completed",
+        "milestone": "M18"
       }
     ],
     "milestones": [
-      "M34"
+      "M18",
+      "M36"
     ],
     "route_verdicts": [
       {
-        "task": 918,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "task": 919,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 918,
+        "task": 924,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 925,
+        "verdict": "phased_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 919,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 924,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 925,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
