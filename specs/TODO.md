@@ -68,7 +68,7 @@ next_project_number: 930
 926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
-927 [RESEARCHED] — State one prose contract for commits, PR bodies and comments,...
+927 [PLANNED] — State one prose contract for commits, PR bodies and comments,...
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass (see above)
 
 ### Core Agent System
@@ -120,11 +120,12 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 927. State one prose contract for commits, PR bodies and comments, and gate commit messages on it
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 918, Task 923
 - **Research**: [927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md]
+- **Plan**: [927_state_one_prose_contract_for_commits_pr_bodies_and/plans/01_scribe-prose-contract-and-gate.md]
 
 **Description**: What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.
 

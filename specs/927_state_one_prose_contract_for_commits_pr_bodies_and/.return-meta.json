@@ -1,51 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md",
-      "summary": "Confirms the premise (diff-content gates exist, no message-content gate exists), finds two undocumented system-operation commit-prefix families (meta:, orchestrate conclusion:) that a BLOCKING subject-shape rule must accept, measures the historical subject-length distribution (no existing length convention), clarifies the Co-Authored-By/Claude-Session trailer is harness-injected and optional, and recommends mirroring the existing task-reference/record-version two-library pattern for the new message check inside git-commit-scoped.sh plus an extension of guard-commit-citations.sh."
-    }
-  ],
-  "findings_count": 7,
-  "metadata": {
-    "session_id": "sess_1798215782_b0f919_927",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "This repository's rules/git-workflow.md 'System Operations' commit-prefix table is stale against real usage: a full-history grep found two live, script-produced prefix families missing from it entirely -- 'meta: ...' (meta-builder-agent.md, 318 occurrences) and 'orchestrate conclusion: ...' (9 sub-shapes from scripts/orchestrate-conclusion-roadmap.sh and scripts/milestone-review-handoff.sh, ~470 occurrences, documented only in context/contracts/conclusion-stage.md). Any future mechanical check of commit-subject shape must enumerate both or it will misclassify hundreds of legitimate historical commits.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["git-workflow", "commit-message", "system-operations", "conclusion-stage", "meta-builder"]
-    },
-    {
-      "content": "This repository has no existing commit-subject length convention. Measured over the full 16,610-commit history: min=3, p50=54, p90=82, p99=112, max=412 characters -- a classic 50/72-char git convention would be grossly out of distribution (p50 alone exceeds 50). Any new length-bound check must be derived from this measured distribution, not an invented convention.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["git-workflow", "commit-message", "length-bound", "measurement"]
-    },
-    {
-      "content": "The Co-Authored-By:/Claude-Session: trailer pair (seen in this harness's own per-session attribution reminder) is not documented or enforced anywhere in this repository's source store -- a repo-wide grep for either string returns zero matches. It is added manually by an interactive agent into its own --message text when the harness instructs it to; git-commit-scoped.sh never adds it (it only ever appends the mandatory Session: {session_id} trailer). A mechanical check of commit-message trailers must treat this pair as optional-but-well-formed-if-present, never required.",
-      "category": "PATTERN",
-      "source_artifact": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/reports/01_scribe-prose-contract-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["attribution", "co-authored-by", "git-workflow", "session-trailer", "harness"]
+      "type": "plan",
+      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/plans/01_scribe-prose-contract-and-gate.md",
+      "summary": "Six-phase light-tier plan: author and index context/contracts/scribe-prose.md, repoint the three restating surfaces, build the pattern library and its suite, measure the false-refusal rate against the conforming commit subset, wire the check into git-commit-scoped.sh and the bare-commit bypass hook, then redeploy and close."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Design is already decided by the owner in the task description (contract shape, BLOCKING scope, which primitive gets the new check); research confirmed the premise and filled in concrete enumeration/measurement gaps (prefix families, length distribution, trailer optionality) a plan can consume directly without further exploration.",
+    "verdict": "implement",
+    "rationale": "Design was owner-decided and research confirmed the premise against live source; the plan is fully scoped with no open question research, revision, or division could resolve.",
     "evidence": [
-      "owner-decided design stated verbatim in task description",
-      "premise mechanically confirmed against source",
-      "mechanical precedent (two-library/one-scanner pattern) already exists to mirror",
-      "no open design question left for planning to resolve, only enumeration/measurement inputs now in hand"
+      "premise re-confirmed live at HEAD: check-staged-citations.sh scans git diff --cached/HEAD; git-commit-scoped.sh builds $full_message at line 1450 and passes it to git commit -m at 1533/1535 with no validation between",
+      "all five Tier Justification selector claims measured and validator-clean",
+      "no coupled generated surface left undeclared (index-entries.json line_count declared in the phases that move it)"
     ]
   },
-  "dispatch_seq": 12
+  "next_steps": "Run /orchestrate 927 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 6,
+  "dependency_waves": 5,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798215782_b0f919_927",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 13
 }

@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase light-tier plan for task 927. Phase 1 authors and indexes context/contracts/scribe-prose.md (and captures the verify-deploy baseline before any edit); Phase 2 repoints rules/git-workflow.md, git-workflow-narrative.md and skill-git-workflow; Phase 3 builds scripts/lib/scribe-prose-patterns.sh plus its suite and classification row; Phase 4 measures the false-refusal rate against the conforming commit subset as a decision gate; Phase 5 wires the check into git-commit-scoped.sh and extends the existing bare-commit bypass hook; Phase 6 redeploys and closes. The dispatch's flagged premise line was re-checked live at HEAD and holds unchanged: the existing gates scan the staged diff only, and $full_message reaches git commit -m with no validation.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/plans/01_scribe-prose-contract-and-gate.md",
+      "summary": "Six-phase light-tier plan for the scribe-prose contract and the commit-message gate."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Design was owner-decided and research confirmed the premise against live source; the plan is fully scoped with no open question research, revision, or division could resolve.",
+    "evidence": [
+      "premise re-confirmed live at HEAD: check-staged-citations.sh scans git diff --cached/HEAD; git-commit-scoped.sh builds $full_message at line 1450 and passes it to git commit -m at 1533/1535 with no validation between",
+      "all five Tier Justification selector claims measured and validator-clean",
+      "no coupled generated surface left undeclared (index-entries.json line_count declared in the phases that move it)"
+    ]
+  },
+  "dispatch_seq": 13
+}
