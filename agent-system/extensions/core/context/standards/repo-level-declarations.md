@@ -587,6 +587,26 @@ needs no special-casing here: the roadmap closing convention already empties a c
 milestone's `batches`, so `milestone_maturity_member_file_scope` already degrades to empty for
 one by construction, and an empty set can never trigger the overlap case.
 
+**The milestone-grain overlap: one owner, by specificity then order.** At milestone grain the
+unit of review is the milestone itself, so merging is not available: on a mature branch every
+ready milestone's union commonly overlaps some other's, and merging by overlap collapses the
+whole cut into one slice. The same exclusivity invariant still holds — a path can be in only one
+slice — so the path is given exactly ONE owner for this cut and lands whole in that owner's
+slice. The owner is the milestone whose members declare that exact path, ahead of a milestone
+that reaches it only through a directory or pattern entry; among equally specific claimants it is
+the earlier milestone in `roadmap_milestones` array order, which is the declared series order. A
+milestone that is not ready takes nothing from an included one: a path both declare lands with
+the included milestone. The rule is applied by `slice-series.sh narrow`, never by hand, and its
+report names every path two slices declared together with its owner, so the choice is disclosed
+before anything is approved. Bare series order was rejected as the whole rule because it lets
+one milestone's coarse directory entry outrank another milestone's exact declaration of a file
+inside it. Holding a path back until a not-ready claimant matures was rejected because it
+withholds work a ready milestone declares for as long as an unrelated milestone stays open; the
+report names each such path instead. The two grains differ only in what they do with an overlap
+— goal grain merges,
+milestone grain assigns one owner — and **neither removes a declaration**: every claimant's
+`file_scope` stays exactly as recorded.
+
 **A task's `file_scope` is target-independent; a slice's `paths` is target-relative.** These two
 are related by a derivation, never by equality, and conflating them is the mechanism behind a
 whole recurring failure class. `file_scope` records which paths a task touched. It is a
@@ -598,21 +618,31 @@ different `paths` arrays from one unchanged `file_scope` union, because a target
 contains some of that milestone's work simply does not differ on those paths.
 
 It follows that `milestone_maturity_member_file_scope` (and its goal-grain caller
-`goal_maturity_member_groups`) returns a drafting **input**, never the answer. A candidate
-drafter must intersect that union with the live `target`->`work_ref` difference before it
-becomes `paths`. Omitting the intersection produces `25 glob_empty` on declarations that are
-entirely accurate, and the refusal names only the first zero-hit entry it finds, so hand-dropping
-that one entry simply surfaces the next — the whole set must be narrowed at its source.
+`goal_maturity_member_groups`) returns a drafting **input**, never the answer. The narrowing
+step is `slice-series.sh narrow`: it takes a skeleton whose slices carry those unions un-narrowed
+and emits the candidate, matching every entry against the live `target`->`work_ref` difference
+with the same matcher `check` uses. It is a subcommand rather than prose because the step runs
+over several hundred paths, and two readings of one prose rule — exact-string intersection
+against glob matching — produce two different candidates from the same unions. An un-narrowed
+union produces `25 glob_empty` on declarations that are entirely accurate, and the refusal names
+only the first zero-hit entry it finds, so hand-dropping that one entry simply surfaces the next
+— the whole set must be narrowed at its source.
 
 The corollary is the repair direction, which is the part that gets reached for backwards: a
-`glob_empty` refusal is **always** fixed at the candidate level, by narrowing `paths`, and
-**never** by editing the implicated task's `file_scope`. Deleting a zero-hit entry from
-`file_scope` would destroy an accurate record of what that task touched in order to satisfy one
-cut, and would then break the next cut against a different target, where that same entry is live.
-A declared entry the narrowing cannot keep — one whose difference status is `D`, or that is
-absent from both refs — belongs in the slice's `old_path_claims`, which
-`ss_check_no_unclaimed_deletions` (exit 36) honors and `ss_check_assignment_and_globs`'s zero-hit
-scan (exit 25) is deliberately exempt from. Re-truing is per cut and ongoing, not a one-time
+`glob_empty` or `path_in_two_slices` refusal is **always** fixed at the candidate level, by
+narrowing `paths`, and **never** by editing the implicated task's `file_scope`. Deleting a
+zero-hit or shared entry from `file_scope` would destroy an accurate record of what that task
+touched in order to satisfy one cut, and would then break the next cut against a different
+target, where that same entry is live.
+Placement follows the two enumerations `check` runs. A declared path whose difference status is
+`D` stays in the slice's `paths`: a deletion is part of the `--name-only` enumeration
+`ss_check_assignment_and_globs` partitions, so it must be owned like any other path, and placed
+in `old_path_claims` instead it is owned by nothing (exit 23). A rename's OLD half belongs in the
+`old_path_claims` of the slice owning the NEW half: the old name is absent from that
+enumeration, so `paths` cannot hold it (exit 25), while `ss_check_no_unclaimed_deletions`
+(exit 36) honors the claim. A member task's declaration of either half is enough — `narrow`
+carries the other. An entry matching nothing in this cut's difference is dropped from the cut,
+not from the declaration. Re-truing is per cut and ongoing, not a one-time
 correction: a milestone whose members are long since archived keeps paying this cost on every new
 target, and that cost is a property of the declarations being durable, not a defect in them.
 
