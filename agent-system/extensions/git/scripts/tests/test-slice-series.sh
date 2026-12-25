@@ -5193,6 +5193,300 @@ else
   common_test_fail "done_ids: expected [\"MDONE2\"]" "$close_doneids"
 fi
 
+# =====================================================================
+# `narrow` -- turns a skeleton whose slices carry un-narrowed unions into a candidate `check`
+# accepts. One fixture repository carries every shape the rules name; each case below asserts on
+# `narrow`'s own output and, where stated, on `check` of the document it emitted.
+#
+# The difference this fixture produces (target -> work), 15 paths in the --name-only set:
+#   A  keep/k1.txt, keep/deep/k2.txt      one slice's directory entry, wholly owned
+#   A  dirA/x.txt, dirA/sub/y.txt         a directory entry against another slice's exact entry
+#   A  empty/z.txt                        a directory entry against a later slice's exact entry
+#   A  odd/[id]/p.txt, odd/plain.txt      a path containing a wildcard character
+#   M  shared/a.txt, shared/b.txt         two slices naming the same exact path
+#   A  solo/only.txt                      one slice's exact entry, also named by a pending claim
+#   D  gone/removed.txt                   a pure deletion
+#   R  old/name.txt -> fresh/renamed.txt  a rename whose halves share no substring
+#   A  specs/state.json                   under the standing hold-back
+#   A  later/pending.txt                  named only by a pending claim
+#   A  stray/unowned.txt                  named by nobody
+# =====================================================================
+make_repo_narrow() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  mkdir -p "$d/gone" "$d/old" "$d/shared"
+  echo base >"$d/README.md"
+  echo doomed >"$d/gone/removed.txt"
+  printf 'line one\nline two\nline three\nline four\n' >"$d/old/name.txt"
+  echo base >"$d/shared/a.txt"
+  echo base >"$d/shared/b.txt"
+  git -C "$d" add -- README.md gone/removed.txt old/name.txt shared/a.txt shared/b.txt >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/keep/deep" "$d/dirA/sub" "$d/empty" "$d/odd/[id]" "$d/solo" "$d/fresh" \
+    "$d/specs" "$d/later" "$d/stray"
+  echo one >"$d/keep/k1.txt"
+  echo one >"$d/keep/deep/k2.txt"
+  echo one >"$d/dirA/x.txt"
+  echo one >"$d/dirA/sub/y.txt"
+  echo one >"$d/empty/z.txt"
+  echo one >"$d/odd/[id]/p.txt"
+  echo one >"$d/odd/plain.txt"
+  echo changed >"$d/shared/a.txt"
+  echo changed >"$d/shared/b.txt"
+  echo one >"$d/solo/only.txt"
+  echo '{}' >"$d/specs/state.json"
+  echo one >"$d/later/pending.txt"
+  echo one >"$d/stray/unowned.txt"
+  git -C "$d" rm -q -- gone/removed.txt >/dev/null 2>&1
+  git -C "$d" mv old/name.txt fresh/renamed.txt
+  git -C "$d" add -- keep/k1.txt keep/deep/k2.txt dirA/x.txt dirA/sub/y.txt empty/z.txt \
+    'odd/[id]/p.txt' odd/plain.txt shared/a.txt shared/b.txt solo/only.txt specs/state.json \
+    later/pending.txt stray/unowned.txt >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+# narrow_skeleton -- three slices in series order (E, A, B) carrying un-narrowed unions, plus
+# one pending claim. E's only entry is a directory a later slice names exactly, so resolution
+# empties it.
+narrow_skeleton() {
+  cat <<EOF
+{
+  "series_id": "n1",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "E", "title": "E", "paths": ["empty/"], "depends_on": [], "over_bar_reason": "", "state": "proposed"},
+    {"id": "A", "title": "A", "paths": ["keep/", "dirA/", "empty/z.txt", "odd/", "shared/a.txt", "shared/b.txt", "solo/only.txt", "gone/removed.txt", "fresh/renamed.txt", "specs/state.json", "nowhere/missing.txt"], "depends_on": ["E"], "over_bar_reason": "", "state": "proposed"},
+    {"id": "B", "title": "B", "paths": ["dirA/sub/y.txt", "odd/plain.txt", "shared/a.txt", "shared/", "specs/state.json"], "depends_on": [], "over_bar_reason": "", "state": "proposed"}
+  ],
+  "pending_claims": [
+    {"id": "P", "paths": ["later/pending.txt", "solo/only.txt", "dirA/x.txt"]}
+  ]
+}
+EOF
+}
+
+# run_narrow <repo> <skeleton-json> -- sets NARROW_OUT (stdout only) and NARROW_CODE.
+run_narrow() {
+  local repo="$1" doc="$2"
+  NARROW_OUT="$(cd "$repo" && printf '%s' "$doc" | bash .claude/scripts/slice-series.sh narrow - 2>/dev/null)"
+  NARROW_CODE=$?
+}
+
+# narrow_paths <id> -- the emitted document's paths for one slice, compact JSON.
+narrow_paths() {
+  printf '%s' "$NARROW_OUT" | jq -c --arg id "$1" '.document.slices[] | select(.id == $id) | .paths'
+}
+
+repo="$(make_repo_narrow)"
+narrow_before="$(git -C "$repo" status --porcelain; git -C "$repo" rev-parse HEAD; git -C "$repo" for-each-ref)"
+run_narrow "$repo" "$(narrow_skeleton)"
+narrow_after="$(git -C "$repo" status --porcelain; git -C "$repo" rev-parse HEAD; git -C "$repo" for-each-ref)"
+if [ "$NARROW_CODE" -eq 0 ] \
+  && printf '%s' "$NARROW_OUT" | jq -e 'has("document") and has("report") and (.document | has("pending_claims") | not)' >/dev/null 2>&1 \
+  && [ "$narrow_before" = "$narrow_after" ]; then
+  common_test_pass "narrow: emits one {document, report} object, drops pending_claims from the document, and writes nothing"
+else
+  common_test_fail "narrow: output shape / writes-nothing" "exit=${NARROW_CODE} out=${NARROW_OUT}"
+fi
+
+# Case 1: a directory entry its slice wholly owns is kept verbatim; an exact entry with no
+# difference hit is dropped.
+a_paths="$(narrow_paths A)"
+if printf '%s' "$a_paths" | jq -e 'index("keep/") != null and index("nowhere/missing.txt") == null' >/dev/null 2>&1; then
+  common_test_pass "narrow case 1: a wholly owned directory entry is kept verbatim and an entry with no difference hit is dropped"
+else
+  common_test_fail "narrow case 1" "A.paths=${a_paths}"
+fi
+
+# Case 2: an entry under the standing hold-back is dropped from every slice, and the path is
+# not folded into not_landing either (the standing set already covers it).
+if printf '%s' "$NARROW_OUT" | jq -e '
+    ([.document.slices[].paths[]] | index("specs/state.json")) == null
+    and (.document.not_landing | index("specs/state.json")) == null
+    and .report.counts.standing == 1' >/dev/null 2>&1; then
+  common_test_pass "narrow case 2: a specs/ entry is dropped from every slice and left to the standing hold-back"
+else
+  common_test_fail "narrow case 2" "$(printf '%s' "$NARROW_OUT" | jq -c '.document | {slices: [.slices[] | {id, paths}], not_landing}')"
+fi
+
+# Case 3: a union naming only a rename's NEW half yields the OLD half in old_path_claims.
+if printf '%s' "$NARROW_OUT" | jq -e '
+    (.document.slices[] | select(.id == "A") | .old_path_claims) == ["old/name.txt"]
+    and (.document.slices[] | select(.id == "B") | .old_path_claims) == []' >/dev/null 2>&1; then
+  common_test_pass "narrow case 3: the slice owning a rename's new half receives the old half in old_path_claims"
+else
+  common_test_fail "narrow case 3" "$(printf '%s' "$NARROW_OUT" | jq -c '[.document.slices[] | {id, old_path_claims}]')"
+fi
+
+# Case 4: a pure deletion stays in paths, never in old_path_claims.
+if printf '%s' "$a_paths" | jq -e 'index("gone/removed.txt") != null' >/dev/null 2>&1; then
+  common_test_pass "narrow case 4: a declared pure deletion stays in the owning slice's paths"
+else
+  common_test_fail "narrow case 4" "A.paths=${a_paths}"
+fi
+
+# Case 5: two slices naming the same exact path -- the earlier slice in document order owns it.
+b_paths="$(narrow_paths B)"
+if printf '%s' "$a_paths" | jq -e 'index("shared/a.txt") != null and index("shared/b.txt") != null' >/dev/null 2>&1 \
+  && printf '%s' "$b_paths" | jq -e 'index("shared/a.txt") == null and index("shared/") == null' >/dev/null 2>&1 \
+  && printf '%s' "$NARROW_OUT" | jq -e '.report.shared | any(.path == "shared/a.txt" and .owner == "A" and .others == ["B"])' >/dev/null 2>&1; then
+  common_test_pass "narrow case 5: exact against exact goes to the earlier slice, and the path is reported shared"
+else
+  common_test_fail "narrow case 5" "A.paths=${a_paths} B.paths=${b_paths} shared=$(printf '%s' "$NARROW_OUT" | jq -c '.report.shared')"
+fi
+
+# Case 6: an exact entry beats a directory entry even when the directory's slice comes first,
+# and the directory entry is replaced by the individual paths its slice still owns.
+if printf '%s' "$b_paths" | jq -e 'index("dirA/sub/y.txt") != null' >/dev/null 2>&1 \
+  && printf '%s' "$a_paths" | jq -e 'index("dirA/") == null and index("dirA/x.txt") != null and index("dirA/sub/y.txt") == null' >/dev/null 2>&1; then
+  common_test_pass "narrow case 6: exact against directory goes to the exact claim and the directory entry is expanded"
+else
+  common_test_fail "narrow case 6" "A.paths=${a_paths} B.paths=${b_paths}"
+fi
+
+# Case 6b: an expanded path containing a wildcard character is emitted escaped, so it names
+# only itself. Only the opening bracket needs the escape: a closing bracket with no live opening
+# one is an ordinary character to both matchers.
+if printf '%s' "$a_paths" | jq -e 'index("odd/\\[id]/p.txt") != null and index("odd/") == null' >/dev/null 2>&1; then
+  common_test_pass "narrow case 6b: an expanded path containing a wildcard character is emitted glob-escaped"
+else
+  common_test_fail "narrow case 6b" "A.paths=${a_paths}"
+fi
+
+# Cases 7 and 8: a pending claim never takes a path from an included slice -- neither against
+# an included directory claim (dirA/x.txt) nor against an included exact claim (solo/only.txt).
+# Both are disclosed as pending_overlap. A path named ONLY by a pending claim is folded and
+# reported pending.
+if printf '%s' "$a_paths" | jq -e 'index("dirA/x.txt") != null and index("solo/only.txt") != null' >/dev/null 2>&1 \
+  && printf '%s' "$NARROW_OUT" | jq -e '
+      (.report.pending_overlap | map(.path)) == ["dirA/x.txt", "solo/only.txt"]
+      and (.report.pending_overlap | all(.owner == "A" and .pending == ["P"]))
+      and .report.pending == ["later/pending.txt"]
+      and (.document.not_landing | index("later/pending.txt")) != null' >/dev/null 2>&1; then
+  common_test_pass "narrow cases 7-8: a pending claim never takes a path from an included slice, and a pending-only path is folded and reported pending"
+else
+  common_test_fail "narrow cases 7-8" "A.paths=${a_paths} report=$(printf '%s' "$NARROW_OUT" | jq -c '.report | {pending_overlap, pending}')"
+fi
+
+# Case 10: a slice emptied by resolution is omitted, reported, and removed from depends_on.
+if printf '%s' "$NARROW_OUT" | jq -e '
+    ([.document.slices[].id]) == ["A", "B"]
+    and .report.omitted_slices == ["E"]
+    and (.document.slices[] | select(.id == "A") | .depends_on) == []' >/dev/null 2>&1; then
+  common_test_pass "narrow case 10: a slice emptied by resolution is omitted, reported, and dropped from depends_on"
+else
+  common_test_fail "narrow case 10" "$(printf '%s' "$NARROW_OUT" | jq -c '{ids: [.document.slices[] | {id, depends_on}], omitted: .report.omitted_slices}')"
+fi
+
+# Case 11a: an unowned modified/added path is folded and reported defect.
+if printf '%s' "$NARROW_OUT" | jq -e '
+    .report.defect == ["stray/unowned.txt"]
+    and (.document.not_landing | index("stray/unowned.txt")) != null
+    and .report.unclaimed_deletions == []' >/dev/null 2>&1; then
+  common_test_pass "narrow case 11a: an unowned added path is folded into not_landing and reported defect"
+else
+  common_test_fail "narrow case 11a" "$(printf '%s' "$NARROW_OUT" | jq -c '{nl: .document.not_landing, defect: .report.defect, u: .report.unclaimed_deletions}')"
+fi
+
+# The emitted document passes check, with the counts the fixture's own table predicts:
+# 12 owned, 3 not landing (two folded, one standing).
+emitted="$(printf '%s' "$NARROW_OUT" | jq -c '.document')"
+run_ss_stdin "$repo" "$emitted" check
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^OK$' \
+  && printf '%s' "$LAST_OUT" | grep -q '^assigned=12 unassigned=0 in_two_slices=0 not_landing=3$'; then
+  common_test_pass "narrow: check accepts the emitted document (covers cases 3, 4, 5 and 6b at check time), assigned=12 unassigned=0 in_two_slices=0"
+else
+  common_test_fail "narrow: check of the emitted document" "expected exit 0 with assigned=12 unassigned=0 in_two_slices=0 not_landing=3, got exit ${LAST_CODE}: ${LAST_OUT}"
+fi
+
+# Negative control for the case above: the SAME skeleton, un-narrowed, is refused by check --
+# so the pass above is narrow's doing, not the fixture's.
+run_ss_stdin "$repo" "$(narrow_skeleton | jq -c 'del(.pending_claims)')" check
+if [ "$LAST_CODE" -ne 0 ]; then
+  common_test_pass "narrow: the un-narrowed skeleton itself is refused by check (exit ${LAST_CODE}), so the passing check above is narrow's own effect"
+else
+  common_test_fail "narrow: un-narrowed negative control" "expected a refusal, got exit 0: ${LAST_OUT}"
+fi
+
+# Case 12: narrow on its own emitted document reproduces that document.
+first_doc="$(printf '%s' "$NARROW_OUT" | jq -S '.document')"
+run_narrow "$repo" "$emitted"
+second_doc="$(printf '%s' "$NARROW_OUT" | jq -S '.document')"
+if [ "$NARROW_CODE" -eq 0 ] && [ -n "$first_doc" ] && [ "$first_doc" = "$second_doc" ]; then
+  common_test_pass "narrow case 12: running narrow on its own emitted document reproduces that document"
+else
+  common_test_fail "narrow case 12" "exit=${NARROW_CODE} first=${first_doc} second=${second_doc}"
+fi
+
+# Case 11b: an unowned D path is left unclaimed and reported, and check still refuses it by
+# name (36). Same repository, the deletion's declaration removed from the skeleton.
+run_narrow "$repo" "$(narrow_skeleton | jq -c '.slices[1].paths -= ["gone/removed.txt"]')"
+emitted="$(printf '%s' "$NARROW_OUT" | jq -c '.document')"
+run_ss_stdin "$repo" "$emitted" check
+if printf '%s' "$NARROW_OUT" | jq -e '
+    .report.unclaimed_deletions == [{"path": "gone/removed.txt", "status": "D"}]
+    and (.document.not_landing | index("gone/removed.txt")) == null' >/dev/null 2>&1 \
+  && [ "$LAST_CODE" -eq 36 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "REFUSED: slice-series.sh: unclaimed_deletion_or_rename:.*gone/removed.txt"; then
+  common_test_pass "narrow case 11b: an unowned deletion is reported unclaimed, never folded, and check still refuses it with exit 36"
+else
+  common_test_fail "narrow case 11b" "report=$(printf '%s' "$NARROW_OUT" | jq -c '.report.unclaimed_deletions') check exit=${LAST_CODE}: ${LAST_OUT}"
+fi
+
+# Case 11c: a rename whose NEW half nobody owns -- the new half is folded as defect and the old
+# half is reported unclaimed with status R.
+run_narrow "$repo" "$(narrow_skeleton | jq -c '.slices[1].paths -= ["fresh/renamed.txt"]')"
+if printf '%s' "$NARROW_OUT" | jq -e '
+    .report.unclaimed_deletions == [{"path": "old/name.txt", "status": "R"}]
+    and (.report.defect | index("fresh/renamed.txt")) != null
+    and (.document.slices[] | select(.id == "A") | .old_path_claims) == []' >/dev/null 2>&1; then
+  common_test_pass "narrow case 11c: a rename nobody owns folds its new half and reports its old half unclaimed"
+else
+  common_test_fail "narrow case 11c" "$(printf '%s' "$NARROW_OUT" | jq -c '.report | {unclaimed_deletions, defect}')"
+fi
+
+# One-level `dir/*` shape: wholly owned, but it reaches a path nested below its own directory,
+# which check refuses (40) because build's matcher would drop it. narrow replaces the entry with
+# the individual paths, and check accepts the result.
+run_narrow "$repo" "$(narrow_skeleton | jq -c '.slices[1].paths |= map(if . == "keep/" then "keep/*" else . end)')"
+emitted="$(printf '%s' "$NARROW_OUT" | jq -c '.document')"
+run_ss_stdin "$repo" "$emitted" check
+if printf '%s' "$NARROW_OUT" | jq -e '
+    (.document.slices[] | select(.id == "A") | .paths) as $p
+    | ($p | index("keep/*")) == null and ($p | index("keep/k1.txt")) != null and ($p | index("keep/deep/k2.txt")) != null' >/dev/null 2>&1 \
+  && [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "narrow: a one-level dir/* entry reaching a nested path is replaced by the individual paths, and check accepts it (no exit 40)"
+else
+  common_test_fail "narrow: one-level dir/* expansion" "A.paths=$(narrow_paths A) check exit=${LAST_CODE}: ${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# Usage and refusal surface: no document argument is a usage error; a cut_commit-bearing slice
+# is refused by name, since it has no paths to narrow.
+repo="$(make_repo)"
+run_ss "$repo" narrow
+if [ "$LAST_CODE" -eq 2 ]; then
+  common_test_pass "narrow with no document argument exits 2 (usage)"
+else
+  common_test_fail "narrow with no document argument" "expected exit 2, got ${LAST_CODE}: ${LAST_OUT}"
+fi
+work_tip="$(git -C "$repo" rev-parse "$BRANCH_WORK")"
+run_ss_stdin "$repo" "$(base_doc | jq -c --arg c "$work_tip" '.slices = [{"id": "c1", "title": "c1", "cut_commit": $c, "depends_on": [], "state": "proposed"}]')" narrow
+assert_refusal "narrow refuses a cut_commit-bearing slice with document_invalid, exit 10" 10 document_invalid
+rm -rf "$repo"
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
