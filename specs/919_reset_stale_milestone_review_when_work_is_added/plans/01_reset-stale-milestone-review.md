@@ -1,7 +1,7 @@
 # Implementation Plan: Task #919
 
 - **Task**: 919 - Reset stale milestone review when work is added
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light tier; `route_verdict.verdict = light_plan`)

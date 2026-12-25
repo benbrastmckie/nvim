@@ -3603,7 +3603,7 @@
     {
       "project_number": 919,
       "project_name": "reset_stale_milestone_review_when_work_is_added",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished",
       "description": "A milestone that gains work after its slice merged keeps `review.state = \"merged\"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.\n\nEFFICIENCY CLASS: (c) recurring cost -- runs in every `state-write.sh` locked transform.\n\nCAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {\"state\": \"merged\"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.\n\nSECOND CAUSE. `roadmap_milestones[].batches[].task_ids` keeps a member after that task reaches a terminal status. `orchestrate-suggest-next-batch.sh` then finds every member of the batch not ready, skips the whole batch, and falls through to a mechanical option. `lint-roadmap-batch-proposals.sh` detects the condition and only reports it -- \"roadmap authoring should drop them\" -- leaving the repair to a hand-run `/roadmap`. Observed 2026-12-24: regeneration ran three times in one session and authored batches 1 and 2 still listed completed tasks 877, 907 and 898; both rendered as \"skipped (every member not ready)\".\n\nEVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as \"completed, ready to slice\".\n\nWHAT TO CHANGE.\n- `state-write.sh`: every sanctioned writer passes through it (member adds in `commands/task.md`, `meta-builder-agent.md`, `skill-fix-it` and `skill-spawn`; reopening by `roadmap-agent` or a direct call). Inside the existing locked transform, compare each milestone before and after. If its review was `merged` before and it was reopened or gained a member, drop the carried-over `review` and print one line naming the milestone. The SAME before/after milestone comparison also drops any member whose status is `completed`, `abandoned` or `expanded` from `batches[].task_ids`, printing one line naming the milestone and the dropped members -- the same reporting convention the review reset already uses. Siting the prune in the locked transform, rather than at regeneration time, is deliberate: it repairs the stored batch so every reader gets a correct one, instead of each reader re-deriving it, and it keeps a single writer deciding what a batch contains. Leave the rest of the store untouched. The planner may choose another single shared point, but not per-caller resets.\n- `lint/lint-roadmap-batch-proposals.sh`: its terminal-member finding becomes a check that the prune ran, not the only line of defence.\n- `validate-state.sh`: warn when a milestone has `progress.status` `active` and `review.state` `merged`, to catch stores already in this state.\n- `roadmap-agent.md`: it says to write `review` only on an explicit instruction. State that the write layer performs this one reset, so the agent neither does it by hand nor restores the old value.\n- `roadmap-format.md`: record the reset beside the rule that omits merged milestones.\n\nDOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone. Pruning never deletes a batch's authored identity or its label, and never reorders surviving members.\n\nDONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case. A `state-write.sh` transform that takes a task to a terminal status leaves no terminal member in any authored batch; a batch emptied entirely by pruning is visibly accounted for rather than silently skipped; the lint reports zero terminal-member findings on a freshly written store; tests cover a partly-terminal batch, a wholly-terminal batch, and a batch with no terminal members. Before-and-after timings of a write touching no milestone are recorded, with verdicts unchanged.\n\nRemoves: the hand edit of `.review` after every reopen, and the hand-run `/roadmap` that clears terminal batch members the lint only reports. Net: about +140 lines, mostly tests.",
@@ -3687,7 +3687,7 @@
         "rationale": "only a shared file (validate-state.sh) links it, and that points to both M7 and M18"
       },
       "created": "2026-12-24T02:09:53Z",
-      "last_updated": "2026-12-25T03:00:49Z",
+      "last_updated": "2026-12-25T04:18:27Z",
       "audit_verdict": {
         "proposal": {
           "id": "reset_stale_milestone_review_when_work_is_added",
@@ -4337,11 +4337,12 @@
       },
       "batches": [
         {
-          "task_ids": [
-            919
-          ],
+          "task_ids": [],
           "description": "Alone at the end: a reopened milestone stops reporting a merge it has outlived",
-          "rationale": "Wave 3 -- predecessors 593 (M7) and 798 (M18). Given its own milestone rather than folded into M7 or M18: neither of their gates names review-state freshness, and folding it into M7 would have forced M7 above M18 and inverted the owner's urgency tiers."
+          "rationale": "Wave 3 -- predecessors 593 (M7) and 798 (M18). Given its own milestone rather than folded into M7 or M18: neither of their gates names review-state freshness, and folding it into M7 would have forced M7 above M18 and inverted the owner's urgency tiers.",
+          "done_ids": [
+            919
+          ]
         }
       ]
     },
