@@ -13,8 +13,9 @@ next_project_number: 926
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919,924 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923,925 | 887,888,916,918,924 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,919 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923,924 | 887,888,916,918,919 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 3 | 925 | 924 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -44,9 +45,9 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-919 [PLANNED] — Repair a milestone's stale state at the write layer: a merged...
-924 [PLANNED] — Next-batch surfaces lead with the milestone's aim and the...
-  └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
+919 [IMPLEMENTING] — Repair a milestone's stale state at the write layer: a merged...
+  └─ 924 [PLANNED] — Next-batch surfaces lead with the milestone's aim and the...
+    └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -98,10 +99,11 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #919 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 919
 - **Plan**: [924_next_batch_surfaces_lead_with_milestone_aim/plans/01_next-batch-aim-led-render.md]
 
 **Description**: Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.
@@ -254,7 +256,7 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 ---
 
 ### 919. Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798

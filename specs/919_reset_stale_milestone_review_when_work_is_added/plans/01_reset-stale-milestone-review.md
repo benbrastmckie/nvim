@@ -1,7 +1,7 @@
 # Implementation Plan: Task #919
 
 - **Task**: 919 - Reset stale milestone review when work is added
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (light tier; `route_verdict.verdict = light_plan`)
@@ -149,38 +149,43 @@ edge: Phases 1 and 2 build the SAME new comparison block in `state-write.sh` (2 
 introduces), Phase 3's Check 13 clause (a) adjustment is only correct once Phase 2's `done_ids`
 schema exists, and Phase 4 documents a schema both must already carry.
 
-### Phase 1: Reset a carried-over merged review at the write layer [NOT STARTED]
+### Phase 1: Reset a carried-over merged review at the write layer [COMPLETED]
 
 **Goal**: Inside `state-write.sh`'s existing locked transform, compare each milestone before and
 after the caller's filter; where its review was `merged` before and it has been reopened or has
 gained a member, drop the carried-over `review` and print one line naming the milestone.
 
 **Tasks**:
-- [ ] Capture a PRE-transform milestone snapshot inside the mutex, beside the existing
+- [x] Capture a PRE-transform milestone snapshot inside the mutex, beside the existing
       `AUDIT_PRE_NUMBERS` capture: per milestone id, `review.state`, `progress.status`, and the
       sorted union of `batches[].task_ids`. Gate it exactly as `AUDIT_PRE_NUMBERS` is gated
       (`IS_DEFAULT_TARGET == true` and `INIT_MODE == false`), and early-out to a cheap empty
-      value when the pre-transform store carries no `roadmap_milestones`.
-- [ ] After the `jq empty` validation and before the atomic replace, compute the same projection
+      value when the pre-transform store carries no `roadmap_milestones`. *(completed: also
+      captures a PRE-transform `active_projects` status map and each milestone's `done_ids`
+      union, additive fields Phase 2's prune predicate and disclosure line need from the same
+      single read)*
+- [x] After the `jq empty` validation and before the atomic replace, compute the same projection
       over `$STAGE_FILE` and derive the reset set: a milestone whose pre-state `review.state` was
       exactly `merged` AND which either (i) had `progress.status == "closed"` before and does not
       now, or (ii) has at least one member id in its post union that is absent from its pre
       union.
-- [ ] Apply the reset by deleting the whole `review` key from each such milestone in the staged
+- [x] Apply the reset by deleting the whole `review` key from each such milestone in the staged
       result, via a private `mktemp`-then-`mv`, matching `alloc_regenerate_cache`'s
       never-half-written discipline. Leave every other milestone and the rest of the store
       byte-identical.
-- [ ] Print one line per reset milestone to stderr, naming the milestone id and which trigger
+- [x] Print one line per reset milestone to stderr, naming the milestone id and which trigger
       fired (reopened / gained member).
-- [ ] Add the new behaviour to `scripts/state-write.sh`'s usage header, in the same register as
+- [x] Add the new behaviour to `scripts/state-write.sh`'s usage header, in the same register as
       the `--allocate-into` and audit-evidence-gate entries already there.
-- [ ] Tests in `scripts/tests/test-state-write-roadmap-regen.sh`: a reopen of a merged milestone
+- [x] Tests in `scripts/tests/test-state-write-roadmap-regen.sh`: a reopen of a merged milestone
       resets; a member add to a merged milestone resets; a member add whose added task is ALREADY
       completed still resets (the EVIDENCE case); an unchanged merged milestone is untouched; a
       `slice-series.sh`-shaped close (status to `closed`, `review` set to `merged`, no member
       change) leaves `review` intact; a milestone whose review state is `prepared`/`in_review`/
       `approved` is untouched; a write touching no milestone at all leaves the store
-      byte-identical outside the caller's own change.
+      byte-identical outside the caller's own change. *(completed: 20/20 passing, including a
+      case 10b covering the pre-existing-settled-data boundary Phase 2's prune predicate
+      introduced)*
 
 **Timing**: 1.5 hours
 
@@ -225,28 +230,43 @@ the same batch, and teach the three derivations that read `task_ids` as full mem
 `task_ids + done_ids` instead.
 
 **Tasks**:
-- [ ] Enumerate, at HEAD, every reader of `roadmap_milestones[].batches[].task_ids` and classify
+- [x] Enumerate, at HEAD, every reader of `roadmap_milestones[].batches[].task_ids` and classify
       each as reading it for RUNNABLE membership or for FULL membership. Record the enumeration
       in the implementation summary; it is the evidence for this phase's Scope Hypothesis.
-- [ ] Extend the post-transform comparison to compute, per batch, the members whose post-state
+      *(completed: enumeration found FOUR MORE full-membership readers beyond the three the plan
+      named -- `lib/milestone-maturity-lib.sh` (4 call sites: `milestone_maturity_evaluate`'s
+      vacuity guard, `milestone_maturity_member_file_scope`, `milestone_maturity_member_report`,
+      and `milestone_maturity_evaluate_goal`'s b/b_done), `orchestrate-conclusion-roadmap.sh`'s
+      `TASK_TO_MILESTONE_JSON`, and `agent-system/extensions/git/scripts/slice-series.sh`'s
+      PR-body member-titles and milestone-close candidate predicate. All seven are fixed, per the
+      Scope Hypothesis's own instruction to add a found fourth reader to this phase's file list
+      rather than defer it; file_scope was widened via `update-task-status.sh preflight
+      --file-scope-add` before editing outside the originally declared scope.)*
+- [x] Extend the post-transform comparison to compute, per batch, the members whose post-state
       status is `completed`, `abandoned` or `expanded`, and move each from `task_ids` into
       `done_ids` on that same batch object. Preserve the order of surviving `task_ids` members
       exactly; never touch `description`, `rationale`, or `flags`; never remove the batch.
-- [ ] Print one line per affected milestone naming the milestone and the moved members, using the
+      *(completed: additionally gated on a genuine transition -- a member already both terminal
+      AND already a declared member before this write is left untouched, so an unrelated write
+      never disturbs data an earlier write already settled; see test-state-write-roadmap-regen.sh
+      case 10b/11.)*
+- [x] Print one line per affected milestone naming the milestone and the moved members, using the
       same reporting convention Phase 1's reset line establishes.
-- [ ] `roadmap-integration.sh`: make `$members` the union of each batch's `task_ids` and
+- [x] `roadmap-integration.sh`: make `$members` the union of each batch's `task_ids` and
       `done_ids`, so `t`, `t_done`, `derived_complete` and the rendered "done of total" line keep
       their present meanings. The batch's own runnable/ready derivation keeps reading `task_ids`
       only.
-- [ ] `milestone-review-handoff.sh`: make `DERIVE_JQ`'s per-batch `ids` the same union, so
+- [x] `milestone-review-handoff.sh`: make `DERIVE_JQ`'s per-batch `ids` the same union, so
       `t_ids`, the `open` split, `b_done` and the integration-branch resolution keep their
-      present meanings.
-- [ ] Tests: a partly-terminal batch (surviving members keep their order, terminal ones land in
+      present meanings. *(completed: GOAL_DERIVE_JQ's own identical per-batch shape updated too)*
+- [x] Tests: a partly-terminal batch (surviving members keep their order, terminal ones land in
       `done_ids`); a wholly-terminal batch (`task_ids` empty, `done_ids` complete, batch object
       and label intact); a batch with no terminal members (byte-identical); a milestone whose
       every member went terminal still renders "completed, ready to slice" with the correct done
       count; `milestone-review-handoff.sh` still resolves a branch and lists every task for such
-      a milestone.
+      a milestone. *(completed: plus new coverage in test-milestone-maturity-lib.sh (+4 cases),
+      test-orchestrate-conclusion-roadmap.sh (+1 case), and test-slice-series.sh (+2 cases) for
+      the four additional full-membership readers found in enumeration)*
 
 **Timing**: 1.5 hours
 
@@ -298,21 +318,25 @@ together with `review.state == "merged"`, and Check 13 clause (a) is aligned wit
 schema Phase 2 introduced.
 
 **Tasks**:
-- [ ] Add a WARN to Check 13 for a milestone whose `progress.status` is `active` while its
+- [x] Add a WARN to Check 13 for a milestone whose `progress.status` is `active` while its
       `review.state` is `merged`, naming the milestone id and the remedy (the write layer now
       resets it; a store predating that needs one write to clear it). Inherit Check 13's existing
       WARN-only posture and its PROMOTION CRITERION; do not promote it.
-- [ ] Align clause (a): a member in `done_ids` is a recorded completion, not a batch member
+- [x] Align clause (a): a member in `done_ids` is a recorded completion, not a batch member
       awaiting dispatch -- state the distinction in the clause's inline documentation so a future
       reader does not re-derive Phase 2's reasoning, and confirm the clause's abandoned/expanded
-      and closed-milestone arms behave correctly against a batch carrying `done_ids`.
-- [ ] Add the `done_ids` field itself to Check 13's shape validation: present-and-an-array when
+      and closed-milestone arms behave correctly against a batch carrying `done_ids`. *(completed:
+      also fixed a live false-positive the done_ids split exposed -- clause (a)'s own
+      "empty or missing task_ids array" finding now requires done_ids ALSO empty, since a wholly-
+      pruned batch is done, not empty)*
+- [x] Add the `done_ids` field itself to Check 13's shape validation: present-and-an-array when
       present, every member a resolvable project number, and no id appearing in both `task_ids`
       and `done_ids` on the same batch.
-- [ ] Tests in `scripts/tests/test-validate-state.sh`: the stale combination WARNs; an `active`
+- [x] Tests in `scripts/tests/test-validate-state.sh`: the stale combination WARNs; an `active`
       milestone with no `review` does not; a `closed` milestone with `review.state == "merged"`
       does not; a batch carrying a well-formed `done_ids` produces no finding; an id present in
-      both `task_ids` and `done_ids` WARNs.
+      both `task_ids` and `done_ids` WARNs. *(completed: 8 new cases, 147/147 passing; base-mode
+      exit code against the live specs/state.json confirmed byte-identical output before/after)*
 
 **Timing**: 45 minutes
 
@@ -353,28 +377,37 @@ the rule that omits merged milestones, and records `done_ids` in its field table
 timing obligation and the 924-territory follow-up are discharged here.
 
 **Tasks**:
-- [ ] `roadmap-agent.md`: extend the `**review**` bullet (the "write only on an explicit
+- [x] `roadmap-agent.md`: extend the `**review**` bullet (the "write only on an explicit
       instruction" instruction) to state that `state-write.sh` drops a carried-over `merged`
       review when a milestone is reopened or gains a member, and that the agent must neither
       perform that reset by hand nor re-author the removed value. Add a matching note that
-      `done_ids` is written by the write layer, never authored.
-- [ ] `roadmap-format.md`: record the reset beside the omission rule (the "leaves the file
+      `done_ids` is written by the write layer, never authored. *(completed: also rewrote the
+      adjacent "Completed members stay while a milestone is open" bullet, which described the
+      pre-task-919 manual convention this task replaces)*
+- [x] `roadmap-format.md`: record the reset beside the omission rule (the "leaves the file
       entirely once its `review.state` is `merged`" paragraph and the companion row in the
       not-rendered table), and add `roadmap_milestones[].batches[].done_ids` to the field table
       as write-layer-maintained and not rendered.
-- [ ] Review `roadmap-format.md`'s own registration description: its `index-entries.json` entry's
+- [x] Review `roadmap-format.md`'s own registration description: its `index-entries.json` entry's
       `summary` (path `formats/roadmap-format.md`). Read that summary against the amended content
       and reach a stated conclusion -- amend it or record explicitly why no change is required.
       `README.md` carries no row for this file; confirm that and state it rather than assuming.
-- [ ] Record before-and-after timings of a `state-write.sh` write touching no milestone, with
+      *(completed: no change required -- the existing summary already describes "derived
+      milestone completion and the merged exit" and "what is deliberately not rendered" at the
+      file-scope level this amendment stays within; confirmed README.md and
+      agent-system/extensions/core/README.md both carry no row for this file)*
+- [x] Record before-and-after timings of a `state-write.sh` write touching no milestone, with
       verdicts, per the DONE WHEN clause. Use `scripts/tests/test-state-write-regen-timing.sh`'s
       existing harness if it fits; otherwise time the same invocation at the task's starting
       commit and at HEAD and record both figures with the measurement command beside them.
-- [ ] Record the 924-territory follow-up (D1 consequence 2): a batch left with empty `task_ids`
+      *(completed: harness did not fit (no milestone concept); measured directly -- see
+      Verification below)*
+- [x] Record the 924-territory follow-up (D1 consequence 2): a batch left with empty `task_ids`
       by pruning is still skipped silently by `orchestrate-suggest-next-batch.sh`'s
       `[ -z "$task_ids_csv" ] && continue`. State it as a follow-up for `/roadmap` or a successor
       record, naming the durable anchor (`suggest_from_roadmap_batches()` in
       `scripts/orchestrate-suggest-next-batch.sh`), never as work this task performed.
+      *(completed: recorded via issue-record.sh, class follow-up-recorded)*
 
 **Timing**: 45 minutes
 

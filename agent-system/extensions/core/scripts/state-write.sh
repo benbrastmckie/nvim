@@ -150,6 +150,28 @@
 #                   real round's history entry: every real `dispatch_seq` is minted starting from
 #                   1.
 #
+# Milestone staleness reset/prune (always-on side effect, no flag -- every DEFAULT-target,
+# non-`--init` write to a store carrying `roadmap_milestones` pays for it): INSIDE the same
+# mutex, AFTER the caller's own jq transform and BEFORE the atomic replace, this script compares
+# each milestone's PRE-transform review/progress/membership against its POST-transform shape.
+#   - Review reset: a milestone whose `review.state` was exactly `merged` before the write, and
+#     which either (a) had `progress.status == "closed"` before and does not now (reopened), or
+#     (b) gained a member not present in its pre-transform batches union (even an already-
+#     completed one), has its whole `review` key dropped. One line prints to stderr per reset,
+#     naming the milestone id and which trigger fired. A `slice-series.sh`-shaped close (status
+#     to `closed`, `review` set to `merged`, no member change) satisfies neither trigger and is
+#     untouched -- this is a RESET, never a re-author of the value an operator or agent set.
+#   - Terminal-member prune: unconditionally, on every such write (not gated to a transition that
+#     happened in THIS write), any `batches[].task_ids` member whose CURRENT `active_projects`
+#     status is `completed`/`abandoned`/`expanded` moves into a sibling `batches[].done_ids`
+#     array on the same batch object, preserving the order of surviving `task_ids` members
+#     exactly and never touching `description`/`rationale`/`flags`. One line prints to stderr per
+#     affected milestone, naming the milestone and the moved members. `task_ids + done_ids`
+#     remains a batch's full authored membership (what a done-count/completion-derivation/
+#     review-handoff reader sums); `task_ids` alone is its runnable membership.
+# Both operations early-out to a no-op, paying only one cheap jq read, when the PRE-transform
+# store carries no `roadmap_milestones` at all.
+#
 # Exit codes:
 #   0 - success (write applied, or --dry-run preview)
 #   1 - usage error (missing filter, missing --session-id, malformed --arg/--argjson, one of the
@@ -1057,6 +1079,39 @@ if [ "$IS_DEFAULT_TARGET" = true ] && [ "$INIT_MODE" = false ]; then
   AUDIT_PRE_NUMBERS="$(jq -c '[.active_projects[]?.project_number] | map(select(type == "number"))' "$STATE_FILE")"
 fi
 
+# --- Milestone staleness reset/prune: capture the PRE-transform roadmap_milestones projection
+# INSIDE the mutex, gated identically to the audit-evidence gate above. Early-outs to a cheap
+# '[]' when the pre-transform store carries no roadmap_milestones at all, so a write touching no
+# milestone pays only this one jq read for the rest of this mechanism (see the post-transform
+# block below, gated on this same value). Per milestone: its review state, its progress status
+# (for the reopen trigger), and the sorted, deduplicated union of every batch's task_ids (for the
+# gained-member trigger) -- never done_ids, which is write-layer-maintained and carries no
+# "gained a member" signal of its own. Alongside it, a PRE-transform active_projects status map
+# (never gated separately -- computed in the SAME jq call, same gate, same single read), used
+# below to tell a member that GENUINELY went terminal or was newly declared a member in THIS
+# write (prunable) from one that was already terminal AND already a declared member before this
+# write started (left alone -- pruning is a reaction to a write's own transform, never a
+# background sweep that silently rewrites a prior write's untouched, already-settled data). ---
+ROADMAP_PRE_PROJECTION='[]'
+ROADMAP_PRE_STATMAP='{}'
+if [ "$IS_DEFAULT_TARGET" = true ] && [ "$INIT_MODE" = false ]; then
+  ROADMAP_PRE_COMBINED="$(jq -c '
+    { milestones:
+        (if ((.roadmap_milestones // []) | length) == 0 then []
+         else
+           [ (.roadmap_milestones // [])[] |
+             { id: (.id | tostring),
+               review_state: (.review.state // "none"),
+               status: (.progress.status // ""),
+               member_ids: ([ (.batches // [])[] | (.task_ids // [])[] ] | unique | sort),
+               done_ids: ([ (.batches // [])[] | (.done_ids // [])[] ] | unique | sort) } ]
+         end),
+      statmap: (reduce (.active_projects // [])[] as $t ({}; .[($t.project_number | tostring)] = ($t.status // ""))) }
+  ' "$STATE_FILE")"
+  ROADMAP_PRE_PROJECTION="$(printf '%s' "$ROADMAP_PRE_COMBINED" | jq -c '.milestones')"
+  ROADMAP_PRE_STATMAP="$(printf '%s' "$ROADMAP_PRE_COMBINED" | jq -c '.statmap')"
+fi
+
 # --- Staging: private mktemp under specs/tmp/, never a fixed shared path, never per-target ---
 mkdir -p "$TMP_DIR"
 STAGE_FILE=$(mktemp "$TMP_DIR/state-write.XXXXXX") || {
@@ -1228,6 +1283,106 @@ if [ "$IS_DEFAULT_TARGET" = true ] && [ "$INIT_MODE" = false ]; then
     fi
     mv "$AUDIT_RECORD_TMP" "$STAGE_FILE"
   fi
+fi
+
+# --- Milestone staleness reset/prune: post-transform comparison and apply (still inside the
+# mutex, still before the atomic replace -- a failure here leaves $STATE_FILE untouched exactly
+# like every gate above). See the PRE-transform capture above for the projection shape and the
+# usage header for the full behavioral contract. Gated on the PRE-transform projection alone
+# (never re-checked against the post-transform store), so a write that touched no milestone pays
+# nothing beyond the one cheap read already taken above. ---
+if [ "$ROADMAP_PRE_PROJECTION" != '[]' ]; then
+  ROADMAP_RESET_IDS="$(jq -c -n --argjson pre "$ROADMAP_PRE_PROJECTION" --slurpfile stage "$STAGE_FILE" '
+    ($stage[0]) as $staged |
+    [ $pre[] | select(.review_state == "merged") | . as $p |
+      ( ($staged.roadmap_milestones // [])[] | select((.id | tostring) == $p.id) ) as $m |
+      select($m != null) |
+      ( [ ($m.batches // [])[] | (.task_ids // [])[] ] | unique | sort ) as $post_members |
+      ( (($m.progress.status // "") == "closed") | not ) as $post_not_closed |
+      if ($p.status == "closed") and $post_not_closed then
+        {id: $p.id, trigger: "reopened"}
+      elif (($post_members - $p.member_ids) | length) > 0 then
+        {id: $p.id, trigger: "gained member"}
+      else empty end
+    ]
+  ')"
+
+  ROADMAP_RESET_ID_LIST="$(printf '%s' "$ROADMAP_RESET_IDS" | jq -c '[.[].id]')"
+
+  ROADMAP_APPLY_TMP="$(mktemp "${STAGE_FILE}.roadmap.XXXXXX")" || {
+    echo "Error: milestone staleness reset/prune: failed to create a private apply temp file; $STATE_FILE was NOT modified." >&2
+    exit 3
+  }
+  if ! jq --argjson reset_ids "$ROADMAP_RESET_ID_LIST" \
+         --argjson pre "$ROADMAP_PRE_PROJECTION" --argjson pre_statmap "$ROADMAP_PRE_STATMAP" '
+    def is_terminal: . == "completed" or . == "abandoned" or . == "expanded";
+    (reduce (.active_projects // [])[] as $t ({}; .[($t.project_number | tostring)] = ($t.status // ""))) as $statmap |
+    ($pre | map({key: .id, value: .member_ids}) | from_entries) as $pre_members |
+    .roadmap_milestones |= (
+      if ((. // []) | length) == 0 then . else
+        map(
+          (.id | tostring) as $mid |
+          (if ($reset_ids | index($mid)) != null then del(.review) else . end)
+          | ($pre_members[$mid] // null) as $pre_ids
+          | .batches |= (
+              if ((. // []) | length) == 0 then . else
+                map(
+                  ((.task_ids // [])) as $ids |
+                  # Prunable: currently terminal, AND either newly declared a member of this
+                  # milestone in this write ($pre_ids has no record of it, including a
+                  # brand-new milestone where $pre_ids is null), or its active_projects status
+                  # was itself non-terminal before this write (a genuine transition THIS write
+                  # performed). A member that was already both a declared member AND already
+                  # terminal before this write started is left exactly as it stood -- pruning
+                  # reacts to this writes own transform, it is never a background sweep over
+                  # data an earlier write already settled.
+                  ( [ $ids[] | select(. as $id |
+                        (($statmap[$id | tostring] // "") | is_terminal)
+                        and ( ($pre_ids == null)
+                              or (($pre_ids | index($id)) == null)
+                              or (($pre_statmap[$id | tostring] // "") | is_terminal | not) )
+                      ) ] ) as $newly_done |
+                  if ($newly_done | length) == 0 then .
+                  else
+                    . + {
+                      task_ids: ( [ $ids[] | select(. as $id | ($newly_done | index($id)) == null) ] ),
+                      done_ids: ((.done_ids // []) + $newly_done)
+                    }
+                  end
+                )
+              end
+            )
+        )
+      end
+    )
+  ' "$STAGE_FILE" > "$ROADMAP_APPLY_TMP" 2>/dev/null; then
+    rm -f "$ROADMAP_APPLY_TMP"
+    echo "Error: milestone staleness reset/prune: failed to apply the reset/prune to the staged result; $STATE_FILE was NOT modified." >&2
+    exit 3
+  fi
+  mv "$ROADMAP_APPLY_TMP" "$STAGE_FILE"
+
+  # Printed disclosure, one line per affected milestone -- the review reset first (the only
+  # milestones ROADMAP_RESET_IDS names), the prune second (derived fresh from the now-applied
+  # STAGE_FILE so the printed member list is exactly what moved).
+  while IFS=$'\t' read -r _rm_id _rm_trigger; do
+    [ -n "$_rm_id" ] || continue
+    echo "state-write.sh: milestone ${_rm_id}: dropped carried-over merged review (${_rm_trigger})" >&2
+  done < <(printf '%s' "$ROADMAP_RESET_IDS" | jq -r '.[] | [.id, .trigger] | @tsv')
+
+  while IFS=$'\t' read -r _pr_id _pr_members; do
+    [ -n "$_pr_id" ] || continue
+    echo "state-write.sh: milestone ${_pr_id}: pruned terminal batch member(s) into done_ids: ${_pr_members}" >&2
+  done < <(jq -r --argjson pre "$ROADMAP_PRE_PROJECTION" '
+    ($pre | map({key: .id, value: (.done_ids // [])}) | from_entries) as $pre_done_map |
+    (.roadmap_milestones // [])[] |
+    (.id | tostring) as $mid |
+    ( [ (.batches // [])[] | (.done_ids // [])[] ] ) as $post_done |
+    ( $pre_done_map[$mid] // [] ) as $pre_done |
+    ( [ $post_done[] | select(. as $d | ($pre_done | index($d)) == null) ] ) as $moved |
+    select(($moved | length) > 0) |
+    [$mid, ($moved | map(tostring) | join(","))] | @tsv
+  ' "$STAGE_FILE")
 fi
 
 # --- Atomic replace ---

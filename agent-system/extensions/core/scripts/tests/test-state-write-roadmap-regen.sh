@@ -289,6 +289,201 @@ else
   fail "8: --dry-run should render nothing (rc=$case8_exit, ri=$(cat "$TMPROOT/ri8.log" 2>/dev/null))"
 fi
 
+# =====================================================================
+# Cases 9-18: the milestone staleness reset/prune mechanism (Phases 1-2) -- an
+# always-on side effect of state-write.sh's locked transform, independent of --regen-todo. A
+# fresh roadmap-shaped fixture, reset per case, with its own active_projects member statuses.
+# =====================================================================
+reset_roadmap_fixture() {
+  cat > "$STATE_FILE" <<'EOF'
+{
+  "next_project_number": 20,
+  "roadmap_milestones": [
+    {"id": "R1", "title": "Closed and merged", "aim": "Stay omitted when unchanged.",
+     "progress": {"status": "closed"},
+     "review": {"state": "merged", "updated": "2026-12-01"},
+     "batches": [{"task_ids": [1, 2], "description": "Fixture batch"}]},
+    {"id": "R2", "title": "Open, no review", "aim": "A plain open milestone.",
+     "progress": {"status": "active"},
+     "review": {"state": "prepared", "updated": "2026-12-01"},
+     "batches": [{"task_ids": [3], "description": "B2"}]},
+    {"id": "R3", "title": "Mixed terminality batch", "aim": "Partly-terminal batch case.",
+     "progress": {"status": "active"},
+     "batches": [{"task_ids": [4, 5, 6], "description": "B3"}]},
+    {"id": "R4", "title": "Wholly terminal batch", "aim": "Wholly-terminal batch case.",
+     "progress": {"status": "active"},
+     "batches": [{"task_ids": [7, 8], "description": "B4"}]},
+    {"id": "R5", "title": "No terminal members", "aim": "Byte-identical batch case.",
+     "progress": {"status": "active"},
+     "batches": [{"task_ids": [9], "description": "B5"}]}
+  ],
+  "active_projects": [
+    {"project_number": 1, "project_name": "p1", "status": "completed", "counter": 0},
+    {"project_number": 2, "project_name": "p2", "status": "implementing", "counter": 0},
+    {"project_number": 3, "project_name": "p3", "status": "implementing", "counter": 0},
+    {"project_number": 4, "project_name": "p4", "status": "completed", "counter": 0},
+    {"project_number": 5, "project_name": "p5", "status": "implementing", "counter": 0},
+    {"project_number": 6, "project_name": "p6", "status": "abandoned", "counter": 0},
+    {"project_number": 7, "project_name": "p7", "status": "completed", "counter": 0},
+    {"project_number": 8, "project_name": "p8", "status": "expanded", "counter": 0},
+    {"project_number": 9, "project_name": "p9", "status": "implementing", "counter": 0}
+  ]
+}
+EOF
+}
+
+# Case 9: reopening a merged milestone (closed -> active) resets (drops) its carried-over review.
+reset_roadmap_fixture
+out9="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R1")).progress.status = "active"' \
+  --session-id "sess_case9" 2>&1)"
+if echo "$out9" | grep -q 'milestone R1: dropped carried-over merged review (reopened)' \
+    && [ "$(jq '(.roadmap_milestones[] | select(.id == "R1")) | has("review")' "$STATE_FILE")" = "false" ]; then
+  pass "9: reopening a merged milestone drops its carried-over review and names the trigger"
+else
+  fail "9: reopen should drop the merged review (out: $out9)"
+fi
+
+# Case 10: adding a member to a merged milestone resets, even when that member is ALREADY
+# completed at the moment it is added (the EVIDENCE case from the task description).
+reset_roadmap_fixture
+jq '.roadmap_milestones[0].progress.status = "closed" | .active_projects += [{"project_number": 15, "project_name": "p15", "status": "completed", "counter": 0}]' \
+  "$STATE_FILE" >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+out10="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R1")).batches[0].task_ids += [15]' \
+  --session-id "sess_case10" 2>&1)"
+r1_after="$(jq -c '.roadmap_milestones[] | select(.id == "R1")' "$STATE_FILE")"
+if echo "$out10" | grep -q 'milestone R1: dropped carried-over merged review (gained member)' \
+    && [ "$(echo "$r1_after" | jq 'has("review")')" = "false" ] \
+    && [ "$(echo "$r1_after" | jq -c '.batches[0].done_ids')" = "[15]" ]; then
+  pass "10: a member add to a merged milestone resets even when the added member is already completed"
+else
+  fail "10: the EVIDENCE case should reset and prune the already-completed member (out: $out10, r1: $r1_after)"
+fi
+# Pre-existing member 1 (already completed before this write, already a declared member before
+# this write) is NOT pruned by this unrelated write -- pruning reacts to what THIS write did
+# (reopen/add), never a background sweep over data an earlier write already settled; see case 11.
+if [ "$(echo "$r1_after" | jq -c '.batches[0].task_ids')" = "[1,2]" ]; then
+  pass "10b: a pre-existing, already-terminal, already-declared member is left in task_ids"
+else
+  fail "10b: expected the pre-existing member 1 to stay in task_ids (r1: $r1_after)"
+fi
+
+# Case 11: an unchanged merged milestone is untouched -- a no-op write elsewhere leaves it intact.
+reset_roadmap_fixture
+cp "$STATE_FILE" "$TMPROOT/before11.json"
+bash "$SW" '(.roadmap_milestones[] | select(.id == "R2")).title = .title' --session-id "sess_case11" >"$TMPROOT/case11.out" 2>&1
+r1_before="$(jq -c '.roadmap_milestones[] | select(.id == "R1")' "$TMPROOT/before11.json")"
+r1_after11="$(jq -c '.roadmap_milestones[] | select(.id == "R1")' "$STATE_FILE")"
+if [ "$r1_before" = "$r1_after11" ]; then
+  pass "11: an unchanged merged milestone stays untouched"
+else
+  fail "11: an unchanged merged milestone should be byte-identical (before: $r1_before, after: $r1_after11)"
+fi
+
+# Case 12: a slice-series.sh-shaped close (status -> closed, review set to merged, no member
+# change) leaves review intact -- the close itself must never trigger the reset.
+reset_roadmap_fixture
+out12="$(bash "$SW" '
+  (.roadmap_milestones[] | select(.id == "R2")).progress.status = "closed"
+  | (.roadmap_milestones[] | select(.id == "R2")).review = {"state": "merged", "updated": "2026-12-25"}
+' --session-id "sess_case12" 2>&1)"
+r2_after="$(jq -c '.roadmap_milestones[] | select(.id == "R2").review.state' "$STATE_FILE")"
+if [ "$r2_after" = '"merged"' ] && ! echo "$out12" | grep -q 'milestone R2:'; then
+  pass "12: a slice-series.sh-shaped close leaves the freshly-set merged review intact"
+else
+  fail "12: a bare close must not trigger the reset (review: $r2_after, out: $out12)"
+fi
+
+# Case 13: a milestone whose review state is prepared/in_review/approved is untouched by the
+# reset even when reopened or gaining a member (the reset predicate requires review_state ==
+# "merged" specifically).
+reset_roadmap_fixture
+jq '.roadmap_milestones[1].progress.status = "closed"' "$STATE_FILE" >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+bash "$SW" '(.roadmap_milestones[] | select(.id == "R2")).progress.status = "active"' --session-id "sess_case13" >"$TMPROOT/case13.out" 2>&1
+r2_review="$(jq -c '.roadmap_milestones[] | select(.id == "R2").review' "$STATE_FILE")"
+if [ "$r2_review" = '{"state":"prepared","updated":"2026-12-01"}' ]; then
+  pass "13: a non-merged review state is untouched by a reopen"
+else
+  fail "13: a prepared/in_review/approved review must never be reset (got: $r2_review)"
+fi
+
+# Case 14: a partly-terminal batch -- a transform taking member 4 terminal moves it (and ONLY
+# it) into done_ids; the two surviving task_ids members (5, still implementing, and 6, already
+# abandoned BEFORE this write and already a declared member then -- case 10b's same
+# already-settled-data principle, scoped here to a sibling member of the SAME batch) keep their
+# original order, and the batch's description is untouched.
+reset_roadmap_fixture
+jq '(.active_projects[] | select(.project_number == 4)).status = "implementing"' "$STATE_FILE" \
+  >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+bash "$SW" '(.active_projects[] | select(.project_number == 4)).status = "completed"' \
+  --session-id "sess_case14" >"$TMPROOT/case14.out" 2>&1
+r3="$(jq -c '.roadmap_milestones[] | select(.id == "R3").batches[0]' "$STATE_FILE")"
+if [ "$(echo "$r3" | jq -c '.task_ids')" = "[5,6]" ] && [ "$(echo "$r3" | jq -c '.done_ids')" = "[4]" ] \
+    && [ "$(echo "$r3" | jq -r '.description')" = "B3" ]; then
+  pass "14: a partly-terminal batch keeps surviving order and prunes the member this write took terminal"
+else
+  fail "14: expected task_ids=[5,6], done_ids=[4] (got: $r3)"
+fi
+
+# Case 15: a wholly-terminal batch -- a transform taking member 7 terminal (8 was already
+# expanded, and already a declared member, before this write -- left alone by the same
+# already-settled principle) moves member 7 alone into done_ids; the batch object and its
+# description survive intact even though task_ids is now a strict subset of the batch's full
+# membership.
+reset_roadmap_fixture
+jq '(.active_projects[] | select(.project_number == 7)).status = "implementing"' "$STATE_FILE" \
+  >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+bash "$SW" '(.active_projects[] | select(.project_number == 7)).status = "completed"' \
+  --session-id "sess_case15" >"$TMPROOT/case15.out" 2>&1
+r4="$(jq -c '.roadmap_milestones[] | select(.id == "R4").batches[0]' "$STATE_FILE")"
+if [ "$(echo "$r4" | jq -c '.task_ids')" = "[8]" ] && [ "$(echo "$r4" | jq -c '.done_ids')" = "[7]" ] \
+    && [ "$(echo "$r4" | jq -r '.description')" = "B4" ]; then
+  pass "15: a wholly-terminal-transform batch prunes the member this write took terminal and keeps its description"
+else
+  fail "15: expected task_ids=[8], done_ids=[7] (got: $r4)"
+fi
+
+# Case 16: a batch with no terminal members is byte-identical (no done_ids key added at all).
+r5="$(jq -c '.roadmap_milestones[] | select(.id == "R5").batches[0]' "$STATE_FILE")"
+if [ "$r5" = '{"task_ids":[9],"description":"B5"}' ]; then
+  pass "16: a batch with no terminal members is left byte-identical (no done_ids key added)"
+else
+  fail "16: a no-terminal-member batch must not gain a done_ids key (got: $r5)"
+fi
+
+# Case 17: a transform taking member 9 terminal, on a FRESH fixture, leaves no terminal member in
+# any batch's task_ids repository-wide -- a wholly-terminal-free fixture before this one write, so
+# the zero-findings cross-check is unambiguous (no case-10b-shaped pre-existing exception to
+# reason about separately).
+reset_roadmap_fixture
+bash "$SW" '(.active_projects[] | select(.project_number == 9)).status = "completed"' \
+  --session-id "sess_case17" >"$TMPROOT/case17.out" 2>&1
+all_task_ids_terminal="$(jq -r '
+  (reduce (.active_projects // [])[] as $t ({}; .[($t.project_number | tostring)] = ($t.status // ""))) as $statmap |
+  [ (.roadmap_milestones // [])[] | select(.id == "R5") | (.batches // [])[] | (.task_ids // [])[]
+    | select(($statmap[(. | tostring)] // "") | (. == "completed" or . == "abandoned" or . == "expanded")) ] | length
+' "$STATE_FILE")"
+if [ "$all_task_ids_terminal" = "0" ] \
+    && [ "$(jq -c '.roadmap_milestones[] | select(.id == "R5").batches[0].done_ids' "$STATE_FILE")" = "[9]" ]; then
+  pass "17: the transform that takes a member terminal leaves no terminal member in its task_ids"
+else
+  fail "17: expected member 9 pruned out of R5's task_ids (found: $all_task_ids_terminal terminal remaining)"
+fi
+
+# Case 18: a write touching no milestone at all leaves the store byte-identical outside the
+# caller's own change (the early-out path never runs the comparison/apply machinery at all).
+cat > "$STATE_FILE" <<'EOF'
+{"next_project_number": 3, "active_projects": [{"project_number": 1, "project_name": "a", "status": "implementing", "counter": 0}]}
+EOF
+cp "$STATE_FILE" "$TMPROOT/before18.json"
+bash "$SW" '(.active_projects[] | select(.project_number == 1)).counter = 5' --session-id "sess_case18" >"$TMPROOT/case18.out" 2>&1
+expected18="$(jq -c '(.active_projects[] | select(.project_number == 1)).counter = 5' "$TMPROOT/before18.json")"
+actual18="$(jq -c . "$STATE_FILE")"
+if [ "$expected18" = "$actual18" ]; then
+  pass "18: a write touching no milestone leaves the store identical outside the caller's own change"
+else
+  fail "18: a no-milestone write should change nothing beyond the caller's filter (expected: $expected18, got: $actual18)"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [ "$FAILED" -gt 0 ] && exit 1
