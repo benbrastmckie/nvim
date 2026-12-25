@@ -167,21 +167,28 @@ rather than merely emit a form, repoint it too.
 
 ---
 
-### Phase 3: Pattern Library and Its Own Test Suite [NOT STARTED]
+### Phase 3: Pattern Library and Its Own Test Suite [COMPLETED]
 
 **Goal**: one library implements every rule the contract states, with the ADVISORY/exit-code
 separation asserted by tests.
 
 **Tasks**:
-- [ ] Write `scripts/lib/scribe-prose-patterns.sh`: the subject-shape set, the mandatory
+- [x] Write `scripts/lib/scribe-prose-patterns.sh`: the subject-shape set, the mandatory
       `Session:` trailer check, the conditional attribution-trailer shape check, and the length
-      bounds derived from the contract.
-- [ ] Give each BLOCKING refusal a named reason string identifying which rule refused.
-- [ ] Write `scripts/tests/test-scribe-prose-patterns.sh`: a case per BLOCKING rule, a case per
+      bounds derived from the contract. *(deviation: altered — the "mandatory Session: trailer"
+      framing from the research phase was measured false against live history (~400 of 13,638
+      conforming-subject commits carry no Session: line at all) and corrected to ADVISORY
+      presence / BLOCKING format-if-present during contract authoring in Phase 1, consistent
+      with the Rollback/Contingency section's "any BLOCKING rule that refuses a conforming
+      message in practice is demoted to ADVISORY" decision; the library implements that same,
+      already-corrected design, not the task text's literal "mandatory" framing)*
+- [x] Give each BLOCKING refusal a named reason string identifying which rule refused.
+      *(completed)*
+- [x] Write `scripts/tests/test-scribe-prose-patterns.sh`: a case per BLOCKING rule, a case per
       ADVISORY rule asserting exit 0, and cases asserting an absent attribution pair is accepted
-      while a malformed present one is refused.
-- [ ] Add the new suite's row to `scripts/tests/suite-classification.data` — the boundary lint
-      fails loudly on an unclassified discovered suite.
+      while a malformed present one is refused. *(completed: 15 cases, all passing)*
+- [x] Add the new suite's row to `scripts/tests/suite-classification.data` — the boundary lint
+      fails loudly on an unclassified discovered suite. *(completed)*
 
 **Timing**: 1.5 hours
 

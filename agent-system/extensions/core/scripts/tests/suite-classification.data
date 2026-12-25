@@ -247,6 +247,7 @@ test-sapience-remember.sh	unit	-
 test-sapience-tag-pending.sh	unit	-
 test-sapience-vault-read.sh	unit	-
 test-scope-excursion-record-lib.sh	unit	-
+test-scribe-prose-patterns.sh	unit	-
 test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
 test-slice-ci-tracker.sh	unit	-

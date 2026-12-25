@@ -119,3 +119,23 @@ Neither failure names, touches, or depends on any file this task has edited. Bot
 here rather than "fixed" — fixing either would mean editing the `translation` extension's
 manifest/agent files or `typst-research`'s SKILL.md, squarely outside this task's own declared
 scope and likely another task's (888's) territory.
+
+## Addendum 3: Phase 3's verify-touched.sh Run — test-lint-unit-integration-boundary.sh's "live corpus" sub-check failed, confirmed pre-existing
+
+The one OWED-covering suite that exercises the classification lint against the real (deployed)
+tree, `test-lint-unit-integration-boundary.sh`, reported 14 passed, 1 failed: its "live corpus
+reports zero violations" case found 6 violations, none caused by this task:
+
+- `test-chapter-quality-check.sh`, `test-typst-element-lint.sh` (typst extension),
+  `test-logos-manual-lint.sh` (logos extension) — three other extensions' own test suites,
+  outside core's `suite-classification.data` entirely; cross-extension classification debt this
+  task has no standing to fix.
+- `test-check-staged-citations.sh`, `test-guard-commit-citations.sh` — same pre-existing gap
+  from a sibling task's (918's) recent work, already recorded in Addendum 2.
+- `test-update-task-status.sh` — already recorded in Addendum 2 (misclassified `unit` vs
+  `integration`).
+
+This task's own new suite (`test-scribe-prose-patterns.sh`) is correctly classified in the
+SOURCE-store `suite-classification.data` (verified directly via
+`lint-unit-integration-boundary.sh` against the source store, zero new violations); it is simply
+absent from the stale DEPLOYED mirror this live-corpus check scans, pending Phase 6's redeploy.
