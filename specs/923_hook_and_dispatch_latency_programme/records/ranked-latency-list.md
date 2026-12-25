@@ -168,3 +168,27 @@ security guard with its own fixture suite).
 
 This record satisfies DONE WHEN clause 1: every entry above carries a measured cost, an
 estimated saving, a risk note, and an explicit verdict, ordered by saving against risk.
+
+## Phase 4: Cycle-Side Disposition, Confirmed
+
+This section is Phase 4's own confirmation of the cycle-side disposition already ranked in the
+sections above (candidates 2, 3/4, and 5 were all ranked `defer-to-user` during Phase 2, using
+evidence gathered at that time by direct reading of `orchestrate-cycle-postflight.sh` and
+`skill-orchestrate/SKILL.md`). Phase 4 re-confirms, with no new code landed:
+
+- **Candidate 5 (watchdog mid-dispatch reader)**: re-confirmed by the same direct reading cited
+  above (`orchestrate-cycle-postflight.sh`'s `--alert-file` consumption and the
+  `pending_stall_reprompt[]`/`stall_ledger[]` relay) — nothing reads the alert file DURING a
+  dispatch; this residual is real and precisely stated, not newly discovered here. Nothing is
+  landed: a true mid-dispatch reader is new standing infrastructure, out of this programme's
+  measured-cost-vs-risk frame, exactly as Phase 2 ranked it.
+- **Candidates 3/4 (cycle wall clock; serial-to-concurrent)**: re-confirmed as `defer-to-user` —
+  no per-script wall-clock breakdown was collected (Phase 1's deliberate concurrency-risk scoping
+  decision, Section 5 of `latency-baseline.md`), so no concurrency candidate meets the plan's own
+  "name the gate, show inputs unchanged" bar. Nothing is landed.
+- **No admit-phase-4 entries exist** in the ranking, so this phase lands zero code changes on the
+  cycle side, exactly matching its own plan-authored Scope Hypothesis.
+
+This phase's own verification (`run-all.sh --only <the 23 suites named in D4>`) confirms the
+23-suite set remains green with no touched files on the cycle side (see `latency-baseline.md`'s
+own verification record for the exact run).

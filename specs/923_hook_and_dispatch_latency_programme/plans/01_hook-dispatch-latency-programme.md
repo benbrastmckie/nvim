@@ -456,7 +456,7 @@ library rather than the hook; it is likewise a contingency path.
 
 ---
 
-### Phase 4: Cycle Wall-Clock Disposition and the Watchdog-Reader Residual [NOT STARTED]
+### Phase 4: Cycle Wall-Clock Disposition and the Watchdog-Reader Residual [IN PROGRESS]
 
 **Goal**: dispose of candidates 3, 4 and 5 -- land what Phase 2 admits on the orchestrate-cycle
 side, and record with measurement whatever it defers.
