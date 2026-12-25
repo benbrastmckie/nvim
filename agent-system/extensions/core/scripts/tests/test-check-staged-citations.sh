@@ -320,6 +320,48 @@ else
   common_test_fail "citation outside any span was not blocked as expected (rc=$rc12)" "$out12"
 fi
 
+# =====================================================================================
+# Case 13: a multi-megabyte file (Case 6's scale) carrying a real task-ref-ok span early in
+# the file, with a citation added inside that span and another added outside it. Reproduces a
+# SIGPIPE/pipefail false negative: under `set -o pipefail`, `grep -q`'s early exit on a match
+# found partway through a large `printf ... | grep -q` pipe SIGPIPE-kills the still-writing
+# printf (exit 141), and pipefail reports that 141 (the rightmost non-zero exit in the pipe)
+# instead of grep's own 0 -- so the fast-path marker check wrongly reported "absent" and the
+# whole-file exemption mask was never built, leaving the inside-span citation wrongly blocked.
+# A small fixture (Case 11/12) never triggers this: the whole content fits in one pipe write,
+# so printf never blocks and is never SIGPIPE'd regardless of where grep's match falls.
+# =====================================================================================
+REPO13="$(build_repo)"
+python3 -c "
+with open('$REPO13/docs/big.md', 'w') as f:
+    for i in range(80000):
+        f.write('line %d filler text filler text filler text filler text\n' % i)
+"
+git -C "$REPO13" add -- docs/big.md
+git -C "$REPO13" commit -qm "land big fixture file"
+# task-ref-ok:begin test fixture for check-staged-citations.sh detection, category 6
+python3 -c "
+lines = open('$REPO13/docs/big.md').readlines()
+lines[10000] = '<!-- task-ref-ok:begin perf fixture, scale regression -->\n'
+lines[10001] = 'See task 123 inside the span\n'
+lines[10002] = '<!-- task-ref-ok:end -->\n'
+lines[50000] = 'See task 456 outside any span\n'
+open('$REPO13/docs/big.md', 'w').writelines(lines)
+"
+# task-ref-ok:end
+git -C "$REPO13" add -- docs/big.md
+start_ns="$(date +%s%N)"
+out13="$(run_scan "$REPO13")"; rc13=$?
+end_ns="$(date +%s%N)"
+elapsed_ms13=$(( (end_ns - start_ns) / 1000000 ))
+if [[ "$rc13" -eq 1 ]] && [[ "$elapsed_ms13" -lt 5000 ]] \
+   && printf '%s' "$out13" | grep -q "big.md:50001:" \
+   && ! printf '%s' "$out13" | grep -q "big.md:10002:"; then
+  common_test_pass "multi-megabyte fixture with an early task-ref-ok span: inside-span citation stays exempt, outside-span citation still blocked, in ${elapsed_ms13}ms"
+else
+  common_test_fail "multi-megabyte fixture with an early task-ref-ok span failed (rc=$rc13, elapsed=${elapsed_ms13}ms)" "$out13"
+fi
+
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [[ "$FAILED" -gt 0 ]]; then

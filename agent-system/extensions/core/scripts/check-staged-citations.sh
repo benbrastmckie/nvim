@@ -334,7 +334,18 @@ scan_one_file() {
       else
         whole_file_content="$(git show ":$file" 2>/dev/null)"
       fi
-      if printf '%s' "$whole_file_content" | grep -q 'task-ref-ok' 2>/dev/null; then
+      # Herestring, not `printf ... | grep -q`: under this script's own `set -o pipefail`, a
+      # `grep -q` match found early in a multi-megabyte `$whole_file_content` closes its read
+      # end before `printf` finishes writing the rest, SIGPIPE-killing `printf` (exit 141).
+      # pipefail reports the RIGHTMOST non-zero exit among the pipe's components -- here that's
+      # `printf`'s 141, not `grep`'s 0 -- so the `if` took the false branch even though the
+      # marker was present, silently skipping the whole-file mask build below and leaving a
+      # legitimately-exempted citation inside a real `task-ref-ok` span wrongly flagged. A
+      # herestring hands grep the content directly (bash materializes it without a second
+      # writer process to SIGPIPE), so the match/no-match verdict is the only thing that can
+      # decide the branch. Confirmed by reproduction: a `task-ref-ok` marker at line 10001 of an
+      # 80000-line (~4.7 MB) file was undetected by the old form and detected by this one.
+      if grep -q 'task-ref-ok' <<< "$whole_file_content" 2>/dev/null; then
         local whole_mask_stream ln=0 m
         whole_mask_stream="$(printf '%s\n' "$whole_file_content" | exempt_line_mask)"
         while IFS= read -r m; do
