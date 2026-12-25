@@ -45,7 +45,7 @@ next_project_number: 930
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-925 [PLANNED] — Suggest the dependency-closed sequence batch, not only the...
+925 [IMPLEMENTING] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -163,7 +163,7 @@ DONE WHEN: an extension can declare its layers, and a consumer repository's regi
 ---
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924

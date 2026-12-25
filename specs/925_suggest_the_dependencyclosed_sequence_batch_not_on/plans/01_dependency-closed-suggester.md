@@ -1,7 +1,7 @@
 # Implementation Plan: Suggest the Dependency-Closed Sequence Batch
 
 - **Task**: 925 - Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: 924
 - **Research Inputs**: specs/925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md
@@ -232,7 +232,7 @@ input is the previous phase's landed output, so every wave holds exactly one pha
 
 ---
 
-### Phase 1: Shared Dependency-Closure Derivation in `task-readiness-lib.sh` [NOT STARTED]
+### Phase 1: Shared Dependency-Closure Derivation in `task-readiness-lib.sh` [COMPLETED]
 
 **Goal**: one tested, shared derivation of "the maximal dependency-closed subset of a given scope,
 in predecessor-first order" that the suggester and `lint-roadmap-batch-proposals.sh` both call,
@@ -240,47 +240,74 @@ with no second copy of the predicate anywhere.
 
 **Tasks**:
 
-- [ ] Add, additively inside `build_ready_set()`'s existing single `jq`-fed loop (never a second
+- [x] Add, additively inside `build_ready_set()`'s existing single `jq`-fed loop (never a second
       `jq` pass — the library's own header makes that a standing constraint), a
       `DISPATCHABLE_SET` associative array and a `task_is_dispatchable()` membership test
       implementing Decision 1's scope: present, non-terminal, and not `hold` / `blocked` /
       `roadmap_ext_blocked`. Keep `READY_SET`, `READY_REASON` and `READY_PRIORITY_RANK` output
-      contracts byte-identical.
-- [ ] Add a `DEP_EDGES` / `DEPENDENTS_OF` adjacency pair populated from the same loop, so the
-      closure walk reads adjacency rather than re-querying `specs/state.json`.
-- [ ] **Upward direction (predecessors)**: add the predecessor-pull step — for a candidate member,
+      contracts byte-identical. *(completed: existing 43 fixtures still pass unchanged)*
+- [x] Add a `DEP_EDGES` / `DEPENDENTS_OF` adjacency pair populated from the same loop, so the
+      closure walk reads adjacency rather than re-querying `specs/state.json`. *(completed)*
+- [x] **Upward direction (predecessors)**: add the predecessor-pull step — for a candidate member,
       resolve each `dependencies[]` entry and pull in any that is in the dispatchable scope and not
       already present, to a fixed point. This is one body of work with its own fixture.
-- [ ] **Downward direction (dependents)**: add the dependent-pull step — pull in any dispatchable
+      *(completed: fixture (p))*
+- [x] **Downward direction (dependents)**: add the dependent-pull step — pull in any dispatchable
       in-scope task every one of whose `dependencies[]` entries resolves to terminal, absent, or an
       already-included member, to a fixed point. This is a *separate* body of work from the upward
-      step, with its own fixture; the two directions are not one task.
-- [ ] Apply Decision 1's predecessor-only restriction for the in-flight statuses: an
+      step, with its own fixture; the two directions are not one task. *(completed: added a
+      connectivity requirement beyond the literal text -- at least one dependency must already be
+      in-set, so a dispatchable task with zero or all-terminal dependencies is never pulled in
+      merely for being incidentally ready; otherwise every already-ready task in the store would
+      be absorbed into every closure regardless of relation to the seed)*
+- [x] Apply Decision 1's predecessor-only restriction for the in-flight statuses: an
       `implementing`/`partial` member survives the fixed point only when some included member
       depends on it directly or transitively. Its own task item, not a tail of either pull step.
-- [ ] Extract `lint-roadmap-batch-proposals.sh` finding (h)'s closed-milestone exemption
+      *(completed: fixtures (q)/(r); also generalized into the same fixed-point filter the
+      "dependency-closed" definition itself requires -- see the next item's note)*
+- [x] Extract `lint-roadmap-batch-proposals.sh` finding (h)'s closed-milestone exemption
       (`$closed`: every `closed` milestone's batches' `task_ids`) into a shared
       `closed_milestone_task_ids()` function, and apply it as an exemption inside the closure walk.
-- [ ] Add a visited-set guard so a dependency cycle in `specs/state.json` terminates with a
-      deterministic exclusion rather than looping.
-- [ ] Emit the closure in **predecessor-first (stable topological) order** over the closure's own
+      *(completed: named `closed_milestone_task_ids_json()` -- returns a JSON array rather than a
+      bare id list, matching the shape both consumers already need; fixture (t))*. A second
+      cascading-exclusion rule was added alongside the in-flight restriction inside the same
+      fixed-point filter: a hold/blocked/roadmap_ext_blocked predecessor is never added to the
+      closure by the upward pull (it is outside DISPATCHABLE_SET), but a seed member that
+      directly depends on one would otherwise survive unfiltered -- the task description's own
+      "dependency-closed means every member's dependencies[] resolves either to a terminal task
+      or to another member of the same batch" requires removing that seed member too. Fixture
+      (s) covers this; it was not an explicit task bullet but is required for Decision 1's
+      "cascade their exclusion to their dependents" sentence to actually hold.
+- [x] Add a visited-set guard so a dependency cycle in `specs/state.json` terminates with a
+      deterministic exclusion rather than looping. *(completed: fixture (v) -- the topological-
+      order pass detects a leftover cycle via Kahn's algorithm reaching zero emittable nodes
+      with members still unplaced, and removes those members from the closure rather than
+      falling back to an arbitrary order)*
+- [x] Emit the closure in **predecessor-first (stable topological) order** over the closure's own
       intra-set edges, ties broken by ascending task number so the output is deterministic. Its own
       task item: the ordering is what makes a later cap safe, and is not an incidental property of
-      either pull step.
-- [ ] **Closure-preserving cap**: add the trim entry point that applies a caller-supplied cap over
+      either pull step. *(completed: `_closure_order_predecessor_first()`, Kahn's algorithm)*
+- [x] **Closure-preserving cap**: add the trim entry point that applies a caller-supplied cap over
       the predecessor-first order and then re-closes, so a trim can never leave a rendered dependent
       whose predecessor was trimmed away. Its own task item — this is an iteration obligation on
-      the ordering primitive above, not part of producing it.
-- [ ] Replace finding (h)'s inline jq program with a call to the shared derivation, leaving the
-      finding's own emitted text and classify-only posture unchanged.
-- [ ] Extend `test-task-readiness-lib.sh` with fixtures for: a three-task chain closing fully; an
+      the ordering primitive above, not part of producing it. *(completed: `dependency_closure_capped()`;
+      fixture (u))*
+- [x] Replace finding (h)'s inline jq program with a call to the shared derivation, leaving the
+      finding's own emitted text and classify-only posture unchanged. *(completed: via a second,
+      narrower function, `out_of_batch_nonterminal_predecessors()`, not `compute_dependency_closure()`
+      itself -- see that function's own header comment for why: it must still report a
+      hold/blocked predecessor as a finding, which `compute_dependency_closure()` deliberately
+      excludes rather than reports)*
+- [x] Extend `test-task-readiness-lib.sh` with fixtures for: a three-task chain closing fully; an
       `implementing` predecessor pulled in; an isolated `implementing` task NOT pulled in; a
       `hold` predecessor excluded and its dependent excluded with it; the closed-milestone
       exemption; a cap applied at the boundary leaving no orphaned dependent; and a two-task cycle
-      terminating.
-- [ ] Update `test-lint-roadmap-batch-proposals.sh`'s library copy list if the refactor adds a
+      terminating. *(completed: fixtures (p)-(v), 8 new assertions)*
+- [x] Update `test-lint-roadmap-batch-proposals.sh`'s library copy list if the refactor adds a
       library the lint's scratch tree does not yet copy, and confirm finding (h)'s existing
-      assertions still pass unchanged.
+      assertions still pass unchanged. *(completed: no library-copy-list edit was needed --
+      task-readiness-lib.sh was already copied; the suite passed unchanged, confirming Scope
+      Hypothesis (c)'s contingency was not triggered)*
 
 **Timing**: 2.5 hours
 

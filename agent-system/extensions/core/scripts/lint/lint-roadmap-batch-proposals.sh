@@ -442,23 +442,14 @@ done
 # This is the structurally-unrunnable case Decision 2 names: an out-of-batch, non-terminal
 # predecessor can never become eligible while this batch alone is dispatched.
 # ---------------------------------------------------------------------------
-CLOSED_MILESTONE_TASK_IDS_JSON="$(jq -c '
-  [ (.roadmap_milestones // [])[] | select((.progress.status // "") == "closed") | (.batches // [])[].task_ids[]? ]
-  | unique
-' "$STATE_PATH" 2>/dev/null)" || CLOSED_MILESTONE_TASK_IDS_JSON="[]"
-[[ -z "$CLOSED_MILESTONE_TASK_IDS_JSON" ]] && CLOSED_MILESTONE_TASK_IDS_JSON="[]"
-
+# The inline jq program this block used to carry now lives in task-readiness-lib.sh as
+# out_of_batch_nonterminal_predecessors() (and its own closed_milestone_task_ids_json() helper),
+# so this lint and the suggester's closure walk share one copy rather than keeping a second.
+# Emitted finding text and classify-only posture are unchanged by this move -- see that
+# function's own header comment for why it is kept narrower than, and separate from,
+# compute_dependency_closure().
 for i in "${!BATCH_IDS[@]}"; do
-  h_hits_json="$(jq -n --argjson ids "${BATCH_IDS[$i]}" --argjson closed "$CLOSED_MILESTONE_TASK_IDS_JSON" \
-    --slurpfile state_arr "$STATE_PATH" '
-    def is_terminal: ascii_downcase as $s | ($s == "completed" or $s == "abandoned" or $s == "expanded");
-    ($state_arr[0].active_projects // []) as $all |
-    [ $ids[] as $member
-      | ($all[] | select(.project_number == $member) | (.dependencies // [])[])
-      | select(. as $d | ($all[] | select(.project_number == $d) | ((.status // "") | is_terminal)) | not)
-      | select(IN($ids[]) | not)
-      | select(IN($closed[]) | not)
-    ] | unique | sort')"
+  h_hits_json="$(out_of_batch_nonterminal_predecessors "${BATCH_IDS[$i]}")"
   h_count="$(jq 'length' <<<"$h_hits_json" 2>/dev/null)" || h_count=0
   if [[ "$h_count" -gt 0 ]]; then
     h_mid="$(batch_milestone_id "${BATCH_LABELS[$i]}")"

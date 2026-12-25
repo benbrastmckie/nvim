@@ -413,6 +413,214 @@ else
 fi
 
 # =====================================================================
+# Fixture (p): compute_dependency_closure() / CLOSURE_ORDER -- a three-task chain closing fully.
+# 940 (not_started, no deps) <- 941 (depends on 940) <- 942 (depends on 941). Seeded at 942
+# alone, the upward pull must reach all the way back to 940, and the result must render in
+# predecessor-first order (940, 941, 942), not seed-first or numeric-only order.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 940, "status": "not_started", "dependencies": []},
+    {"project_number": 941, "status": "not_started", "dependencies": [940]},
+    {"project_number": 942, "status": "not_started", "dependencies": [941]}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "942"
+expected_chain=$'940\n941\n942'
+actual_chain="$(printf '%s\n' "${CLOSURE_ORDER[@]}")"
+if [ "$actual_chain" = "$expected_chain" ]; then
+  common_test_pass "fixture (p): a three-task chain closes fully, predecessor-first"
+else
+  common_test_fail "fixture (p): expected '$expected_chain'" "  got: '$actual_chain'"
+fi
+
+# =====================================================================
+# Fixture (q): an `implementing` predecessor IS pulled into the closure -- Decision 1's
+# in-flight-predecessor exception. 950 (implementing, no deps) <- 951 (depends on 950). Seeded
+# at 951 alone: 950 must be pulled in (it has an in-set dependent, 951) and ordered first.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 950, "status": "implementing", "dependencies": []},
+    {"project_number": 951, "status": "not_started", "dependencies": [950]}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "951"
+expected_inflight=$'950\n951'
+actual_inflight="$(printf '%s\n' "${CLOSURE_ORDER[@]}")"
+if [ "$actual_inflight" = "$expected_inflight" ]; then
+  common_test_pass "fixture (q): an implementing predecessor with an in-set dependent is pulled in, ordered first"
+else
+  common_test_fail "fixture (q): expected '$expected_inflight'" "  got: '$actual_inflight'"
+fi
+
+# =====================================================================
+# Fixture (r): an ISOLATED `implementing` task (no dependents at all) is NOT pulled in -- here,
+# seeded directly alongside an unrelated task, to prove Decision 1's predecessor-only
+# restriction removes it even when it starts in the candidate set rather than merely confirming
+# it was never added. 955 (implementing, no deps, no dependents); 956 (not_started, unrelated).
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 955, "status": "implementing", "dependencies": []},
+    {"project_number": 956, "status": "not_started", "dependencies": []}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "955 956"
+expected_isolated=$'956'
+actual_isolated="$(printf '%s\n' "${CLOSURE_ORDER[@]}")"
+if [ "$actual_isolated" = "$expected_isolated" ]; then
+  common_test_pass "fixture (r): an isolated implementing task with no dependent is dropped, even when seeded directly"
+else
+  common_test_fail "fixture (r): expected '$expected_isolated'" "  got: '$actual_isolated'"
+fi
+
+# =====================================================================
+# Fixture (s): a `hold` predecessor is excluded from the closure, and its dependent is excluded
+# WITH it -- the task description's own "dependency-closed means every member's
+# dependencies[] resolves either to a terminal task or to another member of the same batch"
+# cascading to a seed member whose sole predecessor can never resolve from inside this closure.
+# 960 (hold, no deps) <- 961 (depends on 960). Seeded at 961 alone.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 960, "status": "hold", "dependencies": []},
+    {"project_number": 961, "status": "not_started", "dependencies": [960]}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "961"
+if [ "${#CLOSURE_ORDER[@]}" -eq 0 ]; then
+  common_test_pass "fixture (s): a hold predecessor is excluded, and its dependent is excluded with it"
+else
+  common_test_fail "fixture (s): expected an empty closure" "  got: $(printf '%s ' "${CLOSURE_ORDER[@]}")"
+fi
+
+# =====================================================================
+# Fixture (t): the closed-milestone exemption -- a predecessor covered by a `closed` milestone's
+# own batches is treated as resolved (like a terminal task) rather than pulled into the closure
+# or cascading an exclusion, even though its own status is still non-terminal (`implementing`).
+# 990 (implementing, no deps, covered by closed milestone "closed1") <- 991 (depends on 990).
+# Seeded at 991 alone: 991 survives on its own; 990 is never added.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 990, "status": "implementing", "dependencies": []},
+    {"project_number": 991, "status": "not_started", "dependencies": [990]}
+  ],
+  "roadmap_milestones": [
+    {"id": "closed1", "progress": {"status": "closed"}, "batches": [{"task_ids": [990]}]}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "991"
+expected_closed_exempt=$'991'
+actual_closed_exempt="$(printf '%s\n' "${CLOSURE_ORDER[@]}")"
+if [ "$actual_closed_exempt" = "$expected_closed_exempt" ]; then
+  common_test_pass "fixture (t): a predecessor covered by a closed milestone is exempted (resolved, never pulled in)"
+else
+  common_test_fail "fixture (t): expected '$expected_closed_exempt'" "  got: '$actual_closed_exempt'"
+fi
+
+# =====================================================================
+# Fixture (u): a closure-preserving cap leaves no orphaned dependent, AND re-closes an
+# implementing predecessor's now-trimmed-away sole justification. Part 1: a plain four-task
+# chain (980-981-982-983) seeded at 983, capped at 2 -- the trim must land exactly on a
+# predecessor-first prefix (980, 981), never split a dependent from its predecessor. Part 2: an
+# implementing predecessor (950) whose sole dependent (951) is the one node the cap trims away
+# -- 950 must be re-closed out too, leaving an empty result, not a dangling implementing member.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 980, "status": "not_started", "dependencies": []},
+    {"project_number": 981, "status": "not_started", "dependencies": [980]},
+    {"project_number": 982, "status": "not_started", "dependencies": [981]},
+    {"project_number": 983, "status": "not_started", "dependencies": [982]}
+  ]
+}
+EOF
+build_ready_set
+expected_capped=$'980\n981'
+actual_capped="$(dependency_closure_capped 2 983)"
+if [ "$actual_capped" = "$expected_capped" ]; then
+  common_test_pass "fixture (u) part 1: a cap over a plain chain trims to a predecessor-first prefix, no orphaned dependent"
+else
+  common_test_fail "fixture (u) part 1: expected '$expected_capped'" "  got: '$actual_capped'"
+fi
+
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 950, "status": "implementing", "dependencies": []},
+    {"project_number": 951, "status": "not_started", "dependencies": [950]},
+    {"project_number": 952, "status": "not_started", "dependencies": [951]}
+  ]
+}
+EOF
+build_ready_set
+actual_capped_inflight="$(dependency_closure_capped 1 952)"
+if [ -z "$actual_capped_inflight" ]; then
+  common_test_pass "fixture (u) part 2: a cap trimming an implementing predecessor's sole justifying dependent re-closes it out too"
+else
+  common_test_fail "fixture (u) part 2: expected an empty (re-closed) result" "  got: '$actual_capped_inflight'"
+fi
+
+# =====================================================================
+# Fixture (v): a two-task dependency cycle terminates (never loops) and is deterministically
+# EXCLUDED from the closure -- a malformed specs/state.json a write-time cycle refusal should
+# already prevent in practice, but this derivation stays defensive against it regardless.
+# 970 depends on 971; 971 depends on 970. Seeded at 970 alone.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 970, "status": "not_started", "dependencies": [971]},
+    {"project_number": 971, "status": "not_started", "dependencies": [970]}
+  ]
+}
+EOF
+build_ready_set
+compute_dependency_closure "970"
+if [ "${#CLOSURE_ORDER[@]}" -eq 0 ] && [ "${#CLOSURE_SET[@]}" -eq 0 ]; then
+  common_test_pass "fixture (v): a two-task dependency cycle terminates with a deterministic exclusion"
+else
+  common_test_fail "fixture (v): expected an empty closure (cycle excluded)" "  got: $(printf '%s ' "${CLOSURE_ORDER[@]}")"
+fi
+
+# Restore the primary fixture state for any later fixture (none currently follows, but matches
+# this file's own established restore-after-mutating-STATE_FILE convention).
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 901, "status": "completed", "dependencies": []},
+    {"project_number": 902, "status": "not_started", "dependencies": []},
+    {"project_number": 903, "status": "hold", "dependencies": []},
+    {"project_number": 904, "status": "implementing", "dependencies": []},
+    {"project_number": 905, "status": "blocked", "dependencies": []},
+    {"project_number": 906, "status": "partial", "dependencies": []},
+    {"project_number": 907, "status": "not_started", "dependencies": [901]},
+    {"project_number": 908, "status": "not_started", "dependencies": [902]},
+    {"project_number": 909, "status": "not_started", "dependencies": [999]}
+  ]
+}
+EOF
+build_ready_set
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
