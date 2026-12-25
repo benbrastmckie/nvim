@@ -13,9 +13,10 @@ next_project_number: 930
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,917,923,927,929 | 887,888,916,918,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
-| 3 | 928 | 926,927 | scribe |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,888,905,906,912,916,918,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,917,923,925,929 | 887,888,916,918,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 3 | 927 | 923 | scribe |
+| 4 | 928 | 926,927 | scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -45,6 +46,8 @@ next_project_number: 930
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
+924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
+  └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -127,7 +130,7 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #918 (partial)
 - **Task Type**: meta
 - **Topic**: scribe
-- **Dependencies**: Task 918
+- **Dependencies**: Task 918, Task 923
 
 **Description**: What an agent may write into git history and onto GitHub is stated in several places -- `rules/git-workflow.md`, `context/standards/git-workflow-narrative.md`, `skills/skill-git-workflow/SKILL.md`, the PR-body conventions inside the git extension's `/slice`, and the two no-citation rules -- with no single owner. A first look found the commit-time gates checking the staged DIFF (`scripts/check-staged-citations.sh`, reached from `scripts/git-commit-scoped.sh` and from `hooks/guard-commit-citations.sh`) and found no check of the commit MESSAGE's own text; research confirms or corrects that before anything is built on it.
 
@@ -162,7 +165,8 @@ DONE WHEN: an extension can declare its layers, and a consumer repository's regi
 ---
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [COMPLETED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PARTIAL, held by task #924 (partial)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
@@ -187,7 +191,7 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 919
