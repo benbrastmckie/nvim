@@ -61,7 +61,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-930 [PLANNED] — Scope mint-time grant revocation by class so a /please push...
+930 [IMPLEMENTING] — Scope mint-time grant revocation by class so a /please push...
   └─ 916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
     └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
@@ -78,7 +78,7 @@ next_project_number: 931
 ## Tasks
 
 ### 930. Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: None
@@ -478,7 +478,7 @@ DONE WHEN:
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #930 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #930 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #930
 
 - **Task**: 930 - Scope mint-time grant revocation by class
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: None (route verdict `light_plan`; edit sites measured in the task description)
@@ -55,29 +55,34 @@ one-grant-one-action; widening the series ref pattern past `slice/<series_id>/*`
 
 Phases within the same wave can execute in parallel (disjoint file territory).
 
-### Phase 1: Class-Scoped Revoke, Named and Audited [NOT STARTED]
+### Phase 1: Class-Scoped Revoke, Named and Audited [COMPLETED]
 
 **Goal**: a mint removes only its own bucket, and every removal is reported.
 
 **Tasks**:
-- [ ] Record a `verify-deploy.sh` baseline at the task's starting commit into
+- [x] Record a `verify-deploy.sh` baseline at the task's starting commit into
       `records/verify-deploy-baseline.md` before the first edit — Phase 4 compares against it.
-- [ ] Add `pg_grant_revoke_scoped <minting_class>` to `push-grant-lib.sh`: partition live grants
+      *(deviation: altered — used verify-touched.sh scoped baseline per Batch Gate Deferral
+      directive, see records/verify-deploy-baseline.md)*
+- [x] Add `pg_grant_revoke_scoped <minting_class>` to `push-grant-lib.sh`: partition live grants
       into the series bucket (`push_slice_series`) and the singleton bucket (every other class);
       delete only the bucket the minting class belongs to. An all-classes sentinel argument
-      reproduces today's delete-everything behaviour for the wrapper's `--revoke`.
-- [ ] Have the scoped function echo one line per deleted grant (class, remote, ref, mint source)
+      reproduces today's delete-everything behaviour for the wrapper's `--revoke`. *(completed)*
+- [x] Have the scoped function echo one line per deleted grant (class, remote, ref, mint source)
       and buffer one `push_grant_revoked` audit event per deletion via `pg_audit_buffer`.
-- [ ] Leave `pg_grant_revoke` byte-compatible — same signature, same silence, same
+      *(completed)*
+- [x] Leave `pg_grant_revoke` byte-compatible — same signature, same silence, same
       delete-everything semantics — so every existing harness reset call site is unaffected.
-- [ ] Update the `pg_grant_revoke` header comment to state the distinction the new path relies
+      *(completed)*
+- [x] Update the `pg_grant_revoke` header comment to state the distinction the new path relies
       on: buffering a NEW record is permitted; flushing the buffer or removing an already-buffered
-      `push_grant_issued` record is still forbidden.
-- [ ] Replace `please-grant.sh:646`'s `pg_grant_revoke || true` with the scoped call keyed on
+      `push_grant_issued` record is still forbidden. *(completed)*
+- [x] Replace `please-grant.sh:646`'s `pg_grant_revoke || true` with the scoped call keyed on
       `$ACTION_CLASS`, and revise the "At most one grant is ever live" comment to state the
-      per-bucket rule.
-- [ ] Review `events-format.md`'s `event_type` table and add a `push_grant_revoked` row naming
-      its producer and `detail` fields.
+      per-bucket rule. *(completed: also switched git-push-granted.sh's --revoke path to
+      pg_grant_revoke_scoped(PG_REVOKE_ALL) per this phase's own stated sentinel design)*
+- [x] Review `events-format.md`'s `event_type` table and add a `push_grant_revoked` row naming
+      its producer and `detail` fields. *(completed)*
 
 **Timing**: 1 hour
 

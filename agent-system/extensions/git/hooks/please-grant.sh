@@ -642,8 +642,11 @@ if [ "$FORCE" = "bare" ]; then
   exit_ok
 fi
 
-# At most one grant is ever live.
-pg_grant_revoke || true
+# At most one grant is ever live PER BUCKET: a mint removes only the bucket the class being
+# minted belongs to (the series bucket for push_slice_series, the singleton bucket for every
+# other class), so this mint never destroys a live grant of an unrelated class minted by another
+# session/command. See pg_grant_revoke_scoped's own header for the bucket rule.
+pg_grant_revoke_scoped "$ACTION_CLASS" || true
 
 if [ "$ACTION_CLASS" = "push_slice_series" ]; then
   # N grants from ONE typed prompt -- the at-most-one-live convention above is deliberately

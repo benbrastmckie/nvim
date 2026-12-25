@@ -208,6 +208,11 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # consumes.
 PG_ACTION_CLASSES="push_branch push_tag push_slice_series reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
 
+# PG_REVOKE_ALL -- the sentinel pg_grant_revoke_scoped accepts in place of a real minting class
+# to reproduce pg_grant_revoke's own delete-everything-of-every-class behaviour, named rather
+# than every class whatsoever, since it is never itself a member of PG_ACTION_CLASSES.
+PG_REVOKE_ALL="__ALL__"
+
 # PG_TARGET_REPO_SAME -- the sentinel TARGET_REPO value written whenever no explicit
 # cross-repository target was named at mint or match time. An empty TARGET_REPO value is never
 # written to a grant body: every grant carries either this sentinel or a resolved absolute
@@ -1106,18 +1111,77 @@ pg_grant_consume_argv() {
   return 0
 }
 
-# pg_grant_revoke -- deletes every live grant file (used by the wrapper's --revoke and by the
-# mint hook before minting a new one, so at most one grant is ever live). Deliberately does NOT
-# touch the pending-audit buffer: the already-buffered push_grant_issued record for a revoked
-# grant must still survive and reach specs/events.jsonl on the next flush -- the
-# minted-but-unconsumed forensic case this task's audit guarantee depends on. Do not "tidy" a
-# flush or a buffer-removal into this function.
+# pg_grant_revoke -- deletes every live grant file, EVERY CLASS, unconditionally (used today by
+# the nine test-harness reset call sites, kept byte-compatible -- same signature, same
+# delete-everything semantics, same silence -- so none of them need to change). The mint-time
+# at-most-one-live call site (please-grant.sh) and the wrapper's --revoke call site use
+# pg_grant_revoke_scoped below instead; see that function's own header for the bucket rule and
+# for why the two functions are deliberately NOT unified into one. Deliberately does NOT touch
+# the pending-audit buffer: the already-buffered push_grant_issued record for a revoked grant
+# must still survive and reach specs/events.jsonl on the next flush -- the minted-but-unconsumed
+# forensic case this task's audit guarantee depends on. Buffering a NEW record (as
+# pg_grant_revoke_scoped does) is permitted; flushing the buffer or removing an
+# already-buffered push_grant_issued record is still forbidden -- do not "tidy" either into this
+# function.
 pg_grant_revoke() {
   local dir f
   dir="$(pg_grant_dir)"
   [ -d "$dir" ] || return 0
   for f in "$dir"/grant-*.kv; do
     [ -e "$f" ] && rm -f "$f" 2>/dev/null
+  done
+  return 0
+}
+
+# pg_grant_revoke_scoped <minting_class> -- deletes only the BUCKET the minting class belongs
+# to, so a mint of one class never destroys a live grant of an unrelated class. Two buckets:
+# the SERIES bucket (push_slice_series alone, which is already multi-grant-live by design -- see
+# PG_ACTION_CLASSES' own per-class binding table) and the SINGLETON bucket (every other class,
+# which keeps today's at-most-one-live convention). A file whose own ACTION_CLASS cannot be read
+# (missing, unreadable, or a field that does not parse) is conservatively treated as SINGLETON,
+# not series: it is then deleted by any non-series mint exactly as pg_grant_revoke would have
+# deleted it, and never silently preserved forever in the series bucket by a corrupt read.
+#
+# Pass PG_REVOKE_ALL as <minting_class> to delete every bucket -- the wrapper's --revoke path's
+# own replacement for a bare pg_grant_revoke call, chosen so an explicit --revoke also gets the
+# same per-deletion stdout naming and audit buffering below, not just the silent primitive.
+#
+# Echoes exactly one line per grant actually deleted (class, remote, ref, mint source) and
+# buffers one push_grant_revoked audit event per deletion via pg_audit_buffer -- see that
+# function's own buffer-then-flush contract; this never touches specs/events.jsonl directly.
+# Like pg_grant_revoke, this does not touch any OTHER already-buffered record.
+pg_grant_revoke_scoped() {
+  local minting_class="$1" dir f ac remote ref mint bucket want_bucket detail
+  dir="$(pg_grant_dir)"
+  [ -d "$dir" ] || return 0
+  if [ "$minting_class" = "$PG_REVOKE_ALL" ]; then
+    want_bucket="$PG_REVOKE_ALL"
+  elif [ "$minting_class" = "push_slice_series" ]; then
+    want_bucket="series"
+  else
+    want_bucket="singleton"
+  fi
+  for f in "$dir"/grant-*.kv; do
+    [ -e "$f" ] || continue
+    ac="$(grep -m1 '^ACTION_CLASS=' "$f" 2>/dev/null | cut -d= -f2-)"
+    if [ "$ac" = "push_slice_series" ]; then
+      bucket="series"
+    else
+      bucket="singleton"
+    fi
+    if [ "$want_bucket" != "$PG_REVOKE_ALL" ] && [ "$bucket" != "$want_bucket" ]; then
+      continue
+    fi
+    remote="$(grep -m1 '^REMOTE=' "$f" 2>/dev/null | cut -d= -f2-)"
+    ref="$(grep -m1 '^REF=' "$f" 2>/dev/null | cut -d= -f2-)"
+    mint="$(grep -m1 '^MINT_SOURCE=' "$f" 2>/dev/null | cut -d= -f2-)"
+    echo "please-grant: revoked grant: class=${ac:-unknown} remote=${remote:-unknown} ref=${ref:-unknown} mint_source=${mint:-unknown}"
+    detail="$(jq -c -n --arg class "${ac:-unknown}" --arg remote "${remote:-unknown}" \
+      --arg ref "${ref:-unknown}" --arg mint "${mint:-unknown}" --arg minting_class "$minting_class" \
+      '{action_class:$class, remote:$remote, ref:$ref, mint_source:$mint, minting_class:$minting_class}' 2>/dev/null)" || detail='{}'
+    pg_audit_buffer "push_grant_revoked" "success" \
+      "grant revoked at mint time: ${ac:-unknown} ${ref:-unknown}" "$detail"
+    rm -f "$f" 2>/dev/null
   done
   return 0
 }
