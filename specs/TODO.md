@@ -60,7 +60,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-916 [NOT STARTED] — Make the completion-consent path clearable in-session:...
+916 [PLANNED] — Make the completion-consent path clearable in-session:...
   └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
@@ -439,7 +439,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (planned)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -476,10 +476,11 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930
+- **Plan**: [916_make_the_completion_consent_path_clearable_in_session/plans/01_clearable-completion-consent-path.md]
 
 **Description**: Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.
 

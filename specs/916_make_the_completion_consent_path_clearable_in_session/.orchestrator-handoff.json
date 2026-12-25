@@ -1,0 +1,27 @@
+{
+  "task_number": 916,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan making the task_status_write completion-consent path clearable in-session. The design choice is a consume-once/check-many primitive (pg_grant_consume_argv_once) memoized per process, chosen over deferring PHASE 0.4's consumption to PHASE 0.6, which would leave a grant live on the ordinary success path. Phases: the primitive plus a new suite; both gates spending one grant plus a rewritten PHASE 0.4 refusal message leading with the lead-side issuers and reconcile-task-status.sh with its summary precondition; /please task-status executing after one AskUserQuestion; the standard, the hold-lift asymmetry doc, line_count regeneration and the before/after timing record; then a redeploy. Every phase's covering suite set was measured green at the starting commit b23d07b9c (44 suites, three narrowed source-store runs), so all criteria are absolute rather than baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/916_make_the_completion_consent_path_clearable_in_session/plans/01_clearable-completion-consent-path.md",
+      "summary": "Five-phase implementation plan, 7h estimated, five sequential waves."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against live code re-derived during planning, with every phase's suite baseline measured green at the starting commit; no further research, revision, or division needed.",
+    "evidence": [
+      "All three defects traced to concrete lines: pg_grant_consume_argv deletes on use (push-grant-lib.sh:1104-1106); update-task-status.sh calls it at PHASE 0.4 (line 1531) and PHASE 0.6 (line 1783)",
+      "44 suites across the four non-final phases' measured selector outputs were green at b23d07b9c in three narrowed source-store runs (15+20+9 passed, 0 failed)",
+      "validate-artifact.sh passes the plan with 0 warnings; plan-file-scope-harvest.sh resolves all 15 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "session_id": "sess_1798237633_f97520_916",
+  "dispatch_seq": 3
+}
