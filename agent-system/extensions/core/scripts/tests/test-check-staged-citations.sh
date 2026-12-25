@@ -256,6 +256,70 @@ else
   common_test_fail "--quiet did not behave as expected (rc=$rc10)" "$out10"
 fi
 
+# =====================================================================================
+# Case 11: a bare citation ADDED INSIDE a pre-existing task-ref-ok span whose begin/end
+# markers BOTH landed in an EARLIER commit, untouched by this diff -- must NOT be blocked.
+# Reproduces the reported defect: a diff-only exemption mask never sees the span's own
+# delimiter lines (they are not part of this diff), so an added line sitting inside a
+# legitimate, already-closed span was wrongly flagged.
+# =====================================================================================
+REPO11="$(build_repo)"
+cat > "$REPO11/docs/seed.md" << 'EOF'
+seed
+<!-- task-ref-ok:begin pre-existing span, landed before this diff -->
+placeholder
+<!-- task-ref-ok:end -->
+EOF
+git -C "$REPO11" add -- docs/seed.md
+git -C "$REPO11" commit -qm "land pre-existing span (fixture setup, not under test)"
+# task-ref-ok:begin test fixture for check-staged-citations.sh detection, category 6
+cat > "$REPO11/docs/seed.md" << 'EOF'
+seed
+<!-- task-ref-ok:begin pre-existing span, landed before this diff -->
+placeholder
+See task 7 for background, added inside the pre-existing span.
+<!-- task-ref-ok:end -->
+EOF
+# task-ref-ok:end
+git -C "$REPO11" add -- docs/seed.md
+out11="$(run_scan "$REPO11")"; rc11=$?
+if [[ "$rc11" -eq 0 ]]; then
+  common_test_pass "citation added inside a pre-existing (undiffed) task-ref-ok span is not blocked"
+else
+  common_test_fail "citation inside pre-existing span was wrongly blocked (rc=$rc11)" "$out11"
+fi
+
+# =====================================================================================
+# Case 12: a bare citation ADDED OUTSIDE any task-ref-ok span, in a file that also carries an
+# unrelated pre-existing span elsewhere -- must still be blocked. Guards against the Case 11
+# fix becoming an overbroad per-file exemption instead of a correctly-scoped per-span one.
+# =====================================================================================
+REPO12="$(build_repo)"
+cat > "$REPO12/docs/seed.md" << 'EOF'
+seed
+<!-- task-ref-ok:begin pre-existing span, landed before this diff -->
+placeholder
+<!-- task-ref-ok:end -->
+EOF
+git -C "$REPO12" add -- docs/seed.md
+git -C "$REPO12" commit -qm "land pre-existing span (fixture setup, not under test)"
+# task-ref-ok:begin test fixture for check-staged-citations.sh detection, category 6
+cat > "$REPO12/docs/seed.md" << 'EOF'
+seed
+<!-- task-ref-ok:begin pre-existing span, landed before this diff -->
+placeholder
+<!-- task-ref-ok:end -->
+See task 7 for background, added outside the pre-existing span.
+EOF
+# task-ref-ok:end
+git -C "$REPO12" add -- docs/seed.md
+out12="$(run_scan "$REPO12")"; rc12=$?
+if [[ "$rc12" -eq 1 ]] && printf '%s' "$out12" | grep -q "TASK-REF"; then
+  common_test_pass "citation added outside any span is still blocked, even when the file has an unrelated pre-existing span"
+else
+  common_test_fail "citation outside any span was not blocked as expected (rc=$rc12)" "$out12"
+fi
+
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [[ "$FAILED" -gt 0 ]]; then

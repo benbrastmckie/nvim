@@ -39,24 +39,32 @@
 # documents as designed for exactly this "region-aware caller... resolving a specific inserted
 # span" use. The record-version half uses `strip_durable_axis_lines | strip_exempt_regions`
 # instead, because that library's two strip functions BLANK (never delete) a matched line,
-# which is already position-preserving by construction -- no separate mask needed there. Both
-# paths correlate back to the STAGED DIFF's own per-file added-line array (built once by the awk
-# parser below), which in turn is indexed by the real post-commit file line number taken from
-# each hunk's `@@ ... +N,M @@` header -- never the line's position within the stripped-exempt
-# stream, which is a DIFFERENT numbering (position within just the added lines of one file's
-# diff) with no public meaning outside this script.
+# which is already position-preserving by construction -- no separate mask needed there.
 #
-# ADDED-LINES-ONLY BLIND SPOT (accepted, not new): a begin/end marker pair (either the
-# task-reference or the record-version marker convention) whose begin and end lines fall in
-# DIFFERENT commits is invisible to
-# a scan that only ever sees one commit's added lines at a time -- the begin half firing a
-# "began but never closed" imbalance, or the end half appearing with no begin at all, inside THIS
-# diff. This is the exact same blind spot already accepted and shipped on the Write-path hook for
-# an Edit payload (which only ever sees the edited span, not the whole file) and on
-# validate-no-record-versioning.sh's Edit path -- it is not a new regression introduced here, and
-# the same escape hatch applies: land the begin marker, its content, and the end marker in ONE
-# commit (exactly as a single Edit already requires today), or use the inline single-line marker
-# form instead of the block form.
+# For the task-citation half, `exempt_line_mask` is run over the WHOLE staged (or, under
+# --worktree, whole working-tree) FILE content, never over just the diff's added-line text --
+# see scan_one_file()'s own comment for why a diff-only mask misses a begin/end span whose
+# delimiters predate the diff entirely. The resulting per-real-line mask is then indexed by the
+# real post-commit file line number taken from each hunk's `@@ ... +N,M @@` header (exactly as
+# `linenos[]` already is), never by position within the added-lines-only stream, which is a
+# DIFFERENT numbering (position within just the added lines of one file's diff) with no public
+# meaning outside this script. The record-version half is unaffected by this and still
+# correlates back to the STAGED DIFF's own per-file added-line array the same way it always has.
+#
+# ADDED-LINES-ONLY BLIND SPOT (accepted, not new -- and now narrower): a begin/end marker pair
+# (either the task-reference or the record-version marker convention) whose begin and end lines
+# fall in DIFFERENT commits used to be invisible to a scan that only ever saw one commit's added
+# lines at a time -- the begin half firing a "began but never closed" imbalance, or the end half
+# appearing with no begin at all, inside THIS diff. Resolving the task-citation mask against the
+# whole current file (above) closes this gap for that half specifically, since an unclosed begin
+# marker from an earlier commit is now visible too; the blind spot still applies unchanged to the
+# record-version half, which continues to see only this diff's added lines. This is the exact
+# same blind spot already accepted and shipped on the Write-path hook for an Edit payload (which
+# only ever sees the edited span, not the whole file) and on validate-no-record-versioning.sh's
+# Edit path -- it is not a new regression introduced here, and the same escape hatch applies for
+# the record-version half: land the begin marker, its content, and the end marker in ONE commit
+# (exactly as a single Edit already requires today), or use the inline single-line marker form
+# instead of the block form.
 #
 # POLARITY: this is a commit GATE, not a write-time hook -- it fails LOUD (exit 2) on its own
 # environment errors (missing library, git unavailable), never fails open. A write-time hook
@@ -298,16 +306,47 @@ scan_one_file() {
   rv_is_exempt_path "$file" || rv_exempt=0
 
   if [[ "$task_exempt" -eq 0 ]]; then
-    local mask_stream pattern_stream
-    mask_stream="$(printf '%s\n' "${texts[@]}" | exempt_line_mask)"
+    local pattern_stream
     pattern_stream="$(printf '%s\n' "${texts[@]}" | grep -nEi "$PHASE_PATTERN|$TASK_PATTERN" 2>/dev/null)"
     if [[ -n "$pattern_stream" ]]; then
-      local mask_arr=()
-      while IFS= read -r m; do mask_arr+=("$m"); done <<< "$mask_stream"
+      # Resolve the task-ref-ok exempt-span mask against the WHOLE staged (or, under
+      # --worktree, whole working-tree) file content -- never against just this diff's
+      # added-line text. A begin/end marker pair whose delimiters predate this diff entirely
+      # (both landed in an earlier commit, unmodified here) is invisible to a mask built only
+      # from `texts[]`, because the delimiter lines are never part of the diff; an added line
+      # that textually falls inside that pre-existing span was therefore flagged even though it
+      # sits inside a legitimate exemption. Keying the mask off the real file line number
+      # (`linenos[$idx]`) rather than position-within-added-lines fixes this, and -- as a side
+      # effect -- also closes the header's "ADDED-LINES-ONLY BLIND SPOT" note for this
+      # task-reference half specifically (an unclosed begin marker from an earlier commit is
+      # now visible too, since the whole current file state is scanned); that note still applies
+      # unchanged to the record-version half below, which is out of scope for this fix.
+      #
+      # Fast path: skip the whole-file read+scan entirely when the file carries no
+      # "task-ref-ok" marker token at all anywhere in its current staged/working content (the
+      # overwhelmingly common case), which keeps this at O(diff) rather than O(file size) for
+      # every file with no markers -- see test-check-staged-citations.sh Case 6's
+      # multi-megabyte fixture, which has none and must still complete well under 1s.
+      local -A file_mask_by_line=()
+      local whole_file_content
+      if [[ "$WORKTREE" -eq 1 ]]; then
+        whole_file_content="$(cat "$REPO_ROOT/$file" 2>/dev/null)"
+      else
+        whole_file_content="$(git show ":$file" 2>/dev/null)"
+      fi
+      if printf '%s' "$whole_file_content" | grep -q 'task-ref-ok' 2>/dev/null; then
+        local whole_mask_stream ln=0 m
+        whole_mask_stream="$(printf '%s\n' "$whole_file_content" | exempt_line_mask)"
+        while IFS= read -r m; do
+          ln=$((ln + 1))
+          file_mask_by_line[$ln]="$m"
+        done <<< "$whole_mask_stream"
+      fi
       while IFS=: read -r pos rest; do
         [[ -z "$pos" ]] && continue
         local idx=$((pos - 1))
-        if [[ "${mask_arr[$idx]:-0}" == "0" ]]; then
+        local real_line="${linenos[$idx]}"
+        if [[ "${file_mask_by_line[$real_line]:-0}" == "0" ]]; then
           TASK_FINDINGS=$((TASK_FINDINGS + 1))
           info "  TASK-REF $file:${linenos[$idx]}: ${texts[$idx]}"
         fi
