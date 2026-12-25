@@ -226,17 +226,23 @@ contingency row lands in the same already-declared data file (no new path).
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/` tree carries the new disposition, and the drift gates deferred
 from Phases 1-2 are asserted clean after redeploy.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` (or the extension picker's reload entry) to
-      regenerate the deployed tree from the source store.
-- [ ] Re-run one measurement through the **deployed** entry point
+- [x] `bash .claude/scripts/deploy-headless.sh` (or the extension picker's reload entry) to
+      regenerate the deployed tree from the source store. *(completed: deploy landed, 12
+      extensions resynced. Bundled fast-gate verification showed 3 of 43 checks failed, all
+      confirmed unrelated to this task -- translation extension's pre-existing missing agent
+      files, a concurrent sibling task's in-flight git-extension source edit (confirmed by
+      mtime), and an unrelated skill-typst-research/SKILL.md gap; the core extension itself is
+      PASS post-redeploy. Full attribution recorded in issues.jsonl)*
+- [x] Re-run one measurement through the **deployed** entry point
       (`bash .claude/scripts/verify-touched.sh --task-dir <scratch> -- SpecialCases.lean
-      Syntax.lean`) and confirm it matches Phase 2's source-store result.
+      Syntax.lean`) and confirm it matches Phase 2's source-store result. *(completed: byte-for-
+      byte match -- exit 0, 2 covered-by-gate, 0 owed)*
 
 **Timing**: 0.5 hours
 
@@ -256,11 +262,13 @@ from Phases 1-2 are asserted clean after redeploy.
 
 ## Testing & Validation
 
-- [ ] A sentinel row classifies `COVERED-BY-GATE`, runs no suite for that path, and writes no
-      owed row (unit, `test-unmapped-fallback-lib.sh`).
-- [ ] A row mixing the sentinel with a real basename is refused by preflight and by the data-shape
-      suite; an empty `lints` field still falls through to OWED exactly as before.
-- [ ] A Lean-only touched set exits `0` with a `COVERED-BY-GATE` summary block; a MIXED set
+- [x] A sentinel row classifies `COVERED-BY-GATE`, runs no suite for that path, and writes no
+      owed row (unit, `test-unmapped-fallback-lib.sh`). *(verified)*
+- [x] A row mixing the sentinel with a real basename is refused by preflight and by the data-shape
+      suite; an empty `lints` field still falls through to OWED exactly as before. *(verified)*
+- [x] A Lean-only touched set exits `0` with a `COVERED-BY-GATE` summary block; a MIXED set
       (one Lean path plus one genuinely unmapped non-Lean path) still refuses with exit `3`.
-- [ ] Every currently-mapped and currently-NO-SUITE-BY-CLASS path class resolves exactly as before
-      (no precedence flip from the new row).
+      *(verified: test-verify-touched.sh Case R and Case S, plus the real Phase 2/3 measurements)*
+- [x] Every currently-mapped and currently-NO-SUITE-BY-CLASS path class resolves exactly as before
+      (no precedence flip from the new row). *(verified: Phase 1's currently-mapped-path probe
+      printed an identical resolution summary with 0 covered-by-gate)*

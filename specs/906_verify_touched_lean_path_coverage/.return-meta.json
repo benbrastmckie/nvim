@@ -1,31 +1,97 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 8,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/906_verify_touched_lean_path_coverage/plans/01_covered-by-gate-class-for-lean.md",
-      "summary": "Three-phase light-tier plan landing a reserved covered-by-gate sentinel disposition for Lean paths in verify-touched.sh's classification chain, plus the *.lean class row, docs, and redeploy."
+      "type": "summary",
+      "path": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
+      "summary": "Landed the COVERED-BY-GATE disposition (sentinel, classifier branch, verify-touched.sh summary/verdict surfacing, the *.lean class row, decision-rule doc, and redeploy) across three phases; all green pre- and post-redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one open design question (resolver vs. class) is settled by direct evidence and the full touch set is re-derived and declared.",
-    "evidence": [
-      "research round already refuted the project_gates resolver branch via lean-implementation-agent.md's mandatory whole-library lake build",
-      "plan-time selector run over each phase's whole Files to modify set returned real suite names with no __FULL_SWEEP__ sentinel",
-      "two touch points beyond the research scope (test-suite-selection-data-shape.sh, index-entries.json line_count pin) identified and declared"
-    ]
+  "completion_data": {
+    "completion_summary": "Added a zero-cost COVERED-BY-GATE disposition to verify-touched.sh's classification chain (unmapped-fallback-lib.sh, verify-touched.sh, suite-selection-noclass.data's *.lean row, repo-level-declarations.md's Resolver vs. Class decision rule, and matching test coverage), so a Lean-only touched set classifies covered rather than owed. Confirmed both pre-redeploy (source-store) and post-redeploy (deployed, byte-for-byte match) over the dispatch's own four-path and two-path measurements."
   },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
+    "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
+    "agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh",
+    "agent-system/extensions/core/scripts/tests/test-unmapped-fallback-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
+    "agent-system/extensions/core/scripts/verify-touched.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When writing a test fixture for verify-touched.sh / suite-selection-lib.sh, never reuse a real production-measurement path's bare basename as fixture text inside a real (non-sandboxed) test-*.sh suite. suite-selection-lib.sh's stratum (b) grep-based reference lookup pairs a touched path's basename against every real test-*.sh file's own TEXT content, so a fixture literal matching a real filename plants an accidental SELECT pairing that silently contaminates a later real measurement over that same filename. Use clearly-fictional fixture basenames instead.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verify-touched", "suite-selection-lib", "basename-collision", "test-fixture", "stratum-b-grep"]
+    },
+    {
+      "content": "generate-context-line-counts.sh refuses to run from the agent-system source-store tree at all (even --check mode) -- it must be invoked via the deployed entry point (.claude/scripts/generate-context-line-counts.sh), which still correctly reads/writes the SOURCE agent-system/extensions/<ext>/index-entries.json regardless of which copy invoked it. --only requires --write (never valid with --check).",
+      "category": "CONFIG",
+      "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "deployed-entry-point", "index-entries", "line_count"]
+    },
+    {
+      "content": "In this repository's agent-system tooling, lakefile.lean and lean-toolchain already resolve SELECT via suite-selection-lib.sh's default backend (basename/grep-reference pairing to several real suites), never UNRESOLVED -- confirmed directly via a source-store suite_resolver_resolve probe. A future Lean-path coverage change does not need a dedicated row for either filename.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/906_verify_touched_lean_path_coverage/summaries/01_covered-by-gate-class-for-lean-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lean", "lakefile.lean", "lean-toolchain", "suite-selection-lib", "resolved"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "suite-selection-lib.sh stratum (b) basename collision risk",
+      "value": "The grep-based reference lookup stratum pairs a touched path's bare basename against every real test-*.sh file's own text content, repo-wide. Writing a test fixture whose literal path argument happens to equal a real measurement filename plants an accidental SELECT pairing that silently contaminates any later real verify-touched.sh measurement over that exact filename, even though the test's own internal logic never calls the real resolver.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh:421-433"
+    },
+    {
+      "subject": "generate-context-line-counts.sh execution root requirement",
+      "value": "The script refuses to run from the agent-system source-store tree in any mode, including --check; it must be invoked via a deployed scripts/ tree, which still reads and writes the SOURCE index-entries.json regardless of which copy invoked it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "verify-touched.sh resolver-vs-class decision rule",
+      "value": "A project_gates resolver entry is right only when the declared gate is NOT already mandatorily run elsewhere in the same phase close; otherwise the zero-cost COVERED-BY-GATE class (a suite-selection-noclass.data row whose lints field is the UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL) is right, since a resolver entry would add a real, redundant per-invocation cost the phase close already pays unconditionally.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+    },
+    {
+      "subject": "lakefile.lean and lean-toolchain default resolution",
+      "value": "In this repository's agent-system tooling, both filenames already resolve SELECT via the default basename/grep-reference backend (never UNRESOLVED), confirmed by a direct suite_resolver_resolve probe -- so no dedicated class/map row is needed for either.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-resolver-lib.sh"
+    },
+    {
+      "subject": "verify-touched.sh zero-coverage refusal scope",
+      "value": "The exit-3 zero-coverage refusal fires only when resolved suite count and project-gate count are both zero AND at least one owed path exists. A COVERED-BY-GATE path never counts toward 'owed' and never by itself exempts a genuinely owed sibling path in the same invocation -- a mixed covered-by-gate-plus-owed set still refuses on the owed path(s).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1798215782_b0f919_906",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 906 to execute the plan",
-  "dispatch_seq": 6
+    "session_id": "sess_1798215782_b0f919",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
