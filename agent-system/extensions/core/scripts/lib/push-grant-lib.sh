@@ -126,6 +126,18 @@ source "${PG_LIB_DIR}/common.sh" 2>/dev/null || true
 
 PG_EXPIRY_WINDOW="${PG_EXPIRY_WINDOW:-600}"
 
+# PG_ARGV_CONSUME_MEMO -- the process-scoped memo store behind pg_grant_consume_argv_once
+# (below). Declared unconditionally, at library LOAD time, as an empty associative array: bash
+# does not import associative arrays from the environment at all, and this unconditional
+# `declare -A ... =()` resets the array regardless of whatever may be in the environment under
+# this name, so the memo can never be preloaded by an exported variable of the same name (see
+# pg_grant_consume_argv_once's own header for the full load-bearing-safety-property statement
+# and the test case that asserts this empirically). Keyed by "<action_class>\x1e<canonicalized
+# argv>" -- the two fields pg_grant_consume_argv itself matches on, joined by an ASCII Record
+# Separator (0x1E), a control byte that cannot appear in either an action-class identifier or a
+# canonicalized command string.
+declare -A PG_ARGV_CONSUME_MEMO=()
+
 # PG_SERIES_EXPIRY_WINDOW -- the freshness window for push_slice_series grants alone. The global
 # 600s default is shorter than a review pass plus an approval plus ten pushes, which is the exact
 # shape this class exists to serve; widening the GLOBAL default to suit it would lengthen every
@@ -1109,6 +1121,56 @@ pg_grant_consume_argv() {
   pg_audit_buffer "push_grant_consumed" "success" \
     "push grant consumed: ${action_class} ${canon}" "$detail"
   return 0
+}
+
+# pg_grant_consume_argv_once <command_text> <consumer> [action_class] -- a process-scoped
+# consume-once/check-many wrapper over pg_grant_consume_argv, for a single invocation that must
+# clear MULTIPLE gates (e.g. update-task-status.sh's PHASE 0.4 lead-call gate and PHASE 0.6
+# landing gate) off ONE minted grant, without spending that grant more than once. On a MEMO
+# MISS (the first call for this <action_class> + canonicalized argv in this process):
+# delegates to pg_grant_consume_argv unchanged. On delegate success: records the memo key in
+# PG_ARGV_CONSUME_MEMO (below), sets PG_CONSUME_ONCE_REUSED=0, and returns 0. On delegate
+# failure (no matching grant): returns non-zero, records NO memo entry, and buffers NO audit
+# event -- so a later call for the same argv, made after a grant IS minted, still consumes it;
+# a miss is never cached as a permanent failure. On a MEMO HIT (the SAME <action_class> +
+# canonicalized argv already consumed earlier in this process): returns 0 WITHOUT touching the
+# grant store and WITHOUT buffering a second push_grant_consumed audit event, and sets
+# PG_CONSUME_ONCE_REUSED=1, so a caller's own NOTE text can say accurately that this gate's pass
+# came from a consumption earlier in this same invocation rather than implying a second,
+# unaudited consumption.
+#
+# LOAD-BEARING SAFETY PROPERTY: the memo cannot be preloaded from the environment. Bash does
+# not import associative arrays from the environment at all (only scalar and indexed-array
+# exports cross an exec boundary, and even those must be explicitly re-declared on the
+# receiving side), and PG_ARGV_CONSUME_MEMO's unconditional `declare -A ... =()` at this
+# library's load time (above) resets the array regardless, even were that not already true.
+# Case (f) of scripts/tests/test-push-grant-consume-once.sh asserts this empirically: an
+# exported shell variable named PG_ARGV_CONSUME_MEMO does not seed the memo, and the first call
+# for a given argv still requires a real grant.
+#
+# Deliberately a SEPARATE function from pg_grant_consume_argv, never a change to it: that
+# function's three existing call sites (guard-git-push.sh, guard-destructive-git.sh x2) are each
+# single-gate, single-process consumers, so memoizing there would be inert -- each spends at
+# most one grant per process -- and would put three working guards at risk for no gain. The
+# distinct name also makes the "one invocation, many gates" semantics visible at each call site
+# that opts into it.
+pg_grant_consume_argv_once() {
+  local command_text="$1" consumer="$2"
+  local action_class="${3:-git_command}"
+  local canon memo_key
+  canon="$(pg_argv_canonicalize "$command_text")"
+  [ -n "$canon" ] || return 1
+  memo_key="${action_class}"$'\x1e'"${canon}"
+  if [ "${PG_ARGV_CONSUME_MEMO[$memo_key]+set}" = "set" ]; then
+    PG_CONSUME_ONCE_REUSED=1
+    return 0
+  fi
+  if pg_grant_consume_argv "$command_text" "$consumer" "$action_class"; then
+    PG_ARGV_CONSUME_MEMO[$memo_key]=1
+    PG_CONSUME_ONCE_REUSED=0
+    return 0
+  fi
+  return 1
 }
 
 # pg_grant_revoke -- deletes every live grant file, EVERY CLASS, unconditionally (used today by

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #916
 
 - **Task**: 916 - Make the completion consent path clearable in-session
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: 798, 896, 930
 - **Research Inputs**: None (no research round ran this cycle; the task description is itself a
@@ -113,36 +113,39 @@ edit before regenerating the deployed tree.
 
 ---
 
-### Phase 1: Consume-once, check-many grant primitive [NOT STARTED]
+### Phase 1: Consume-once, check-many grant primitive [COMPLETED]
 
 **Goal**: Add a process-scoped memoizing consume path to `push-grant-lib.sh` so one minted grant
 can satisfy several gates inside a single invocation while still being spent exactly once, and
 cover it with a direct suite.
 
 **Tasks**:
-- [ ] Add `pg_grant_consume_argv_once <command_text> <consumer> [action_class]` to
+- [x] Add `pg_grant_consume_argv_once <command_text> <consumer> [action_class]` to
       `push-grant-lib.sh`, structurally beside `pg_grant_consume_argv` and delegating to it on a
       memo miss. On a successful delegate: record the memo key and return 0. On a memo hit:
       return 0 WITHOUT touching the grant store and WITHOUT buffering a second
       `push_grant_consumed` audit event. On a miss with no matching grant: return non-zero, with
       no audit event — the same "no grant is never observably distinct from grant consumed"
-      contract `pg_grant_consume_argv` already states.
-- [ ] Declare the memo store as `declare -A PG_ARGV_CONSUME_MEMO=()` at library top level
+      contract `pg_grant_consume_argv` already states. *(completed)*
+- [x] Declare the memo store as `declare -A PG_ARGV_CONSUME_MEMO=()` at library top level
       (unconditional, at load), keyed by `<action_class>` and `pg_argv_canonicalize(<command_text>)`
-      joined by a separator that cannot occur in either field.
-- [ ] Set a caller-readable discriminator (`PG_CONSUME_ONCE_REUSED=1` on a memo hit, `0` on a
+      joined by a separator that cannot occur in either field. *(completed: keyed with ASCII
+      0x1E Record Separator)*
+- [x] Set a caller-readable discriminator (`PG_CONSUME_ONCE_REUSED=1` on a memo hit, `0` on a
       fresh consume) before each 0-return, so a caller can report accurately which of the two
       happened rather than claiming a consumption that did not occur. Phase 2 depends on this.
-- [ ] Write the function header stating, as the load-bearing safety property, that the memo
+      *(completed)*
+- [x] Write the function header stating, as the load-bearing safety property, that the memo
       store cannot be preloaded from the environment: bash does not import associative arrays
       from the environment, and the `declare -A ... =()` at load resets it unconditionally
-      regardless.
-- [ ] Leave `pg_grant_consume_argv` and all three of its existing call sites untouched; state in
+      regardless. *(completed)*
+- [x] Leave `pg_grant_consume_argv` and all three of its existing call sites untouched; state in
       the new function's header why a separate function rather than a change to the existing one
       (those call sites are single-gate, single-process consumers whose behaviour must stay
       byte-identical, and the distinct name makes the one-invocation-many-gates semantics visible
-      at the call site).
-- [ ] Add `agent-system/extensions/core/scripts/tests/test-push-grant-consume-once.sh` covering,
+      at the call site). *(completed: pg_grant_consume_argv untouched, verified via `git diff`
+      showing only additions)*
+- [x] Add `agent-system/extensions/core/scripts/tests/test-push-grant-consume-once.sh` covering,
       each as its own case: (a) a fresh consume deletes the grant and returns 0 with
       `PG_CONSUME_ONCE_REUSED=0`; (b) a second call with the same argv and class returns 0 with
       `PG_CONSUME_ONCE_REUSED=1`, the grant store unchanged (already empty) and exactly ONE
@@ -151,12 +154,14 @@ cover it with a direct suite.
       action class for the same argv returns non-zero; (e) with no grant ever minted, the first
       call returns non-zero and no memo entry is recorded, so a later call after a grant IS
       minted still consumes it; (f) an exported shell variable named `PG_ARGV_CONSUME_MEMO` does
-      not seed the memo — the first call still requires a real grant.
-- [ ] Do NOT add a cost-hint line for the new suite to
+      not seed the memo — the first call still requires a real grant. *(completed: 12 assertions,
+      all pass)*
+- [x] Do NOT add a cost-hint line for the new suite to
       `agent-system/extensions/core/scripts/tests/suite-cost-hints.txt`. The hint is advisory
       only (its absence produces an INFO line from `run-all.sh`, never a failure), and touching
       that file widens this phase's covering suite set by eight suites in the `run-all`/
       `verify-deploy` family for no functional gain — measured at plan time, see `## Decisions`.
+      *(completed: confirmed via INFO line in run-all.sh output, non-fatal)*
 
 **Timing**: 1.5 hours
 

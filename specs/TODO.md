@@ -60,7 +60,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-916 [PLANNED] — Make the completion-consent path clearable in-session:...
+916 [IMPLEMENTING] — Make the completion-consent path clearable in-session:...
   └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
@@ -439,7 +439,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (implementing)
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -476,7 +476,7 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930
