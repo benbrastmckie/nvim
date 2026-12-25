@@ -1,0 +1,27 @@
+{
+  "task_number": 906,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1798215782_b0f919_906",
+  "dispatch_seq": 6,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase light-tier plan landing the covered-by-gate disposition research selected over the project_gates resolver: a reserved __COVERED_BY_PROJECT_GATE__ sentinel in suite-selection-noclass.data's lints field, a new COVERED-BY-GATE branch in unmapped-fallback-lib.sh's classifier, and verify-touched.sh summary/verdict surfacing that never unions the path into MAIN_SUITES. Phase ordering is driven by one real edge: the sentinel must be recognized by verify-touched.sh's preflight and test-suite-selection-data-shape.sh's live-corpus check before any row uses it. Plan-time re-derivation added two touch points beyond the research round's three-file set (test-suite-selection-data-shape.sh, and index-entries.json's commit-blocking line_count pin). One win entry recorded in issues.jsonl; no issues arose.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/906_verify_touched_lean_path_coverage/plans/01_covered-by-gate-class-for-lean.md",
+      "summary": "Three-phase light-tier plan for the Lean covered-by-gate class."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the one open design question (resolver vs. class) is settled by direct evidence and the full touch set is re-derived and declared.",
+    "evidence": [
+      "research round already refuted the project_gates resolver branch via lean-implementation-agent.md's mandatory whole-library lake build",
+      "plan-time selector run over each phase's whole Files to modify set returned real suite names with no __FULL_SWEEP__ sentinel",
+      "two touch points beyond the research scope (test-suite-selection-data-shape.sh, index-entries.json line_count pin) identified and declared"
+    ]
+  }
+}

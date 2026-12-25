@@ -429,17 +429,23 @@
     {
       "project_number": 906,
       "project_name": "verify_touched_lean_path_coverage",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "description": "Give verify-touched.sh a real coverage answer for a Lean path, so a Lean-only touched set stops resolving to a standing owed obligation. Run over a touched set of Lean files, verify-touched.sh resolves no shell suite, no NO-SUITE-BY-CLASS lint and no project gate, and reports OWED-NOT-PAID or a FINDING zero-real-coverage verdict with exit 3. Measured twice in one run: once over four paths (SpecialCases.lean, Examples/CanConditions.lean, Syntax.lean, Knowledge.lean), once over two. The tool behaves as written; the gap is that its written design has no resolver for the repository primary file type, so every Lean-touching task leaves a row in records/full-sweep-owed.jsonl with a null discharged_ts and the owed roster only grows, standing at 15 open rows across four tasks at the close of that run. A consumer repo already declares its own topology through verification_scope in .claude-extensions.json, and lake build plus lake test are the real gates a Lean path answers to.\n\nEFFICIENCY CLASS: (b) bounded cost -- under the recommended branch, one class row read by `verify-touched.sh` once at a phase close, no build. The resolver branch would be class (c).\n\nREMEDY, RESOLVED: NO-SUITE-BY-CLASS. Two remedies answer the gap: a resolver that maps a Lean path to the project declared Lean gate and discharges the owed row when that gate passes, or an explicit NO-SUITE-BY-CLASS class for Lean that records the path as covered-by-gate rather than owed. Land the class. GROUNDS. `verify-touched.sh` is on the dispatch path: `orchestrate-build-dispatch.sh` writes its invocation into each implement dispatch's Batch Gate Deferral directive, the dispatched agent runs it once per full-tier phase, and `orchestrate-batch-gate.sh` discharges the rows it leaves (measured by grep, 2026-12-24; neither script executes it directly). A resolver would add a Lake build, minutes [CARRIED-UNVERIFIED: task 921], to every Lean-touching phase close. The class clears the owed obligation with no build, and `lake build` stays that phase's own gate, which is what covered-by-gate records.\n\nALTERNATIVE. Take the resolver only if research shows per-path Lean verification is independently owed: that a Lean-touching phase can close without the project's Lean gate having run over the touched paths. The task is then class (c) and is done only with before-and-after timings of a Lean-touching phase close and a check that verdicts on non-Lean paths are unchanged. Research how the `verification_scope` declarable resolver backend is meant to be used before planning, and say how the 15 open rows are closed.\n\nPROPOSED FILE_SCOPE CHANGE, for this task's own dispatch: add `agent-system/extensions/core/scripts/tests/suite-selection-noclass.data` and `agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh`. Each row of that data file names a lint suite, and a Lean class has none, so the row format must admit a covered-by-gate row.",
       "topic": "agent-system",
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/lib/unmapped-fallback-lib.sh",
         "agent-system/extensions/core/scripts/tests/suite-selection-noclass.data",
+        "agent-system/extensions/core/scripts/tests/test-suite-selection-data-shape.sh",
+        "agent-system/extensions/core/scripts/tests/test-unmapped-fallback-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
         "agent-system/extensions/core/scripts/verify-touched.sh"
       ],
       "created": "2026-12-20T15:43:05Z",
-      "last_updated": "2026-12-25T16:32:03Z",
+      "last_updated": "2026-12-25T16:39:41Z",
       "audit_verdict": {
         "proposal": {
           "id": "verify_touched_lean_path_coverage",
@@ -479,13 +485,12 @@
       },
       "session_id": "sess_1798215782_b0f919",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Single-area change (one entry point already in scope, two confirmed sibling touch points -- a lib classifier and a data file -- plus an expected test update); no dependency ordering or phase waves needed, but more than one file/edit-site makes a short plan worth writing rather than implementing directly.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the one open design question (resolver vs. class) is settled by direct evidence and the full touch set is re-derived and declared.",
         "evidence": [
-          "three confirmed files to touch: verify-touched.sh (declared), unmapped-fallback-lib.sh, suite-selection-noclass.data",
-          "the task's own ALTERNATIVE resolver branch is refuted by direct evidence (lean-implementation-agent.md's mandatory full lake build), closing the one open design question the description left unresolved",
-          "no shared territory with the dispatched sibling (task 918) -- disjoint file sets",
-          "zero phase ordering required: classifier change, data-file row, and entry-point verdict-composition change are additive, not sequentially dependent on each other landing first"
+          "research round already refuted the project_gates resolver branch via lean-implementation-agent.md's mandatory whole-library lake build",
+          "plan-time selector run over each phase's whole Files to modify set returned real suite names with no __FULL_SWEEP__ sentinel",
+          "two touch points beyond the research scope (test-suite-selection-data-shape.sh, index-entries.json line_count pin) identified and declared"
         ]
       },
       "route_verdict_history": [
@@ -495,6 +500,13 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-25T16:32:03Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 6,
+          "timestamp": "2026-12-25T16:39:41Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -502,9 +514,19 @@
           "path": "specs/906_verify_touched_lean_path_coverage/reports/01_lean-path-coverage-gap.md",
           "type": "report",
           "summary": "Reproduces the Lean-path OWED/zero-coverage gap empirically, confirms the project_gates resolver already landed (task 854/848) before the resolver branch, and confirms via lean-implementation-agent.md's mandatory full lake build that per-path Lean verification is not independently owed -- so the task's own NO-SUITE-BY-CLASS/covered-by-gate branch is the right one, not the resolver."
+        },
+        {
+          "path": "specs/906_verify_touched_lean_path_coverage/plans/01_covered-by-gate-class-for-lean.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan for the Lean covered-by-gate class."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 905,
