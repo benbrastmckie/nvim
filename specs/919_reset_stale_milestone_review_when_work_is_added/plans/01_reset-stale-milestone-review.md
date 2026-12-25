@@ -311,7 +311,7 @@ than deferred.
 
 ---
 
-### Phase 3: Warn on the stale combination already in a store [NOT STARTED]
+### Phase 3: Warn on the stale combination already in a store [COMPLETED]
 
 **Goal**: `validate-state.sh` reports a store that already carries `progress.status == "active"`
 together with `review.state == "merged"`, and Check 13 clause (a) is aligned with the `done_ids`

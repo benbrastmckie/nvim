@@ -1356,15 +1356,34 @@ fi
 # Two shapes are checked, each under its own path prefix:
 #
 # Milestone shape -- roadmap_milestones[i].batches[j]:
-#   (a) task_ids non-empty; every member resolvable in active_projects or the sibling
-#       archive/state.json. A member that is abandoned or expanded WARNs; any terminal member of
-#       a CLOSED milestone WARNs; a completed member of an open milestone does NOT (it stays in
-#       its batch so the milestone's derived progress counts it).
+#   (a) task_ids and done_ids together non-empty (task_ids alone MAY be empty once state-
+#       write.sh has pruned every member into done_ids -- that is a wholly-done
+#       batch, not an empty one, and is never a finding); every task_ids member resolvable in
+#       active_projects or the sibling archive/state.json. A member that is abandoned or
+#       expanded WARNs; any terminal member of a CLOSED milestone WARNs; a completed member of
+#       an open milestone does NOT (it stays in its batch so the milestone's derived progress
+#       counts it) -- in practice this arm now fires only on a store predating the write-layer
+#       prune, since the prune itself moves a terminal member into done_ids before this check
+#       ever runs. A member recorded in done_ids is a recorded completion, never a batch member
+#       awaiting dispatch, so it is checked by its OWN clause (a2) below, never re-checked here.
+#   (a2) done_ids, when present, is an array; every member resolvable the same way a task_ids
+#        member is (active_projects or the archive); and no id appears in both task_ids and
+#        done_ids of the same batch (the write layer treats the two as disjoint by
+#        construction, and a store carrying both is corrupt, not merely stale).
 #   (b) no task id appears in more than one batch across all milestones
 #   (c) batch description present, non-empty, and <= 100 characters; batch flags (optional)
 #       <= 60 characters
 #   (d) milestone id unique; title and aim non-empty and within their bounds (80 / 300)
-#   (e) progress.status == "closed" if and only if progress.closed is present
+#   (e) progress.closed, when present, requires progress.status == "closed". Its PRESENCE is
+#       not required: no consumer reads the field (roadmap-format.md records it as not
+#       rendered, and a closed milestone renders "completed, ready to slice" with no date),
+#       so demanding it only invited a guessed date into a durable record.
+#   (o) progress.status == "active" together with review.state == "merged" WARNs -- the stale
+#       combination state-write.sh's own reset now clears on a reopen or a member
+#       add; a store already carrying it either predates that write-layer reset or was hand-
+#       edited around it, and the remedy is a single write through state-write.sh (which
+#       clears it as an unconditional side effect of its own locked transform), never a hand
+#       edit of the review key.
 #
 # Flat shape -- roadmap_batches[i], the shape of a store that has not run
 # scripts/migrate-roadmap-to-milestones.sh:
@@ -1452,8 +1471,11 @@ def member_status($id): ($act[$id | tostring] // $arch[$id | tostring] // null);
      elif (($m.aim // "") | length) > 300 then ["\($mp).aim is \(($m.aim | length)) characters, over the 300-character bound"]
      else [] end)
     +
-    (if $closed and (($m.progress.closed // "") | length) == 0 then ["\($mp).progress.status is closed but progress.closed (the closure date) is absent"]
-     elif ($closed | not) and (($m.progress // {}) | has("closed")) then ["\($mp).progress.closed is present but progress.status is not closed"]
+    (if ($closed | not) and (($m.progress // {}) | has("closed")) then ["\($mp).progress.closed is present but progress.status is not closed"]
+     else [] end)
+    +
+    (if (($m.progress.status // "") == "active") and (($m.review.state // "") == "merged")
+     then ["\($mp).progress.status is active but review.state is merged (state-write.sh resets this on a reopen or a member add; this store needs one write through it to clear the stale combination)"]
      else [] end)
     +
     ([
@@ -1461,14 +1483,28 @@ def member_status($id): ($act[$id | tostring] // $arch[$id | tostring] // null);
       ($m.batches[$j]) as $b |
       "\($mp).batches[\($j)]" as $bp |
       (($b.task_ids // [])) as $ids |
+      (($b.done_ids // [])) as $dids |
       (
-        (if ($ids | length) == 0 then ["\($bp) has an empty or missing task_ids array"] else [] end)
+        (if ($ids | length) == 0 and ($dids | length) == 0 then ["\($bp) has an empty or missing task_ids array"] else [] end)
         +
         [ $ids[] | . as $id | member_status($id) as $st |
           if $st == null then "\($bp) names task_ids member \($id), which is in neither active_projects nor the archive"
           elif ($st | is_dropped) then "\($bp) names task_ids member \($id), which is \($st)"
           elif $closed and ($st | is_terminal) then "\($bp) names task_ids member \($id), a terminal member of a closed milestone (drop done members when closing a milestone)"
           else empty end ]
+        +
+        # (a2) done_ids shape: present-and-array, every member resolvable, and disjoint from
+        # task_ids on the same batch.
+        (if ($b | has("done_ids")) and (($b.done_ids | type) != "array")
+         then ["\($bp).done_ids is present but not an array"]
+         else
+           [ $dids[] | . as $id | member_status($id) as $st |
+             if $st == null then "\($bp) names done_ids member \($id), which is in neither active_projects nor the archive"
+             else empty end ]
+           +
+           [ $ids[] | select(. as $id | $dids | index($id) != null)
+             | "\($bp) names \(.) in both task_ids and done_ids" ]
+         end)
         +
         desc_findings($bp; $b)
       )

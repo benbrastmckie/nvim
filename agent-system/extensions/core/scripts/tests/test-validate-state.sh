@@ -759,11 +759,38 @@ JSON
   c13_expect "over-bound aim" fire 'roadmap_milestones\[0\]\.aim is 301 characters, over the 300-character bound'
   c13_expect "over-bound title" fire 'roadmap_milestones\[1\]\.title is 301 characters, over the 80-character bound'
   c13_expect "empty aim" fire 'roadmap_milestones\[1\]\.aim is missing or empty'
-  # closed iff closure date: both directions fire
+  # The closure date is OPTIONAL and unrendered, so only one direction fires: a date present on
+  # a non-closed milestone is a real contradiction, while its ABSENCE on a closed one is not a
+  # finding at all -- no consumer reads the field, and demanding it only invited a guessed date
+  # into a durable record.
   c13_nested closed-no-date '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "closed"}, "batches": []}]'
-  c13_expect "closed without a closure date" fire 'roadmap_milestones\[0\]\.progress\.status is closed but progress\.closed'
+  c13_expect "closed without a closure date" clean
   c13_nested date-not-closed '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "active", "closed": "2026-02-01"}, "batches": []}]'
   c13_expect "closure date on an open milestone" fire 'roadmap_milestones\[0\]\.progress\.closed is present but progress\.status is not closed'
+
+  # ---- active+merged stale-combination WARN, and the done_ids shape checks ----
+  c13_nested stale-active-merged '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "active"}, "review": {"state": "merged"}, "batches": [{"task_ids": [1], "description": "x"}]}]'
+  c13_expect "active milestone with a stale merged review" fire 'roadmap_milestones\[0\]\.progress\.status is active but review\.state is merged'
+  c13_nested closed-merged-clean '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "closed", "closed": "2026-02-01"}, "review": {"state": "merged"}, "batches": []}]'
+  c13_expect "a closed milestone with review merged is not the stale combination" clean
+  c13_nested active-no-review-clean '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "description": "x"}]}]'
+  c13_expect "an active milestone with no review at all" clean
+
+  # A wholly-pruned batch (task_ids empty, every member already in done_ids) is never the
+  # "empty or missing task_ids array" finding -- that batch is done, not empty.
+  c13_nested wholly-pruned '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [], "done_ids": [2], "description": "x"}]}]'
+  c13_expect "a wholly-pruned batch (task_ids empty, done_ids non-empty)" clean
+
+  # done_ids shape: present-and-array, every member resolvable, disjoint from task_ids.
+  c13_nested done-ids-not-array '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "done_ids": "not-an-array", "description": "x"}]}]'
+  c13_expect "done_ids present but not an array" fire 'roadmap_milestones\[0\]\.batches\[0\]\.done_ids is present but not an array'
+  c13_nested done-ids-unresolvable '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "done_ids": [88], "description": "x"}]}]'
+  c13_expect "a done_ids member resolvable in neither active_projects nor the archive" fire 'roadmap_milestones\[0\]\.batches\[0\] names done_ids member 88, which is in neither active_projects nor the archive'
+  c13_nested done-ids-overlap '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1, 2], "done_ids": [2], "description": "x"}]}]'
+  c13_expect "an id present in both task_ids and done_ids" fire 'roadmap_milestones\[0\]\.batches\[0\] names 2 in both task_ids and done_ids'
+  c13_nested done-ids-wellformed-clean '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "done_ids": [2], "description": "x"}]}]'
+  c13_expect "a well-formed done_ids with no overlap" clean
+
   # nested batch description bound and empty task_ids: fire
   c13_nested bad-batch '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [], "description": "'"$_long"'"}]}]'
   c13_expect "empty task_ids" fire 'roadmap_milestones\[0\]\.batches\[0\] has an empty or missing task_ids array'
