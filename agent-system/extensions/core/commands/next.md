@@ -8,11 +8,15 @@ argument-hint: "[goal]"
 
 **Purpose**: Answers "which batch should I run next?" from a cold start -- no orchestration in
 flight, no sentence to retype. Wraps `orchestrate-suggest-next-batch.sh`'s existing Mode A,
-which opens with the chosen milestone's own aim and offers its widest admissible ready set,
-falling back to a single mechanical selection-doctrine option (shared territory, topic
-cohesion, or graph width -- whichever yields a probe-verified set first) only when no milestone
-is admissible at all, read-only by default, ending in at most ONE approval gate that offers to
-land a proposed dependency edge through the script's own `--write-edges` path.
+which opens with the chosen milestone's own aim and offers the maximal dependency-closed
+sequence batch as its primary suggestion whenever the graph is chain-shaped -- predecessors
+always rendered ahead of their dependents, capped at `MAX_TASKS` -- with the ready-now pool (zero
+unmet dependencies today) surviving alongside it as its own labelled, secondary line; falling
+back to a single mechanical selection-doctrine option (shared territory, topic cohesion, or
+graph width -- whichever yields a probe-verified set first, itself closure-widened the same way)
+only when no milestone is admissible at all, read-only by default, ending in at most ONE approval
+gate that offers to land a proposed dependency edge through the script's own `--write-edges`
+path.
 **Layer**: 1 (Direct execution)
 **Delegates To**: skill-next (Direct execution skill)
 

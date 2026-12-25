@@ -496,7 +496,7 @@ deployed-copy run is deferred by name to Phase 4.
 
 ---
 
-### Phase 3: State the New Doctrine in the Four Documents That Carry the Old One [NOT STARTED]
+### Phase 3: State the New Doctrine in the Four Documents That Carry the Old One [COMPLETED]
 
 **Goal**: `commands/next.md`, `skills/skill-next/SKILL.md`,
 `context/patterns/batch-orchestration-guardrails.md` and `context/contracts/conclusion-stage.md`
@@ -505,38 +505,52 @@ the single shared closure derivation rather than restating its algorithm.
 
 **Tasks**:
 
-- [ ] `commands/next.md:11` — replace "offers its widest admissible ready set" with the
+- [x] `commands/next.md:11` — replace "offers its widest admissible ready set" with the
       dependency-closed sequence batch as primary and the ready-now pool as a labelled secondary;
-      keep the existing `--write-edges` gate description unchanged.
-- [ ] `skills/skill-next/SKILL.md:9-13` — same doctrine correction; keep the "re-derives NOTHING"
+      keep the existing `--write-edges` gate description unchanged. *(completed)*
+- [x] `skills/skill-next/SKILL.md:9-13` — same doctrine correction; keep the "re-derives NOTHING"
       framing and extend its Non-Goals with "no closure derivation of its own —
       `task-readiness-lib.sh` owns it", parallel to the existing `READY_PRIORITY_RANK` row.
-- [ ] `context/patterns/batch-orchestration-guardrails.md` — add the mechanized-closure paragraph to
+      *(completed: the Non-Goals row was added; lines 9-13's own prose named no ready-only
+      doctrine text to correct — confirmed by grep — so only the Non-Goals addition applied)*
+- [x] `context/patterns/batch-orchestration-guardrails.md` — add the mechanized-closure paragraph to
       the "Batch-size floor (target width)" subsection, as an additive layer on the existing
       milestone-wide-union paragraph, and note that selection rule 3's existing human-authoring
       principle ("always include a dependent task whose sole prerequisite is already in the batch")
-      is now what the suggester mechanizes.
-- [ ] `context/contracts/conclusion-stage.md:381-393` — correct Step 7's primary-candidate-source
+      is now what the suggester mechanizes. *(completed)*
+- [x] `context/contracts/conclusion-stage.md:381-393` — correct Step 7's primary-candidate-source
       paragraph, which states the ready-only contract verbatim. State the SCOPE boundary explicitly
       in the same place: this changes what is SUGGESTED, never what an explicit invocation means,
-      and `compute_dependency_verdict()`'s blocked reason is unchanged.
-- [ ] **Registration-description review** — read each rewritten note's registration descriptions
+      and `compute_dependency_verdict()`'s blocked reason is unchanged. *(completed)*
+- [x] **Registration-description review** — read each rewritten note's registration descriptions
       against its new content and record a stated conclusion for each, rather than assuming
       stability: `index-entries.json`'s `summary` for `patterns/batch-orchestration-guardrails.md`
       ("Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit
       scope") and for `contracts/conclusion-stage.md`; and `README.md`'s own row for `skill-next/`
-      ("Next-batch suggestion + one-gate edge write (/next command)").
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
+      ("Next-batch suggestion + one-gate edge write (/next command)"). *(completed: both
+      `index-entries.json` summaries describe each file's overall purpose, not the specific
+      doctrine paragraph edited, so both survive unchanged; `README.md`'s `skill-next/` row
+      names the mechanism, suggestion + edge-write gate, which this task did not change, so it
+      survives unchanged too — all three conclusions stated, none required an edit)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
       refresh `index-entries.json`'s `line_count` for both edited context files, in this phase
-      rather than deferring it to the redeploy.
-- [ ] Confirm `skill-next/SKILL.md` still classifies as non-delegating for gate 9 — it is
+      rather than deferring it to the redeploy. *(completed via the deployed copy,
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only <2 paths>` — the
+      source-store copy refuses to run outside a deployed tree by design; both counts regenerated:
+      `conclusion-stage.md` 575 -> 591, `batch-orchestration-guardrails.md` 2569 -> 2590)*
+- [x] Confirm `skill-next/SKILL.md` still classifies as non-delegating for gate 9 — it is
       currently SKIPped by `lint-postflight-boundary.sh` and has no
       `## MUST NOT (Postflight Boundary)` section; the edit must not make it look delegating and
-      thereby add a second gate-9 violation.
-- [ ] Check this plan's own prohibitions against the edited text: no task-number references outside
+      thereby add a second gate-9 violation. *(completed: confirmed still SKIPped
+      (non-delegating); the lint's own baseline-unchanged figure of 1 violation,
+      skill-typst-research/SKILL.md, held)*
+- [x] Check this plan's own prohibitions against the edited text: no task-number references outside
       `specs/**` (`rules/no-task-references-in-deliverables.md`) and no record-versioning language
       (`rules/no-record-versioning-in-deliverables.md`) — state the current doctrine, never
-      "previously the suggester offered…".
+      "previously the suggester offered…". *(completed: `check-task-references.sh` reports 0
+      occurrences; `check-record-versioning.sh` found one newly-introduced "no longer" phrase in
+      this task's own new text, caught and rephrased, leaving the pre-existing 2 BLOCKING /
+      baseline ADVISORY count exactly as it was before this task's edits)*
 
 **Timing**: 1.5 hours
 

@@ -87,6 +87,9 @@ untouched.
 - No roster lookup (`active_topics` / `roadmap_milestones[].id`) -- the script owns goal
   resolution.
 - No priority mapping -- `task-readiness-lib.sh` owns `READY_PRIORITY_RANK`.
+- No closure derivation of its own -- `task-readiness-lib.sh`'s `compute_dependency_closure()` /
+  `dependency_closure_capped()` own the dependency-closed sequence the script's Mode A renders
+  as its primary suggestion; this skill renders `$out` verbatim, exactly as it always has.
 - No `--depends-on-add` call of this skill's own -- `--write-edges` is the only write path.
 - No second `AskUserQuestion` per invocation, even when the render carries more than one
   proposed edge -- all proposed edges in one render are shown together in the single gate.

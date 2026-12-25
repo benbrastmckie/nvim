@@ -2712,7 +2712,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Orchestration conclusion stage (Move 5): sorts aggregated per-task issues.jsonl entries into three channels -- direct fixes, which fire only on their own explicit approval, and agent-system changes and follow-up tasks, which are recorded as evidence in one step for /fix and /telemetry --meta to gate later; the coexistence boundary with the skeleton-plan follow-up mechanism; the executable stage body",
-      "line_count": 575,
+      "line_count": 591,
       "keywords": [
         "conclusion-stage",
         "move-5",
@@ -2960,7 +2960,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Non-negotiables and hazards for batch orchestration wave dispatch, admission, and commit scope",
-      "line_count": 2569,
+      "line_count": 2590,
       "keywords": [
         "patterns",
         "orchestrate",

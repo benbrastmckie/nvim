@@ -378,20 +378,36 @@ fail-closed `orchestrate-conclusion-aggregate.sh --record-approval`/`--check-app
 mechanism as a channel, under its own `edges` key — so no channel's approval ever satisfies
 `edges`, and an `edges` approval never satisfies any channel's gate.
 
-**The primary candidate source is the chosen milestone's own ready-member union, widened across
-all its batches — never a batch-at-a-time walk, and never conditional on a width floor.** The
-suggester's Mode A opens with the chosen milestone (the maturity candidate, or the
-`--goal`-matched one): the union of its ready members across every one of its own authored
-batches, deduplicated and capped at `MAX_TASKS`, handed to the same admission chain every other
-candidate source uses. On success, that union is the whole render for this invocation — the
+**The primary candidate source is the chosen milestone's own dependency-closed sequence batch,
+widened across all its batches — never a batch-at-a-time walk, and never conditional on a width
+floor.** The suggester's Mode A opens with the chosen milestone (the maturity candidate, or the
+`--goal`-matched one): the ready-member union across every one of its own authored batches is
+still computed first (it is what the labelled ready-now line below renders), but the candidate
+set handed to the same admission chain every other candidate source uses is the maximal
+dependency-closed subset of the milestone's WHOLE authored union —
+`scripts/lib/task-readiness-lib.sh`'s shared `compute_dependency_closure()` /
+`dependency_closure_capped()`, predecessor-first, capped at `MAX_TASKS` — rendered as PRIMARY
+whenever it is strictly larger than the ready-only union. This is what makes a chain-shaped
+graph with only one ready member render its whole genuinely dispatchable sequence rather than a
+width-1 suggestion: `/orchestrate` dispatches a batch in dependency-aware waves, so a
+predecessor and its dependents already run together, unattended, in one invocation. The
+ready-now pool survives as its own distinct, labelled line alongside the closure, never
+replaced by it. On success, that render is the whole output for this invocation — the
 mechanical fallback never also renders. Only when nothing renders from that primary source at
-all (no milestone layer, every milestone closed, the chosen milestone has no ready member, or
-its whole union probes to a stable defer) does execution fall through to the SINGLE mechanical
-fallback option (the first of shared territory / topic cohesion / graph width to yield a
-probe-verified set), preceded by one sentence stating why no milestone was admissible. The
-advisory target band (`context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor
-(target width)" subsection) survives only as informational text in the suggester's own footer
-line — it is never a gate on whether the primary source's own render stands alone.
+all (no milestone layer, every milestone closed, the chosen milestone's closure is also empty,
+or its whole candidate set probes to a stable defer) does execution fall through to the SINGLE
+mechanical fallback option (the first of shared territory / topic cohesion / graph width to
+yield a probe-verified set, itself widened through the same closure before being probed),
+preceded by one sentence stating why no milestone was admissible. The advisory target band
+(`context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor (target width)"
+subsection) survives only as informational text in the suggester's own footer line — it is
+never a gate on whether the primary source's own render stands alone.
+
+**SCOPE boundary, stated explicitly**: this changes what is SUGGESTED, never what an explicit
+`/orchestrate` invocation means. `orchestrate-cycle-plan.sh`'s own admission predicate
+(`compute_dependency_verdict()`) and its blocked-reason text are unchanged — an explicit
+invocation that omits a predecessor still refuses exactly as it always has, naming the same
+remedy (add the predecessor to the invocation) it always named.
 
 ```bash
 suggest_output=$(bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id "$session_id")

@@ -164,6 +164,27 @@ read from this same band.
   its width, and the band surfaces only as informational text in the suggester's own footer
   line (width vs. the floor-7 band). A single-task render needs no separate justification text:
   the footer's own width figure already says what it is.
+- **The suggester mechanizes selection rule 3's own dependent-inclusion principle** ("always
+  include a dependent task whose sole prerequisite is already in the batch", above) rather than
+  leaving it to human authoring alone. Both of the suggester's candidate sources (the
+  milestone-wide union and the single mechanical fallback criterion) compute the maximal
+  dependency-closed subset reachable from their own selected candidates --
+  `scripts/lib/task-readiness-lib.sh`'s `compute_dependency_closure()` /
+  `dependency_closure_capped()`, a shared, predecessor-first-ordered derivation neither candidate
+  source re-implements -- and render that closure as the PRIMARY suggestion whenever it is
+  strictly larger than the ready-only selection: a chain-shaped graph with only one ready member
+  renders its whole genuinely dispatchable, dependency-closed sequence (up to `MAX_TASKS`), not a
+  width-1 suggestion, because `/orchestrate` itself dispatches a batch in dependency-aware waves,
+  so a predecessor and its dependents can run together, unattended, in one invocation. An
+  `implementing`/`partial` predecessor held by a live session is still included in that closure
+  (a transient lock only defers that one task for a cycle; it never makes the batch itself
+  wrong) but ONLY as a predecessor of an already-included member, never pulled in standalone.
+  The ready-now pool (zero unmet dependencies today) survives as its own distinct, labelled
+  rendering alongside the closure, never replaced by it. This is a SUGGESTION-
+  SURFACE widening only: `orchestrate-cycle-plan.sh`'s own admission predicate
+  (`compute_dependency_verdict()`) and its blocked-reason text are unchanged, so an explicit
+  `/orchestrate` invocation that omits a predecessor still refuses exactly as it always has --
+  see `docs/architecture/orchestrate-state-machine.md` for that admission contract.
 - **The floor still targets authoring.** `roadmap-agent`'s own "Deciding Batches" composition
   guidance still aims for the 3-7 band when composing a NEW authored batch, since that is a
   judgment call at authoring time about how much work to group together. That target is
