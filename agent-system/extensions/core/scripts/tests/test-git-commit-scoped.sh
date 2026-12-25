@@ -39,7 +39,7 @@ FAILED=0
 # shellcheck disable=SC2329
 
 # --- Loud-skip discipline: verify all three required scripts exist before running anything. ---
-REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh lib/containment-predicate-lib.sh check-staged-citations.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh)
+REQUIRED_SCRIPTS=(git-commit-scoped.sh deploy-root-guard.sh task-lock.sh lib/common.sh lib/task-lookup-lib.sh lib/derived-artifact-probe-lib.sh lib/engine-written-state-paths-lib.sh lib/specs-ignore-lib.sh lib/scope-excursion-record-lib.sh lib/containment-predicate-lib.sh check-staged-citations.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh lib/scribe-prose-patterns.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$SRC_SCRIPTS_DIR/$f" ] || missing+=("$f")
@@ -85,7 +85,7 @@ build_repo() {
     # lib/common.sh, lib/task-lookup-lib.sh, lib/derived-artifact-probe-lib.sh, and
     # lib/engine-written-state-paths-lib.sh are sourced, never executed -- matches the other
     # scripts/lib/*.sh files.
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "covered" ]; then
@@ -128,7 +128,7 @@ build_repo_tracked_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/archive"
@@ -203,7 +203,7 @@ build_repo_movable() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   mkdir -p "$repo/specs/999_probe/reports"
@@ -295,7 +295,7 @@ repo_t1="$(build_repo covered)"
 echo "line2" >> "$repo_t1/specs/999_probe/file.txt"
 add_ephemeral "$repo_t1" lock
 before_t1=$(git -C "$repo_t1" rev-list --count HEAD)
-out_t1="$(run_commit "$repo_t1" --message "T1/T2 probe commit" --session "sess_t1" -- "specs/999_probe/" 2>&1)"
+out_t1="$(run_commit "$repo_t1" --message "sync: T1/T2 probe commit" --session "sess_t1" -- "specs/999_probe/" 2>&1)"
 rc_t1=$?
 after_t1=$(git -C "$repo_t1" rev-list --count HEAD 2>/dev/null || echo "$before_t1")
 show_t1="$(git -C "$repo_t1" show --name-only --format="" HEAD 2>/dev/null)"
@@ -320,7 +320,7 @@ repo_t3="$(build_repo covered)"
 echo "line2" >> "$repo_t3/specs/999_probe/file.txt"
 add_ephemeral "$repo_t3" lock loopguard churn drift
 before_t3=$(git -C "$repo_t3" rev-list --count HEAD)
-out_t3="$(run_commit "$repo_t3" --message "T3 probe commit" --session "sess_t3" -- "specs/999_probe/" 2>&1)"
+out_t3="$(run_commit "$repo_t3" --message "sync: T3 probe commit" --session "sess_t3" -- "specs/999_probe/" 2>&1)"
 rc_t3=$?
 after_t3=$(git -C "$repo_t3" rev-list --count HEAD 2>/dev/null || echo "$before_t3")
 show_t3="$(git -C "$repo_t3" show --name-only --format="" HEAD 2>/dev/null)"
@@ -342,7 +342,7 @@ repo_t4="$(build_repo covered)"
 echo "line2" >> "$repo_t4/specs/999_probe/file.txt"
 add_ephemeral "$repo_t4" loopguard churn drift
 before_t4=$(git -C "$repo_t4" rev-list --count HEAD)
-out_t4="$(run_commit "$repo_t4" --message "T4 probe commit" --session "sess_t4" -- "specs/999_probe/" 2>&1)"
+out_t4="$(run_commit "$repo_t4" --message "sync: T4 probe commit" --session "sess_t4" -- "specs/999_probe/" 2>&1)"
 rc_t4=$?
 after_t4=$(git -C "$repo_t4" rev-list --count HEAD 2>/dev/null || echo "$before_t4")
 show_t4="$(git -C "$repo_t4" show --name-only --format="" HEAD 2>/dev/null)"
@@ -364,7 +364,7 @@ repo_t5="$(build_repo uncovered)"
 echo "line2" >> "$repo_t5/specs/999_probe/file.txt"
 add_ephemeral "$repo_t5" lock loopguard churn drift
 before_t5=$(git -C "$repo_t5" rev-list --count HEAD)
-out_t5="$(run_commit "$repo_t5" --message "T5 probe commit" --session "sess_t5" -- "specs/999_probe/" 2>&1)"
+out_t5="$(run_commit "$repo_t5" --message "sync: T5 probe commit" --session "sess_t5" -- "specs/999_probe/" 2>&1)"
 rc_t5=$?
 after_t5=$(git -C "$repo_t5" rev-list --count HEAD 2>/dev/null || echo "$before_t5")
 show_t5="$(git -C "$repo_t5" show --name-only --format="" HEAD 2>/dev/null)"
@@ -383,7 +383,7 @@ fi
 
 repo_t6="$(build_repo covered)"
 before_t6=$(git -C "$repo_t6" rev-list --count HEAD)
-out_t6="$(run_commit "$repo_t6" --message "T6 probe commit" --session "sess_t6" -- ":(exclude)specs/999_probe/file.txt" 2>&1)"
+out_t6="$(run_commit "$repo_t6" --message "sync: T6 probe commit" --session "sess_t6" -- ":(exclude)specs/999_probe/file.txt" 2>&1)"
 rc_t6=$?
 after_t6=$(git -C "$repo_t6" rev-list --count HEAD 2>/dev/null || echo "$before_t6")
 
@@ -401,7 +401,7 @@ fi
 repo_t7="$(build_repo covered)"
 echo "line2" >> "$repo_t7/specs/999_probe/file.txt"
 before_t7=$(git -C "$repo_t7" rev-list --count HEAD)
-out_t7="$(run_commit "$repo_t7" --message "T7 probe commit" --session "sess_t7" -- "specs/999_probe/file.txt" "specs/999_probe/nonexistent.txt" 2>&1)"
+out_t7="$(run_commit "$repo_t7" --message "sync: T7 probe commit" --session "sess_t7" -- "specs/999_probe/file.txt" "specs/999_probe/nonexistent.txt" 2>&1)"
 rc_t7=$?
 after_t7=$(git -C "$repo_t7" rev-list --count HEAD 2>/dev/null || echo "$before_t7")
 show_t7="$(git -C "$repo_t7" show --name-only --format="" HEAD 2>/dev/null)"
@@ -426,7 +426,7 @@ fi
 repo_t8="$(build_repo covered)"
 git -C "$repo_t8" rm -q specs/999_probe/file.txt
 before_t8=$(git -C "$repo_t8" rev-list --count HEAD)
-out_t8="$(run_commit "$repo_t8" --message "T8 probe commit" --session "sess_t8" -- "specs/999_probe/file.txt" 2>&1)"
+out_t8="$(run_commit "$repo_t8" --message "sync: T8 probe commit" --session "sess_t8" -- "specs/999_probe/file.txt" 2>&1)"
 rc_t8=$?
 after_t8=$(git -C "$repo_t8" rev-list --count HEAD 2>/dev/null || echo "$before_t8")
 show_t8="$(git -C "$repo_t8" show --name-status --format="" HEAD 2>/dev/null)"
@@ -453,7 +453,7 @@ git -C "$repo_t9" commit -q -m "add keep.txt"
 git -C "$repo_t9" rm -q specs/999_probe/file.txt
 echo "keep2" >> "$repo_t9/specs/999_probe/keep.txt"
 before_t9=$(git -C "$repo_t9" rev-list --count HEAD)
-out_t9="$(run_commit "$repo_t9" --message "T9 probe commit" --session "sess_t9" -- "specs/999_probe/file.txt" "specs/999_probe/keep.txt" 2>&1)"
+out_t9="$(run_commit "$repo_t9" --message "sync: T9 probe commit" --session "sess_t9" -- "specs/999_probe/file.txt" "specs/999_probe/keep.txt" 2>&1)"
 rc_t9=$?
 after_t9=$(git -C "$repo_t9" rev-list --count HEAD 2>/dev/null || echo "$before_t9")
 show_t9="$(git -C "$repo_t9" show --name-status --format="" HEAD 2>/dev/null)"
@@ -477,7 +477,7 @@ fi
 repo_t10="$(build_repo covered)"
 git -C "$repo_t10" mv specs/999_probe/file.txt specs/999_probe/renamed.txt
 before_t10=$(git -C "$repo_t10" rev-list --count HEAD)
-out_t10="$(run_commit "$repo_t10" --message "T10 probe commit" --session "sess_t10" -- "specs/999_probe/file.txt" "specs/999_probe/renamed.txt" 2>&1)"
+out_t10="$(run_commit "$repo_t10" --message "sync: T10 probe commit" --session "sess_t10" -- "specs/999_probe/file.txt" "specs/999_probe/renamed.txt" 2>&1)"
 rc_t10=$?
 after_t10=$(git -C "$repo_t10" rev-list --count HEAD 2>/dev/null || echo "$before_t10")
 show_t10="$(git -C "$repo_t10" show --name-status --format="" HEAD 2>/dev/null)"
@@ -507,7 +507,7 @@ fi
 
 repo_t11="$(build_repo covered)"
 before_t11=$(git -C "$repo_t11" rev-list --count HEAD)
-out_t11="$(run_commit "$repo_t11" --message "T11 probe commit" --session "sess_t11" -- "specs/998_absent_task/" "specs/998_absent_task/report.md" 2>&1)"
+out_t11="$(run_commit "$repo_t11" --message "sync: T11 probe commit" --session "sess_t11" -- "specs/998_absent_task/" "specs/998_absent_task/report.md" 2>&1)"
 rc_t11=$?
 after_t11=$(git -C "$repo_t11" rev-list --count HEAD 2>/dev/null || echo "$before_t11")
 
@@ -528,7 +528,7 @@ fi
 
 repo_t12="$(build_repo covered)"
 before_t12=$(git -C "$repo_t12" rev-list --count HEAD)
-out_t12="$(run_commit "$repo_t12" --message "T12 probe commit" --session "sess_t12" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
+out_t12="$(run_commit "$repo_t12" --message "sync: T12 probe commit" --session "sess_t12" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
 rc_t12=$?
 after_t12=$(git -C "$repo_t12" rev-list --count HEAD 2>/dev/null || echo "$before_t12")
 
@@ -551,7 +551,7 @@ fi
 repo_t13="$(build_repo covered)"
 echo "line2" >> "$repo_t13/specs/999_probe/file.txt"
 before_t13=$(git -C "$repo_t13" rev-list --count HEAD)
-out_t13="$(run_commit "$repo_t13" --message "T13 probe commit" --session "sess_t13" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
+out_t13="$(run_commit "$repo_t13" --message "sync: T13 probe commit" --session "sess_t13" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
 rc_t13=$?
 after_t13=$(git -C "$repo_t13" rev-list --count HEAD 2>/dev/null || echo "$before_t13")
 show_t13="$(git -C "$repo_t13" show --name-only --format="" HEAD 2>/dev/null)"
@@ -615,7 +615,7 @@ stale_sha_x1=$(git -C "$repo_x1" rev-parse HEAD:specs/999_probe/file.txt)
 plant_drop_hook "$repo_x1" "specs/999_probe/file.txt" "$stale_sha_x1"
 echo "correct-regenerated-content" > "$repo_x1/specs/999_probe/file.txt"
 before_x1=$(git -C "$repo_x1" rev-list --count HEAD)
-out_x1="$(run_commit "$repo_x1" --message "X1 probe commit" --session "sess_x1" -- "specs/999_probe/file.txt" 2>&1)"
+out_x1="$(run_commit "$repo_x1" --message "sync: X1 probe commit" --session "sess_x1" -- "specs/999_probe/file.txt" 2>&1)"
 rc_x1=$?
 after_x1=$(git -C "$repo_x1" rev-list --count HEAD 2>/dev/null || echo "$before_x1")
 head_content_x1="$(git -C "$repo_x1" show HEAD:specs/999_probe/file.txt 2>/dev/null)"
@@ -660,7 +660,7 @@ if grep -q 'elif \[ "\$v8_post_state" = "\$v8_intended" \]; then' "$x1_probe_dir
   cp "$x1_probe_dir/git-commit-scoped.sh.inverted" "$repo_x1_probe/.claude/scripts/git-commit-scoped.sh"
   chmod +x "$repo_x1_probe/.claude/scripts/git-commit-scoped.sh"
   echo "correct-regenerated-content" > "$repo_x1_probe/specs/999_probe/file.txt"
-  out_x1_probe="$(run_commit "$repo_x1_probe" --message "X1 inversion probe" --session "sess_x1_probe" -- "specs/999_probe/file.txt" 2>&1)"
+  out_x1_probe="$(run_commit "$repo_x1_probe" --message "sync: X1 inversion probe" --session "sess_x1_probe" -- "specs/999_probe/file.txt" 2>&1)"
   rc_x1_probe=$?
   if [ "$rc_x1_probe" -ne 5 ]; then
     common_test_pass "X1 (inversion probe, non-default): with the V8 mismatch predicate inverted, the identical drop scenario no longer exits 5 -- confirms X1's real-predicate assertions are a genuine guard, not a tautology"
@@ -684,7 +684,7 @@ fi
 repo_x2="$(build_repo covered)"
 git -C "$repo_x2" rm -q specs/999_probe/file.txt
 before_x2=$(git -C "$repo_x2" rev-list --count HEAD)
-out_x2="$(run_commit "$repo_x2" --message "X2 probe" --session "sess_x2" -- "specs/999_probe/file.txt" 2>&1)"
+out_x2="$(run_commit "$repo_x2" --message "sync: X2 probe" --session "sess_x2" -- "specs/999_probe/file.txt" 2>&1)"
 rc_x2=$?
 after_x2=$(git -C "$repo_x2" rev-list --count HEAD 2>/dev/null || echo "$before_x2")
 
@@ -701,7 +701,7 @@ repo_x3="$(build_repo_movable)"
 mkdir -p "$repo_x3/specs/archive"
 mv "$repo_x3/specs/999_probe" "$repo_x3/specs/archive/999_probe"
 before_x3=$(git -C "$repo_x3" rev-list --count HEAD)
-out_x3="$(run_commit "$repo_x3" --message "X3 probe" --session "sess_x3" \
+out_x3="$(run_commit "$repo_x3" --message "sync: X3 probe" --session "sess_x3" \
   -- "specs/999_probe" "specs/archive/999_probe" 2>&1)"
 rc_x3=$?
 after_x3=$(git -C "$repo_x3" rev-list --count HEAD 2>/dev/null || echo "$before_x3")
@@ -719,7 +719,7 @@ repo_x4="$(build_repo covered)"
 echo "line2" >> "$repo_x4/specs/999_probe/file.txt"
 add_ephemeral "$repo_x4" lock loopguard churn drift
 before_x4=$(git -C "$repo_x4" rev-list --count HEAD)
-out_x4="$(run_commit "$repo_x4" --message "X4 probe" --session "sess_x4" -- "specs/999_probe/" 2>&1)"
+out_x4="$(run_commit "$repo_x4" --message "sync: X4 probe" --session "sess_x4" -- "specs/999_probe/" 2>&1)"
 rc_x4=$?
 after_x4=$(git -C "$repo_x4" rev-list --count HEAD 2>/dev/null || echo "$before_x4")
 
@@ -740,7 +740,7 @@ git -C "$repo_x5" add .gitignore
 git -C "$repo_x5" commit -q -m "add ignoredtmp rule"
 echo "new" > "$repo_x5/specs/999_probe/new.ignoredtmp"
 before_x5=$(git -C "$repo_x5" rev-list --count HEAD)
-out_x5="$(run_commit "$repo_x5" --message "X5 probe" --session "sess_x5" -- "specs/999_probe/" 2>&1)"
+out_x5="$(run_commit "$repo_x5" --message "sync: X5 probe" --session "sess_x5" -- "specs/999_probe/" 2>&1)"
 rc_x5=$?
 after_x5=$(git -C "$repo_x5" rev-list --count HEAD 2>/dev/null || echo "$before_x5")
 show_x5="$(git -C "$repo_x5" show --name-only --format="" HEAD 2>/dev/null)"
@@ -758,7 +758,7 @@ fi
 
 repo_x6="$(build_repo covered)"
 before_x6=$(git -C "$repo_x6" rev-list --count HEAD)
-out_x6="$(run_commit "$repo_x6" --message "X6 probe" --session "sess_x6" -- "specs/999_probe/file.txt" 2>&1)"
+out_x6="$(run_commit "$repo_x6" --message "sync: X6 probe" --session "sess_x6" -- "specs/999_probe/file.txt" 2>&1)"
 rc_x6=$?
 after_x6=$(git -C "$repo_x6" rev-list --count HEAD 2>/dev/null || echo "$before_x6")
 
@@ -773,7 +773,7 @@ fi
 
 repo_x7="$(build_repo covered)"
 before_x7=$(git -C "$repo_x7" rev-list --count HEAD)
-out_x7="$(run_commit "$repo_x7" --message "X7 probe" --session "sess_x7" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
+out_x7="$(run_commit "$repo_x7" --message "sync: X7 probe" --session "sess_x7" -- "specs/999_probe/file.txt" "specs/999_probe/plans/01_absent.md" 2>&1)"
 rc_x7=$?
 after_x7=$(git -C "$repo_x7" rev-list --count HEAD 2>/dev/null || echo "$before_x7")
 
@@ -799,7 +799,7 @@ exit 0
 HOOK_EOF
 chmod +x "$repo_x8/.git/hooks/pre-commit"
 before_x8=$(git -C "$repo_x8" rev-list --count HEAD)
-out_x8="$(run_commit "$repo_x8" --message "X8 probe" --session "sess_x8" -- "specs/999_probe/file.txt" "specs/999_probe/newfile.txt" 2>&1)"
+out_x8="$(run_commit "$repo_x8" --message "sync: X8 probe" --session "sess_x8" -- "specs/999_probe/file.txt" "specs/999_probe/newfile.txt" 2>&1)"
 rc_x8=$?
 after_x8=$(git -C "$repo_x8" rev-list --count HEAD 2>/dev/null || echo "$before_x8")
 newfile_in_head_x8="true"
@@ -833,7 +833,7 @@ if grep -q 'if \[ "\$v8_intended" = "absent-DISABLED-BY-PROBE" \]; then' "$x2_pr
   git -C "$repo_x2_probe" rm -q specs/999_probe/file.txt
   cp "$x2_probe_dir/git-commit-scoped.sh.inverted" "$repo_x2_probe/.claude/scripts/git-commit-scoped.sh"
   chmod +x "$repo_x2_probe/.claude/scripts/git-commit-scoped.sh"
-  out_x2_probe="$(run_commit "$repo_x2_probe" --message "X2 inversion probe" --session "sess_x2_probe" -- "specs/999_probe/file.txt" 2>&1)"
+  out_x2_probe="$(run_commit "$repo_x2_probe" --message "sync: X2 inversion probe" --session "sess_x2_probe" -- "specs/999_probe/file.txt" 2>&1)"
   rc_x2_probe=$?
   if [ "$rc_x2_probe" -eq 5 ] && echo "$out_x2_probe" | grep -q "ERROR:.*V8"; then
     common_test_pass "X2-X5 (inversion probe, non-default): with the 'intended absent' special-case disabled, X2's identical deletion scenario now WRONGLY fires a V8 mismatch -- confirms X2-X5's absence-dependent assertions are a genuine guard, not a tautology"
@@ -855,7 +855,7 @@ fi
 repo_u1="$(build_repo_tracked_ignored)"
 echo "line2" >> "$repo_u1/specs/999_probe/archive/state.json"
 before_u1=$(git -C "$repo_u1" rev-list --count HEAD)
-out_u1="$(run_commit "$repo_u1" --message "U1 probe commit" --session "sess_u1" -- "specs/999_probe/archive/state.json" 2>&1)"
+out_u1="$(run_commit "$repo_u1" --message "sync: U1 probe commit" --session "sess_u1" -- "specs/999_probe/archive/state.json" 2>&1)"
 rc_u1=$?
 after_u1=$(git -C "$repo_u1" rev-list --count HEAD 2>/dev/null || echo "$before_u1")
 show_u1="$(git -C "$repo_u1" show --name-only --format="" HEAD 2>/dev/null)"
@@ -874,7 +874,7 @@ repo_u2="$(build_repo_tracked_ignored)"
 echo "line2" >> "$repo_u2/specs/999_probe/archive/state.json"
 echo "line2" >> "$repo_u2/specs/999_probe/ordinary.txt"
 before_u2=$(git -C "$repo_u2" rev-list --count HEAD)
-out_u2="$(run_commit "$repo_u2" --message "U2 probe commit" --session "sess_u2" -- "specs/999_probe/archive/state.json" "specs/999_probe/ordinary.txt" 2>&1)"
+out_u2="$(run_commit "$repo_u2" --message "sync: U2 probe commit" --session "sess_u2" -- "specs/999_probe/archive/state.json" "specs/999_probe/ordinary.txt" 2>&1)"
 rc_u2=$?
 after_u2=$(git -C "$repo_u2" rev-list --count HEAD 2>/dev/null || echo "$before_u2")
 show_u2="$(git -C "$repo_u2" show --name-only --format="" HEAD 2>/dev/null)"
@@ -915,7 +915,7 @@ echo "line2" >> "$repo_u4/specs/999_probe/file.txt"
 echo "secret" > "$repo_u4/specs/999_probe/badperm.txt"
 chmod 000 "$repo_u4/specs/999_probe/badperm.txt"
 before_u4=$(git -C "$repo_u4" rev-list --count HEAD)
-out_u4="$(run_commit "$repo_u4" --message "U4 probe commit" --session "sess_u4" -- "specs/999_probe/file.txt" "specs/999_probe/badperm.txt" 2>&1)"
+out_u4="$(run_commit "$repo_u4" --message "sync: U4 probe commit" --session "sess_u4" -- "specs/999_probe/file.txt" "specs/999_probe/badperm.txt" 2>&1)"
 rc_u4=$?
 after_u4=$(git -C "$repo_u4" rev-list --count HEAD 2>/dev/null || echo "$before_u4")
 chmod 644 "$repo_u4/specs/999_probe/badperm.txt" 2>/dev/null || true
@@ -947,7 +947,7 @@ git -C "$repo_u5" add .gitignore
 git -C "$repo_u5" commit -q -m "add ignoredsub rule"
 echo "new" > "$repo_u5/specs/999_probe/ignoredsub/new.txt"
 before_u5=$(git -C "$repo_u5" rev-list --count HEAD)
-out_u5="$(run_commit "$repo_u5" --message "U5 probe commit" --session "sess_u5" -- "specs/999_probe/ignoredsub/new.txt" 2>&1)"
+out_u5="$(run_commit "$repo_u5" --message "sync: U5 probe commit" --session "sess_u5" -- "specs/999_probe/ignoredsub/new.txt" 2>&1)"
 rc_u5=$?
 after_u5=$(git -C "$repo_u5" rev-list --count HEAD 2>/dev/null || echo "$before_u5")
 tracked_u5="$(git -C "$repo_u5" ls-files -- specs/999_probe/ignoredsub/new.txt)"
@@ -967,7 +967,7 @@ repo_u6="$(build_repo covered)"
 echo "line2" >> "$repo_u6/specs/999_probe/file.txt"
 add_ephemeral "$repo_u6" lock loopguard churn drift
 before_u6=$(git -C "$repo_u6" rev-list --count HEAD)
-out_u6="$(run_commit "$repo_u6" --message "U6 probe commit" --session "sess_u6" -- "specs/999_probe/" 2>&1)"
+out_u6="$(run_commit "$repo_u6" --message "sync: U6 probe commit" --session "sess_u6" -- "specs/999_probe/" 2>&1)"
 rc_u6=$?
 after_u6=$(git -C "$repo_u6" rev-list --count HEAD 2>/dev/null || echo "$before_u6")
 show_u6="$(git -C "$repo_u6" show --name-only --format="" HEAD 2>/dev/null)"
@@ -1006,7 +1006,7 @@ repo_v1="$(build_repo covered)"
 echo "line2" >> "$repo_v1/specs/999_probe/file.txt"
 write_manifest "$repo_v1" "sess_v1" '[{"path":"specs/999_probe/OTHER.txt","tasks":[401,402],"granularity":"file"}]'
 before_v1=$(git -C "$repo_v1" rev-list --count HEAD)
-out_v1="$(run_commit "$repo_v1" --message "V1 probe" --session "sess_v1" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v1="$(run_commit "$repo_v1" --message "sync: V1 probe" --session "sess_v1" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v1=$?
 after_v1=$(git -C "$repo_v1" rev-list --count HEAD 2>/dev/null || echo "$before_v1")
 
@@ -1022,7 +1022,7 @@ repo_v2="$(build_repo covered)"
 echo "line2" >> "$repo_v2/specs/999_probe/file.txt"
 write_manifest "$repo_v2" "sess_v2" '[{"path":"specs/999_probe/file.txt","tasks":[401,402],"granularity":"file"}]'
 before_v2=$(git -C "$repo_v2" rev-list --count HEAD)
-out_v2="$(run_commit "$repo_v2" --message "V2 probe" --session "sess_v2" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v2="$(run_commit "$repo_v2" --message "sync: V2 probe" --session "sess_v2" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v2=$?
 after_v2=$(git -C "$repo_v2" rev-list --count HEAD 2>/dev/null || echo "$before_v2")
 
@@ -1046,7 +1046,7 @@ echo "line2" >> "$repo_v3/specs/999_probe/file.txt"
 write_manifest "$repo_v3" "sess_v3" '[{"path":"specs/999_probe/file.txt","tasks":[401,402],"granularity":"file"}]'
 (cd "$repo_v3" && bash .claude/scripts/task-lock.sh claim-acquire "specs/999_probe/file.txt" 401 sess_v3 >/dev/null)
 before_v3=$(git -C "$repo_v3" rev-list --count HEAD)
-out_v3="$(run_commit "$repo_v3" --message "V3 probe" --session "sess_v3" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v3="$(run_commit "$repo_v3" --message "sync: V3 probe" --session "sess_v3" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v3=$?
 after_v3=$(git -C "$repo_v3" rev-list --count HEAD 2>/dev/null || echo "$before_v3")
 
@@ -1070,7 +1070,7 @@ echo "line2" >> "$repo_v4/specs/999_probe/file.txt"
 write_manifest "$repo_v4" "sess_v4" '[{"path":"specs/999_probe/file.txt","tasks":[401,402],"granularity":"file"}]'
 (cd "$repo_v4" && bash .claude/scripts/task-lock.sh claim-acquire "specs/999_probe/file.txt" 402 sess_v4_other >/dev/null)
 before_v4=$(git -C "$repo_v4" rev-list --count HEAD)
-out_v4="$(run_commit "$repo_v4" --message "V4 probe" --session "sess_v4" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v4="$(run_commit "$repo_v4" --message "sync: V4 probe" --session "sess_v4" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v4=$?
 after_v4=$(git -C "$repo_v4" rev-list --count HEAD 2>/dev/null || echo "$before_v4")
 staged_v4="$(git -C "$repo_v4" diff --cached --name-only 2>/dev/null)"
@@ -1107,7 +1107,7 @@ write_manifest "$repo_v5" "sess_v5" '[{"path":"specs/999_probe/file.txt","tasks"
 (cd "$repo_v5" && bash .claude/scripts/task-lock.sh claim-acquire "specs/999_probe/file.txt" 402 sess_v5_other 1 >/dev/null)
 sleep 2
 before_v5=$(git -C "$repo_v5" rev-list --count HEAD)
-out_v5="$(run_commit "$repo_v5" --message "V5 probe" --session "sess_v5" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v5="$(run_commit "$repo_v5" --message "sync: V5 probe" --session "sess_v5" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v5=$?
 after_v5=$(git -C "$repo_v5" rev-list --count HEAD 2>/dev/null || echo "$before_v5")
 
@@ -1125,7 +1125,7 @@ echo "line2" >> "$repo_v6/specs/999_probe/file.txt"
 mkdir -p "$repo_v6/specs/.contention-manifest"
 echo '{not valid json' > "$repo_v6/specs/.contention-manifest/sess_v6.json"
 before_v6=$(git -C "$repo_v6" rev-list --count HEAD)
-out_v6="$(run_commit "$repo_v6" --message "V6 probe" --session "sess_v6" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
+out_v6="$(run_commit "$repo_v6" --message "sync: V6 probe" --session "sess_v6" --task 401 -- "specs/999_probe/file.txt" 2>&1)"
 rc_v6=$?
 after_v6=$(git -C "$repo_v6" rev-list --count HEAD 2>/dev/null || echo "$before_v6")
 
@@ -1148,7 +1148,7 @@ echo "line2" >> "$repo_v7/specs/999_probe/file.txt"
 write_manifest "$repo_v7" "sess_v7" '[{"path":"specs/999_probe/file.txt","tasks":[401,402],"granularity":"file"}]'
 (cd "$repo_v7" && bash .claude/scripts/task-lock.sh claim-acquire "specs/999_probe/file.txt" 402 sess_v7_other >/dev/null)
 before_v7=$(git -C "$repo_v7" rev-list --count HEAD)
-out_v7="$(run_commit "$repo_v7" --message "V7 probe" --session "sess_v7" -- "specs/999_probe/file.txt" 2>&1)"
+out_v7="$(run_commit "$repo_v7" --message "sync: V7 probe" --session "sess_v7" -- "specs/999_probe/file.txt" 2>&1)"
 rc_v7=$?
 after_v7=$(git -C "$repo_v7" rev-list --count HEAD 2>/dev/null || echo "$before_v7")
 
@@ -1193,7 +1193,7 @@ mkdir -p "$repo_w1/specs/archive"
 mv "$repo_w1/specs/999_probe" "$repo_w1/specs/archive/999_probe"
 echo "touched out of scope" >> "$repo_w1/specs/998_sibling/file.txt"
 before_w1=$(git -C "$repo_w1" rev-list --count HEAD)
-out_w1="$(run_commit "$repo_w1" --message "W1 archive move" --session "sess_w1" \
+out_w1="$(run_commit "$repo_w1" --message "sync: W1 archive move" --session "sess_w1" \
   -- "specs/999_probe" "specs/archive/999_probe" 2>&1)"
 rc_w1=$?
 after_w1=$(git -C "$repo_w1" rev-list --count HEAD 2>/dev/null || echo "$before_w1")
@@ -1227,7 +1227,7 @@ fi
 repo_w3="$(build_repo_movable)"
 rm -rf "$repo_w3/specs/999_probe"
 before_w3=$(git -C "$repo_w3" rev-list --count HEAD)
-out_w3="$(run_commit "$repo_w3" --message "W3 pure deletion" --session "sess_w3" \
+out_w3="$(run_commit "$repo_w3" --message "sync: W3 pure deletion" --session "sess_w3" \
   -- "specs/999_probe" 2>&1)"
 rc_w3=$?
 after_w3=$(git -C "$repo_w3" rev-list --count HEAD 2>/dev/null || echo "$before_w3")
@@ -1264,7 +1264,7 @@ mv "$repo_w4/specs/999_probe" "$repo_w4/specs/archive/999_probe"
 echo "secret" > "$repo_w4/specs/999_badperm.txt"
 chmod 000 "$repo_w4/specs/999_badperm.txt"
 before_w4=$(git -C "$repo_w4" rev-list --count HEAD)
-out_w4="$(run_commit "$repo_w4" --message "W4 mixed failure" --session "sess_w4" \
+out_w4="$(run_commit "$repo_w4" --message "sync: W4 mixed failure" --session "sess_w4" \
   -- "specs/999_probe" "specs/archive/999_probe" "specs/999_badperm.txt" 2>&1)"
 rc_w4=$?
 after_w4=$(git -C "$repo_w4" rev-list --count HEAD 2>/dev/null || echo "$before_w4")
@@ -1305,7 +1305,7 @@ echo "a" > "$repo_t14/specs/999_probe/a.txt"
 echo "b" > "$repo_t14/specs/999_probe/b.txt"
 echo "c" > "$repo_t14/specs/999_probe/c.txt"
 before_t14=$(git -C "$repo_t14" rev-list --count HEAD)
-out_t14="$(run_commit "$repo_t14" --message "T14 probe commit" --session "sess_t14" \
+out_t14="$(run_commit "$repo_t14" --message "sync: T14 probe commit" --session "sess_t14" \
   -- "specs/999_probe/a.txt" "specs/999_probe/b.txt" "specs/999_probe/c.txt" "$outside_t14/evidence.txt" 2>&1)"
 rc_t14=$?
 after_t14=$(git -C "$repo_t14" rev-list --count HEAD 2>/dev/null || echo "$before_t14")
@@ -1329,7 +1329,7 @@ fi
 repo_t15="$(build_repo covered)"
 echo "in-repo absolute" > "$repo_t15/specs/999_probe/abs.txt"
 before_t15=$(git -C "$repo_t15" rev-list --count HEAD)
-out_t15="$(run_commit "$repo_t15" --message "T15 probe commit" --session "sess_t15" \
+out_t15="$(run_commit "$repo_t15" --message "sync: T15 probe commit" --session "sess_t15" \
   -- "$repo_t15/specs/999_probe/abs.txt" 2>&1)"
 rc_t15=$?
 after_t15=$(git -C "$repo_t15" rev-list --count HEAD 2>/dev/null || echo "$before_t15")
@@ -1365,7 +1365,7 @@ repo_t16="${t16_paths[0]}"
 outside_t16="${t16_paths[1]}"
 ln -s "$outside_t16/evidence.txt" "$repo_t16/specs/999_probe/leaflink"
 before_t16=$(git -C "$repo_t16" rev-list --count HEAD)
-out_t16="$(run_commit "$repo_t16" --message "T16 probe commit" --session "sess_t16" \
+out_t16="$(run_commit "$repo_t16" --message "sync: T16 probe commit" --session "sess_t16" \
   -- "specs/999_probe/leaflink" 2>&1)"
 rc_t16=$?
 after_t16=$(git -C "$repo_t16" rev-list --count HEAD 2>/dev/null || echo "$before_t16")
@@ -1392,7 +1392,7 @@ echo "through-symlink target" > "$outside_t17/target.txt"
 ln -s "$outside_t17" "$repo_t17/specs/999_probe/dirsym"
 echo "sibling" > "$repo_t17/specs/999_probe/sibling.txt"
 before_t17=$(git -C "$repo_t17" rev-list --count HEAD)
-out_t17="$(run_commit "$repo_t17" --message "T17 probe commit" --session "sess_t17" \
+out_t17="$(run_commit "$repo_t17" --message "sync: T17 probe commit" --session "sess_t17" \
   -- "specs/999_probe/sibling.txt" "specs/999_probe/dirsym/target.txt" 2>&1)"
 rc_t17=$?
 after_t17=$(git -C "$repo_t17" rev-list --count HEAD 2>/dev/null || echo "$before_t17")
@@ -1422,7 +1422,7 @@ echo "one" > "$outside_t18/one.txt"
 echo "two" > "$outside_t18/two.txt"
 repo_t18="$(build_repo covered)"
 before_t18=$(git -C "$repo_t18" rev-list --count HEAD)
-out_t18="$(run_commit "$repo_t18" --message "T18 probe commit" --session "sess_t18" \
+out_t18="$(run_commit "$repo_t18" --message "sync: T18 probe commit" --session "sess_t18" \
   -- "$outside_t18/one.txt" "$outside_t18/two.txt" 2>&1)"
 rc_t18=$?
 after_t18=$(git -C "$repo_t18" rev-list --count HEAD 2>/dev/null || echo "$before_t18")
@@ -1453,7 +1453,7 @@ fi
 repo_z1="$(build_repo covered)"
 echo "line2" >> "$repo_z1/specs/999_probe/file.txt"
 before_z1=$(git -C "$repo_z1" rev-list --count HEAD)
-out_z1="$(run_commit "$repo_z1" --message "Z1 probe commit" --session "sess_z1" --task 999 \
+out_z1="$(run_commit "$repo_z1" --message "sync: Z1 probe commit" --session "sess_z1" --task 999 \
   -- "specs/999_probe/file.txt" 2>&1)"
 rc_z1=$?
 after_z1=$(git -C "$repo_z1" rev-list --count HEAD 2>/dev/null || echo "$before_z1")
@@ -1485,7 +1485,7 @@ for z2_shape_name in "absent" "empty-array" "non-array-string" "non-string-membe
   echo "modified a" > "$repo_z2/specs/999_probe/a.txt"
   echo "modified b" > "$repo_z2/specs/999_probe/b.txt"
   before_z2=$(git -C "$repo_z2" rev-list --count HEAD)
-  out_z2="$(run_commit "$repo_z2" --message "Z2 probe commit ($z2_shape_name)" --session "sess_z2" --task 999 \
+  out_z2="$(run_commit "$repo_z2" --message "sync: Z2 probe commit ($z2_shape_name)" --session "sess_z2" --task 999 \
     -- "specs/999_probe/a.txt" "specs/999_probe/b.txt" 2>&1)"
   rc_z2=$?
   after_z2=$(git -C "$repo_z2" rev-list --count HEAD 2>/dev/null || echo "$before_z2")
@@ -1516,7 +1516,7 @@ repo_z3="$(build_repo_with_scope 999 probe '["specs/999_probe/a.txt"]')"
 echo "modified a" > "$repo_z3/specs/999_probe/a.txt"
 echo "modified out" > "$repo_z3/specs/998_sibling/out.txt"
 before_z3=$(git -C "$repo_z3" rev-list --count HEAD)
-out_z3="$(run_commit "$repo_z3" --message "Z3 probe commit" --session "sess_z3" --task 999 \
+out_z3="$(run_commit "$repo_z3" --message "sync: Z3 probe commit" --session "sess_z3" --task 999 \
   -- "specs/999_probe/a.txt" "specs/998_sibling/out.txt" 2>&1)"
 rc_z3=$?
 after_z3=$(git -C "$repo_z3" rev-list --count HEAD 2>/dev/null || echo "$before_z3")
@@ -1538,7 +1538,7 @@ fi
 repo_z4="$(build_repo_with_scope 999 probe '["specs/999_probe/a.txt"]')"
 echo "modified out" > "$repo_z4/specs/998_sibling/out.txt"
 before_z4=$(git -C "$repo_z4" rev-list --count HEAD)
-out_z4="$(run_commit "$repo_z4" --message "Z4 probe commit" --session "sess_z4" --task 999 \
+out_z4="$(run_commit "$repo_z4" --message "sync: Z4 probe commit" --session "sess_z4" --task 999 \
   -- "specs/998_sibling/out.txt" 2>&1)"
 rc_z4=$?
 after_z4=$(git -C "$repo_z4" rev-list --count HEAD 2>/dev/null || echo "$before_z4")
@@ -1557,7 +1557,7 @@ repo_z5="$(build_repo_with_scope 999 probe '["specs/999_probe/a.txt"]')"
 echo "modified out" > "$repo_z5/specs/998_sibling/out.txt"
 # a.txt is left at its baseline (no diff) -- only out.txt is dirtied.
 before_z5=$(git -C "$repo_z5" rev-list --count HEAD)
-out_z5="$(run_commit "$repo_z5" --message "Z5 probe commit" --session "sess_z5" --task 999 \
+out_z5="$(run_commit "$repo_z5" --message "sync: Z5 probe commit" --session "sess_z5" --task 999 \
   -- "specs/999_probe/a.txt" "specs/998_sibling/out.txt" 2>&1)"
 rc_z5=$?
 after_z5=$(git -C "$repo_z5" rev-list --count HEAD 2>/dev/null || echo "$before_z5")
@@ -1580,7 +1580,7 @@ echo "widget" > "$repo_z6/lib/widget.txt"
 echo "modified a" > "$repo_z6/specs/999_probe/a.txt"
 echo "- probe task" > "$repo_z6/specs/TODO.md"
 before_z6=$(git -C "$repo_z6" rev-list --count HEAD)
-out_z6="$(run_commit "$repo_z6" --message "Z6 probe commit" --session "sess_z6" --task 999 \
+out_z6="$(run_commit "$repo_z6" --message "sync: Z6 probe commit" --session "sess_z6" --task 999 \
   -- "$repo_z6/specs/999_probe/" "$repo_z6/specs/TODO.md" "$repo_z6/specs/state.json" "lib/widget.txt" 2>&1)"
 rc_z6=$?
 after_z6=$(git -C "$repo_z6" rev-list --count HEAD 2>/dev/null || echo "$before_z6")
@@ -1606,7 +1606,7 @@ mkdir -p "$repo_z7/specs/999_probe/subdir-a" "$repo_z7/specs/999_probe/subdir-b"
 echo "new" > "$repo_z7/specs/999_probe/subdir-a/new.txt"
 echo "new" > "$repo_z7/specs/999_probe/subdir-b/new.txt"
 before_z7=$(git -C "$repo_z7" rev-list --count HEAD)
-out_z7="$(run_commit "$repo_z7" --message "Z7 probe commit" --session "sess_z7" --task 999 \
+out_z7="$(run_commit "$repo_z7" --message "sync: Z7 probe commit" --session "sess_z7" --task 999 \
   -- "specs/999_probe/subdir-a/" "specs/999_probe/subdir-b" 2>&1)"
 rc_z7=$?
 after_z7=$(git -C "$repo_z7" rev-list --count HEAD 2>/dev/null || echo "$before_z7")
@@ -1642,7 +1642,7 @@ mkdir -p "$repo_z8/build/generated"
 echo "generated output" > "$repo_z8/build/generated/output.md"
 echo "modified a" > "$repo_z8/specs/999_probe/a.txt"
 before_z8=$(git -C "$repo_z8" rev-list --count HEAD)
-out_z8="$(run_commit "$repo_z8" --message "Z8 probe commit" --session "sess_z8" --task 999 \
+out_z8="$(run_commit "$repo_z8" --message "sync: Z8 probe commit" --session "sess_z8" --task 999 \
   -- "specs/999_probe/a.txt" "build/generated/output.md" 2>&1)"
 rc_z8=$?
 after_z8=$(git -C "$repo_z8" rev-list --count HEAD 2>/dev/null || echo "$before_z8")
@@ -1664,7 +1664,7 @@ repo_z9="$(build_repo_with_scope 999 probe '["specs/999_probe/a.txt"]')"
 echo "modified a" > "$repo_z9/specs/999_probe/a.txt"
 echo "modified b" > "$repo_z9/specs/999_probe/b.txt"
 before_z9=$(git -C "$repo_z9" rev-list --count HEAD)
-out_z9="$(run_commit "$repo_z9" --message "Z9 probe commit" --session "sess_z9" \
+out_z9="$(run_commit "$repo_z9" --message "sync: Z9 probe commit" --session "sess_z9" \
   -- "specs/999_probe/a.txt" "specs/999_probe/b.txt" 2>&1)"
 rc_z9=$?
 after_z9=$(git -C "$repo_z9" rev-list --count HEAD 2>/dev/null || echo "$before_z9")
@@ -1693,7 +1693,7 @@ if [ -e "$repo_z10/.claude/scripts/issue-record.sh" ]; then
   common_test_fail "Z10: precondition violated -- issue-record.sh unexpectedly present in the scratch repo"
 else
   before_z10=$(git -C "$repo_z10" rev-list --count HEAD)
-  out_z10="$(run_commit "$repo_z10" --message "Z10 probe commit" --session "sess_z10" --task 999 \
+  out_z10="$(run_commit "$repo_z10" --message "sync: Z10 probe commit" --session "sess_z10" --task 999 \
     -- "specs/999_probe/a.txt" "specs/998_sibling/out.txt" 2>&1)"
   rc_z10=$?
   after_z10=$(git -C "$repo_z10" rev-list --count HEAD 2>/dev/null || echo "$before_z10")
@@ -1724,7 +1724,7 @@ repo_z11="$(build_repo_with_scope 999 probe '["lib/widget-area/**"]')"
 mkdir -p "$repo_z11/lib/widget-area"
 echo "direct child" > "$repo_z11/lib/widget-area/direct.txt"
 before_z11=$(git -C "$repo_z11" rev-list --count HEAD)
-out_z11="$(run_commit "$repo_z11" --message "Z11 probe commit" --session "sess_z11" --task 999 \
+out_z11="$(run_commit "$repo_z11" --message "sync: Z11 probe commit" --session "sess_z11" --task 999 \
   -- "lib/widget-area/direct.txt" 2>&1)"
 rc_z11=$?
 after_z11=$(git -C "$repo_z11" rev-list --count HEAD 2>/dev/null || echo "$before_z11")
@@ -1746,7 +1746,7 @@ repo_z12="$(build_repo_with_scope 999 probe '["lib/widget-area/**"]')"
 mkdir -p "$repo_z12/lib/widget-area/deep/deeper"
 echo "deep descendant" > "$repo_z12/lib/widget-area/deep/deeper/nested.txt"
 before_z12=$(git -C "$repo_z12" rev-list --count HEAD)
-out_z12="$(run_commit "$repo_z12" --message "Z12 probe commit" --session "sess_z12" --task 999 \
+out_z12="$(run_commit "$repo_z12" --message "sync: Z12 probe commit" --session "sess_z12" --task 999 \
   -- "lib/widget-area/deep/deeper/nested.txt" 2>&1)"
 rc_z12=$?
 after_z12=$(git -C "$repo_z12" rev-list --count HEAD 2>/dev/null || echo "$before_z12")
@@ -1770,7 +1770,7 @@ mkdir -p "$repo_z13/lib/widget-area" "$repo_z13/lib/widget-area-sibling"
 echo "in scope" > "$repo_z13/lib/widget-area/direct.txt"
 echo "same-prefix sibling, out of scope" > "$repo_z13/lib/widget-area-sibling/x.txt"
 before_z13=$(git -C "$repo_z13" rev-list --count HEAD)
-out_z13="$(run_commit "$repo_z13" --message "Z13 probe commit" --session "sess_z13" --task 999 \
+out_z13="$(run_commit "$repo_z13" --message "sync: Z13 probe commit" --session "sess_z13" --task 999 \
   -- "lib/widget-area/direct.txt" "lib/widget-area-sibling/x.txt" 2>&1)"
 rc_z13=$?
 after_z13=$(git -C "$repo_z13" rev-list --count HEAD 2>/dev/null || echo "$before_z13")
@@ -1794,7 +1794,7 @@ mkdir -p "$repo_z14/lib/widget-area"
 echo "direct child" > "$repo_z14/lib/widget-area/direct.txt"
 echo "modified a" > "$repo_z14/specs/999_probe/a.txt"
 before_z14=$(git -C "$repo_z14" rev-list --count HEAD)
-out_z14="$(run_commit "$repo_z14" --message "Z14 probe commit" --session "sess_z14" --task 999 \
+out_z14="$(run_commit "$repo_z14" --message "sync: Z14 probe commit" --session "sess_z14" --task 999 \
   -- "lib/widget-area/direct.txt" "specs/999_probe/a.txt" 2>&1)"
 rc_z14=$?
 after_z14=$(git -C "$repo_z14" rev-list --count HEAD 2>/dev/null || echo "$before_z14")
@@ -1830,7 +1830,7 @@ git -C "$repo_z15" commit -q -m "add baseline specs/events.jsonl"
 echo "modified a" > "$repo_z15/specs/999_probe/a.txt"
 echo "appended event" >> "$repo_z15/specs/events.jsonl"
 before_z15=$(git -C "$repo_z15" rev-list --count HEAD)
-out_z15="$(run_commit "$repo_z15" --message "Z15 probe commit" --session "sess_z15" --task 999 \
+out_z15="$(run_commit "$repo_z15" --message "sync: Z15 probe commit" --session "sess_z15" --task 999 \
   -- "specs/999_probe/a.txt" "specs/events.jsonl" 2>&1)"
 rc_z15=$?
 after_z15=$(git -C "$repo_z15" rev-list --count HEAD 2>/dev/null || echo "$before_z15")
@@ -1857,7 +1857,7 @@ git -C "$repo_z16" commit -q -m "add baseline specs/errors.json"
 echo "modified a" > "$repo_z16/specs/999_probe/a.txt"
 echo '{"errors":[{"id":1}]}' > "$repo_z16/specs/errors.json"
 before_z16=$(git -C "$repo_z16" rev-list --count HEAD)
-out_z16="$(run_commit "$repo_z16" --message "Z16 probe commit" --session "sess_z16" --task 999 \
+out_z16="$(run_commit "$repo_z16" --message "sync: Z16 probe commit" --session "sess_z16" --task 999 \
   -- "specs/999_probe/a.txt" "specs/errors.json" 2>&1)"
 rc_z16=$?
 after_z16=$(git -C "$repo_z16" rev-list --count HEAD 2>/dev/null || echo "$before_z16")
@@ -1886,7 +1886,7 @@ git -C "$repo_z17" commit -q -m "add baseline specs/events.jsonl"
 echo "appended event" >> "$repo_z17/specs/events.jsonl"
 echo "modified out" > "$repo_z17/specs/998_sibling/out.txt"
 before_z17=$(git -C "$repo_z17" rev-list --count HEAD)
-out_z17="$(run_commit "$repo_z17" --message "Z17 probe commit" --session "sess_z17" --task 999 \
+out_z17="$(run_commit "$repo_z17" --message "sync: Z17 probe commit" --session "sess_z17" --task 999 \
   -- "specs/events.jsonl" "specs/998_sibling/out.txt" 2>&1)"
 rc_z17=$?
 after_z17=$(git -C "$repo_z17" rev-list --count HEAD 2>/dev/null || echo "$before_z17")
@@ -1915,7 +1915,7 @@ if [ -e "$repo_z18/.claude/scripts/lib/engine-written-state-paths-lib.sh" ]; the
   common_test_fail "Z18: precondition violated -- engine-written-state-paths-lib.sh unexpectedly still present in the scratch repo"
 else
   before_z18=$(git -C "$repo_z18" rev-list --count HEAD)
-  out_z18="$(run_commit "$repo_z18" --message "Z18 probe commit" --session "sess_z18" --task 999 \
+  out_z18="$(run_commit "$repo_z18" --message "sync: Z18 probe commit" --session "sess_z18" --task 999 \
     -- "specs/999_probe/a.txt" "specs/TODO.md" 2>&1)"
   rc_z18=$?
   after_z18=$(git -C "$repo_z18" rev-list --count HEAD 2>/dev/null || echo "$before_z18")
@@ -1942,7 +1942,7 @@ repo_z19="$(build_repo_with_scope 999 probe '[".claude/"]')"
 echo "modified a" > "$repo_z19/specs/999_probe/a.txt"
 echo "modified out" > "$repo_z19/specs/998_sibling/out.txt"
 before_z19=$(git -C "$repo_z19" rev-list --count HEAD)
-out_z19="$(run_commit "$repo_z19" --message "Z19 probe commit" --session "sess_z19" --task 999 \
+out_z19="$(run_commit "$repo_z19" --message "sync: Z19 probe commit" --session "sess_z19" --task 999 \
   -- "specs/999_probe/a.txt" "specs/998_sibling/out.txt" 2>&1)"
 rc_z19=$?
 after_z19=$(git -C "$repo_z19" rev-list --count HEAD 2>/dev/null || echo "$before_z19")
@@ -1970,7 +1970,7 @@ mkdir -p "$repo_z20/lib/boundary-case/scripts" "$repo_z20/lib/boundary-case/scri
 echo "child" > "$repo_z20/lib/boundary-case/scripts/x.txt"
 echo "sibling" > "$repo_z20/lib/boundary-case/scripts-archive/x.txt"
 before_z20=$(git -C "$repo_z20" rev-list --count HEAD)
-out_z20="$(run_commit "$repo_z20" --message "Z20 probe commit" --session "sess_z20" --task 999 \
+out_z20="$(run_commit "$repo_z20" --message "sync: Z20 probe commit" --session "sess_z20" --task 999 \
   -- "lib/boundary-case/scripts/x.txt" "lib/boundary-case/scripts-archive/x.txt" 2>&1)"
 rc_z20=$?
 after_z20=$(git -C "$repo_z20" rev-list --count HEAD 2>/dev/null || echo "$before_z20")
@@ -2002,7 +2002,7 @@ if [ -e "$repo_z21/.claude/scripts/lib/containment-predicate-lib.sh" ]; then
   common_test_fail "Z21: precondition violated -- containment-predicate-lib.sh unexpectedly still present in the scratch repo"
 else
   before_z21=$(git -C "$repo_z21" rev-list --count HEAD)
-  out_z21="$(run_commit "$repo_z21" --message "Z21 probe commit" --session "sess_z21" --task 999 \
+  out_z21="$(run_commit "$repo_z21" --message "sync: Z21 probe commit" --session "sess_z21" --task 999 \
     -- "lib/boundary-case/scripts/x.txt" "lib/boundary-case/scripts-archive/x.txt" 2>&1)"
   rc_z21=$?
   after_z21=$(git -C "$repo_z21" rev-list --count HEAD 2>/dev/null || echo "$before_z21")
@@ -2053,7 +2053,7 @@ build_repo_cached_untracked() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   if [ "$mode" = "gitignored" ]; then
@@ -2080,7 +2080,7 @@ build_repo_cached_untracked() {
 
 repo_y1="$(build_repo_cached_untracked gitignored)"
 before_y1=$(git -C "$repo_y1" rev-list --count HEAD)
-out_y1="$(run_commit "$repo_y1" --message "Y1 cached untracking (gitignored)" --session "sess_y1" \
+out_y1="$(run_commit "$repo_y1" --message "sync: Y1 cached untracking (gitignored)" --session "sess_y1" \
   -- sub 2>&1)"
 rc_y1=$?
 after_y1=$(git -C "$repo_y1" rev-list --count HEAD 2>/dev/null || echo "$before_y1")
@@ -2104,7 +2104,7 @@ fi
 
 repo_y2="$(build_repo_cached_untracked plain)"
 before_y2=$(git -C "$repo_y2" rev-list --count HEAD)
-out_y2="$(run_commit "$repo_y2" --message "Y2 cached untracking (non-gitignored)" --session "sess_y2" \
+out_y2="$(run_commit "$repo_y2" --message "sync: Y2 cached untracking (non-gitignored)" --session "sess_y2" \
   -- sub 2>&1)"
 rc_y2=$?
 after_y2=$(git -C "$repo_y2" rev-list --count HEAD 2>/dev/null || echo "$before_y2")
@@ -2152,7 +2152,7 @@ fi
 repo_y4="$(build_repo_cached_untracked plain)"
 (cd "$repo_y4" && git add sub/a.txt)
 before_y4=$(git -C "$repo_y4" rev-parse HEAD)
-out_y4="$(run_commit "$repo_y4" --message "Y4 partial untracking" --session "sess_y4" \
+out_y4="$(run_commit "$repo_y4" --message "sync: Y4 partial untracking" --session "sess_y4" \
   -- sub 2>&1)"
 rc_y4=$?
 after_y4=$(git -C "$repo_y4" rev-parse HEAD)
@@ -2176,7 +2176,7 @@ repo_y5="$(build_repo_cached_untracked plain)"
 outside_y5="$(mktemp -d -p "$TOP_WORKDIR")"
 echo "evidence" > "$outside_y5/evidence.txt"
 before_y5=$(git -C "$repo_y5" rev-list --count HEAD)
-out_y5="$(run_commit "$repo_y5" --message "Y5 untracking plus out-of-repo" --session "sess_y5" \
+out_y5="$(run_commit "$repo_y5" --message "sync: Y5 untracking plus out-of-repo" --session "sess_y5" \
   -- sub "$outside_y5/evidence.txt" 2>&1)"
 rc_y5=$?
 after_y5=$(git -C "$repo_y5" rev-list --count HEAD 2>/dev/null || echo "$before_y5")
@@ -2206,7 +2206,7 @@ git -C "$repo_y6" config user.name "Test Suite"
 mkdir -p "$repo_y6/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_y6/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo_y6/.claude/scripts/$f"
 done
 mkdir -p "$repo_y6/sub"
 echo "a" > "$repo_y6/sub/a.txt"
@@ -2218,7 +2218,7 @@ git -C "$repo_y6" rm -r --cached -q sub
 echo "modified" > "$repo_y6/other.txt"
 git -C "$repo_y6" add other.txt
 before_y6=$(git -C "$repo_y6" rev-parse HEAD)
-out_y6="$(run_commit "$repo_y6" --message "Y6 untracking plus foreign staged content" --session "sess_y6" \
+out_y6="$(run_commit "$repo_y6" --message "sync: Y6 untracking plus foreign staged content" --session "sess_y6" \
   -- sub 2>&1)"
 rc_y6=$?
 after_y6=$(git -C "$repo_y6" rev-parse HEAD)
@@ -2258,7 +2258,7 @@ build_repo_specs_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies (common.sh, deploy-root-guard.sh already copied
   # above via REQUIRED_SCRIPTS) plus its defensively-guarded central-log-lib.sh, so the real
@@ -2299,7 +2299,7 @@ build_repo_specs_partially_ignored() {
   local f
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
   # events-append.sh and its hard dependencies -- see build_repo_specs_ignored's identical
   # comment above; this builder needs the same copy for AA10 below.
@@ -2332,7 +2332,7 @@ build_repo_specs_partially_ignored() {
 repo_aa1="$(build_repo covered)"
 echo "line2" >> "$repo_aa1/specs/999_probe/file.txt"
 before_aa1=$(git -C "$repo_aa1" rev-list --count HEAD)
-out_aa1="$(run_commit "$repo_aa1" --message "AA1 tracked-specs baseline" --session "sess_aa1" -- "specs/999_probe/file.txt" 2>&1)"
+out_aa1="$(run_commit "$repo_aa1" --message "sync: AA1 tracked-specs baseline" --session "sess_aa1" -- "specs/999_probe/file.txt" 2>&1)"
 rc_aa1=$?
 after_aa1=$(git -C "$repo_aa1" rev-list --count HEAD 2>/dev/null || echo "$before_aa1")
 
@@ -2350,7 +2350,7 @@ fi
 
 repo_aa2="$(build_repo_specs_ignored)"
 before_aa2=$(git -C "$repo_aa2" rev-list --count HEAD)
-out_aa2="$(run_commit "$repo_aa2" --message "AA2 all-ignored probe" --session "sess_aa2" \
+out_aa2="$(run_commit "$repo_aa2" --message "sync: AA2 all-ignored probe" --session "sess_aa2" \
   -- "specs/TODO.md" "specs/state.json" "specs/999_probe/" 2>&1)"
 rc_aa2=$?
 after_aa2=$(git -C "$repo_aa2" rev-list --count HEAD 2>/dev/null || echo "$before_aa2")
@@ -2376,7 +2376,7 @@ fi
 
 repo_aa3="$(build_repo_specs_partially_ignored)"
 before_aa3=$(git -C "$repo_aa3" rev-list --count HEAD)
-out_aa3="$(run_commit "$repo_aa3" --message "AA3 partial-ignore probe" --session "sess_aa3" \
+out_aa3="$(run_commit "$repo_aa3" --message "sync: AA3 partial-ignore probe" --session "sess_aa3" \
   -- "specs/TODO.md" "specs/state.json" "specs/042_ignored_task/" 2>&1)"
 rc_aa3=$?
 after_aa3=$(git -C "$repo_aa3" rev-list --count HEAD 2>/dev/null || echo "$before_aa3")
@@ -2400,7 +2400,7 @@ fi
 repo_aa4="$(build_repo_tracked_ignored)"
 echo "line2" >> "$repo_aa4/specs/999_probe/archive/state.json"
 before_aa4=$(git -C "$repo_aa4" rev-list --count HEAD)
-out_aa4="$(run_commit "$repo_aa4" --message "AA4 tracked-and-ignore-matching probe" --session "sess_aa4" -- "specs/999_probe/archive/state.json" 2>&1)"
+out_aa4="$(run_commit "$repo_aa4" --message "sync: AA4 tracked-and-ignore-matching probe" --session "sess_aa4" -- "specs/999_probe/archive/state.json" 2>&1)"
 rc_aa4=$?
 after_aa4=$(git -C "$repo_aa4" rev-list --count HEAD 2>/dev/null || echo "$before_aa4")
 show_aa4="$(git -C "$repo_aa4" show --name-only --format="" HEAD 2>/dev/null)"
@@ -2432,7 +2432,7 @@ git -C "$repo_aa5" config user.name "Test Suite"
 mkdir -p "$repo_aa5/.claude/scripts/lib"
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   cp "$SRC_SCRIPTS_DIR/$f" "$repo_aa5/.claude/scripts/$f"
-  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
+  [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/specs-ignore-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/containment-predicate-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo_aa5/.claude/scripts/$f"
 done
 mkdir -p "$repo_aa5/specs/999_probe"
 printf 'specs/*\n!specs/999_probe/\n' > "$repo_aa5/.gitignore"
@@ -2441,7 +2441,7 @@ git -C "$repo_aa5" commit -q -m "initial (specs/* ignored except specs/999_probe
 echo "plan" > "$repo_aa5/specs/999_probe/plan.md"
 echo "still-ignored" > "$repo_aa5/specs/other_file.txt"
 before_aa5=$(git -C "$repo_aa5" rev-list --count HEAD)
-out_aa5="$(run_commit "$repo_aa5" --message "AA5 negation-rule probe" --session "sess_aa5" \
+out_aa5="$(run_commit "$repo_aa5" --message "sync: AA5 negation-rule probe" --session "sess_aa5" \
   -- "specs/999_probe/plan.md" "specs/other_file.txt" 2>&1)"
 rc_aa5=$?
 after_aa5=$(git -C "$repo_aa5" rev-list --count HEAD 2>/dev/null || echo "$before_aa5")
@@ -2471,7 +2471,7 @@ git -C "$repo_aa6" add .gitignore
 git -C "$repo_aa6" commit -q -m "add ignoredsub rule"
 git -C "$repo_aa6" mv specs/999_probe/file.txt specs/999_probe/ignoredsub/file.txt
 before_aa6=$(git -C "$repo_aa6" rev-list --count HEAD)
-out_aa6="$(run_commit "$repo_aa6" --message "AA6 rename-into-ignored-destination probe" --session "sess_aa6" \
+out_aa6="$(run_commit "$repo_aa6" --message "sync: AA6 rename-into-ignored-destination probe" --session "sess_aa6" \
   -- "specs/999_probe/file.txt" "specs/999_probe/ignoredsub/file.txt" 2>&1)"
 rc_aa6=$?
 after_aa6=$(git -C "$repo_aa6" rev-list --count HEAD 2>/dev/null || echo "$before_aa6")
@@ -2503,14 +2503,14 @@ if grep -q 'if false; then' "$aa7_probe_dir/git-commit-scoped.sh.neutralised" \
   repo_aa7a="$(build_repo_specs_ignored)"
   cp "$aa7_probe_dir/git-commit-scoped.sh.neutralised" "$repo_aa7a/.claude/scripts/git-commit-scoped.sh"
   chmod +x "$repo_aa7a/.claude/scripts/git-commit-scoped.sh"
-  out_aa7a="$(run_commit "$repo_aa7a" --message "AA7a neutralised-gate probe (all-ignored)" --session "sess_aa7a" \
+  out_aa7a="$(run_commit "$repo_aa7a" --message "sync: AA7a neutralised-gate probe (all-ignored)" --session "sess_aa7a" \
     -- "specs/TODO.md" "specs/state.json" "specs/999_probe/" 2>&1)"
   rc_aa7a=$?
 
   repo_aa7b="$(build_repo_specs_partially_ignored)"
   cp "$aa7_probe_dir/git-commit-scoped.sh.neutralised" "$repo_aa7b/.claude/scripts/git-commit-scoped.sh"
   chmod +x "$repo_aa7b/.claude/scripts/git-commit-scoped.sh"
-  out_aa7b="$(run_commit "$repo_aa7b" --message "AA7b neutralised-gate probe (partial-ignore)" --session "sess_aa7b" \
+  out_aa7b="$(run_commit "$repo_aa7b" --message "sync: AA7b neutralised-gate probe (partial-ignore)" --session "sess_aa7b" \
     -- "specs/TODO.md" "specs/state.json" "specs/042_ignored_task/" 2>&1)"
   rc_aa7b=$?
 
@@ -2538,7 +2538,7 @@ fi
 # promoting this line to blocker and into the cross-repo central log). ---
 
 repo_aa8="$(build_repo_specs_ignored)"
-out_aa8="$(run_commit "$repo_aa8" --message "AA8 all-ignored, no --task" --session "sess_aa8" \
+out_aa8="$(run_commit "$repo_aa8" --message "sync: AA8 all-ignored, no --task" --session "sess_aa8" \
   -- "specs/TODO.md" "specs/state.json" "specs/999_probe/" 2>&1)"
 rc_aa8=$?
 events_aa8="$repo_aa8/specs/events.jsonl"
@@ -2564,7 +2564,7 @@ fi
 # cannot double-record alongside its own task-local issues.jsonl entry). ---
 
 repo_aa9="$(build_repo_specs_ignored)"
-out_aa9="$(run_commit "$repo_aa9" --message "AA9 all-ignored, WITH --task" --session "sess_aa9" --task 999 \
+out_aa9="$(run_commit "$repo_aa9" --message "sync: AA9 all-ignored, WITH --task" --session "sess_aa9" --task 999 \
   -- "specs/TODO.md" "specs/state.json" "specs/999_probe/" 2>&1)"
 rc_aa9=$?
 events_aa9="$repo_aa9/specs/events.jsonl"
@@ -2583,7 +2583,7 @@ fi
 
 repo_aa10="$(build_repo_specs_partially_ignored)"
 before_aa10=$(git -C "$repo_aa10" rev-list --count HEAD)
-out_aa10="$(run_commit "$repo_aa10" --message "AA10 partial-ignore, no --task" --session "sess_aa10" \
+out_aa10="$(run_commit "$repo_aa10" --message "sync: AA10 partial-ignore, no --task" --session "sess_aa10" \
   -- "specs/TODO.md" "specs/state.json" "specs/042_ignored_task/" 2>&1)"
 rc_aa10=$?
 after_aa10=$(git -C "$repo_aa10" rev-list --count HEAD 2>/dev/null || echo "$before_aa10")
@@ -2632,7 +2632,7 @@ echo "modified a" > "$repo_bb1/specs/999_probe/a.txt"
 echo "out1" > "$repo_bb1/specs/998_sibling/out1.txt"
 echo "out2" > "$repo_bb1/specs/998_sibling/out2.txt"
 echo "out3" > "$repo_bb1/specs/998_sibling/out3.txt"
-out_bb1="$(run_commit "$repo_bb1" --message "BB1 probe commit" --session "sess_bb1" --task 999 \
+out_bb1="$(run_commit "$repo_bb1" --message "sync: BB1 probe commit" --session "sess_bb1" --task 999 \
   -- "specs/999_probe/a.txt" "specs/998_sibling/out1.txt" "specs/998_sibling/out2.txt" "specs/998_sibling/out3.txt" 2>&1)"
 rc_bb1=$?
 issues_bb1="$repo_bb1/specs/999_probe/issues.jsonl"
@@ -2677,7 +2677,7 @@ chmod +x "$repo_bb2/.claude/scripts/issue-record.sh"
 echo "out1" > "$repo_bb2/specs/998_sibling/out1.txt"
 echo "out2" > "$repo_bb2/specs/998_sibling/out2.txt"
 before_bb2=$(git -C "$repo_bb2" rev-list --count HEAD)
-out_bb2="$(run_commit "$repo_bb2" --message "BB2 probe commit" --session "sess_bb2" --task 999 \
+out_bb2="$(run_commit "$repo_bb2" --message "sync: BB2 probe commit" --session "sess_bb2" --task 999 \
   -- "specs/998_sibling/out1.txt" "specs/998_sibling/out2.txt" 2>&1)"
 rc_bb2=$?
 after_bb2=$(git -C "$repo_bb2" rev-list --count HEAD 2>/dev/null || echo "$before_bb2")
@@ -2719,7 +2719,7 @@ git -C "$repo_cc1" add -- specs/999_probe/file.txt
 echo "line3" >> "$repo_cc1/specs/999_probe/file.txt"
 expected_full_cc1="$(cat "$repo_cc1/specs/999_probe/file.txt")"
 before_cc1=$(git -C "$repo_cc1" rev-list --count HEAD)
-out_cc1="$(run_commit "$repo_cc1" --message "CC1 probe commit" --session "sess_cc1" -- "specs/999_probe/file.txt" 2>&1)"
+out_cc1="$(run_commit "$repo_cc1" --message "sync: CC1 probe commit" --session "sess_cc1" -- "specs/999_probe/file.txt" 2>&1)"
 rc_cc1=$?
 after_cc1=$(git -C "$repo_cc1" rev-list --count HEAD 2>/dev/null || echo "$before_cc1")
 committed_cc1="$(git -C "$repo_cc1" show HEAD:specs/999_probe/file.txt 2>/dev/null)"
@@ -2749,7 +2749,7 @@ else
   common_test_pass "CC2 (negative control) setup: the staged content is a genuine strict subset of the working-tree content immediately before the script runs"
 fi
 
-out_cc2="$(run_commit "$repo_cc2" --message "CC2 probe commit" --session "sess_cc2" -- "specs/999_probe/file.txt" 2>&1)"
+out_cc2="$(run_commit "$repo_cc2" --message "sync: CC2 probe commit" --session "sess_cc2" -- "specs/999_probe/file.txt" 2>&1)"
 rc_cc2=$?
 committed_cc2="$(git -C "$repo_cc2" show HEAD:specs/999_probe/file.txt 2>/dev/null)"
 
@@ -2780,7 +2780,7 @@ git -C "$repo_dd1" rm -q -- specs/999_probe/doomed.txt
 git -C "$repo_dd1" commit -q -m "remove doomed.txt (already landed before the probe commit)"
 
 before_dd1=$(git -C "$repo_dd1" rev-list --count HEAD)
-out_dd1="$(run_commit "$repo_dd1" --message "DD1 probe commit" --session "sess_dd1" -- "specs/999_probe/file.txt" "specs/999_probe/doomed.txt" 2>&1)"
+out_dd1="$(run_commit "$repo_dd1" --message "sync: DD1 probe commit" --session "sess_dd1" -- "specs/999_probe/file.txt" "specs/999_probe/doomed.txt" 2>&1)"
 rc_dd1=$?
 after_dd1=$(git -C "$repo_dd1" rev-list --count HEAD 2>/dev/null || echo "$before_dd1")
 
@@ -2800,7 +2800,7 @@ fi
 
 repo_dd2="$(build_repo covered)"
 before_dd2=$(git -C "$repo_dd2" rev-list --count HEAD)
-out_dd2="$(run_commit "$repo_dd2" --message "DD2 probe commit" --session "sess_dd2" -- "specs/999_probe/file.txt" "specs/999_probe/never_existed.txt" 2>&1)"
+out_dd2="$(run_commit "$repo_dd2" --message "sync: DD2 probe commit" --session "sess_dd2" -- "specs/999_probe/file.txt" "specs/999_probe/never_existed.txt" 2>&1)"
 rc_dd2=$?
 after_dd2=$(git -C "$repo_dd2" rev-list --count HEAD 2>/dev/null || echo "$before_dd2")
 
@@ -2825,7 +2825,7 @@ git -C "$repo_dd3" rm -q -- specs/999_probe/doomed.txt
 git -C "$repo_dd3" commit -q -m "remove doomed.txt (already landed before the probe commit)"
 
 before_dd3=$(git -C "$repo_dd3" rev-list --count HEAD)
-out_dd3="$(run_commit "$repo_dd3" --message "DD3 probe commit" --session "sess_dd3" -- "specs/999_probe/doomed.txt" 2>&1)"
+out_dd3="$(run_commit "$repo_dd3" --message "sync: DD3 probe commit" --session "sess_dd3" -- "specs/999_probe/doomed.txt" 2>&1)"
 rc_dd3=$?
 after_dd3=$(git -C "$repo_dd3" rev-list --count HEAD 2>/dev/null || echo "$before_dd3")
 
@@ -2855,7 +2855,7 @@ HOOK_EOF
 chmod +x "$repo_ee1/.git/hooks/pre-commit"
 echo "newcontent" > "$repo_ee1/specs/999_probe/newfile_ee1.txt"
 before_ee1=$(git -C "$repo_ee1" rev-list --count HEAD)
-out_ee1="$(run_commit "$repo_ee1" --message "EE1 probe commit" --session "sess_ee1" -- "specs/999_probe/newfile_ee1.txt" 2>&1)"
+out_ee1="$(run_commit "$repo_ee1" --message "sync: EE1 probe commit" --session "sess_ee1" -- "specs/999_probe/newfile_ee1.txt" 2>&1)"
 rc_ee1=$?
 after_ee1=$(git -C "$repo_ee1" rev-list --count HEAD 2>/dev/null || echo "$before_ee1")
 
@@ -2882,13 +2882,60 @@ git -C "$repo_ee1neg" commit -q -m "seed stale content"
 stale_sha_ee1neg=$(git -C "$repo_ee1neg" rev-parse HEAD:specs/999_probe/file.txt)
 plant_drop_hook "$repo_ee1neg" "specs/999_probe/file.txt" "$stale_sha_ee1neg"
 echo "correct-regenerated-content" > "$repo_ee1neg/specs/999_probe/file.txt"
-out_ee1neg="$(run_commit "$repo_ee1neg" --message "EE1 negative-control probe" --session "sess_ee1neg" -- "specs/999_probe/file.txt" 2>&1)"
+out_ee1neg="$(run_commit "$repo_ee1neg" --message "sync: EE1 negative-control probe" --session "sess_ee1neg" -- "specs/999_probe/file.txt" 2>&1)"
 rc_ee1neg=$?
 
 if [ "$rc_ee1neg" -eq 5 ] && echo "$out_ee1neg" | grep -q "ERROR:.*V8"; then
   common_test_pass "EE1 negative control: the existing V8 fixture (commit_exit 0, a genuine drop) still fires the V8 ERROR and exit 5 unchanged, confirming EE1's new gate narrows rather than suppresses V8"
 else
   common_test_fail "EE1 negative control: expected rc=5 with V8 ERROR text (regression in the existing V8 fixture); got rc=$rc_ee1neg output=$out_ee1neg"
+fi
+
+# =====================================================================
+# FF1: V16 (context/contracts/scribe-prose.md section 1 commit-MESSAGE-content gate) refuses a
+# non-conforming subject -- dedicated exit code 12, no commit created, a named BLOCKING:
+# subject-shape reason on stderr. Distinct from V15 (FF2 below), which scans the staged DIFF's
+# content, never the message text.
+# =====================================================================
+
+repo_ff1="$(build_repo covered)"
+echo "content" > "$repo_ff1/specs/999_probe/ff1.txt"
+before_ff1=$(git -C "$repo_ff1" rev-list --count HEAD)
+out_ff1="$(run_commit "$repo_ff1" --message "not a conforming subject at all" --session "sess_ff1" -- "specs/999_probe/ff1.txt" 2>&1)"
+rc_ff1=$?
+after_ff1=$(git -C "$repo_ff1" rev-list --count HEAD 2>/dev/null || echo "$before_ff1")
+
+if [ "$rc_ff1" -eq 12 ] && [ "$after_ff1" -eq "$before_ff1" ] \
+  && echo "$out_ff1" | grep -qE "^ERROR:.*V16" \
+  && echo "$out_ff1" | grep -q "BLOCKING: subject-shape:"; then
+  common_test_pass "FF1: a non-conforming commit-message subject is refused by V16 -- exit 12, no commit created, a named BLOCKING: subject-shape reason on stderr"
+else
+  common_test_fail "FF1: expected rc=12, no new commit, V16 ERROR + BLOCKING: subject-shape text; got rc=$rc_ff1 before=$before_ff1 after=$after_ff1 output=$out_ff1"
+fi
+
+# --- FF2 (acceptance / negative control): a fully conforming message (task-scoped subject, the
+# mandatory Session: trailer this script always appends) commits normally -- V16 adds no new
+# refusal for a message that already satisfies context/contracts/scribe-prose.md section 1. ---
+repo_ff2="$(build_repo covered)"
+echo "content" > "$repo_ff2/specs/999_probe/ff2.txt"
+before_ff2=$(git -C "$repo_ff2" rev-list --count HEAD)
+out_ff2="$(run_commit "$repo_ff2" --message "task 999 phase 5: wire the check into the primitive" --session "sess_ff2" -- "specs/999_probe/ff2.txt" 2>&1)"  # task-ref-ok category 6: conforming-subject fixture for the V16 acceptance case, using this suite's own established probe task number (999)
+rc_ff2=$?
+after_ff2=$(git -C "$repo_ff2" rev-list --count HEAD 2>/dev/null || echo "$before_ff2")
+
+if [ "$rc_ff2" -eq 0 ] && [ "$after_ff2" -eq $((before_ff2 + 1)) ]; then
+  common_test_pass "FF2: a fully conforming task-scoped subject commits normally through V16 -- exit 0, HEAD+1"
+else
+  common_test_fail "FF2: expected rc=0, HEAD+1; got rc=$rc_ff2 before=$before_ff2 after=$after_ff2 output=$out_ff2"
+fi
+
+# --- FF3: the V16 ERROR's own exit code (12) is textually and numerically distinct from every
+# other documented exit code in this script's header (0-11), so a caller can never mistake a
+# message-content refusal for a diff-content refusal (V15, exit 11) or any staging outcome. ---
+if grep -qE '^#   12 - the V16 refusal' "$SRC_SCRIPTS_DIR/git-commit-scoped.sh"; then
+  common_test_pass "FF3: exit code 12 is documented in git-commit-scoped.sh's own header exit-code contract, distinct from V15's exit 11"
+else
+  common_test_fail "FF3: expected a documented '12 - the V16 refusal' entry in git-commit-scoped.sh's header"
 fi
 
 # =====================================================================

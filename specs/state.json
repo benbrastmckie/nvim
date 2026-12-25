@@ -4221,6 +4221,7 @@
         "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
         "agent-system/extensions/core/hooks/guard-commit-citations.sh",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/rules/git-workflow.md",
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/lib/scribe-prose-patterns.sh",

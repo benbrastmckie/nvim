@@ -252,21 +252,28 @@ and re-derives the index `line_count`.
 
 ---
 
-### Phase 5: Wire the Check into the Primitive and the Bypass Hook [NOT STARTED]
+### Phase 5: Wire the Check into the Primitive and the Bypass Hook [COMPLETED]
 
 **Goal**: both commit paths refuse a non-conforming message with a named reason.
 
 **Tasks**:
-- [ ] Add a message-content step to `scripts/git-commit-scoped.sh` adjacent to its existing
+- [x] Add a message-content step to `scripts/git-commit-scoped.sh` adjacent to its existing
       citation gate, validating `$full_message` immediately before the `git commit` call.
-- [ ] Extend `scripts/tests/test-git-commit-scoped.sh` with refusal and acceptance cases for that
-      primitive direction.
-- [ ] Separately, extend `hooks/guard-commit-citations.sh` to also validate the `-m "..."` text it
+      *(completed: new V16 step, dedicated exit code 12, documented in the header's exit-code
+      contract alongside V15's exit 11)*
+- [x] Extend `scripts/tests/test-git-commit-scoped.sh` with refusal and acceptance cases for that
+      primitive direction. *(completed: 3 new cases (FF1-FF3); discovered and fixed, forward, a
+      real break in all 71 then-existing fixture cases -- see deviation note below)*
+- [x] Separately, extend `hooks/guard-commit-citations.sh` to also validate the `-m "..."` text it
       already extracts for its own detection regex — the bare-`git commit` direction, its own task,
-      not a tail of the primitive direction above.
-- [ ] Separately, extend `scripts/tests/test-guard-commit-citations.sh` with refusal and
+      not a tail of the primitive direction above. *(completed: new scan target 3, supporting
+      both the plain-quoted and the harness's own heredoc commit-message form, with its own
+      independent fail-open path)*
+- [x] Separately, extend `scripts/tests/test-guard-commit-citations.sh` with refusal and
       acceptance cases for that bypass direction, invoking the source-store hook script by path (a
       true read of the source-store copy; the deployed mirror is not refreshed until Phase 6).
+      *(completed: 4 new cases (block/accept/heredoc/missing-dependency fail-open), plus fixed 5
+      pre-existing fixture messages that would otherwise have been confounded by the new target)*
 
 **Timing**: 1.25 hours
 

@@ -139,3 +139,29 @@ This task's own new suite (`test-scribe-prose-patterns.sh`) is correctly classif
 SOURCE-store `suite-classification.data` (verified directly via
 `lint-unit-integration-boundary.sh` against the source store, zero new violations); it is simply
 absent from the stale DEPLOYED mirror this live-corpus check scans, pending Phase 6's redeploy.
+
+## Addendum 4: Phase 5's Scoped Verification — Three Deploy-Staleness Artifacts, All Expected
+
+Phase 5's own scoped `verify-touched.sh` run (full tier, scoped per this task's Batch Gate
+Deferral directive) reported 3 "NEW" failing suites after the two genuine fixes recorded above
+(the manifest.json registration and the two sibling-task dependency-gap fixes) were already
+applied in source store:
+
+- `test-orchestrate-unwind-dispatch.sh`, `test-slice-series.sh` — both fixed FORWARD in source
+  store earlier in this phase (see the "win" issue-log entries), confirmed 21/21 and 291/291
+  passing when run DIRECTLY against the source-store copies. `verify-touched.sh`'s `run-all.sh`
+  invocation executes the DEPLOYED `.claude/scripts/tests/` mirror by default, which still
+  carries the pre-fix versions (no redeploy has run since these fixes landed in source store) —
+  this is the exact deployed-vs-source drift this task's Deploy Ordering section anticipates,
+  not a regression. Confirmed directly: `diff` between the source-store and deployed copies of
+  both files shows exactly the fix's own lines as the only difference.
+- `test-suite-selection-dual-copy.sh`'s "case C (core lib path): deployed and source-store
+  copies disagree" — this suite's entire purpose is detecting exactly this kind of drift; its
+  one failure is the expected, correct signal that `scripts/lib/scribe-prose-patterns.sh` (new
+  in source store, Phase 3) has no deployed counterpart yet, not a defect in the suite or in
+  this task's own code.
+
+All three are deploy-staleness artifacts that Phase 6's redeploy resolves by construction — none
+represent a real defect in this task's own source-store edits, each verified by running the
+affected suite directly against its source-store copy (not the deployed mirror) and observing it
+pass clean.

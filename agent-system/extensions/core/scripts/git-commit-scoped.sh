@@ -124,6 +124,12 @@
 #        versioning violation, per check-staged-citations.sh, OR that scanner itself could not
 #        run cleanly (its own exit 2). Refused BEFORE any commit attempt — distinct from every
 #        other code above, which all concern pathspec staging outcomes rather than content.
+#   12 - the V16 refusal below: the fully-constructed commit MESSAGE (not the staged diff V15
+#        scans) violates a BLOCKING rule of context/contracts/scribe-prose.md section 1 (subject
+#        shape, subject length, the Session: trailer's format-if-present, or an attribution
+#        trailer's format-if-present), per scripts/lib/scribe-prose-patterns.sh, OR that
+#        library itself could not be sourced. Refused BEFORE any commit attempt, exactly like
+#        V15 above but scanning the message text instead of the diff content.
 #
 # Safety gates (empirically discovered; see specs/908_.../reports/02_commit-site-inventory.md):
 #   V2 - an unmatched path in the commit pathspec aborts the WHOLE commit in bare git. This
@@ -1513,6 +1519,34 @@ if [ "${#filtered_pathspecs[@]}" -gt 0 ]; then
     echo "$v15_citation_output" >&2
     exit 11
   fi
+fi
+
+# --- V16: commit-MESSAGE-content gate (context/contracts/scribe-prose.md section 1) -----------
+# Unlike V15 above (which scans the staged DIFF's content), V16 scans the fully-constructed
+# commit MESSAGE itself ($full_message, already carrying the mandatory Session: trailer appended
+# above) for the BLOCKING rules scripts/lib/scribe-prose-patterns.sh implements: subject shape,
+# subject length, the Session: trailer's format-if-present, and an attribution trailer's
+# format-if-present. Runs BEFORE the commit attempt, exactly like V15, so nothing can land that
+# this gate would have refused. Fails LOUD if the shared library cannot be sourced, the same
+# polarity V15 takes on its own scanner's environment error — a commit gate that cannot
+# determine conformance must never proceed as if it had.
+v16_prose_lib="${SCRIPT_DIR}/lib/scribe-prose-patterns.sh"
+if [ ! -f "$v16_prose_lib" ]; then
+  echo "ERROR: git-commit-scoped.sh refuses to commit — the commit-message content gate's shared library (scripts/lib/scribe-prose-patterns.sh) is missing, and this gate fails loud rather than silently skipping the scan." >&2
+  exit 12
+fi
+# shellcheck source=/dev/null
+if ! source "$v16_prose_lib"; then
+  echo "ERROR: git-commit-scoped.sh refuses to commit — the commit-message content gate's shared library (scripts/lib/scribe-prose-patterns.sh) failed to source, and this gate fails loud rather than silently skipping the scan." >&2
+  exit 12
+fi
+v16_prose_output=""
+v16_prose_rc=0
+v16_prose_output="$(scribe_validate_message "$full_message" 2>&1)" || v16_prose_rc=$?
+if [ "$v16_prose_rc" -ne 0 ]; then
+  echo "ERROR: git-commit-scoped.sh refuses to commit — the commit message violates a BLOCKING rule of context/contracts/scribe-prose.md section 1 (V16). Details:" >&2
+  echo "$v16_prose_output" >&2
+  exit 12
 fi
 
 # --- git commit, with one bounded retry (short randomized backoff) specifically for an

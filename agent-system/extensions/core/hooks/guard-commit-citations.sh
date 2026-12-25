@@ -13,8 +13,8 @@
 # identified. This hook closes it independently, at the Bash-command level, the same way
 # guard-destructive-git.sh already intercepts other git-subcommand hazards from raw command text.
 #
-# TWO SCAN TARGETS, because a commit's content can come from EITHER of two places by the time
-# this hook fires:
+# THREE SCAN TARGETS, because a commit's content (diff AND message) can come from any of three
+# places by the time this hook fires:
 #   1. Whatever is ALREADY STAGED before this Bash call runs (`check-staged-citations.sh`,
 #      ordinary staged-diff mode) -- covers a bare `git commit -m "..."` relying on content
 #      staged by an earlier, separate command.
@@ -25,6 +25,14 @@
 #      If the `git add` arguments cannot be resolved into a specific, finite pathspec list (any
 #      flag, a bare `.`, `-A`/`--all`), this falls back to scanning the WHOLE working-tree diff
 #      unrestricted -- more inclusive than under-covering, never narrower.
+#   3. The commit MESSAGE text itself (context/contracts/scribe-prose.md section 1, via
+#      scripts/lib/scribe-prose-patterns.sh) -- targets 1 and 2 both scan the staged DIFF's
+#      content; this bare `git commit`'s own `-m`/`--message` argument value is never itself
+#      staged content, so it needs its own extraction from the raw (unstripped) command text,
+#      covering both the plain-quoted form (`-m "..."`/`-m '...'`) and the
+#      `-m "$(cat <<'EOF' ... EOF)"` heredoc form this harness's own commit convention uses.
+#      Extraction failure (neither shape recognized) FAILS OPEN for this target specifically --
+#      scan targets 1 and 2 still run unaffected.
 #
 # NEVER MATCHES A `git-commit-scoped.sh` INVOCATION: the detection regex below requires "git"
 # and "commit" separated by WHITESPACE (a real two-token argv shape), never a hyphen -- so a
@@ -54,9 +62,13 @@
 #     environment error). A write-time hook that blocked every Bash call in the repo whenever one
 #     dependency went missing would be a worse failure mode than letting the one bypass path
 #     through until the dependency is restored.
+#   - scripts/lib/scribe-prose-patterns.sh cannot be resolved, OR the `-m`/`--message` argument's
+#     text cannot be confidently extracted from the raw command (scan target 3 only -- targets 1
+#     and 2 are unaffected by either condition).
 #
-# Exit codes: 0 - allow (not a commit, dependency missing, or no violation found);
-#             2 - BLOCK (a staged or about-to-be-staged added line carries a violation).
+# Exit codes: 0 - allow (not a commit, dependency missing, extraction failure, or no violation
+#             found); 2 - BLOCK (a staged/about-to-be-staged added line, or the commit message
+#             itself, carries a violation).
 
 set -uo pipefail
 
@@ -159,5 +171,66 @@ if [ "$VIOLATION" -eq 1 ]; then
   echo "Remove or properly mark-exempt the offending line(s) before committing. See .claude/rules/no-task-references-in-deliverables.md and .claude/rules/no-record-versioning-in-deliverables.md." >&2
   exit 2
 fi
+
+# --- Scan target 3: the commit MESSAGE text itself (context/contracts/scribe-prose.md §1) ------
+# Extracts the `-m`/`--message` argument's VALUE from the RAW (unstripped) $COMMAND -- never
+# $COMMAND_SCAN, whose quote-blanking would erase the very text this target needs to read.
+# Supports the plain-quoted form and the `-m "$(cat <<'EOF' ... EOF)"` heredoc form this
+# harness's own commit convention uses. Neither shape recognized -> extraction fails -> this
+# target fails OPEN (prints nothing, blocks nothing) without affecting targets 1/2 above, which
+# have already run to completion by this point.
+scribe_extract_dash_m_text() {
+  local cmd="$1"
+  local marker
+  marker="$(printf '%s' "$cmd" \
+    | grep -oE "(-m|--message)[[:space:]]+\"\\\$\\(cat[[:space:]]+<<-?[\"']?[A-Za-z_][A-Za-z0-9_]*" \
+    | grep -oE "<<-?[\"']?[A-Za-z_][A-Za-z0-9_]*" | head -1 | sed -E "s/^<<-?[\"']?//")"
+  if [ -n "$marker" ]; then
+    printf '%s\n' "$cmd" | awk -v marker="$marker" '
+      BEGIN { capture=0 }
+      !capture && $0 ~ ("<<-?[\"'"'"']?" marker "[\"'"'"']?[[:space:]]*$") { capture=1; next }
+      capture && $0 ~ ("^" marker "[[:space:]]*\\)*[[:space:]]*\"?\\)?[[:space:]]*$") { exit }
+      capture { print }
+    '
+    return 0
+  fi
+
+  local dq
+  dq="$(printf '%s' "$cmd" | grep -ozE "(-m|--message)[[:space:]]+\"[^\"]*\"" | tr -d '\0' | head -1)"
+  if [ -n "$dq" ]; then
+    printf '%s' "$dq" | sed -E 's/^(-m|--message)[[:space:]]+"//; s/"$//'
+    return 0
+  fi
+
+  local sq
+  sq="$(printf '%s' "$cmd" | grep -ozE "(-m|--message)[[:space:]]+'[^']*'" | tr -d '\0' | head -1)"
+  if [ -n "$sq" ]; then
+    printf '%s' "$sq" | sed -E "s/^(-m|--message)[[:space:]]+'//; s/'\$//"
+    return 0
+  fi
+
+  return 1
+}
+
+PROSE_LIB="$HOOK_DIR/../scripts/lib/scribe-prose-patterns.sh"
+if [ -f "$PROSE_LIB" ]; then
+  # shellcheck source=/dev/null
+  if source "$PROSE_LIB" 2>/dev/null; then
+    if dash_m_text="$(scribe_extract_dash_m_text "$COMMAND")"; then
+      prose_out=""
+      prose_rc=0
+      prose_out="$(scribe_validate_message "$dash_m_text" 2>&1)" || prose_rc=$?
+      if [ "$prose_rc" -ne 0 ]; then
+        echo "BLOCKED: this git commit's message violates a BLOCKING rule of context/contracts/scribe-prose.md section 1 (guard-commit-citations.sh, the bypass-coverage backstop for commits not routed through git-commit-scoped.sh)." >&2
+        echo "$prose_out" >&2
+        exit 2
+      fi
+    fi
+    # Extraction failure (non-zero rc, neither recognized shape matched): fail OPEN for this
+    # target only -- targets 1/2 above already ran and their own VIOLATION check already fired.
+  fi
+  # Library present but failed to source: fail OPEN, same polarity as a missing dependency.
+fi
+# PROSE_LIB missing entirely: fail OPEN, same polarity as check-staged-citations.sh missing.
 
 exit 0
