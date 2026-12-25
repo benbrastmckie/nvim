@@ -254,6 +254,18 @@ at a cost proportional to the diff rather than the file.
       calling `common_test_resolve_subject` in literal "source-store" mode, which this suite never
       does; confirmed directly via the lint, 0 violations across 281 files checked. 100755 mode
       asserted via `chmod +x` at creation and confirmed by `ls -la`.)*
+- [x] Reconcile a later, unattributed edit to this phase's own `check-staged-citations.sh` (an
+      `orchestrate conclusion` commit reworking the task-citation exempt-span mask to resolve
+      against the whole file instead of just the diff's added lines) that the landing check found
+      broke attribution. *(completed: while confirming the rework was safe to reconcile, found and
+      fixed a genuine bug it introduced -- its new whole-file marker fast-path check,
+      `printf ... | grep -q task-ref-ok`, SIGPIPE-kills `printf` under this script's own `set -o
+      pipefail` when `grep` exits early on a match found partway through a multi-megabyte file,
+      and pipefail then reports `printf`'s 141 instead of `grep`'s 0 -- wrongly skipping the
+      whole-file mask build and leaving an exempted citation inside a real `task-ref-ok` span
+      wrongly flagged on any sufficiently large file. Fixed with a herestring. Reproduced
+      failing-first in a new Case 13 (multi-megabyte scale, early marker span) against the
+      pre-fix content; 13/13 pass after the fix with no regression in the other 12 cases.)*
 
 **Timing**: 3 hours
 
