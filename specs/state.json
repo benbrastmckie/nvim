@@ -5,7 +5,7 @@
     {
       "project_number": 923,
       "project_name": "hook_and_dispatch_latency_programme",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Rank and land the agent system's remaining latency reductions, starting from the per-Bash-call hook chain and the measured cross-repo transcript record. Consumes the ranked scout list that `move_task_number_check_off_edits_and_speed_up_agent_system` produces and is explicitly asked to defer: that task's own Part 4 says to land the small, safe speed-ups there and propose each large one as a follow-up. This is that follow-up.\n\nEFFICIENCY CLASS: (c) recurring per-Bash-call and per-dispatch cost. This task IS the measurement; it owes before-and-after figures by construction.\n\nMEASURED INPUT, 2026-12-24, across 1,144 session transcripts under `~/.claude/projects/` from the 7 days to that date, spanning roughly 20 actively-worked repositories. Hook-event occurrences, unique by recorded invocation: `PostToolUse:Bash` 146,994; `PostToolUse:Edit` 17,007; `PreToolUse:Bash` 9,732; `PostToolUse:Write` 9,258; `Stop` 8,931; `UserPromptSubmit` 2,719; `SubagentStop` 1,746; `PreToolUse:Write` 913; `PreToolUse:Edit` 477; `SessionStart` variants 1,160. Re-derive every figure before acting [CARRIED-UNVERIFIED].\n\nTHE ASYMMETRY THAT MATTERS. `PostToolUse:Bash` outnumbers `PostToolUse:Edit` by roughly 8.6 to 1, so the per-Bash chain is the dominant steady-state hook cost, while the per-edit path's measured damage came from a timeout rather than frequency. Part of the discrepancy between the Pre- and PostToolUse:Bash counts is likely a recording artifact of how each hook's result is written to the transcript; establish what one occurrence actually counts before deriving any total from it, and state the counting rule used.\n\nZERO TIMEOUTS, MEASURED. Every hook registration in the deployed `settings.json` -- 2 SessionStart groups, 1 Notification, 5 PreToolUse, 1 UserPromptSubmit, 1 SubagentStop, 1 Stop, 3 PostToolUse -- carries no `timeout` field and inherits the 600 s default. `PreToolUse:Bash` alone fires an eight-hook chain. NOTE: setting those timeouts is already owed by `move_task_number_check_off_edits_and_speed_up_agent_system` Part 2; do not re-land it here. Verify it landed, and treat a gap as that task's to close.\n\nCANDIDATE TARGETS, none pre-approved, each to be judged on measured cost against measured risk.\n1. The per-Bash chain itself: whether each of the two PostToolUse and eight PreToolUse hooks must run on every Bash call, or can be narrowed by command shape so the common case short-circuits early. A guard that only matters for a `git`, `gh` or solver command need not parse every `ls`.\n2. Whether several same-event hooks can share one process rather than paying shell startup each.\n3. `/orchestrate` cycle planning and postflight, dispatch-file composition, redeploy and verification: where the wall clock goes per cycle.\n4. Serial steps in the cycle that could run concurrently without weakening a gate.\n5. The dispatch watchdog's alert file, which nothing reads until postflight, so a stalled dispatch waits for a person to notice. Already named as a lead by the task above; landing a reader is a candidate here.\n\nHARD CONSTRAINT. Reliability is not traded for speed. Every landed change records before-and-after timings AND a check that the affected guard's verdicts are unchanged on a fixture that previously tripped it. A guard whose coverage would narrow is not landed, however cheap the saving: narrowing by command shape is admissible only where the guard provably cannot fire for the excluded shapes, shown by a test, not by argument.\n\nDONE WHEN.\n1. The ranked list is recorded, each entry carrying measured cost, estimated saving and a risk note, ordered by saving against risk.\n2. Every change landed here records before-and-after timings and an unchanged-verdict check on a previously-tripping fixture.\n3. Anything judged too large or too risky to land here is written up with its measurement, for the user to decide on, rather than silently dropped.\n4. No guard's coverage is narrower after this task than before, demonstrated per touched guard.",
       "topic": "agent-system",
@@ -86,7 +86,7 @@
         }
       ],
       "created": "2026-12-24T16:45:57Z",
-      "last_updated": "2026-12-25T17:43:54Z",
+      "last_updated": "2026-12-25T17:44:11Z",
       "audit_verdict": {
         "proposal": {
           "id": "hook_and_dispatch_latency_programme",
@@ -121,8 +121,8 @@
       },
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 9
       },
       "session_id": "sess_1798215782_b0f919",
       "artifacts": [

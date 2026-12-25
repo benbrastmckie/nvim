@@ -290,7 +290,7 @@ no covering gate at all.
 | `project_gates` absent, not an array (including the legacy placeholder string), or an empty array | no third narrowing form; the directive's existing NO APPLICABLE NARROWING FORM clause applies. A direct `scripts/verify-touched.sh` invocation is unaffected by this absence on its own — it only refuses (see below) if the SAME invocation separately resolves zero real suites and zero `NO-SUITE-BY-CLASS` lints while at least one path is owed |
 | A `project_gates` entry malformed (missing/empty `name`, `command`, or `input_corpus`; a non-string/empty `input_corpus` member) | that one entry is dropped; its well-formed siblings are still resolved |
 | A declared, well-formed `project_gates` entry's `input_corpus` covers a touched path | `scripts/verify-touched.sh` invokes that entry's `command` directly (once per matching gate, honoring `accepts_paths`) and the path is classified `PROJECT-GATE` rather than OWED — real mechanical coverage, not only the directive's composed prose |
-| A `scripts/verify-touched.sh` invocation resolves zero real covering suites, runs zero project gates, and still has at least one owed path | the invocation refuses with a non-zero exit and a `FINDING`-prefixed verdict rather than printing a pass; a repository declaring nothing still sees no behaviour change on any path that resolves to a real suite |
+| A `scripts/verify-touched.sh` invocation resolves zero real covering suites, runs zero project gates, and still has at least one owed path | the invocation refuses with a non-zero exit and a `FINDING`-prefixed verdict rather than printing a pass; a repository declaring nothing still sees no behaviour change on any path that resolves to a real suite. A path classified `COVERED-BY-GATE` (see "Resolver vs. Class" below) never counts toward "at least one owed path" and never by itself buys an exemption for a genuinely owed sibling path in the same invocation -- a MIXED set still refuses on the owed path(s), naming the covered path(s) and their declared gate in the same FINDING so a nothing-ran pass can never be misread as a battery pass |
 
 A repository that declares nothing — this repository included — is byte-for-byte unaffected on
 any path that resolves: the reader returns exactly today's one-tree, no-project-roots,
@@ -368,6 +368,38 @@ actually needed it, rather than leaving the reservation's own eventual resolutio
   `scripts/verify-touched.sh`'s own `VERDICT STRINGS` header for the refusal's exact condition,
   and `context/contracts/batch-gate-stage.md`'s "Narrowing-invocation paths are resolved, not
   hardcoded" section for the directive's own consumption.
+
+### Resolver vs. Class: The Decision Rule
+
+A repository-specific project check (a Lean build, a typst sync check) can be wired to
+`verify-touched.sh` in either of two ways, and the two are NOT interchangeable defaults -- the
+rule research had to re-derive (first against the Lean-path OWED gap, see
+`scripts/tests/suite-selection-noclass.data`'s `*.lean` row) is:
+
+- **A `project_gates` resolver entry is right only when the gate is NOT already mandatorily run
+  elsewhere in the same phase close.** Declaring a `project_gates` entry means `verify-touched.sh`
+  itself invokes the gate's `command` the moment a touched path falls under its `input_corpus` --
+  a REAL, per-invocation cost (e.g. a Lake build takes real minutes). That cost is justified only
+  when nothing else in the phase close already guarantees the gate ran over the touched paths.
+- **Otherwise, the zero-cost `COVERED-BY-GATE` class
+  (`scripts/lib/unmapped-fallback-lib.sh` disposition (d), declared via a
+  `scripts/tests/suite-selection-noclass.data` row whose `lints` field is the reserved
+  `UNMAPPED_FALLBACK_COVERED_BY_GATE_SENTINEL` sentinel) is right.** It classifies the path as
+  covered -- never owed, never re-run here -- on the assertion that the real gate already runs,
+  unconditionally, elsewhere in the same phase close. The Lean case is the worked example: a
+  Lean-touching implementation phase cannot close without a whole-library `lake build` already
+  having run (`lean-implementation-agent.md`'s Final Verification Stage makes this mandatory at
+  every Lean phase-end and again before an `implemented` return), so a SECOND, `verify-touched.sh`
+  -invoked `lake build` would be pure redundant cost with no additional coverage. A resolver entry
+  would add exactly that redundant cost every time; the class records the existing guarantee at
+  zero added cost instead.
+
+The test for which one applies is empirical, not aesthetic: does the consumer repository's own
+phase-closing discipline ALREADY run this gate over a superset of the touched paths, independent
+of whether `verify-touched.sh` is ever invoked? If yes, declare the class. If the answer is "no"
+or "not provably" -- a gate that is merely recommended, or run only on some paths, or run only
+sometimes -- declare the resolver instead, so `verify-touched.sh` itself becomes the thing that
+guarantees it ran.
 
 ## The `integration_branch` Declaration
 

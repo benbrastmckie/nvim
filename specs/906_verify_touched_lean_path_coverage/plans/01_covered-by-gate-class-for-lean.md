@@ -143,38 +143,47 @@ source-store run named in the criteria below.
 
 ---
 
-### Phase 2: Land the `*.lean` covered-by-gate row, document the decision rule, and measure [NOT STARTED]
+### Phase 2: Land the `*.lean` covered-by-gate row, document the decision rule, and measure [COMPLETED]
 
 **Goal**: A Lean-only touched set classifies covered-by-gate, records no owed row, and exits 0.
 
 **Tasks**:
-- [ ] `tests/suite-selection-noclass.data`: add a `*.lean` row whose `lints` field is the
+- [x] `tests/suite-selection-noclass.data`: add a `*.lean` row whose `lints` field is the
       sentinel and whose `reason` names the covering gate — the whole-library `lake build` that
       `lean-implementation-agent.md`'s Final Verification Stage makes mandatory at every Lean
       phase-end and again before an `implemented` return. Place it with its precedence position
       stated, and extend the file header with the sentinel's format contract beside the existing
-      "An EMPTY `lints` field is INERT" paragraph.
-- [ ] Confirm the row's glob scope: `*` crosses `/` under this file's documented matching
+      "An EMPTY `lints` field is INERT" paragraph. *(completed)*
+- [x] Confirm the row's glob scope: `*` crosses `/` under this file's documented matching
       semantics, so `*.lean` matches both `SpecialCases.lean` and `Examples/CanConditions.lean`.
       Probe whether `lakefile.lean` and `lean-toolchain` resolve UNRESOLVED too and state the
-      conclusion; add rows only if they do.
-- [ ] Re-run the dispatch's two measurements from the source-store entry point against a scratch
+      conclusion; add rows only if they do. *(completed: both already resolve SELECT via the
+      default backend's own basename/grep pairing, never UNRESOLVED -- confirmed by a direct
+      `suite_resolver_resolve` probe; no contingency row added)*
+- [x] Re-run the dispatch's two measurements from the source-store entry point against a scratch
       `--task-dir`: once over `SpecialCases.lean Examples/CanConditions.lean Syntax.lean
       Knowledge.lean`, once over two of them. Record exit status, the summary block, and the
-      resulting `records/full-sweep-owed.jsonl` content (expected: no new open row).
-- [ ] `context/standards/repo-level-declarations.md`: add a short subsection stating the decision
+      resulting `records/full-sweep-owed.jsonl` content (expected: no new open row). *(completed:
+      four-path run exit 0, 4 covered-by-gate, no owed file written; two-path run exit 0, 2
+      covered-by-gate, no owed file written)*
+- [x] `context/standards/repo-level-declarations.md`: add a short subsection stating the decision
       rule research had to re-derive — a `project_gates` resolver is right only when the gate is
       **not** already mandatorily run elsewhere in the same phase close; otherwise the zero-cost
       covered-by-gate class is right — and amend the existing `verification_scope` table row that
-      enumerates the refusal condition so it names the new disposition.
-- [ ] Review this note's registration description against the new content: `index-entries.json`'s
+      enumerates the refusal condition so it names the new disposition. *(completed: added
+      "Resolver vs. Class: The Decision Rule" subsection)*
+- [x] Review this note's registration description against the new content: `index-entries.json`'s
       `summary` for `standards/repo-level-declarations.md` (core's `README.md` carries no row for
       this file — confirmed at plan time). Reach a stated conclusion; edit the summary if it no
       longer describes the content, or record "no registration change required" with the reason.
-- [ ] Regenerate the coupled `line_count` pin in the same phase:
+      *(completed: summary no longer fully described the content, edited to add the new clause;
+      README.md absence reconfirmed)*
+- [x] Regenerate the coupled `line_count` pin in the same phase:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`
       (`check-extension-docs.sh` Rule R fails doc-lint on a stale count, so this cannot wait for
-      Phase 3).
+      Phase 3). *(completed: ran via the deployed entry point, narrowed with `--only`; exactly 1
+      entry changed, repo-wide `--check` now reports CHECK PASSED, and `check-extension-docs.sh`
+      shows zero Rule R findings)*
 
 **Timing**: 1 hour
 
