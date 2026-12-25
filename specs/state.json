@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 924,
+  "next_project_number": 926,
   "active_projects": [
     {
       "project_number": 923,
@@ -3456,7 +3456,7 @@
     {
       "project_number": 918,
       "project_name": "move_task_number_check_off_edits_and_speed_up_agent_system",
-      "status": "completed",
+      "status": "partial",
       "task_type": "meta",
       "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
       "description": "Move the task-number citation check off every edit, bound the cost of every other hook, and find and land further speed-ups to the agent system. Each check still catches what it catches today.\n\nEFFICIENCY CLASS: (c) recurring per-edit and per-Bash-call cost -- DONE WHEN already owes the timings and the unchanged-verdicts check.\n\nWHY. The user wants the agent system as fast and efficient as possible without reducing its performance or functionality, and does not want `validate-no-task-references.sh` run before every edit if it is inefficient and liable to error. Its Edit path located the edited text with bash pattern-removal expansions, quadratic in file length. On a 5.7 MB file it outlived the 600 s default hook timeout, and a timed-out PreToolUse hook lets the edit through, so the file was never checked. Measured from the session transcripts of the 7 days to 2026-12-23, unique by tool call: 70 edits timed out, 11.7 hours of waiting, all in one consumer repository. Commit c4f269a27, a stopgap, made the search linear (about 2 s on that file, same verdicts).\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `hooks/`, `root-files/settings.json`, `scripts/check-task-references.sh`, `scripts/lib/task-reference-patterns.sh`, `scripts/git-commit-scoped.sh` and the hook's and the lint's suites.\n\nPARTS.\n1. Citation check. Move enforcement to commit time, scanning only added lines through the shared pattern library, and drop the per-edit registration. Cover commits that do not go through `git-commit-scoped.sh`. Keep a per-edit check only if measurement shows a negligible cost at any file size. Give `validate-no-record-versioning.sh` the same decision.\n2. Every other hook. Set an explicit timeout on each registration (most core ones have none, so they inherit 600 s). Test each file-reading hook on a multi-megabyte file. Make a timeout visible to the operator.\n3. Scout. Measure where agent wall-clock and tokens go: hooks, `/orchestrate` cycle planning and postflight, dispatch-file and context size, redeploy and verification, serial steps that could run together. Rank by time saved against risk. First leads, median per call: after every Bash call `record-stash-provenance.sh` takes 65 ms and `detect-noop-bash.sh` 44 ms; seven more hooks run before it, 19 to 140 ms each. Also: the dispatch watchdog's alert is a file nothing reads until postflight, so a stalled dispatch waits for a person to notice.\n4. Land the small, safe speed-ups here. Propose each large one to the user as a follow-up task.\n\nRELATED. Tasks 877 and 898 own the suite battery and load-aware gate verdicts; leave those to them.\n\nDONE WHEN. No per-edit citation hook runs, or a recorded measurement justifies keeping one. A citation in any file, a multi-megabyte one included, is refused before it lands. Every hook registration has a timeout and a timeout is reported. Each landed speed-up records before and after timings and a check that its verdicts are unchanged. The ranked scout list is in the report.\n\nRemoves: the per-edit citation hook registration and its edit-reconstruction code. Net: -50 lines.\n",
@@ -3520,7 +3520,7 @@
         "rationale": "no open milestone covers hook cost or agent-system speed"
       },
       "created": "2026-12-24T02:04:51Z",
-      "last_updated": "2026-12-24T22:46:48Z",
+      "last_updated": "2026-12-24T22:53:25Z",
       "audit_verdict": {
         "proposal": {
           "id": "move_task_number_check_off_edits_and_speed_up_agent_system",
@@ -3605,8 +3605,8 @@
       "project_name": "reset_stale_milestone_review_when_work_is_added",
       "status": "not_started",
       "task_type": "meta",
-      "title": "Reset a merged milestone's stale review when it is reopened or gains work",
-      "description": "A milestone that gains work after its slice merged keeps `review.state = \"merged\"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.\n\nEFFICIENCY CLASS: (c) recurring cost -- runs in every `state-write.sh` locked transform.\n\nCAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {\"state\": \"merged\"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.\n\nEVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as \"completed, ready to slice\".\n\nWHAT TO CHANGE.\n- `state-write.sh`: every sanctioned writer passes through it (member adds in `commands/task.md`, `meta-builder-agent.md`, `skill-fix-it` and `skill-spawn`; reopening by `roadmap-agent` or a direct call). Inside the existing locked transform, compare each milestone before and after. If its review was `merged` before and it was reopened or gained a member, drop the carried-over `review` and print one line naming the milestone. Leave the rest of the store untouched. The planner may choose another single shared point, but not per-caller resets.\n- `validate-state.sh`: warn when a milestone has `progress.status` `active` and `review.state` `merged`, to catch stores already in this state.\n- `roadmap-agent.md`: it says to write `review` only on an explicit instruction. State that the write layer performs this one reset, so the agent neither does it by hand nor restores the old value.\n- `roadmap-format.md`: record the reset beside the rule that omits merged milestones.\n\nDOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone.\n\nDONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case. Before-and-after timings of a write touching no milestone are recorded, with verdicts unchanged.\n\nRemoves: the hand edit of `.review` after every reopen; nothing in the code can be removed instead, because no existing step clears the field. Net: about +90 lines, mostly tests.",
+      "title": "Repair a milestone's stale state at the write layer: a merged review that outlived its work, and batch members that already finished",
+      "description": "A milestone that gains work after its slice merged keeps `review.state = \"merged\"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.\n\nEFFICIENCY CLASS: (c) recurring cost -- runs in every `state-write.sh` locked transform.\n\nCAUSE. `slice-series.sh`'s reconcile closes a landed milestone and writes `review = {\"state\": \"merged\"}`. Nothing clears that when `progress.status` later goes `closed` -> `active` or a task joins `batches[].task_ids`. Two readers then trust the old value: `roadmap-integration.sh` omits any milestone that is complete and `merged`, and `milestone-review-handoff.sh` acts only when the state is `none`.\n\nSECOND CAUSE. `roadmap_milestones[].batches[].task_ids` keeps a member after that task reaches a terminal status. `orchestrate-suggest-next-batch.sh` then finds every member of the batch not ready, skips the whole batch, and falls through to a mechanical option. `lint-roadmap-batch-proposals.sh` detects the condition and only reports it -- \"roadmap authoring should drop them\" -- leaving the repair to a hand-run `/roadmap`. Observed 2026-12-24: regeneration ran three times in one session and authored batches 1 and 2 still listed completed tasks 877, 907 and 898; both rendered as \"skipped (every member not ready)\".\n\nEVIDENCE. In a consumer repository two merged milestones were reopened, each with one added member that was already completed. Being complete at once, neither ever rendered as active, and both were missing from the regenerated roadmap. Deleting `.review` by hand restored both as \"completed, ready to slice\".\n\nWHAT TO CHANGE.\n- `state-write.sh`: every sanctioned writer passes through it (member adds in `commands/task.md`, `meta-builder-agent.md`, `skill-fix-it` and `skill-spawn`; reopening by `roadmap-agent` or a direct call). Inside the existing locked transform, compare each milestone before and after. If its review was `merged` before and it was reopened or gained a member, drop the carried-over `review` and print one line naming the milestone. The SAME before/after milestone comparison also drops any member whose status is `completed`, `abandoned` or `expanded` from `batches[].task_ids`, printing one line naming the milestone and the dropped members -- the same reporting convention the review reset already uses. Siting the prune in the locked transform, rather than at regeneration time, is deliberate: it repairs the stored batch so every reader gets a correct one, instead of each reader re-deriving it, and it keeps a single writer deciding what a batch contains. Leave the rest of the store untouched. The planner may choose another single shared point, but not per-caller resets.\n- `lint/lint-roadmap-batch-proposals.sh`: its terminal-member finding becomes a check that the prune ran, not the only line of defence.\n- `validate-state.sh`: warn when a milestone has `progress.status` `active` and `review.state` `merged`, to catch stores already in this state.\n- `roadmap-agent.md`: it says to write `review` only on an explicit instruction. State that the write layer performs this one reset, so the agent neither does it by hand nor restores the old value.\n- `roadmap-format.md`: record the reset beside the rule that omits merged milestones.\n\nDOES NOT CHANGE. Omitting a merged, unchanged milestone is correct and stays. The slice close itself, which removes nothing and adds no member, must not trigger the reset. Goal-level `review` is a once-only marker and is out of scope. States other than `merged` are left alone. Pruning never deletes a batch's authored identity or its label, and never reorders surviving members.\n\nDONE WHEN. Reopening a merged milestone, or adding a member to it, makes it render in `ROADMAP.md` and become eligible for a new review handoff with no hand edit, including when the added member is already completed; an unchanged merged milestone stays omitted; `slice-series.sh` closing a milestone still leaves it `merged`; the validator warns on the stale combination; tests cover each case. A `state-write.sh` transform that takes a task to a terminal status leaves no terminal member in any authored batch; a batch emptied entirely by pruning is visibly accounted for rather than silently skipped; the lint reports zero terminal-member findings on a freshly written store; tests cover a partly-terminal batch, a wholly-terminal batch, and a batch with no terminal members. Before-and-after timings of a write touching no milestone are recorded, with verdicts unchanged.\n\nRemoves: the hand edit of `.review` after every reopen, and the hand-run `/roadmap` that clears terminal batch members the lint only reports. Net: about +140 lines, mostly tests.",
       "topic": "agent-system",
       "dependencies": [
         593,
@@ -3623,13 +3623,15 @@
         }
       },
       "file_scope": [
-        "agent-system/extensions/core/scripts/state-write.sh",
-        "agent-system/extensions/core/scripts/validate-state.sh",
         "agent-system/extensions/core/agents/roadmap-agent.md",
         "agent-system/extensions/core/context/formats/roadmap-format.md",
+        "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
         "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
         "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
-        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh"
+        "agent-system/extensions/core/scripts/validate-state.sh"
       ],
       "artifacts": [],
       "route_verdict": {
@@ -3656,7 +3658,7 @@
         "rationale": "only a shared file (validate-state.sh) links it, and that points to both M7 and M18"
       },
       "created": "2026-12-24T02:09:53Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-25T01:57:52Z",
       "audit_verdict": {
         "proposal": {
           "id": "reset_stale_milestone_review_when_work_is_added",
@@ -3780,6 +3782,117 @@
       },
       "session_id": "sess_1798079940_0d78ac",
       "completion_summary": "Added a dry_run guard to auto_serialization_edge() in orchestrate-cycle-plan.sh so --dry-run reports the proposed dependency edge (both task numbers and the overlapping path) instead of writing it, and added a --state-file=<path> flag to update-task-status.sh, threaded through all 9 of its state-write.sh call sites, so the live edge write (and every other write this script makes) honors a non-default state-file target instead of the hardcoded live specs/state.json. Both phases committed and verified green via direct source-store suite runs."
+    },
+    {
+      "project_number": 924,
+      "project_name": "next_batch_surfaces_lead_with_milestone_aim",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it",
+      "description": "Make both next-batch surfaces open with what the next milestone is actually for, then offer the largest batch of ready tasks that serves it.\n\nEFFICIENCY CLASS: (d) operator-facing output quality -- every `/next` invocation and every `/orchestrate` conclusion pays it.\n\nWHY. `roadmap_milestones[].aim` already holds motivated prose: M12's reads \"Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.\" `orchestrate-suggest-next-batch.sh` never reads the field -- a `grep` for `aim` in its 1746 lines returns only unrelated prose. What the operator sees instead is authored-batch skip lines, per-task `admit` verdicts, band arithmetic (\"narrower than its own size-adjusted target of 7 (band: floor 3, ceiling 7)\") and \"2 of a possible 3 selection-doctrine option(s)\" -- machinery, with no statement of purpose. Observed 2026-12-24: the render led with a 1-task authored batch (M12 batch 3) followed by two unexplained mechanical fallbacks, and the operator could not tell what any of it was for.\n\nEDIT TARGETS (under `agent-system/extensions/core/`): `scripts/orchestrate-suggest-next-batch.sh`, `skills/skill-next/SKILL.md`, `context/patterns/orchestrate-batch-results-template.md`, `commands/next.md`, and the suggester's own suite.\n\nPARTS.\n1. Lead with the aim. Both surfaces -- the suggester's Mode A render, and `orchestrate-batch-results-template.md`'s `### Next Batch` block, which `skill-next` and the conclusion stage both consume -- open with the milestone's `aim`, its title and the batch label, then the `/orchestrate` command line. One render shape, defined once and shared, not two copies that can drift.\n2. Collapse the diagnostics. Every mechanical detail -- authored-batch skip lines, per-task `admit` verdicts, band arithmetic, selection-doctrine option labels, the ready-candidate tally -- collapses into one compact footer line. No flag is needed to read the default output. Decide where a skipped batch's reason survives; a reason the operator can never reach is not a reason.\n3. Widen toward the aim. Selection prefers the widest admissible set of ready tasks serving the rendered milestone's aim. A `file_scope` collision between two members is sequenced by proposing a dependency edge, not by excluding a member and not by falling through to a mechanical option unrelated to the aim. The existing single `--write-edges` approval gate is kept -- this changes what is offered, never how many times the operator is asked.\n4. Keep the fallback honest. When no milestone is admissible at all, say so in one sentence naming why, then render the mechanical option. The fallback is the exception path, not the default presentation.\n\nDONE WHEN. `/next` and the conclusion-stage `### Next Batch` block both open with the milestone's aim in prose a reader can act on. Neither prints band arithmetic, selection-doctrine labels, per-task admit verdicts or authored-batch skip lines above the footer. A milestone whose ready members exceed the currently-rendered batch width renders the wider set, with any dependency edge needed to sequence it shown at the one existing approval gate. A run with no admissible milestone states that in one sentence before any mechanical option. Tests cover the aim render, the footer collapse, the widening, and the no-milestone fallback.\n\nRELATED. Task 919 owns keeping milestone batch membership current (terminal members pruned, stale review reset); this task consumes that membership and never repairs it.\n\nRemoves: the multi-block mechanical render and its three parallel option sections, replaced by one aim-led block plus a footer line. Net: about -60 lines in the render path, +40 in tests.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/skills/skill-next/SKILL.md",
+        "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+        "agent-system/extensions/core/commands/next.md",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"
+      ],
+      "artifacts": [],
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "file_scope names five concrete edit sites inside one subsystem; the render change and the selection change land together in the same script and its shared template.",
+        "evidence": [
+          "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+          "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-25T01:57:19Z",
+          "disposition": "accepted"
+        }
+      ],
+      "milestone_disposition": {
+        "disposition": "none",
+        "decided_at": "2026-12-25T01:57:19Z",
+        "decided_by": "/meta",
+        "rationale": "No open milestone covers 'the planning surfaces say what the next move is for'. M18 (self-description truthfulness) and M23 (goal maturity feeding the slice invitation and a Neovim dashboard) are adjacent but different concerns. Recording none deliberately rather than forcing a poor fit; grouping this with the stale-milestone-state repair into a new milestone is /roadmap's call."
+      },
+      "created": "2026-12-25T01:57:19Z",
+      "last_updated": "2026-12-25T01:57:19Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "next_batch_surfaces_lead_with_milestone_aim",
+          "project_number": null,
+          "title": "Next-batch surfaces lead with the milestone's aim and the widest batch serving it"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 52,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
+    },
+    {
+      "project_number": 925,
+      "project_name": "suggest_the_dependencyclosed_sequence_batch_not_on",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool",
+      "description": "The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.\n\nMEASURED, in the lean-agents consumer repo on 2026-12-25. Of 37 open tasks exactly two carried zero unmet dependencies, so `/next` rendered `/orchestrate 104` and reported a ready pool of 3. The genuinely admissible dependency-closed batch was eight tasks -- `80, 81, 82, 83, 84, 85, 86, 104` once two in-flight predecessors land, or `78, 79, 80, 81, 82, 83, 84, 104` including those predecessors -- which is exactly MAX_TASKS. A dry run of the eight-task form dispatched cleanly with nothing blocked and no territory collision; the same dry run with the predecessor OMITTED reported its dependents blocked, naming the remedy in its own text: 'dependencies[] names non-terminal task(s) 78 that are not in this batch; no cycle of this run can advance them, so this task cannot be dispatched -- add them to the invocation (e.g. /orchestrate 78,80)'.\n\nThe suggester therefore contradicts two things the system already states. `orchestrate-cycle-plan.sh` names adding the predecessor as the remedy, in the blocked reason quoted above. `context/patterns/batch-orchestration-guardrails.md` already rules that batching is the default rather than an optimization, and that an unordered overlap should add the edge and run as a sequence rather than excluding a member. A suggester whose primary output is a width-1 batch on a graph whose dependency-closed set reaches MAX_TASKS is not reporting the backlog truthfully.\n\nWHAT THE FIX MUST ESTABLISH. The suggestion surfaces compute and offer the maximal dependency-closed set as the PRIMARY suggestion whenever the graph is chain-shaped -- capped at MAX_TASKS, and ordered so that a predecessor always precedes its dependents in the rendered `/orchestrate` line. Dependency-closed means every member's `dependencies[]` resolves either to a terminal task or to another member of the same batch. A predecessor MUST NOT be dropped from the set merely because a live session currently holds it: a transient lock defers that one task for a cycle, which the engine already handles, and it never makes the batch itself wrong. The ready-now pool stays available as a distinct, labelled rendering rather than becoming the only answer.\n\nSCOPE DECIDED BY THE OWNER: the suggestion surfaces only. `/orchestrate`'s own admission in `orchestrate-cycle-plan.sh` is explicitly OUT OF SCOPE and is not to be changed -- an explicit invocation that omits a predecessor must keep refusing with the blocked reason it already gives, rather than silently widening a batch the user typed. This task changes what is SUGGESTED, never what an explicit invocation means.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: `scripts/orchestrate-suggest-next-batch.sh` (Mode A's candidate walk and its selection-doctrine rendering); `scripts/lib/task-readiness-lib.sh` (`READY_PRIORITY_RANK` and the shared readiness predicate -- note both `/next` and the conclusion stage's Step 7 consume this, and `lint/lint-roadmap-batch-proposals.sh` findings (g) and (h) already derive readiness and dependency-closure from `task_ids` against `active_projects[].status`/`.dependencies`, so reuse that derivation rather than writing a second copy); `skills/skill-next/SKILL.md`; `commands/next.md`; and the selection-doctrine text in `context/patterns/batch-orchestration-guardrails.md`.\n\nDONE WHEN: on a chain-shaped graph the suggester's primary rendering is the dependency-closed sequence batch, predecessors first, capped at MAX_TASKS; a predecessor held by a live session is still included; the ready-now pool remains available as its own labelled option; `/next` and the conclusion stage's Step 7 agree because they share one derivation rather than two; `commands/next.md`, `skills/skill-next/SKILL.md` and `batch-orchestration-guardrails.md` state the new doctrine; the existing suggester and readiness test suites pass with assertions updated to the new contract where they encoded the old one; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, which must be measured and recorded before any edit.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+        "agent-system/extensions/core/skills/skill-next/SKILL.md",
+        "agent-system/extensions/core/commands/next.md",
+        "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md"
+      ],
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Start at plan, not research: the defect, its measurement and the intended behaviour are all stated and reproduced by dry run, so no research round is needed to establish the problem. The shared readiness predicate has multiple consumers (/next, the conclusion stage Step 7, and the roadmap batch-proposal lint), so the blast radius needs a phased plan before edits.",
+        "evidence": [
+          "Measured in the lean-agents consumer repo: 2 of 37 open tasks ready-now, suggester rendered a width-1 batch, while the dependency-closed set reached MAX_TASKS (8) and dry-ran cleanly."
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "creation",
+          "dispatch_seq": 0,
+          "timestamp": "2026-12-25T01:57:56Z",
+          "disposition": "accepted"
+        }
+      ],
+      "audit_verdict": {
+        "proposal": {
+          "id": "suggest_the_dependencyclosed_sequence_batch_not_on",
+          "project_number": null,
+          "title": "Suggest the dependency-closed sequence batch, not only the ready-now pool"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 64,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
+      }
     }
   ],
   "completed_projects": [],
@@ -4032,6 +4145,13 @@
           ],
           "description": "Filed at creation; /slice command text disagrees with the scripts it drives",
           "rationale": "Unchanged from the previous pass."
+        },
+        {
+          "task_ids": [
+            925
+          ],
+          "description": "Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph",
+          "rationale": "M18 is about the system telling the truth about its own backlog. A suggester whose primary output is width-1 where the dependency-closed set reaches MAX_TASKS is that misreport, measured."
         }
       ]
     },
