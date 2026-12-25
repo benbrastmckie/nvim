@@ -282,33 +282,39 @@ disagreement with D1 explicitly rather than adopting D1's number.
 
 ---
 
-### Phase 2: The Ranked Candidate List [NOT STARTED]
+### Phase 2: The Ranked Candidate List [COMPLETED]
 
 **Goal**: rank every candidate target by measured cost against measured risk and attach an
 explicit `admit-phase-3`, `admit-phase-4` or `defer-to-user` verdict to each, so the landing
 phases land only what the ranking admits.
 
 **Tasks**:
-- [ ] For each of the 11 per-Bash hooks, record one ranked entry carrying: the measured mean from
+- [x] For each of the 11 per-Bash hooks, record one ranked entry carrying: the measured mean from
       Phase 1, the narrowing proposed, the estimated saving, a risk note, and the specific
       two-direction test that would demonstrate the guard's coverage is unnarrowed. An entry with
-      no such test is marked `defer-to-user`, not `admit`.
-- [ ] Rank candidate 1 (narrowing the per-Bash chain by command shape) per hook, not as a single
-      entry: each hook has its own provability argument and its own blast radius.
-- [ ] Rank candidate 2 (several same-event hooks sharing one process) against the measured
+      no such test is marked `defer-to-user`, not `admit`. *(completed: 2 entries admit-phase-3,
+      8 defer-to-user, `guard-local-solve.sh` out of Phase 3's territory per D7 -- see
+      ranked-latency-list.md)*
+- [x] Rank candidate 1 (narrowing the per-Bash chain by command shape) per hook, not as a single
+      entry: each hook has its own provability argument and its own blast radius. *(completed)*
+- [x] Rank candidate 2 (several same-event hooks sharing one process) against the measured
       process-startup floor from Phase 1, and state the risk that eleven independent fail-open
-      guards would share one failure domain. Record an explicit verdict.
-- [ ] Rank candidates 3 and 4 (per-cycle wall clock; serial steps that could run concurrently)
+      guards would share one failure domain. Record an explicit verdict. *(completed:
+      defer-to-user -- ceiling saving ~31ms against a shared-failure-domain risk)*
+- [x] Rank candidates 3 and 4 (per-cycle wall clock; serial steps that could run concurrently)
       from Phase 1's cycle-stage rows. For any step proposed for concurrency, name the gate it
-      sits before and state what inputs that gate must still observe.
-- [ ] Record what candidate 5 ALREADY has: `orchestrate-cycle-postflight.sh`'s `--alert-file`
+      sits before and state what inputs that gate must still observe. *(completed: defer-to-user
+      -- no per-script breakdown was collected in Phase 1 (concurrency-risk scoping decision), so
+      no concurrency candidate meets the plan's own "name the gate, show inputs unchanged" bar)*
+- [x] Record what candidate 5 ALREADY has: `orchestrate-cycle-postflight.sh`'s `--alert-file`
       fold of the watchdog's `stranded` and `outer_bound_reached` verdicts, and the
       `pending_stall_reprompt[]`/`stall_ledger[]` batched re-prompt relay documented in
       `skill-orchestrate/SKILL.md`, with `test-stall-reprompt-wiring.sh` covering the wiring.
       State the residual gap precisely -- nothing reads the alert file DURING a dispatch -- before
-      proposing anything, and verdict it.
-- [ ] Order the whole list by saving against risk and write it to the ranked-list record. This
-      record is what DONE WHEN clause 1 is satisfied by.
+      proposing anything, and verdict it. *(completed: defer-to-user -- a mid-dispatch reader is
+      new infrastructure, not a latency narrowing)*
+- [x] Order the whole list by saving against risk and write it to the ranked-list record. This
+      record is what DONE WHEN clause 1 is satisfied by. *(completed)*
 
 **Timing**: 1.5 hours
 
