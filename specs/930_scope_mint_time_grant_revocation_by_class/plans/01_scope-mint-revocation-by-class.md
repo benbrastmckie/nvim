@@ -197,18 +197,22 @@ before extending, and add only the deployify helper if it is genuinely absent th
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: the deployed tree carries the change and the gate battery is no worse than the recorded
 baseline.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Demonstrate the interleaving live through the DEPLOYED hook and wrapper in a scratch
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
+      *(deviation: altered — deploy landed; its own fast-gate pass showed 2 of 43 checks failing,
+      both pre-existing and confined to the unrelated 'translation' extension (not touched by
+      this task); see progress/phase-4-progress.json)*
+- [x] Demonstrate the interleaving live through the DEPLOYED hook and wrapper in a scratch
       fixture: a series mint survives a following `/please push` mint, and a slice push is
-      admitted through `bash .claude/scripts/git-push-granted.sh`.
-- [ ] Run the scoped touched-path check over this task's touched paths and compare against the
-      Phase 1 baseline record.
+      admitted through `bash .claude/scripts/git-push-granted.sh`. *(completed)*
+- [x] Run the scoped touched-path check over this task's touched paths and compare against the
+      Phase 1 baseline record. *(completed: 103 suites, 0 failed, 1 owed [a markdown record with
+      no suite mapping] — no gate newly failing relative to the Phase 1 baseline)*
 
 **Timing**: 0.5 hours
 

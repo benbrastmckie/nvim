@@ -214,7 +214,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Unified events/reflection JSONL store schema: specs/events.jsonl field contract, lazy creation, category enum, and cross-link conventions",
-      "line_count": 315,
+      "line_count": 316,
       "keywords": [
         "events",
         "jsonl",
