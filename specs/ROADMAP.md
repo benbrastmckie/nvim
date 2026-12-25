@@ -25,8 +25,8 @@
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 6/8 tasks done
-  - M36: A milestone's review state never outlives the work it covers -- planned -- 0/1 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- active -- 7/8 tasks done
+  - M36: A milestone's review state never outlives the work it covers -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
@@ -64,12 +64,6 @@
 /orchestrate 640
 ```
 
-**M18 batch 4** -- Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph
-
-```
-/orchestrate 925
-```
-
 **M4 batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
 
 ```
@@ -86,12 +80,6 @@
 
 ```
 /orchestrate 815, 905
-```
-
-**M36 batch 1** -- Alone at the end: a reopened milestone stops reporting a merge it has outlived
-
-```
-/orchestrate 919
 ```
 
 **M27 batch 1** -- Alone and attended: it rents a real machine, so rebuild the stale warm image under watch
@@ -161,13 +149,6 @@ Make the system self-description trustworthy: a topic taxonomy that classifies r
 640 ready           Add a derived-percentage bug class to the census methodology standard
 ```
 
-**Batch 4** -- Filed at creation: the next-batch suggester understates the runnable batch on a chain-shaped graph
-
-```
-/orchestrate 925
-925 ready           Suggest the dependency-closed sequence batch, not only the ready-now pool
-```
-
 <a id="milestone-m4"></a>
 ## M4: Close the commit-layer chain: which paths a commit and admission honour
 
@@ -211,18 +192,6 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, m
 /orchestrate 815, 905
 905 PARTIAL         lean_challenge_snapshot_dotted_and_variable
 815 ready           Local build safety: refuse to start under a memory threshold, and never resum...
-```
-
-<a id="milestone-m36"></a>
-## M36: A milestone's review state never outlives the work it covers
-
-A milestone that gains work after its slice merged keeps a merged review state, drops out of the rendered roadmap, and is never offered for slicing again. Reset that state when the milestone reopens or takes on a new member.
-
-**Batch 1** -- Alone at the end: a reopened milestone stops reporting a merge it has outlived
-
-```
-/orchestrate 919
-919 ready           Repair a milestone's stale state at the write layer: a merged review that out...
 ```
 
 <a id="milestone-m27"></a>
@@ -319,4 +288,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 923, 924
+818, 923, 926, 927, 928, 929
