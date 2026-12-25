@@ -378,18 +378,20 @@ fail-closed `orchestrate-conclusion-aggregate.sh --record-approval`/`--check-app
 mechanism as a channel, under its own `edges` key — so no channel's approval ever satisfies
 `edges`, and an `edges` approval never satisfies any channel's gate.
 
-**The authored-roadmap-batch short-circuit is CONDITIONAL on the width floor** (authored-batch
-width work, Decision 1): the suggester's Mode A walks the authored `roadmap_milestones[].
-batches[]` before trying the mechanical selection-doctrine criteria, and stops on that batch
-alone only when the width-floor check below is satisfied — not on any success alone. A rendered
-authored batch
-that reaches its own size-adjusted target width (or whose admissible pool was itself smaller
-than the target floor — a justified narrow render) still exits with only that batch shown. A
-rendered authored batch narrower than its own target, with a ready pool that is NOT itself that
-narrow, is now followed by the labelled mechanical options in the SAME invocation, preceded by
-one line stating why both are shown. See
-`context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor (target width)"
-subsection for the band itself.
+**The primary candidate source is the chosen milestone's own ready-member union, widened across
+all its batches — never a batch-at-a-time walk, and never conditional on a width floor.** The
+suggester's Mode A opens with the chosen milestone (the maturity candidate, or the
+`--goal`-matched one): the union of its ready members across every one of its own authored
+batches, deduplicated and capped at `MAX_TASKS`, handed to the same admission chain every other
+candidate source uses. On success, that union is the whole render for this invocation — the
+mechanical fallback never also renders. Only when nothing renders from that primary source at
+all (no milestone layer, every milestone closed, the chosen milestone has no ready member, or
+its whole union probes to a stable defer) does execution fall through to the SINGLE mechanical
+fallback option (the first of shared territory / topic cohesion / graph width to yield a
+probe-verified set), preceded by one sentence stating why no milestone was admissible. The
+advisory target band (`context/patterns/batch-orchestration-guardrails.md`'s "Batch-size floor
+(target width)" subsection) survives only as informational text in the suggester's own footer
+line — it is never a gate on whether the primary source's own render stands alone.
 
 ```bash
 suggest_output=$(bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-batch --session-id "$session_id")
@@ -398,8 +400,8 @@ suggest_output=$(bash .claude/scripts/orchestrate-suggest-next-batch.sh --next-b
 Its rendered output folds into Step 6's report below (the `**Suggested next batch**:` line in
 the `### Next Batch` block) rather than forming a separate report section — see
 `context/patterns/orchestrate-batch-results-template.md`'s Next Batch block for the exact
-render shape, including the no-suggestible-batch, colliding-pair-sequence, multi-option, and
-cap-reached cases.
+render shape, including the no-suggestible-batch, colliding-pair-sequence, single-mechanical-
+option, and cap-reached cases.
 
 **Edge-write gate.** When `$suggest_output` contains at least one line matching `proposed edge:`
 (i.e. at least one colliding pair was found and an edge was proposed — see

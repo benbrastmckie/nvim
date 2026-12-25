@@ -737,7 +737,6 @@ _render_omission_reasons() {
 #          explanation for the caller's own render_aim_header("fallback", ...) call. ───────────
 NO_MILESTONE_REASON=""
 suggest_from_roadmap_batches() {
-  local ready_pool_size="${1:-0}"
   local batches_total=0 batches_skipped_empty=0
   local task_ids_csv description milestone_id ordinal flags_field tid
   local -a task_ids=() union_filtered=() union_omitted=() batch_descriptions=() batch_ordinals=()
@@ -1610,12 +1609,13 @@ mode_next_batch() {
   fi
 
   # Goal scoping (header section (g)): intersect the ready pool with GOAL_TASK_SET BEFORE either
-  # candidate source runs, so BOTH the authored-batch walk (via ready_pool_size below) and the
-  # three mechanical criteria (via this same $ready array) see the scoped pool. A topic goal's
-  # GOAL_TASK_SET is every task whose own `topic` matches; a milestone goal's GOAL_TASK_SET is
-  # the union of that milestone's own authored batches' task_ids -- either way, this intersection
-  # is what keeps the mechanical fallback scoped even when every authored batch of a matched
-  # milestone defers (never reverting to the unscoped pool).
+  # candidate source runs, so BOTH the milestone-wide union (which reads this same $ready array
+  # via build_ready_set()/task_is_ready()) and the single mechanical fallback criterion (via
+  # this same $ready array) see the scoped pool. A topic goal's GOAL_TASK_SET is every task
+  # whose own `topic` matches; a milestone goal's GOAL_TASK_SET is the union of that milestone's
+  # own authored batches' task_ids -- either way, this intersection is what keeps the mechanical
+  # fallback scoped even when that milestone's whole ready union defers (never reverting to the
+  # unscoped pool).
   if [ -n "$GOAL_KIND" ]; then
     local -a __goal_scoped_ready=()
     local __t
@@ -1644,7 +1644,7 @@ mode_next_batch() {
   # mechanical fallback (Decision 5) is NOT also rendered. rc 1 means nothing rendered at all;
   # NO_MILESTONE_REASON names why, and execution falls through to the single mechanical option.
   local roadmap_rc=0
-  suggest_from_roadmap_batches "${#ready[@]}" || roadmap_rc=$?
+  suggest_from_roadmap_batches || roadmap_rc=$?
   if [ "$roadmap_rc" -eq 0 ]; then
     render_diagnostics_footer
     exit 0

@@ -7,10 +7,12 @@ argument-hint: "[goal]"
 # Command: /next
 
 **Purpose**: Answers "which batch should I run next?" from a cold start -- no orchestration in
-flight, no sentence to retype. Wraps `orchestrate-suggest-next-batch.sh`'s existing Mode A
-(the roadmap-aware candidate walk, falling back to the three mechanical selection doctrines),
-read-only by default, ending in at most ONE approval gate that offers to land a proposed
-dependency edge through the script's own `--write-edges` path.
+flight, no sentence to retype. Wraps `orchestrate-suggest-next-batch.sh`'s existing Mode A,
+which opens with the chosen milestone's own aim and offers its widest admissible ready set,
+falling back to a single mechanical selection-doctrine option (shared territory, topic
+cohesion, or graph width -- whichever yields a probe-verified set first) only when no milestone
+is admissible at all, read-only by default, ending in at most ONE approval gate that offers to
+land a proposed dependency edge through the script's own `--write-edges` path.
 **Layer**: 1 (Direct execution)
 **Delegates To**: skill-next (Direct execution skill)
 

@@ -157,26 +157,23 @@ more than 7." Both `orchestrate-suggest-next-batch.sh` (`TARGET_WIDTH_FLOOR`/
 `TARGET_WIDTH_CEILING`) and `agents/roadmap-agent.md`'s "Deciding Batches" composition guidance
 read from this same band.
 
-- **The band shrinks toward the floor as candidate size grows.** "Depending on how big the
-  tasks are" is part of the target, not a caveat on it: a per-candidate size estimate (a plan's
-  phase count where one exists, else `file_scope` cardinality) determines how far the effective
-  target shrinks from 7 toward 3 — three large tasks already make a substantial batch, and
-  forcing a fourth merely to hit a fixed count would be a worse defect than the narrow render it
-  replaces.
-- **A below-target render must state its reason, never render short in silence.** A batch that
-  genuinely cannot reach the target — because the admissible pool itself is smaller than the
-  floor, or because the only other candidates collide irreconcilably — says which of those
-  reasons applies, so a narrow batch reads as a measured verdict, not an unexplained shortfall. A
-  single-task render must be able to state that it is correct.
-- **The floor is advisory for selection, never an admission gate.** It never refuses a dispatch;
-  a bad value only narrows or widens a *recommendation*. `orchestrate-suggest-next-batch.sh`'s
-  own authored-roadmap-batch pass is now CONDITIONAL on this floor: an authored batch narrower
-  than its own effective target no longer pre-empts the mechanical selection-doctrine criteria on
-  its own — both are rendered, distinctly labelled, unless the ready pool itself was too small to
-  ask for more.
+- **The band is informational, never a selection gate, at suggestion time.** The suggester's
+  primary candidate source is the chosen milestone's own ready-member union, widened across ALL
+  of its own authored batches (never a per-candidate-size-adjusted target the union must reach
+  before it is allowed to stand alone) — the union renders once it is probe-verified, whatever
+  its width, and the band surfaces only as informational text in the suggester's own footer
+  line (width vs. the floor-7 band). A single-task render needs no separate justification text:
+  the footer's own width figure already says what it is.
+- **The floor still targets authoring.** `roadmap-agent`'s own "Deciding Batches" composition
+  guidance still aims for the 3-7 band when composing a NEW authored batch, since that is a
+  judgment call at authoring time about how much work to group together. That target is
+  independent of how the suggester renders an EXISTING milestone's ready union at suggestion
+  time — the two are no longer coupled through a shared short-circuit, only through reading the
+  same band.
 - **Ownership split for width**: the authoring agent (`roadmap-agent`) targets the band when
-  composing a batch, but the mechanical selector is AUTHORITATIVE at suggestion time, because
-  only it re-derives the live admissible pool an authored batch cannot see at authoring time.
+  composing a batch; the suggester never re-derives or enforces that target against an existing
+  milestone's own ready union, because doing so would relitigate an authoring decision the
+  suggester has no basis to override.
 
 ### Within-group priority ordering and goal scoping
 
@@ -197,14 +194,14 @@ touching which candidates get selected or how they get grouped:
   admissibility.** The value resolves once, before any probe, against exactly two rosters in
   order: `active_topics` (exact, case-insensitive), then `roadmap_milestones[].id` (exact,
   case-insensitive) -- no substring or fuzzy matching, no third matching mode. A topic match
-  intersects the ready pool with every task sharing that `topic`, before either the authored-batch
-  walk or the three mechanical criteria run, so both see the scoped pool. A milestone match
-  filters the authored-batch walk to that milestone's own batches AND scopes the mechanical
-  fallback to the union of that milestone's own batches' `task_ids` -- so the goal stays effective
-  even when every one of that milestone's authored batches defers, never reverting to the
-  unscoped pool. An unmatched goal renders one explicit line naming both rosters checked and
-  probes nothing, rather than a silent fall-through. `--goal` is accepted for `--next-batch`
-  (Mode A) only.
+  intersects the ready pool with every task sharing that `topic`, before either the milestone-wide
+  union or the single mechanical fallback criterion runs, so both see the scoped pool. A
+  milestone match PINS the primary source to that milestone (overriding the maturity-candidate
+  pick) AND scopes the mechanical fallback to the union of that milestone's own batches'
+  `task_ids` -- so the goal stays effective even when that milestone's whole ready union defers,
+  never reverting to the unscoped pool. An unmatched goal renders one explicit line naming both
+  rosters checked and probes nothing, rather than a silent fall-through. `--goal` is accepted for
+  `--next-batch` (Mode A) only.
 - **The `/next` command is the cold-start entry point** for this suggestion mechanism -- see
   `commands/next.md` and `skills/skill-next/SKILL.md`. It is read-only by default and ends in at
   most one `AskUserQuestion` gate that lands a proposed dependency edge through the script's own

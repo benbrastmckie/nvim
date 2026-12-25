@@ -387,35 +387,27 @@ their classified proposals to `specs/events.jsonl` (`event_type:
 "conclusion_proposal_recorded"`) unconditionally, for `/telemetry --meta`'s later batched,
 dedup-aware consumption, even though no line in this section reports it on screen.)
 
-**Suggested next batch**: from `orchestrate-suggest-next-batch.sh --next-batch`
-(`context/contracts/conclusion-stage.md`'s Step 7). The suggester first walks
-`specs/state.json`'s authored batches (those under every non-closed `roadmap_milestones` entry,
-in milestone-then-batch order), in authored order: each batch's members
-are readiness-filtered locally, an empty-filtered batch is skipped at zero probe cost, and the
-first non-empty filtered batch is probed through the same admission chain every other candidate
-source uses. On success, the render names the batch's authored position and `description`
-(`Authored roadmap batch N -- {description}:`), notes any omitted not-ready member by name when
-the filtered set is a proper subset of the authored `task_ids`, and the three mechanical options
-below are NOT also rendered for that invocation. When no authored batch survives filtering and
-probing — including when the store holds no authored batch at all, which is a silent,
-zero-probe fallback with no extra line — and at least one authored batch WAS checked, one
-explicit line states how many batches were checked, how many were skipped as empty-filtered, and
-how many were probed but deferred, before falling through to the mechanical options.
+**Suggested next batch**: this block IS `orchestrate-suggest-next-batch.sh --next-batch`'s own
+stdout, verbatim (`context/contracts/conclusion-stage.md`'s Step 7) — never re-derived,
+summarized, or restated here. The script is the render's single definition; this section names
+only its two invariants rather than keeping a second copy that can drift out of step with the
+script's own behavior:
 
-Only once the roadmap walk yields nothing does Mode A fall back to up to `MAX_BATCH_OPTIONS` (3)
-distinct, labelled, probe-verified mechanical options — one per selection-doctrine criterion
-(shared territory / topic cohesion / graph width) — each under its own `Option N --
-{criterion}:` header naming why it coheres, each carrying its own admission evidence
-(`render_verdict_evidence()`'s `task N: admit`/`defer (reason)` lines). A criterion whose own
-candidate pool is empty is skipped; an option whose task set duplicates an already-rendered
-option's is skipped rather than printed twice.
-
-A `file_scope`-colliding pair is ADDITIVE information alongside a probe-verified joint batch,
-NEVER a replacement for one: it renders as its own ordered-sequence line
-(`/orchestrate A, then B (ordered sequence -- file_scope collision)`) with the proposed
-`--depends-on-add` command, in the SAME option's output as any joint batch line that option's
-own conflict-free-subset second pass admits. Every suggestion states it was admissible when
-suggested and should be re-verified at actual dispatch time.
+1. **Aim-led opening.** The render opens with the chosen milestone's own `id`/`title`/`aim`
+   prose and its batch label, then the `/orchestrate ...` command line — or, when no milestone
+   is admissible at all (absent, every one closed, or the chosen one has no ready member this
+   round), one sentence stating why, before the single mechanical fallback option (the first of
+   shared territory / topic cohesion / graph width to yield a probe-verified set) renders in its
+   place. A `file_scope`-colliding pair is ADDITIVE information alongside a probe-verified joint
+   batch, never a replacement for one: it renders as its own ordered-sequence line
+   (`/orchestrate A, then B (ordered sequence -- file_scope collision)`) with the proposed
+   `--depends-on-add` command. A terminal or absent (stale) member omitted from the rendered set
+   keeps its own loud `FINDING` line, unconditionally.
+2. **One footer line.** Every mechanical detail — batches checked/skipped/deferred, the ready
+   tally, width vs. the advisory target band, which fallback criterion rendered, per-task
+   admit/defer verdicts — collapses into a single compact line at the end of the render (the
+   admitted set itself is already named completely by the rendered command line). `--diagnostics`
+   restores the full per-member/per-task detail above that line; this stage never passes it.
 
 **Proposed edges and the edge-write approval outcome**: `{edge_write_outcome}` — one of
 `approved — written` (lists each written edge and its post-write re-probe evidence, both
@@ -423,12 +415,11 @@ members now `admit`), `declined` (`specs/state.json` is byte-identical to before
 ran), or `not asked — no proposed edges` (Step 7 found no colliding pair this invocation, so
 the `edges` approval gate was never reached). The `edges` key is an independent, non-channel
 approval key (`context/contracts/conclusion-stage.md`'s Step 7) — it is never satisfied by any
-channel's own approval, and no channel is ever satisfied by it.
+channel's own approval, and no channel is ever satisfied by it. The approval gate keys on the
+rendered `proposed edge:` line, which survives the footer collapse above it (the edge-proposing
+step's own lines are never gated behind `--diagnostics`).
 
-The shared probe-invocation cap (`MAX_PROBE_INVOCATIONS`) is honored across every option in one
-invocation; reaching it mid-render is rendered EXPLICITLY (the suggester's own cap-reached
-line, plus the stage's "cut short by the cap" line), retaining every option already rendered
-rather than silently truncating the list. When the suggester finds nothing suggestible at all,
-this whole block is OMITTED WITH AN EXPLICIT REASON (the suggester's own "no suggestible batch"
-line, quoted here) rather than left blank.
+When the suggester finds nothing suggestible at all, this whole block is OMITTED WITH AN
+EXPLICIT REASON (the suggester's own "no suggestible batch" line, quoted here) rather than left
+blank.
 ```

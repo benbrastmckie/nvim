@@ -73,8 +73,11 @@ printf '%s\n' "$out2"
 ```
 
 The write and the re-probe both happen inside that one invocation -- never re-implement either
-here. Report `$out2`'s own re-probe evidence (the `edge written; re-probing [...]` line and the
-per-task admit verdicts that follow it) as the final result.
+here. Report `$out2`'s own re-probe evidence (the `edge written; re-probing [...]` line, and
+the rendered `/orchestrate ...` command line that follows it once both members flip to admit --
+per-task admit/defer verdicts are collapsed into the footer by default; never add `--diagnostics`
+here, since this skill's own confirmation only needs the command line itself) as the final
+result.
 
 On decline, report `$out` from Step 2 as the final result -- `specs/state.json` is left
 untouched.

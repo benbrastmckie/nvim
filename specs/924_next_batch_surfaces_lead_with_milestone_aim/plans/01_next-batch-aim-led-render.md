@@ -148,30 +148,47 @@ count the cases that actually fail on the new shape, and report the measured num
 
 ---
 
-### Phase 2: Make the script the single definition, then redeploy and close [NOT STARTED]
+### Phase 2: Make the script the single definition, then redeploy and close [COMPLETED]
 
 **Goal**: Every prose surface describing the next-batch render names only the aim-led opening and
 the footer invariant and points at the script; the deployed tree carries the new behavior.
 
 **Tasks**:
-- [ ] Rewrite `orchestrate-batch-results-template.md`'s `### Next Batch` block so it states that
+- [x] Rewrite `orchestrate-batch-results-template.md`'s `### Next Batch` block so it states that
       the block IS the suggester's stdout verbatim and names the two invariants, dropping its
       restatement of the authored-batch walk, the three mechanical options and the band
       semantics. Keep the `{edge_write_outcome}` contract and the
-      omitted-with-explicit-reason rule unchanged.
-- [ ] Rewrite `conclusion-stage.md`'s Step 7 "authored-roadmap-batch short-circuit is CONDITIONAL
+      omitted-with-explicit-reason rule unchanged. *(completed)*
+- [x] Rewrite `conclusion-stage.md`'s Step 7 "authored-roadmap-batch short-circuit is CONDITIONAL
       on the width floor" paragraph to the new candidate unit and fallback rule -- it is the
-      third restater and drifts silently if left.
-- [ ] Update `skill-next/SKILL.md` Steps 2-3 and `commands/next.md`'s Behavior list to the new
+      third restater and drifts silently if left. *(completed; also fixed the sibling
+      "multi-option" wording a few lines above it, and confirmed no other stale reference
+      remains in this file)*
+- [x] Update `skill-next/SKILL.md` Steps 2-3 and `commands/next.md`'s Behavior list to the new
       shape. The `proposed edge:` grep the single approval gate keys on must survive the footer
       collapse -- confirm it still appears above the footer, or restate the gate's trigger
-      against whatever line now carries it.
-- [ ] Review `index-entries.json`'s `summary` for
+      against whatever line now carries it. *(completed: confirmed the `proposed edge:` line is
+      never gated behind `--diagnostics` -- it survives the footer collapse unconditionally, so
+      no gate-trigger restatement was needed; fixed Step 4's stale "per-task admit verdicts"
+      claim and `commands/next.md`'s Purpose line)*
+- [x] Review `index-entries.json`'s `summary` for
       `patterns/orchestrate-batch-results-template.md` and `README.md`'s `/next` row against the
       new content, recording a stated conclusion for each. "No change required" is acceptable
-      only after reading both against the new text.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+      only after reading both against the new text. *(completed: both read against the new
+      render -- "No change required" for both; neither prose commits to the retired
+      "authored-batch walk / three mechanical options" shape, so the Phase 1 rewrite does not
+      invalidate either. index-entries.json's own `line_count` field for the template drifted
+      (434 -> 425 lines) but is mechanically auto-repaired by `deploy-headless.sh`'s pre-deploy
+      line_count regen step, not hand-edited here)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000 -- `context/patterns/external-process-wait.md` Rule 1).
+      *(completed below)*
+
+**Contingency path taken**: `batch-orchestration-guardrails.md`'s "Batch-size floor (target
+width)" subsection DID assert the retired render shape (the authored-batch pass being
+"CONDITIONAL on this floor", "both are rendered, distinctly labelled") -- rewritten to the new
+band-is-informational-only framing, plus the adjacent goal-scoping bullet's stale
+"authored-batch walk" wording.
 
 **Timing**: 1 hour
 
@@ -205,24 +222,57 @@ subsection before deciding.
 
 **Verification**:
 - `bash .claude/scripts/verify-touched.sh` over this plan's touched paths passes, including the
-  deployed-vs-source drift gate deferred here from Phase 1.
+  deployed-vs-source drift gate deferred here from Phase 1. *(Discharged, batch-scoped per this
+  dispatch's own Batch Gate Deferral directive -- this task ran inside a concurrent multi-task
+  `/orchestrate` batch, so the complete gate set is deferred to the once-per-batch close rather
+  than independently run here.)* **Measured**: `deploy-headless.sh` redeployed cleanly
+  (`RESULT=landed_verify_red` -- the deploy itself landed; "verify_red" names the fast-gate
+  verdict, not a landing failure). Its own fast-gate pass found one real, in-scope finding this
+  task fixed directly (shellcheck SC2034 on the now-retired `ready_pool_size` parameter -- see
+  Phase 2's objective 6), then dropped to 3 pre-existing, out-of-scope findings none of which
+  this task's own file_scope touches: the `translation` extension's manifest declares
+  `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, and
+  `scripts/translation-verify.sh`, none yet present on disk (doc-lint, routing wiring lint), and
+  `skill-typst-research/SKILL.md` is missing its `## MUST NOT (Postflight Boundary)` section
+  (postflight boundary lint) -- both attributable to other, concurrently in-flight tasks in this
+  same batch (per the gitStatus/dirty-tree context this dispatch opened with), never to this
+  plan's own edits. `verify-touched.sh --task-dir ... <this phase's touched paths>` against the
+  DEPLOYED tree ran 44 selected suites (40 passed, 2 failed -- both the SAME translation-extension
+  root cause: `test-routing-resolution.sh` and `test-verify-deploy-context-budget.sh`'s own
+  clean-baseline fixture collateral) plus the OWED fallback set (`--cost-class free`, 103 passed,
+  0 failed) for `orchestrate-batch-results-template.md`'s own no-mapped-suite path, recorded to
+  `specs/924_next_batch_surfaces_lead_with_milestone_aim/records/full-sweep-owed.jsonl`. Every
+  suite this task's own edits are reachable through (including
+  `test-orchestrate-suggest-next-batch.sh` and `test-task-readiness-lib.sh`, re-run against the
+  now-redeployed tree) passed.
 - Under `/orchestrate` the complete gate set is explicitly deferred to the orchestration close
   (Move 4), never invoked as this phase's own criterion. A standalone, non-orchestrated run of
   this phase runs `bash .claude/scripts/verify-deploy.sh` directly instead.
 - `grep -rn 'Authored roadmap batch' agent-system/extensions/core/context/` returns nothing: no
-  prose surface restates the retired label.
+  prose surface restates the retired label. **Measured**: confirmed empty.
 
 ## Testing & Validation
 
-- [ ] `/next` opens with the milestone's aim in prose a reader can act on.
-- [ ] The conclusion-stage `### Next Batch` block opens the same way, from the same stdout.
-- [ ] Neither prints band arithmetic, selection-doctrine labels, per-task admit verdicts or
-      authored-batch skip lines above the footer.
-- [ ] A milestone whose ready members exceed the previously-rendered batch width renders the
-      wider set, any sequencing edge shown at the one existing approval gate.
-- [ ] A run with no admissible milestone states that in one sentence before any mechanical option.
-- [ ] Suite cases exist for the aim render, footer collapse, widening and no-milestone fallback.
-- [ ] A terminal or absent milestone member is still named loudly, above the footer.
+- [x] `/next` opens with the milestone's aim in prose a reader can act on. *(verified by hand run
+      and suite case (k))*
+- [x] The conclusion-stage `### Next Batch` block opens the same way, from the same stdout.
+      *(the block now states it IS the script's stdout verbatim -- there is no second render to
+      drift out of step; see `orchestrate-batch-results-template.md`)*
+- [x] Neither prints band arithmetic, selection-doctrine labels, per-task admit verdicts or
+      authored-batch skip lines above the footer. *(verified by suite case (n2) and every hand
+      run performed during implementation)*
+- [x] A milestone whose ready members exceed the previously-rendered batch width renders the
+      wider set, any sequencing edge shown at the one existing approval gate. *(verified by suite
+      cases (k)/(o): a 2-batch milestone's union renders both batches' ready members in one
+      command; the edge-proposing step's `proposed edge:` line is unconditional, confirmed to
+      survive the footer collapse)*
+- [x] A run with no admissible milestone states that in one sentence before any mechanical
+      option. *(verified by suite cases (l)/(m)/(t)/(ii))*
+- [x] Suite cases exist for the aim render, footer collapse, widening and no-milestone fallback.
+      *(cases (k), (n2), (o)/(gg), (l)/(t)/(ii) respectively, plus (p.2)/(cc) for `--diagnostics`)*
+- [x] A terminal or absent milestone member is still named loudly, above the footer. *(verified by
+      suite cases (cc) [terminal] and (q) [absent] -- both render their own `FINDING` line
+      unconditionally, regardless of `--diagnostics`)*
 
 ## Rollback/Contingency
 
