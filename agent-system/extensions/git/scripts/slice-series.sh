@@ -140,8 +140,10 @@
 #                               `id`, `owned`, `entries`, `old_path_claims`); `shared` (each path
 #                               two or more slices claimed: `path`, `owner`, `others`);
 #                               `pending_overlap` (each owned path a `pending_claims` entry also
-#                               matches: `path`, `owner`, `pending`); `pending` and `defect` (the
-#                               two halves of the fold); `omitted_slices`; and
+#                               matches: `path`, `owner`, `claimants`); `pending` (the fold's
+#                               pending half: `path`, `claimants`, the `pending_claims` ids
+#                               matching it) and `defect` (its other half, a plain path list);
+#                               `omitted_slices`; and
 #                               `unclaimed_deletions` (`path`, `status`). Running `narrow` on its
 #                               own emitted document reproduces that document.
 #   build [--only <id>] <document-path|->   Turns an approved series document into one commit
@@ -1977,7 +1979,7 @@ ss_cmd_narrow() {
     [ "${nl_hit[i]:-0}" -eq 1 ] && continue
     _ss_glob_escape "${dp[i]}"
     if [ -n "${pend[i]:-}" ]; then
-      recs="${recs}F${us}${SS_ESCAPED}${us}${dp[i]}${us}pending${rs}"
+      recs="${recs}F${us}${SS_ESCAPED}${us}${dp[i]}${us}pending${us}${pend[i]}${rs}"
     else
       recs="${recs}F${us}${SS_ESCAPED}${us}${dp[i]}${us}defect${rs}"
     fi
@@ -2068,9 +2070,12 @@ ss_cmd_narrow() {
           pending_overlap: [ of("Q") | sort_by(.[1])[] | {
             path: .[1],
             owner: $ids[.[2] | tonumber],
-            pending: [ .[3] | idx_list[] | $pids[.] ]
+            claimants: [ .[3] | idx_list[] | $pids[.] ]
           } ],
-          pending: [ $fold[] | select(.[3] == "pending") | .[2] ],
+          pending: [ $fold[] | select(.[3] == "pending") | {
+            path: .[2],
+            claimants: [ .[4] | idx_list[] | $pids[.] ]
+          } ],
           defect: [ $fold[] | select(.[3] == "defect") | .[2] ],
           omitted_slices: $omitted,
           unclaimed_deletions: [ of("U") | sort_by(.[1])[] | {path: .[1], status: .[2]} ]
