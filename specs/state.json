@@ -4228,8 +4228,10 @@
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/tests/test-guard-commit-citations.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-scribe-prose-patterns.sh",
         "agent-system/extensions/core/skills/skill-git-workflow/SKILL.md",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
         "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/records/false-refusal-measurement.md",
         "specs/927_state_one_prose_contract_for_commits_pr_bodies_and/records/verify-deploy-baseline.md"
       ],

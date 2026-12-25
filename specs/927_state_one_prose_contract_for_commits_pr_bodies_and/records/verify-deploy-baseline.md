@@ -165,3 +165,25 @@ All three are deploy-staleness artifacts that Phase 6's redeploy resolves by con
 represent a real defect in this task's own source-store edits, each verified by running the
 affected suite directly against its source-store copy (not the deployed mirror) and observing it
 pass clean.
+
+## Addendum 5: Five More Test Suites Fixed Forward After the First Redeploy
+
+A comprehensive repo-wide check (grepping every `scripts/tests/*.sh` across every loaded
+extension for an actual git-commit-scoped.sh execution fixture -- not merely a textual mention
+of the filename -- rather than relying on `verify-touched.sh`'s narrower suite-cost mapping)
+found 5 more suites broken by this task's V16 addition, beyond the 2 already fixed in Phase 5:
+
+| Suite | Root cause | Fix |
+|---|---|---|
+| `test-git-commit-phase.sh` | 64 non-conforming `--message` literals | `sync: ` prefix, same as the 88 fixed in Phase 5 |
+| `test-orchestrate-conclusion-aggregate.sh` | 2 non-conforming literals + missing `scribe-prose-patterns.sh` | `sync: ` prefix + dependency added |
+| `test-orchestrate-conclusion-roadmap.sh` | missing `scribe-prose-patterns.sh` only | dependency added |
+| `test-orchestrate-cycle-plan.sh` | missing `scribe-prose-patterns.sh` only | dependency added |
+| `test-orchestrate-cycle-postflight.sh` | missing `scribe-prose-patterns.sh` only (both of its two dependency arrays) | dependency added to both |
+
+All 7 affected suites (these 5 plus Phase 5's `test-orchestrate-unwind-dispatch.sh` and
+`test-slice-series.sh`) now pass clean against the FINAL redeployed tree: 142, 24, 87, 748, 510,
+21, and 291 cases respectively, zero failures. A second `deploy-headless.sh` run (the genuinely
+new final step this task's dispatch file's Deploy Ordering section requires whenever a
+source-store edit lands after an earlier redeploy) propagated all 5 fixes; `verify-deploy.sh`'s
+fast-gate FAIL count is unchanged at 3/43, identical findings to Addendum 1's baseline.

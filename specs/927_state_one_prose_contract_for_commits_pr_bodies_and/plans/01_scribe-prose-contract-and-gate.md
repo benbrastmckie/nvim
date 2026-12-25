@@ -302,17 +302,26 @@ two test cases; confirm both suites exist at HEAD before extending either.
 
 ---
 
-### Phase 6: Redeploy, Live Bypass Demonstration, and Close [NOT STARTED]
+### Phase 6: Redeploy, Live Bypass Demonstration, and Close [COMPLETED]
 
 **Goal**: the deployed tree carries the change, the bare-`git commit` refusal is demonstrated
 live, and the gate battery is no worse than the Phase 1 baseline.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Demonstrate the live bare-`git commit` refusal through the deployed hook with its named
-      reason, and that a conforming message still commits.
-- [ ] Run the scoped touched-path check over this task's touched paths and compare the gate
-      battery against the Phase 1 baseline record.
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed,
+      run twice: once after Phases 1-5 landed, and a second genuinely-final run after 5 more
+      opportunistic test-suite fixes surfaced by a comprehensive post-redeploy sweep -- see the
+      deviation note below)*
+- [x] Demonstrate the live bare-`git commit` refusal through the deployed hook with its named
+      reason, and that a conforming message still commits. *(completed: live-demonstrated in a
+      /tmp scratch repo against the deployed hook and the deployed primitive -- non-conforming
+      refused with a named BLOCKING: subject-shape reason in both directions, exit 2 (hook) and
+      exit 12 (primitive); a conforming message committed cleanly in both, exit 0)*
+- [x] Run the scoped touched-path check over this task's touched paths and compare the gate
+      battery against the Phase 1 baseline record. *(completed: identical 3 pre-existing,
+      unrelated findings to the Phase 1 baseline -- translation extension x3, skill-typst-research
+      x1 -- no new findings; see records/verify-deploy-baseline.md Addenda 1-4 for the full
+      evidence trail)*
 
 **Timing**: 0.5 hours
 
