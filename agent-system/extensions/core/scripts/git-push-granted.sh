@@ -106,7 +106,11 @@ done
 cd "$PROJECT_ROOT" || exit 2
 
 if [ "$do_revoke" -eq 1 ]; then
-  pg_grant_revoke
+  # PG_REVOKE_ALL reproduces pg_grant_revoke's own delete-everything-of-every-class behaviour
+  # (DONE WHEN #2: explicit --revoke still deletes every grant of every class), via the scoped
+  # function instead of the bare primitive so an explicit --revoke also names each deleted grant
+  # on stdout and records it as a push_grant_revoked audit event, same as a mint-time revoke.
+  pg_grant_revoke_scoped "$PG_REVOKE_ALL"
   echo "git-push-granted.sh: all live grants revoked."
   exit 0
 fi
