@@ -3025,6 +3025,10 @@ mkdir -p "$step4a_repo/.claude/scripts/lib"
 cp -r "$LIBDIR/." "$step4a_repo/.claude/scripts/lib/"
 cp "$GUARD" "$step4a_repo/.claude/scripts/deploy-root-guard.sh"
 cp "$GCS" "$step4a_repo/.claude/scripts/git-commit-scoped.sh"
+# check-staged-citations.sh: git-commit-scoped.sh's own V15 step fails LOUD (exit 11) when this
+# sibling script is missing next to it -- it must be installed alongside GCS, not just GCS's own
+# lib/ dependencies, since it lives one level up from lib/ in the same scripts/ directory.
+cp "$(dirname "$GCS")/check-staged-citations.sh" "$step4a_repo/.claude/scripts/check-staged-citations.sh"
 chmod +x "$step4a_repo"/.claude/scripts/*.sh
 
 series_id="step4afix"

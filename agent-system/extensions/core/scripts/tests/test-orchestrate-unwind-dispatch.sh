@@ -33,7 +33,7 @@ REQUIRED_CORE_SCRIPTS=(
   task-lock.sh orchestrate-loop-guard-init.sh orchestrate-build-aux-dispatch.sh
   deploy-root-guard.sh command-route-agent.sh skill-base.sh orchestrate-build-dispatch.sh
   update-task-status.sh state-write.sh generate-todo.sh generate-task-order.sh
-  git-commit-scoped.sh orchestrate-unwind-dispatch.sh
+  git-commit-scoped.sh orchestrate-unwind-dispatch.sh check-staged-citations.sh
 )
 REQUIRED_LIB_SCRIPTS=(
   common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-routing-lib.sh
@@ -41,6 +41,7 @@ REQUIRED_LIB_SCRIPTS=(
   deploy-ledger-lib.sh runtime-file-patterns.sh territory-contention-lib.sh
   task-classification-lib.sh redeploy-checkpoint-lib.sh project-number-inuse.sh
   batch-gate-marker-lib.sh batch-admission-lib.sh transient-blocker-lib.sh
+  task-reference-patterns.sh record-version-patterns.sh scribe-prose-patterns.sh
   route-verdict-vocabulary.sh dependency-liveness-lib.sh
 )
 
