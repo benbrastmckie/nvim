@@ -25,7 +25,7 @@
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 7/8 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- active -- 6/8 tasks done
   - M36: A milestone's review state never outlives the work it covers -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
@@ -41,7 +41,7 @@
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
-  - M32: The translation extension is built, loaded and verified end to end -- planned -- 0/2 tasks done
+  - M32: The translation extension is built, loaded and verified end to end -- planned -- 1/2 tasks done
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M2: Sapience linked projects, capture activation and collaborator access -- active -- 1/2 tasks done
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
@@ -92,6 +92,12 @@
 
 ```
 /orchestrate 679
+```
+
+**M32 batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
+
+```
+/orchestrate 891
 ```
 
 **M29 batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
@@ -241,11 +247,9 @@ Build the translation extension the closed port design specifies: its root and c
 
 **Batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
 
-No command: no open member is ready
-
 ```
-888 PARTIAL         Translation extension: the five root files and the twelve context files
-891 blocked:888     Translation extension: validator, layering lint, verify hook, agents and skil...
+/orchestrate 891
+891 ready           Translation extension: validator, layering lint, verify hook, agents and skil...
 ```
 
 <a id="milestone-m29"></a>
@@ -288,4 +292,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 923, 926, 927, 928, 929
+818, 923, 924, 925, 926, 927, 928, 929
