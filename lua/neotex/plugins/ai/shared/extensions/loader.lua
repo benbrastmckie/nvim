@@ -46,7 +46,7 @@ end
 --- Copy a single file with directory creation
 --- @param source_path string Source file path
 --- @param target_path string Target file path
---- @param preserve_perms boolean Preserve execute permissions
+--- @param preserve_perms boolean Carry the source mode and set the execute bit (`.sh` only)
 --- @param protected_paths table|nil Set of protected relative paths {[path] = true}
 --- @param rel_path string|nil Relative path for syncprotect check
 --- @return boolean success True if copy succeeded
@@ -73,9 +73,14 @@ local function copy_file(source_path, target_path, preserve_perms, protected_pat
     return false, false
   end
 
-  -- Preserve permissions for shell scripts
+  -- A deployed shell script is always executable: carry the source mode over and add the
+  -- execute bit wherever the read bit is set. Callers gate on `[ -x ]`, so a source file
+  -- committed without the execute bit must still deploy runnable.
   if preserve_perms and source_path:match("%.sh$") then
-    helpers.copy_file_permissions(source_path, target_path)
+    local perms = helpers.get_file_permissions(source_path)
+    if perms then
+      helpers.set_file_permissions(target_path, (perms:gsub("(r.)%-", "%1x")))
+    end
   end
 
   return true, false
@@ -292,11 +297,10 @@ end
 ---                         systemd/templates/root_files), "dir" (each entry is itself a
 ---                         directory, recursively copied; skills), or "file_or_dir" (an entry
 ---                         may be either; context/docs).
----   preserve_perms        "always" (scripts/hooks: every copied file keeps its execute bit),
----                         "sh_only" (agents/commands/rules/skills: only `.sh` entries do), or
----                         "none" (everything else). Mirrors today's effective behavior exactly
----                         -- see the historical per-category `preserve_perms` call-site values
----                         this table replaces.
+---   preserve_perms        "always" (scripts/hooks) or "sh_only" (agents/commands/rules/skills):
+---                         every copied `.sh` entry carries its source mode plus the execute
+---                         bit, so it deploys executable whatever mode the source file has.
+---                         "none" (everything else): the copy takes the default mode.
 ---   symlink_guard          When true, a pre-existing symlink at the deployed target is left
 ---                         alone rather than written through (see `M.remove_installed_files`'s
 ---                         matching ownership invariant). True for exactly the categories the
