@@ -76,7 +76,7 @@ repo-wide hard-fails `exit 2` on "names '<sentinel>', which does not exist".
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Teach the covered-by-gate sentinel to the classifier, entry point, and shape checker [IN PROGRESS]
+### Phase 1: Teach the covered-by-gate sentinel to the classifier, entry point, and shape checker [COMPLETED]
 
 **Goal**: The sentinel is recognized everywhere a row could be read, with no row yet using it —
 so existing behaviour on every current path class is provably unchanged.
