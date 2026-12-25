@@ -1575,13 +1575,11 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
   scratch="$(build_scratch)"
   add_task "$scratch" 820 implementing '["agent-system/extensions/core/zz2-820"]' '[]'
   add_task "$scratch" 821 not_started '["agent-system/extensions/core/zz2-821"]' '[820]'
-  jq '.roadmap_milestones = [
-      {"id":"CLOSED1","title":"Done","aim":"a","progress":{"status":"closed","closed":"2026-01-01"},
-       "batches":[{"task_ids":[820],"description":"zz2 closed-milestone batch"}]},
-      {"id":"M1","title":"Fixture milestone","aim":"Fixture aim","progress":{"status":"active"},
-       "batches":[{"task_ids":[821],"description":"zz2 open batch"}]}]' \
-    "$scratch/specs/state.json" > "$scratch/specs/state.json.tmp"
-  mv "$scratch/specs/state.json.tmp" "$scratch/specs/state.json"
+  set_roadmap_milestones "$scratch" '[
+    {"id":"CLOSED1","title":"Done","aim":"a","progress":{"status":"closed","closed":"2026-01-01"},
+     "batches":[{"task_ids":[820],"description":"zz2 closed-milestone batch"}]},
+    {"id":"M1","title":"Fixture milestone","aim":"Fixture aim","progress":{"status":"active"},
+     "batches":[{"task_ids":[821],"description":"zz2 open batch"}]}]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 821$' && ! echo "$out" | grep -qE '(^|[^0-9])820([^0-9]|$)'; then

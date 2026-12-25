@@ -389,8 +389,7 @@ compute_dependency_closure() {
   _closure_apply_inflight_restriction
 
   local -a ordered_nodes=()
-  IFS=$'\n' ordered_nodes=($(printf '%s\n' "${!CLOSURE_SET[@]}" | sort -n))
-  unset IFS
+  mapfile -t ordered_nodes < <(printf '%s\n' "${!CLOSURE_SET[@]}" | sort -n)
   CLOSURE_ORDER=()
   local line cyc_excluded_any=false
   local -a cyc_excluded=()
@@ -409,15 +408,14 @@ compute_dependency_closure() {
   if [ "$cyc_excluded_any" = true ]; then
     local ex
     for ex in "${cyc_excluded[@]}"; do
-      unset 'CLOSURE_SET[$ex]'
+      unset "CLOSURE_SET[$ex]"
     done
     # A cycle-exclusion removal can orphan an otherwise-legitimate dependent of a cycle member
     # (one that is not itself part of the cycle) -- re-run the prune/reorder once more so that
     # cascade is caught too, exactly as a hold/blocked predecessor's cascade already is above.
     _closure_apply_inflight_restriction
     ordered_nodes=()
-    IFS=$'\n' ordered_nodes=($(printf '%s\n' "${!CLOSURE_SET[@]}" | sort -n))
-    unset IFS
+    mapfile -t ordered_nodes < <(printf '%s\n' "${!CLOSURE_SET[@]}" | sort -n)
     CLOSURE_ORDER=()
     while IFS= read -r line; do
       [ -z "$line" ] && continue
@@ -452,8 +450,7 @@ _closure_apply_inflight_restriction() {
   local m reason
   local -a closed_ids=()
   local -A closed_lookup=()
-  IFS=$'\n' closed_ids=($(jq -r '.[]?' <<< "$(closed_milestone_task_ids_json)" 2>/dev/null))
-  unset IFS
+  mapfile -t closed_ids < <(jq -r '.[]?' <<< "$(closed_milestone_task_ids_json)" 2>/dev/null)
   local cid
   for cid in "${closed_ids[@]}"; do
     [ -z "$cid" ] && continue

@@ -603,7 +603,7 @@ suite enumeration.
 
 ---
 
-### Phase 4: Redeploy, True-Read the Suggester Suite, and Close [NOT STARTED]
+### Phase 4: Redeploy, True-Read the Suggester Suite, and Close [COMPLETED]
 
 **Goal**: the source-store work is deployed, the suggester suite passes against the *deployed*
 copy (the read Phase 2 could only reach via the env override), and the task's own scoped
@@ -611,22 +611,34 @@ verification is discharged with the complete gate set deferred to the orchestrat
 
 **Tasks**:
 
-- [ ] Redeploy the source store: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked
+- [x] Redeploy the source store: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked
       with the Bash tool's `timeout` parameter raised to 600000 per
       `context/patterns/external-process-wait.md` Rule 1 — never its 120000 ms default.
-- [ ] Re-run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-orchestrate-suggest-next-batch.sh,test-task-readiness-lib.sh,test-lint-roadmap-batch-proposals.sh`
+      *(completed, in two redeploy passes: the first surfaced 5 NEW shellcheck findings this
+      task's own Phase 1/2 edits introduced, fixed in a forward commit; the second landed clean)*
+- [x] Re-run `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-orchestrate-suggest-next-batch.sh,test-task-readiness-lib.sh,test-lint-roadmap-batch-proposals.sh`
       WITHOUT `CORE_TEST_SUBJECT_MODE`, so the suite resolves the deployed copy — the true read
-      Phase 2 deferred here by name.
-- [ ] Run the scoped touched-path check over every path this task touched and confirm it is green
-      or baseline-unchanged against the recorded baselines.
-- [ ] Re-run the deployed-vs-source drift gate (`bash .claude/scripts/check-extension-docs.sh`) now
+      Phase 2 deferred here by name. *(completed: all three PASSED against the deployed copy, no
+      "source-store copy is NEWER" warning)*
+- [x] Run the scoped touched-path check over every path this task touched and confirm it is green
+      or baseline-unchanged against the recorded baselines. *(completed: `verify-touched.sh`
+      resolved a much wider suite roster than this task's own paths -- `index-entries.json`'s
+      broad mapping, the exact hazard a prior memory note already flagged -- surfacing 2 NEW
+      failures that are not new at all: `test-routing-resolution.sh` and
+      `test-verify-deploy-context-budget.sh`, both already named as pre-existing NEW failures in
+      this plan's own Measured Baselines table. A direct run of the 9 suites this task actually
+      touches, against the deployed copy, is 9/9 green)*
+- [x] Re-run the deployed-vs-source drift gate (`bash .claude/scripts/check-extension-docs.sh`) now
       that the redeploy has landed, and confirm it is baseline-unchanged at 3 `translation`-only
-      issues.
-- [ ] Confirm `bash .claude/scripts/measure-eager-context.sh --check` still passes — the eager
+      issues. *(completed: exactly 3 issues, all `translation`-only, zero Rule R findings --
+      baseline-unchanged exactly)*
+- [x] Confirm `bash .claude/scripts/measure-eager-context.sh --check` still passes — the eager
       surface is CLAUDE.md plus `rules/*.md` only and this task edits neither, so the 81,499 B
-      figure measured at plan time should be unchanged; confirm rather than assume.
-- [ ] Record the per-check comparison against the Measured Baselines table in the task summary, and
-      state explicitly which checks are held at baseline versus asserted absolutely.
+      figure measured at plan time should be unchanged; confirm rather than assume. *(completed:
+      confirmed 81,499 B exactly, unchanged, CHECK PASSED)*
+- [x] Record the per-check comparison against the Measured Baselines table in the task summary, and
+      state explicitly which checks are held at baseline versus asserted absolutely. *(completed
+      in the implementation summary)*
 
 **Timing**: 1 hour
 

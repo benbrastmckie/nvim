@@ -316,10 +316,6 @@ FOOTER_WIDTH=0
 # appears on the overwhelmingly common byte-identical-to-before render.
 FOOTER_CLOSURE_WIDTH=0
 FOOTER_READY_WIDTH=0
-# The ready-now subset's own rendered line (Decision 2/the task's own labelled-secondary
-# requirement) -- a pre-formatted comma-joined string, empty when the closure is not the
-# primary render (nothing additional to show).
-FOOTER_READY_NOW_CSV=""
 
 # render_aim_header(): Decision 1's single aim-led opening -- milestone id/title/aim prose, then
 # the batch label, then the caller's own "/orchestrate ..." line (rendered separately,
