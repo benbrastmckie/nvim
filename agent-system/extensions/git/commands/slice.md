@@ -795,52 +795,73 @@ directory structure of the changed paths. The drafting source branches on `slice
   and series order only — see `roadmap-format.md` — never a dependency) — a slice with no
   qualifying predecessor declares no `depends_on` at all and opens against the target, never
   against the slice before it.
-- **Narrow that union to the live difference before it becomes `paths`.** The
-  `milestone_maturity_member_file_scope` output is a drafting **input**, never the answer:
-  intersect it with the live
-  `git diff --find-renames --name-only <target> ${work_ref}` path set and declare only the
-  surviving entries as the slice's `paths`. A union entry matching no difference path means this
-  target already contains that work — drop it from this cut's `paths`, and **never** remove it
-  from the member task's own `file_scope`, which records what that task touched and is
-  target-independent (see `context/standards/repo-level-declarations.md`'s
-  `file_scope`-vs-`paths` subsection). Skipping this intersection is what makes `25 glob_empty`
-  fire on a milestone whose declarations are entirely accurate: a milestone already contained in
-  one target still differs against another, so its union is correct for both cuts while its
-  `paths` can only ever be correct for the cut in hand.
-- **Emit the TRAILING-SLASH directory form where a slice's territory is a directory, never
-  `dir/*` and never a literal enumeration of that directory's current members.** When every
-  surviving entry under some directory belongs to this one slice and no other slice claims
-  anything beneath it, declare the single entry `dir/` rather than one entry per file. Two
-  reasons, both measured:
-  - A literal enumeration goes stale on every parallel commit. A 260-literal-path plan was
-    invalidated three times running by one concurrent task landing new files beneath an already
-    declared directory: each new path belonged to no slice and refused `23 path_unassigned`. A
-    trailing-slash entry absorbs such a path. (The pinned work commit — `work_ref.commit`, which
-    `check`/`build` resolve before the moving tip — is the other half of this fix: the pin stops
-    an already-approved series from being invalidated at all, and the glob stops the NEXT draft
-    from being brittle in the same way.)
+- **Narrow the unions mechanically, through `slice-series.sh narrow` — never by hand.** Each
+  `milestone_maturity_member_file_scope` output is a drafting **input**, never the answer.
+  Assemble one skeleton document: the fields `check` reads; `slices` holding one entry per
+  included milestone, in series order, with its **un-narrowed** union as `paths`; a top-level
+  `pending_claims` array holding one `{"id": "<milestone id>", "paths": [<its union>]}` object
+  per milestone in `refused_ids` (STEP 1's own carried-forward array; the same call with the same
+  two trailing arguments); and `not_landing` holding the `<plan_dir>/**` entry stated above. Run
+  it through the subcommand:
+  ```bash
+  bash .claude/scripts/slice-series.sh narrow <skeleton-path-or- "-" with the skeleton piped>
+  ```
+  It writes nothing and prints one JSON object. Its `document` **is** the candidate document;
+  its `report` supplies every per-path figure this step prints below. Never produce either by
+  reading the diff yourself: over several hundred paths, two readings of one prose rule yield two
+  different candidates, and `check` accepts at most one of them.
+  The script's own header (the `narrow` entry, rules 1 to 7) is the authority for what the
+  subcommand does. In brief:
+  - an entry is matched exactly as `check` matches it, so a directory entry (`dir/`) keeps its
+    whole territory, and an entry reaching no difference path is dropped from this cut;
+  - a path under the standing `specs/**` hold-back is never claimed;
+  - a path two included milestones both declare gets exactly one owner: the milestone naming
+    that exact path outranks one reaching it through a directory or pattern entry, and among
+    equally specific claimants the earlier milestone in series order owns it;
+  - a declared deletion stays in `paths`, and a rename's old half is claimed by whichever slice
+    owns the new half;
+  - every remaining modified or added path is folded into `not_landing`.
+
+  A union entry that does not survive is dropped from **this cut's `paths` only**. It is
+  **never** removed from the member task's own `file_scope`, which records what that task
+  touched and is target-independent (see `context/standards/repo-level-declarations.md`'s
+  `file_scope`-vs-`paths` subsection): a milestone already contained in one target still differs
+  against another, so its union is correct for both cuts while its `paths` can only ever be
+  correct for the cut in hand. The same holds for a path another milestone owns in this cut —
+  both declarations are accurate, and neither is edited.
+- **Entry forms are `narrow`'s output, never retyped.** A declared directory survives in the
+  TRAILING-SLASH directory form (`dir/`) whenever its slice owns every difference path beneath
+  it, and is replaced by the individual paths that slice still owns when another slice owns part
+  of it. Do not rewrite either form by hand, and never produce `dir/*`:
   - `dir/*` is the one shape that passes `check` and silently drops content at `build`: the
     check-time matcher crosses `/` while git's `:(glob)` pathspec matches one level only, so a
     `dir/*` entry claims every nested path at validation and carries none of them into the
     slice's tree. `slice-series.sh` refuses that divergence by name (`40
-    glob_drops_nested_paths`) when it is actual, but the drafter must not produce the shape at
-    all. Use `dir/` for the any-depth claim, or `dir/**` where an explicit glob reads better.
+    glob_drops_nested_paths`) when it is actual, and `narrow` replaces such an entry by the
+    individual paths it reaches. Use `dir/` for the any-depth claim, or `dir/**` where an
+    explicit glob reads better.
+  - A trailing-slash entry absorbs a path a parallel commit adds beneath it; an individual-path
+    entry does not, and such a new path belongs to no slice (`23 path_unassigned`). The pinned
+    work commit — `work_ref.commit`, which `check`/`build` resolve before the moving tip — is
+    what keeps an approved series valid regardless, and a later draft runs `narrow` again and
+    picks the new path up.
 - Leave every other declared field (`over_bar_reason`, `state: "proposed"`, etc.) at its default.
 
 The grouping is declared by the milestone, not judged at draft time: no directory-structure
 heuristic, no `modified_files`-as-hint, and no regrouping by what "reviews well together".
 
 **When the included milestones cannot be partitioned by path (commit-cut, Decision D9's
-`cut_commit` field).** The narrowing step above assumes every included milestone's own `paths`
-can be drawn as a disjoint glob set. When two included milestones' own member content both
-genuinely touch the same file — not a stale `file_scope` declaration (that is `24
-path_in_two_slices` as an ordinary data-quality problem, trigger (A)'s existing remedy below) but
-the SAME path carrying each milestone's own distinct change, so no re-declaration of either
-milestone's `file_scope` could ever separate them — path-grain drafting cannot produce a valid
-division at all. Recognize this case when a `24 path_in_two_slices` refusal persists after
-confirming, by reading each milestone's own member tasks, that both `file_scope` declarations are
-accurate (neither is stale): draft commit-cut slices for the affected milestones instead of
-retrying the path-grain drafter.
+`cut_commit` field).** The narrowing step above always yields a disjoint division: a path two
+included milestones both declare lands **whole**, in its one owner's slice, carrying every
+milestone's change to that file. That is the right division whenever those changes review well
+together, and the proposal's `shared` block below names each such path, its owner and its other
+claimants before anything is approved. It is the wrong division when each milestone's own change
+to the SAME file must be reviewed with that milestone: no path declaration can separate two
+changes to one file, and no re-declaration of either milestone's `file_scope` could either — both
+declarations are accurate. Recognize this case from the `shared` block, never from a refusal (a
+narrowed draft does not refuse `24 path_in_two_slices`), and act on it only when the operator
+asks for it at the proposal's "revise": draft commit-cut slices for the affected milestones
+instead of the path-grain division.
 
 For each affected milestone, in the same enumeration order as the path-grain branch above: set
 `cut_commit` to that milestone's own completion commit — the last commit, on the work ref's
@@ -879,10 +900,12 @@ HOW the boundary is expressed, never WHICH content belongs to which milestone.
   here, unlike the milestone branch's `ready`-run scan above).
 - Declare exactly **one slice per returned group**: `id` and `title` derived from the group's
   `members` (e.g. the joined member ids, or the first member's own title when a single-member
-  group), `paths` from the group's already-unioned, deduplicated `paths` array **narrowed to the
-  live difference exactly as the milestone branch above requires** — the group's array is the
-  same kind of drafting input, carrying the same per-cut staleness, and the two branches must not
-  diverge on this (this is
+  group), `paths` from the group's already-unioned, deduplicated `paths` array **run through the
+  same `slice-series.sh narrow` call the milestone branch above makes** — one skeleton slice per
+  returned group, in returned order, carrying the group's array un-narrowed, with the same
+  `pending_claims` and `not_landing`, and `document` taken as the candidate. The group's array is
+  the same kind of drafting input, carrying the same per-cut staleness, and the two branches must
+  not diverge on this (this is
   the goal-level `file_scope` union — MERGE, never order — ruled on in
   `context/standards/repo-level-declarations.md`'s union/overlap subsection: an overlapping
   path is never split across two slices, because `ss_check_assignment_and_globs`'s
@@ -904,49 +927,47 @@ The grouping is declared by `goal_maturity_member_groups`, not judged at draft t
 well together" rule the milestone branch states applies here unchanged; this branch supplies a
 different grouping INPUT, never a different grouping POLICY.
 
-**The diff is a defect detector, never a partition source.** Run
-`git diff --find-renames --name-status <target> ${work_ref}` and compute every diff path matched
-by no included slice's `paths` **whose status is neither `D` nor the OLD half of an `R###`
-pair** — declare only THOSE (ordinary modified/added, or any other status) on the candidate
-document's existing top-level `not_landing` array. A `D`-status path, and the old half of a
-rename, are deliberately left OUT of this fold and left genuinely unclaimed: pre-absorbing
-either into `not_landing` here is exactly the defect this command's own fix exists to close (see
-`ss_check_no_unclaimed_deletions` in `scripts/slice-series.sh`) — a deletion or rename nobody
-declared must reach `check` as `36 unclaimed_deletion_or_rename`, a named, actionable refusal,
-never be silently folded into a holdback that makes `check` pass cleanly over content that never
-lands. Such a fold-eligible path is work done outside the task system — it is reported to the
-operator, never silently regrouped into a synthetic slice, and never a reason to invent one for
-it. `specs/**` is held back from this union automatically by `slice-series.sh`'s own standing
-exclusion (task artifacts are never part of a reviewable slice, and this holds for a deleted or
-renamed `specs/**` path exactly as it does for a modified one) — it must therefore be neither
-enumerated into `not_landing` by this draft step nor reported as a defect; the sanctioned way to
-land a `specs/` path in a slice regardless is to declare it in that slice's own `paths`, which
-always wins over the standing holdback.
+**The diff is a defect detector, never a partition source.** `narrow` applies this itself (its
+rule 7) and the drafter adds nothing to it: every difference path that no included slice owns
+**and whose status is not `D`** is appended to the candidate document's top-level `not_landing`
+array. A `D`-status path, and the old half of a rename whose new half nobody owns, are
+deliberately left OUT of this fold and left genuinely unclaimed: absorbing either into
+`not_landing` would make `check` pass cleanly over content that never lands (see
+`ss_check_no_unclaimed_deletions` in `scripts/slice-series.sh`). A deletion or rename nobody
+declared must reach `check` as `36 unclaimed_deletion_or_rename`, a named, actionable refusal;
+`report.unclaimed_deletions` lists each one before `check` runs. A folded path is work this cut
+does not land — it is reported to the operator, never silently regrouped into a synthetic slice,
+and never a reason to invent one for it. `specs/**` is held back automatically by
+`slice-series.sh`'s own standing exclusion (task artifacts are never part of a reviewable slice,
+and this holds for a deleted or renamed `specs/**` path exactly as it does for a modified one) —
+`narrow` therefore neither claims such a path for a derived slice, nor enumerates it into
+`not_landing`, nor reports it as a defect. The sanctioned way to land a `specs/` path in a slice
+regardless is the operator declaring it in that slice's own `paths` at "revise", which always
+wins over the standing holdback.
 
-**Partition the fold-eligible set in two before it is reported, without changing `check`
-behavior at all.** For each non-closed milestone named in `refused_ids` (STEP 1's own carried-forward
-array, every milestone whose maturity verdict this invocation already computed as `refuse`),
-compute `milestone_maturity_member_file_scope "$state_file" "$archive_file" "<id>" <target>
-${work_ref}`. A fold-eligible path matched by the union of these per-milestone results is
-*claimed by a declared but not-yet-ready milestone*; a fold-eligible path matched by no such
-union is *genuinely unclaimed*. Both halves still go into the document's `not_landing` array
-exactly as before — `check` sees one array either way, and this partition changes nothing about
-what `check` validates — this is purely a *reporting* split, computed once here and carried
-forward to the proposal table, trigger (B)'s arming condition, and the prep-task payload below.
-The attribution is per-path: record which milestone id (or ids, if more than one union matches
-the same path) claims each path in the first half, so the table and the payload can name it.
+**The fold is reported in two halves, without changing `check` behavior at all.** Both come from
+the `narrow` report, never from a second matching pass: `report.pending` lists each folded path
+that a `pending_claims` entry matches — *claimed by a declared but not-yet-ready milestone* —
+with the claiming milestone id (or ids) beside it, and `report.defect` lists each folded path no
+such entry matches — *genuinely unclaimed*. Both halves are in the document's one `not_landing`
+array; `check` sees one array either way, so this is purely a *reporting* split, carried forward
+to the proposal table, trigger (B)'s arming condition, and the prep-task payload below. A path a
+not-yet-ready milestone declares is **not** held back when an included milestone also declares
+it: it lands with the included milestone, and `report.pending_overlap` names it, its owner and
+the not-yet-ready claimants so the proposal can say so.
 
-**Placement rule for a declared path the narrowing cannot keep in `paths`** (both branches
-alike). While intersecting a union against the live difference above, a declared entry whose
-difference status is `D`, or that is absent from both refs entirely, goes into that slice's own
-`old_path_claims` — a literal, never-glob array — rather than its `paths`. That field is
-compared on the same footing as `paths` by `ss_check_no_unclaimed_deletions` (exit `36`), so the
-claim is honored where it matters, and is deliberately exempt from
-`ss_check_assignment_and_globs`'s zero-hit scan (exit `25`), so claiming a path that this cut's
-difference does not carry cannot itself refuse. That exemption is the whole reason the field
-exists: it is the only shape satisfying a target that deletes the path and a target that already
-shares it alike, which is exactly what a milestone re-cut against a second target needs.
-Entries there are matched by exact string equality, so declare the real old path, never a glob.
+**Placement of a declared deletion or rename** (both branches alike; `narrow` applies it and the
+drafter never re-places an entry by hand):
+- A declared path whose difference status is `D` stays in `paths`. A deletion is part of the
+  `--name-only` enumeration `check` partitions, so it must be owned like any other path; placed
+  in `old_path_claims` instead it is owned by nothing and refuses `23 path_unassigned`.
+- A rename's OLD half goes into the `old_path_claims` — a literal, never-glob array — of the
+  slice that owns the NEW half, whichever half the member task declared. The old name never
+  appears in that enumeration, so `paths` cannot hold it (`25 glob_empty`);
+  `ss_check_no_unclaimed_deletions` (exit `36`) honors the claim on the same footing as `paths`.
+  Entries there are matched by exact string equality: the real old path, never a glob.
+- A declared entry matching nothing in this cut's difference is dropped from the cut. This
+  target already contains that work, and the declaration itself is left as it is.
 
 Validate the candidate document:
 ```bash
@@ -955,26 +976,29 @@ bash .claude/scripts/slice-series.sh check <candidate-path-or- "-" with the docu
 This is the validation-only run the schema's candidate-document input exists for: it writes
 nothing durable and produces exactly the counts this prompt needs. If `check` refuses, the
 reason tells you what to fix before a table can even be shown:
-- `path_unassigned` / `path_in_two_slices` — regroup the paths.
-- `glob_empty` — a declared **slice** glob matches zero paths of the difference. Narrow that
-  slice's `paths` to the live difference, exactly as the drafting step above requires: the named
-  glob is a declaration this target already contains, so it belongs out of this cut's `paths`.
-  Never "fix" it by editing the member task's `file_scope`, and never by dropping the one named
-  glob by hand — the refusal reports only the first zero-hit entry it finds, so each remaining
-  one refuses in turn until the whole set is narrowed at its source. A `D`-status or
-  absent-from-both entry moves to the slice's `old_path_claims` instead (placement rule above).
-  This code names slice globs only: a zero-hit `not_landing` glob prints a
-  `not_landing_degraded=` note and the run continues.
+- `path_unassigned` / `path_in_two_slices` / `glob_empty` / `glob_drops_nested_paths` — the
+  candidate is not `narrow`'s own output: a plan-sourced or hand-authored document, or a draft
+  edited after narrowing. `narrow` emits none of the four. On a fresh draft, re-run `narrow` on
+  the skeleton rather than regrouping by hand; on a plan-sourced document, follow the
+  plan-source branch below. `glob_empty` names slice globs only: a zero-hit `not_landing` glob
+  prints a `not_landing_degraded=` note and the run continues.
 - `unclaimed_deletion_or_rename` — a deletion, or the old half of a rename, in the live diff is
-  claimed by no slice's own `paths`. Declare it there — never in `not_landing` — so it lands
-  with the content it belongs to.
+  claimed by no slice. `report.unclaimed_deletions` already named it. It belongs in the owning
+  slice's `paths` (a deletion) or `old_path_claims` (a rename's old half) — never in
+  `not_landing` — so it lands with the content it belongs to. When the operator names the slice
+  it belongs to at "revise", add the path (for a rename, its new half) to that skeleton slice's
+  `paths` and run `narrow` again.
 - `depends_on_unknown` / `depends_on_cycle` — fix the declared edges.
+
+**No refusal of a narrowed draft is ever grounds for removing a `file_scope` entry.** A
+`file_scope` records what a task touched; it is accurate whether or not this cut's division
+happens to need it, and a path two milestones both declare is resolved by `narrow` choosing one
+owner for this cut, never by deleting either declaration.
 
 **Trigger (A): a refusing `check` on the fresh-draft branch** (STEP 4's plan lookup above found
 zero matching documents, so the candidate document was freshly drafted from `roadmap_milestones`
-rather than read from `<plan_dir>`). The reachable refusal set here is exactly `24
-path_in_two_slices`, slice-kind `25 glob_empty`, `27 depends_on_cycle`, and `36
-unclaimed_deletion_or_rename` (see `ss_check_assignment_and_globs` and
+rather than read from `<plan_dir>`). The reachable refusal set here is exactly `27
+depends_on_cycle` and `36 unclaimed_deletion_or_rename` (see `ss_check_depends_on` and
 `ss_check_no_unclaimed_deletions` in `scripts/slice-series.sh`, and that script's own exit-code
 table, for the full semantics each code carries) — every other declared code is unreachable on
 this branch:
@@ -984,38 +1008,35 @@ this branch:
   retired-match reporting branch above names the real fact (content already landed) and the
   route out directly, and a retired document never becomes the candidate whose pinned commit
   `check` would resolve against in the first place.
-- `23 path_unassigned` stays unreachable, but no longer because this step's own defect-detector
-  fold pre-empts it for every diff path: the fold above now declares into `not_landing` only a
-  modified or added path matched by no included slice, while a `D`-status path and the old half
-  of an `R###` pair are left genuinely unclaimed. Such a path reaches `check`, but
-  `ss_check_no_unclaimed_deletions` runs before `ss_check_assignment_and_globs` (Decision D2 in
-  this fix's own implementation plan), so it is refused there, as `36`, before `23` ever gets a
-  chance to see it — `23` stays unreachable on this branch for a different reason than before,
-  never because the path is undeclared.
-- `26 depends_on_unknown` stays impossible by construction, now for a narrower reason: the
-  dependency-minimal rule above declares an edge only when its predecessor milestone (or, at the
-  goal grain, predecessor group) is itself included in this draft, so the drafter can never name
-  an edge whose target it did not itself declare. `27 depends_on_cycle` is no longer impossible:
-  a task in milestone A depending on a task in milestone B, while a different task in B depends
-  on a different task in A, is acyclic at the task layer but becomes a two-cycle once the
-  dependency-minimal rule projects it onto milestones (or groups). `check` already detects this
-  projected cycle (exit `27`, covered by `test-slice-series.sh`), and trigger (A)'s own shared
-  loop below already handles the refusal — no new cycle detector is added to this command.
+- `23 path_unassigned`, `24 path_in_two_slices`, slice-kind `25 glob_empty` and `40
+  glob_drops_nested_paths` are unreachable because `narrow` produced the candidate: every
+  difference path is owned by exactly one slice, folded into `not_landing`, or under the standing
+  hold-back; every surviving entry reaches at least one difference path; and a one-level `dir/*`
+  entry reaching a nested path is replaced by the paths it reaches. A `D`-status path nobody
+  owns is not folded, but `ss_check_no_unclaimed_deletions` runs before
+  `ss_check_assignment_and_globs`, so it is refused as `36` before `23` could see it.
+- `26 depends_on_unknown` is impossible by construction: the dependency-minimal rule above
+  declares an edge only when its predecessor milestone (or, at the goal grain, predecessor
+  group) is itself included in this draft, and `narrow` removes a slice it omitted from every
+  remaining slice's `depends_on`. `27 depends_on_cycle` is reachable: a task in milestone A
+  depending on a task in milestone B, while a different task in B depends on a different task in
+  A, is acyclic at the task layer but becomes a two-cycle once the dependency-minimal rule
+  projects it onto milestones (or groups). `check` detects this projected cycle (exit `27`,
+  covered by `test-slice-series.sh`), and trigger (A)'s own shared loop below handles the
+  refusal — no cycle detector lives in this command.
 
-All four reachable codes are task-*declaration* data-quality problems, never something
-`/slice` itself should fix in place: `24` means another task's recorded `file_scope` overlaps a
-path this milestone's own member also claims; `25` means a declared slice's milestone member
-`file_scope` has gone stale against the live diff; `27` means a pair of member tasks' own
-recorded `dependencies[]` edges, read straight through, project onto a milestone- or
-goal-layer cycle; `36` means a deletion, or the old half of a rename, in the live diff is
-claimed by no slice's own `paths` at all. Resolving `24` or `25` means editing a task's own
-`file_scope` declaration; resolving `27` means editing the offending task's own `dependencies[]`
-entry so the projected edge no longer cycles; resolving `36` means declaring the deleted or
-renamed path in the owning slice's own `paths` so it lands with the content it belongs to, never
-a `not_landing` entry — each is work outside this command's remit, which is why the remedy
-offered below (STEP 4's new "create prep task" arm) is a created task, never an in-command fix.
+Both reachable codes are task-*declaration* gaps, never something `/slice` itself should fix in
+place: `27` means a pair of member tasks' own recorded `dependencies[]` edges, read straight
+through, project onto a milestone- or goal-layer cycle; `36` means a deletion, or the old half of
+a rename, in the live diff is declared by no included milestone's member task at all. Resolving
+`27` means editing the offending task's own `dependencies[]` entry so the projected edge does not
+cycle; resolving `36` means the task that deleted or renamed the path declaring it — an ADDED
+`file_scope` entry, never a removed one, and never a `not_landing` entry — so `narrow` places it
+with the content it belongs to. Each is work outside this command's remit, which is why the
+remedy offered below (STEP 4's "create prep task" arm) is a created task, never an in-command
+fix.
 STEP 4b and STEP 2.5 are distinct surfaces: STEP 2.5 reviews the branch's own code before any
-division is proposed; STEP 4b answers a task-declaration-layer `file_scope` defect discovered
+division is proposed; STEP 4b answers a task-declaration-layer gap discovered
 while computing a division. They share no code, and neither is folded into the other.
 
 **Behavior**: print `check`'s own refusal verbatim, then enter STEP 4's own response-handling
@@ -1114,9 +1135,10 @@ which arms are offered — the options array below is what actually determines w
 can choose.)
 Every one of the seven fixed lines (`assigned`, `not landing`, `specs excluded`, `pending`,
 `defect`, `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a
-zero count. `pending` is the fold's own not-yet-ready half, computed by the partition above
-— zero and no milestone ids listed whenever `refused_ids` is empty or claims no fold-eligible
-path. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
+zero count. `pending` is the fold's own not-yet-ready half — `report.pending` on a fresh draft,
+its count and the distinct milestone ids its entries name — zero and no milestone ids listed
+whenever `refused_ids` is empty or claims no folded path. `defect` is `report.defect`'s count.
+`specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
 reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table, a
 one-line back-reference to the greenness state STEP 3 already printed and explained in full —
 never a second restatement of it:
@@ -1133,11 +1155,12 @@ never a second restatement of it:
 **Nothing is written before approve.**
 
 **Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
-number the `defect` line above already prints — the size of the drafter's own unmatched-diff-path
-fold, excluding both the standing `specs/**` holdback (counted separately as `specs excluded`
-above) and the declared `<plan_dir>/**` `not_landing` entry (Decision D3, above) — never a new
+number the `defect` line above already prints — the size of `report.defect`, which excludes both
+the standing `specs/**` holdback (counted separately as `specs excluded` above) and the declared
+`<plan_dir>/**` `not_landing` entry (Decision D3, above; a path the skeleton's own `not_landing`
+already matches is never folded) — never a new
 computation, and never `check`'s own `not_landing=` field, which additionally counts every
-declared `not_landing` glob hit, standing or otherwise. Since the partition above, `defect` is
+declared `not_landing` glob hit, standing or otherwise. `defect` is
 the genuinely-unclaimed half of the fold ONLY — explicitly **not** the whole fold, and **not**
 the `pending` line's own count, which arms nothing. A nonzero `defect` here means real diff
 content is attributable to no task at all; trigger (B) is what offers a remedy for that below,
@@ -1161,6 +1184,31 @@ a delta against a stored count:
 Omit either line when its count is zero. This block is shown on both a succeeding and a refusing
 `check` (see the staleness bullets above) — on a refusing `check` it accompanies the refusal
 itself, not the table.
+
+**On a fresh-draft proposal** (the candidate is `narrow`'s `document`): print, immediately below
+the table and above the approve question, a shared-path block from `report.shared` — every path
+two or more included slices declared, with the slice that owns it in this cut and the others
+that declared it:
+```
+ shared     <n> paths declared by two or more slices; each lands whole with its owner
+            <owner id>  owns <n>   also declared by <id> (<n>), <id> (<n>)
+            <owner id>  owns <n>   also declared by <id> (<n>)
+            <path>   owned by <owner id>   also declared by <id>, <id>
+ early      <n> owned paths are also declared by a milestone not yet ready: <id> (<n>), ...
+```
+One summary row per owner is always printed. The per-path rows are printed in full when the
+block names twenty paths or fewer, and on request otherwise. The `early` line comes from
+`report.pending_overlap` and is omitted at zero. Omit the whole block when nothing is shared and
+`early` is zero. Beneath it, state both consequences in full:
+- A shared path lands **whole** in its owner's slice: every claimant's change to that file
+  reaches review there, and the other claimants' slices declare it nowhere. To give a path to a
+  different claimant, say so at "revise"; to review each milestone's own change to one file
+  separately, ask for the commit-cut division described above.
+- If a shared or `early` path changes again after its owner's slice is pushed — the ordinary
+  case for a file a not-yet-ready milestone is still working in — `status` reports that slice
+  `rebuild_due=yes`, and pushing the rebuild needs `--force-with-lease` on a branch already under
+  review. That is the operator's call, surfaced here before approval rather than discovered after
+  it.
 
 **On an append proposal** (STEP 4c reached this prompt with a durable document in hand): print,
 immediately below the table and above the approve question, a shared-path block naming every
@@ -1212,8 +1260,12 @@ on this same question, per the visibility rule above, not a separate prompt.
   Writes nothing, matching `revise`.
 - **"revise"**: ask what to change (free text — e.g. "split c by directory", "bar 2,000 / 40",
   "c over_bar_reason single_file"), re-draft the candidate document accordingly, and return to
-  the top of this step. The bar, if replaced here, is recorded as `chosen at prompt` in the
-  series document once written. Revise never writes anything either.
+  the top of this step. To give a shared path to a different claimant on a fresh draft, change
+  the SKELETON — drop that path's entry from the skeleton slice that should not own it, or add
+  the exact path to the one that should — and run `narrow` again; a skeleton is this
+  invocation's scratch input, so this edits no task's `file_scope`. The bar, if replaced here,
+  is recorded as `chosen at prompt` in the series document once written. Revise never writes
+  anything either.
 - **"cancel"**: print "Cancelled. Nothing was written." and **STOP**.
 - **"create prep task"**: **IMMEDIATELY CONTINUE** to STEP 4b. Nothing about the series is
   written by choosing this arm: no series document, no `plan_dir` write, no ref — STEP 4b writes
@@ -1232,9 +1284,11 @@ everything the preparation work needs without ever re-running `/slice`:
    pending count and the not-yet-ready milestone ids the `pending` line named — so a reader can
    see what was deliberately excluded from this offer and why.
 5. The derived `series_id`.
-6. A closing statement of what "prepared" means for this trigger: for (A), a corrected
-   `file_scope` declaration on the implicated task(s); for (B), a stated disposition for every
-   listed defect path.
+6. A closing statement of what "prepared" means for this trigger: for (A) on `27`, a corrected
+   `dependencies[]` entry on the implicated task(s); for (A) on `36`, the deleted or renamed path
+   declared by the task that removed it — an added `file_scope` entry, never a removed one; for
+   (B), a stated disposition for every listed defect path. No trigger's preparation removes a
+   `file_scope` entry.
 
 **Acceptance bar**: a reader of the created task must need no `/slice` re-run to act on it — this
 is the task description's own DONE WHEN clause for this payload, and every item above exists only
@@ -1283,9 +1337,9 @@ metadata beyond the milestone/task ids items 3 and 4 above name as data (per
    earliest in `roadmap_milestones` array order. When that inherited value is empty, fall back to
    Mode A's interactive picker (the mandatory-assignment universal fallback) — never leave the
    created task topicless. `task_type` is fixed at `meta` regardless of what the implicated
-   milestone's own member task carries: the preparation work here is editing a `file_scope`
-   declaration or deciding a defect path's disposition, which is `meta`-shaped work independent
-   of the implicated domain.
+   milestone's own member task carries: the preparation work here is adding a missing
+   declaration, correcting a `dependencies[]` edge, or deciding a defect path's disposition,
+   which is `meta`-shaped work independent of the implicated domain.
 6. **Write the task**, one `state-write.sh` call under `--allocate-into`, recording the allocated
    number in the same filter (the same `--allocate-into` call shape
    `agent-system/extensions/core/scripts/test-state-write-concurrency.sh` cases 10-15 exercise —
