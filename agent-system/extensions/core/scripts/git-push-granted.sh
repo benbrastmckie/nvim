@@ -161,11 +161,35 @@ if [ -n "$target_repo" ]; then
 else
   pg_grant_consume "$ACTION_CLASS" "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" && CONSUME_OK=1 || CONSUME_OK=0
 fi
+
+# Series-scoped slice-branch grant (push_slice_series): a slice/<series>/<id> ref may also be
+# authorized by a grant minted for the whole series from one typed `/slice --pr`. Mirrors
+# guard-git-push.sh's own arm (hooks/guard-git-push.sh) -- tried only AFTER the class-specific
+# push_branch lookup above has failed, so no existing push_branch grant's own matching behaviour
+# changes. Gated explicitly (not just left to pg_grant_find_match's own internal matching) on a
+# non-force push to a ref that is actually slice-shaped, so no other push can reach this class;
+# pg_categorical_excluded above has already refused every force form for push_slice_series
+# unconditionally, so this is belt-and-suspenders, not the only gate.
+if [ "$CONSUME_OK" -ne 1 ] && [ "$ACTION_CLASS" = "push_branch" ] && [ "$force" = "0" ] \
+  && pg_series_id_from_ref "$ref" >/dev/null 2>&1; then
+  if [ -n "$target_repo" ]; then
+    pg_grant_consume push_slice_series "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" "$target_repo" && CONSUME_OK=1
+  else
+    pg_grant_consume push_slice_series "$remote" "$MATCH_REF" "$force" "git-push-granted.sh" && CONSUME_OK=1
+  fi
+fi
+
 if [ "$CONSUME_OK" -ne 1 ]; then
-  echo "ERROR: no matching, fresh, verifying grant for ${ACTION_CLASS} ${remote} ${MATCH_REF}" \
-    "(force=${force})$( [ -n "$target_repo" ] && echo " in target repository ${target_repo}" )." \
-    "Run /please push ${remote} ${ref}$( [ "$force" = lease ] && echo ' --force-with-lease' )" \
-    "$( [ -n "$target_repo" ] && echo "--repo-dir ${target_repo} " )first." >&2
+  if pg_series_id_from_ref "$ref" >/dev/null 2>&1; then
+    echo "ERROR: no matching, fresh, verifying grant for ${ACTION_CLASS} ${remote} ${MATCH_REF}" \
+      "(force=${force})$( [ -n "$target_repo" ] && echo " in target repository ${target_repo}" )." \
+      "Run /slice --pr first to mint a push_slice_series grant for this series." >&2
+  else
+    echo "ERROR: no matching, fresh, verifying grant for ${ACTION_CLASS} ${remote} ${MATCH_REF}" \
+      "(force=${force})$( [ -n "$target_repo" ] && echo " in target repository ${target_repo}" )." \
+      "Run /please push ${remote} ${ref}$( [ "$force" = lease ] && echo ' --force-with-lease' )" \
+      "$( [ -n "$target_repo" ] && echo "--repo-dir ${target_repo} " )first." >&2
+  fi
   exit 2
 fi
 

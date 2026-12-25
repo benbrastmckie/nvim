@@ -268,7 +268,14 @@ fi
 echo "BLOCKED: git push (remote='$REMOTE' ref='$REF' force='$FORCE') has no matching grant." >&2
 echo "No grant, an expired grant, a wrong branch/remote/force, or a HEAD moved since the mint" >&2
 echo "all produce this same refusal (fail-closed)." >&2
-echo "To authorize this push, a human must type: /please push ${REMOTE} ${REF}" >&2
+# A slice-shaped ref is minted by /slice --pr, never by /please push -- name the command that
+# actually mints the matching push_slice_series grant class for this ref shape. Every other ref
+# keeps the unchanged /please push text.
+if pg_series_id_from_ref "$REF" >/dev/null 2>&1; then
+  echo "To authorize this push, a human must type: /slice --pr" >&2
+else
+  echo "To authorize this push, a human must type: /please push ${REMOTE} ${REF}" >&2
+fi
 echo "(or, for a push form the closed grammar above cannot produce, '/please git push ...'" >&2
 echo "verbatim, consumed via the same canonicalized-argv match this hook just tried)," >&2
 echo "then run: bash .claude/scripts/git-push-granted.sh --remote ${REMOTE} --ref ${REF}" >&2

@@ -112,19 +112,21 @@ scoped function only and that call site is left on the silent primitive.
 
 ---
 
-### Phase 2: Wrapper Fallback and Slice-Aware Refusal [NOT STARTED]
+### Phase 2: Wrapper Fallback and Slice-Aware Refusal [COMPLETED]
 
 **Goal**: the sanctioned wrapper can spend a series grant, and a refused slice push names the
 command that mints one.
 
 **Tasks**:
-- [ ] In `git-push-granted.sh`, after the `push_branch` consume fails, try
+- [x] In `git-push-granted.sh`, after the `push_branch` consume fails, try
       `pg_grant_consume push_slice_series` — gated on `ACTION_CLASS = push_branch`, `force = 0`,
       and `pg_series_id_from_ref "$ref"` succeeding, mirroring `guard-git-push.sh`'s own arm.
-- [ ] Make the wrapper's no-grant error name `/slice --pr` for a slice-shaped ref and keep
-      `/please push` for every other ref.
-- [ ] Make `guard-git-push.sh`'s final BLOCKED message name `/slice --pr` for a slice-shaped ref
+      *(completed)*
+- [x] Make the wrapper's no-grant error name `/slice --pr` for a slice-shaped ref and keep
+      `/please push` for every other ref. *(completed)*
+- [x] Make `guard-git-push.sh`'s final BLOCKED message name `/slice --pr` for a slice-shaped ref
       (and keep the `/please git push ...` open-class sentence), leaving the non-slice text as is.
+      *(completed)*
 
 **Timing**: 0.75 hours
 
