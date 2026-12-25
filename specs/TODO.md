@@ -44,7 +44,7 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
+925 [RESEARCHED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
 
@@ -73,10 +73,11 @@ next_project_number: 926
 ## Tasks
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
+- **Research**: [925_suggest_the_dependencyclosed_sequence_batch_not_on/reports/01_dependency-closed-suggester.md]
 
 **Description**: The next-batch suggester ranks candidates by ready-now -- zero unmet dependencies -- and so understates what can actually be run on a chain-shaped dependency graph, because /orchestrate dispatches a batch in dependency-aware waves and will run a predecessor and its dependents in sequence, unattended, within one invocation.
 
