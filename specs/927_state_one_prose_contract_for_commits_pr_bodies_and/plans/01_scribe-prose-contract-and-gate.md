@@ -213,17 +213,20 @@ actually demands the row by running it before and after adding the suite file.
 
 ---
 
-### Phase 4: Measure the False-Refusal Rate Against the Conforming Subset [NOT STARTED]
+### Phase 4: Measure the False-Refusal Rate Against the Conforming Subset [COMPLETED]
 
 **Goal**: a recorded zero false-refusal rate per BLOCKING rule, before any of it blocks.
 
 **Tasks**:
-- [ ] Define the conforming subset mechanically (task-marker and system-operation subjects) and
-      record that definition alongside the figures.
-- [ ] Run every BLOCKING rule from the library over that subset of `git log --format=%B`.
-- [ ] Record the per-rule refusal count and the subset size.
-- [ ] DECISION GATE: a nonzero count for any BLOCKING rule returns to Phase 1/Phase 3 to widen the
-      enumerated forms or loosen the bound; only a measured zero proceeds to Phase 5.
+- [x] Define the conforming subset mechanically (task-marker and system-operation subjects) and
+      record that definition alongside the figures. *(completed)*
+- [x] Run every BLOCKING rule from the library over that subset of `git log --format=%B`.
+      *(completed: 13,641 conforming subjects out of 16,615 total)*
+- [x] Record the per-rule refusal count and the subset size. *(completed: 0 refusals for every
+      BLOCKING rule -- records/false-refusal-measurement.md)*
+- [x] DECISION GATE: a nonzero count for any BLOCKING rule returns to Phase 1/Phase 3 to widen the
+      enumerated forms or loosen the bound; only a measured zero proceeds to Phase 5. *(measured
+      zero across every rule -- proceeding to Phase 5, no contingency triggered)*
 
 **Timing**: 0.75 hours
 
