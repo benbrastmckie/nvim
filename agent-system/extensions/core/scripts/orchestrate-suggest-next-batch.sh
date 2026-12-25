@@ -56,51 +56,57 @@
 # source of truth. Mode A and Mode B both leave `specs/state.json` unchanged in their default
 # (non-`--write-edges`) form.
 #
-# ── (f) Roadmap-aware candidate source (Mode A primary) ─────────────────────────────────────────
-# Mode A (`--next-batch`) walks `specs/state.json`'s authored batches (read through
-# `lib/roadmap-entries-lib.sh`: the batches of every non-closed milestone, or the flat
-# `roadmap_batches` array of a store with no `roadmap_milestones` key), in authored order, BEFORE trying the three mechanical selection-doctrine criteria (shared
-# territory, topic cohesion, graph width). Each authored batch's `task_ids` are readiness-filtered
-# locally (the same shared predicate the mechanical path uses — see `build_ready_set()` /
-# `task_is_ready()` below); an empty-filtered batch is skipped at zero probe cost. The first
-# non-empty filtered batch is probed through the SAME unmodified `suggest_from_candidates()` ->
-# `probe_candidate_set()` -> `orchestrate-batch-admit.sh` chain every other candidate source uses
-# — readiness is local and pre-probe, but admissibility is established exclusively by that chain,
-# per binding constraint (a) above; the roadmap source changes WHICH sets get probed, never WHAT
-# establishes admissibility. On success, the rendered suggestion names the batch's authored
-# position and `description`, and the three mechanical criteria are NOT also rendered for that
-# invocation. A batch whose filtered set is a proper subset of its authored `task_ids` says so
-# explicitly, naming the omitted members, rather than presenting the subset as the whole batch.
-# When no batch is authored in either shape, or every authored batch's filtered set is either empty
-# or probed-but-deferred, ONE explicit line states how many batches were checked and why none was
-# usable, then execution falls through to today's three mechanical options unchanged — the
-# roadmap walk is a primary source with an explicit stated fallback, never a silent, always-on
-# dual render. Absent is deliberately a zero-probe skip straight to the mechanical render.
+# ── (f) Aim-led, milestone-wide candidate source (Mode A primary) ──────────────────────────────
+# Mode A (`--next-batch`) opens with the chosen milestone's own `aim`/`title` prose (read through
+# `lib/roadmap-entries-lib.sh` for the batch list and this script's own `milestone_meta()` for
+# `aim`/`title`), never with mechanism. The chosen milestone is the `milestone_maturity_candidate()`
+# pick, or the `--goal`-matched milestone (section (g) below) when one is given. The primary
+# candidate source is the UNION of that milestone's own ready members ACROSS ALL of its batches
+# (authored order, deduplicated, capped at `MAX_TASKS`) — authored batches are the ORDERING INPUT
+# and the render label now, never the probe unit: there is no longer a batch-at-a-time walk, and
+# no per-batch target-band short-circuit. The union is readiness-filtered locally (the same shared
+# predicate the mechanical fallback uses — `build_ready_set()` / `task_is_ready()` below), then
+# handed, unmodified, to the SAME `suggest_from_candidates()` -> `probe_candidate_set()` ->
+# `orchestrate-batch-admit.sh` chain every other candidate source uses — readiness is local and
+# pre-probe, but admissibility is established exclusively by that chain, per binding constraint
+# (a) above; a `file_scope` collision inside the union is sequenced by that chain's own
+# edge-proposing pass, never excluded and never a reason to fall through to the mechanical
+# fallback. When no milestone is admissible at all (no milestone layer at all, every milestone
+# closed, the chosen milestone has no ready member, or its whole union probes to a stable defer),
+# ONE explicit sentence states why before falling through to Decision 5's single mechanical
+# fallback option. A terminal or absent (stale) member omitted from the union keeps its own loud
+# `FINDING` line above the footer regardless of `--diagnostics` — an authoring defect, never
+# routine diagnostics. Every other mechanical detail (batches checked/skipped/deferred, the ready
+# tally, width vs. the advisory target band, per-task admit/defer verdicts, which fallback
+# criterion rendered) collapses into one compact footer line (`render_diagnostics_footer()`);
+# `--diagnostics` (default off) restores the full per-member/per-task detail above that line.
 #
 # ── (g) Goal scoping (`--goal`, Mode A only) ────────────────────────────────────────────────────
-# `--goal <value>` sits on the SAME seam section (f) above already draws for the roadmap
+# `--goal <value>` sits on the SAME seam section (f) above already draws for the milestone-wide
 # candidate source: it changes WHICH sets get probed, never WHAT establishes admissibility (that
 # is still exclusively `orchestrate-batch-admit.sh`, per binding constraint (a)). The value is
 # resolved ONCE, before any probe, against exactly two rosters in order: `active_topics` (exact,
 # case-insensitive), then `roadmap_milestones[].id` (exact, case-insensitive) -- no substring,
 # fuzzy, or free-text matching, and no third matching mode. A topic match intersects the ready
 # pool with every task whose own `topic` field equals the matched value, before either candidate
-# source runs, so BOTH the authored-batch walk and the three mechanical criteria see the scoped
-# pool. A milestone match filters the authored-batch walk to that milestone's own batches only,
-# AND scopes the mechanical fallback's ready pool to the union of that milestone's own batches'
-# `task_ids` -- so a milestone goal stays effective even when every one of that milestone's own
-# batches defers, never reverting to the unscoped pool. An authored-batch member excluded by the
-# goal (ready, but out of scope) is named with its own `goal:<value>` reason, distinct from a
-# readiness exclusion. Exactly one of three outcomes renders, never collapsed into one generic
-# line: (a) the goal matched a roster but zero ready members fall in scope; (b) the goal matched
-# and every scoped candidate deferred this round; (c) the goal matched neither roster -- one
-# explicit line naming both rosters checked, exit 0, zero probes attempted. `--goal` is accepted
-# for `--next-batch` only; supplying it with `--alternatives` is a usage error (exit 2).
+# source runs, so BOTH the milestone-wide union and the mechanical fallback criteria see the
+# scoped pool. A milestone match PINS the chosen milestone to the matched id (overriding
+# `milestone_maturity_candidate()`) and scopes the mechanical fallback's own ready pool to the
+# union of that milestone's own batches' `task_ids` -- so a milestone goal stays effective even
+# when that milestone's whole ready union defers, never reverting to the unscoped pool. A member
+# excluded by the goal (ready, but out of scope) is named with its own `goal:<value>` reason under
+# `--diagnostics`, distinct from a readiness exclusion. Exactly one of three outcomes renders,
+# never collapsed into one generic line: (a) the goal matched a roster but zero ready members fall
+# in scope; (b) the goal matched and every scoped candidate deferred this round; (c) the goal
+# matched neither roster -- one explicit line naming both rosters checked, exit 0, zero probes
+# attempted. `--goal` is accepted for `--next-batch` only; supplying it with `--alternatives` is a
+# usage error (exit 2). `--diagnostics` is likewise accepted for `--next-batch` only.
 #
 # Usage:
-#   orchestrate-suggest-next-batch.sh --next-batch --session-id <id> [--max-tasks <N>] [--goal <value>] [--write-edges]
-#       Mode A: build the ready-candidate pool from specs/state.json, select a candidate set by
-#       the documented selection doctrine, and render the first set the real admission script
+#   orchestrate-suggest-next-batch.sh --next-batch --session-id <id> [--max-tasks <N>] [--goal <value>] [--write-edges] [--diagnostics]
+#       Mode A: open with the chosen milestone's aim (or the one-sentence reason none is
+#       admissible), build the ready-candidate pool from specs/state.json, select a candidate set
+#       by the documented selection doctrine, and render the first set the real admission script
 #       admits (or an ordered sequence, for a colliding pair, per the edge-proposing step).
 #   orchestrate-suggest-next-batch.sh --alternatives --session-id <id> [--max-tasks <N>] [--write-edges]
 #       Mode B: read the live orchestration queue (`task-lock.sh queue-list`) and search, bounded,
@@ -125,6 +131,10 @@
 # cannot itself split a territory-mandatory group off the end either.
 #
 # --goal <value>: see (g) above. `--next-batch` only; a usage error (exit 2) with --alternatives.
+#
+# --diagnostics: restores the full per-member/per-task detail the default render collapses into
+# one footer line (section (f)/(g)). Default off. `--next-batch` only; a usage error (exit 2)
+# with --alternatives.
 #
 # --write-edges: see (d) above. Default off.
 #
@@ -164,6 +174,9 @@ max_tasks_arg=""
 goal_arg=""
 # shellcheck disable=SC2034 # consumed by the edge-proposing step's --write-edges branch
 write_edges_flag=false
+# DIAGNOSTICS_MODE (Decision 3/Part 2): default off. Restores the full per-member/per-task
+# detail the default render collapses into render_diagnostics_footer()'s one compact line.
+DIAGNOSTICS_MODE=false
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -216,6 +229,10 @@ while [ $# -gt 0 ]; do
       goal_arg="${1#--goal=}"
       shift
       ;;
+    --diagnostics)
+      DIAGNOSTICS_MODE=true
+      shift
+      ;;
     *)
       echo "ERROR: orchestrate-suggest-next-batch.sh: unrecognized argument: $1" >&2
       usage
@@ -240,6 +257,11 @@ if [ -n "$goal_arg" ] && [ "$MODE" = "alternatives" ]; then
   exit 2
 fi
 
+if [ "$DIAGNOSTICS_MODE" = true ] && [ "$MODE" = "alternatives" ]; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: --diagnostics is accepted for --next-batch only (got --diagnostics with --alternatives)." >&2
+  exit 2
+fi
+
 MAX_TASKS=8
 if [ -n "$max_tasks_arg" ]; then
   if ! [[ "$max_tasks_arg" =~ ^[0-9]+$ ]]; then
@@ -249,77 +271,109 @@ if [ -n "$max_tasks_arg" ]; then
   MAX_TASKS="$max_tasks_arg"
 fi
 
-# TARGET_WIDTH_FLOOR / TARGET_WIDTH_CEILING (Decision 5a): the advisory target band a rendered
-# batch's width aims for, strictly INSIDE the existing MAX_TASKS admission cap above. Advisory
-# for SELECTION only, never an admission gate: a genuinely narrow admissible pool still renders,
-# carrying its own stated reason (sub-step 4.4) rather than being forced wider or refused.
+# TARGET_WIDTH_FLOOR / TARGET_WIDTH_CEILING: the advisory target band rendered in
+# render_diagnostics_footer()'s "width vs. advisory target band" info, informational only --
+# never a selection or admission gate. Decision 2's milestone-wide widening always selects the
+# WIDEST admissible union (capped at MAX_TASKS); this band is no longer a short-circuit
+# threshold (the pre-widening per-candidate size-adjusted target machinery it used to gate is
+# retired along with the batch-at-a-time walk it belonged to).
 TARGET_WIDTH_FLOOR=3
 TARGET_WIDTH_CEILING=7
-
-# LARGE_TASK_SIZE_UNIT (Decision 5a): the aggregate candidate-size amount that shaves one task
-# off the ceiling end of the band in effective_target_for() below -- an operator-tunable
-# constant, not derived from any measured distribution. "Depending on how big the tasks are" is
-# part of the target, not a caveat on it: a batch of three large tasks must never be force-filled
-# toward the ceiling merely to hit a fixed count.
-LARGE_TASK_SIZE_UNIT=4
-
-# candidate_size_units(<task_num>): Decision 5a's per-candidate size estimate -- a plan's own
-# phase count where this task has a recorded plan artifact (the more specific, directly measured
-# signal), else the cardinality of its own declared file_scope (the breadth proxy every task
-# has, plan or not). Never 0: a task with neither a usable plan nor a file_scope still counts as
-# size 1, so the aggregate in effective_target_for() below is never spuriously dragged down by a
-# thin/undeclared task.
-candidate_size_units() {
-  local task_num="$1"
-  local plan_path size
-  plan_path=$(jq -r --argjson n "$task_num" '
-    .active_projects[] | select(.project_number == $n) | (.artifacts // [])
-    | map(select(.type == "plan")) | (last.path // "")
-  ' "$STATE_FILE" 2>/dev/null)
-  if [ -n "$plan_path" ] && [ -f "${PROJECT_ROOT}/${plan_path}" ]; then
-    size=$(grep -cE "$PHASE_HEADING_ERE" "${PROJECT_ROOT}/${plan_path}" 2>/dev/null) || size=0
-    if [ "$size" -gt 0 ] 2>/dev/null; then
-      echo "$size"
-      return 0
-    fi
-  fi
-  size=$(jq -r --argjson n "$task_num" '
-    .active_projects[] | select(.project_number == $n) | ((.file_scope // []) | length)
-  ' "$STATE_FILE" 2>/dev/null)
-  [[ "$size" =~ ^[0-9]+$ ]] || size=0
-  [ "$size" -lt 1 ] && size=1
-  echo "$size"
-}
-
-# effective_target_for(<task_num...>): Decision 5a -- shrinks TARGET_WIDTH_CEILING toward
-# TARGET_WIDTH_FLOOR as the given candidates' AGGREGATE size (sum of candidate_size_units()
-# over every member) grows, clamped to [TARGET_WIDTH_FLOOR, TARGET_WIDTH_CEILING]. This is the
-# single number sub-step 4.3's conditional short-circuit below compares a rendered batch's
-# actual width against. An empty candidate list returns TARGET_WIDTH_FLOOR (the most permissive
-# threshold: nothing to be narrow about yet).
-effective_target_for() {
-  local -a tasks=("$@")
-  if [ "${#tasks[@]}" -eq 0 ]; then
-    echo "$TARGET_WIDTH_FLOOR"
-    return 0
-  fi
-  local total=0 t unit
-  for t in "${tasks[@]}"; do
-    unit="$(candidate_size_units "$t")"
-    total=$((total + unit))
-  done
-  local shrink=$((total / LARGE_TASK_SIZE_UNIT))
-  local target=$((TARGET_WIDTH_CEILING - shrink))
-  [ "$target" -lt "$TARGET_WIDTH_FLOOR" ] && target="$TARGET_WIDTH_FLOOR"
-  [ "$target" -gt "$TARGET_WIDTH_CEILING" ] && target="$TARGET_WIDTH_CEILING"
-  echo "$target"
-}
 
 STATE_FILE="$PROJECT_ROOT/specs/state.json"
 if [ ! -f "$STATE_FILE" ] || ! jq -e . "$STATE_FILE" > /dev/null 2>&1; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: $STATE_FILE is missing or unparseable; cannot compute a suggestion." >&2
   exit 3
 fi
+
+# milestone_meta(<milestone_id>): Decision 1's milestone-metadata accessor -- an ordinary jq read
+# against STATE_FILE, like candidate_size_units() above, NOT a change to
+# lib/roadmap-entries-lib.sh (shared with other consumers, out of scope for this task). Prints
+# "title<TAB>aim" for the named milestone id, or nothing at all when no milestone has that id
+# (the caller's own `IFS=$'\t' read` then leaves both fields empty, never erroring).
+milestone_meta() {
+  local mid="$1"
+  jq -r --arg mid "$mid" '
+    ( (.roadmap_milestones // [])[] | select(.id == $mid) ) as $m
+    | [($m.title // ""), ($m.aim // "")] | @tsv
+  ' "$STATE_FILE" 2>/dev/null
+}
+
+# ── Footer accumulator globals (Part 2's diagnostics collapse) -- populated by
+#    suggest_from_roadmap_batches() and mode_next_batch()'s own fallback loop, read exactly once
+#    by render_diagnostics_footer() at the end of one mode_next_batch() invocation. Plain script
+#    globals, the same convention PROBE_CAP_HIT/AUTHORED_BATCH_FLAGS above already use. ─────────
+FOOTER_READY_TOTAL=0
+FOOTER_MILESTONE_ID=""
+FOOTER_BATCHES_TOTAL=0
+FOOTER_BATCHES_SKIPPED=0
+FOOTER_BATCHES_DEFERRED=0
+FOOTER_CRITERION_LABEL=""
+FOOTER_WIDTH=0
+
+# render_aim_header(): Decision 1's single aim-led opening -- milestone id/title/aim prose, then
+# the batch label, then the caller's own "/orchestrate ..." line (rendered separately,
+# immediately afterward, by suggest_from_candidates() itself -- this function never prints that
+# line). ONE shared definition, called from both the milestone path and the fallback path (Part
+# 1: "One render shape, defined once and shared, not two copies that can drift") -- the fallback
+# path substitutes its own one-sentence no-milestone statement for the aim/title.
+#   render_aim_header milestone <mid> <title> <aim> <batch_label>
+#   render_aim_header fallback <one_sentence_reason>
+render_aim_header() {
+  local mode="$1"; shift
+  echo ""
+  if [ "$mode" = "milestone" ]; then
+    local mid="$1" title="$2" aim="$3" batch_label="$4"
+    echo "${mid}: ${title}"
+    [ -n "$aim" ] && echo "${aim}"
+    if [ -n "$batch_label" ]; then
+      echo ""
+      echo "${batch_label}"
+    fi
+  else
+    local reason="$1"
+    echo "No milestone admissible: ${reason}"
+  fi
+}
+
+# render_diagnostics_footer(): Part 2's single compact footer line -- every mechanical detail
+# (the ready tally, batches checked/skipped/deferred, width vs. the advisory target band, which
+# fallback criterion rendered) collapses into here, plus Decision 4's condensed
+# admissible-when-suggested caveat. Always printed, diagnostics or not -- this is the one place
+# this information still lives by default; --diagnostics additionally restores the full
+# per-member/per-task detail ABOVE this line via the gated echo sites elsewhere in this script,
+# and is called out here as the remedy for a reader who wants it.
+# _join_sep(<sep> <item...>): joins every remaining argument with the (possibly multi-character)
+# separator $1. `local IFS='; '; ... "${arr[*]}"` joins with only IFS's FIRST character under
+# bash's own `$*` semantics, which would silently drop the space half of a "; " separator -- this
+# helper exists so render_diagnostics_footer() and suggest_from_roadmap_batches()'s batch-label
+# builder both get the real multi-character separator.
+_join_sep() {
+  local sep="$1"; shift
+  local out="" first=true a
+  for a in "$@"; do
+    if [ "$first" = true ]; then out="$a"; first=false; else out="${out}${sep}${a}"; fi
+  done
+  printf '%s' "$out"
+}
+
+render_diagnostics_footer() {
+  local -a parts=()
+  [ "$FOOTER_READY_TOTAL" -gt 0 ] && parts+=("${FOOTER_READY_TOTAL} ready candidate(s) this invocation")
+  if [ -n "$FOOTER_MILESTONE_ID" ]; then
+    parts+=("milestone ${FOOTER_MILESTONE_ID}: ${FOOTER_BATCHES_TOTAL} batch(es) checked, ${FOOTER_BATCHES_SKIPPED} skipped, ${FOOTER_BATCHES_DEFERRED} deferred")
+  fi
+  if [ -n "$FOOTER_CRITERION_LABEL" ]; then
+    parts+=("fallback criterion: ${FOOTER_CRITERION_LABEL}")
+  fi
+  if [ "$FOOTER_WIDTH" -gt 0 ]; then
+    parts+=("width ${FOOTER_WIDTH} vs. advisory target band ${TARGET_WIDTH_FLOOR}-${TARGET_WIDTH_CEILING}")
+  fi
+  parts+=("verified admissible when suggested, against the current queue/registry -- re-verify at dispatch time")
+  [ "$DIAGNOSTICS_MODE" = false ] && parts+=("run with --diagnostics for full per-task/per-batch detail")
+  echo ""
+  echo "($(_join_sep '; ' "${parts[@]}"))"
+}
 
 ADMIT_SCRIPT="${SCRIPT_DIR}/orchestrate-batch-admit.sh"
 if [ ! -f "$ADMIT_SCRIPT" ]; then
@@ -338,13 +392,6 @@ fi
 # The one accessor for the ordered authored-batch list (milestone shape, flat fallback).
 if ! . "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/roadmap-entries-lib.sh." >&2
-  exit 3
-fi
-# PHASE_HEADING_ERE (Decision 5a's candidate-size estimator, sub-step 4.2): the canonical
-# phase-heading pattern, sourced rather than re-derived, so a plan's phase count is counted the
-# same way every other phase-aware script in this repository counts it.
-if ! . "${SCRIPT_DIR}/lib/phase-heading-patterns.sh" 2>/dev/null; then
-  echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/phase-heading-patterns.sh." >&2
   exit 3
 fi
 
@@ -469,14 +516,13 @@ run_capture_stdout() {
 MAX_PROBE_INVOCATIONS=20
 PROBE_INVOCATION_COUNT=0
 
-# MAX_BATCH_OPTIONS (D1, Defect 2): the hard cap on how many distinct, labelled batch options
+# MAX_BATCH_OPTIONS (Decision 5): the hard cap on how many mechanical fallback options
 # mode_next_batch() (Mode A only -- Mode B's mode_alternatives() keeps its existing single-pool
-# behavior, per the plan's Non-Goals) renders in one invocation. Set to 3, one per
-# selection-doctrine criterion (shared territory, topic cohesion, graph width) that
-# select_candidates_for_criterion() implements. Bounded, more than one, each independently
-# probe-verified through the shared MAX_PROBE_INVOCATIONS budget below -- this constant never
-# raises that budget, it only bounds how many criteria get a turn at it.
-MAX_BATCH_OPTIONS=3
+# behavior, per the plan's Non-Goals) renders in one invocation, when the milestone-wide primary
+# source (header section (f)) renders nothing at all. Set to 1: the first selection-doctrine
+# criterion (shared territory, topic cohesion, graph width, tried in that order) to yield a
+# probe-verified set, never all three -- "one mechanical option, not three."
+MAX_BATCH_OPTIONS=1
 
 # PROBE_CAP_HIT: set true by run_candidate_round() the moment MAX_PROBE_INVOCATIONS is reached
 # (it already prints the explicit cap-reached line at that point). mode_next_batch()'s
@@ -608,181 +654,179 @@ read_roadmap_batches() {
   '
 }
 
-# ── suggest_from_roadmap_batches(): Mode A's primary candidate source (see header section (f)).
-#    Walks read_roadmap_batches() in authored order; for each batch, filters `task_ids` through
-#    task_is_ready() (Phase 1's shared readiness predicate — never a second one) WITHOUT calling
-#    probe_candidate_set() at all for an empty-filtered batch (zero probe cost). The first
-#    non-empty filtered batch is handed, unmodified, to suggest_from_candidates() — the same
-#    engine every other candidate source uses, so admissibility stays exclusively
-#    orchestrate-batch-admit.sh's per binding constraint (a).
-#
-#    $1: the caller's full ready-pool size (Decision 1, sub-step 4.3) -- used ONLY to judge
-#    whether a narrow render is "justified" (the admissible pool itself was smaller than
-#    TARGET_WIDTH_FLOOR), never to filter or select candidates.
-#
-#    Return codes (Decision 1's CONDITIONAL short-circuit, replacing the old unconditional
-#    "render once and exit 0" -- the caller, mode_next_batch(), must distinguish all three):
-#      0 - a batch rendered AND (its own width reached its own size-adjusted effective target,
-#          via effective_target_for(), OR the caller's ready pool was itself smaller than
-#          TARGET_WIDTH_FLOOR -- a justified narrow render). The caller must NOT also run the
-#          mechanical criteria for this invocation.
-#      1 - no authored batch exists at all (silent -- the absent/empty-array zero-probe skip),
-#          OR at least one authored batch was checked but none rendered (an explicit fallback
-#          line is printed in that second case only, naming how many batches were checked, how
-#          many were skipped as empty-filtered, and how many were probed but deferred). The
-#          caller falls through to the mechanical criteria, exactly as before this phase.
-#      2 - a batch rendered, but narrower than its own effective target AND the ready pool was
-#          not itself small -- an explicit, distinctly labelled line is printed (inside this
-#          function) naming why the mechanical options are ALSO about to be shown, then this
-#          function returns so the caller falls through into them.
-#    Checks PROBE_CAP_HIT after each probed batch and stops the walk via the existing
-#    cap-reached convention (the cap message itself is already printed inside
-#    run_candidate_round() — this function adds no second one). ───────────────────────────────
-# ── _render_omission_reasons(): prints one line per omitted member naming its readiness reason
-#    via task_readiness_reason() (Phase 2's additive READY_REASON classifier -- never a second
-#    jq pass), and a loudly-labelled FINDING line for any terminal member among them --
-#    deliverable (f)'s "flags terminal/not-ready members in an authored batch as a finding that
-#    names them" at this surface. $1 is the batch's 1-based ordinal (FINDING line only); the
-#    remaining args are the omitted task_ids. ─────────────────────────────────────────────────
+# ── _render_omission_reasons(): per-omitted-member readiness detail via task_readiness_reason()
+#    (Phase 2's additive READY_REASON classifier -- never a second jq pass). Full per-member
+#    detail prints ONLY under --diagnostics (Decision 3: routine readiness exclusions are
+#    mechanical diagnostics, collapsed into the footer's counts by default). A terminal OR
+#    absent (stale) member is DIFFERENT -- an authoring defect, not routine diagnostics -- so
+#    EACH keeps its own loud FINDING line above the footer regardless of --diagnostics. $1 is a
+#    label for the FINDING line (e.g. "milestone M12"); the remaining args are the omitted
+#    task_ids. ───────────────────────────────────────────────────────────────────────────────
 _render_omission_reasons() {
-  local batch_ordinal="$1"; shift
+  local label="$1"; shift
   local tid reason pred_full pred_num pred_status
-  local -a terminal_names=()
+  local -a terminal_names=() absent_names=()
   for tid in "$@"; do
     reason="$(task_readiness_reason "$tid")"
     case "$reason" in
       terminal:*)
-        echo "    - task ${tid}: terminal (${reason#terminal:}) -- never includable"
         terminal_names+=("$tid")
+        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: terminal (${reason#terminal:}) -- never includable"
         ;;
       status:*)
-        echo "    - task ${tid}: ${reason#status:} -- not ready for a fresh dispatch"
+        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: ${reason#status:} -- not ready for a fresh dispatch"
         ;;
       waiting:*)
         pred_full="${reason#waiting:}"
         pred_num="${pred_full%%(*}"
         pred_status="${pred_full#*(}"
         pred_status="${pred_status%)}"
-        echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- stays includable once that predecessor completes"
+        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- stays includable once that predecessor completes"
         ;;
       absent)
-        echo "    - task ${tid}: absent from active_projects (stale roadmap member)"
+        absent_names+=("$tid")
+        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: absent from active_projects (stale roadmap member)"
         ;;
       ready)
         if [ "$GOAL_KIND" = "topic" ] && ! _goal_in_scope "$tid"; then
-          echo "    - task ${tid}: goal:${GOAL_VALUE} -- ready, but outside this run's goal scope"
+          [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: goal:${GOAL_VALUE} -- ready, but outside this run's goal scope"
         else
-          echo "    - task ${tid}: ${reason}"
+          [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: ${reason}"
         fi
         ;;
       *)
-        echo "    - task ${tid}: ${reason}"
+        [ "$DIAGNOSTICS_MODE" = true ] && echo "    - task ${tid}: ${reason}"
         ;;
     esac
   done
   if [ "${#terminal_names[@]}" -gt 0 ]; then
     local IFS=', '
-    echo "  FINDING: authored roadmap batch ${batch_ordinal} lists terminal member(s) ${terminal_names[*]} -- roadmap authoring should drop them."
+    echo "  FINDING: ${label} lists terminal member(s) ${terminal_names[*]} -- roadmap authoring should drop them."
+    unset IFS
+  fi
+  if [ "${#absent_names[@]}" -gt 0 ]; then
+    local IFS=', '
+    echo "  FINDING: ${label} lists member(s) ${absent_names[*]} absent from active_projects (stale roadmap member(s)) -- roadmap authoring should drop them."
     unset IFS
   fi
   return 0
 }
 
+# ── suggest_from_roadmap_batches(): Decision 2's milestone-wide widening. The primary candidate
+#    source is the UNION of the chosen milestone's own ready members ACROSS ALL of its own
+#    batches (authored order, deduplicated, capped at MAX_TASKS) -- authored batches are now the
+#    ORDERING INPUT and the render label only, never the probe unit; there is no batch-at-a-time
+#    walk and no per-batch target-band short-circuit (Decision 1 "old" is retired -- the target
+#    band is informational, in the footer, never a selection gate). The chosen milestone is the
+#    --goal-matched one (GOAL_KIND=milestone) when given, else milestone_maturity_candidate().
+#    The union is handed, unmodified, to suggest_from_candidates() -- the SAME probe/edge-
+#    proposing chain every other candidate source uses, per binding constraint (a); a
+#    file_scope collision inside the union is sequenced by that chain's own edge-proposing pass,
+#    never excluded and never a reason to fall through to the mechanical fallback (Part 3).
+#    Sets FOOTER_* globals for render_diagnostics_footer() and renders render_aim_header() on
+#    the milestone path only -- the caller renders the fallback-path aim header itself, once,
+#    after this function returns 1, so the one-sentence reason is composed in exactly one place.
+#
+#    Return codes:
+#      0 - the milestone's ready union rendered (wholesale admit, or an ordered sequence/
+#          additive joint batch via the shared probe/edge-proposing chain). The caller must NOT
+#          also render the mechanical fallback.
+#      1 - nothing rendered: no milestone layer at all, every milestone closed, the chosen
+#          milestone has no (goal-filtered) batches, its ready union is empty, or its whole
+#          union probed to a stable defer. NO_MILESTONE_REASON is set to a one-sentence
+#          explanation for the caller's own render_aim_header("fallback", ...) call. ───────────
+NO_MILESTONE_REASON=""
 suggest_from_roadmap_batches() {
   local ready_pool_size="${1:-0}"
-  local batches_total=0 batches_skipped_empty=0 batches_deferred=0
-  local task_ids_csv description milestone_id ordinal flags_field tid effective_target
-  local -a task_ids=() filtered=() omitted=()
+  local batches_total=0 batches_skipped_empty=0
+  local task_ids_csv description milestone_id ordinal flags_field tid
+  local -a task_ids=() union_filtered=() union_omitted=() batch_descriptions=() batch_ordinals=()
+  declare -A union_seen=()
+  local target_mid="" target_title="" target_aim="" first_batch_flags=""
 
-  local goal_milestone_lc=""
-  [ "$GOAL_KIND" = "milestone" ] && goal_milestone_lc="$(printf '%s' "$GOAL_VALUE" | tr '[:upper:]' '[:lower:]')"
+  if [ "$GOAL_KIND" = "milestone" ]; then
+    target_mid="$GOAL_VALUE"
+  else
+    target_mid="$(milestone_maturity_candidate "$STATE_FILE")"
+  fi
 
-  while IFS=$'\t' read -r task_ids_csv milestone_id ordinal flags_field description; do
-    [ -z "$task_ids_csv" ] && continue
-    # A milestone goal filters read_roadmap_batches()'s output on this TSV field (header section
-    # (g)): a batch belonging to a DIFFERENT milestone is skipped before it is even counted --
-    # this is a WHICH-SETS-GET-PROBED narrowing, never a readiness exclusion, so it is never
-    # rendered as a "skipped (every member not ready)" line.
-    if [ -n "$goal_milestone_lc" ]; then
-      [ "$(printf '%s' "${milestone_id:-}" | tr '[:upper:]' '[:lower:]')" != "$goal_milestone_lc" ] && continue
-    fi
-    batches_total=$((batches_total + 1))
-
-    task_ids=()
-    IFS=',' read -ra task_ids <<< "$task_ids_csv"
-    filtered=()
-    omitted=()
-    for tid in "${task_ids[@]}"; do
-      [ -z "$tid" ] && continue
-      if task_is_ready "$tid" && _goal_in_scope "$tid"; then
-        filtered+=("$tid")
-      else
-        omitted+=("$tid")
-      fi
-    done
-
-    if [ "${#filtered[@]}" -eq 0 ]; then
-      batches_skipped_empty=$((batches_skipped_empty + 1))
-      echo "Authored roadmap batch ${batches_total}: skipped (every member not ready)."
-      _render_omission_reasons "$batches_total" "${task_ids[@]}"
-      continue
-    fi
-
-    echo ""
-    echo "Authored roadmap batch ${batches_total} -- ${description}:"
-    if [ -n "${milestone_id:-}" ] && [ "$milestone_id" != "-" ]; then
-      echo "  (milestone ${milestone_id}, batch ${ordinal})"
-    fi
-    if [ "${#omitted[@]}" -gt 0 ]; then
-      echo "  omitted member(s) -- not part of the command below, each with its own reason:"
-      _render_omission_reasons "$batches_total" "${omitted[@]}"
-    fi
-
-    if [ "$flags_field" = "-" ]; then
-      AUTHORED_BATCH_FLAGS=""
-    else
-      AUTHORED_BATCH_FLAGS="$flags_field"
-    fi
-    if suggest_from_candidates "${filtered[@]}"; then
-      effective_target="$(effective_target_for "${filtered[@]}")"
-      if [ "${#filtered[@]}" -ge "$effective_target" ]; then
-        return 0
-      fi
-      if [ "$ready_pool_size" -lt "$TARGET_WIDTH_FLOOR" ]; then
-        # Decision 5b: a single-task (or otherwise below-floor) render must be able to state
-        # that it is correct, not read as a silent selection failure -- the admissible pool
-        # itself is the limiting factor here, not this batch's own composition.
-        echo "  (width ${#filtered[@]} against a ready pool of only ${ready_pool_size} task(s)"
-        echo "   repository-wide, itself below the target floor of ${TARGET_WIDTH_FLOOR} -- this"
-        echo "   narrow render is correct: the admissible pool is genuinely exhausted, not a"
-        echo "   selection failure.)"
-        return 0
-      fi
-      echo ""
-      echo "The authored batch above renders only ${#filtered[@]} task(s), narrower than its"
-      echo "own size-adjusted target of ${effective_target} (band: floor ${TARGET_WIDTH_FLOOR}, ceiling"
-      echo "${TARGET_WIDTH_CEILING}), and the ready pool itself is not that narrow -- also showing"
-      echo "the mechanical selection-doctrine options below, distinctly labelled."
-      return 2
-    fi
-    batches_deferred=$((batches_deferred + 1))
-    echo "  (probed but not rendered: every candidate in this batch's ready subset deferred"
-    echo "   against the real admission check this round -- continuing to the next authored"
-    echo "   batch, or the mechanical options, below.)"
-
-    if [ "$PROBE_CAP_HIT" = true ]; then
-      break
-    fi
-  done < <(read_roadmap_batches)
-
-  if [ "$batches_total" -eq 0 ]; then
+  if [ -z "$target_mid" ]; then
+    NO_MILESTONE_REASON="no open (non-closed) milestone is declared in specs/state.json's roadmap_milestones (absent, every milestone closed, or a flat roadmap_batches store with no milestone layer at all)."
     return 1
   fi
 
-  echo ""
-  echo "No authored roadmap batch admissible: checked ${batches_total} authored batch(es)"
-  echo "(${batches_skipped_empty} skipped as empty-filtered, ${batches_deferred} probed but"
-  echo "deferred); falling back to the mechanical selection-doctrine options below."
+  IFS=$'\t' read -r target_title target_aim <<< "$(milestone_meta "$target_mid")"
+  local target_mid_lc
+  target_mid_lc="$(printf '%s' "$target_mid" | tr '[:upper:]' '[:lower:]')"
+
+  while IFS=$'\t' read -r task_ids_csv milestone_id ordinal flags_field description; do
+    [ -z "$task_ids_csv" ] && continue
+    [ "$(printf '%s' "${milestone_id:-}" | tr '[:upper:]' '[:lower:]')" != "$target_mid_lc" ] && continue
+    batches_total=$((batches_total + 1))
+    batch_ordinals+=("$ordinal")
+    batch_descriptions+=("$description")
+    if [ "$flags_field" != "-" ] && [ -z "$first_batch_flags" ]; then
+      first_batch_flags="$flags_field"
+    fi
+
+    task_ids=()
+    IFS=',' read -ra task_ids <<< "$task_ids_csv"
+    local batch_had_ready=false
+    for tid in "${task_ids[@]}"; do
+      [ -z "$tid" ] && continue
+      [ -n "${union_seen[$tid]:-}" ] && continue
+      if task_is_ready "$tid" && _goal_in_scope "$tid"; then
+        union_filtered+=("$tid")
+        union_seen["$tid"]=1
+        batch_had_ready=true
+      else
+        union_omitted+=("$tid")
+      fi
+    done
+    [ "$batch_had_ready" = false ] && batches_skipped_empty=$((batches_skipped_empty + 1))
+  done < <(read_roadmap_batches)
+
+  FOOTER_MILESTONE_ID="$target_mid"
+  FOOTER_BATCHES_TOTAL="$batches_total"
+  FOOTER_BATCHES_SKIPPED="$batches_skipped_empty"
+
+  if [ "$batches_total" -eq 0 ]; then
+    NO_MILESTONE_REASON="milestone ${target_mid} has no authored batch at all."
+    return 1
+  fi
+
+  if [ "${#union_omitted[@]}" -gt 0 ]; then
+    _render_omission_reasons "milestone ${target_mid}" "${union_omitted[@]}"
+  fi
+
+  if [ "${#union_filtered[@]}" -eq 0 ]; then
+    NO_MILESTONE_REASON="milestone ${target_mid} has zero ready member across its ${batches_total} authored batch(es) this round."
+    return 1
+  fi
+
+  if [ "${#union_filtered[@]}" -gt "$MAX_TASKS" ]; then
+    union_filtered=("${union_filtered[@]:0:$MAX_TASKS}")
+  fi
+  FOOTER_WIDTH="${#union_filtered[@]}"
+
+  local batch_label i
+  local -a label_parts=()
+  for i in "${!batch_ordinals[@]}"; do
+    label_parts+=("batch ${batch_ordinals[$i]}: ${batch_descriptions[$i]}")
+  done
+  batch_label="Next batch for ${target_mid} ($(_join_sep '; ' "${label_parts[@]}"))"
+
+  render_aim_header milestone "$target_mid" "$target_title" "$target_aim" "$batch_label"
+
+  AUTHORED_BATCH_FLAGS="$first_batch_flags"
+  if suggest_from_candidates "${union_filtered[@]}"; then
+    return 0
+  fi
+
+  FOOTER_BATCHES_DEFERRED=1
+  NO_MILESTONE_REASON="milestone ${target_mid}'s ready union (${#union_filtered[@]} task(s)) was probed but every candidate deferred this round."
+  echo "  (probed but not rendered: milestone ${target_mid}'s whole ready union deferred against"
+  echo "   the real admission check this round -- falling back to the mechanical option below.)"
   return 1
 }
 
@@ -1118,9 +1162,12 @@ render_external_prerequisites() {
 
 # ── render_verdict_evidence(): one line per verdict, "admit" or "defer" with its reason —
 #    shared rendering helper used by both Mode A's admitted-set evidence and Mode B's
-#    alternative-evidence. Calls render_external_prerequisites() after EACH task line, admit or
-#    defer alike -- the field is purely advisory, so it is shown regardless of the verdict it
-#    rode in on. ───────────────────────────────────────────────────────────────────────────────
+#    alternative-evidence. Per-task admit/defer lines print ONLY under --diagnostics (Part 2:
+#    the admitted set is already named, completely, by the rendered "/orchestrate ..." line
+#    itself, so the per-task bullet is mechanical diagnostics by default, not new information).
+#    render_external_prerequisites() is called after EACH task UNCONDITIONALLY, admit or defer
+#    alike and diagnostics or not -- an external prerequisite is substantive, advisory content,
+#    never mechanical diagnostics, so it is never gated behind --diagnostics. ──────────────────
 render_verdict_evidence() {
   local verdicts_ndjson="$1"
   local line tn decision reason
@@ -1128,11 +1175,13 @@ render_verdict_evidence() {
     [ -z "$line" ] && continue
     tn=$(echo "$line" | jq -r '.task_number')
     decision=$(echo "$line" | jq -r '.decision')
-    if [ "$decision" = "admit" ]; then
-      echo "  - task ${tn}: admit"
-    else
-      reason=$(echo "$line" | jq -r '.reason // .defer_reason // "deferred"')
-      echo "  - task ${tn}: defer (${reason})"
+    if [ "$DIAGNOSTICS_MODE" = true ]; then
+      if [ "$decision" = "admit" ]; then
+        echo "  - task ${tn}: admit"
+      else
+        reason=$(echo "$line" | jq -r '.reason // .defer_reason // "deferred"')
+        echo "  - task ${tn}: defer (${reason})"
+      fi
     fi
     render_external_prerequisites "$tn"
   done <<< "$verdicts_ndjson"
@@ -1407,9 +1456,6 @@ suggest_from_candidates() {
       [ -n "$AUTHORED_BATCH_FLAGS" ] && __orch_cmd="${__orch_cmd} ${AUTHORED_BATCH_FLAGS}"
       echo "$__orch_cmd"
       render_verdict_evidence "$ROUND_LAST_VERDICTS"
-      echo "  (verified admissible when suggested, against the current queue/registry;"
-      echo "   re-run this suggester, or re-dispatch and let the real admission check at"
-      echo "   dispatch time, to re-verify before acting)"
       return 0
     elif [ "$round_rc" -eq 9 ]; then
       return 1
@@ -1455,9 +1501,7 @@ suggest_from_candidates() {
         echo "$__orch_cmd"
         render_verdict_evidence "$ROUND_LAST_VERDICTS"
         echo "  (additive to the ordered sequence(s) above -- a colliding pair is never a"
-        echo "   replacement for a joint batch. Verified admissible when suggested, against"
-        echo "   the current queue/registry; re-run this suggester, or re-dispatch and let"
-        echo "   the real admission check at dispatch time, to re-verify before acting)"
+        echo "   replacement for a joint batch.)"
         return 0
       elif [ "$round_rc" -eq 9 ]; then
         break
@@ -1494,19 +1538,17 @@ suggest_from_pool() {
 }
 
 # ── mode_next_batch(): Mode A. Pool = the full ready pool. Read-only: specs/state.json is
-#    never written in this default (non-`--write-edges`) form.
-#
-#    Defect 2 fix: renders up to MAX_BATCH_OPTIONS distinct, labelled, probe-verified batch
-#    options -- one per selection-doctrine criterion (shared territory, topic cohesion, graph
-#    width), each independently selected via select_candidates_for_criterion() (criterion-only,
-#    no cross-criterion exclusion -- see that function's header) and independently probed via
-#    suggest_from_candidates(). A criterion whose own candidate pool is empty is skipped; an
-#    option whose candidate SET duplicates an already-rendered option's set is skipped rather
-#    than printed twice (D1). PROBE_INVOCATION_COUNT/MAX_PROBE_INVOCATIONS stay the one shared
-#    counter and cap across all three options (D2); reaching the cap mid-render prints the
-#    existing explicit cap-reached line (from inside run_candidate_round) plus one additional
-#    line stating the option list was cut short by the cap, retains whatever already rendered,
-#    and stops -- never a silent truncation of the option list. ───────────────────────────────
+#    never written in this default (non-`--write-edges`) form. Opens with the chosen
+#    milestone's aim (header section (f)); when nothing renders from that primary source, opens
+#    with the one-sentence no-milestone reason instead, then tries exactly ONE mechanical
+#    fallback option (Decision 5): the first selection-doctrine criterion (shared territory,
+#    topic cohesion, graph width, tried in that order via select_candidates_for_criterion() --
+#    criterion-only, no cross-criterion exclusion, see that function's header) to yield a
+#    probe-verified set via suggest_from_candidates(), never all three. A criterion whose own
+#    candidate pool is empty is skipped. PROBE_INVOCATION_COUNT/MAX_PROBE_INVOCATIONS stay the
+#    one shared counter and cap; reaching it mid-render prints the existing explicit
+#    cap-reached line (from inside run_candidate_round) plus one additional line, and stops.
+#    Always closes with render_diagnostics_footer()'s single compact line. ────────────────────
 # ── snb_present_verdict_or_exit(): the shared whole-invocation verdict (same predicate the live
 #    cycle uses, via the presentation-only wrapper -- never a second copy), called up front by
 #    BOTH mode_next_batch() and mode_alternatives() before either renders any batch. A refusing
@@ -1584,6 +1626,8 @@ mode_next_batch() {
     [ "${#ready[@]}" -eq 1 ] && [ -z "${ready[0]}" ] && ready=()
   fi
 
+  FOOTER_READY_TOTAL="${#ready[@]}"
+
   if [ "${#ready[@]}" -eq 0 ]; then
     if [ -n "$GOAL_KIND" ]; then
       echo "No suggestible batch: --goal '${GOAL_VALUE}' (${GOAL_KIND}) matched, but zero ready"
@@ -1595,24 +1639,27 @@ mode_next_batch() {
     exit 0
   fi
 
-  # Primary candidate source (header section (f)): walk the authored roadmap_batches in order
-  # before trying the mechanical selection-doctrine criteria. Decision 1 (CONDITIONAL
-  # short-circuit, sub-step 4.3): rc 0 means the rendered batch reached its own size-adjusted
-  # target (or the ready pool was itself too small to ask for more) -- stop, the mechanical
-  # criteria are NOT also rendered. rc 1 (nothing rendered) or rc 2 (rendered, but narrower than
-  # target, with its own explanatory line already printed by the function) both fall through
-  # into the mechanical criteria below, exactly as rc 1 alone used to.
+  # Primary candidate source (header section (f), Decision 2): the chosen milestone's own
+  # ready-member union, widened across all its batches. rc 0 means it rendered -- stop, the
+  # mechanical fallback (Decision 5) is NOT also rendered. rc 1 means nothing rendered at all;
+  # NO_MILESTONE_REASON names why, and execution falls through to the single mechanical option.
   local roadmap_rc=0
   suggest_from_roadmap_batches "${#ready[@]}" || roadmap_rc=$?
   if [ "$roadmap_rc" -eq 0 ]; then
+    render_diagnostics_footer
     exit 0
   fi
+
+  render_aim_header fallback "$NO_MILESTONE_REASON"
 
   declare -A criterion_label=(
     [territory]="shared territory -- a file_scope territory-mandatory group"
     [topic]="topic cohesion -- a shared-topic group"
     [width]="graph width -- the widest independent set in the ready pool"
   )
+  # Decision 5: ONE mechanical option, not three -- the first criterion (territory -> topic ->
+  # width, MAX_BATCH_OPTIONS=1) yielding a probe-verified set. The criterion label is recorded
+  # in the footer only, never as an "Option N -- ..." header above it.
   local -a criteria=(territory topic width)
   local -a rendered_set_csvs=()
   local criterion options_rendered=0 any_option_rendered=false
@@ -1636,23 +1683,21 @@ mode_next_batch() {
       continue
     fi
 
-    echo ""
-    echo "Option $((options_rendered + 1)) -- ${criterion_label[$criterion]}:"
     # A mechanically selected criterion never inherits an authored batch's flags (Decision 6a).
     AUTHORED_BATCH_FLAGS=""
     if suggest_from_candidates "${crit_candidates[@]}"; then
       any_option_rendered=true
       rendered_set_csvs+=("$csv")
       options_rendered=$((options_rendered + 1))
+      FOOTER_CRITERION_LABEL="${criterion_label[$criterion]}"
+      FOOTER_WIDTH="${#crit_candidates[@]}"
     fi
 
     if [ "$PROBE_CAP_HIT" = true ]; then
       echo ""
       echo "Batch-option search stopped: the shared probe-invocation cap was reached while"
-      echo "rendering option $((options_rendered)); the option list is cut short by the cap"
-      echo "rather than silently truncated. ${options_rendered} option(s) above were rendered"
-      echo "before the cap was reached. Re-run the suggester to continue from a fresh cap"
-      echo "budget."
+      echo "rendering the mechanical option; it is cut short by the cap rather than silently"
+      echo "truncated. Re-run the suggester to continue from a fresh cap budget."
       break
     fi
   done
@@ -1669,13 +1714,7 @@ mode_next_batch() {
       echo "deferring condition(s) clear."
     fi
   fi
-  # Decision 5b: a brief, honest summary of the mechanical pass's own scale -- how many
-  # admissible (ready) candidates existed in total, and how many options actually rendered --
-  # so a thin result (e.g. a single rendered option, or none) reads as a measured outcome
-  # rather than unexplained silence.
-  echo ""
-  echo "Summary: ${#ready[@]} ready candidate(s) total this invocation; ${options_rendered} of a"
-  echo "possible ${MAX_BATCH_OPTIONS} selection-doctrine option(s) rendered above."
+  render_diagnostics_footer
   exit 0
 }
 

@@ -44,7 +44,7 @@ next_project_number: 926
 906 [NOT STARTED] — Give verify-touched.sh a real coverage answer for a Lean...
 918 [PARTIAL] — Move the task-number check off every edit, and speed up the...
   └─ 923 [NOT STARTED] — Rank and land the agent system's remaining latency...
-924 [PLANNED] — Next-batch surfaces lead with the milestone's aim and the...
+924 [IMPLEMENTING] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [NOT STARTED] — Suggest the dependency-closed sequence batch, not only the...
 
 ### Sapience
@@ -75,7 +75,7 @@ next_project_number: 926
 
 ### 925. Suggest the dependency-closed sequence batch, not only the ready-now pool
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #924 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 924
@@ -97,7 +97,7 @@ DONE WHEN: on a chain-shaped graph the suggester's primary rendering is the depe
 ---
 
 ### 924. Next-batch surfaces lead with the milestone's aim and the widest batch serving it
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 919

@@ -10,18 +10,40 @@
 # off the end (e); no copy of the admission predicate exists anywhere in the new script's
 # source, and the real schema document's own Complete JSON Schema section stays untouched (f);
 # and the alternatives search's probe-invocation cap is honored and rendered explicitly, never
-# silently truncated (g). Mode A's roadmap-aware candidate source is covered by: a clean
-# authored batch renders with its description, suppressing the mechanical options (k); the
-# no-roadmap-key and empty-batch-array paths both fall through to the mechanical render
-# with zero roadmap-walk output, asserted independently (l, m); every authored batch unready
-# produces an explicit fallback line naming the batches checked before the mechanical options
-# render (n); a first empty-filtered batch's skip is visible even when a later batch succeeds
-# (o); a proper-subset filtered batch names its omitted member rather than presenting the
-# subset as the whole batch (p); a stale task_id absent from active_projects is treated as
-# not-ready, never silently admitted (q); an authored batch with an internal file_scope
-# collision renders through the same unmodified ordered-sequence engine, no new collision code
-# path (r); and the highest-numbered ready-pool-scan task having an unmet dependency on the
-# last line build_ready_set() reads never silently aborts the whole script under set -e (s).
+# silently truncated (g). Decision 5's single mechanical option (never three) is covered by:
+# a fixture shaped so territory, topic, and width would each select a different set renders
+# exactly the first (territory), the others never tried (i); the shared probe cap exhausted
+# within that one option's own shrink-and-retry rounds is rendered explicitly, and never
+# reaches a second criterion (j).
+#
+# The aim-led, milestone-wide primary source (header section (f)) is covered by: the aim
+# header (milestone id/title/aim prose, then the batch label) opens the render, and the
+# mechanical fallback never also renders on success (k); the one-sentence no-milestone
+# fallback precedes the single mechanical option when no milestone layer exists at all (l), a
+# milestone exists but is batch-less (m), or every milestone is closed (ii); the footer names
+# how many batches were checked/skipped when the whole union has zero ready member, and the
+# mechanical option still renders over a separate ready task (n); the footer collapse itself --
+# no band arithmetic, selection-doctrine option header, per-task verdict, or skip line above
+# the footer by default (n2); Decision 2's widening -- the union draws from EVERY one of the
+# milestone's own batches, never a batch-at-a-time walk, and the batch label names all of them
+# even when only one contributed a ready member (o); a proper-subset union omits a not-ready
+# member silently by default and restores its reason under --diagnostics (p); an absent
+# (stale) member keeps a loud FINDING line regardless of --diagnostics (q); an internal
+# file_scope collision inside the union is sequenced by the existing edge-proposing engine,
+# never excluded and never a fallthrough to the mechanical option (r); the highest-numbered
+# ready-pool-scan task having an unmet dependency on the last line build_ready_set() reads
+# never silently aborts the whole script under set -e (s); a flat roadmap_batches store (no
+# milestone layer) takes the SAME one-sentence fallback as the absent-key case, never a
+# dedicated render of its own (t); a closed milestone is skipped in favor of the next open one
+# (u); an authored batch's own `flags` render on its joint line when the milestone union
+# succeeds alone (v); a DEFERRED milestone's own flags never leak into the mechanical
+# fallback's command (w); a probed-but-nothing-rendered union states why explicitly (aa); a
+# terminal member's FINDING line and a waiting member's own predecessor-naming detail (under
+# --diagnostics) coexist with the ready members actually rendered (cc); and Decision 2's
+# one-milestone-only pinning is covered by the milestone-completing-preference fixtures: the
+# candidate milestone's own union renders, a different milestone's ready batch is never even
+# walked (gg); a batch-less candidate milestone falls through to the GENERIC mechanical
+# fallback over the whole ready pool, never to a different milestone's own batch (hh).
 #
 # Structural model: scripts/tests/test-orchestrate-conclusion-aggregate.sh (set -uo pipefail,
 # pass()/fail()/info() helpers, PASSED/FAILED integer counters, exit 0 all-pass / 1 any-fail /
@@ -312,12 +334,8 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 3 not_started '["agent-system/extensions/core/a3"]' '[]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate' \
-    && echo "$out" | grep -q 'task 1: admit' \
-    && echo "$out" | grep -q 'task 2: admit' \
-    && echo "$out" | grep -q 'task 3: admit'; then
-    common_test_pass "(a) happy path: a clean disjoint ready set admits wholesale, every member shown as admit"
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 1,2,3$'; then
+    common_test_pass "(a) happy path: a clean disjoint ready set admits wholesale, every member named in the rendered command"
   else
     common_test_fail "(a) happy path: rc=$rc -- $out"
   fi
@@ -348,7 +366,7 @@ SID="sess_test_$$_suggest"
   scratch="$(build_scratch)"
   add_task "$scratch" 10 researched '["agent-system/extensions/core/shared-territory"]' '[]'
   add_task "$scratch" 11 researched '["agent-system/extensions/core/shared-territory"]' '[]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges --diagnostics)"
   rc=$?
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -q 'edge written' \
@@ -379,7 +397,7 @@ SID="sess_test_$$_suggest"
   scratch="$(build_scratch)"
   add_task "$scratch" 20 not_started '["agent-system/extensions/core/shared-territory-ns"]' '[]'
   add_task "$scratch" 21 not_started '["agent-system/extensions/core/shared-territory-ns"]' '[]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges --diagnostics)"
   rc=$?
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -q 'edge written' \
@@ -418,13 +436,13 @@ SID="sess_test_$$_suggest"
 
   out_a="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   out_b="$(run_suggest "$scratch" --alternatives --session-id "$SID")"
-  if echo "$out_a" | grep -q 'task 30: admit' && echo "$out_a" | grep -q 'task 31: admit'; then
+  if echo "$out_a" | grep -qE '^/orchestrate [0-9,]*\b30\b[0-9,]*$' && echo "$out_a" | grep -qE '^/orchestrate [0-9,]*\b31\b[0-9,]*$'; then
     common_test_pass "(c.1) Mode A (queue-unaware) proposes the obvious batch, which includes the queue-covered tasks"
   else
     common_test_fail "(c.1) Mode A did not propose tasks 30/31 as expected -- $out_a"
   fi
   if ! echo "$out_b" | grep -q 'task 30' && ! echo "$out_b" | grep -q 'task 31' \
-    && echo "$out_b" | grep -q 'task 32: admit' && echo "$out_b" | grep -q 'task 33: admit'; then
+    && echo "$out_b" | grep -qE '^/orchestrate (32,33|33,32)$'; then
     common_test_pass "(c.2) Mode B excludes the live-queue-covered tasks (30,31) and surfaces a disjoint set (32,33) instead"
   else
     common_test_fail "(c.2) Mode B did not surface the expected disjoint alternative -- $out_b"
@@ -447,8 +465,8 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 21 planned 'null' '[]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 20: admit' && ! echo "$out" | grep -q 'task 21: admit'; then
-    common_test_pass "(d) absent-file_scope: the designated (lowest-numbered) absent-scope candidate admits; the other defers and is dropped this round, not forced through"
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 20$' && ! echo "$out" | grep -qE '\b21\b'; then
+    common_test_pass "(d) absent-file_scope: the designated (lowest-numbered) absent-scope candidate admits alone; the other defers and is dropped this round, not forced through"
   else
     common_test_fail "(d) absent-file_scope: rc=$rc -- $out"
   fi
@@ -551,10 +569,12 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Case (i): Defect 2 acceptance -- a ready pool shaped so the territory, topic, and width
-# criteria each select a different candidate set. Asserts two or more distinct labelled
-# options render, each carrying its own admit evidence, and no two options render the
-# identical task list.
+# Case (i): Decision 5 acceptance -- "one mechanical option, not three". A ready pool shaped
+# so the territory, topic, and width criteria would EACH select a different candidate set (the
+# same fixture case (i) used before this task narrowed the fallback to one option) renders
+# EXACTLY the first criterion in order (territory), never a second or third option for topic
+# (62-64) or width (65) -- those members never appear anywhere in the output. The footer names
+# the one criterion that rendered.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -566,23 +586,23 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 65 not_started '["agent-system/extensions/core/i-width-65"]' '[]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  option_count=$(echo "$out" | grep -cE '^Option [0-9]+ -- ')
-  admit_count=$(echo "$out" | grep -cE 'task [0-9]+: admit')
-  dup_joint=false
-  joint_lines="$(echo "$out" | grep -E '^/orchestrate [0-9]+(,[0-9]+)*$' | sort -u | wc -l)"
-  joint_lines_raw="$(echo "$out" | grep -cE '^/orchestrate [0-9]+(,[0-9]+)*$')"
-  [ "$joint_lines" -lt "$joint_lines_raw" ] && dup_joint=true
-  if [ "$rc" -eq 0 ] && [ "$option_count" -ge 2 ] && [ "$admit_count" -ge 1 ] && [ "$dup_joint" = false ]; then
-    common_test_pass "(i) Defect 2: two or more distinct labelled options render, each with its own admit evidence, no two carrying an identical joint-line task list"
+  criterion_lines=$(echo "$out" | grep -cF 'fallback criterion:')
+  if [ "$rc" -eq 0 ] && [ "$criterion_lines" -eq 1 ] \
+    && echo "$out" | grep -qF 'fallback criterion: shared territory' \
+    && echo "$out" | grep -q '60, then 61' \
+    && ! echo "$out" | grep -q '62' && ! echo "$out" | grep -q '63' \
+    && ! echo "$out" | grep -q '64' && ! echo "$out" | grep -q '65'; then
+    common_test_pass "(i) Decision 5: exactly one mechanical option (shared territory) renders; the topic (62-64) and width (65) criteria are never tried"
   else
-    common_test_fail "(i) Defect 2: rc=$rc option_count=$option_count admit_count=$admit_count dup_joint=$dup_joint -- $out"
+    common_test_fail "(i) Decision 5 one-option: rc=$rc criterion_lines=$criterion_lines -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (j): Defect 2's budget constraint -- the shared probe-invocation cap, driven to
-# exhaustion mid-multi-option-render, produces the existing explicit cap-reached line AND the
-# multi-option loop's own "cut short by the cap" line, retaining whatever already rendered.
+# Case (j): the shared probe-invocation cap, driven to exhaustion WITHIN the single mechanical
+# option's own shrink-and-retry rounds, is rendered explicitly and never silently truncated --
+# and, since Decision 5 tries only one criterion, no second criterion is ever reached once the
+# cap fires (there is no "Option 2" left to try in the first place).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -595,18 +615,19 @@ SID="sess_test_$$_suggest"
   rc=$?
   if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'probe-invocation cap' \
     && echo "$out" | grep -q 'Batch-option search stopped' \
-    && echo "$out" | grep -q '70, then 71'; then
-    common_test_pass "(j) Defect 2 budget: the shared probe cap, exhausted mid-multi-option-render, is rendered explicitly and retains the option(s) already rendered"
+    && echo "$out" | grep -q '70, then 71' \
+    && ! echo "$out" | grep -q 'fallback criterion: topic'; then
+    common_test_pass "(j) probe cap within the single mechanical option: rendered explicitly; the topic criterion is never reached"
   else
-    common_test_fail "(j) Defect 2 budget: rc=$rc -- $out"
+    common_test_fail "(j) probe cap budget: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (k): roadmap-walk acceptance -- a clean authored batch, all members ready and disjoint.
-# The batch renders, its description appears, and the mechanical "Option 1 -- shared
-# territory" header does NOT (the roadmap source suppresses the mechanical criteria on
-# success, per header section (f)).
+# Case (k): the aim-led render (DONE WHEN dimension 1) -- a clean authored batch, all members
+# ready and disjoint. The aim header opens with the milestone id/title, the aim prose, and the
+# batch label (naming the batch's own description); the joint command follows; and the
+# mechanical fallback never renders on success (no "fallback criterion:" in the footer).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -616,22 +637,22 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1' \
-    && echo "$out" | grep -q 'Case k roadmap batch' \
-    && echo "$out" | grep -q '(milestone M1, batch 1)' \
-    && echo "$out" | grep -q 'task 100: admit' \
-    && echo "$out" | grep -q 'task 101: admit' \
-    && ! echo "$out" | grep -q 'Option 1 -- shared territory'; then
-    common_test_pass "(k) clean authored batch: renders with its description and admit evidence, mechanical options suppressed on success"
+    && echo "$out" | grep -q '^M1: Fixture milestone$' \
+    && echo "$out" | grep -q '^Fixture aim$' \
+    && echo "$out" | grep -qF 'Next batch for M1 (batch 1: Case k roadmap batch)' \
+    && echo "$out" | grep -q '^/orchestrate 100,101$' \
+    && ! echo "$out" | grep -qF 'fallback criterion:'; then
+    common_test_pass "(k) aim-led render: milestone id/title, aim prose, and batch label open the render; the joint command follows; the mechanical fallback never also renders"
   else
-    common_test_fail "(k) clean authored batch: rc=$rc -- $out"
+    common_test_fail "(k) aim-led render: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (l): no roadmap key in either shape -- mechanical render fires exactly as today, zero
-# roadmap-walk output at all (regression guard for the pre-existing cases' fixture shape,
-# which never sets a roadmap key).
+# Case (l): the no-milestone fallback's one-sentence statement (DONE WHEN dimension 4) -- no
+# roadmap key in either shape. The fallback states, in one sentence, why no milestone is
+# admissible, BEFORE the single mechanical option renders; no "Next batch for" aim-header batch
+# label (that is the milestone path's own text) ever appears.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -641,20 +662,18 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'task 110: admit' \
-    && echo "$out" | grep -q 'task 111: admit' \
-    && echo "$out" | grep -q 'task 112: admit' \
-    && ! echo "$out" | grep -q 'Authored roadmap batch' \
-    && ! echo "$out" | grep -q 'No authored roadmap batch admissible'; then
-    common_test_pass "(l) roadmap_batches key absent: mechanical render fires exactly as today, zero roadmap-walk output"
+    && echo "$out" | grep -q '^No milestone admissible: ' \
+    && echo "$out" | grep -q '^/orchestrate 110,111,112$' \
+    && ! echo "$out" | grep -qF 'Next batch for'; then
+    common_test_pass "(l) roadmap_milestones key absent: the one-sentence no-milestone statement precedes the single mechanical option"
   else
-    common_test_fail "(l) roadmap_batches key absent: rc=$rc -- $out"
+    common_test_fail "(l) roadmap_milestones key absent: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (m): an open milestone with batches: [] -- the identical zero-probe, zero-output fallback as the
-# absent-key case, asserted independently per the acceptance criterion's own split.
+# Case (m): an open (candidate) milestone with batches: [] -- a DIFFERENT no-milestone reason
+# from case (l) (named batch-less, not absent-layer), same fallback shape.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -663,19 +682,19 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'task 120: admit' \
-    && ! echo "$out" | grep -q 'Authored roadmap batch' \
-    && ! echo "$out" | grep -q 'No authored roadmap batch admissible'; then
-    common_test_pass "(m) roadmap_batches: []: identical zero-output fallback, asserted independently of the absent-key case"
+    && echo "$out" | grep -qF 'No milestone admissible: milestone M1 has no authored batch at all.' \
+    && echo "$out" | grep -q '^/orchestrate 120$'; then
+    common_test_pass "(m) roadmap_milestones batches: []: the no-milestone reason names the batch-less milestone specifically"
   else
-    common_test_fail "(m) roadmap_batches: []: rc=$rc -- $out"
+    common_test_fail "(m) roadmap_milestones batches: []: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (n): every authored batch's filtered set is empty (both members not ready) -- the
-# explicit "no authored batch admissible" fallback line names the batches checked, and the
-# mechanical options (over a SEPARATE ready task) then render.
+# Case (n): every authored batch's UNION has zero ready member (both members not ready) --
+# the no-milestone reason names the milestone and how many batches were checked (footer:
+# "2 batch(es) checked, 2 skipped"), and the mechanical option (over a SEPARATE ready task)
+# then renders.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -686,18 +705,32 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'No authored roadmap batch admissible: checked 2 authored batch' \
-    && echo "$out" | grep -q 'task 132: admit'; then
-    common_test_pass "(n) every authored batch unready: explicit fallback line names batches checked, mechanical options then render"
+    && echo "$out" | grep -qF 'No milestone admissible: milestone M1 has zero ready member across its 2 authored batch(es) this round.' \
+    && echo "$out" | grep -qF '2 batch(es) checked, 2 skipped' \
+    && echo "$out" | grep -q '^/orchestrate 132$'; then
+    common_test_pass "(n) every authored batch unready: the reason names the milestone and the checked/skipped counts; the mechanical option then renders"
   else
     common_test_fail "(n) every authored batch unready: rc=$rc -- $out"
+  fi
+  # Footer collapse (DONE WHEN dimension 2): neither band arithmetic, a selection-doctrine
+  # "Option N -- ..." header, a per-task admit/defer bullet, nor an "Authored roadmap batch N:
+  # skipped ..." line appears anywhere in the default render -- every one of them is retired or
+  # moved behind --diagnostics; the surviving information (the skipped-batch count) lives only
+  # in the one compact footer line.
+  if ! echo "$out" | grep -qE 'narrower than its|^Option [0-9]+ -- |  - task [0-9]+: (admit|defer)|Authored roadmap batch [0-9]+: skipped'; then
+    common_test_pass "(n2) footer collapse: no band arithmetic, option header, per-task verdict, or skip line appears above the footer by default"
+  else
+    common_test_fail "(n2) footer collapse: unexpected mechanical detail leaked into the default render -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (o): first authored batch empty-filtered, second admissible -- the second batch
-# renders, and the first batch's skip is visible in the output (not silently absorbed into
-# a counter the operator never sees).
+# Case (o): the widening (DONE WHEN dimension 3) -- the first authored batch is empty-filtered,
+# the second is ready. Decision 2's milestone-wide union draws from BOTH batches (never a
+# batch-at-a-time walk): the rendered command carries only the second batch's ready member, the
+# aim header's batch label names BOTH batches (the first contributed nothing, but is still
+# named as ordering input), and the footer's "1 skipped" count makes the first batch's skip
+# visible without a dedicated skip line above the footer.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -707,19 +740,20 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1: skipped' \
-    && echo "$out" | grep -q 'Authored roadmap batch 2 -- Case o batch two' \
-    && echo "$out" | grep -q 'task 141: admit'; then
-    common_test_pass "(o) first batch empty-filtered, second admissible: second renders, first's skip visible in output"
+    && echo "$out" | grep -qF 'Next batch for M1 (batch 1: Case o batch one (unready); batch 2: Case o batch two (ready))' \
+    && echo "$out" | grep -q '^/orchestrate 141$' \
+    && echo "$out" | grep -qF '2 batch(es) checked, 1 skipped, 0 deferred'; then
+    common_test_pass "(o) widening: the union draws from both batches; the rendered command carries only the ready member; the skip is visible via the footer's count"
   else
-    common_test_fail "(o) first batch empty-filtered, second admissible: rc=$rc -- $out"
+    common_test_fail "(o) widening (first batch empty-filtered, second admissible): rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (p): a batch whose filtered set is a non-empty PROPER SUBSET of its authored
-# task_ids (one member status "implementing", hence not ready) -- the suggestion omits
-# that member and says so explicitly, never presenting the subset as the whole batch.
+# Case (p): a batch whose UNION-filtered set is a non-empty PROPER SUBSET of its authored
+# task_ids (one member status "implementing", hence not ready). By default the omitted member
+# is simply absent from the rendered command; --diagnostics restores the full per-member reason
+# line (DONE WHEN dimension: --diagnostics restoring detail).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -728,21 +762,24 @@ SID="sess_test_$$_suggest"
   set_roadmap_batches "$scratch" '[{"task_ids":[150,151],"description":"Case p partial batch"}]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Case p partial batch' \
-    && echo "$out" | grep -q 'task 151: implementing -- not ready for a fresh dispatch' \
-    && echo "$out" | grep -q 'task 150: admit' \
-    && ! echo "$out" | grep -q 'task 151: admit'; then
-    common_test_pass "(p) proper-subset filtering: the not-ready member (151) is omitted and named, not silently dropped"
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 150$' && ! echo "$out" | grep -q '151'; then
+    common_test_pass "(p.1) proper-subset filtering, default render: the not-ready member (151) never appears in the rendered command or anywhere else"
   else
-    common_test_fail "(p) proper-subset filtering: rc=$rc -- $out"
+    common_test_fail "(p.1) proper-subset filtering, default render: rc=$rc -- $out"
+  fi
+  out_diag="$(run_suggest "$scratch" --next-batch --session-id "$SID" --diagnostics)"
+  if echo "$out_diag" | grep -q -- '151: implementing -- not ready for a fresh dispatch'; then
+    common_test_pass "(p.2) --diagnostics restores the omitted member's own readiness-reason line"
+  else
+    common_test_fail "(p.2) --diagnostics did not restore detail -- $out_diag"
   fi
 }
 
 # =====================================================================================
-# Case (q): an authored batch names a task_id entirely absent from active_projects
-# (stale authoring / vault renumbering) -- treated as not-ready, never silently admitted,
-# exactly like a genuinely unready member.
+# Case (q): an authored batch names a task_id entirely absent from active_projects (stale
+# authoring / vault renumbering) -- Decision 3: an absent (stale) member keeps its own loud
+# FINDING line above the footer REGARDLESS of --diagnostics (an authoring defect, never
+# routine diagnostics), and is never silently admitted.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -751,20 +788,19 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Case q batch with a stale member' \
-    && echo "$out" | grep -q 'task 9999: absent from active_projects (stale roadmap member)' \
-    && echo "$out" | grep -q 'task 160: admit'; then
-    common_test_pass "(q) stale task_id absent from active_projects: treated as not-ready, omitted and named, never silently admitted"
+    && echo "$out" | grep -qF 'FINDING: milestone M1 lists member(s) 9999 absent from active_projects (stale roadmap member(s)) -- roadmap authoring should drop them.' \
+    && echo "$out" | grep -q '^/orchestrate 160$'; then
+    common_test_pass "(q) stale task_id absent from active_projects: a loud FINDING line names it by default, never silently admitted"
   else
     common_test_fail "(q) stale task_id absent from active_projects: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (r): an authored batch whose members collide on file_scope -- the existing
-# ordered-sequence + --depends-on-add rendering fires (via the unmodified
-# suggest_from_candidates() engine), proving no new collision code path was introduced
-# for the roadmap source.
+# Case (r): an authored batch whose members collide on file_scope -- Part 3's "sequenced by
+# proposing a dependency edge, never excluded, never a fallthrough to the mechanical option" --
+# the existing ordered-sequence + --depends-on-add rendering fires (via the unmodified
+# suggest_from_candidates() engine) over the widened union, proving no new collision code path.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -774,10 +810,10 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Case r colliding batch' \
+    && echo "$out" | grep -qF 'Next batch for M1 (batch 1: Case r colliding batch)' \
     && echo "$out" | grep -q '170, then 171' \
     && echo "$out" | grep -q -- '--depends-on-add=\[170\]'; then
-    common_test_pass "(r) internal file_scope collision inside an authored batch: existing ordered-sequence rendering fires, no new collision code path"
+    common_test_pass "(r) internal file_scope collision inside an authored batch's union: existing ordered-sequence rendering fires, no new collision code path, never a mechanical fallthrough"
   else
     common_test_fail "(r) internal file_scope collision inside an authored batch: rc=$rc -- $out"
   fi
@@ -788,11 +824,8 @@ SID="sess_test_$$_suggest"
 # scan order has all_ok=false (an unmet dependency), reaching build_ready_set()'s final
 # `if [ "$all_ok" = true ]; then READY_SET[...]=1; fi` with the condition false on the LAST
 # line read. A bare `[ cond ] && action` there would silently abort the whole script under
-# `set -e` at exactly that point (the short-circuited list's nonzero exit status propagates,
-# since build_ready_set() is now called directly in the caller's shell, not insulated inside
-# a process-substitution subshell as the pre-refactor build_ready_pool() one-liner was).
-# Asserts the script still renders a suggestion and exits 0, never a silent exit 1 with no
-# output.
+# `set -e` at exactly that point. Asserts the script still renders a suggestion and exits 0,
+# never a silent exit 1 with no output.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -800,7 +833,7 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 201 not_started '["agent-system/extensions/core/s201"]' '[200]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && [ -n "$out" ] && echo "$out" | grep -q 'task 200: admit'; then
+  if [ "$rc" -eq 0 ] && [ -n "$out" ] && echo "$out" | grep -q '^/orchestrate 200$'; then
     common_test_pass "(s) set -e footgun regression: the highest-numbered ready-pool-scan task having an unmet dependency (all_ok=false) on the last line read does not silently abort the script"
   else
     common_test_fail "(s) set -e footgun regression: rc=$rc -- $out"
@@ -808,8 +841,11 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Case (t): flat-shape fallback -- a store with no roadmap_milestones key keeps suggesting
-# from its flat roadmap_batches array, with no milestone label on the rendered batch.
+# Case (t): flat-shape fallback -- a store with no roadmap_milestones key AND a flat
+# roadmap_batches array has no milestone to lead with at all (Decision 2 pins the primary
+# source to ONE milestone; the flat shape declares none), so it takes the SAME one-sentence
+# no-milestone fallback path as case (l), never a dedicated "renders from its own batch
+# description" path the flat shape used to get.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -818,10 +854,10 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case t flat batch' \
-    && echo "$out" | grep -q 'task 300: admit' \
-    && ! echo "$out" | grep -q '(milestone '; then
-    common_test_pass "(t) flat-shape fallback: a store without roadmap_milestones suggests from roadmap_batches, no milestone label"
+    && echo "$out" | grep -q '^No milestone admissible: ' \
+    && echo "$out" | grep -q '^/orchestrate 300$' \
+    && ! echo "$out" | grep -qF 'Next batch for'; then
+    common_test_pass "(t) flat-shape fallback: a store with no milestone layer takes the one-sentence no-milestone path, never its own dedicated render"
   else
     common_test_fail "(t) flat-shape fallback: rc=$rc -- $out"
   fi
@@ -829,7 +865,7 @@ SID="sess_test_$$_suggest"
 
 # =====================================================================================
 # Case (u): a closed milestone is skipped -- its batch is never walked or probed even though
-# its member is ready; the next open milestone's batch renders as authored batch 1.
+# its member is ready; the next open milestone (the maturity candidate) leads the render.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -843,21 +879,20 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case u open-milestone batch' \
-    && echo "$out" | grep -q '(milestone M2, batch 1)' \
-    && echo "$out" | grep -q 'task 311: admit' \
+    && echo "$out" | grep -q '^M2: Open$' \
+    && echo "$out" | grep -qF 'Next batch for M2 (batch 1: Case u open-milestone batch)' \
+    && echo "$out" | grep -q '^/orchestrate 311$' \
     && ! echo "$out" | grep -q 'Case u closed-milestone batch' \
-    && ! echo "$out" | grep -q 'task 310'; then
-    common_test_pass "(u) closed milestone skipped: its ready member is never walked; the open milestone's batch renders"
+    && ! echo "$out" | grep -q '310'; then
+    common_test_pass "(u) closed milestone skipped: its ready member is never walked; the open milestone leads the render"
   else
     common_test_fail "(u) closed milestone skipped: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (v): an authored batch carrying `flags` renders them on its joint-`/orchestrate` line.
-# Ready pool is exactly 2 (below TARGET_WIDTH_FLOOR), so this is also a justified-narrow
-# short-circuit -- no mechanical options render.
+# Case (v): an authored batch carrying `flags` renders them on its joint-`/orchestrate` line --
+# the milestone-wide union succeeds alone; the mechanical fallback never also renders.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -868,114 +903,46 @@ SID="sess_test_$$_suggest"
   rc=$?
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -q '^/orchestrate 400,401 --fable$' \
-    && ! echo "$out" | grep -q 'Option 1'; then
-    common_test_pass "(v) authored batch flags: the batch's own 'flags' field is appended to its joint /orchestrate line"
+    && ! echo "$out" | grep -qF 'fallback criterion:'; then
+    common_test_pass "(v) authored batch flags: the batch's own 'flags' field is appended to its joint /orchestrate line; the mechanical fallback never also renders"
   else
     common_test_fail "(v) authored batch flags: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (w): a mechanically selected batch does NOT inherit an authored batch's flags, even
-# when that authored batch (narrower than its own effective target, ready pool >= floor) falls
-# through into the mechanical options in the SAME invocation.
+# Case (w): the mechanical fallback never inherits a DEFERRED milestone's own `flags` --
+# AUTHORED_BATCH_FLAGS must be reset before the fallback renders. 429's own batch (flags
+# "--hard") permanently defers (cross-batch collision with the in-flight, non-ready 430,
+# outside the milestone); the mechanical fallback then renders over the separate ready tasks
+# 431-433, and that command carries no "--hard".
 # =====================================================================================
 {
   scratch="$(build_scratch)"
-  add_task "$scratch" 410 not_started '["agent-system/extensions/core/w410"]' '[]'
-  add_task "$scratch" 411 not_started '["agent-system/extensions/core/w411"]' '[]'
-  add_task "$scratch" 412 not_started '["agent-system/extensions/core/w412"]' '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[410,411],"description":"Case w flags","flags":"--hard"}]'
+  add_task "$scratch" 429 not_started '["shared/w-path"]' '[]'
+  add_task "$scratch" 430 implementing '["shared/w-path"]' '[]'
+  add_task "$scratch" 431 not_started '["agent-system/extensions/core/w431"]' '[]'
+  add_task "$scratch" 432 not_started '["agent-system/extensions/core/w432"]' '[]'
+  add_task "$scratch" 433 not_started '["agent-system/extensions/core/w433"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[429],"description":"Case w deferred batch","flags":"--hard"}]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  mech_tail="$(echo "$out" | awk '/^Option 1/{found=1} found{print}')"
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate 410,411 --hard$' \
-    && echo "$out" | grep -q 'Option 1' \
-    && [ -n "$mech_tail" ] \
-    && ! echo "$mech_tail" | grep -q -- '--hard'; then
-    common_test_pass "(w) flags not inherited: the authored batch's own line carries --hard; the mechanical option(s) rendered afterward do not"
+    && echo "$out" | grep -qF "milestone M1's ready union (1 task(s)) was probed but every candidate deferred this round" \
+    && echo "$out" | grep -q '^/orchestrate 431,432,433$' \
+    && ! echo "$out" | grep -q -- '--hard'; then
+    common_test_pass "(w) flags not inherited: the deferred milestone's own --hard never leaks into the mechanical fallback's command"
   else
     common_test_fail "(w) flags not inherited: rc=$rc -- $out"
   fi
 }
 
 # =====================================================================================
-# Case (x): an authored batch at width 2, narrower than its own effective target, with a ready
-# pool >= TARGET_WIDTH_FLOOR (so the narrow render is NOT pool-exhaustion-justified), renders
-# AND is followed by the labelled mechanical options -- Decision 1's conditional short-circuit.
-# =====================================================================================
-{
-  scratch="$(build_scratch)"
-  add_task "$scratch" 420 not_started '["agent-system/extensions/core/x420"]' '[]'
-  add_task "$scratch" 421 not_started '["agent-system/extensions/core/x421"]' '[]'
-  add_task "$scratch" 422 not_started '["agent-system/extensions/core/x422"]' '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[420,421],"description":"Case x narrow batch"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
-  rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate 420,421$' \
-    && echo "$out" | grep -q 'renders only 2 task(s), narrower than its' \
-    && echo "$out" | grep -q 'Option 1'; then
-    common_test_pass "(x) authored batch at width 2 (ready pool not itself narrow) renders AND is followed by the mechanical options"
-  else
-    common_test_fail "(x) authored batch width-2 case: rc=$rc -- $out"
-  fi
-}
-
-# =====================================================================================
-# Case (y): an authored batch at width 4, whose own large file_scope cardinality shrinks its
-# effective target to within reach of 4, renders ALONE and exits 0 -- the mechanical options do
-# NOT render, even though the ready pool (4 members) is not itself below the floor.
-# =====================================================================================
-{
-  scratch="$(build_scratch)"
-  add_task "$scratch" 430 not_started '["p/430-1","p/430-2","p/430-3","p/430-4","p/430-5"]' '[]'
-  add_task "$scratch" 431 not_started '["p/431-1","p/431-2","p/431-3","p/431-4","p/431-5"]' '[]'
-  add_task "$scratch" 432 not_started '["p/432-1","p/432-2","p/432-3","p/432-4","p/432-5"]' '[]'
-  add_task "$scratch" 433 not_started '["p/433-1","p/433-2","p/433-3","p/433-4","p/433-5"]' '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[430,431,432,433],"description":"Case y large batch"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
-  rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate 430,431,432,433$' \
-    && ! echo "$out" | grep -q 'Option 1' \
-    && ! echo "$out" | grep -q 'narrower than its'; then
-    common_test_pass "(y) authored batch at width 4 with large per-candidate file_scope reaches its shrunk effective target and renders alone"
-  else
-    common_test_fail "(y) authored batch width-4-large case: rc=$rc -- $out"
-  fi
-}
-
-# =====================================================================================
-# Case (z): a two-ready-task store (ready pool itself below TARGET_WIDTH_FLOOR) renders width 2
-# alone, stating explicitly that the narrow render is correct (the admissible pool is genuinely
-# exhausted), never reading as a silent selection failure.
-# =====================================================================================
-{
-  scratch="$(build_scratch)"
-  add_task "$scratch" 440 not_started '["agent-system/extensions/core/z440"]' '[]'
-  add_task "$scratch" 441 not_started '["agent-system/extensions/core/z441"]' '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[440,441],"description":"Case z pool-exhausted"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
-  rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate 440,441$' \
-    && echo "$out" | grep -q 'ready pool of only 2 task(s)' \
-    && echo "$out" | grep -q 'genuinely exhausted' \
-    && ! echo "$out" | grep -q 'Option 1'; then
-    common_test_pass "(z) two-ready-task store: width-2 render states explicitly that the narrow render is correct (pool exhausted)"
-  else
-    common_test_fail "(z) two-ready-task pool-exhausted case: rc=$rc -- $out"
-  fi
-}
-
-# =====================================================================================
-# Case (aa): a probed-but-nothing-rendered authored batch prints an explicit reason instead of
-# leaving its header bare (the silent-header defect this plan's own live probe measured). The
-# batch's sole ready member (229) shares a file_scope path with a non-terminal, in-flight
+# Case (aa): a probed-but-nothing-rendered authored batch prints an explicit reason -- its
+# sole ready member (229) shares a file_scope path with a non-terminal, in-flight
 # (implementing) task OUTSIDE the batch (230), which real admission defers cross_batch on --
-# every round therefore drops the only candidate without ever stabilizing on an admit.
+# every round therefore drops the only candidate without ever stabilizing on an admit, and the
+# mechanical fallback then has nothing left to render either (the ready pool is exhausted).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -985,7 +952,7 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case aa silent header' \
+    && echo "$out" | grep -qF 'Next batch for M1 (batch 1: Case aa silent header)' \
     && echo "$out" | grep -q 'probed but not rendered' \
     && ! echo "$out" | grep -q '^/orchestrate 229'; then
     common_test_pass "(aa) probed-but-nothing-rendered batch prints an explicit reason rather than a bare header"
@@ -995,42 +962,11 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Case (bb): the size estimator clamps at TARGET_WIDTH_FLOOR rather than going negative -- three
-# VERY large candidates (file_scope cardinality 20 each) shrink the raw formula far below the
-# floor, and the clamped effective target (the floor itself, 3) is exactly met by a width-3
-# batch, which therefore renders alone.
-# =====================================================================================
-{
-  scratch="$(build_scratch)"
-  huge_fs_for() {
-    local n="$1" i paths=()
-    for i in $(seq 1 20); do paths+=("\"p/${n}-${i}\""); done
-    local IFS=,
-    echo "[${paths[*]}]"
-  }
-  add_task "$scratch" 450 not_started "$(huge_fs_for 450)" '[]'
-  add_task "$scratch" 451 not_started "$(huge_fs_for 451)" '[]'
-  add_task "$scratch" 452 not_started "$(huge_fs_for 452)" '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[450,451,452],"description":"Case bb floor-clamped"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
-  rc=$?
-  if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q '^/orchestrate 450,451,452$' \
-    && ! echo "$out" | grep -q 'Option 1' \
-    && ! echo "$out" | grep -q 'narrower than its'; then
-    common_test_pass "(bb) size estimator clamps the shrunk effective target at TARGET_WIDTH_FLOOR; a width-3 batch of huge candidates renders alone"
-  else
-    common_test_fail "(bb) floor-clamp case: rc=$rc -- $out"
-  fi
-}
-
-
-# =====================================================================================
 # Case (cc): an authored batch presenting EXACTLY what it will run, per-omission. 501 is
-# terminal (completed) -- flagged by name as a FINDING. 502 depends on 503 (not yet completed,
-# same batch) -- named as waiting on its predecessor, and stays includable (it is never dropped
-# from the batch definition, only excluded from THIS round's command). 500 and 503 are ready and
-# both appear in the rendered command.
+# terminal (completed) -- flagged by name as a FINDING, by default. 502 depends on 503 (not yet
+# completed, same batch) -- named as waiting on its predecessor under --diagnostics, and stays
+# includable (it is never dropped from the batch definition, only excluded from THIS round's
+# command). 500 and 503 are ready and both appear in the rendered command.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -1039,17 +975,14 @@ SID="sess_test_$$_suggest"
   add_task "$scratch" 502 not_started '["agent-system/extensions/core/cc502"]' '[503]'
   add_task "$scratch" 503 not_started '["agent-system/extensions/core/cc503"]' '[]'
   set_roadmap_batches "$scratch" '[{"task_ids":[500,501,502,503],"description":"Case cc batch"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --diagnostics)"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Case cc batch' \
+    && echo "$out" | grep -qF 'Case cc batch' \
     && echo "$out" | grep -qE 'FINDING:.*terminal member\(s\) 501' \
     && echo "$out" | grep -q 'task 501: terminal (completed) -- never includable' \
     && echo "$out" | grep -q 'task 502: waiting on task 503 (status: not_started) -- stays includable once that predecessor completes' \
-    && echo "$out" | grep -q 'task 500: admit' \
-    && echo "$out" | grep -q 'task 503: admit' \
-    && ! echo "$out" | grep -q 'task 502: admit' \
-    && ! echo "$out" | grep -q 'task 501: admit'; then
+    && echo "$out" | grep -q '^/orchestrate 500,503$'; then
     common_test_pass "(cc) terminal member flagged by name; waiting member names its predecessor and stays includable; ready members both rendered"
   else
     common_test_fail "(cc) terminal/waiting/in-batch-ordered omission reasons: rc=$rc -- $out"
@@ -1059,8 +992,8 @@ SID="sess_test_$$_suggest"
 
 # =====================================================================================
 # Case (dd): a refusing whole-invocation verdict (off the declared branch) is stated up front;
-# no "/orchestrate ..." command line or "verified admissible when suggested" parenthetical is
-# printed for a refusing verdict (deliverable (a); Phase 6's shared-verdict wiring).
+# no "/orchestrate ..." command line is printed for a refusing verdict (deliverable (a);
+# Phase 6's shared-verdict wiring, unaffected by this task's render changes).
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -1074,9 +1007,8 @@ SID="sess_test_$$_suggest"
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -qF "ADMISSION WOULD REFUSE (off_integration_branch)" \
     && echo "$out" | grep -qF "No batch can be suggested" \
-    && ! echo "$out" | grep -q "task 700: admit" \
-    && ! echo "$out" | grep -qi "verified admissible"; then
-    common_test_pass "(dd) a refusing whole-invocation verdict is stated up front, suppressing the command and the 'verified admissible' line"
+    && ! echo "$out" | grep -q '^/orchestrate'; then
+    common_test_pass "(dd) a refusing whole-invocation verdict is stated up front, suppressing the command"
   else
     common_test_fail "(dd) refusal up front: rc=$rc -- $out"
   fi
@@ -1101,7 +1033,7 @@ SID="sess_test_$$_suggest"
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -qF "leftover/dirty.txt" \
     && echo "$out" | grep -qi "WARNING:" \
-    && echo "$out" | grep -qF "task 701: admit"; then
+    && echo "$out" | grep -q '^/orchestrate 701$'; then
     common_test_pass "(ee) an admit-plus-warning verdict renders both the warning and the ordinary suggested command"
   else
     common_test_fail "(ee) admit-plus-warning: rc=$rc -- $out"
@@ -1109,9 +1041,8 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Case (ff): a clean, declared, record-free fixture's render is byte-identical to the SAME
-# fixture run without any whole-invocation-verdict wiring at all -- i.e. the preamble adds
-# nothing when there is nothing to add.
+# Case (ff): a clean, declared, record-free fixture's render carries no verdict-preamble noise
+# at all -- the preamble adds nothing when there is nothing to add.
 # =====================================================================================
 {
   scratch="$(build_scratch)"
@@ -1122,7 +1053,7 @@ SID="sess_test_$$_suggest"
       && git commit -q -m seed >/dev/null 2>&1 )
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -qF "task 702: admit" \
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 702$' \
     && ! echo "$out" | grep -qi "WARNING:" && ! echo "$out" | grep -qF "ADMISSION WOULD REFUSE"; then
     common_test_pass "(ff) a clean, declared fixture renders with no verdict-preamble noise at all"
   else
@@ -1131,14 +1062,14 @@ SID="sess_test_$$_suggest"
 }
 
 # =====================================================================================
-# Milestone-completing batch preference (read_roadmap_batches()'s stable partition).
+# Milestone-completing batch preference (read_roadmap_batches()'s stable partition) under the
+# milestone-wide primary source.
 # =====================================================================================
 
 # Case (gg): the candidate milestone (first non-closed, "M-CAND") has an unready first batch
 # and a ready second batch; a second milestone ("M-OTHER") has a ready batch too. The
-# candidate's own ready batch renders -- this is the preference the partition exists to
-# express. Assertion is on the rendered batch description and milestone id, never on the
-# partition's internal ordering, so it cannot pass by re-reading the same logic it verifies.
+# candidate's own ready union renders -- Decision 2 pins the primary source to ONE milestone
+# (the maturity candidate), so M-OTHER's own batch is never even walked.
 {
   scratch="$(build_scratch)"
   add_task "$scratch" 800 implementing '[]' '[]'
@@ -1153,20 +1084,21 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Case gg candidate ready batch' \
-    && echo "$out" | grep -q '(milestone M-CAND, batch 2)' \
-    && echo "$out" | grep -q 'task 801: admit' \
+    && echo "$out" | grep -q '^M-CAND: Candidate$' \
+    && echo "$out" | grep -q '^/orchestrate 801$' \
+    && ! echo "$out" | grep -q '802' \
     && ! echo "$out" | grep -q 'Case gg other ready batch'; then
-    common_test_pass "(gg) milestone-completing preference: the candidate milestone's own ready batch renders ahead of another milestone's ready batch"
+    common_test_pass "(gg) milestone-completing preference: the candidate milestone's own ready union renders; the other milestone's batch is never even walked"
   else
     common_test_fail "(gg) milestone-completing preference: rc=$rc -- $out"
   fi
 }
 
-# Case (hh): the candidate milestone ("M-EMPTY") has no batches at all -- the partition is a
-# no-op (nothing of the candidate's to move first), and the other milestone's batch renders
-# exactly as it would pre-change: byte-identical to case (u)'s own open-milestone rendering
-# shape.
+# Case (hh): the candidate milestone ("M-EMPTY") has no batches at all -- Decision 2 pins the
+# primary source to that ONE milestone, so when it has nothing, execution falls through to the
+# generic mechanical fallback over the WHOLE ready pool, never to a DIFFERENT milestone's own
+# batch (the pre-widening stable-partition behavior this retires: a deliberate narrowing to one
+# milestone, per the plan's Decision 2).
 {
   scratch="$(build_scratch)"
   add_task "$scratch" 803 not_started '["agent-system/extensions/core/hh803"]' '[]'
@@ -1177,19 +1109,18 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
-    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case hh real batch' \
-    && echo "$out" | grep -q '(milestone M-REAL, batch 1)' \
-    && echo "$out" | grep -q 'task 803: admit'; then
-    common_test_pass "(hh) no candidate-milestone batch: the other milestone's batch renders byte-identically to the pre-change shape"
+    && echo "$out" | grep -qF 'No milestone admissible: milestone M-EMPTY has no authored batch at all.' \
+    && echo "$out" | grep -q '^/orchestrate 803$' \
+    && ! echo "$out" | grep -qF 'Case hh real batch'; then
+    common_test_pass "(hh) candidate milestone batch-less: falls through to the generic mechanical fallback, never to M-REAL's own batch"
   else
-    common_test_fail "(hh) no candidate-milestone batch: rc=$rc -- $out"
+    common_test_fail "(hh) candidate-milestone-empty case: rc=$rc -- $out"
   fi
 }
 
-# Case (ii): every milestone is closed -- milestone_maturity_candidate() returns empty, the
-# partition is a no-op, and the suggester falls straight through to its existing
-# no-authored-batch-at-all path (case (l)'s own shape), byte-identical to the pre-change
-# behavior.
+# Case (ii): every milestone is closed -- milestone_maturity_candidate() returns empty, and the
+# suggester falls straight through to the one-sentence no-milestone fallback (case (l)'s own
+# shape), never walking the closed milestone's own batch.
 {
   scratch="$(build_scratch)"
   add_task "$scratch" 804 not_started '["agent-system/extensions/core/ii804"]' '[]'
@@ -1199,10 +1130,10 @@ SID="sess_test_$$_suggest"
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q '^No milestone admissible: ' \
     && ! echo "$out" | grep -q 'Case ii closed batch' \
-    && ! echo "$out" | grep -q 'Authored roadmap batch' \
-    && echo "$out" | grep -q 'task 804: admit'; then
-    common_test_pass "(ii) every milestone closed: no candidate, partition is a no-op, falls through to the mechanical options exactly as pre-change"
+    && echo "$out" | grep -q '^/orchestrate 804$'; then
+    common_test_pass "(ii) every milestone closed: no candidate at all, falls through to the one-sentence fallback, the closed milestone's batch is never walked"
   else
     common_test_fail "(ii) every milestone closed: rc=$rc -- $out"
   fi
@@ -1221,42 +1152,45 @@ SID="sess_test_$$_suggest"
   add_task_topic "$scratch" 901 not_started '["agent-system/extensions/core/jj-beta"]' '[]' 'beta'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal alpha)"
   rc=$?
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 900: admit' && ! echo "$out" | grep -q 'task 901'; then
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 900$' && ! echo "$out" | grep -q '901'; then
     common_test_pass "(jj.1) topic goal: the matched topic's own member renders, a different-topic ready member never appears"
   else
     common_test_fail "(jj.1) topic goal: rc=$rc -- $out"
   fi
   # Case-insensitive match against the roster.
   out2="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal ALPHA)"
-  if echo "$out2" | grep -q 'task 900: admit' && ! echo "$out2" | grep -q 'task 901'; then
+  if echo "$out2" | grep -q '^/orchestrate 900$' && ! echo "$out2" | grep -q '901'; then
     common_test_pass "(jj.2) topic goal: the roster match is case-insensitive"
   else
     common_test_fail "(jj.2) topic goal: case-insensitive match failed -- $out2"
   fi
 }
 
-# Case (kk): a milestone goal filters the authored-batch walk to that milestone's own batches
-# AND scopes the mechanical fallback's ready pool to the union of that milestone's own
-# batches' task_ids -- a ready task belonging to NEITHER never appears under the goal, but
-# DOES appear unscoped.
+# Case (kk): header section (g)'s guarantee -- "a milestone goal stays effective even when that
+# milestone's whole ready union defers, never reverting to the unscoped pool." 910's own batch
+# (M1) permanently defers (cross-batch collision with the in-flight, non-ready 911, outside the
+# milestone); 912 is a separate, ready, OUTSIDE-the-milestone task. UNSCOPED, the mechanical
+# fallback (over the whole ready pool) renders 912 once 910 is shrunk away as a stable defer.
+# GOAL-SCOPED (--goal M1), the mechanical fallback's own pool is pinned to M1's own task_ids
+# (910 only) -- 912 must never appear, even though it is ready and the milestone's own union
+# never rendered anything at all.
 {
   scratch="$(build_scratch)"
-  add_task "$scratch" 910 not_started '["agent-system/extensions/core/kk-m1-a"]' '[]'
-  add_task "$scratch" 911 not_started '["agent-system/extensions/core/kk-m1-b"]' '[]'
+  add_task "$scratch" 910 not_started '["shared/kk-path"]' '[]'
+  add_task "$scratch" 911 implementing '["shared/kk-path"]' '[]'
   add_task "$scratch" 912 not_started '["agent-system/extensions/core/kk-outside"]' '[]'
-  set_roadmap_batches "$scratch" '[{"task_ids":[910,911],"description":"Case kk M1 batch"}]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[910],"description":"Case kk M1 batch"}]'
   out_unscoped="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc_unscoped=$?
   out_scoped="$(run_suggest "$scratch" --next-batch --session-id "$SID" --goal M1)"
   rc_scoped=$?
-  if echo "$out_unscoped" | grep -q 'task 912'; then
-    common_test_pass "(kk.1) unscoped baseline: the outside-milestone ready task DOES appear with no --goal"
+  if [ "$rc_unscoped" -eq 0 ] && echo "$out_unscoped" | grep -q '^/orchestrate 912$' && ! echo "$out_unscoped" | grep -q '^/orchestrate 910'; then
+    common_test_pass "(kk.1) unscoped baseline: the outside-milestone ready task (912) renders via the mechanical fallback once the deferred milestone member (910) is shrunk away"
   else
-    common_test_fail "(kk.1) unscoped baseline: rc=$rc_unscoped task 912 missing -- $out_unscoped"
+    common_test_fail "(kk.1) unscoped baseline: rc=$rc_unscoped -- $out_unscoped"
   fi
-  if [ "$rc_scoped" -eq 0 ] && echo "$out_scoped" | grep -q 'task 910' && echo "$out_scoped" | grep -q 'task 911' \
-    && ! echo "$out_scoped" | grep -q 'task 912'; then
-    common_test_pass "(kk.2) milestone goal: the matched milestone's own members render, the outside-milestone ready member never appears (roadmap walk AND mechanical fallback both scoped)"
+  if [ "$rc_scoped" -eq 0 ] && ! echo "$out_scoped" | grep -q '912'; then
+    common_test_pass "(kk.2) milestone goal: the outside-milestone ready member (912) never appears, even though the milestone's own union never rendered anything and 912 is itself ready -- the fallback stays scoped to M1's own task_ids, never reverting to the unscoped pool"
   else
     common_test_fail "(kk.2) milestone goal: rc=$rc_scoped -- $out_scoped"
   fi
@@ -1378,7 +1312,7 @@ SID="sess_test_$$_suggest"
   scratch="$(build_scratch)"
   add_task_priority "$scratch" 970 researched '["agent-system/extensions/core/rr-shared"]' '[]' 'low'
   add_task_priority "$scratch" 971 researched '["agent-system/extensions/core/rr-shared"]' '[]' 'critical'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges --diagnostics)"
   rc=$?
   if [ "$rc" -eq 0 ] && echo "$out" | grep -q '970, then 971' \
     && echo "$out" | grep -q 'edge written' \
@@ -1430,7 +1364,7 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
   after_sha="$(sha256sum "$scratch/specs/state.json" | awk '{print $1}')"
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 990: admit' \
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 990$' \
       && echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}: sapience-hackathon / offload-transport-proof -- waiting on the real-control proof there"; then
     common_test_pass "(tt.1) field present: rendered once with the pinned label, repo, anchor, and note on an admitted task"
   else
@@ -1452,7 +1386,7 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
   add_task "$scratch" 991 not_started '["agent-system/extensions/core/uu-991"]' '[]'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 991: admit' \
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 991$' \
       && ! echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}"; then
     common_test_pass "(uu) field absent: no external-prerequisite line is rendered"
   else
@@ -1469,7 +1403,7 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
   add_task_external_prereq "$scratch" 992 not_started '["agent-system/extensions/core/vv-992"]' '[]' '"not-an-array"'
   out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
   rc=$?
-  if [ "$rc" -eq 0 ] && echo "$out" | grep -q 'task 992: admit' \
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -q '^/orchestrate 992$' \
       && echo "$out" | grep -qF "${EXTERNAL_PREREQ_LABEL_TEST}: task 992 carries a malformed external_prerequisites value -- see validate-state.sh Check 17"; then
     common_test_pass "(vv) malformed value: names the defect and points to validate-state.sh Check 17, exit status unchanged"
   else
@@ -1528,7 +1462,7 @@ EXTERNAL_PREREQ_LABEL_TEST="external prerequisite (declared, not gated; status n
     '[{"repo":"repo-c","anchor":"anchor-c","note":"note-c"}]'
   add_task_external_prereq "$scratch" 996 researched '["agent-system/extensions/core/xx-shared"]' '[]' \
     '[{"repo":"repo-d","anchor":"anchor-d","note":"note-d"}]'
-  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges)"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID" --write-edges --diagnostics)"
   rc=$?
   pair_block="$(echo "$out" | grep -A10 -F '995, then 996')"
   count_c=$(echo "$pair_block" | grep -cF "repo-c / anchor-c -- note-c")

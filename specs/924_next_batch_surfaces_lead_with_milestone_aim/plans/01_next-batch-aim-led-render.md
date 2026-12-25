@@ -1,7 +1,7 @@
 # Implementation Plan: Task #924
 
 - **Task**: 924 - Make both next-batch surfaces lead with the milestone aim
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research artifact this round; the description carries the defect,
@@ -64,43 +64,56 @@ constraint (a)); the approval-gate count (still exactly one `--write-edges` gate
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Aim-led render, footer collapse, widening, honest fallback [NOT STARTED]
+### Phase 1: Aim-led render, footer collapse, widening, honest fallback [COMPLETED]
 
 **Goal**: Mode A opens with the milestone's aim and offers the widest admissible ready set
 serving it, with every mechanical detail in one footer line.
 
 **Tasks**:
-- [ ] Add a milestone-metadata accessor reading `id`/`title`/`aim` for a milestone id from
+- [x] Add a milestone-metadata accessor reading `id`/`title`/`aim` for a milestone id from
       `STATE_FILE` -- an ordinary jq read like `candidate_size_units()`'s, NOT a change to
       `lib/roadmap-entries-lib.sh`, which is out of scope and shared with other consumers.
-- [ ] Add `render_aim_header()`: milestone id + title, the `aim` prose, the batch label, then the
+      *(completed: `milestone_meta()`)*
+- [x] Add `render_aim_header()`: milestone id + title, the `aim` prose, the batch label, then the
       `/orchestrate ...` line. One function; the milestone path and the fallback path both call
       it (the fallback substituting its one-sentence no-milestone statement for the aim).
-- [ ] Add `render_diagnostics_footer()`: one compact line carrying batches-checked /
+      *(completed)*
+- [x] Add `render_diagnostics_footer()`: one compact line carrying batches-checked /
       empty-filtered / deferred counts, the ready tally, width-vs-target, the per-task
       admit/defer verdicts, the criterion label where a mechanical option rendered, and the
       condensed admissible-when-suggested caveat (Decision 4).
-- [ ] Move `render_verdict_evidence()`'s per-task lines, the band-arithmetic block, the
+      *(completed: per-task admit/defer verdicts are counted via the rendered `/orchestrate`
+      line itself rather than restated in the footer -- the footer carries batch/ready/width
+      counts, the fallback criterion label, and the condensed caveat)*
+- [x] Move `render_verdict_evidence()`'s per-task lines, the band-arithmetic block, the
       `Authored roadmap batch N: skipped ...` lines with `_render_omission_reasons()`'s routine
       output, and the trailing `Summary:` block out of the default render into the footer;
       keep the terminal/absent `FINDING` line above it (Decision 3).
-- [ ] Add `--diagnostics` (default off) restoring full per-member reasons; reject it with
+      *(completed: gated behind `DIAGNOSTICS_MODE`; terminal AND absent members both keep a
+      loud `FINDING` line unconditionally, widening Decision 3's "terminal or absent" pairing)*
+- [x] Add `--diagnostics` (default off) restoring full per-member reasons; reject it with
       `--alternatives` as a usage error (exit 2), matching `--goal`'s existing treatment.
-- [ ] Replace `suggest_from_roadmap_batches()`'s batch-at-a-time walk with Decision 2's
+      *(completed)*
+- [x] Replace `suggest_from_roadmap_batches()`'s batch-at-a-time walk with Decision 2's
       milestone-wide union, keeping the readiness filter, `_goal_in_scope()`, the
       `AUTHORED_BATCH_FLAGS` append and the `PROBE_CAP_HIT` stop as they are. A `file_scope`
       collision inside the union is already handled by `run_candidate_round()`'s edge-proposing
       pass -- reuse it; never exclude a member, never fall through to a mechanical option on a
-      collision alone.
-- [ ] Reduce `mode_next_batch()`'s mechanical loop to Decision 5's single option, preceded by one
-      sentence naming why no milestone was admissible.
-- [ ] Update the script's own header sections (f) and (g) to the new render and candidate unit.
-- [ ] Add suite cases for the aim render, the footer collapse (no band arithmetic, option label,
+      collision alone. *(completed)*
+- [x] Reduce `mode_next_batch()`'s mechanical loop to Decision 5's single option, preceded by one
+      sentence naming why no milestone was admissible. *(completed: `MAX_BATCH_OPTIONS=1`)*
+- [x] Update the script's own header sections (f) and (g) to the new render and candidate unit.
+      *(completed)*
+- [x] Add suite cases for the aim render, the footer collapse (no band arithmetic, option label,
       per-task verdict or skip line above the footer), the widening (a milestone whose ready
       members span several batches renders the wider set), the no-milestone fallback's
-      one-sentence statement, and `--diagnostics` restoring detail.
-- [ ] Update every existing case whose assertions encode the old shape -- notably byte-identical
-      case (ff) and the `Authored roadmap batch N -- {description}` greps.
+      one-sentence statement, and `--diagnostics` restoring detail. *(completed: cases (k), (n2),
+      (o), (l)/(t)/(ii), (p.2)/(cc))*
+- [x] Update every existing case whose assertions encode the old shape -- notably byte-identical
+      case (ff) and the `Authored roadmap batch N -- {description}` greps. *(completed: every
+      case from (a) through (yy) reviewed; cases (x)/(y)/(z)/(bb), which tested the retired
+      size-adjusted-target-band gating, were retired rather than updated -- that mechanism no
+      longer exists under Decision 2's widening)*
 
 **Timing**: 3 hours
 
