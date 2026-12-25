@@ -349,33 +349,42 @@ D1's table suggests.
 
 ---
 
-### Phase 3: Land the Admitted Per-Bash Hook Narrowings [NOT STARTED]
+### Phase 3: Land the Admitted Per-Bash Hook Narrowings [COMPLETED]
 
 **Goal**: land every `admit-phase-3` narrowing in the per-Bash hook chain, each with
 before-and-after timings and a two-direction fixture check proving the guard still fires on
 everything it fired on before.
 
 **Tasks**:
-- [ ] Land the top-ranked narrowing in `guard-destructive-git.sh`, if Phase 2 admits it: hoist a
+- [x] Land the top-ranked narrowing in `guard-destructive-git.sh`, if Phase 2 admits it: hoist a
       single `git`-token precondition on `$COMMAND_SCAN` ahead of the clean-tree
       `git status --porcelain` exemption at line 447, so a command carrying no `git`-prefixed
       argv token exits before paying it. `sp_snapshot_pre` at line 164 stays unconditional and
-      does not move -- it is the one non-text-driven step in the hook.
-- [ ] Extend `test-guard-destructive-git.sh` with a two-direction fixture for that narrowing:
+      does not move -- it is the one non-text-driven step in the hook. *(completed: saved ~201ms
+      per no-git Bash call, 236.5ms -> 35.3ms; see latency-baseline.md Section 8)*
+- [x] Extend `test-guard-destructive-git.sh` with a two-direction fixture for that narrowing:
       (a) a no-`git` command still passes, and (b) each previously-tripping fixture -- `git reset
       --hard`, `git clean -fd`, the `git add -A`/`git add .`/directory-pathspec over-staging
       shapes, `git commit -am`, the bare-`git stash` shape, and the foreign-stash-pop shape --
       still exits 2 with unchanged stderr text. Both directions are required; (a) alone proves
-      nothing about coverage.
-- [ ] Land each remaining `admit-phase-3` entry in its own hook, committing one green sub-step at
+      nothing about coverage. *(completed: 3 new cases added -- direction (a), direction (b), and
+      a structural position check -- plus all 117 pre-existing cases re-pass unchanged, 120/120)*
+- [x] Land each remaining `admit-phase-3` entry in its own hook, committing one green sub-step at
       a time. For each, add or extend the two-direction fixture in that hook's own existing suite
-      before landing the narrowing.
-- [ ] Re-run Phase 1's probe with `--hook-dir agent-system/extensions/core/hooks` -- the SOURCE
+      before landing the narrowing. *(completed: record-stash-provenance.sh's
+      sp_record_new_owned fork-elimination landed in stash-provenance-lib.sh, with a
+      comm-based-oracle equivalence fixture plus a same-run before/after timing case in
+      test-record-stash-provenance.sh, 11/11 passing)*
+- [x] Re-run Phase 1's probe with `--hook-dir agent-system/extensions/core/hooks` -- the SOURCE
       STORE, named explicitly, never the deployed `.claude/hooks`, which is stale until Phase 5
       redeploys -- at Phase 1's iteration count, and append the after-rows to the baseline JSONL
-      beside the before-rows.
-- [ ] For each touched hook, run its own suite and record that its verdict set is unchanged from
-      the Phase 1 baseline.
+      beside the before-rows. *(completed)*
+- [x] For each touched hook, run its own suite and record that its verdict set is unchanged from
+      the Phase 1 baseline. *(completed: the full 19-suite D4 set passes 19/19, matching the
+      starting-commit baseline exactly; see latency-baseline.md Section 8 for the one transient
+      2-suite failure this phase hit and self-corrected -- its own new test labels briefly
+      violated the no-task-references rule, caught by the deploy-fixture suites' own
+      task-reference lint gate, fixed before the suite set was re-run green)*
 
 **Timing**: 3 hours
 

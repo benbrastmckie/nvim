@@ -215,6 +215,25 @@ COMMAND_SCAN=$(printf '%s' "$COMMAND" \
   | sed -z -e 's/"[^"]*"/""/g' -e "s/'[^']*'/''/g" \
   | sed -e 's/\(^\|[[:space:]]\)#.*$//')
 
+# --- Git-token precondition (git-token short-circuit, see latency-baseline.md) ---
+# Every detector in this file from this point on matches ONLY a literal `git[[:space:]]+
+# <subcommand>` token in $COMMAND_SCAN -- confirmed by an exhaustive read-through of every
+# $COMMAND_SCAN-matching call site in this file (Gate A/B above, the stash-pop identity
+# predicate, line 447's own clean-tree exemption call, and every over-staging/destructive-
+# command detector below it; the one nested env-var check, `GUARD_ALLOW_HISTORY_REWRITE=1`, only
+# runs after a `git commit`/`git reset` token has already matched, so it is covered too). A
+# command carrying no such token cannot fire ANY of them, so short-circuit here -- strictly
+# BEFORE line 447's unconditional `git status --porcelain` call, measured as this hook's
+# dominant cost (see specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md
+# Section 4: ~194ms of a ~220ms total for a no-git command). This is a pure reordering with an
+# IDENTICAL verdict set for every command shape -- nothing below this line could have matched a
+# no-git-token command anyway. `sp_snapshot_pre` above stays unconditional and ahead of this
+# check: it is session/task-lock state, not command-text-driven, and must run regardless of
+# command shape (see its own header comment above).
+if ! echo "$COMMAND_SCAN" | grep -qE '(^|[;&|][[:space:]]*)git[[:space:]]+'; then
+  exit 0
+fi
+
 # --- Concurrency-gated history-rewrite predicate (hazard class 2) ---
 # Runs BEFORE the clean-tree exemption below, deliberately: it is tree-state-blind and must not
 # be silent dead code on a clean tree. See the top-of-file header and the design-summary comment

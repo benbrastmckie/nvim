@@ -1053,6 +1053,58 @@ fi
 rm -rf "$GRANT_TEST_WORKDIR"
 
 # =====================================================================
+# Git-token precondition two-direction fixture
+# =====================================================================
+# The hook now short-circuits with `exit 0` immediately after computing $COMMAND_SCAN when it
+# contains no literal `git[[:space:]]+<subcommand>` token -- BEFORE the unconditional
+# `git status --porcelain` call at line 447. Two things must be demonstrated: (a) the excluded
+# shape (a no-git-token command) still passes, in both a clean and a dirty repo; (b) every
+# previously-tripping shape still exits 2 with unchanged stderr. (b) is covered by EVERY one of
+# the 117 pre-existing cases in this file re-passing unchanged above -- each carries a real `git`
+# token and is therefore structurally unaffected by this precondition, so their continued,
+# unchanged PASS *is* direction (b)'s evidence; one fresh, explicitly-labelled case is
+# still added below using this file's own proven `assert_blocked_dirty` helper, for direct
+# traceability from this change to a concrete still-blocked fixture, without introducing a new
+# subprocess-interception mechanism (this test file's `test-*.sh`-scoped `git()` function
+# override in common.sh shadows any PATH-based fake-git trick, which is why the structural
+# "git was never invoked" proof is established separately below via a static source check
+# instead of a runtime interception).
+#
+# Direction (a): the exact no-token command shape the precondition targets must behave
+# identically to pre-narrowing behavior (exit 0, allowed) in BOTH a clean and a dirty repo --
+# i.e. the precondition changes nothing observable about this shape's own verdict.
+sp923_repo_a1="$(make_dirty_repo)"
+sp923_code_a1="$(run_hook_in "$sp923_repo_a1" "ls -la")"
+rm -rf "$sp923_repo_a1"
+sp923_repo_a2="$(mktemp -d)"
+( cd "$sp923_repo_a2" && git init -q )
+sp923_code_a2="$(run_hook_in "$sp923_repo_a2" "ls -la")"
+rm -rf "$sp923_repo_a2"
+if [ "$sp923_code_a1" -eq 0 ] && [ "$sp923_code_a2" -eq 0 ]; then
+  common_test_pass "direction (a): no-git-token command ('ls -la') exits 0 (allowed) in both a dirty and a clean repo, unchanged by the precondition"
+else
+  common_test_fail "direction (a): expected exit=0/0, got dirty=${sp923_code_a1} clean=${sp923_code_a2}"
+fi
+
+# Direction (b), one fresh explicitly-labelled case (the broader proof is the 117
+# pre-existing cases above re-passing unchanged, per the header note).
+assert_blocked_dirty "direction (b): 'git reset --hard' (a representative previously-tripping fixture)" "git reset --hard"
+
+# Structural proof that the short-circuit is positioned BEFORE the unconditional
+# `git status --porcelain` clean-tree exemption call, i.e. this is genuinely a short-circuit and
+# not merely a same-verdict reordering that still pays the dominant cost. A static source check
+# (rather than a runtime subprocess interception, which this test file's own `git()` function
+# override makes unreliable to arrange -- see header note above) is the deterministic way to
+# prove ordering without depending on PATH resolution this file already shadows.
+sp923_precondition_line=$(grep -n "git\[\[:space:\]\]+'" "$HOOK" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1)
+sp923_porcelain_line=$(grep -n '^if \[ -z "\$(git status --porcelain' "$HOOK" | head -1 | cut -d: -f1)
+if [ -n "$sp923_precondition_line" ] && [ -n "$sp923_porcelain_line" ] && [ "$sp923_precondition_line" -lt "$sp923_porcelain_line" ]; then
+  common_test_pass "structural: git-token precondition (line ${sp923_precondition_line}) is positioned before the unconditional git status --porcelain call (line ${sp923_porcelain_line})"
+else
+  common_test_fail "structural: expected precondition line < porcelain line, got precondition=${sp923_precondition_line:-<not found>} porcelain=${sp923_porcelain_line:-<not found>}"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

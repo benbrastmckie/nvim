@@ -195,6 +195,85 @@ else
 fi
 
 # =====================================================================
+# Case 7 (fork-elimination): fork-elimination equivalence + timing at repo-scale stash-entry counts.
+# =====================================================================
+# sp_record_new_owned's per-entry loop was rewritten from one `grep -qxF` subprocess fork PER
+# entry in `git stash list` to an in-process bash associative-array membership test (see
+# stash-provenance-lib.sh's own comment at the call site, and
+# specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md Section 4 for the
+# cost decomposition that located this). This case proves EQUIVALENCE against an independent
+# oracle (a `comm`-based set-difference computation -- a different algorithm, not the forking
+# loop being replaced, so this is not just re-running the same logic twice) at a stash-entry
+# count comparable to the repository scale that motivated this change (25 entries here, exceeding
+# the 21 entries measured in Phase 1), and separately reports the measured wall-clock saving.
+
+sp923_repo="$(make_repo)"
+sp923_sid="sess_test_923_scale"
+(
+  cd "$sp923_repo" || exit 1
+  for i in $(seq 1 25); do
+    echo "change $i" >> tracked.txt
+    git stash push -u >/dev/null 2>&1
+  done
+)
+sp923_pre_file="$(sp_pre_file "$sp923_sid")"
+mkdir -p "$(dirname "$sp923_pre_file")"
+# Pre-snapshot = every OTHER stash entry (odd-indexed by list order), so roughly half of the 25
+# current entries are "new" (own) and half are "pre-existing" (foreign) -- a genuine mixed case,
+# not an all-new or all-pre-existing degenerate one.
+sp923_current_shas="$(cd "$sp923_repo" && git stash list --format=%H)"
+sp923_pre_shas="$(printf '%s\n' "$sp923_current_shas" | awk 'NR % 2 == 0')"
+printf '%s\n' "$sp923_pre_shas" > "$sp923_pre_file"
+
+# Oracle: an independent set-difference via sort+comm (never the forking-grep implementation
+# being replaced, and never the new array implementation either).
+sp923_oracle_owned="$(comm -23 <(printf '%s\n' "$sp923_current_shas" | sort) <(printf '%s\n' "$sp923_pre_shas" | sort) | sort)"
+
+sp923_t0=$(date +%s%N)
+( cd "$sp923_repo" && sp_record_new_owned "$sp923_sid" )
+sp923_t1=$(date +%s%N)
+sp923_new_ms=$(( (sp923_t1 - sp923_t0) / 1000000 ))
+
+sp923_owned_file="$(sp_owned_file "$sp923_sid")"
+sp923_actual_owned="$(sort "$sp923_owned_file" 2>/dev/null)"
+
+if [ "$sp923_actual_owned" = "$sp923_oracle_owned" ]; then
+  common_test_pass "equivalence: sp_record_new_owned's owned-set matches an independent comm-based oracle at 25 stash entries (mixed new/pre-existing)"
+else
+  common_test_fail "equivalence: owned-set mismatch at 25 entries -- actual=[$sp923_actual_owned] oracle=[$sp923_oracle_owned]"
+fi
+
+# Before/after timing: re-run the OLD (forking-grep) shape directly, inline, as the "before"
+# comparator -- a fresh owned-file so it writes the same set from scratch under the old method.
+sp923_owned_file_old="$(sp_owned_file "${sp923_sid}_oldshape")"
+rm -f "$sp923_owned_file_old"
+sp923_t2=$(date +%s%N)
+(
+  cd "$sp923_repo" || exit 1
+  while IFS= read -r sha; do
+    [ -z "$sha" ] && continue
+    if ! printf '%s\n' "$sp923_pre_shas" | grep -qxF "$sha" 2>/dev/null; then
+      if [ ! -f "$sp923_owned_file_old" ] || ! grep -qxF "$sha" "$sp923_owned_file_old" 2>/dev/null; then
+        printf '%s\n' "$sha" >> "$sp923_owned_file_old" 2>/dev/null || true
+      fi
+    fi
+  done <<< "$sp923_current_shas"
+)
+sp923_t3=$(date +%s%N)
+sp923_old_ms=$(( (sp923_t3 - sp923_t2) / 1000000 ))
+
+sp923_actual_owned_old="$(sort "$sp923_owned_file_old" 2>/dev/null)"
+if [ "$sp923_actual_owned_old" = "$sp923_oracle_owned" ]; then
+  common_test_pass "before/after: the old (forking-grep) shape agrees with the same oracle (confirms this is a fair before/after comparison, not a changed baseline)"
+else
+  common_test_fail "before/after: old-shape owned-set mismatch vs oracle -- actual=[$sp923_actual_owned_old] oracle=[$sp923_oracle_owned]"
+fi
+
+echo "[INFO] timing at 25 stash entries: old(forking-grep)=${sp923_old_ms}ms new(array)=${sp923_new_ms}ms"
+
+rm -rf "$sp923_repo"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

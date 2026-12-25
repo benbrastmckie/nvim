@@ -153,11 +153,37 @@ sp_record_new_owned() {
   fi
   pre_shas="$(cat "$pre_file" 2>/dev/null)" || pre_shas=""
 
+  # Fork-elimination (latency narrowing): build the pre-snapshot and already-owned sets as bash
+  # associative-array membership tables ONCE, rather than forking a `grep -qxF` subprocess for
+  # EVERY entry in `git stash list` (the previous shape -- an O(N) subprocess-fork loop whose N
+  # is this repo's live stash-entry count; measured to dominate this hook's wall-clock cost at
+  # this repo's current 21-entry stash list, see
+  # specs/923_hook_and_dispatch_latency_programme/records/latency-baseline.md Section 4). This
+  # is a pure fork-elimination: the per-entry DECISION is byte-identical to before (skip if in
+  # pre_shas; skip if already in owned_file; else append, in the same `git stash list` order) --
+  # only the membership TEST's implementation changed, from a forked `grep` to an in-process
+  # array lookup. No sort, no reordering, no change to what gets written or in what order.
+  local -A pre_set=()
+  local s
+  while IFS= read -r s; do
+    [ -z "$s" ] && continue
+    pre_set["$s"]=1
+  done <<< "$pre_shas"
+
+  local -A owned_set=()
+  if [ -f "$owned_file" ]; then
+    while IFS= read -r s; do
+      [ -z "$s" ] && continue
+      owned_set["$s"]=1
+    done < "$owned_file"
+  fi
+
   while IFS= read -r sha; do
     [ -z "$sha" ] && continue
-    if ! printf '%s\n' "$pre_shas" | grep -qxF "$sha" 2>/dev/null; then
-      if [ ! -f "$owned_file" ] || ! grep -qxF "$sha" "$owned_file" 2>/dev/null; then
+    if [ -z "${pre_set[$sha]:-}" ]; then
+      if [ -z "${owned_set[$sha]:-}" ]; then
         printf '%s\n' "$sha" >> "$owned_file" 2>/dev/null || true
+        owned_set["$sha"]=1
       fi
     fi
   done <<< "$current_shas"

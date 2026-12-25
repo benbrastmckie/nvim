@@ -241,3 +241,86 @@ differ by more than roughly 20% of either value is reported as **measured under 
 not as a clean saving — this phase's own rerun-tolerance check (Section 1) demonstrates the
 measured variance (±19–21% cross-run on this host) is large enough that a naive before/after
 delta smaller than that band is not distinguishable from noise.
+
+## 8. Phase 3: Landed Narrowings, Before/After, and Per-Guard Verdict Checks
+
+Two `admit-phase-3` entries from `ranked-latency-list.md` were landed, each as its own committed
+sub-step with an extended two-direction fixture (see each suite's own new cases for the exact
+test names):
+
+### `guard-destructive-git.sh`: the git-token precondition
+
+Landed in `agent-system/extensions/core/hooks/guard-destructive-git.sh`: a single `grep -qE`
+check on `$COMMAND_SCAN`, placed immediately after `COMMAND_SCAN` is computed and after
+`sp_snapshot_pre` (which stays unconditional), short-circuiting with `exit 0` when no literal
+`git[[:space:]]+` token is present.
+
+Source-store re-measurement (same probe, same 20 iterations, `agent-system/extensions/core/hooks`
+at commit `a71773508`):
+
+| Payload | Before (Phase 1) | After (Phase 3) | Saving |
+|---------|-------------------|-------------------|--------|
+| no-git (`ls -la`) | 236.5 ms (loadavg 4.76-5.52) | 35.3 ms (loadavg 3.91) | ~201 ms, ~85% |
+| git (`git status`) | 198.9 ms (loadavg 4.60) | 183.6 ms (loadavg 3.68) | ~15 ms (within this host's own measured ±25% noise band — a git-shaped command still runs the full chain, as expected; this is noise, not a claimed saving) |
+
+The saving materializes exactly where predicted (the dominant, no-git-token case) and does not
+regress the git-token case.
+
+**Per-guard verdict check**: `test-guard-destructive-git.sh`'s full 120-case run (117 pre-existing
++ 3 new) passes, `0 failed`. Every one of the 117 pre-existing cases — every previously-tripping
+fixture (`git reset --hard`, `git clean -fd`, the over-staging shapes, bare/foreign stash
+operations, the concurrency-gated history-rewrite predicate, every grant-consumption case) — still
+exits with its unchanged verdict. The 3 new cases added this phase directly confirm: (a) the
+excluded shape (`ls -la`) still exits 0 in both a dirty and a clean repo; (b) a representative
+previously-tripping fixture (`git reset --hard`) still exits 2; and a structural check that the
+precondition (source line 233) is positioned before the unconditional `git status --porcelain`
+call (source line 466), proving this is a genuine short-circuit and not merely a same-verdict
+reordering.
+
+### `record-stash-provenance.sh` / `stash-provenance-lib.sh`: fork elimination
+
+Landed in `agent-system/extensions/core/scripts/lib/stash-provenance-lib.sh`'s
+`sp_record_new_owned`: the per-stash-entry `printf | grep -qxF` subprocess fork was replaced with
+an in-process bash associative-array membership test, built once from the pre-snapshot and
+already-owned sets. The per-entry DECISION logic (skip if pre-existing; skip if already owned;
+else append, in `git stash list` order) is unchanged — only the membership test's implementation
+changed, eliminating the O(N) subprocess-fork cost.
+
+Source-store re-measurement (same probe, 20 iterations, no-git payload — this hook's cost is
+payload-independent since it only reads `git stash list`, not `$COMMAND`):
+
+| | Before (Phase 1) | After (Phase 3) | Saving |
+|---|---|---|---|
+| At this repo's live stash count (21 at Phase 1; still comparable at Phase 3) | 71.8-90.8 ms | 35.1-35.5 ms | ~40-55 ms, ~50-60% |
+| At a 25-entry synthetic corpus (`test-record-stash-provenance.sh`'s new Case 7, same process, isolated timing, excludes shell-startup/jq overhead) | 96 ms (old forking-grep shape, measured inline for a fair same-run comparison) | 15 ms (new array shape) | ~81 ms, ~84% |
+
+**Per-guard verdict check**: `test-record-stash-provenance.sh`'s full 11-case run (9 pre-existing
++ 2 new) passes, `0 failed`. The 2 new cases directly confirm equivalence: the new (array-based)
+implementation's owned-set is byte-identical to an INDEPENDENT `comm`-based oracle (not the old
+forking-grep implementation, so this is cross-validated against a third algorithm, not merely
+re-run) at 25 stash entries with a genuine mixed new/pre-existing corpus; a second case confirms
+the OLD forking-grep shape agrees with the same oracle too, establishing this is a fair
+before/after comparison rather than a changed correctness baseline.
+
+### Phase 3 suite-set verdict
+
+`bash agent-system/extensions/core/scripts/tests/run-all.sh --only <the 19 suites named in D4>`:
+**19 passed, 0 failed, 0 skipped, 19 total** — matches D4's recorded starting-commit baseline
+exactly. (An earlier run inside this phase reported 2 unrelated-looking `test-deploy-orphans.sh`/
+`test-deploy-propagation.sh` failures; these were in fact caused by this dispatch's OWN new test
+labels briefly violating `rules/no-task-references-in-deliverables.md` — "task 923" phrasing
+landed in `guard-destructive-git.sh` and both touched test files — which a deployed-tree
+task-reference lint gate inside those two deploy-fixture suites correctly caught. Fixed by
+rewording every label to a durable, non-task-numbered description before the suite set re-ran
+green. Recorded here as a genuine process finding, not swept past silently.)
+
+### No coverage narrowing (DONE WHEN clause 4, per touched guard)
+
+- `guard-destructive-git.sh`: every one of its 117 pre-existing fixtures still trips/passes
+  identically (full suite re-run, 0 regressions). The structural check additionally proves the
+  new short-circuit sits strictly before the only call its narrowing bypasses.
+- `record-stash-provenance.sh`/`stash-provenance-lib.sh`: the new array-based implementation's
+  output is proven byte-identical to an independent oracle across a mixed corpus, and its own
+  existing 9-case suite (covering the real-stash-push acceptance path, the no-op-push path, the
+  missing-pre-file fail-closed path, and `sp_is_owned`'s fail-closed session-id checks) passes
+  unchanged.
