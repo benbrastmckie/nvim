@@ -1,31 +1,127 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 3,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md",
-      "summary": "Four-phase light-tier plan: a before/after milestone comparison in state-write.sh's locked transform that drops a carried-over merged review and moves terminal batch members into a done_ids ledger, plus a validator warning and the two authoring-surface records."
+      "type": "summary",
+      "path": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+      "summary": "All 4 phases completed: state-write.sh resets a carried-over merged review and prunes genuinely-transitioning or newly-declared terminal batch members into done_ids; seven full-membership readers across roadmap-integration.sh, milestone-review-handoff.sh, lib/milestone-maturity-lib.sh, orchestrate-conclusion-roadmap.sh, and the git extension's slice-series.sh now read the task_ids+done_ids union; validate-state.sh warns on the stale active+merged combination and validates done_ids shape; roadmap-agent.md and roadmap-format.md record the write-layer automation."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a specification-grade description re-derived at HEAD; the two disagreements found are resolved in the plan's own Decisions, and neither needs research or the user's judgment.",
-    "evidence": [
-      "Every named edit site was read directly in the source store during planning",
-      "The terminal-member finding was located at orchestrate-suggest-next-batch.sh:685, not the lint the description names; that file is sibling 924's territory and is excluded with a recorded follow-up",
-      "The prune's three full-membership consumers were enumerated and the done_ids resolution designed against them"
-    ]
+  "completion_data": {
+    "completion_summary": "Implemented the write-layer reset of a carried-over merged milestone review and the task_ids->done_ids terminal-member prune in state-write.sh, fixed seven full-membership readers (three named in the plan plus four found during enumeration: lib/milestone-maturity-lib.sh, orchestrate-conclusion-roadmap.sh, and the git extension's slice-series.sh) to read the task_ids+done_ids union, added a validate-state.sh stale-combination warning and done_ids shape validation, and recorded the new write-layer automation in roadmap-agent.md and roadmap-format.md. All 4 plan phases completed with committed, phase-scoped commits; 7 directly-run test suites green (one known-unrelated pre-existing flake recorded, not fixed)."
   },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 919 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4,
-  "dependency_waves": 4,
+  "modified_files": [
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/formats/roadmap-format.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/roadmap-integration.sh",
+    "agent-system/extensions/core/scripts/state-write.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+    "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a store schema adds a new field that splits a previously-single membership array into two parts (e.g. task_ids -> task_ids + done_ids), every consumer of the original field must be individually re-audited and classified as reading it for the RUNNABLE subset (unaffected) or the FULL/declared membership (needs the union of both new fields). A plan's Scope Hypothesis naming N known full-membership readers should always include an explicit instruction to enumerate at HEAD and add any newly-found reader to the implementation's file list rather than deferring it -- in this task, enumeration found four more full-membership readers beyond the three named, including one (a milestone-close candidate predicate) whose silent breakage would have been a severe regression (a milestone that became 100% done would stop being recognized as closeable).",
+      "category": "PATTERN",
+      "source_artifact": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "schema-split",
+        "membership-union",
+        "scope-hypothesis",
+        "full-membership-reader",
+        "task_ids",
+        "done_ids"
+      ]
+    },
+    {
+      "content": "A bash heredoc/single-quoted jq-program string embedding an inline `#`-comment containing an English contraction apostrophe (e.g. \"batch's\", \"writes own\") prematurely closes the enclosing bash single-quoted string, producing a bash syntax error that only surfaces when the script actually runs (not at author time) and that looks like a jq error from the error text's line/column but is actually bash misparsing everything after the apostrophe as shell code. This bit twice in one dispatch, in two different files, both inside a `VAR=\"${PREFIX}\"'...jq program...'`-style assignment. Always run `bash -n <file>` immediately after editing a file containing an embedded jq program in a single-quoted bash string, and avoid apostrophes in comments inside that quoted region (rewrite to avoid the contraction rather than trying to escape it).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "jq",
+        "single-quote",
+        "apostrophe",
+        "syntax-error",
+        "heredoc"
+      ]
+    },
+    {
+      "content": "A test file that resolves its subject-under-test via a 'deploy-tree-first' precedence (common_test_resolve_subject ... \"deploy-tree-first\" ...) will silently exercise the STALE deployed .claude/scripts/ copy of a source-store file, not the just-edited source-store version, until a redeploy lands -- even though the test passes/fails deterministically either way, a pre-redeploy green run of such a test proves nothing about the source-store edit. Confirm which precedence a given test file uses (grep its own resolve()/common_test_resolve_subject calls) before trusting a pre-redeploy test result for a source-store change; if deploy-tree-first and a redeploy has not yet run, either defer trusting that one test's result until after the redeploy, or manually sync the one file into .claude/scripts/ (harmless since .claude/ is gitignored and will be overwritten by the next real redeploy anyway) to get a meaningful pre-redeploy signal.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "source-store-first",
+        "test-resolution",
+        "redeploy",
+        "stale-deployed-tree"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "state-write.sh milestone staleness reset/prune design",
+      "predicate": "decision is",
+      "value": "The terminal-member prune (task_ids -> done_ids) is transition-gated, not an unconditional per-write sweep: a member moves into done_ids only if it is currently terminal AND either newly declared a member in this write, or its own active_projects status was non-terminal before this write. An earlier, simpler unconditional-sweep design was tried and rejected after it disturbed a pre-existing, already-settled terminal member that an UNRELATED write had no business touching (observed via a regression in a byte-identical-expected test case). The review-reset's own predicate was already change-gated for the identical reason; the prune now matches that discipline.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    },
+    {
+      "subject": "task_ids/done_ids full-membership reader enumeration",
+      "predicate": "finding is",
+      "value": "Beyond the three full-membership readers a task's own description/plan named (roadmap-integration.sh, milestone-review-handoff.sh, validate-state.sh), direct enumeration at HEAD found four more in a sibling library and two sibling scripts: lib/milestone-maturity-lib.sh had FOUR separate call sites reading batches[].task_ids as full membership (a vacuity guard, a file_scope aggregator, a member reporter, and a goal-level b/b_done derivation), orchestrate-conclusion-roadmap.sh's per-task milestone attribution map read task_ids alone (breaking attribution for a task pruned into done_ids in the SAME write that completed it), and the git extension's slice-series.sh had two: a PR-body member-titles list and, most severely, the milestone-close candidate predicate itself -- meaning an unfixed version would have stopped recognizing a milestone as closeable the moment every one of its members finished.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh"
+    },
+    {
+      "subject": "git-commit-scoped.sh shared-file staging",
+      "predicate": "measured fact is",
+      "value": "git-commit-scoped.sh (the sanctioned commit wrapper) stages the FULL current working-tree content of every named path immediately before commit, regardless of any prior partial index state -- confirmed directly by its own header comment and by observing a phase commit for validate-state.sh/test-validate-state.sh sweep in a pre-existing, unrelated, already-dirty foreign edit (another task's Check 13 clause-e change) that had no contended-path-lease entry registered for the committing session. This is a documented, accepted residual hazard (git-staging-scope.md's Concurrency Qualifier), not a bug to route around by hand -- the only two sanctioned remedies are a first-claim contended-path lease and per-dispatch working-tree isolation, neither of which fired in this case.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+    },
+    {
+      "subject": "test-orchestrate-conclusion-roadmap.sh subject resolution",
+      "predicate": "constraint is",
+      "value": "test-orchestrate-conclusion-roadmap.sh's resolve() helper (and every dependency it loads into its sandboxes) uses deploy-tree-first precedence, unlike test-roadmap-generation.sh/test-milestone-maturity-lib.sh/test-milestone-review-handoff.sh/test-slice-series.sh in the same session, which all resolved source-store-first. A source-store fix to orchestrate-conclusion-roadmap.sh itself will not be exercised by this one test file until a redeploy lands; a pre-redeploy green run of it proves nothing about an in-flight source-store edit to that same file.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
+    },
+    {
+      "subject": "bash single-quoted jq-program strings and apostrophes",
+      "predicate": "constraint is",
+      "value": "A `#`-comment inside a jq program embedded in a bash single-quoted string (the VAR=\"${PREFIX}\"'...jq...' pattern used throughout state-write.sh, roadmap-integration.sh, and similar scripts in this codebase) must never contain an English contraction apostrophe (\"batch's\", \"writes own\") -- it silently closes the bash string early, producing a bash syntax error at the NEXT token, which reads like a jq parse error but is not one. This recurred twice in one implementation dispatch across two different files before the pattern was recognized.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1798165912_7c3c35_919",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1798165912_7c3c35",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   },
-  "dispatch_seq": 1
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

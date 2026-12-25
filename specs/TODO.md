@@ -261,6 +261,7 @@ Removes: nothing; the defect is a missing guard, so no removal answers it. Net: 
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 798
 - **Plan**: [919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md]
+- **Summary**: [919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md]
 
 **Description**: A milestone that gains work after its slice merged keeps `review.state = "merged"`, so it silently disappears from `specs/ROADMAP.md` and is never offered for slicing again. Reset the stale review when a merged milestone is reopened or gains a member.
 

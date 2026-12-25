@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase light-tier plan siting both repairs in state-write.sh's single locked transform as a before/after milestone comparison, then the validator warning and the two authoring-surface records. Two re-derivations disagreed with the description and are resolved in the plan's Decisions: the terminal-member finding it attributes to lint-roadmap-batch-proposals.sh is actually at orchestrate-suggest-next-batch.sh:685, which is concurrent sibling 924's territory this cycle and is therefore excluded with a recorded follow-up; and the prune as literally described would destroy the roadmap done-count, the completion derivation and the review handoff's task list, so pruned members move to a sibling per-batch done_ids ledger instead of being discarded. Both were recorded to the issue log as they arose.",
+  "summary": "Implemented all 4 plan phases: state-write.sh's locked transform now drops a carried-over merged milestone review on reopen/member-add and prunes genuinely-transitioning or newly-declared terminal batch members into a sibling done_ids ledger. Enumeration at HEAD (Phase 2's own Scope Hypothesis instruction) found four full-membership readers beyond the three the plan named -- lib/milestone-maturity-lib.sh (4 call sites), orchestrate-conclusion-roadmap.sh, and the git extension's slice-series.sh (including its milestone-close candidate predicate, whose unfixed breakage would have stopped recognizing a wholly-done milestone as closeable) -- all fixed to read the task_ids+done_ids union, after widening file_scope. validate-state.sh now warns on the stale active+merged combination and validates done_ids shape. roadmap-agent.md and roadmap-format.md record the write-layer automation. Each phase landed its own committed, phase-scoped commit. A genuine task-reference-rule violation this dispatch introduced into its own new comments/test labels was found and fixed before the final redeploy.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md",
-      "summary": "Four-phase light-tier plan for the stale merged-review reset and the terminal-member prune."
+      "type": "summary",
+      "path": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+      "summary": "Full implementation summary: what changed across 17 files, the 7-reader enumeration table, decisions, verification results per suite, impacts, and follow-ups (924-territory, the unrelated test-slice-series.sh flake)."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a specification-grade description re-derived at HEAD; the two disagreements found are resolved in the plan's own Decisions, and neither needs research or the user's judgment.",
-    "evidence": [
-      "Every named edit site was read directly in the source store during planning",
-      "The terminal-member finding was located at orchestrate-suggest-next-batch.sh:685, not the lint the description names; that file is sibling 924's territory and is excluded with a recorded follow-up",
-      "The prune's three full-membership consumers were enumerated and the done_ids resolution designed against them"
-    ]
-  },
-  "dispatch_seq": 1
+  "dispatch_seq": 3
 }

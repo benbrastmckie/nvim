@@ -3648,6 +3648,11 @@
           "path": "specs/919_reset_stale_milestone_review_when_work_is_added/plans/01_reset-stale-milestone-review.md",
           "type": "plan",
           "summary": "Four-phase light-tier plan for the stale merged-review reset and the terminal-member prune."
+        },
+        {
+          "path": "specs/919_reset_stale_milestone_review_when_work_is_added/summaries/01_reset-stale-milestone-review-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed across 17 files, the 7-reader enumeration table, decisions, verification results per suite, impacts, and follow-ups (924-territory, the unrelated test-slice-series.sh flake)."
         }
       ],
       "route_verdict": {
@@ -3727,7 +3732,8 @@
         "overrides": 2,
         "consumed_seq": 1
       },
-      "session_id": "sess_1798165912_7c3c35"
+      "session_id": "sess_1798165912_7c3c35",
+      "completion_summary": "Implemented the write-layer reset of a carried-over merged milestone review and the task_ids->done_ids terminal-member prune in state-write.sh, fixed seven full-membership readers (three named in the plan plus four found during enumeration: lib/milestone-maturity-lib.sh, orchestrate-conclusion-roadmap.sh, and the git extension's slice-series.sh) to read the task_ids+done_ids union, added a validate-state.sh stale-combination warning and done_ids shape validation, and recorded the new write-layer automation in roadmap-agent.md and roadmap-format.md. All 4 plan phases completed with committed, phase-scoped commits; 7 directly-run test suites green (one known-unrelated pre-existing flake recorded, not fixed)."
     },
     {
       "project_number": 920,
