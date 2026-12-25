@@ -59,6 +59,7 @@ test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
 test-check-gate-evidence.sh	unit	-
 test-check-record-versioning.sh	unit	-
+test-check-staged-citations.sh	unit	-
 test-check-stranded-research.sh	unit	-
 test-check-task-references.sh	integration	invokes:verify-deploy.sh
 test-check-working-tree-residue.sh	unit	-
@@ -113,6 +114,7 @@ test-git-commit-phase.sh	unit	-
 test-git-commit-scoped.sh	unit	-
 test-git-corpus-enum-lib.sh	unit	-
 test-git-snapshot.sh	unit	-
+test-guard-commit-citations.sh	unit	-
 test-guard-destructive-git.sh	unit	-
 test-guard-gh-write.sh	unit	-
 test-guard-git-push.sh	unit	-
