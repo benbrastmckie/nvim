@@ -576,7 +576,7 @@
       "domain": "project",
       "subdomain": "literature",
       "summary": "Pattern for extracting string-only quality-gate checks out of literature-convert.sh's heredoc into importable, self-testable modules, with a real-corpus calibration worked example",
-      "line_count": 60,
+      "line_count": 66,
       "keywords": [
         "shared-module-extraction",
         "literature-convert",
