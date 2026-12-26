@@ -1,10 +1,120 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
+      "summary": "All four plan phases completed: case-list contract/validator, layering lint, verification hook, port agents/skills with lint rulings, and the extension loaded/redeployed/verified end to end."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built and landed the translation extension's remaining executable parts (case-list validator, module-layering lint, verification hook delegating to typescript-verify.sh, two port agents and two skills with their lint-agent-contracts.sh rulings), then loaded the extension (auto-loading typescript), redeployed through five fix-forward iterations, and verified every enumerated end-to-end check as observed. check-extension-docs.sh now reports all extensions PASS, lint-agent-contracts.sh is 0 failures, and Gate 20 is within its eager-context budget after trimming both EXTENSION.md files."
+  },
+  "modified_files": [
+    "agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md",
+    "agent-system/extensions/translation/scripts/port-case-list-validate.sh",
+    "agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh",
+    "agent-system/extensions/translation/scripts/port-layering-lint.sh",
+    "agent-system/extensions/translation/scripts/tests/test-port-layering-lint.sh",
+    "agent-system/extensions/translation/manifest.json",
+    "agent-system/extensions/translation/index-entries.json",
+    "agent-system/extensions/translation/README.md",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/translation/context/project/translation/patterns/port-phase-sizing.md",
+    "agent-system/extensions/translation/scripts/translation-verify.sh",
+    "agent-system/extensions/translation/scripts/tests/test-translation-verify.sh",
+    "specs/891_translation_equivalence_contract_and_validator/records/phase2-verification-timing-source-store.json",
+    "agent-system/extensions/translation/agents/port-research-agent.md",
+    "agent-system/extensions/translation/agents/port-implementation-agent.md",
+    "agent-system/extensions/translation/skills/skill-port-research/SKILL.md",
+    "agent-system/extensions/translation/skills/skill-port-implementation/SKILL.md",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    ".claude-extensions.json",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-heartbeat.sh",
+    "agent-system/extensions/translation/EXTENSION.md",
+    "agent-system/extensions/typescript/EXTENSION.md",
+    "specs/891_translation_equivalence_contract_and_validator/records/phase4-end-to-end-checks.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this agent system, a lint's curated-array edit (e.g. lint-agent-contracts.sh's OWNERSHIP_IN_SCOPE_RELATIVE_PATHS) can have a SEPARATE, independently-maintained test fixture (test-lint-agent-contracts-heartbeat.sh) that hardcodes its own mirror copy of the array's membership and element count ('the exact N-entry set'). Adding a new entry to the real array without updating the test's mirror array (and its compliant/non-compliant branch classification) produces a fixture-vs-reality mismatch that surfaces as 'in-scope agent file not found' or an unexpected FAIL in that OTHER suite -- not in the lint itself. Always grep for '<array-name>' across scripts/tests/ after editing any curated array in lint-agent-contracts.sh, not just the lint's own Check N completeness nets.",
+      "category": "PATTERN",
+      "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["lint-agent-contracts", "curated-array", "test-fixture-drift", "check-n", "ownership-in-scope"]
+    },
+    {
+      "content": "manager.load(extension_name, opts) in neotex.plugins.ai.shared.extensions.init auto-resolves and recursively loads a manifest's declared `dependencies` array before proceeding, silently (confirm = false for the recursive call) -- confirmed by both extensions ('translation' and its dependency 'typescript') receiving the identical `loaded_at` timestamp in `.claude-extensions.json` after a single `manager.load('translation', ...)` call. No separate explicit load of the dependency is ever needed.",
+      "category": "CONFIG",
+      "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["manager.load", "extension-dependencies", "auto-load", "claude-extensions-json"]
+    },
+    {
+      "content": "merge.lua's generate_opencode_json() (the opencode_json merge_targets mechanism) is gated by an `opencode.json.managed` marker file at project root (Step 1.2 gating) -- absent it, the function is a structural no-op that returns success without ever writing opencode.json, even when a loaded extension declares opencode-agents.json and an opencode_json merge target. A repo following the 'frozen .opencode/ policy' (see .opencode/README.md) has no such marker by design. Do not treat a missing opencode.json as a merge failure without first checking for this marker.",
+      "category": "CONFIG",
+      "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["opencode-json", "managed-marker", "merge-targets", "structural-no-op"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "check-extension-docs.sh deployed-vs-source drift severity by extension load state",
+      "predicate": "finding is",
+      "value": "A source-store edit to an already-LOADED extension's file (e.g. core/scripts/tests/suite-classification.data) surfaces as a hard FAIL under [core] until the next redeploy. A source-store edit to a NOT-YET-deployed extension's forward-referenced file (translation's own scripts before its first load) surfaces only as an informational 'script not deployed, skipping drift check' line, never a FAIL. Same underlying mechanism (source ahead of deployed tree), different severity depending on whether the owning extension is already loaded.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "specs/891_translation_equivalence_contract_and_validator/records/phase4-end-to-end-checks.json"
+    },
+    {
+      "subject": "Gate 20 eager-context budget margin after loading a 13th extension",
+      "value": "Loading the translation extension (plus its auto-loaded typescript dependency) consumed the entire 1,969 B measured margin at this repo's Gate 20 baseline (82,900 B) and then some: raw EXTENSION.md addition was 3,571 B combined, requiring both files to be trimmed by a combined ~1,670 B to land within 8 B of the baseline. A 13th+ extension load in this repo is now margin-exhausted; the next one will need either further trimming across multiple extensions or a reviewed baseline move.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/891_translation_equivalence_contract_and_validator/records/phase4-end-to-end-checks.json"
+    },
+    {
+      "subject": "manager.load dependency auto-resolution",
+      "value": "manager.load('translation', {confirm=false, force=false, project_dir=TARGET}) recursively auto-loads translation's declared 'typescript' dependency in the SAME call, with no separate explicit load step -- confirmed by both extensions sharing one identical loaded_at timestamp in .claude-extensions.json.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude-extensions.json"
+    },
+    {
+      "subject": "lint-agent-contracts.sh curated-array edits need a companion test-fixture audit",
+      "value": "test-lint-agent-contracts-heartbeat.sh maintains its own hand-written mirror of OWNERSHIP_IN_SCOPE_RELATIVE_PATHS (with an explicit element-count comment, e.g. 'the exact 14-entry set') to build a scratch fixture for Check I. Adding a new entry to the real array without updating this test's mirror array produces a silent regression in a DIFFERENT suite than the one edited -- this is now the second occurrence of this exact failure mode (the first being the design record's own undercount of curated-array rulings), suggesting the mirror-fixture pattern itself is a standing maintenance hazard worth a future structural fix (e.g. deriving the fixture's array from the real one at test time instead of hand-copying it).",
+      "predicate": "insight is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-heartbeat.sh"
+    },
+    {
+      "subject": "opencode.json generation gated by a managed marker",
+      "value": "merge.lua's generate_opencode_json() is a structural no-op (returns success, writes nothing) when no 'opencode.json.managed' marker file exists at project root, even when loaded extensions declare valid opencode_json merge targets with correct content. This repository has no such marker (follows the frozen .opencode/ policy instead), so opencode.json never materializes here regardless of how many extensions declare the merge target correctly.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "lua/neotex/plugins/ai/shared/extensions/merge.lua"
+    },
+    {
+      "subject": "verify-deploy.sh batch-gate-pending deferral under a live multi-task /orchestrate batch",
+      "value": "An unflagged, standalone verify-deploy.sh invocation correctly self-defers (exit 3, DEFERRED) when a FRESH batch-gate-pending marker exists for the current orchestrate session, even while several much older (hours-to-weeks stale) markers from crashed prior sessions are present and explicitly ignored as stale. The deferral logic distinguishes marker freshness per-marker rather than defer-on-any-marker-ever-seen.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "specs/891_translation_equivalence_contract_and_validator/records/phase4-end-to-end-checks.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798258670_af34e6",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
