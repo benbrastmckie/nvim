@@ -1,0 +1,31 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md",
+      "summary": "Light-tier 4-phase plan: carry type/container-title/page/DOI through the sqlite reconstruction, give the shrink guard a baseline-quality test plus a disappeared-item report, surface the generating path at the status and search surfaces, then redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a re-verified premise; every edit site, covering suite and acceptance check is named, and the one unachievable acceptance clause is restated with its measured basis rather than left open.",
+    "evidence": [
+      "suite_selection_select resolves Phases 1-2 to test-zotero-generate-export.sh and reports zotero-search.sh / zotero-export-status.sh as unmapped, which set the per-phase tiers",
+      "plan-file-scope-harvest.sh yields all nine declared paths including __WHOLE_TREE__ and the contingency suite path",
+      "validate-artifact.sh passes with only the advisory light-tier size warning"
+    ]
+  },
+  "phase_count": 4,
+  "estimated_hours": 7,
+  "dependency_waves": 3,
+  "next_steps": "Run /orchestrate 437 to execute the plan",
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798308166_657d14_437",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 30
+}

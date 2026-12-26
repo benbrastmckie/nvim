@@ -25,7 +25,7 @@ next_project_number: 931
 
 ### Literature
 
-437 [PLANNING] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
+437 [PLANNED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
 912 [RESEARCHING] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
@@ -1327,10 +1327,11 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 ---
 
 ### 437. Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None
+- **Plan**: [437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md]
 
 **Description**: Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.
 

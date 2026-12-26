@@ -1454,31 +1454,42 @@
     {
       "project_number": 437,
       "project_name": "zotero_reconstruction_export_csl_and_shrink_guard",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline",
       "description": "Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.\n\nEFFICIENCY CLASS: (b) bounded cost -- paid once per export regeneration and per operator-invoked search or status call.\n\nEDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.\n\nDEFECT 1, lost fields. The direct sqlite reconstruction path emits only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract` and `attachments`: no `type`, `container-title` or `page`. Measured: searching the export for \"Handbook of Modal Logic\" returns nothing, while the live sqlite holds two chapters of it (`Higher Order Modal Logic`, Muskens, pp. 621-653; `6 Algebras and coalgebras`, pp. 331-426, DOI 10.1016/s1570-2464(07)80009-7). A chapter is unfindable by its book or series title, so a user can be told a work is absent when it is present. Fix: carry `type` (from `itemTypes.typeName`), `container-title` (from `publicationTitle` or `bookTitle`), `page` and `DOI` through the reconstruction.\n\nDEFECT 2, shrink guard. The previous export held 4,042 entries, exactly the row count of the sqlite `items` table: it had enumerated 1,770 attachments, 670 annotations and 62 notes as entries, and 716 entries had no title. The true bibliographic count is 1,556. The guard blocked that correction as data loss, and `--allow-shrink`, which bypasses the check without evaluating it, was the only way through. Fix: validate baseline quality (fraction of untitled entries; a count equal to the raw `items` row count) before treating it as authoritative, and report which items disappeared, not only a count delta.\n\nDEFECT 3, silent fallback. With no Zotero process running the local API probe returns HTTP 000 and the reconstruction path is chosen, correctly, but `zotero-export-status.sh` reports the result simply as fresh and `zotero-search.sh` returns zero results with no sign that container fields were never present. Fix: record the generating path in the meta stamp and have the status and search surfaces say so when the export came from reconstruction.\n\nNOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].\n\nDONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for \"Handbook of Modal Logic\" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.",
       "topic": "literature",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/literature/scripts/zotero-generate-export.sh",
-        "agent-system/extensions/literature/scripts/zotero-search.sh",
-        "agent-system/extensions/literature/scripts/zotero-export-status.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/literature/context/project/literature/tools/zotero-scripts.md",
+        "agent-system/extensions/literature/index-entries.json",
+        "agent-system/extensions/literature/scripts/tests/generate-zotero-sqlite-fixture.sh",
+        "agent-system/extensions/literature/scripts/tests/test-zotero-generate-export.sh",
+        "agent-system/extensions/literature/scripts/tests/test-zotero-search-provenance.sh",
         "agent-system/extensions/literature/scripts/zotero-export-freshness.sh",
-        "agent-system/extensions/literature/context/project/literature/tools/zotero-scripts.md"
+        "agent-system/extensions/literature/scripts/zotero-export-status.sh",
+        "agent-system/extensions/literature/scripts/zotero-generate-export.sh",
+        "agent-system/extensions/literature/scripts/zotero-search.sh"
       ],
-      "artifacts": [],
-      "session_id": "sess_1798308166_657d14_437",
+      "artifacts": [
+        {
+          "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md",
+          "type": "plan",
+          "summary": "Light-tier 4-phase plan: reconstruction field carry-through, shrink-guard baseline quality and disappeared-item report, provenance surfacing, redeploy."
+        }
+      ],
+      "session_id": "sess_1798308166_657d14",
       "created": "2026-10-17T05:56:36Z",
-      "last_updated": "2026-12-26T18:03:31Z",
+      "last_updated": "2026-12-26T18:11:34Z",
       "dependency_rationale": {},
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Three measured defects with their fixes stated and the scripts named; a light plan orders the three edits and their checks.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a re-verified premise; every edit site, covering suite and acceptance check is named, and the one unachievable acceptance clause is restated with its measured basis rather than left open.",
         "evidence": [
-          "Each defect is measured with a reproducing query or count",
-          "The fix for each is stated in the description",
-          "Edit sites are the three Zotero scripts and the meta stamp"
+          "suite_selection_select resolves Phases 1-2 to test-zotero-generate-export.sh and reports zotero-search.sh / zotero-export-status.sh as unmapped, which set the per-phase tiers",
+          "plan-file-scope-harvest.sh yields all nine declared paths including __WHOLE_TREE__ and the contingency suite path",
+          "validate-artifact.sh passes with only the advisory light-tier size warning"
         ]
       },
       "route_verdict_history": [
@@ -1487,6 +1498,13 @@
           "phase": "creation",
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:05Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 30,
+          "timestamp": "2026-12-26T18:11:34Z",
           "disposition": "accepted"
         }
       ],

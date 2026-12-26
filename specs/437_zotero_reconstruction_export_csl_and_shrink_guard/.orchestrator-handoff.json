@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a light-tier 4-phase plan for the three Zotero export defects and re-verified the description's carried figures against the live tree first. Four figures drifted (export 1556->1563, raw items 4042->4056, untitled 716->0, and the corrupt baseline is no longer on disk) and one DONE WHEN clause is not achievable as written: only one of the two named Handbook chapters carries that container string, the other naming its series instead, so the plan restates the acceptance per-chapter and records the Zotero-side metadata fix as a follow-up. Defect 3's meta-stamp half is already satisfied; only the status and search surfacing remains. Three issue-log entries recorded (two issues, one win).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md",
+      "summary": "Light-tier 4-phase plan: reconstruction field carry-through, shrink-guard baseline quality and disappeared-item report, provenance surfacing, redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a re-verified premise; every edit site, covering suite and acceptance check is named, and the one unachievable acceptance clause is restated with its measured basis rather than left open.",
+    "evidence": [
+      "suite_selection_select resolves Phases 1-2 to test-zotero-generate-export.sh and reports zotero-search.sh / zotero-export-status.sh as unmapped, which set the per-phase tiers",
+      "plan-file-scope-harvest.sh yields all nine declared paths including __WHOLE_TREE__ and the contingency suite path",
+      "validate-artifact.sh passes with only the advisory light-tier size warning"
+    ]
+  },
+  "dispatch_seq": 30
+}
