@@ -1,38 +1,43 @@
 {
   "task_number": 679,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1798258670_af34e6_679",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "partial",
+  "session_id": "sess_1798258670_af34e6",
+  "dispatch_seq": 4,
+  "phases_completed": 1,
   "phases_total": 4,
-  "summary": "Authored a four-phase sequential plan for the Sapience collaborator-setup page. Resolved both questions the research report deferred: the write-path-rule tension (the page prescribes a standalone curl POST /ingest-kos recipe, never an MCP write tool) and the verify-step observable (web app plus the non-creator suggestions view, with the project_cid/REPO_LINK_FOR search gate named explicitly rather than presented as working). Measured five registration touch points where the report named four, and re-derived the write-path rule's own governed-surface counts (14 .md files, 5 naming the four tools) so Phase 3 moves them from a verified baseline. Validation passes with zero warnings and all nine declared paths harvest, including the __WHOLE_TREE__ sentinel for the redeploy phase.",
-  "blockers": [],
-  "artifacts": [
+  "summary": "Phase 1 (author the collaborator-setup domain note) is complete and committed. Phase 2 (clean-profile run) mechanically verified MCP registration (both forms) and all five hooks live, found and fixed a real project-key-resolution defect in the page's own write recipe (copied from sapience-remember.sh's jq, which does not match the live GET /v1/people/projects shape), and recorded everything in records/clean-profile-run.md. Phase 2's live write-and-verify step is deliberately withheld: no existing Sapience project on this account is a disposable sandbox, and creating a new one always notifies a real person and requires interactive human confirmation of its name -- this is raised as a blocking user_decision rather than decided unilaterally.",
+  "blockers": [
     {
-      "type": "plan",
-      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md",
-      "summary": "Four-phase sequential plan: author the page, test it on a clean profile and correct it, register it, redeploy and close."
+      "phase": "implement",
+      "target": "Phase 2: execute section (5)'s write-and-verify observables against a real Sapience project",
+      "verbatim_goal": "Execute section (5)'s curl write recipe against the real project and record the response; execute section (5)'s verify observables in order and record which confirmed the note and which did not.",
+      "what_was_tried": "Checked GET /v1/people/projects for a safe sandbox project; found none (every accepted/owned row is a real, multi-person collaboration). Checked whether creating a new project avoids notifying anyone; it does not (sapience-project-bind.sh's create path always triggers POST /v1/people/projects/share and requires interactive human confirmation of the project name).",
+      "why_it_failed": "The live write is a permanent (no delete API), externally-visible action whose cost falls on real third parties if the wrong project is chosen or a new one is created without consent -- this is the exact external-cost/risk shape the user-decision contract reserves for the user's own judgment, not an implementation agent's unilateral call."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both questions the research report deferred are resolved under Decisions, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 9 declared paths including the __WHOLE_TREE__ sentinel",
-      "suite_selection_select measured once per phase over each phase's whole Files to modify set for the Tier Justification lines",
-      "Re-derived at plan time: 14 instruction-surface .md files under the sapience source store, 5 of which name one of the four governed MCP write tools"
-    ]
-  },
+  "artifacts": [
+    {
+      "type": "handoff",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-2-handoff-20261226T051117Z.md",
+      "summary": "Phase 2 handoff: what was mechanically verified, and the exact live-write obstruction left for the user's decision."
+    },
+    {
+      "type": "report",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md",
+      "summary": "Clean-profile pass record: approach used, observed results or explicit reasoned non-execution per step, and the no-safe-sandbox-project finding."
+    }
+  ],
   "user_decision": {
-    "question": "The clean-profile test pass needs a second identity to fully discharge the task's 'a second person, unaided' bar, but no second Sapience account exists and creating one may cost a seat. How deep should Phase 2's pass go?",
+    "question": "Phase 2's live write-and-verify step needs a real Sapience project to write one disposable test note into, but GET /v1/people/projects shows no existing project that is a safe sandbox -- every accepted/owned row is a real, multi-person collaboration (e.g. 'Launch test' has ten real members besides you), and creating a new project always notifies a real person and requires your own interactive confirmation of its display name. How should the live write proceed?",
     "options": [
-      "Fresh $HOME with the existing account's own token - exercises every mechanical step, leaves the non-creator suggestion view and invite acceptance unexercised and explicitly named in the records file",
-      "Create or borrow a second Sapience account with accepted project membership - fully discharges the bar, but is an external account action with a possible seat cost"
+      "Name an existing project you accept using for one disposable, clearly-labeled test note -- permanent (no delete API) and visible to that project's other members.",
+      "Create a brand-new throwaway project now: confirm its display name and accept that creation notifies one of your Sapience connections (auto-detected, or name one via --to) -- then write the test note into it.",
+      "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision, accepting that the task's own 'verified project note' done-when bar is not literally met."
     ],
-    "recommended": "Fresh $HOME with the existing account's own token - exercises every mechanical step, leaves the non-creator suggestion view and invite acceptance unexercised and explicitly named in the records file",
-    "blocking": false,
-    "obligation": "Phase 2 must produce records/clean-profile-run.md naming the clean-profile approach used, an actual observed result for every documented step, and explicitly which half of the second-person bar was not exercised."
-  }
+    "recommended": "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision, accepting that the task's own 'verified project note' done-when bar is not literally met.",
+    "blocking": true,
+    "obligation": "Phase 2's two remaining tasks (section 5's write and its verify observables) are either executed against the project the user designates or creates, or Phase 2 is closed `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions` record citing this decision, before Phase 3 begins."
+  },
+  "continuation_path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-2-handoff-20261226T051117Z.md"
 }

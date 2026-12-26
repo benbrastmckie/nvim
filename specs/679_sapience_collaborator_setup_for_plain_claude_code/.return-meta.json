@@ -1,42 +1,107 @@
 {
-  "status": "planned",
+  "status": "partial",
+  "dispatch_seq": 4,
+  "partial_progress": {
+    "stage": "blocking_user_decision",
+    "details": "Phases 1 and 2's mechanical work is done and committed; Phase 2's live write-and-verify step is deliberately not executed, pending the user's decision on which (if any) real Sapience project a disposable test note may be written into. See handoff and records/clean-profile-run.md for full detail.",
+    "handoff_path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-2-handoff-20261226T051117Z.md",
+    "phases_completed": 1,
+    "phases_total": 4
+  },
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md",
-      "summary": "Four-phase sequential plan: author the collaborator-setup domain note, run the documented path once on a clean Claude Code profile and correct the page, register the note on all four hand-edited surfaces plus the write-path rule's sanctioned-discussion list, then redeploy and close."
+      "type": "handoff",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-2-handoff-20261226T051117Z.md",
+      "summary": "Phase 2 handoff: what was mechanically verified (registration, hooks, the corrected write-recipe key resolution), and the exact live-write obstruction left for the user's decision."
+    },
+    {
+      "type": "report",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md",
+      "summary": "Clean-profile pass record: approach used, an observed result or explicit reasoned non-execution for every documented step, and the newly-surfaced no-safe-sandbox-project finding."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both questions the research report deferred (the write-path-rule tension and the verify-step observable) are resolved under Decisions, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 9 declared paths including the __WHOLE_TREE__ sentinel",
-      "suite_selection_select measured once per phase over each phase's whole Files to modify set for the Tier Justification lines",
-      "Re-derived at plan time: 14 instruction-surface .md files under the sapience source store, 5 of which name one of the four governed MCP write tools"
-    ]
+  "completion_data": {
+    "completion_summary": "Authored and committed the collaborator-setup domain note (all six numbered sections) and ran a clean-profile pass that mechanically verified MCP registration (both forms) and all five hooks, finding and fixing a real project-key-resolution defect in the page's write recipe along the way. The live write-and-verify half of the pass is deliberately withheld pending a blocking user decision: no existing Sapience project is a safe disposable sandbox, and creating a new one always notifies a real person."
   },
   "user_decision": {
-    "question": "The clean-profile test pass needs a second identity to fully discharge the task's 'a second person, unaided' bar, but no second Sapience account exists and creating one may cost a seat. How deep should Phase 2's pass go?",
+    "question": "Phase 2's live write-and-verify step needs a real Sapience project to write one disposable test note into, but GET /v1/people/projects shows no existing project that is a safe sandbox -- every accepted/owned row is a real, multi-person collaboration (e.g. 'Launch test' has ten real members besides you), and creating a new project always notifies a real person and requires your own interactive confirmation of its display name. How should the live write proceed?",
     "options": [
-      "Fresh $HOME with the existing account's own token - exercises every mechanical step, leaves the non-creator suggestion view and invite acceptance unexercised and explicitly named in the records file",
-      "Create or borrow a second Sapience account with accepted project membership - fully discharges the bar, but is an external account action with a possible seat cost"
+      "Name an existing project you accept using for one disposable, clearly-labeled test note -- permanent (no delete API) and visible to that project's other members.",
+      "Create a brand-new throwaway project now: confirm its display name and accept that creation notifies one of your Sapience connections (auto-detected, or name one via --to) -- then write the test note into it.",
+      "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision, accepting that the task's own 'verified project note' done-when bar is not literally met."
     ],
-    "recommended": "Fresh $HOME with the existing account's own token - exercises every mechanical step, leaves the non-creator suggestion view and invite acceptance unexercised and explicitly named in the records file",
-    "blocking": false,
-    "obligation": "Phase 2 must produce records/clean-profile-run.md naming the clean-profile approach used, an actual observed result for every documented step, and explicitly which half of the second-person bar was not exercised."
+    "recommended": "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision, accepting that the task's own 'verified project note' done-when bar is not literally met.",
+    "blocking": true,
+    "obligation": "Phase 2's two remaining tasks (section 5's write and its verify observables) are either executed against the project the user designates or creates, or Phase 2 is closed `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions` record citing this decision, before Phase 3 begins."
   },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 679 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3], [4]],
+  "modified_files": [
+    "agent-system/extensions/sapience/context/project/sapience/domain/collaborator-setup.md",
+    "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When resolving a Sapience project write-key from GET /v1/people/projects, the real response shape is {ok, candidates, shared, received, invites} -- never {projects: [...]} and never a bare array. The correct filter is ((.shared // []) + (.received // [])) | map(select(.accepted or .owner)) | map(select((.cid // .id // \"\") == $cid)) | .[0].project.key // empty -- the key lives under a NESTED project.key, never a top-level key. sapience-remember.sh's own jq uses a stale has(\"projects\") wrapper that always resolves to [] against the live shape, silently degrading every real project-tagged write to untagged (confirmed directly against a live account).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["sapience", "GET /v1/people/projects", "project.key", "jq", "has(\"projects\")"]
+    },
+    {
+      "content": "To mechanically verify a Claude Code MCP registration recipe (claude mcp add, or a committed .mcp.json) without touching the real session's own ~/.claude.json, run it under a scratch $HOME seeded with a copy of the real client files and token, from inside a throwaway scratch directory -- claude mcp add/get/list work identically there and report real Connected/Pending-approval status, then rm -rf the scratch tree afterward so no token-bearing copy lingers.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["claude mcp add", "clean-profile", "scratch HOME", "MCP registration", "verification"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "sapience-remember.sh project-key resolution",
+      "predicate": "finding is",
+      "value": "sapience-remember.sh's jq for resolving a linked repo's project cid to its write-side key uses a stale has(\"projects\") wrapper that never matches GET /v1/people/projects's real {ok, candidates, shared, received, invites} shape, and reads a top-level .key that does not exist (the real field is nested at .project.key). Verified directly against a live account: the script's own filter resolves empty while the corrected filter resolves the real key. Every real project-tagged write through this script today silently degrades to untagged-by-project.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/sapience/scripts/sapience-remember.sh:262-263"
+    },
+    {
+      "subject": "Sapience account sandbox availability",
+      "predicate": "finding is",
+      "value": "On this account, GET /v1/people/projects's every accepted/owned row is a real, multi-person collaboration -- none is a disposable test sandbox. 'Launch test' alone carries ten real members beyond the account owner (Oliver Zahn, Pranav Shinde, Adam Tucker, Bhanneke, Andrew Jaffe, James Evans, Josh Patterson, plus two scratch join-test accounts).",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md"
+    },
+    {
+      "subject": "Sapience project creation and notification",
+      "predicate": "finding is",
+      "value": "sapience-project-bind.sh's create path (--name) always triggers POST /v1/people/projects/share, which notifies a real person immediately -- either the one existing connection, auto-detected, or an explicit --to target when more than one connection exists. There is no way to create even a brand-new Sapience project without notifying someone, which is why the script's own header requires this path to run interactively with the person confirming the project name.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/sapience/scripts/sapience-project-bind.sh"
+    },
+    {
+      "subject": "Decision: deferred the live Sapience write-and-verify test",
+      "predicate": "decision is",
+      "value": "Declined to autonomously pick an existing real Sapience project or create a new one to write a disposable verification test note into, because every existing project is a genuine multi-person collaboration and project creation always notifies a real person requiring interactive confirmation of its name -- raised as a blocking user_decision instead of guessing, since the write is permanent (no delete API) and the social cost of a surprise test note falls on real third parties.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md"
+    },
+    {
+      "subject": "claude mcp add registration (Claude Code 2.1.358)",
+      "predicate": "finding is",
+      "value": "claude mcp add -s local -- <command> <args> and the committed .mcp.json form with ${VAR} expansion both mechanically verified against Claude Code 2.1.358 (prior research had verified only 2.1.337): local-scope registration reports Connected; a project-scoped .mcp.json server run non-interactively (no prior approval in that folder) reports 'Pending approval (run claude here and approve when asked)' rather than connecting, exactly matching the documented headless-approval behavior.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1798258670_af34e6_679",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1798258670_af34e6",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 1,
+    "phases_total": 4
+  }
 }
