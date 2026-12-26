@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -38,7 +38,6 @@ next_project_number: 931
 
 ### Agent System
 
-640 [IMPLEMENTING] — Add a derived-percentage bug class to the census methodology...
 818 [RESEARCHED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [PLANNED] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
@@ -1156,7 +1155,7 @@ EFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; 
 
 ### 640. Add a derived-percentage bug class to the census methodology standard
 - **Effort**: 30 minutes
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: markdown
 - **Topic**: agent-system
 - **Dependencies**: None

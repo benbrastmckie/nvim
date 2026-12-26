@@ -1384,7 +1384,7 @@
     },
     {
       "project_name": "guard_derived_percentage_claims",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "markdown",
       "title": "Add a derived-percentage bug class to the census methodology standard",
       "description": "Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.\n\nEFFICIENCY CLASS: (a) no runtime cost -- prose in one standards file; no script, lint, hook or test.\n\nEDIT TARGET. `agent-system/extensions/core/context/standards/census-methodology.md`, one file, prose only.\n\nMEASURED WORKED EXAMPLE [CARRIED-UNVERIFIED: task 640, iss_1791885300710_wlLHuY in the Logos/Verification repository]. A seed report claimed `docs/ci.md` was 94% generated, 1,372 of 1,457 lines inside GENERATED markers. The true figure is 7%, 103 lines. The author measured from the first BEGIN marker to the last END marker, so 1,354 lines of hand-written prose between the generated regions were counted as generated. The false figure was the stated justification for a programme's whole first wave, and it was caught only because research was told to re-derive rather than trust the seed.\n\nWHAT TO ADD. The file already carries a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a \"Three Bug Classes\" catalogue. Add this class in the same shape as the three existing ones, with the 94% against 7% example and both methods named: the wrong one (outer span) and the right one (per-pair sum). Add the authoring and review instruction that a published percentage states its numerator and denominator separately and is cross-checked under part 3 of the existing rule, tied to that rule and not restating it.\n\nSCOPE DISCIPLINE. This instance was already caught and corrected; the record must not be inflated. No new enforcement script, no new `census-count.sh` subcommand, no lint, no hook, no test.\n\nDONE WHEN.\n1. `census-methodology.md` carries the new class in the shape of the existing three, with the measured example and both methods named.\n2. The derived-percentage instruction is stated and tied to the Three-Part Rule.\n3. Nothing but that file changed.\n4. The file stays consistent with its own claim that `census-count.sh` is the shipped tool for the method: since the new class has no subcommand, it says so plainly.",
@@ -1408,7 +1408,7 @@
       "next_artifact_number": 2,
       "parent_task": null,
       "created": "2026-10-13T16:43:21Z",
-      "last_updated": "2026-12-26T18:03:15Z",
+      "last_updated": "2026-12-26T18:22:27Z",
       "effort": "30 minutes",
       "migrated_from": {
         "repo": "Logos/Verification",
@@ -5044,11 +5044,13 @@
             745,
             559,
             480,
-            640,
             757
           ],
           "description": "The census pass's one open member: a derived-percentage bug class in the standard",
-          "rationale": "Four members terminal; 640 is prose-only and ready. Kept together so the milestone's done-count still reflects the census pass."
+          "rationale": "Four members terminal; 640 is prose-only and ready. Kept together so the milestone's done-count still reflects the census pass.",
+          "done_ids": [
+            640
+          ]
         },
         {
           "task_ids": [
