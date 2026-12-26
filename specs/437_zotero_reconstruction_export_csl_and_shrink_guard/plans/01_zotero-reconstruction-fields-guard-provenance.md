@@ -1,7 +1,7 @@
 # Implementation Plan: Zotero Reconstruction Fields, Shrink Guard, Provenance
 
 - **Task**: 437 - Zotero reconstruction export CSL fields and shrink guard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round ran; planned directly from the task

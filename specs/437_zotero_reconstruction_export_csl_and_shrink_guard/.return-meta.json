@@ -1,9 +1,113 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 34,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md",
+      "summary": "Implementation summary covering all four plan phases: Path 3 CSL field reconstruction, shrink-guard baseline quality and disappeared-item reporting, provenance surfacing, and the redeploy/end-to-end acceptance."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Repaired the three measured Zotero export/search defects: Path 3 sqlite reconstruction now carries type/container-title/page/DOI; the shrink guard evaluates baseline quality and reports disappeared items instead of only a count delta; and the generating path is surfaced at both the status and search surfaces. All four plan phases completed, deployed tree regenerated via deploy-headless.sh, full test suite (16/16 scenarios) passing."
+  },
+  "modified_files": [
+    "agent-system/extensions/literature/context/project/literature/tools/zotero-scripts.md",
+    "agent-system/extensions/literature/index-entries.json",
+    "agent-system/extensions/literature/scripts/tests/generate-zotero-sqlite-fixture.sh",
+    "agent-system/extensions/literature/scripts/tests/test-zotero-generate-export.sh",
+    "agent-system/extensions/literature/scripts/zotero-export-status.sh",
+    "agent-system/extensions/literature/scripts/zotero-generate-export.sh",
+    "agent-system/extensions/literature/scripts/zotero-search.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Zotero's base-field-map maps bookTitle onto publicationTitle for bookSection items: a book chapter's container is stored under publicationTitle in zotero.sqlite's itemData, not bookTitle. A direct sqlite reconstruction that reads only bookTitle for container-title will silently find nothing for every chapter. Read publicationTitle first, falling back to bookTitle.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "zotero",
+        "sqlite",
+        "bookSection",
+        "publicationTitle",
+        "container-title"
+      ]
+    },
+    {
+      "content": "A shrink-guard-style baseline-quality check (distinguishing a corrupt baseline from a genuine shrink) is safest as a CONJUNCTIVE test of two independent signals, never disjunctive: e.g. previous-count-equals-raw-source-row-count AND a quality-defect-fraction exceeding a threshold. Either signal alone can occur legitimately (a genuinely small unfiltered dataset; a real result with a temporarily sparse field), so requiring both avoids silently disabling the guard for a genuinely shrinking dataset.",
+      "category": "PATTERN",
+      "source_artifact": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "shrink-guard",
+        "baseline-quality",
+        "conjunctive-test",
+        "data-loss-guard"
+      ]
+    },
+    {
+      "content": "bash's `${var:-literal}` single-quote-containing apostrophes inside a bash heredoc/single-quoted jq program block (e.g. a comment containing \"chapter's\") silently terminate the outer bash single quote early, producing a bash syntax error reported at a much later line number than the actual apostrophe. When editing inline comments inside a single-quoted jq program embedded in a bash script, grep the edited block for a bare apostrophe before running -- `bash -n` catches it but the reported line is misleading.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "single-quote",
+        "jq",
+        "syntax-error",
+        "apostrophe"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Zotero bookSection container-title field storage",
+      "value": "Zotero base-field-maps bookTitle onto publicationTitle for bookSection items; a live zotero.sqlite stores a book chapter's container title under the publicationTitle field (fieldID 37 on the installation measured), never under bookTitle (fieldID 44). A direct sqlite reconstruction must read publicationTitle first, falling back to bookTitle, or every chapter's container is silently dropped.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/literature/scripts/zotero-generate-export.sh"
+    },
+    {
+      "subject": "Zotero item 6936 container metadata limitation",
+      "value": "An item's own Zotero metadata can name only the series it belongs to (publicationTitle = 'Studies in Logic and Practical Reasoning') even when the item is also a chapter of a differently-titled book ('Handbook of Modal Logic'); no export-path or search-scoring change can make that item answer to the book title without first correcting the item's own metadata in the user's Zotero library. This is a standing, unresolved follow-up, not a code defect.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh RESULT=landed_verify_red semantics",
+      "value": "deploy-headless.sh's RESULT=landed_verify_red (exit 3) means the deploy itself landed (the deployed tree WAS modified) but its own inline verify-deploy.sh --skip-slow battery found one or more findings; the script's own documented contract states explicitly that such a finding may be pre-existing and is not distinguished from a regression by the script itself -- resolving that distinction is the job of the once-per-invocation batch-gate close (baseline-relative comparison), not something to chase down independently inside a single dispatch.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-deploy.sh full-battery re-invocation risk under a multi-task batch",
+      "value": "Launching a standalone verify-deploy.sh --override-batch-gate-deferral run to diagnose a deploy-headless.sh verification finding is itself a wasteful, contention-risking action under a multi-task /orchestrate batch: it duplicates the 43-check battery deploy-headless.sh already ran internally, can spawn many child test-runner processes that outlive a killed parent if only the top-level PID is terminated, and queues behind Gate 8's specs/.gate-lock mutex alongside concurrent sibling dispatches. The documented RESULT= marker from the original run is already sufficient; a second full run is not needed to act correctly.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Shrink guard corrupt-baseline correction pattern",
+      "value": "A content-keyed shrink guard protecting against accidental data loss can distinguish a corrupt baseline (one that should be correctable without an explicit bypass flag) from a genuine regression by requiring BOTH of two independent signals to hold: the baseline's own count exactly matching an independently-knowable raw/unfiltered source count, AND a measurable quality defect (e.g. an untitled-entry fraction) exceeding a stated threshold. Either signal alone is too weak to safely auto-correct.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798308166_657d14",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

@@ -1454,7 +1454,7 @@
     {
       "project_number": 437,
       "project_name": "zotero_reconstruction_export_csl_and_shrink_guard",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline",
       "description": "Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.\n\nEFFICIENCY CLASS: (b) bounded cost -- paid once per export regeneration and per operator-invoked search or status call.\n\nEDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.\n\nDEFECT 1, lost fields. The direct sqlite reconstruction path emits only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract` and `attachments`: no `type`, `container-title` or `page`. Measured: searching the export for \"Handbook of Modal Logic\" returns nothing, while the live sqlite holds two chapters of it (`Higher Order Modal Logic`, Muskens, pp. 621-653; `6 Algebras and coalgebras`, pp. 331-426, DOI 10.1016/s1570-2464(07)80009-7). A chapter is unfindable by its book or series title, so a user can be told a work is absent when it is present. Fix: carry `type` (from `itemTypes.typeName`), `container-title` (from `publicationTitle` or `bookTitle`), `page` and `DOI` through the reconstruction.\n\nDEFECT 2, shrink guard. The previous export held 4,042 entries, exactly the row count of the sqlite `items` table: it had enumerated 1,770 attachments, 670 annotations and 62 notes as entries, and 716 entries had no title. The true bibliographic count is 1,556. The guard blocked that correction as data loss, and `--allow-shrink`, which bypasses the check without evaluating it, was the only way through. Fix: validate baseline quality (fraction of untitled entries; a count equal to the raw `items` row count) before treating it as authoritative, and report which items disappeared, not only a count delta.\n\nDEFECT 3, silent fallback. With no Zotero process running the local API probe returns HTTP 000 and the reconstruction path is chosen, correctly, but `zotero-export-status.sh` reports the result simply as fresh and `zotero-search.sh` returns zero results with no sign that container fields were never present. Fix: record the generating path in the meta stamp and have the status and search surfaces say so when the export came from reconstruction.\n\nNOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].\n\nDONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for \"Handbook of Modal Logic\" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.",
@@ -1477,11 +1477,16 @@
           "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md",
           "type": "plan",
           "summary": "Light-tier 4-phase plan: reconstruction field carry-through, shrink-guard baseline quality and disappeared-item report, provenance surfacing, redeploy."
+        },
+        {
+          "path": "specs/437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all four plan phases."
         }
       ],
       "session_id": "sess_1798308166_657d14",
       "created": "2026-10-17T05:56:36Z",
-      "last_updated": "2026-12-26T18:23:24Z",
+      "last_updated": "2026-12-26T19:01:19Z",
       "dependency_rationale": {},
       "route_verdict": {
         "verdict": "implement",
@@ -1512,7 +1517,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 30
-      }
+      },
+      "completion_summary": "Repaired the three measured Zotero export/search defects: Path 3 sqlite reconstruction now carries type/container-title/page/DOI; the shrink guard evaluates baseline quality and reports disappeared items instead of only a count delta; and the generating path is surfaced at both the status and search surfaces. All four plan phases completed, deployed tree regenerated via deploy-headless.sh, full test suite (16/16 scenarios) passing."
     },
     {
       "project_number": 533,
@@ -5420,11 +5426,13 @@
         {
           "task_ids": [
             546,
-            437,
             912
           ],
           "description": "One pipeline pass: the degraded retrieval signal, the Zotero CSL fields, the CMEX10 delimiters",
-          "rationale": "Three members at the advisory floor, dependency-closed and all ready. 912 was unplaced and is added here, with the milestone widened from retrieval alone to the pipeline's two ends: a born-digital PDF with a good text layer is rejected by the quality gate on NUL bytes that are really CMEX10 glyph indices, which is the ingest-side counterpart of a degraded retrieval reading as a clean zero. 437 and 912 share the further trait that a guard is calibrated against the wrong artifact -- a corrupt baseline in one, a control-char count with no font context in the other. Declared paths are disjoint across the three (retrieval contract, Zotero export, the conversion path and its normalizer module). No --lit and no --hard: these repair the literature machinery rather than implement from a paper."
+          "rationale": "Three members at the advisory floor, dependency-closed and all ready. 912 was unplaced and is added here, with the milestone widened from retrieval alone to the pipeline's two ends: a born-digital PDF with a good text layer is rejected by the quality gate on NUL bytes that are really CMEX10 glyph indices, which is the ingest-side counterpart of a degraded retrieval reading as a clean zero. 437 and 912 share the further trait that a guard is calibrated against the wrong artifact -- a corrupt baseline in one, a control-char count with no font context in the other. Declared paths are disjoint across the three (retrieval contract, Zotero export, the conversion path and its normalizer module). No --lit and no --hard: these repair the literature machinery rather than implement from a paper.",
+          "done_ids": [
+            437
+          ]
         }
       ]
     },

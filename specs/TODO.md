@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -25,7 +25,6 @@ next_project_number: 931
 
 ### Literature
 
-437 [IMPLEMENTING] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
 912 [PLANNED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
@@ -1330,11 +1329,12 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 ---
 
 ### 437. Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None
 - **Plan**: [437_zotero_reconstruction_export_csl_and_shrink_guard/plans/01_zotero-reconstruction-fields-guard-provenance.md]
+- **Summary**: [437_zotero_reconstruction_export_csl_and_shrink_guard/summaries/01_zotero-reconstruction-fields-guard-provenance-summary.md]
 
 **Description**: Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.
 
