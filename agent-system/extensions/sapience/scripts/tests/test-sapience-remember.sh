@@ -188,7 +188,11 @@ run_remember_stubbed() {
 
 # Fixture values (the dispatch's own live reference values, used here only as realistic test
 # fixtures -- never hardcoded into the script itself): cid=mEdYrFW_qClSGDfx, key=oliver-ben.
-PROJECTS_FIXTURE='{"ok":true,"projects":[{"cid":"mEdYrFW_qClSGDfx","key":"oliver-ben","name":"Oliver+Ben"}]}'
+# Shape matches the endpoint's real, documented response (per-repo-scoping.md's "GET
+# /v1/people/projects's Real Shape" section): {ok, candidates, shared, received, invites}, row
+# set (.shared // []) + (.received // []) filtered to .accepted or .owner, key nested at
+# .project.key -- never a top-level `projects` array or a top-level `key`.
+PROJECTS_FIXTURE='{"ok":true,"candidates":[],"shared":[{"cid":"mEdYrFW_qClSGDfx","accepted":true,"owner":false,"project":{"kind":"channel","key":"oliver-ben","name":"Oliver+Ben"}}],"received":[],"invites":[]}'
 
 # =====================================================================================
 # Case 1: fixture binding + stubbed project list -- --dry-run body contains "project": "<key>".

@@ -46,10 +46,13 @@
 #
 # PROJECT-KEY RESOLUTION (linked-repo tagging): when this repo carries a `.sapience/project.json`
 # binding (written by sapience-project-bind.sh), the KO body additionally carries a plain
-# `project: "<key>"` field, resolved at runtime via GET /v1/people/projects -- the SAME shape
-# `sapience-publish.sh ko` already implements (its runtime-resolution block and its defensive
-# response-unwrapping), copied here rather than extracted to a shared helper for the same
-# file_scope reason as the host/token/slug block above. An explicit `--project-key <key>` flag
+# `project: "<key>"` field, resolved at runtime via GET /v1/people/projects -- matched against
+# the real response shape documented in per-repo-scoping.md's "GET /v1/people/projects's Real
+# Shape" section (`{ok, candidates, shared, received, invites}`, row set `(.shared // []) +
+# (.received // [])` filtered to `.accepted or .owner`, key nested at `.project.key`), the same
+# shape `sapience-project-bind.sh`'s `fetch_project_rows` uses, copied here rather than extracted
+# to a shared helper for the same file_scope reason as the host/token/slug block above. An
+# explicit `--project-key <key>` flag
 # short-circuits the GET entirely (consumed by postflight-sapience-notes.sh): the flag wins, then
 # the binding file, then nothing.
 #
@@ -235,9 +238,11 @@ provenance="[repo:${repo_slug}] via sapience-remember.sh (Claude Code dispatch)"
 # --- Project-key resolution (see header: PROJECT-KEY RESOLUTION / DEGRADE RULE). --project-key
 # wins outright, with no GET. Otherwise: no $repo_toplevel/.sapience/project.json binding means
 # no tag at all (byte-identical to pre-tagging behavior); a binding present triggers
-# GET /v1/people/projects, matched against the binding's cid the SAME defensive way
-# sapience-publish.sh's ko subcommand does -- but unlike that subcommand, every failure path here
-# degrades to an UNTAGGED write with a stderr warning rather than refusing. project_key stays ""
+# GET /v1/people/projects, matched against the binding's cid via the real response shape
+# documented in per-repo-scoping.md (see the header comment above) -- but unlike
+# sapience-publish.sh's ko subcommand (which still uses the wrong, pre-fix shape and refuses
+# outright on a miss), every failure path here degrades to an UNTAGGED write with a stderr
+# warning rather than refusing. project_key stays ""
 # (never set) on every degrade path; the body-construction step below omits the `project` field
 # entirely whenever project_key is empty. ---
 project_key=""
@@ -259,8 +264,8 @@ else
       echo "sapience-remember.sh: WARNING -- non-JSON or empty response from GET /v1/people/projects; writing untagged" >&2
     else
       project_key="$(echo "$projects_response" | jq -r --arg cid "$binding_cid" '
-        (if has("projects") then .projects elif (type == "array") then . else [] end) // [] |
-        map(select((.cid // .id // "") == $cid)) | .[0].key // empty
+        ((.shared // []) + (.received // []) | map(select(.accepted or .owner))) // [] |
+        map(select((.cid // .id // "") == $cid)) | .[0].project.key // empty
       ' 2>/dev/null)" || project_key=""
       if [ -z "$project_key" ]; then
         echo "sapience-remember.sh: WARNING -- binding cid ${binding_cid} did not match any entry in GET /v1/people/projects (or that entry had no key); writing untagged" >&2
