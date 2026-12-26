@@ -36,7 +36,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-931 [PLANNED] — Key /slice series, landing mode and milestone landed-state on...
+931 [IMPLEMENTING] — Key /slice series, landing mode and milestone landed-state on...
   └─ 932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
     └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
 
@@ -91,7 +91,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 
 ### 932. Rewrite /slice around the two landing workflows, cut by commit range
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 931
@@ -114,7 +114,7 @@ Removes: about 1,700 lines of command text and the script paths only the removed
 ---
 
 ### 931. Key /slice series, landing mode and milestone landed-state on the landing line
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

@@ -1473,8 +1473,12 @@ fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
-# a remote ref in the local ref database refuses and deletes nothing at all (no network, no
-# push -- the remote-tracking ref is seeded directly, as the status cases above do).
+# a pushed-but-unopened remote ref (no request_url) no longer refuses abandon -- it succeeds,
+# prints the delete line for the operator to type, and removes every local ref plus the
+# document (no network, no push -- the remote-tracking ref is seeded directly, as the status
+# cases above do). Re-points the former "a remote ref in the local ref database refuses
+# abandon_open_request (33)" case to this success case: `abandon` now refuses only for a slice
+# with an open REQUEST, never for a merely-pushed, never-opened branch.
 # -----------------------------------------------------------------------
 repo="$(make_repo)"
 doc="$(doc_with_remote)"
@@ -1483,15 +1487,16 @@ run_ss "$repo" build candidate.json
 built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
 git -C "$repo" update-ref "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" "$built_commit"
 run_ss "$repo" abandon candidate.json
-assert_refusal "a remote ref in the local ref database refuses abandon_open_request (33)" 33 abandon_open_request
-if printf '%s' "$LAST_OUT" | grep -q "sliceA" \
-  && printf '%s' "$LAST_OUT" | grep -q "refs/remotes/${REMOTE_NAME}/slice/s1/sliceA" \
-  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
-  && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
-  && [ -f "$repo/candidate.json" ]; then
-  common_test_pass "the remote-ref refusal names sliceA and the ref, leaving both local refs plus the document intact"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceA pushed, no request: git push ${REMOTE_NAME} --delete slice/s1/sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceA removed ref=refs/heads/slice/s1/sliceA" \
+  && printf '%s' "$LAST_OUT" | grep -q "ABANDON sliceB removed ref=refs/heads/slice/s1/sliceB" \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1 \
+  && ! git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceB >/dev/null 2>&1 \
+  && [ ! -f "$repo/candidate.json" ]; then
+  common_test_pass "abandon on a series with a pushed, unopened branch succeeds, prints the delete line, and removes the local refs and the document"
 else
-  common_test_fail "remote-ref refusal survival case" "out=${LAST_OUT}"
+  common_test_fail "pushed-no-request abandon success case" "exit=${LAST_CODE} out=${LAST_OUT}"
 fi
 rm -rf "$repo"
 
@@ -4199,6 +4204,86 @@ fi
 
 run_ss "$repo" landing-mode set bogus
 assert_refusal "landing-mode set with an unrecognised value refuses exit 2 usage_error" 2 usage_error
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# series-find (931): keys the series lookup on (work ref, target), not the work ref alone.
+# Two series from the SAME work ref, built against TWO DIFFERENT targets in different modes,
+# coexist -- neither build refuses the other -- and series-find resolves the right document and
+# mode for each target.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+git -C "$repo" branch basework2 "$BRANCH_TARGET"
+
+docA="$(base_doc)"
+printf '%s' "$docA" >"$repo/candidateA.json"
+run_ss "$repo" build candidateA.json
+buildA_code="$LAST_CODE"
+
+docB="$(base_doc | jq '.series_id = "s2" | .target.branch = "basework2" | .landing_mode = "squash"')"
+printf '%s' "$docB" >"$repo/candidateB.json"
+run_ss "$repo" build candidateB.json
+buildB_code="$LAST_CODE"
+
+if [ "$buildA_code" -eq 0 ] && [ "$buildB_code" -eq 0 ]; then
+  common_test_pass "series-find: a pr series against target A and a squash series against target B both build from the same work ref, neither refusing the other"
+else
+  common_test_fail "series-find: cross-target coexistence build" "buildA=${buildA_code} buildB=${buildB_code} out=${LAST_OUT}"
+fi
+
+mkdir -p "$repo/specs/.orchestration/slices"
+cp "$repo/candidateA.json" "$repo/specs/.orchestration/slices/s1.json"
+cp "$repo/candidateB.json" "$repo/specs/.orchestration/slices/s2.json"
+
+run_ss "$repo" series-find --work-ref "$BRANCH_WORK" --target "/${BRANCH_TARGET}"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "^series=s1 " \
+  && printf '%s' "$LAST_OUT" | grep -q "path=specs/.orchestration/slices/s1.json" \
+  && printf '%s' "$LAST_OUT" | grep -q "mode=pr" \
+  && printf '%s' "$LAST_OUT" | grep -q "merged=0 of 2"; then
+  common_test_pass "series-find (forward direction): --target A resolves series s1, mode=pr"
+else
+  common_test_fail "series-find forward direction" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+run_ss "$repo" series-find --work-ref "$BRANCH_WORK" --target "/basework2"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q "^series=s2 " \
+  && printf '%s' "$LAST_OUT" | grep -q "path=specs/.orchestration/slices/s2.json" \
+  && printf '%s' "$LAST_OUT" | grep -q "mode=squash" \
+  && printf '%s' "$LAST_OUT" | grep -q "merged=0 of 2"; then
+  common_test_pass "series-find (second direction, same work ref): --target B resolves the OTHER document, series s2, mode=squash"
+else
+  common_test_fail "series-find second direction" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+run_ss "$repo" series-find --work-ref "$BRANCH_WORK" --target "/no-such-target"
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "series=none" ]; then
+  common_test_pass "series-find: an unmatched target prints series=none and exits 0 rather than refusing"
+else
+  common_test_fail "series-find no-match case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+run_ss "$repo" landing-mode set --work-ref "$BRANCH_WORK" --target "/${BRANCH_TARGET}" pr
+run_ss "$repo" landing-mode get --work-ref "$BRANCH_WORK" --target "/${BRANCH_TARGET}"
+lm_a_get="$LAST_OUT"
+run_ss "$repo" landing-mode set --work-ref "$BRANCH_WORK" --target "/basework2" squash
+run_ss "$repo" landing-mode get --work-ref "$BRANCH_WORK" --target "/basework2"
+lm_b_get="$LAST_OUT"
+if [ "$lm_a_get" = "mode=pr source=last-used" ] && [ "$lm_b_get" = "mode=squash source=last-used" ] \
+  && [ "$lm_a_get" != "$lm_b_get" ]; then
+  common_test_pass "landing-mode get/set --work-ref --target: two lines of the same record disagree, keyed independently on their own (work ref, target) pair"
+else
+  common_test_fail "keyed landing-mode disagreement" "a=[${lm_a_get}] b=[${lm_b_get}]"
+fi
+
+# The bare legacy form stays untouched by either keyed write above.
+run_ss "$repo" landing-mode get
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "mode=pr source=default" ]; then
+  common_test_pass "series-find/landing-mode fixture: the bare legacy landing-mode get is untouched by the keyed writes above (no record migration pass needed)"
+else
+  common_test_fail "legacy landing-mode untouched" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------

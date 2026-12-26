@@ -21,6 +21,7 @@ agent relays a push that needs a human's typed line),
 | Value stored in the series document's `landing_mode` | `"pr"` | `"squash"` |
 | Value stored in `specs/.orchestration/slice-landing-mode.json` | `"pr"` | `"squash"` |
 | Also accepted on read | — | `"stack"` |
+| Value stored at a `.lines["<work ref>\|<remote>/<branch>"]` key (per landing line) | `"pr"` | `"squash"` |
 
 The non-request mode's flag and stored value read differently on purpose.
 `ss_check_landing_mode` refuses an unrecognised `landing_mode` outright (exit `10`), so changing
@@ -31,6 +32,34 @@ spelling loads rather than bricking.
 
 Both values resolve to one canonical internal mode (`SS_LANDING_MODE`), and an unrecognised
 value is still a named refusal rather than a silent default to `pr`.
+
+### The Keyed Record: One File, Two Independent Stores
+
+`specs/.orchestration/slice-landing-mode.json` carries two independent stores inside one JSON
+object, since the landing line — the `(work ref, target)` pair — is now the key for "which mode
+was last used here", not the work ref alone:
+
+- **The legacy top-level `.mode` key.** Read and written only by the bare
+  `slice-series.sh landing-mode get` / `landing-mode set <mode>` forms, byte-identical to before
+  the per-line keying landed. No existing record bricks and no migration pass is needed.
+- **The `.lines` map**, keyed `"<work ref>|<remote>/<branch>"`, one entry per landing line. Read
+  and written only by the `--work-ref <ref> --target <remote>/<branch>`-qualified forms.
+
+`landing-mode get --work-ref <ref> --target <remote>/<branch>` resolves in this order, printing
+`mode=<pr|squash> source=<last-used|declared|last-used-legacy|default>`:
+
+1. `.lines["<ref>|<remote>/<branch>"]` — `source=last-used`.
+2. The matching `landing_lines` repo-level declaration entry's own `mode`
+   (`../../../core/context/standards/repo-level-declarations.md`) — `source=declared`.
+3. The legacy top-level `.mode` key — `source=last-used-legacy`.
+4. `pr` — `source=default`.
+
+`landing-mode set --work-ref <ref> --target <remote>/<branch> <mode>` writes ONLY that one
+`.lines` entry, read-modify-write, leaving the legacy `.mode` key and every other `.lines` entry
+untouched. This is what lets a `pr` series against one target and a `squash` series against
+another coexist from the same work ref: each landing line's remembered mode is independent, and
+neither the lookup (`series-find --work-ref <ref> --target <remote>/<branch>`) nor the
+remembered-mode record binds the other line's series.
 
 ## What Both Modes Share
 

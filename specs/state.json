@@ -4857,14 +4857,14 @@
     {
       "project_number": 931,
       "project_name": "slice_per_line_series_mode_and_milestone_state",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Key /slice series, landing mode and milestone landed-state on the landing line",
       "description": "/slice cannot run a PR series on one line and squash commits on another from one work branch. Make the landing line -- (work ref, target) -- the key for everything now keyed on the work ref alone, and record a milestone's landing per line.\n\nWHY (measured in sapience-app, 2026-12-26, on integration/work). One `pr` series was in flight against a release-line slice branch. `/slice --stack` for `dev` was refused by the series lock, and a no-flag run resolved `pr` from that series whatever target was chosen. The single per-repo last-used record would flip between the two lines. Eleven milestones read `ready` although their content was already on `dev`, because only the release-line series can close them; a `dev` cut would have redrafted all eleven and handed them a later task's edits to their files. `abandon` refused on eleven pushed branches with no request open.\n\nWHAT.\n1. Landing-mode resolution, the series lock and the remembered mode are keyed on (work ref, target). Two series from one work ref with different targets and different modes coexist; a lock binds only its own series.\n2. A milestone carries one landed record per line in place of one `review` state. `reconcile` records a landing on the line whose series landed it. A milestone already landed on a line contributes no slice and claims no path in a cut for that line. The roadmap closes a milestone only when it has landed on every line the repository declares. Research decides where lines are declared (a repo-level declaration naming each line's target and mode is the candidate) and how an existing single `review` state migrates.\n3. `abandon` refuses only for a slice with an open request. Pushed-but-unopened branches are listed with the delete line for each, and the local series is removed.\n\nEDIT TARGETS: agent-system/extensions/git/scripts/slice-series.sh (ss_cmd_landing_mode, ss_check_landing_mode, ss_cmd_reconcile, ss_cmd_abandon) and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh; core/scripts/milestone-review-handoff.sh; core/scripts/roadmap-integration.sh; core/scripts/validate-state.sh; core/context/standards/repo-level-declarations.md.\n\nDONE WHEN: the suite proves a `pr` series and a `squash` series build from one work ref against two targets with neither refusing the other; a milestone landed on one line is omitted from a draft for that line and still offered for the other; the roadmap shows it open until both land; `abandon` succeeds on a series with pushed branches and no request.\n\nRemoves: the work-ref-keyed lock refusal, the single per-repo mode record and the single review state. Net: +150.\n",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-26T22:35:53Z",
+      "last_updated": "2026-12-26T22:36:08Z",
       "session_id": "sess_1798323021_eb72d3",
       "artifacts": [
         {
@@ -4956,8 +4956,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       }
     },
     {

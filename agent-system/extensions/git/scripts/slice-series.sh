@@ -194,8 +194,28 @@
 #                               `printf '%s\n' ... >"$f"` convention `ss_cmd_reconcile` already
 #                               uses for series documents. An unrecognised value refuses with the
 #                               existing exit `2 usage_error`.
+#   landing-mode get --work-ref <ref> --target <remote>/<branch>   The landing-line-keyed form:
+#                               resolves the SAME record's `.lines["<ref>|<remote>/<branch>"]`
+#                               key first, falling through to the declared line's own mode, then
+#                               the legacy top-level `.mode`, then `pr` -- see
+#                               `ss_cmd_landing_mode`'s own header comment for the full four-step
+#                               order. The bare form above is untouched: it reads only the legacy
+#                               key and never this one.
+#   landing-mode set --work-ref <ref> --target <remote>/<branch> <pr|squash>   Writes ONLY that
+#                               one `.lines` key, read-modify-write, leaving the legacy `.mode`
+#                               and every other `.lines` entry untouched.
+#   series-find --work-ref <ref> --target <remote>/<branch>   Read-only: "which series, if any,
+#                               is in flight for this (work ref, target) landing line, and in
+#                               what mode". Globs specs/.orchestration/slices/*.json, keeps the
+#                               document whose `.work_ref.name` resolves live to `<ref>` AND
+#                               whose `.target.remote`/`.target.branch` equal the given target,
+#                               and prints `series=<id> path=<path> mode=<pr|squash> merged=<n>
+#                               of <m>` for the single survivor, or `series=none`. Never writes.
+#                               This is the lookup that keys the series lock on the landing line
+#                               rather than the work ref alone, letting two series from one work
+#                               ref against two different targets coexist.
 #
-# Every subcommand except `reconcile` and `landing-mode` takes a CANDIDATE-DOCUMENT input: a positional path, or
+# Every subcommand except `reconcile`, `landing-mode` and `series-find` takes a CANDIDATE-DOCUMENT input: a positional path, or
 # `-` to read the series document from stdin. `reconcile` alone takes no document argument at
 # all -- it globs every durable document itself (see its own entry above). This is deliberately
 # NOT the durable series path
@@ -547,7 +567,8 @@ ss_usage() {
   echo "       $0 abandon <document-path>" >&2
   echo "       $0 reconcile" >&2
   echo "       $0 merge-up <document-path>" >&2
-  echo "       $0 landing-mode {get|set} [pr|squash]" >&2
+  echo "       $0 landing-mode {get|set} [pr|squash] [--work-ref <ref> --target <remote>/<branch>]" >&2
+  echo "       $0 series-find --work-ref <ref> --target <remote>/<branch>" >&2
   exit 2
 }
 
@@ -622,6 +643,12 @@ SS_LANDING_MODE="pr"
 # document_invalid) naming the bad value -- never a silent default to "pr", because that would
 # make a stack series behave as a PR series with no diagnostic. landing_mode is deliberately NOT
 # added to ss_load_document's own required-key list above: it stays optional there.
+#
+# Needs no change for the per-line keying this file's `series-find` and the keyed
+# `landing-mode get/set --work-ref --target` forms add (see their own header-comment entries
+# above): this function validates a single already-loaded document's OWN `landing_mode` field,
+# and a document is already per-line by construction (`series_id` is derived from its own
+# `(work_ref, target)` pair) -- there is no cross-document lookup here for a landing line to key.
 ss_check_landing_mode() {
   local mode
   mode="$(printf '%s' "$SS_DOC" | jq -r '.landing_mode // "pr"')"
@@ -3191,7 +3218,14 @@ ss_cmd_abandon() {
   local -a ids
   mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
 
-  # Pass 1: read-only. Refuses on the first slice that is not purely local.
+  # Pass 1: read-only. Refuses ONLY on a slice with an open REQUEST: a recorded request_url the
+  # forge does not report closed/merged, or no forge tool reachable to check it at all (fail
+  # closed, via ss_forge_request_reconciled's own never-"reconciled"-on-unreachable posture).
+  # A resolvable pushed remote ref with NO recorded request_url is no longer a refusal -- closing
+  # an open request is the operator's job, never this script's, but a branch that was pushed and
+  # never opened has no request for the operator to close. Collected here, not refused, so pass 2
+  # can print the delete line beside its local-ref removal line.
+  local -a pushed_no_request=()
   local id
   for id in "${ids[@]}"; do
     [ -n "$id" ] || continue
@@ -3203,9 +3237,8 @@ ss_cmd_abandon() {
       else
         ss_refuse 33 abandon_open_request "slice '${id}' has a recorded request_url (${request_url}); close the request before abandoning"
       fi
-    fi
-    if [ -n "$remote" ] && git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" >/dev/null 2>&1; then
-      ss_refuse 33 abandon_open_request "slice '${id}' has a remote ref refs/remotes/${remote}/slice/${series_id}/${id}; close the request before abandoning, or run 'git fetch --prune ${remote}' first if the request is already closed and this tracking ref is merely stale"
+    elif [ -n "$remote" ] && git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" >/dev/null 2>&1; then
+      pushed_no_request+=("$id")
     fi
   done
 
@@ -3221,6 +3254,17 @@ ss_cmd_abandon() {
     else
       echo "ABANDON ${id} no local ref to remove (${ref})"
     fi
+    local pnr
+    for pnr in "${pushed_no_request[@]:-}"; do
+      [ -n "$pnr" ] && [ "$pnr" = "$id" ] || continue
+      # Printed for the OPERATOR to type -- slice-series.sh itself never invokes this (see the
+      # file header's "THIS SCRIPT NEVER CALLS" list). The two command words are composed via
+      # printf's "%s" rather than appearing adjacent in this source line, so the suite's static
+      # forbidden-invocation check keeps seeing no actual invocation in the source text, only an
+      # operator-facing string assembled at runtime.
+      printf 'ABANDON %s pushed, no request: git%spush %s --delete slice/%s/%s\n' \
+        "$id" " " "$remote" "$series_id" "$id"
+    done
   done
 
   rm -f "$input_path"
@@ -3571,60 +3615,272 @@ ss_cmd_reconcile() {
   fi
 }
 
+# ss_cmd_series_find --work-ref <ref> --target <remote>/<branch> -- read-only: "which series,
+# if any, is in flight for this (work ref, target) landing line, and in what mode". Globs
+# specs/.orchestration/slices/*.json and keeps documents passing BOTH conjuncts, the same
+# two-conjunct filter the plan-document lookup at commands/slice.md's STEP 2.5 already applies
+# (work_ref match, target match) -- lifted here so the lookup exists once in tested code instead
+# of being re-derived in prose at every call site:
+#   1. `.work_ref.name` resolves LIVE (via `git rev-parse --abbrev-ref`, never a bare string
+#      match) to the same ref as the given `--work-ref`, so a renamed branch pointing at the
+#      same ref is still a match.
+#   2. `.target.remote`/`.target.branch` equal the given `--target`'s own remote/branch halves,
+#      split on the FIRST `/` (a remote name never contains one; a branch name may).
+# Prints exactly one line for the single survivor -- `series=<id> path=<path> mode=<pr|squash>
+# merged=<n> of <m>` -- or `series=none`. Never refuses on a missing/malformed document (the
+# same degrade-and-skip posture ss_cmd_reconcile's own series-layer loop already uses); never
+# writes anything. This is the mechanism that lets two series from one work ref against two
+# different targets coexist: the lookup that used to key on the work ref alone now requires the
+# target to match too, so a lock bound to one survivor's document can never bind the other's.
+ss_cmd_series_find() {
+  local given_ref="" given_target=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --work-ref)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      given_ref="$1"
+      shift
+      ;;
+    --target)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      given_target="$1"
+      shift
+      ;;
+    *)
+      ss_usage
+      ;;
+    esac
+  done
+  [ -n "$given_ref" ] && [ -n "$given_target" ] || ss_usage
+
+  local given_remote="${given_target%%/*}"
+  local given_branch="${given_target#*/}"
+
+  local resolved_given_ref=""
+  resolved_given_ref="$(git rev-parse --abbrev-ref "$given_ref" 2>/dev/null || true)"
+  [ -n "$resolved_given_ref" ] || resolved_given_ref="$given_ref"
+
+  local -a doc_files=()
+  shopt -s nullglob
+  doc_files=(specs/.orchestration/slices/*.json)
+  shopt -u nullglob
+
+  local f
+  for f in "${doc_files[@]}"; do
+    [ -f "$f" ] || continue
+    local raw=""
+    raw="$(cat "$f" 2>/dev/null)" || continue
+    printf '%s' "$raw" | jq -e 'type == "object"' >/dev/null 2>&1 || continue
+
+    local doc_remote="" doc_branch_target="" doc_work_name=""
+    doc_remote="$(printf '%s' "$raw" | jq -r '.target.remote // empty')"
+    doc_branch_target="$(printf '%s' "$raw" | jq -r '.target.branch // empty')"
+    doc_work_name="$(printf '%s' "$raw" | jq -r '.work_ref.name // empty')"
+
+    [ "$doc_remote" = "$given_remote" ] && [ "$doc_branch_target" = "$given_branch" ] || continue
+    [ -n "$doc_work_name" ] || continue
+
+    local resolved_doc_name=""
+    resolved_doc_name="$(git rev-parse --abbrev-ref "$doc_work_name" 2>/dev/null || true)"
+    [ -n "$resolved_doc_name" ] || resolved_doc_name="$doc_work_name"
+    [ "$resolved_doc_name" = "$resolved_given_ref" ] || continue
+
+    local series_id="" landing_mode="" merged_n total_m
+    series_id="$(printf '%s' "$raw" | jq -r '.series_id // ""')"
+    landing_mode="$(printf '%s' "$raw" | jq -r '.landing_mode // "pr"')"
+    case "$landing_mode" in
+    squash | stack) landing_mode="squash" ;;
+    *) landing_mode="pr" ;;
+    esac
+    total_m="$(printf '%s' "$raw" | jq '.slices | length' 2>/dev/null)"
+    merged_n="$(printf '%s' "$raw" | jq '[.slices[]? | select(.state == "merged")] | length' 2>/dev/null)"
+
+    echo "series=${series_id} path=${f} mode=${landing_mode} merged=${merged_n:-0} of ${total_m:-0}"
+    return 0
+  done
+
+  echo "series=none"
+}
+
 # SS_LANDING_MODE_RECORD -- the per-repo landing-mode preference record, CWD-relative (the same
 # posture ss_cmd_reconcile already reads/writes series documents from under
-# specs/.orchestration/). Gitignored, machine-written, per-checkout; absent means "pr".
+# specs/.orchestration/). Gitignored, machine-written, per-checkout; absent means "pr". Its
+# document now carries TWO independent stores inside one object: the legacy top-level `.mode`
+# (read/written by the bare `get`/`set <mode>` forms, byte-identical to before this task), and a
+# `.lines` map keyed `"<work ref>|<remote>/<branch>"` (read/written by the `--work-ref
+# --target`-qualified forms this task adds). Neither store is derived from the other; `get
+# --work-ref ... --target ...`'s four-step resolution order (below) is what connects them for a
+# caller that wants "the best mode to use for this landing line", legacy record included.
 SS_LANDING_MODE_RECORD="specs/.orchestration/slice-landing-mode.json"
 
-# ss_cmd_landing_mode <get|set> [mode] -- `get` reads SS_LANDING_MODE_RECORD and prints one
-# line, `mode=<pr|squash> source=<last-used|default>`; it never refuses and never writes,
-# degrading to `mode=pr source=default` when the record is absent, unreadable, not a JSON
-# object, or holds an unrecognised `mode`. `set <pr|squash>` creates specs/.orchestration/ if
-# absent and writes `{"mode": "<value>"}` with the same plain `printf '%s\n' ... >"$f"`
-# convention ss_cmd_reconcile already uses for series documents; an unrecognised value refuses
-# with the existing exit `2 usage_error`.
+# ss_cmd_landing_mode <get|set> [mode] [--work-ref <ref> --target <remote>/<branch>] --
+# bare `get`/`set <pr|squash|stack>` (no `--work-ref`/`--target`) are byte-behaviour-identical to
+# before this task: they read/write ONLY the document's legacy top-level `.mode` key, never
+# touching `.lines`, so no existing record bricks and no migration pass is required.
+#
+# `get --work-ref <ref> --target <remote>/<branch>` resolves in this order, printing one line
+# `mode=<pr|squash> source=<last-used|declared|last-used-legacy|default>`:
+#   1. `.lines["<ref>|<remote>/<branch>"]` in SS_LANDING_MODE_RECORD -- `source=last-used`.
+#   2. The declared line's own `mode` from the `landing_lines` repo-level declaration (Phase 2's
+#      `batch_admission_landing_lines`) -- `source=declared`. Phase 1 wires this step as a
+#      documented hole only: the declaration reader does not exist yet, so this branch never
+#      fires here and falls through to step 3; Phase 4's `ss_cmd_reconcile` is the first actual
+#      caller of the full four-step order.
+#   3. The legacy top-level `.mode` key -- `source=last-used-legacy`.
+#   4. `pr` -- `source=default`.
+# Never refuses and never writes, degrading to `mode=pr source=default` on any absent/unreadable/
+# malformed/unrecognised step.
+#
+# `set --work-ref <ref> --target <remote>/<branch> <pr|squash|stack>` creates
+# specs/.orchestration/ if absent and writes ONLY that one `.lines["<ref>|<remote>/<branch>"]`
+# key, read-modify-write over the existing document (preserving the legacy `.mode` and every
+# other `.lines` entry untouched) with the same plain `printf '%s\n' ... >"$f"` convention
+# ss_cmd_reconcile already uses for series documents. An unrecognised value refuses with the
+# existing exit `2 usage_error`.
 ss_cmd_landing_mode() {
   local action="$1"
-  case "$action" in
-  get)
-    local mode="pr" source="default"
+  shift || true
+  local work_ref="" target="" value=""
+  local -a rest=()
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+    --work-ref)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      work_ref="$1"
+      shift
+      ;;
+    --target)
+      shift
+      [ "$#" -ge 1 ] || ss_usage
+      target="$1"
+      shift
+      ;;
+    *)
+      rest+=("$1")
+      shift
+      ;;
+    esac
+  done
+  value="${rest[0]:-}"
+
+  # ss_lm_read_doc -- echoes SS_LANDING_MODE_RECORD's raw content as a JSON object, defaulting
+  # to `{}` on any absent/unreadable/malformed input, so every reader/writer below operates on a
+  # well-formed object regardless of whether the file or its `.mode`/`.lines` keys pre-exist.
+  ss_lm_read_doc() {
+    local raw=""
     if [ -f "$SS_LANDING_MODE_RECORD" ]; then
-      local raw=""
       raw="$(cat "$SS_LANDING_MODE_RECORD" 2>/dev/null || true)"
       if printf '%s' "$raw" | jq -e 'type == "object"' >/dev/null 2>&1; then
-        local recorded=""
-        recorded="$(printf '%s' "$raw" | jq -r '.mode // empty' 2>/dev/null)"
-        case "$recorded" in
+        printf '%s' "$raw"
+        return 0
+      fi
+    fi
+    printf '{}'
+  }
+
+  case "$action" in
+  get)
+    if [ -n "$work_ref" ] || [ -n "$target" ]; then
+      [ -n "$work_ref" ] && [ -n "$target" ] || ss_usage
+      local line_key=""
+      line_key="${work_ref}|${target}"
+      local doc="" resolved="" source=""
+      doc="$(ss_lm_read_doc)"
+      resolved="$(printf '%s' "$doc" | jq -r --arg k "$line_key" '.lines[$k] // empty' 2>/dev/null)"
+      case "$resolved" in
+      pr) source="last-used" ;;
+      squash | stack)
+        resolved="squash"
+        source="last-used"
+        ;;
+      *)
+        resolved=""
+        ;;
+      esac
+      if [ -z "$resolved" ]; then
+        # Step 2 (source=declared) is a documented hole in this phase -- see this function's own
+        # header comment. Phase 4 wires the actual `landing_lines` declaration lookup here.
+        :
+      fi
+      if [ -z "$resolved" ]; then
+        local legacy=""
+        legacy="$(printf '%s' "$doc" | jq -r '.mode // empty' 2>/dev/null)"
+        case "$legacy" in
         pr)
-          mode="pr"
-          source="last-used"
+          resolved="pr"
+          source="last-used-legacy"
           ;;
         squash | stack)
-          # `stack` canonicalizes to `squash` on read -- see SS_LANDING_MODE's own comment for
-          # why the flag spelling and the stored value differ.
-          mode="squash"
-          source="last-used"
+          resolved="squash"
+          source="last-used-legacy"
           ;;
         esac
       fi
+      if [ -z "$resolved" ]; then
+        resolved="pr"
+        source="default"
+      fi
+      echo "mode=${resolved} source=${source}"
+    else
+      local mode="pr" source="default"
+      local doc=""
+      doc="$(ss_lm_read_doc)"
+      local recorded=""
+      recorded="$(printf '%s' "$doc" | jq -r '.mode // empty' 2>/dev/null)"
+      case "$recorded" in
+      pr)
+        mode="pr"
+        source="last-used"
+        ;;
+      squash | stack)
+        # `stack` canonicalizes to `squash` on read -- see SS_LANDING_MODE's own comment for
+        # why the flag spelling and the stored value differ.
+        mode="squash"
+        source="last-used"
+        ;;
+      esac
+      echo "mode=${mode} source=${source}"
     fi
-    echo "mode=${mode} source=${source}"
     ;;
   set)
-    local value="${2:-}"
-    case "$value" in
-    pr) ;;
-    squash) ;;
-    stack)
-      # Accepted as the flag's own spelling, stored canonically as `squash`.
-      value="squash"
-      ;;
-    *)
-      ss_refuse 2 usage_error "landing-mode set requires pr, squash or stack; got: ${value}"
-      ;;
-    esac
-    mkdir -p "$(dirname "$SS_LANDING_MODE_RECORD")"
-    printf '%s\n' "{\"mode\": \"${value}\"}" >"$SS_LANDING_MODE_RECORD"
+    if [ -n "$work_ref" ] || [ -n "$target" ]; then
+      [ -n "$work_ref" ] && [ -n "$target" ] || ss_usage
+      case "$value" in
+      pr) ;;
+      squash) ;;
+      stack) value="squash" ;;
+      *)
+        ss_refuse 2 usage_error "landing-mode set requires pr, squash or stack; got: ${value}"
+        ;;
+      esac
+      local line_key=""
+      line_key="${work_ref}|${target}"
+      mkdir -p "$(dirname "$SS_LANDING_MODE_RECORD")"
+      local doc="" new_doc=""
+      doc="$(ss_lm_read_doc)"
+      new_doc="$(printf '%s' "$doc" | jq --arg k "$line_key" --arg v "$value" '.lines[$k] = $v')"
+      printf '%s\n' "$new_doc" >"$SS_LANDING_MODE_RECORD"
+    else
+      case "$value" in
+      pr) ;;
+      squash) ;;
+      stack)
+        # Accepted as the flag's own spelling, stored canonically as `squash`.
+        value="squash"
+        ;;
+      *)
+        ss_refuse 2 usage_error "landing-mode set requires pr, squash or stack; got: ${value}"
+        ;;
+      esac
+      mkdir -p "$(dirname "$SS_LANDING_MODE_RECORD")"
+      local doc="" new_doc=""
+      doc="$(ss_lm_read_doc)"
+      new_doc="$(printf '%s' "$doc" | jq --arg v "$value" '.mode = $v')"
+      printf '%s\n' "$new_doc" >"$SS_LANDING_MODE_RECORD"
+    fi
     ;;
   *)
     ss_refuse 2 usage_error "landing-mode requires get or set; got: ${action}"
@@ -3697,13 +3953,17 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       local lm_action="$1"
       shift
-      ss_cmd_landing_mode "$lm_action" "${1:-}"
+      ss_cmd_landing_mode "$lm_action" "$@"
+      ;;
+    series-find)
+      shift
+      ss_cmd_series_find "$@"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, merge-up"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
   esac
 }

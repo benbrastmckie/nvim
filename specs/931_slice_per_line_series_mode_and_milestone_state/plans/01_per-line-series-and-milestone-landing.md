@@ -1,7 +1,7 @@
 # Implementation Plan: Key /slice series, landing mode and milestone landed-state on the landing line
 
 - **Task**: 931 - Key /slice series, landing mode and milestone landed-state on the landing line
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11.5 hours
 - **Dependencies**: None (task 932 depends on this one; see Decisions)
 - **Research Inputs**: specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md
@@ -209,7 +209,7 @@ the measurement above.
 
 ---
 
-### Phase 1: `(work ref, target)` keying and request-only abandon in `slice-series.sh` [NOT STARTED]
+### Phase 1: `(work ref, target)` keying and request-only abandon in `slice-series.sh` [COMPLETED]
 
 **Goal**: The series lookup and the remembered landing mode are keyed on the landing line, and
 `abandon` refuses only for a slice with an open request -- all inside `slice-series.sh`, with the
@@ -217,62 +217,62 @@ suite proving two series of different modes coexist from one work ref.
 
 **Tasks**:
 
-- [ ] Add a read-only `series-find` subcommand: `series-find --work-ref <ref> --target
+- [x] Add a read-only `series-find` subcommand: `series-find --work-ref <ref> --target
       <remote>/<branch>`, globbing `specs/.orchestration/slices/*.json`, keeping documents whose
       `.work_ref.name` resolves live to `<ref>` **and** whose `.target.remote`/`.target.branch`
       equal the given target, and printing one line
       `series=<id> path=<path> mode=<pr|squash> merged=<n> of <m>` for the single survivor, or
       `series=none`. This is the same two-conjunct filter `slice.md`'s plan lookups already apply,
       lifted into the script.
-- [ ] Update the file's `SUBCOMMANDS` header block to name the new subcommand and its arity,
+- [x] Update the file's `SUBCOMMANDS` header block to name the new subcommand and its arity,
       keeping the header's own count statement accurate.
-- [ ] Reshape `SS_LANDING_MODE_RECORD`'s document to `{ "mode": <legacy>, "lines": { "<ref>|<remote>/<branch>": <mode> } }`.
-- [ ] Extend `ss_cmd_landing_mode get` to accept `--work-ref` and `--target`, resolving in order:
+- [x] Reshape `SS_LANDING_MODE_RECORD`'s document to `{ "mode": <legacy>, "lines": { "<ref>|<remote>/<branch>": <mode> } }`.
+- [x] Extend `ss_cmd_landing_mode get` to accept `--work-ref` and `--target`, resolving in order:
       `lines["<ref>|<target>"]` (`source=last-used`), the declared line's own `mode`
       (`source=declared`, wired in Phase 4's consumer -- in this phase the step is a documented
       hole, not a call), the legacy top-level `.mode` (`source=last-used-legacy`), then `pr`
       (`source=default`).
-- [ ] Extend `ss_cmd_landing_mode set` to accept `--work-ref` and `--target`, writing only that
+- [x] Extend `ss_cmd_landing_mode set` to accept `--work-ref` and `--target`, writing only that
       one `lines` key and leaving every other key and the legacy `.mode` untouched.
-- [ ] Keep a bare `landing-mode get` / `landing-mode set <mode>` with no `--target` byte-behaviour
+- [x] Keep a bare `landing-mode get` / `landing-mode set <mode>` with no `--target` byte-behaviour
       identical to today over the legacy `.mode` key, so no existing record bricks and no
       migration pass is required.
-- [ ] Scope `ss_cmd_abandon` pass 1's remote-ref test: a resolvable
+- [x] Scope `ss_cmd_abandon` pass 1's remote-ref test: a resolvable
       `refs/remotes/<remote>/slice/<series>/<id>` with **no** recorded `request_url` is no longer a
       refusal. Collect those slices for pass 2.
-- [ ] In `ss_cmd_abandon` pass 2, print `ABANDON <id> pushed, no request: git push <remote> --delete slice/<series>/<id>`
+- [x] In `ss_cmd_abandon` pass 2, print `ABANDON <id> pushed, no request: git push <remote> --delete slice/<series>/<id>`
       beside the existing local-ref removal line. This is a line for the operator to type;
       `slice-series.sh` invokes no `git push`, and the suite's existing static assertion over the
       file's non-comment lines must continue to hold.
-- [ ] Keep the existing refusal for a slice carrying a `request_url` the forge does not report
+- [x] Keep the existing refusal for a slice carrying a `request_url` the forge does not report
       closed/merged, and keep the fail-closed behaviour when no forge tool is reachable. Drop the
       now-misleading `git fetch --prune` remedy from the no-request branch's text only.
-- [ ] Add a doc-comment cross-reference on `ss_check_landing_mode` naming the new per-line
+- [x] Add a doc-comment cross-reference on `ss_check_landing_mode` naming the new per-line
       resolution, and state in that comment why its own validation needs no change (it validates a
       per-document field, and a document is already per-line).
-- [ ] Extend `slice-landing-modes.md`'s "The Flag, the Stored Value, and Why They Differ" table
+- [x] Extend `slice-landing-modes.md`'s "The Flag, the Stored Value, and Why They Differ" table
       with a per-line row, and document the keyed record's four-step resolution order with its
       legacy read-through.
-- [ ] Review `slice-landing-modes.md`'s two registration descriptions against the rewritten
+- [x] Review `slice-landing-modes.md`'s two registration descriptions against the rewritten
       content and reach a stated conclusion for each: the `git/README.md` row (confirmed present
       at authoring time, `README.md:21` and `:34`) and the `contracts/slice-landing-modes.md`
       `summary` field in `git/index-entries.json` (confirmed present at authoring time,
       `index-entries.json:54-60`). Record "no registration change required" only after reading
       both against the new content, never as a default.
-- [ ] **Suite, forward direction**: add a fixture building a `pr` series against target A from
+- [x] **Suite, forward direction**: add a fixture building a `pr` series against target A from
       work ref W and asserting `series-find --work-ref W --target A` returns that document and
       mode `pr`.
-- [ ] **Suite, second direction of the same pair**: from the same work ref W, build a `squash`
+- [x] **Suite, second direction of the same pair**: from the same work ref W, build a `squash`
       series against target B and assert `series-find --work-ref W --target B` returns the *other*
       document and mode `squash`, that neither build refused the other, and that
       `landing-mode get --work-ref W --target A` and `... --target B` disagree.
-- [ ] **Suite**: add a fixture asserting `abandon` on a series with a pushed, unopened branch
+- [x] **Suite**: add a fixture asserting `abandon` on a series with a pushed, unopened branch
       succeeds, prints the delete line, and removes the local refs and the document.
-- [ ] **Suite**: re-point the existing case at `test-slice-series.sh:1485-1486` ("a remote ref in
+- [x] **Suite**: re-point the existing case at `test-slice-series.sh:1485-1486` ("a remote ref in
       the local ref database refuses `abandon_open_request` (33)") to the success case above, and
       confirm the `request_url`-bearing refusal case at `:1463-1464` and the fail-closed case at
       `:2942-2948` still refuse.
-- [ ] **Suite**: confirm the existing `slice.md` static checks (the STEP 1 landing-mode wiring
+- [x] **Suite**: confirm the existing `slice.md` static checks (the STEP 1 landing-mode wiring
       check and the STEP 5/6 D8/D9 checks at `:2954-2969`) still pass unchanged -- this phase
       edits no `slice.md` text, so each must be green with no re-pointing. If any fails, the
       change reached further into `slice.md`'s contract than intended and the diff is wrong.

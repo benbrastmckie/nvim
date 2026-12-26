@@ -1,33 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/931_slice_per_line_series_mode_and_milestone_state/plans/01_per-line-series-and-milestone-landing.md",
-      "summary": "Five-phase plan keying the /slice series lookup and remembered landing mode on the (work ref, target) pair, adding a landing_lines declaration plus a per-line milestone landed[] record across the schema, predicates, renderer and validator, and scoping abandon's refusal to an open request."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a complete research report whose four measured premises were independently re-derived; every gate and suite baseline was measured at the starting commit and no premise, division or revision question is open.",
-    "evidence": [
-      "validate-artifact.sh reports the plan valid with 0 warnings",
-      "plan-file-scope-harvest.sh harvests 23 paths including the __WHOLE_TREE__ sentinel for the redeploy phase",
-      "baselines measured green at a2d86e67: validate-state.sh --deep exit 0, verify-deploy.sh --only-gate 3,4 exit 0, nine-suite source-store run 9/9",
-      "all four description premise claims re-derived against live code and confirmed unchanged",
-      "the 931/932 sequencing question was already settled by a prior cycle's user decision, so no user_decision is owed"
-    ]
-  },
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1798323021_eb72d3_931",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 11.5,
-    "dependency_waves": [[1, 2], [3], [4], [5]]
-  },
-  "next_steps": "Run /orchestrate 931 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1798323021_eb72d3",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
