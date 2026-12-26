@@ -1,10 +1,52 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 27,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/640_guard_derived_percentage_claims/summaries/01_guard-derived-percentage-claims-summary.md",
+      "summary": "Added bug class 5 (outer-span vs. per-pair-sum derived-percentage error) to census-methodology.md, verbatim per the research report's recommendations, with heading/intro renumbering to five classes."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a fifth bug class to census-methodology.md documenting the outer-span-vs-per-pair-sum derived-percentage measurement error, with the 94%-vs-7% worked example and an authoring instruction tying it to Part 3 (cross-check) of the existing Three-Part Rule; renamed the catalogue heading and intro sentence from four to five classes. Single-file prose-only change, no script/lint/hook touched."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/census-methodology.md"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "census-methodology.md bug-class catalogue",
+      "value": "The catalogue now documents five bug classes, not four or three; a fourth was added independently by an unrelated task before this one landed its fifth. A task description's stated catalogue size/ordinal can go stale between recording and dispatch even for a low-churn standards file -- always re-read the live heading/class count before appending a new entry.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/census-methodology.md"
+    },
+    {
+      "subject": "derived-percentage-over-delimited-regions bug class",
+      "value": "census-count.sh has no subcommand for the outer-span-vs-per-pair-sum error (measuring a percentage of delimiter-marked regions by spanning first-open to last-close instead of summing each pair's own interior). The guard against it is authoring discipline only: state numerator/denominator separately, name the method, and cross-check per the Three-Part Rule's Part 3 before publishing.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/census-methodology.md"
+    },
+    {
+      "subject": "verify-touched.sh on prose-only context-standards files",
+      "value": "verify-touched.sh --task-dir on a markdown file under context/standards/ with no mapped suite, lint, or project gate returns a FINDING-prefixed OWED verdict (non-zero exit) rather than a pass -- this is the documented, expected signal for zero-real-coverage, not a suite failure, and the owed path is recorded for the once-per-batch verify-deploy.sh close rather than forgiven.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/640_guard_derived_percentage_claims/records/full-sweep-owed.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798308166_657d14",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 1,
+    "phases_total": 1
   }
 }

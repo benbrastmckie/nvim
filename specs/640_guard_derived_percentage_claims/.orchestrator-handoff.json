@@ -1,0 +1,15 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "phases_completed": 1,
+  "phases_total": 1,
+  "summary": "Added bug class 5 to census-methodology.md: a derived ratio/percentage over delimited regions measured by outer span instead of per-pair sum, with the 94%-vs-7% worked example and an authoring instruction tied to the existing Three-Part Rule's Part 3 (cross-check). Heading and intro sentence renumbered from four to five classes. Single-file prose-only edit, committed and verified via check-task-references.sh; the scoped verify-touched.sh check found zero mapped coverage and recorded the path as OWED, deferred to the once-per-batch verify-deploy.sh close as directed.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/640_guard_derived_percentage_claims/summaries/01_guard-derived-percentage-claims-summary.md",
+      "summary": "Implementation summary for the census-methodology.md bug class 5 addition."
+    }
+  ]
+}
