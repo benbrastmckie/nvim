@@ -221,27 +221,35 @@ deferring it to Phase 3.
 
 ---
 
-### Phase 3: Redeploy and Acceptance Against Rendered PDFs [NOT STARTED]
+### Phase 3: Redeploy and Acceptance Against Rendered PDFs [COMPLETED]
 
 **Goal**: make the change live in the deployed tree and verify the repaired display-math
 passages by reading them against the rendered PDF, never on a green gate alone.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
       (this also auto-repairs the pattern file's `index-entries.json` `line_count`). Every step
-      below runs at or after this redeploy, since each names a deployed-tree subject.
-- [ ] Attempt to obtain the three documents the dispatch names (arXiv 2312.00990, arXiv
+      below runs at or after this redeploy, since each names a deployed-tree subject. *(completed;
+      the deploy landed, `RESULT=landed_verify_red` -- one unrelated fast-gate finding, see the
+      summary's note on it; deployed `--self-test` re-run and confirmed green)*
+- [x] Attempt to obtain the three documents the dispatch names (arXiv 2312.00990, arXiv
       1803.05316, EPTCS ACT2022.19) into a scratchpad directory. If any cannot be obtained,
-      record the reason and proceed with the remainder.
-- [ ] Reconvert each obtainable named document plus the venema PDF through the fallback tier
+      record the reason and proceed with the remainder. *(completed: all three obtained)*
+- [x] Reconvert each obtainable named document plus the venema PDF through the fallback tier
       (`LITERATURE_CONVERTER=fallback`). For each, read the repaired display-math passages
       against the rendered PDF — specifically the "(A,B) tensor ( (A1,B1)+(A2,B2) )"-shaped
       display line the dispatch names — and confirm the delimiters now render as the glyphs the
-      PDF actually shows.
-- [ ] Confirm the no-CMEX10 case is byte-for-byte unchanged: pick a document with no CMEX10 font
+      PDF actually shows. *(completed: EPTCS ACT2022.19's page 8 carries exactly this shape,
+      confirmed rendered-vs-extracted correct; the other two named documents contain no CMEX10
+      at all -- see `records/acceptance-verification.md`'s premise-correction section)*
+- [x] Confirm the no-CMEX10 case is byte-for-byte unchanged: pick a document with no CMEX10 font
       in its font list, convert it before and after (the before-output from `git stash`-free
-      comparison against the pre-change deployed copy or a saved baseline), and diff.
-- [ ] Record acceptance evidence, including any named document that could not be obtained.
+      comparison against the pre-change deployed copy or a saved baseline), and diff. *(completed
+      on three independent real documents, not just one)*
+- [x] Record acceptance evidence, including any named document that could not be obtained.
+      *(completed: all three were obtainable; `records/acceptance-verification.md` instead
+      records a premise correction -- two of the three named documents contain no CMEX10 font at
+      all, and their NUL failures trace to an unrelated font family)*
 
 **Timing**: 1.5 hours
 
@@ -268,11 +276,19 @@ rather than silently substituted.
 
 ## Testing & Validation
 
-- [ ] All 32 CMEX10 delimiter slots confirmed by rendering, with unmapped slots explicitly listed
-- [ ] `literature-convert.sh --self-test` green, including the CMEX10 fixtures
-- [ ] A same-byte-value `LINE10` span is provably left untouched (regression lock)
-- [ ] A document with no CMEX10 font converts byte-for-byte as before
-- [ ] Repaired display-math passages read correct against the rendered PDF, per document
+- [x] All 32 CMEX10 delimiter slots confirmed by rendering, with unmapped slots explicitly listed
+      *(completed: none unmapped -- see `records/cmex10-slot-confirmation.md`)*
+- [x] `literature-convert.sh --self-test` green, including the CMEX10 fixtures *(completed,
+      confirmed against both the source store and the deployed tree)*
+- [x] A same-byte-value `LINE10` span is provably left untouched (regression lock) *(completed:
+      self-test fixture plus the venema PDF's exact residual-tally match to its own LINE10
+      census)*
+- [x] A document with no CMEX10 font converts byte-for-byte as before *(completed on three
+      independent real documents -- see `records/acceptance-verification.md`)*
+- [x] Repaired display-math passages read correct against the rendered PDF, per document
+      *(completed for every document that actually contains CMEX10 -- EPTCS ACT2022.19 and the
+      venema PDF; the other two dispatch-named documents contain no CMEX10 at all, a premise
+      correction recorded in `records/acceptance-verification.md`)*
 
 ## Risks & Mitigations
 
