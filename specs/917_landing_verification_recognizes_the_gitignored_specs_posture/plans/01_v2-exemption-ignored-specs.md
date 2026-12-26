@@ -321,22 +321,30 @@ roughly 9 new fixture scenarios (counting per-scenario, matching the estimate) p
 
 ---
 
-### Phase 4: Redeploy, timings, and verdict parity [NOT STARTED]
+### Phase 4: Redeploy, timings, and verdict parity [COMPLETED]
 
 **Goal**: the deployed tree carries the change, the recurring-cost measurement the EFFICIENCY
 CLASS owes is recorded, and verdicts are confirmed unchanged wherever landing can be observed.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree (`bash agent-system/extensions/core/scripts/deploy-headless.sh`).
-- [ ] Record the AFTER timing in the same shape as Phase 1's BEFORE: the same task, the same
-      5-run `--check` invocation, the same figures file, naming the HEAD sha.
-- [ ] Verdict parity: re-run `--check` over a sample of tasks whose V2 commit exists (at least
+- [x] Regenerate the deployed tree (`bash agent-system/extensions/core/scripts/deploy-headless.sh`).
+      *(completed: deploy landed; the two fast-gate FAILs the deploy's own verify-deploy run
+      surfaced are both entirely inside the unrelated `translation` extension, already tracked
+      by that task's own close-battery-red.jsonl -- see progress notes)*
+- [x] Record the AFTER timing in the same shape as Phase 1's BEFORE: the same task, the same
+      5-run `--check` invocation, the same figures file, naming the HEAD sha. *(completed)*
+- [x] Verdict parity: re-run `--check` over a sample of tasks whose V2 commit exists (at least
       three with differing dispositions, including one `v4.disposition == "exemption"` task) and
-      confirm each exit status and disposition match the pre-change run.
-- [ ] State in the figures file whether the delta is within noise, and name the V2-refusal path
-      as the only path that newly pays a `jq` run.
-- [ ] Discharge the orchestration close's full gate set per `/orchestrate`'s own Move 4; this
-      phase does not invoke an independent full battery as its own criterion.
+      confirm each exit status and disposition match the pre-change run. *(completed against
+      tasks 764, 586, 916 -- this repository's own `specs/` is tracked, so no real task has ever
+      exercised a V2 exemption; the sample instead confirms the ordinary and V4-exemption paths
+      are unchanged for real history)*
+- [x] State in the figures file whether the delta is within noise, and name the V2-refusal path
+      as the only path that newly pays a `jq` run. *(completed)*
+- [x] Discharge the orchestration close's full gate set per `/orchestrate`'s own Move 4; this
+      phase does not invoke an independent full battery as its own criterion. *(completed: not
+      invoked here; Gate 5 was checked directly per this phase's own named criterion, and the
+      one owed touched path was recorded rather than silently passed -- see progress notes)*
 
 **Timing**: 1 hour
 
@@ -351,24 +359,31 @@ CLASS owes is recorded, and verdicts are confirmed unchanged wherever landing ca
 
 **Verification**:
 - `bash .claude/scripts/verify-deploy.sh --only-gate 5` passes (deployed tree matches the source
-  store), clearing the drift gate Phases 1-3 deferred to this phase by name.
+  store), clearing the drift gate Phases 1-3 deferred to this phase by name. Confirmed: PASS.
 - The scoped touched-path check over this task's declared paths is green, and the complete gate
-  set is deferred to the orchestration close, which owes it once per invocation.
+  set is deferred to the orchestration close, which owes it once per invocation. Actual: the
+  one touched path this phase itself adds (the timings record) reaches no suite/lint/gate at all
+  (a `specs/**/records/*.md` data file) -- `verify-touched.sh` recorded it OWED
+  (`records/full-sweep-owed.jsonl`) per the NO APPLICABLE NARROWING FORM carve-out rather than
+  silently passing it, deferred to the once-per-invocation close, never forgiven.
 - The figures file carries BEFORE and AFTER with their HEAD shas, the delta verdict, and the
-  parity result.
+  parity result. Confirmed.
 
 ## Testing & Validation
 
-- [ ] `test-task-landing-verify.sh` green, covering the exempt pass under both `.gitignore` and
-      `.git/info/exclude`.
-- [ ] Continued refusal covered for: `specs/` tracked with no commit; `specs/` ignored with a
+- [x] `test-task-landing-verify.sh` green, covering the exempt pass under both `.gitignore` and
+      `.git/info/exclude`. *(124 passed, 0 failed)*
+- [x] Continued refusal covered for: `specs/` tracked with no commit; `specs/` ignored with a
       reported path outside it; missing or unparseable metadata; an empty reported list.
-- [ ] `test-postflight-landing-gate.sh`, `test-update-task-status.sh` and
-      `test-orchestrate-cycle-postflight.sh` green (the consumers of the exit path).
-- [ ] `orchestrator-runtime-files.md` no longer says the exemption is withheld or rejected, and
-      no other source-store file contradicts the new rule.
-- [ ] Before-and-after timings recorded, with verdicts confirmed unchanged wherever landing can
-      be observed.
+      *(all four shapes covered)*
+- [x] `test-postflight-landing-gate.sh`, `test-update-task-status.sh` and
+      `test-orchestrate-cycle-postflight.sh` green (the consumers of the exit path). *(confirmed
+      via run-all.sh --only, both from the source store and via verify-touched.sh's deployed-tree
+      resolution)*
+- [x] `orchestrator-runtime-files.md` no longer says the exemption is withheld or rejected, and
+      no other source-store file contradicts the new rule. *(confirmed by grep)*
+- [x] Before-and-after timings recorded, with verdicts confirmed unchanged wherever landing can
+      be observed. *(see records/landing-verify-timings.md)*
 
 ## Artifacts & Outputs
 
