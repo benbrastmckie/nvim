@@ -97,6 +97,16 @@ fixtures in `scripts/tests/test-audit-task-proposals.sh`: Fixture I (one catch-a
 sub-threshold semantics → `overlaps-open`) and Fixture A's 310-analog case (one shared path,
 cleared semantics → `duplicate-of-open`).
 
+**A probabilistic judgment model was evaluated for this boundary and rejected.** TypeSafe's Jev
+decision model (a `noul` question per shortlisted pair) was considered as a way to disambiguate a
+pair scoring near the semantic threshold above, and rejected: across the live corpus, no real
+pair scores anywhere near that threshold boundary — the IDF-weighted scorer already separates
+every measured real pair decisively, with substantial margin either side of the line. The
+vendor's own calibration guarantee also holds only across groups of predictions, never for an
+individual pairwise decision, which is exactly the shape a single shortlisted pair's
+duplicate-or-not judgment takes. Re-evaluate only if a genuine near-threshold false positive or
+false negative is observed on the live corpus — not on a hypothetical ambiguous pair.
+
 ### Pass 2 — Semantic (recall-biased token-overlap shortlist)
 
 Pass 1 alone is insufficient: two records can be near-total duplicates in intent while sharing

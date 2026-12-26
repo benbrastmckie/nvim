@@ -136,6 +136,15 @@ description itself are:
 by rule 2's cues, for every task whose `file_scope` names its edit sites, and leaves the field
 off only for a task that names none. `/task` and `/spawn` keep rule 1.
 
+**A probabilistic judgment model was evaluated for this three-way choice and rejected.**
+TypeSafe's Jev decision model (a `choice` question over the three creation-set values) was
+considered as a way to make this decision and rejected: the decision is already made inline, at
+zero marginal reasoning cost, by whichever LLM surface is running `/task`/`/meta`/`/spawn` at
+creation time, and the route verdict's own `rationale` field is mandatory regardless of how
+`verdict` is chosen (`route-verdict.md`'s Verdict Payload section) — so the step that dominates
+this judgment's cost, reading the description and writing the rationale, is unavoidable either
+way. A probabilistic call would add a network dependency without removing that step.
+
 **`needs_more_research` and `divide` are refused at the write layer** (Decision 2/Decision 3 of
 the `task_creation_entry_estimate` plan; enforced by `state-write.sh --route-verdict-creation`'s
 own named refusals, not merely documented here) — omission already expresses "start at research"
