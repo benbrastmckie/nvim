@@ -408,61 +408,76 @@ suite — so this list names the real suites and does not reproduce the sentinel
 
 ---
 
-### Phase 4: Standards, the hold-lift asymmetry, and the timing record [NOT STARTED]
+### Phase 4: Standards, the hold-lift asymmetry, and the timing record [COMPLETED]
 
 **Goal**: Bring the standard and the status-model docs in line with the finished mechanism, state
 the hold-lift asymmetry where the "at most one interactive acceptance" claim already lives, and
 record the before-and-after timings DONE WHEN asks for.
 
 **Tasks**:
-- [ ] Rewrite `push-consent-relay.md`'s "The First Non-Git Grant Class: `task_status_write`"
+- [x] Rewrite `push-consent-relay.md`'s "The First Non-Git Grant Class: `task_status_write`"
       section: one grant covers a whole invocation's gate sequence (consume-once, check-many),
       and `/please task-status` executes the authorized invocation after one confirmation. Update
       the worked `user_decision` example so its option text matches a route that completes.
-- [ ] Review that section's "Disposition of Every Operator-Only Hatch" table and reach a stated
+      *(completed)*
+- [x] Review that section's "Disposition of Every Operator-Only Hatch" table and reach a stated
       conclusion on each row. Expected conclusion: all three rows stay as they are — this task
       changes the approval PATH, not any hatch — but state it, rather than leaving the table
-      silently unexamined beside a rewritten section.
-- [ ] Add the LIFTING counterpart to `task-status-model.md`'s "One-Acceptance Admission" section:
+      silently unexamined beside a rewritten section. *(completed: stated conclusion added
+      immediately before the table; all three rows confirmed unchanged; row 1's "this one gate
+      only" corrected to "these two gates")*
+- [x] Add the LIFTING counterpart to `task-status-model.md`'s "One-Acceptance Admission" section:
       lifting a hold is itself free (`preflight <N> unhold <session_id>` carries no grant
       requirement and restores `prior_status` without consulting PHASE 0.4), but a held
       implement-phase task restores to `implementing`, and the write that FINISHES it is the
       finalizing `postflight <N> implement` the gates guard. State the asymmetry as the defect
       and the in-session clearability (Phases 1-3) plus `reconcile-task-status.sh` with its
       summary precondition as its resolution. Do NOT weaken the gate or carve a hold-specific
-      exemption into it.
-- [ ] Review `status-markers.md`'s own "One-Acceptance Admission" paragraph and
+      exemption into it. *(completed: new "Lifting a Held Task: the Finalizing-Write Counterpart"
+      subsection)*
+- [x] Review `status-markers.md`'s own "One-Acceptance Admission" paragraph and
       `merge-sources/claudemd.md`'s `[HOLD]` bullet — the two other homes of the same claim —
       against the new text, and reach a stated conclusion about each. Both assert "never a
       hand-run script" for ADMITTING; decide per file whether the LIFTING asymmetry needs a
       sentence there or whether the `task-status-model.md` pointer each already carries suffices.
-      Record the conclusion either way; do not leave either unexamined.
-- [ ] Review `push-consent-relay.md`'s registration descriptions against the rewritten content:
+      Record the conclusion either way; do not leave either unexamined. *(completed: both files
+      reviewed; both already point to task-status-model.md for "the full mechanism" and neither
+      overclaims about LIFTING specifically — conclusion: pointer suffices, no edit needed in
+      either file)*
+- [x] Review `push-consent-relay.md`'s registration descriptions against the rewritten content:
       its `index-entries.json` `summary` field (which today enumerates the class list including
       `task_status_write`) and any `README.md` row for it. No README row exists for this path at
       the starting commit; confirm that at HEAD and record "no README change required" only after
       reading. Reach a stated conclusion on the `summary` field rather than assuming it is stable.
-- [ ] Regenerate the coupled `line_count` fields in the editing phase itself:
+      *(completed: `agent-system/extensions/core/README.md` confirmed to carry no row for
+      push-consent-relay.md at HEAD, no README change required; the `summary` field's existing
+      wording -- "the non-git task_status_write class" -- makes no execution/non-execution claim
+      and stays accurate as written, no edit needed)*
+- [x] Regenerate the coupled `line_count` fields in the editing phase itself:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only standards/push-consent-relay.md,standards/status-markers.md`
       (the script runs from the deployed tree but reads and rewrites the SOURCE
       `index-entries.json`, so no redeploy is needed first), then confirm with
       `generate-context-line-counts.sh --check`. Run it only for the notes this phase actually
       edited; if the `status-markers.md` review concludes no edit, narrow the `--only` list
-      accordingly.
-- [ ] Record before-and-after timings for the two surfaces DONE WHEN names — the gate sequence
+      accordingly. *(completed: status-markers.md review concluded no edit, so narrowed to
+      `--only agent-system/extensions/core/context/standards/push-consent-relay.md` -- the
+      `--only` value must be the path relative to the repo root, not the bare index-entry path;
+      `--check` now reports 653/653 exact)*
+- [x] Record before-and-after timings for the two surfaces DONE WHEN names — the gate sequence
       (`update-task-status.sh`'s PHASE 0.4 and PHASE 0.6) and the grant hook
       (`please-grant.sh`) — into
       `specs/916_make_the_completion_consent_path_clearable_in_session/records/gate-timings.md`.
       "Before" is measured at the starting commit `b23d07b9c` (via `git stash`-free means: a
       worktree or `git show` of the pre-edit file into a temp path, never a destructive git
       operation on the dirty tree); "after" is measured at this phase's HEAD. Record each gate's
-      and the hook's wall time and the verdict it reached.
-- [ ] Record the verdict-unchanged check beside those timings: every refusal that refused before
+      and the hook's wall time and the verdict it reached. *(completed)*
+- [x] Record the verdict-unchanged check beside those timings: every refusal that refused before
       still refuses. The concrete checks are the ones Phases 2 and 3 added — PHASE 0.4's exit 8
       with no write on an unsignalled, ungranted call; PHASE 0.6's exit 7 with
       `task-landing-verify.sh`'s own output intact; and `please-grant.sh`'s four
       `task_status_write` refusal cases (never-list, missing prefix, `--repo-dir`, cross-class
       non-consumption). State the before and after verdict for each, not only "unchanged".
+      *(completed: all four refusal cases and both gates confirmed identical before/after)*
 
 **Timing**: 1.5 hours
 

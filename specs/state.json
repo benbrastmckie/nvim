@@ -3407,6 +3407,7 @@
         "agent-system/extensions/core/context/standards/status-markers.md",
         "agent-system/extensions/core/docs/architecture/task-status-model.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/merge-sources/claudemd.md",
         "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh",

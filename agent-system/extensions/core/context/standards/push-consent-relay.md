@@ -72,11 +72,17 @@ classes — it is restated here once, generically, rather than duplicated per cl
 ## The First Non-Git Grant Class: `task_status_write`
 
 `task_status_write` is the first grant class that is not a git or GitHub action at all — it
-authorizes one gate inside `core/scripts/update-task-status.sh` (PHASE 0.4's lead-call gate, or
-PHASE 0.6's landing gate), bound to the exact invocation argv, the same byte-for-byte mechanism
-`git_command` already uses. It is the pattern-generalization claim above exercised for real,
-rather than only asserted: the result of actually doing so, recorded here rather than left as a
-claim, is that **no mechanism change was needed** — the same `user_decision` shape, the same
+authorizes the WHOLE finalizing `postflight <N> implement` invocation's gate sequence inside
+`core/scripts/update-task-status.sh` (PHASE 0.4's lead-call gate AND PHASE 0.6's landing gate),
+bound to the exact invocation argv, the same byte-for-byte mechanism `git_command` already uses.
+One minted grant covers BOTH gates in a single invocation via a process-scoped consume-once,
+check-many primitive (`pg_grant_consume_argv_once`): whichever gate reaches the grant first
+spends it for real — deleting the grant file, buffering the one `push_grant_consumed` audit
+record — and any later gate in that same invocation that also checks it gets a memoized pass
+rather than finding the grant already gone. It is the pattern-generalization claim above
+exercised for real, rather than only asserted: the result of actually doing so, recorded here
+rather than left as a claim, is that **no mechanism change was needed beyond widening the
+grant's own lifetime from one gate to one invocation** — the same `user_decision` shape, the same
 relay, the same `/please` mint path, with only the `question`/`options[]` text naming a different
 kind of action.
 
@@ -87,20 +93,23 @@ A dispatched agent refused by either gate (exit 8 at PHASE 0.4, exit 7 at PHASE 
   "user_decision": {
     "question": "This task's finalizing status write was refused (update-task-status.sh postflight 845 implement sess_1797619043_e31304, exit 8 -- the lead-call gate). May I request authorization for exactly this invocation?",
     "options": [
-      "Grant via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
+      "Run it via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
       "Do not authorize; the task stays at its current status"
     ],
-    "recommended": "Grant via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
+    "recommended": "Run it via /please task-status update-task-status.sh postflight 845 implement sess_1797619043_e31304",
     "blocking": true
   }
 }
 ```
 
-The human types the `/please task-status ...` line; nothing mints until they do, exactly as for
-every other class. `hooks/please-grant.sh`'s own echo at mint time states the invariant plainly:
-the echo IS the whole remaining check — `update-task-status.sh`'s own PHASE 0.4/0.6 code consumes
-the grant the one time an invocation that canonicalizes to the exact same argv runs, and any other
-invocation text leaves it live, unconsumed, and expiring on its own.
+The human types the `/please task-status ...` line and confirms once via `AskUserQuestion`, like
+every other `/please` class: `/please` itself RUNS the authorized `update-task-status.sh`
+invocation, consuming the grant via `pg_grant_consume_argv_once` at whichever gate the
+invocation reaches first, and the status transition completes in that same turn. No terminal
+command of the human's own, and no separate retry by a dispatched agent is needed: the write
+already landed. `hooks/please-grant.sh`'s own echo at mint time states the invariant plainly —
+the exact command `/please` will run, and that one grant covers the whole invocation's gate
+sequence, spent exactly once total, never twice.
 
 ### Disposition of Every Operator-Only Hatch
 
@@ -109,14 +118,19 @@ sweep for "operator-only" over `core/hooks` and `core/scripts`, discarding prose
 and test/doc echoes — a case-SENSITIVE sweep for the literal `OPERATOR-ONLY` marker undercounts,
 returning only one of the three):
 
+**Reviewed against the consume-once/check-many primitive, both gates switching to it, and
+`/please` executing the invocation (above): all three rows below hold unchanged.** None of that
+work touches any of these three hatches, widens what any of them authorizes, or adds a new
+consume point inside any of them.
+
 | Hatch | Gate it sits beside | Disposition |
 |-------|---------------------|-------------|
-| `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` | PHASE 0.4 (lead-call gate) | Unchanged. Still operator-only, still loud, still never agent-settable. `task_status_write` is a SEPARATE, additional, approval-gated route into this one gate only — never a widening of this hatch, never a replacement for it. |
+| `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` | PHASE 0.4 (lead-call gate) | Unchanged. Still operator-only, still loud, still never agent-settable. `task_status_write` is a SEPARATE, additional, approval-gated route into these two gates — never a widening of this hatch, never a replacement for it. |
 | `GUARD_ALLOW_HISTORY_REWRITE=1` | `guard-destructive-git.sh`'s history-rewrite predicate (`rules/git-workflow.md`'s "No History Rewrites While Another Writer Is Live") | Unchanged. `task_status_write` has no consume point inside this guard at all — it is one of the two tamper guards this grant class, and no grant class, is ever wired into (see `rules/pr-prohibition.md`'s cross-reference). |
 | `SELF_ATTRIBUTION_GATE_MODE` (`hard\|warn\|off`) | `deploy-baseline-lib.sh`'s self-attribution gate | Unchanged. Out of scope for this grant class entirely — it sits in the deploy/landing family this task's own research separated from the design-gap class `task_status_write` addresses, but it is a different gate with its own, unrelated mode knob, not a consume point this task touches. |
 
-No capability is withheld from an agent in principle — a grant route now exists for the one
-PHASE 0.4 case that previously had an agent-prohibited hatch and nothing else — and approval is
+No capability is withheld from an agent in principle — a grant route exists for the PHASE 0.4
+and PHASE 0.6 cases that otherwise have only an agent-prohibited hatch each — and approval is
 still required for all three hatches above: the grant is still a single human `/please`
 confirmation, never a silent env var an agent can set itself. Both obligations hold at once, which
 is the owner ruling this task exists to satisfy.

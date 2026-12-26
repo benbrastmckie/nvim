@@ -218,6 +218,43 @@ phases of a dispatch already under way. A hold-admission question is one more me
 exception, not a second one: it costs the operator nothing beyond the one batched question, and an
 admitted dispatch then runs its own phases with no further gate.
 
+### Lifting a Held Task: the Finalizing-Write Counterpart
+
+The "at most one interactive acceptance... never a hand-run script" claim above is stated for
+ADMITTING a held task one dispatch at a time. LIFTING one — ending the hold outright rather than
+admitting a single dispatch through it — has no stated counterpart, and the two are not
+symmetric in cost.
+
+**Lifting itself is free.** `preflight <N> unhold <session_id>` carries no grant requirement at
+all and restores the task's own recorded `prior_status` directly, without consulting PHASE 0.4
+or any other gate. Nothing about the unhold call itself costs more than ADMITTING a dispatch
+does.
+
+**The asymmetry arrives one step later, not at the unhold call.** A held task's `prior_status`
+is commonly `implementing` — a task paused mid-implementation — so lifting it restores
+`implementing`, not a terminal state. The write that actually FINISHES that task is the
+finalizing `postflight <N> implement`, and that write is exactly what PHASE 0.4's lead-call gate
+and PHASE 0.6's landing gate guard. An operator who holds and later lifts a task whose work is
+in fact fully landed — the only reason they are lifting it rather than leaving it held — still
+has to clear a consent gate whose purpose is to stop a DISPATCHED IMPLEMENTER from completing a
+task mid-flight with phases still open. That case cannot arise here: the phases are closed,
+which is precisely why the hold is being lifted. The gate does not know that, and is not asked
+to — it refuses unconditionally regardless of who is asking or why.
+
+**The gate stays exactly as strict for a held task as for any other — this is not a hold-specific
+exemption, and none is added.** What changed is the approval PATH, in-session, for every task
+reaching this gate regardless of hold history: the consume-once/check-many grant primitive
+(`pg_grant_consume_argv_once`) lets one minted `task_status_write` grant clear both PHASE 0.4 and
+PHASE 0.6 in a single invocation, and `/please task-status <invocation>` now runs that invocation
+itself after one confirmation — see `context/standards/push-consent-relay.md`'s "The First
+Non-Git Grant Class" section. `reconcile-task-status.sh <N> <session_id>` is the second route:
+it reaches a `status=implementing` task — held or not — only when a summary artifact already
+exists for it, applying its own phase-accounting, deploy-overlap, and landing-proof checks before
+writing; a task with phases closed but no summary written is not reached by this route. Together
+these close the asymmetry this section opens with: LIFTING a held task whose work has landed now
+costs the operator one `/please` confirmation or one `reconcile-task-status.sh` call, the same
+order of cost ADMITTING a dispatch already has, rather than a dead end.
+
 ### A Correctly-Declined Dispatch Charges Nothing
 
 A dispatch that recognizes its own supersession at the consumption-time freshness check and
