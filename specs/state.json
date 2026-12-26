@@ -3260,12 +3260,12 @@
     {
       "project_number": 912,
       "project_name": "cmex10_delimiter_glyph_normalizer",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, \"Polynomial Functors and Shannon Entropy\", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading \"(A,B) tensor ( (A1,B1)+(A2,B2) )\" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.\n\nEFFICIENCY CLASS: (b) bounded cost -- once per PDF conversion; under the font-list gate a document with no CMEX10 font pays one check.\n\nOCR is the wrong remedy: these are born-digital PDFs with a good text layer, and rasterizing a 372-page category-theory book would lose far more mathematics than the delimiters it repaired.\n\nPrecedent to mirror, not duplicate: scripts/literature_combining_overlay.py already handles the sibling TeX-encoding defect (combining solidus overlays) as a shared module imported by both literature-convert.sh and its own fixture self-test, restricted by an explicit base whitelist. Build the delimiter normalizer the same way.\n\nThe full CMEX10 layout is two 16-slot banks, 0x00-0x0F at size 1 and 0x10-0x1F at size 2, each in the order ( ) [ ] floor-left floor-right ceil-left ceil-right { } angle-left angle-right bar doublebar slash backslash; only the four parenthesis slots were verified by rendering, so confirm the remaining 28 against the font before mapping them.\n\nDESIGN POINT, RESOLVED: FONT-LIST GATE. The normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text(\"blocks\") and carries no font information; per-span fonts are available only on the get_text(\"dict\") path used for heading detection. Of the three ways to supply the font, plumbing span fonts into the blocks path and normalizing at span level in both paths each put every conversion on per-span extraction; gating on the document font list costs one check per document, and only a document listing CMEX10 pays for span fonts. Take the font-list gate, and show a document with no CMEX10 font converting byte-for-byte as before. Fall back to span-level normalization, for that document only, if the gate cannot attribute a control byte to its font.\n\nPROPOSED FILE_SCOPE, for this task's own dispatch (none is declared), under `agent-system/extensions/literature/`: `scripts/literature-convert.sh`, the new module beside `scripts/literature_combining_overlay.py`, and `manifest.json`, which lists the scripts.\n\nVerify by reconverting all three blocked documents (arXiv 2312.00990 Niu and Spivak, arXiv 1803.05316 Fong and Spivak, EPTCS ACT2022.19 Spivak) and reading the repaired display-math passages against the rendered PDF, never on the strength of a green gate alone.\n\nRelated but separate gate observation, not in scope here: the sentence-boundary-glue check fires on legitimate bibliography text in these same documents, matching arXiv category labels and DOI prefixes under its period-only lowercase-dot-uppercase rule.",
       "topic": "literature",
       "created": "2026-12-22T01:11:55Z",
-      "last_updated": "2026-12-26T19:15:38Z",
+      "last_updated": "2026-12-26T19:47:32Z",
       "audit_verdict": {
         "proposal": {
           "id": "cmex10_delimiter_glyph_normalizer",
@@ -3320,6 +3320,11 @@
           "path": "specs/912_cmex10_delimiter_glyph_normalizer/plans/01_cmex10-delimiter-glyph-normalizer.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: slot confirmation against the authoritative font, font-gated module plus call site plus registrations, redeploy plus rendered-PDF acceptance."
+        },
+        {
+          "path": "specs/912_cmex10_delimiter_glyph_normalizer/summaries/01_cmex10-delimiter-glyph-normalizer-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all three phases, the decisions, the premise correction, and follow-ups."
         }
       ],
       "next_artifact_number": 2,
@@ -3337,7 +3342,8 @@
         "agent-system/extensions/literature/scripts/literature_cmex10_delimiters.py",
         "specs/912_cmex10_delimiter_glyph_normalizer/records/acceptance-verification.md",
         "specs/912_cmex10_delimiter_glyph_normalizer/records/cmex10-slot-confirmation.md"
-      ]
+      ],
+      "completion_summary": "Landed a font-gated CMEX10 extensible-delimiter normalizer (literature_cmex10_delimiters.py) in literature-convert.sh's fallback tier, confirmed all 32 delimiter slots by direct font rendering, and verified the repair against rendered PDFs for the one of three dispatch-named documents that actually contains CMEX10 (the other two were found to contain an unrelated font causing a superficially similar defect)."
     },
     {
       "project_number": 913,
@@ -5432,13 +5438,13 @@
       "batches": [
         {
           "task_ids": [
-            546,
-            912
+            546
           ],
           "description": "One pipeline pass: the degraded retrieval signal, the Zotero CSL fields, the CMEX10 delimiters",
           "rationale": "Three members at the advisory floor, dependency-closed and all ready. 912 was unplaced and is added here, with the milestone widened from retrieval alone to the pipeline's two ends: a born-digital PDF with a good text layer is rejected by the quality gate on NUL bytes that are really CMEX10 glyph indices, which is the ingest-side counterpart of a degraded retrieval reading as a clean zero. 437 and 912 share the further trait that a guard is calibrated against the wrong artifact -- a corrupt baseline in one, a control-char count with no font context in the other. Declared paths are disjoint across the three (retrieval contract, Zotero export, the conversion path and its normalizer module). No --lit and no --hard: these repair the literature machinery rather than implement from a paper.",
           "done_ids": [
-            437
+            437,
+            912
           ]
         }
       ]

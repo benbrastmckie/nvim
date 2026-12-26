@@ -1,7 +1,7 @@
 # Implementation Plan: Task #912
 
 - **Task**: 912 - Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md

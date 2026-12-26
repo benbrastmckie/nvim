@@ -1,27 +1,27 @@
 {
   "task_number": 912,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier 3-phase plan for the font-gated CMEX10 delimiter normalizer. Phase 1 confirms all 32 delimiter slots by rendering the locally-resolvable authoritative cmex10.pfb (closing research's 6-of-32 confidence gradient and discharging the dispatch's own 'confirm the remaining 28 against the font' precondition). Phase 2 lands the shared module, the document font-list gate threaded through try_pymupdf_fallback, the per-span substitution inside extract_dict_mode's span loop, and three registrations (manifest, shared-module pattern file, index-entries). Phase 3 redeploys (declaring __WHOLE_TREE__) and verifies repaired display-math against rendered PDFs. The dispatch's named acceptance documents are absent from this machine, so Phase 3 attempts a re-fetch with a recorded-gap fallback to the locally-reproducing venema PDF.",
+  "summary": "Landed a font-gated CMEX10 extensible-delimiter normalizer (literature_cmex10_delimiters.py) in literature-convert.sh's fallback tier, across the plan's three phases: confirmed all 32 delimiter slots by directly rendering cmex10.pfb via kpsewhich+pdftex+pdftoppm (none left unmapped, correcting a conservative hedge on two codes); landed the module, font-list gate, per-span substitution, and three registrations; redeployed and verified against rendered PDFs. Obtained all three dispatch-named documents, but found only one (EPTCS ACT2022.19) actually contains CMEX10 -- the other two's NUL-byte failures trace to an unrelated font (txexs/txfonts), a correction to the dispatch's own premise recorded in full. The no-CMEX10 byte-for-byte-unchanged invariant was confirmed on three independent real documents.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/912_cmex10_delimiter_glyph_normalizer/plans/01_cmex10-delimiter-glyph-normalizer.md",
-      "summary": "Light-tier 3-phase plan: slot confirmation against the authoritative font, font-gated module plus call site plus registrations, redeploy plus rendered-PDF acceptance."
+      "type": "summary",
+      "path": "specs/912_cmex10_delimiter_glyph_normalizer/summaries/01_cmex10-delimiter-glyph-normalizer-summary.md",
+      "summary": "Full implementation summary covering all three phases, the decisions, the premise correction, and follow-ups."
+    },
+    {
+      "type": "record",
+      "path": "specs/912_cmex10_delimiter_glyph_normalizer/records/cmex10-slot-confirmation.md",
+      "summary": "Confirmed 32-slot delimiter table with per-slot rendered evidence."
+    },
+    {
+      "type": "record",
+      "path": "specs/912_cmex10_delimiter_glyph_normalizer/records/acceptance-verification.md",
+      "summary": "Per-document acceptance evidence, including the font-mismatch premise correction for two of the three dispatch-named documents."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with concrete edit sites named; no further research, revision, or division needed.",
-    "evidence": [
-      "Research resolved the one open design question (32-slot mapping) against two independent external sources plus a local real document",
-      "Concrete edit sites named in literature-convert.sh (try_pymupdf_fallback, extract_dict_mode's per-span loop, derive_toc_markdown's extractor routing)",
-      "The dispatch's unverifiable acceptance premise (three named PDFs absent locally) is phased with a recorded-gap fallback",
-      "Phase 2's Tier Justification selector call measured at authoring time: mixed 54-line output over the five declared paths"
-    ]
-  },
-  "dispatch_seq": 35
+  "dispatch_seq": 36
 }
