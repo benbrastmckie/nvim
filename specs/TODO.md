@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,718,808,813,815,818,830,833,887,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -63,6 +63,10 @@ next_project_number: 931
 926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
+
+### Core Agent System
+
+891 [PARTIAL] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
 
@@ -791,7 +795,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 679, Task 888

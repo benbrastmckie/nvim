@@ -41,7 +41,7 @@
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
-  - M32: The translation extension is built, loaded and verified end to end -- completed, ready to slice -- 2/2 tasks done -- gate not met
+  - M32: The translation extension is built, loaded and verified end to end -- planned -- 1/2 tasks done
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M2: Sapience linked projects, capture activation and collaborator access -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
@@ -166,6 +166,13 @@ No command: waiting on 887 outside this batch
 883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
 ```
 
+<a id="milestone-m32"></a>
+## M32: The translation extension is built, loaded and verified end to end
+
+Build the translation extension the closed port design specifies: its root and context prose, then the validator, layering lint, verify hook, agents and skills, loaded and redeployed so a port task routes and verifies end to end.
+
+No open batch.
+
 <a id="milestone-m29"></a>
 ## M29: An extension carries the house rules its consumers keep asking for by hand
 
@@ -206,4 +213,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 916, 924, 925, 926, 928, 929
+818, 891, 916, 924, 925, 926, 928, 929
