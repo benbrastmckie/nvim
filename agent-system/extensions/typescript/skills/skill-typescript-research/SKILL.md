@@ -83,6 +83,26 @@ Keep status as "researching", report error.
 ### Git Commit Failure
 Non-blocking: Log failure but continue.
 
+---
+
+## MUST NOT (Postflight Boundary)
+
+After the agent returns, this skill MUST NOT:
+
+1. **Edit source files** - All research work is done by agent
+2. **Run build/test commands** - Verification is done by agent
+3. **Use WebSearch/WebFetch tools** - Research tools are for agent use only
+4. **Analyze or grep source** - Analysis is agent work
+5. **Write reports** - Artifact creation is agent work
+
+The postflight phase is LIMITED TO:
+- Reading agent metadata file
+- Calling `update-task-status.sh` for status updates (state.json + TODO.md)
+- Linking artifacts in state.json
+- Cleanup of temp/marker files
+
+Reference: @.claude/context/standards/postflight-tool-restrictions.md
+
 ## Return Format
 
 Brief text summary (NOT JSON).
