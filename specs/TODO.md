@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,917,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -57,10 +57,6 @@ next_project_number: 931
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
-
-### In Session Clearable Consent Gates
-
-917 [IMPLEMENTING] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -437,11 +433,12 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 ---
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
 - **Plan**: [917_landing_verification_recognizes_the_gitignored_specs_posture/plans/01_v2-exemption-ignored-specs.md]
+- **Summary**: [917_landing_verification_recognizes_the_gitignored_specs_posture/summaries/01_v2-exemption-ignored-specs-summary.md]
 
 **Description**: `agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own `created` timestamp (check V2). In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable lies under `specs/` can never produce such a commit, so V2 is structurally unsatisfiable and refuses every task of that shape. Give V2 a narrow, recorded exemption for that case.
 

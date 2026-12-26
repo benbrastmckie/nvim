@@ -1,7 +1,7 @@
 # Implementation Plan: Task #917
 
 - **Task**: 917 - Landing verification recognizes the gitignored specs posture
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round; description is a full specification)

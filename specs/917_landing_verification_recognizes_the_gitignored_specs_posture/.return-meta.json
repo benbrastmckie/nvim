@@ -1,31 +1,112 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 6,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/plans/01_v2-exemption-ignored-specs.md",
-      "summary": "Light-tier 4-phase plan giving task-landing-verify.sh's V2 attribution check a narrow, recorded exemption for a wholly gitignored specs/ tree, with the standards rewrite, regression matrix, and recurring-cost measurement."
+      "type": "summary",
+      "path": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/summaries/01_v2-exemption-ignored-specs-summary.md",
+      "summary": "Gave task-landing-verify.sh's V2 attribution check a narrow, recorded exemption for a task whose entire deliverable lies under a wholly gitignored specs/ tree; rewrote the standards doc, extended the regression suite, and recorded before/after timings and verdict parity."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description is a full specification (defect, verified evidence, work list, two named design hazards, acceptance bar) and the plan settles every open design question against live code; no further research, revision, or division is needed.",
-    "evidence": [
-      "Read task-landing-verify.sh, specs-ignore-lib.sh, test-task-landing-verify.sh and the two orchestrator-runtime-files.md paragraphs in full",
-      "Confirmed BATCH_ADMISSION_STATE_TERRITORY contains 'specs', which fixes the metadata-parse design",
-      "Task 877, the reason specs-ignore-lib.sh was left out of declared scope, is completed, so the widening is unobstructed"
-    ]
+  "completion_data": {
+    "completion_summary": "Implemented the V2 attribution exemption in task-landing-verify.sh (memoized metadata parse, five-condition exemption, v2 proof field, end-commit/idempotence/--print-body handling), rewrote the two orchestrator-runtime-files.md paragraphs to state the exemption as current design with a dated amendment note, registered the new specs-ignore-lib.sh consumer, regenerated index-entries.json's line_count, extended the regression suite with 26 new green cases (124 total, 0 failed), redeployed, and recorded before/after timings (~860.6ms -> ~783.8ms, within noise) plus verdict parity across three real tasks including one V4-exemption task."
   },
-  "next_steps": "Run /orchestrate 917 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh",
+    "agent-system/extensions/core/scripts/task-landing-verify.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh",
+    "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/records/landing-verify-timings.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A deploy-root-guarded script (one that refuses to run from the agent-system source-store path and insists on a deployed .claude/scripts/ copy) can still be run safely BEFORE a redeploy by invoking the already-deployed copy at .claude/scripts/<name>.sh: the guard only cares where the SCRIPT FILE lives on disk, not which version of the content it was built from, and a script like generate-context-line-counts.sh that rewrites only the SOURCE index-entries.json works correctly this way without waiting for the redeploy phase.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/summaries/01_v2-exemption-ignored-specs-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-root-guard",
+        "source-store",
+        "line-count",
+        "pre-redeploy",
+        "generate-context-line-counts"
+      ]
+    },
+    {
+      "content": "verify-deploy.sh's Gate 3 (check-extension-docs.sh) bundles multiple independent rules (a line_count accuracy check AND a deployed-vs-source content-drift check) under one exit code. When a plan's verification criterion names 'Gate 3' for one specific rule, a FAIL from the OTHER rule (expected pre-redeploy, already deferred to a later phase by name) must be distinguished by running the narrower underlying check directly (e.g. generate-context-line-counts.sh --check) rather than treating the whole gate's non-zero exit as a verification failure.",
+      "category": "PATTERN",
+      "source_artifact": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/summaries/01_v2-exemption-ignored-specs-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-deploy",
+        "gate-3",
+        "doc-lint",
+        "baseline-relative",
+        "pre-redeploy"
+      ]
+    },
+    {
+      "content": "In bash under set -u, ${arr[-1]} on an EMPTY array is not merely an empty-string expansion -- it is a 'bad array subscript' / 'unbound variable' error that terminates a non-interactive script immediately, independent of set -e. Any fallback assignment pattern like `[ -n \"$x\" ] || x=\"${arr[-1]}\"` must guard with `[ \"${#arr[@]}\" -gt 0 ]` whenever the array can legitimately be empty on that code path.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/summaries/01_v2-exemption-ignored-specs-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "set -u",
+        "array subscript",
+        "unbound variable",
+        "negative index"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "task-landing-verify.sh V2 exemption",
+      "predicate": "design is",
+      "value": "The V2 attribution exemption for a wholly gitignored specs/ tree is attested from the dispatch's own return-metadata report, never independently observed -- no commit exists for any later check (V4/V5) to verify against, so the grant trusts the report the same way source_store_commits is already trusted elsewhere in the same proof.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh"
+    },
+    {
+      "subject": "BATCH_ADMISSION_STATE_TERRITORY and specs/ paths",
+      "predicate": "constraint is",
+      "value": "BATCH_ADMISSION_STATE_TERRITORY contains 'specs', so task-landing-verify.sh's existing V5 in_territory filter silently discards every specs/-prefixed reported path. A new check that needs to see specs/ paths (the V2 exemption's specs-only test) must consult the metadata list BEFORE that filtering is applied, not after -- the filtered list is structurally empty for exactly the paths such a check needs.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/task-landing-verify.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh completeness warning",
+      "predicate": "fact is",
+      "value": "git-commit-phase.sh emits a non-blocking WARNING (and a non-fatal issue-record.sh row) when a path is in a task's declared file_scope, is dirty after the phase commit, but was never named in any objective's files_touched -- distinct from the Containment Self-Check's out-of-scope drop warning. The remedy is simply to land the path (no file_scope widening needed, since it was already in scope).",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "verify-touched.sh on a specs/**/records/*.md data file",
+      "predicate": "fact is",
+      "value": "A markdown data record under a task's own specs/**/records/ directory (not code) reaches no suite, no NO-SUITE-BY-CLASS lint, and no project gate in verify-touched.sh's resolution. This is the NO APPLICABLE NARROWING FORM / OWED-NOT-PAID case: verify-touched.sh refuses with a FINDING-prefixed non-zero exit and records the path in records/full-sweep-owed.jsonl rather than printing a false pass, deferring coverage to the once-per-invocation close.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "Mixed gitignore posture for specs/",
+      "predicate": "fact is",
+      "value": "specs_tree_is_gitignored (lib/specs-ignore-lib.sh) correctly reports the specs/ tree as ignored even when some files beneath it (e.g. specs/state.json committed by an init commit) are already tracked, because it uses `git check-ignore --no-index` rather than the index-aware form -- confirmed empirically with both the .gitignore and .git/info/exclude mechanisms in a scratch fixture.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/specs-ignore-lib.sh"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1798237633_f97520_917",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1798237633_f97520",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }
