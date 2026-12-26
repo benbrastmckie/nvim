@@ -277,19 +277,27 @@ below because it may not materialize.
 
 ---
 
-### Phase 4: Redeploy and End-to-End Acceptance [NOT STARTED]
+### Phase 4: Redeploy and End-to-End Acceptance [COMPLETED]
 
 **Goal**: The source-store edits reach the deployed tree, and the restated acceptance clause is
 demonstrated end to end.
 
 **Tasks**:
-- [ ] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree,
-      including `index-entries.json`'s `line_count` for the edited context note.
-- [ ] Generate a fixture export carrying both chapter-shaped rows; confirm each is findable by
+- [x] `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree,
+      including `index-entries.json`'s `line_count` for the edited context note. *(completed:
+      line_count 71 -> 105; deploy-headless.sh itself reported RESULT=landed_verify_red -- exit
+      3 because its own inline verify-deploy.sh --skip-slow battery found 1 of 43 checks
+      failing; the deploy itself landed, that one finding is undiagnosed here and deferred,
+      never forgiven, to the once-per-batch close per context/contracts/batch-gate-stage.md, per
+      this phase's own declared Verification criteria)*
+- [x] Generate a fixture export carrying both chapter-shaped rows; confirm each is findable by
       the container string Zotero actually holds for it (Decision 1), and the 6936-shaped row
-      also by its DOI.
-- [ ] Record the follow-up that item 6936's Zotero metadata names the series rather than the
-      book, so no export-path change can make it answer to the book title.
+      also by its DOI. *(completed: item 3583-shaped row found via "Handbook of Modal Logic",
+      item 6936-shaped row found via "Studies in Logic and Practical Reasoning" and via its DOI
+      substring "s1570")*
+- [x] Record the follow-up that item 6936's Zotero metadata names the series rather than the
+      book, so no export-path change can make it answer to the book title. *(completed: recorded
+      in the implementation summary's Follow-ups section)*
 
 **Timing**: 1 hour
 
