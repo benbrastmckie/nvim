@@ -2703,7 +2703,7 @@
     {
       "project_number": 891,
       "project_name": "translation_equivalence_contract_and_validator",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
       "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.",
@@ -2754,7 +2754,7 @@
         }
       ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-26T04:38:43Z",
+      "last_updated": "2026-12-26T06:16:57Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_equivalence_contract_and_validator",

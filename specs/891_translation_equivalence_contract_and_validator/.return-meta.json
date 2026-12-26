@@ -1,46 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md",
-      "summary": "Four-phase phased-tier plan: case-list contract plus both lint scripts and suites; phase-sizing context and the delegating verification hook; the two port agents, two skills and five curated-array rulings; then load, redeploy and record every end-to-end check."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the closed design record plus eight plan-time gate measurements; no further research, revision or division is owed.",
-    "evidence": [
-      "Every phase names concrete file targets and a measured, baseline-relative verification criterion",
-      "Gate 3, Gate 6, Gate 20, Gate 22 and the test-harness-adoption lint were each measured at the starting commit 15c9e0fcd and recorded in the plan",
-      "The two disagreements with the closed design record (a fifth curated-array ruling, a third core registration edit) are resolved in the plan and recorded in issues.jsonl"
-    ]
-  },
-  "next_steps": "Run /orchestrate 891 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 12,
-  "dependency_waves": 4,
-  "memory_candidates": [
-    {
-      "content": "A new test suite added under ANY extension's scripts/tests/ owes a row in agent-system/extensions/core/scripts/tests/suite-classification.data, and the obligation is Gate 8-blocking rather than advisory. lint-unit-integration-boundary.sh FAILs on any suite discovered under its tests directory with no row, and test-lint-unit-integration-boundary.sh's Case 8 runs that lint over the LIVE merged corpus -- which in a deployed tree is .claude/scripts/tests/, holding every loaded extension's suites flat, not just core's. The data file's own header says so explicitly. A suite-adding phase that declares only its own extension's files therefore ships a latent red that surfaces only at the next redeploy, and loading a new extension drags in its dependency's suites too (each needing its own row). The same reasoning makes this a coupled-generated-surface declaration: the row belongs in the Files to modify block of the phase that creates the suite.",
-      "category": "PATTERN",
-      "source_artifact": "specs/891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "suite-classification",
-        "unit-integration-boundary",
-        "gate8",
-        "test-suite-registration",
-        "coupled-generated-surface",
-        "deployed-merged-tests"
-      ]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 9,
   "metadata": {
-    "session_id": "sess_1798258670_af34e6_891",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 3
+    "session_id": "sess_1798258670_af34e6",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

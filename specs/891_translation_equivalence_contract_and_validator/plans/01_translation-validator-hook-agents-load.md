@@ -1,7 +1,7 @@
 # Implementation Plan: Task #891
 
 - **Task**: 891 - Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 12 hours
 - **Dependencies**: 888 (completed 2026-12-25; landed the prose, manifest, index entries, context tree and the `engine-written-state-paths-lib.sh` registration)
 - **Research Inputs**: None (no research round this cycle; `route_verdict.verdict` = `phased_plan`, rationale "the design is settled, so research is not owed"). Design carried by the closed record `port_pipeline_and_translation_extension_design` (`specs/archive/747_port_pipeline_and_translation_extension_design/plans/01_port-pipeline-translation-extension.md`).
@@ -149,7 +149,7 @@ real content or observation dependency, stated per phase.
 
 ---
 
-### Phase 1: Case-list contract and both lint scripts [NOT STARTED]
+### Phase 1: Case-list contract and both lint scripts [IN PROGRESS]
 
 **Goal**: The equivalence case-list contract, the validator that decides a list against it, and
 the module-layering lint that implements `module-map-schema.md`'s two checks — each with a suite
