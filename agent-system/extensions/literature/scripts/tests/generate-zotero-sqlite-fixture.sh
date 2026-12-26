@@ -12,7 +12,7 @@
 #
 # USAGE:
 #   generate-zotero-sqlite-fixture.sh DB_PATH [--bib N] [--attachment N] [--note N]
-#     [--annotation N]
+#     [--annotation N] [--chapter N]
 #
 # OPTIONS:
 #   DB_PATH          Output sqlite file path (overwritten if it exists).
@@ -20,6 +20,11 @@
 #   --attachment N   Number of attachment items to seed (default 3).
 #   --note N         Number of note items to seed (default 2).
 #   --annotation N   Number of annotation items to seed (default 4).
+#   --chapter N      Number of chapter-shaped (bookSection) items to seed (default 0). Each
+#                    carries a container title reachable ONLY through publicationTitle (never
+#                    bookTitle -- matching how Zotero base-field-maps bookTitle onto
+#                    publicationTitle for bookSection in the live database), plus pages and a
+#                    DOI, exercising Phase 1's container-title/page/DOI reconstruction.
 #
 # OUTPUT:
 #   stdout: DB_PATH on success.
@@ -38,6 +43,7 @@ BIB_COUNT=10
 ATTACHMENT_COUNT=3
 NOTE_COUNT=2
 ANNOTATION_COUNT=4
+CHAPTER_COUNT=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -45,6 +51,7 @@ while [ $# -gt 0 ]; do
     --attachment) ATTACHMENT_COUNT="${2:-3}"; shift 2 ;;
     --note) NOTE_COUNT="${2:-2}"; shift 2 ;;
     --annotation) ANNOTATION_COUNT="${2:-4}"; shift 2 ;;
+    --chapter) CHAPTER_COUNT="${2:-0}"; shift 2 ;;
     *)
       echo "generate-zotero-sqlite-fixture.sh: unrecognized argument '$1'" >&2
       exit 2
@@ -76,21 +83,28 @@ INSERT INTO itemTypes (itemTypeID, typeName) VALUES
   (2, 'attachment'),
   (26, 'note'),
   (37, 'annotation'),
-  (4, 'journalArticle');
+  (4, 'journalArticle'),
+  (5, 'bookSection');
 
 INSERT INTO libraries (libraryID, type) VALUES (1, 'user');
 
+-- publicationTitle/bookTitle/pages/DOI field IDs match the task-description figures (37, 44,
+-- 32, 58) so this fixture exercises the same field set Phase 1's fetch_path3() reconstructs.
 INSERT INTO fieldsCombined (fieldID, fieldName) VALUES
   (110, 'title'),
   (120, 'abstractNote'),
-  (14, 'date');
+  (14, 'date'),
+  (37, 'publicationTitle'),
+  (44, 'bookTitle'),
+  (32, 'pages'),
+  (58, 'DOI');
 SCHEMA
 
-python3 - "$DB_PATH" "$BIB_COUNT" "$ATTACHMENT_COUNT" "$NOTE_COUNT" "$ANNOTATION_COUNT" << 'PYEOF'
+python3 - "$DB_PATH" "$BIB_COUNT" "$ATTACHMENT_COUNT" "$NOTE_COUNT" "$ANNOTATION_COUNT" "$CHAPTER_COUNT" << 'PYEOF'
 import sqlite3
 import sys
 
-db_path, bib_n, attachment_n, note_n, annotation_n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+db_path, bib_n, attachment_n, note_n, annotation_n, chapter_n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
 
 con = sqlite3.connect(db_path)
 cur = con.cursor()
@@ -127,10 +141,54 @@ def add_non_bib_item(item_type_id, idx, prefix):
     item_id += 1
     return key
 
+# add_chapter_item -- a bookSection-shaped row (itemTypeID 5) whose container title is
+# reachable ONLY through publicationTitle (fieldID 37), never bookTitle (fieldID 44), matching
+# how the live Zotero database stores a chapter's container (Decision 3: fetch_path3() must
+# read publicationTitle // bookTitle, not bookTitle alone). Also carries pages (fieldID 32) and
+# a DOI (fieldID 58), so a single fixture row exercises every one of Phase 1's four new fields.
+def add_chapter_item(idx):
+    global item_id, value_id
+    key = f"CHAP{idx:05d}"
+    cur.execute("INSERT INTO items (itemID, key, itemTypeID, libraryID) VALUES (?, ?, ?, 1)", (item_id, key, 5))
+
+    title_value_id = value_id
+    cur.execute("INSERT INTO itemDataValues (valueID, value) VALUES (?, ?)", (value_id, f"Chapter Title {idx}"))
+    value_id += 1
+    cur.execute("INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, 110, ?)", (item_id, title_value_id))
+
+    date_value_id = value_id
+    cur.execute("INSERT INTO itemDataValues (valueID, value) VALUES (?, ?)", (value_id, "2007-01-01"))
+    value_id += 1
+    cur.execute("INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, 14, ?)", (item_id, date_value_id))
+
+    container_value_id = value_id
+    cur.execute("INSERT INTO itemDataValues (valueID, value) VALUES (?, ?)", (value_id, f"Container Work {idx}"))
+    value_id += 1
+    cur.execute("INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, 37, ?)", (item_id, container_value_id))
+
+    pages_value_id = value_id
+    cur.execute("INSERT INTO itemDataValues (valueID, value) VALUES (?, ?)", (value_id, "331-426"))
+    value_id += 1
+    cur.execute("INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, 32, ?)", (item_id, pages_value_id))
+
+    doi_value_id = value_id
+    cur.execute("INSERT INTO itemDataValues (valueID, value) VALUES (?, ?)", (value_id, f"10.0000/chapter{idx}"))
+    value_id += 1
+    cur.execute("INSERT INTO itemData (itemID, fieldID, valueID) VALUES (?, 58, ?)", (item_id, doi_value_id))
+
+    creator_id = item_id * 100
+    cur.execute("INSERT INTO creators (creatorID, lastName, firstName) VALUES (?, ?, ?)", (creator_id, f"ChapterAuthor{idx}", "C"))
+    cur.execute("INSERT INTO itemCreators (itemID, creatorID, creatorTypeID, orderIndex) VALUES (?, ?, 8, 0)", (item_id, creator_id))
+
+    result_key = key
+    item_id += 1
+    return result_key
+
 bib_keys = [add_bib_item(4, i) for i in range(bib_n)]
 attachment_keys = [add_non_bib_item(2, i, "ATT") for i in range(attachment_n)]
 note_keys = [add_non_bib_item(26, i, "NOTE") for i in range(note_n)]
 annotation_keys = [add_non_bib_item(37, i, "ANNOT") for i in range(annotation_n)]
+chapter_keys = [add_chapter_item(i) for i in range(chapter_n)]
 
 con.commit()
 con.close()
@@ -139,6 +197,7 @@ print(f"bib_keys={','.join(bib_keys)}", file=sys.stderr)
 print(f"attachment_keys={','.join(attachment_keys)}", file=sys.stderr)
 print(f"note_keys={','.join(note_keys)}", file=sys.stderr)
 print(f"annotation_keys={','.join(annotation_keys)}", file=sys.stderr)
+print(f"chapter_keys={','.join(chapter_keys)}", file=sys.stderr)
 PYEOF
 
 echo "$DB_PATH"

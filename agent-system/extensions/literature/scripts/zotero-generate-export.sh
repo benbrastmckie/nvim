@@ -50,6 +50,17 @@
 #       identifiers across Zotero versions/installations; see fetch_path3()'s own comment
 #       for the observed IDs and the prior mismatch this replaced).
 #
+#       RECONSTRUCTED FIELD SET: citation-key, title, type, author, issued, keyword, abstract,
+#       attachments, container-title, page, DOI. "type" maps itemTypes.typeName to its CSL
+#       equivalent (journalArticle -> article-journal, bookSection -> chapter, conferencePaper
+#       -> paper-conference; book/thesis/manuscript/webpage/report pass through identically; an
+#       unmapped typeName passes through verbatim rather than emitting null). "container-title"
+#       reads publicationTitle first, then bookTitle -- Zotero base-field-maps bookTitle onto
+#       publicationTitle for bookSection, and the live database stores a chapter's container
+#       under publicationTitle, not bookTitle. A key whose value would be empty is omitted
+#       entirely rather than emitted as "", matching how Path 1's CSL-JSON serializes an
+#       absent field.
+#
 #   Every entry is guaranteed a non-null "citation-key" on output: any item lacking a real
 #   Better-BibTeX citekey gets one synthesized deterministically as
 #   lower(firstAuthorLast) + year + firstTitleWord, with a numeric suffix appended to
@@ -521,6 +532,35 @@ fetch_path3() {
           AND id.fieldID = (SELECT fieldID FROM fieldsCombined WHERE fieldName='date' LIMIT 1)
         LIMIT 1
       ) AS itemDate,
+      ityp.typeName AS itemTypeName,
+      (
+        SELECT idv.value FROM itemData id
+        JOIN itemDataValues idv ON idv.valueID = id.valueID
+        WHERE id.itemID = it.itemID
+          AND id.fieldID = (SELECT fieldID FROM fieldsCombined WHERE fieldName='publicationTitle' LIMIT 1)
+        LIMIT 1
+      ) AS publicationTitle,
+      (
+        SELECT idv.value FROM itemData id
+        JOIN itemDataValues idv ON idv.valueID = id.valueID
+        WHERE id.itemID = it.itemID
+          AND id.fieldID = (SELECT fieldID FROM fieldsCombined WHERE fieldName='bookTitle' LIMIT 1)
+        LIMIT 1
+      ) AS bookTitle,
+      (
+        SELECT idv.value FROM itemData id
+        JOIN itemDataValues idv ON idv.valueID = id.valueID
+        WHERE id.itemID = it.itemID
+          AND id.fieldID = (SELECT fieldID FROM fieldsCombined WHERE fieldName='pages' LIMIT 1)
+        LIMIT 1
+      ) AS pages,
+      (
+        SELECT idv.value FROM itemData id
+        JOIN itemDataValues idv ON idv.valueID = id.valueID
+        WHERE id.itemID = it.itemID
+          AND id.fieldID = (SELECT fieldID FROM fieldsCombined WHERE fieldName='DOI' LIMIT 1)
+        LIMIT 1
+      ) AS doi,
       (
         SELECT json_group_array(json_object('family', c.lastName, 'given', c.firstName))
         FROM itemCreators ic JOIN creators c ON c.creatorID = ic.creatorID
@@ -570,10 +610,27 @@ fetch_path3() {
         if $first == null then null else ($first | tonumber) end
       end;
 
+    # Decision 2: map itemTypes.typeName to its CSL equivalent. An unmapped typeName passes
+    # through verbatim rather than emitting null -- a silent null would recreate the dropped-
+    # field defect for any type this table misses.
+    def csl_type:
+      {
+        "journalArticle": "article-journal",
+        "bookSection": "chapter",
+        "conferencePaper": "paper-conference",
+        "book": "book",
+        "thesis": "thesis",
+        "manuscript": "manuscript",
+        "webpage": "webpage",
+        "report": "report"
+      } as $map |
+      ($map[.] // .);
+
     [.[] |
       {
         "citation-key": null,
         "title": (.title // ""),
+        "type": ((.itemTypeName // "") | csl_type),
         "author": (.authorsJson // "[]" | fromjson),
         "issued": (
           extract_year(.itemDate) as $y |
@@ -594,6 +651,16 @@ fetch_path3() {
           | map(select(.path != ""))
         )
       }
+      # Decision 3: container-title reads publicationTitle first, then bookTitle (Zotero
+      # base-field-maps bookTitle onto publicationTitle for bookSection; the live database
+      # stores a chapters container under publicationTitle). Omit a key whose value is empty
+      # rather than emitting "", matching how Path 1s CSL-JSON serializes an absent field.
+      + (
+          ((.publicationTitle // .bookTitle // "") ) as $container |
+          if $container == "" then {} else {"container-title": $container} end
+        )
+      + (((.pages // "") ) as $p | if $p == "" then {} else {"page": $p} end)
+      + (((.doi // "") ) as $d | if $d == "" then {} else {"DOI": $d} end)
     ]
   ' 2>/dev/null || echo "[]"
 }

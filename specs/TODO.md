@@ -25,8 +25,8 @@ next_project_number: 931
 
 ### Literature
 
-437 [PLANNED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
-912 [RESEARCHED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
+437 [IMPLEMENTING] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
+912 [PLANNING] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
 
@@ -38,8 +38,8 @@ next_project_number: 931
 
 ### Agent System
 
-818 [RESEARCHED] — Evaluate and narrowly integrate the Jev decision model into...
-833 [PLANNED] — Let a phase commit dispose of a path its plan declares...
+818 [IMPLEMENTING] — Evaluate and narrowly integrate the Jev decision model into...
+833 [IMPLEMENTING] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -610,7 +610,7 @@ Removes: four redundant per-invocation surfaces (re-asked single-candidate quest
 ---
 
 ### 912. Cmex10 delimiter glyph normalizer
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None
@@ -922,7 +922,7 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 ---
 
 ### 833. Let a phase commit dispose of a path its plan declares uncommittable
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -981,7 +981,7 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [RESEARCHED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -1328,7 +1328,7 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 ---
 
 ### 437. Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None

@@ -31,6 +31,9 @@
 #   shrink-guard-no-baseline - no existing export/stamp: exits 0, writes, logs not-applicable
 #   path3-itemtype          - fetch_path3() over a fixture sqlite db excludes
 #                             attachment/note/annotation by NAME, not by stale numeric ID
+#   path3-csl-fields        - fetch_path3() carries type, container-title, page and DOI through
+#                             a chapter-shaped fixture row (container reachable only via
+#                             publicationTitle), with the bibliographic count unaffected
 #   timeout-guard-fires     - a deliberately stalled command, driven through the same `timeout`
 #                             wrapper as every generator invocation below, proves the wrapper
 #                             converts an overrun into a bounded rc=124 failure rather than a
@@ -476,6 +479,67 @@ t_path3_itemtype() {
 }
 
 # ---------------------------------------------------------------------------
+# path3-csl-fields
+# ---------------------------------------------------------------------------
+# Phase 1: a reconstruction-path (Path 3) export entry must carry type, container-title, page
+# and DOI alongside the seven fields it already emitted. Uses the fixture's chapter-shaped
+# (bookSection) row, whose container title is seeded reachable ONLY through publicationTitle
+# (never bookTitle) -- matching the live database's storage of a chapter's container -- so this
+# scenario also exercises Decision 3's publicationTitle-first read order. Also re-asserts the
+# existing path3-itemtype count (3 bib + the 1 chapter-shaped row = 4 bibliographic items)
+# still holds with the new field set in place.
+t_path3_csl_fields() {
+  local db
+  db="$(mktemp -u).sqlite"
+  bash "$SQLITE_FIXTURE_GEN" "$db" --bib 3 --attachment 2 --note 1 --annotation 1 --chapter 1 >/dev/null 2>&1
+
+  reset_scratch
+  local dir="$STUB_PATH_DIR/path3_csl_fields"
+  mkdir -p "$dir"
+  OUT_FILE="$dir/zotero-library.json"
+  OUT_FILE_AUTO=0
+
+  local err rc
+  err="$(mktemp)"
+  PATH="$STUB_PATH_DIR:$PATH" CURL_STUB_ZOTERO_API_CODE="000" \
+    ZOTERO_SQLITE_PATH="$db" ZOTERO_LIBRARY="$OUT_FILE" \
+    timeout "$EXPORT_TIMEOUT" "$GENERATOR_SH" --orchestrator-mode true >/dev/null 2>"$err"
+  rc=$?
+  ERR="$(cat "$err")"
+  rm -f "$err" "$db"
+
+  if ! _check_rc124 "$EXPORT_TIMEOUT" "$rc"; then
+    return
+  fi
+  if [ "$rc" -ne 0 ]; then
+    t_fail "path3-csl-fields: export failed (rc=$rc): $ERR"
+    return
+  fi
+
+  local count
+  count="$(jq 'length' "$OUT_FILE" 2>/dev/null || echo -1)"
+  if [ "$count" -ne 4 ]; then
+    t_fail "path3-csl-fields: expected 4 bibliographic items (3 bib + 1 chapter-shaped row), got $count"
+    return
+  fi
+
+  local chapter_ok
+  chapter_ok="$(jq -r '
+    [.[] | select(.title == "Chapter Title 0")] | first |
+    (.type == "chapter")
+      and ((."container-title" // "") == "Container Work 0")
+      and ((.page // "") == "331-426")
+      and ((.DOI // "") == "10.0000/chapter0")
+  ' "$OUT_FILE" 2>/dev/null || echo "false")"
+  if [ "$chapter_ok" != "true" ]; then
+    t_fail "path3-csl-fields: chapter-shaped row missing or incorrect type/container-title/page/DOI: $(jq -c '[.[] | select(.title == "Chapter Title 0")] | first' "$OUT_FILE" 2>/dev/null)"
+    return
+  fi
+
+  t_pass "path3-csl-fields: chapter-shaped row carries type=chapter, container-title (via publicationTitle), page and DOI; bibliographic count ($count) unaffected by the new field set"
+}
+
+# ---------------------------------------------------------------------------
 # timeout-guard-fires
 # ---------------------------------------------------------------------------
 # Drives a deliberately stalled command through the SAME `timeout` mechanism wrapping both real
@@ -531,13 +595,14 @@ declare -A SCENARIOS=(
   [shrink-guard-optout]=t_shrink_guard_optout
   [shrink-guard-no-baseline]=t_shrink_guard_no_baseline
   [path3-itemtype]=t_path3_itemtype
+  [path3-csl-fields]=t_path3_csl_fields
   [timeout-guard-fires]=t_timeout_guard_fires
   [pre-existing-suite]=t_pre_existing_suite
 )
 
 ORDER=(boundary-128kib citekey-synthesis short-mid-page loud-fail-transport loud-fail-malformed \
   itemtype-exclusion stub-dispatch shrink-guard-blocks shrink-guard-optout \
-  shrink-guard-no-baseline path3-itemtype timeout-guard-fires pre-existing-suite)
+  shrink-guard-no-baseline path3-itemtype path3-csl-fields timeout-guard-fires pre-existing-suite)
 
 if [ "$#" -eq 0 ] || [ "$1" = "all" ]; then
   TO_RUN=("${ORDER[@]}")

@@ -1,7 +1,7 @@
 # Implementation Plan: Zotero Reconstruction Fields, Shrink Guard, Provenance
 
 - **Task**: 437 - Zotero reconstruction export CSL fields and shrink guard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round ran; planned directly from the task
@@ -93,26 +93,26 @@ Phases 1 and 3 hold disjoint file territory and may run concurrently in Wave 1.
 
 ---
 
-### Phase 1: Carry type, container-title, page and DOI Through Reconstruction [NOT STARTED]
+### Phase 1: Carry type, container-title, page and DOI Through Reconstruction [COMPLETED]
 
 **Goal**: A reconstruction-path export entry carries `type`, `container-title`, `page` and
 `DOI` alongside the seven fields it already emits.
 
 **Tasks**:
-- [ ] Extend `fetch_path3()`'s sqlite query with correlated subselects for `publicationTitle`
+- [x] Extend `fetch_path3()`'s sqlite query with correlated subselects for `publicationTitle`
       (37), `bookTitle` (44), `pages` (32) and `DOI` (58), and select `ityp.typeName` (the join
-      is already present).
-- [ ] Extend the `jq` projection to emit `type` (via Decision 2's mapping table),
+      is already present). *(completed)*
+- [x] Extend the `jq` projection to emit `type` (via Decision 2's mapping table),
       `container-title` (`publicationTitle // bookTitle`, per Decision 3), `page` and `DOI`.
       Omit a key whose value is empty rather than emitting `""`, matching how Path 1's CSL-JSON
-      serializes an absent field.
-- [ ] Extend `generate-zotero-sqlite-fixture.sh` to seed the four new fields and at least two
+      serializes an absent field. *(completed)*
+- [x] Extend `generate-zotero-sqlite-fixture.sh` to seed the four new fields and at least two
       distinct item types, including one chapter-shaped row whose container is reachable only
-      through `publicationTitle`.
-- [ ] Add a `path3-csl-fields` scenario to `test-zotero-generate-export.sh` asserting all four
+      through `publicationTitle`. *(completed: added --chapter N option and bookSection item type)*
+- [x] Add a `path3-csl-fields` scenario to `test-zotero-generate-export.sh` asserting all four
       fields are present and correct on the fixture's chapter-shaped row, and that the existing
-      `path3-itemtype` count assertion still holds.
-- [ ] Update the Path 3 header-comment block to name the field set it now reconstructs.
+      `path3-itemtype` count assertion still holds. *(completed)*
+- [x] Update the Path 3 header-comment block to name the field set it now reconstructs. *(completed)*
 
 **Timing**: 2.5 hours
 
