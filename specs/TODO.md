@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,818,830,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 718,808,813,815,830,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -37,7 +37,6 @@ next_project_number: 931
 
 ### Agent System
 
-818 [IMPLEMENTING] — Evaluate and narrowly integrate the Jev decision model into...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -981,7 +980,7 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
