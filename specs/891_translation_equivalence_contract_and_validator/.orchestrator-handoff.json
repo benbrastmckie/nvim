@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase phased-tier plan for the translation extension's executable layer: the case-list contract plus both lint scripts and their suites; the phase-sizing context note and the verification hook that explicitly invokes the base typescript extension's own hook; the two port agents, two skills and the lint-agent-contracts.sh curated-array rulings; then load, redeploy and record every enumerated end-to-end check. Eight gate baselines were measured live at the starting commit so each phase criterion is baseline-relative where its gate is red. Two disagreements with the closed design record were found and recorded: five curated-array rulings are owed rather than four (Check N Net 3 postdates that record), and a third core registration edit is owed (suite-classification.data, Gate 8-blocking). A measured Gate 20 collision is carried as the plan's top risk with a staged remedy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md",
+      "summary": "Four-phase plan: lints and contract, verification hook, agents and skills, then load and verify end to end."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the closed design record plus eight plan-time gate measurements; no further research, revision or division is owed.",
+    "evidence": [
+      "Every phase names concrete file targets and a measured, baseline-relative verification criterion",
+      "Gate 3, Gate 6, Gate 20, Gate 22 and the test-harness-adoption lint were each measured at the starting commit 15c9e0fcd and recorded in the plan",
+      "The two disagreements with the closed design record are resolved in the plan and recorded in issues.jsonl"
+    ]
+  },
+  "dispatch_seq": 3
+}

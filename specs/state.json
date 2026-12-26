@@ -2687,7 +2687,7 @@
     {
       "project_number": 891,
       "project_name": "translation_equivalence_contract_and_validator",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
       "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.",
@@ -2702,30 +2702,39 @@
         }
       },
       "file_scope": [
-        "agent-system/extensions/translation/README.md",
-        "agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md",
-        "agent-system/extensions/translation/index-entries.json",
-        "agent-system/extensions/translation/manifest.json",
-        "agent-system/extensions/translation/scripts/port-case-list-validate.sh",
-        "agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh",
-        "agent-system/extensions/translation/scripts/port-layering-lint.sh",
-        "agent-system/extensions/translation/scripts/tests/test-port-layering-lint.sh",
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/translation/EXTENSION.md",
+        "agent-system/extensions/translation/README.md",
         "agent-system/extensions/translation/agents/port-implementation-agent.md",
         "agent-system/extensions/translation/agents/port-research-agent.md",
-        "agent-system/extensions/translation/opencode-agents.json",
-        "agent-system/extensions/translation/skills/skill-port-implementation/SKILL.md",
-        "agent-system/extensions/translation/skills/skill-port-research/SKILL.md",
+        "agent-system/extensions/translation/context/contracts/port-equivalence-case-list.md",
         "agent-system/extensions/translation/context/project/translation/patterns/port-phase-sizing.md",
+        "agent-system/extensions/translation/index-entries.json",
+        "agent-system/extensions/translation/manifest.json",
+        "agent-system/extensions/translation/opencode-agents.json",
+        "agent-system/extensions/translation/scripts/port-case-list-validate.sh",
+        "agent-system/extensions/translation/scripts/port-layering-lint.sh",
+        "agent-system/extensions/translation/scripts/tests/test-port-case-list-validate.sh",
+        "agent-system/extensions/translation/scripts/tests/test-port-layering-lint.sh",
         "agent-system/extensions/translation/scripts/tests/test-translation-verify.sh",
         "agent-system/extensions/translation/scripts/translation-verify.sh",
-        ".claude-extensions.json",
-        "__WHOLE_TREE__"
+        "agent-system/extensions/translation/skills/skill-port-implementation/SKILL.md",
+        "agent-system/extensions/translation/skills/skill-port-research/SKILL.md",
+        "agent-system/extensions/typescript/EXTENSION.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md",
+          "type": "plan",
+          "summary": "Four-phase plan: lints and contract, verification hook, agents and skills, then load and verify end to end."
+        }
+      ],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-26T04:18:22Z",
+      "last_updated": "2026-12-26T04:38:43Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_equivalence_contract_and_validator",
@@ -2744,12 +2753,12 @@
         "degradations_count": 49
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Five ordered builds with their own suites, closing with a load and redeploy that touches the whole deployed tree; the design is settled, so research is not owed.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against the closed design record plus eight plan-time gate measurements; no further research, revision or division is owed.",
         "evidence": [
-          "Each part names its files and its suite",
-          "The load-and-verify step must run last and regenerates the deployed tree",
-          "Design carried by the closed record port_pipeline_and_translation_extension_design"
+          "Every phase names concrete file targets and a measured, baseline-relative verification criterion",
+          "Gate 3, Gate 6, Gate 20, Gate 22 and the test-harness-adoption lint were each measured at the starting commit 15c9e0fcd and recorded in the plan",
+          "The two disagreements with the closed design record (a fifth curated-array ruling, a third core registration edit) are resolved in the plan and recorded in issues.jsonl"
         ]
       },
       "route_verdict_history": [
@@ -2759,6 +2768,13 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:12Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-26T04:38:43Z",
+          "disposition": "accepted"
         }
       ],
       "route_verdict_usage": {
@@ -2766,7 +2782,7 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798258670_af34e6_891"
+      "session_id": "sess_1798258670_af34e6"
     },
     {
       "project_number": 896,

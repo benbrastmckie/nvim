@@ -70,7 +70,7 @@ next_project_number: 931
 
 ### Core Agent System
 
-891 [PLANNING] — Translation extension: validator, layering lint, verify hook,...
+891 [PLANNED] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
 
@@ -799,10 +799,11 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 888
+- **Plan**: [891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md]
 
 **Description**: Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.
 
