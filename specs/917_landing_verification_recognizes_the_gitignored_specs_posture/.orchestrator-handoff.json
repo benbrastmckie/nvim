@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "task_number": 917,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1798237633_f97520_917",
+  "dispatch_seq": 5,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a light-tier 4-phase plan giving task-landing-verify.sh's V2 attribution check a narrow, recorded exemption for a task whose reported changes lie wholly under a gitignored specs/ tree. The plan settles the five exemption conditions, the metadata-parse placement (one memoized parse called lazily at V2's refusal point and at V5, so the ordinary pass path pays nothing new), the empty-end-commit consequences for idempotence and --print-body, and the under-reporting hazard (attested-not-observed, with whole-tree corroboration weighed and rejected on live false-refusal cost). Phases 1 and 2 are concurrent; 3 covers the regression matrix; 4 redeploys and records the class-(c) timings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/plans/01_v2-exemption-ignored-specs.md",
+      "summary": "Light-tier 4-phase plan for the V2 attribution exemption under a wholly gitignored specs/ tree."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The description is a full specification and the plan settles every open design question against live code; no further research, revision, or division is needed.",
+    "evidence": [
+      "Read task-landing-verify.sh, specs-ignore-lib.sh, test-task-landing-verify.sh and the two orchestrator-runtime-files.md paragraphs in full",
+      "Confirmed BATCH_ADMISSION_STATE_TERRITORY contains 'specs', which fixes the metadata-parse design",
+      "Task 877, the reason specs-ignore-lib.sh was left out of declared scope, is completed, so the widening is unobstructed"
+    ]
+  }
+}

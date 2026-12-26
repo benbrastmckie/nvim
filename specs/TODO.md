@@ -60,7 +60,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-917 [NOT STARTED] — Landing verification exempts specs-only work in a...
+917 [PLANNED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -437,10 +437,11 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 ---
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
+- **Plan**: [917_landing_verification_recognizes_the_gitignored_specs_posture/plans/01_v2-exemption-ignored-specs.md]
 
 **Description**: `agent-system/extensions/core/scripts/task-landing-verify.sh` requires a non-merge commit whose subject starts `task <N>:` or `task <N> phase ` on the integration branch, made at or after the task's own `created` timestamp (check V2). In a repository whose `specs/` tree is wholly gitignored, a task whose entire deliverable lies under `specs/` can never produce such a commit, so V2 is structurally unsatisfiable and refuses every task of that shape. Give V2 a narrow, recorded exemption for that case.
 

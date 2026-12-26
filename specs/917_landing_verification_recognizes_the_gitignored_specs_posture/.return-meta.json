@@ -1,0 +1,31 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/917_landing_verification_recognizes_the_gitignored_specs_posture/plans/01_v2-exemption-ignored-specs.md",
+      "summary": "Light-tier 4-phase plan giving task-landing-verify.sh's V2 attribution check a narrow, recorded exemption for a wholly gitignored specs/ tree, with the standards rewrite, regression matrix, and recurring-cost measurement."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The description is a full specification (defect, verified evidence, work list, two named design hazards, acceptance bar) and the plan settles every open design question against live code; no further research, revision, or division is needed.",
+    "evidence": [
+      "Read task-landing-verify.sh, specs-ignore-lib.sh, test-task-landing-verify.sh and the two orchestrator-runtime-files.md paragraphs in full",
+      "Confirmed BATCH_ADMISSION_STATE_TERRITORY contains 'specs', which fixes the metadata-parse design",
+      "Task 877, the reason specs-ignore-lib.sh was left out of declared scope, is completed, so the widening is unobstructed"
+    ]
+  },
+  "next_steps": "Run /orchestrate 917 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 4,
+  "dependency_waves": 3,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798237633_f97520_917",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
+}
