@@ -5,7 +5,7 @@
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 1/2 tasks done
-  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 0/3 tasks done
+  - M35: Consent gates an operator can clear without opening a terminal -- completed, ready to slice -- 3/3 tasks done -- gate not met
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
@@ -62,12 +62,6 @@
 
 ```
 /orchestrate 833
-```
-
-**M35 batch 1** -- Alone behind admission: the completion-consent grant becomes clearable in-session
-
-```
-/orchestrate 930, 916
 ```
 
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
@@ -134,27 +128,6 @@ Settle which paths a phase commit and admission honour: the containment chain cl
 ```
 /orchestrate 833
 833 ready           Let a phase commit dispose of a path its plan declares uncommittable
-```
-
-<a id="milestone-m35"></a>
-## M35: Consent gates an operator can clear without opening a terminal
-
-Close the two consent gates that today need a terminal to clear: a completion-consent grant that cannot be executed from the session needing it, and a landing check that refuses specs-only work in a repository whose specs tree is gitignored.
-
-**Batch 1** -- Alone behind admission: the completion-consent grant becomes clearable in-session
-
-```
-/orchestrate 930, 916
-916 blocked:930     Make the completion-consent path clearable in-session: /please executes the t...
-930 ready           Scope mint-time grant revocation by class so a /please push cannot delete a s...
-```
-
-**Batch 2** -- Last of the chain: landing verification exempts specs-only work in a gitignored tree
-
-No command: waiting on 916 outside this batch
-
-```
-917 blocked:916     Landing verification exempts specs-only work in a gitignored-specs repository...
 ```
 
 <a id="milestone-m7"></a>
