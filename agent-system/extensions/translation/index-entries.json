@@ -221,6 +221,29 @@
       ]
     },
     {
+      "path": "project/translation/patterns/port-phase-sizing.md",
+      "line_count": 52,
+      "load_when": {
+        "agents": [
+          "port-implementation-agent",
+          "port-research-agent"
+        ],
+        "task_types": [
+          "typescript:port"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "translation",
+      "summary": "One commit per phase, never an uncommitted predecessor; the closing trio (benchmark/registration, docs plus case list, gate) split into three separate committed phases because it is the pipeline's longest and most interruption-prone stage",
+      "keywords": [
+        "plan-authoring",
+        "phase-sizing",
+        "commit-per-phase",
+        "closing-trio",
+        "dropped-dispatch"
+      ]
+    },
+    {
       "path": "project/translation/patterns/shared-registration-census.md",
       "line_count": 34,
       "load_when": {

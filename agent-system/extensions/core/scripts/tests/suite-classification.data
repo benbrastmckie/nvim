@@ -300,6 +300,7 @@ test-title-sim-dedup.sh	unit	-
 test-todo-archived-projects-scan.sh	unit	-
 test-todo-move-pair-staging.sh	unit	-
 test-transient-blocker-lib.sh	unit	-
+test-translation-verify.sh	unit	-
 test-tts-notify.sh	unit	-
 test-unmapped-fallback-lib.sh	unit	-
 test-update-plan-status.sh	unit	-

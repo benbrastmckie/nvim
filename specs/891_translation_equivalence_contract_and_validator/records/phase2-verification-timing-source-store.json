@@ -1,0 +1,31 @@
+{
+  "recorded_ts": "2026-12-26T07:42:12Z",
+  "measured_against": "source-store copies in a scratch fixture (mktemp -d), not the deployed tree -- re-confirmed against the deployed copies in Phase 4",
+  "fixture": {
+    "proj_package_json": "{\"name\":\"timing-fixture\",\"scripts\":{\"test\":\"echo ok\"}}",
+    "note": "cwd-local package.json with a test script and no tsconfig.json, no case-list.json, no module-map.json -- tier-1 fast path for typescript-verify.sh, nothing-configured skip path for both port-* lints"
+  },
+  "invocations": {
+    "typescript-verify.sh alone": {
+      "argv": ["1", "typescript", "$FIX/proj", "sess_timing", "preflight"],
+      "real_seconds": 0.10,
+      "user_seconds": 0.08,
+      "sys_seconds": 0.02
+    },
+    "translation-verify.sh (delegates then runs both lints)": {
+      "argv": ["1", "typescript:port", "$FIX/proj", "sess_timing", "preflight"],
+      "real_seconds": 0.11,
+      "user_seconds": 0.10,
+      "sys_seconds": 0.02
+    }
+  },
+  "delta": {
+    "real_seconds": 0.01,
+    "note": "The hook's own overhead (resolving the delegate path, invoking it via bash, then two lint SKIP checks with no case-list.json/module-map.json present) measures at roughly 10ms over the base hook alone -- both lint sub-checks short-circuit on a missing-file test before touching jq or any lint logic, so this delta is dominated by the one extra bash subprocess launch for the delegate, not by lint execution."
+  },
+  "base_hook_verdict_diff": {
+    "method": "grep '^\\[typescript-verify\\]' from each run's combined output, then diff the two line sets",
+    "result": "IDENTICAL -- every line typescript-verify.sh itself printed (the SKIP line, the running-test line, the test finding, and the summary line) is byte-for-byte unchanged between the standalone run and the delegated run. The hook's own verdict is therefore unaffected by being invoked through translation-verify.sh rather than directly."
+  },
+  "timing_method_caveat": "Single-shot `time -p` on a 0.1s process in a shared, heavily-loaded host (many concurrent /orchestrate dispatches at measurement time) carries real measurement noise; the delta is reported as an order-of-magnitude figure (one extra subprocess launch), not a precise, repeatable microbenchmark. Re-measured in Phase 4 against the deployed copies for a second data point."
+}

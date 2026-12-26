@@ -12,6 +12,7 @@
     "context": ["project/translation", "contracts"],
     "scripts": [
       "translation-verify.sh",
+      "tests/test-translation-verify.sh",
       "port-case-list-validate.sh",
       "tests/test-port-case-list-validate.sh",
       "port-layering-lint.sh",

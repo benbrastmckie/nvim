@@ -66,6 +66,7 @@ translation/
   context/project/translation/domain/flock-to-typed-lock.md
   context/project/translation/domain/subprocess-policy.md
   context/project/translation/patterns/port-pipeline-stages.md
+  context/project/translation/patterns/port-phase-sizing.md       # Commit-per-phase; the closing trio split into three phases
   context/project/translation/patterns/shell-native-seam.md
   context/project/translation/patterns/test-strategy-translation.md
   context/project/translation/patterns/known-failing-ledger.md
@@ -73,17 +74,19 @@ translation/
   context/project/translation/standards/module-map-schema.md
   scripts/port-case-list-validate.sh                              # Validates a case list against the contract above
   scripts/port-layering-lint.sh                                   # Implements module-map-schema.md's two checks
+  scripts/translation-verify.sh                                   # The "verification" hook: delegates to typescript-verify.sh, then runs both lints
   scripts/tests/test-port-case-list-validate.sh                   # Validator suite: two negative controls plus the conforming/altered-subtotal pair
   scripts/tests/test-port-layering-lint.sh                        # Layering-lint suite: three negative controls plus the import_layers-mismatch case
+  scripts/tests/test-translation-verify.sh                        # Hook suite: both delegate resolution forms, a mutation check, and both lint sub-checks
 ```
 
-The two port agents, the two skills, `patterns/port-phase-sizing.md`, and
-`scripts/translation-verify.sh` are not yet present on disk -- see Deliberately Omitted below.
-`check-extension-docs.sh` carries no dedicated `translation` block; the `FAIL:` lines against
-each forward-referenced path above are produced by its generic manifest-entry rules (Gate 3),
-reported under `[translation]` the same way any extension's missing-on-disk entry is. The
-equivalence case-list contract and its validator, and the module-layering lint, are now present
-(landed in this round).
+The two port agents and the two skills are not yet present on disk -- see Deliberately Omitted
+below. `check-extension-docs.sh` carries no dedicated `translation` block; the `FAIL:` lines
+against each forward-referenced path above are produced by its generic manifest-entry rules
+(Gate 3), reported under `[translation]` the same way any extension's missing-on-disk entry is.
+The equivalence case-list contract and its validator, the module-layering lint,
+`patterns/port-phase-sizing.md`, and `scripts/translation-verify.sh` are now present (landed in
+this round).
 
 ## Known Limitation
 
@@ -103,8 +106,7 @@ relying on keyword detection.
 
 ## Deliberately Omitted
 
-- The two port agents, the two skills, `scripts/translation-verify.sh`, and
-  `patterns/port-phase-sizing.md` are not yet present on disk.
+- The two port agents and the two skills are not yet present on disk.
 - No `settings-fragment.json`, `templates/`, or `mcp-fragment.json` -- nothing MCP- or
   permission-specific to configure, and no fixed project shape to scaffold.
 

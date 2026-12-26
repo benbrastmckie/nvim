@@ -245,47 +245,47 @@ must be checked against that record's own text before being written into the con
 
 ---
 
-### Phase 2: Phase-sizing context and the verification hook [NOT STARTED]
+### Phase 2: Phase-sizing context and the verification hook [COMPLETED]
 
 **Goal**: `patterns/port-phase-sizing.md` reaching the shared planner through a `plan-authoring`
 keyword, and `translation-verify.sh` wired as the declared `verification` hook, delegating to the
 base extension's own hook before running both of Phase 1's lints.
 
 **Tasks**:
-- [ ] Write `context/project/translation/patterns/port-phase-sizing.md`: one commit per phase; a
+- [x] Write `context/project/translation/patterns/port-phase-sizing.md`: one commit per phase; a
       green phase is committed before the next begins; no phase depends on an uncommitted
       predecessor; the closing trio (benchmark/registration, docs plus case list, gate) placed as
       separate phases because they are the longest and the likeliest to be cut short.
-- [ ] Add its `index-entries.json` entry carrying `plan-authoring` in `keywords` — the token the
+- [x] Add its `index-entries.json` entry carrying `plan-authoring` in `keywords` — the token the
       shared `planner-agent`'s own adaptive query matches on — with
       `load_when.task_types: ["typescript:port"]` and `load_when.agents` naming only the two port
       agents, never `planner-agent`. Confirm after writing that a `project/**` query for
       `task_types` containing `typescript:port` and a `plan-authoring` keyword returns this entry.
-- [ ] Write `scripts/translation-verify.sh`, accepting the fixed five positional arguments
+- [x] Write `scripts/translation-verify.sh`, accepting the fixed five positional arguments
       (`task_number`, `task_type`, `task_dir`, `session_id`, `operation`) that
       `skill_run_extension_hook` passes, and tolerating them rather than rejecting them as unknown
       arguments.
-- [ ] Make its FIRST action an explicit invocation of the base extension's `typescript-verify.sh`,
+- [x] Make its FIRST action an explicit invocation of the base extension's `typescript-verify.sh`,
       resolved as `$here/typescript-verify.sh` (deployed, flat) then
       `$here/../../typescript/scripts/typescript-verify.sh` (source store), with a loud named
       failure — never a silent skip — when neither resolves. Record in the script's own header why
       the explicit invocation is structurally necessary: `skill_get_extension_dir` matches exactly
       one extension by exact `task_type` string equality, so a base extension's hook is
       unreachable across a dependency edge.
-- [ ] Then run both of Phase 1's lints, reporting per sub-check in a three-state vocabulary that is
+- [x] Then run both of Phase 1's lints, reporting per sub-check in a three-state vocabulary that is
       never collapsed, and never printing a word a reader could mistake for a success finding when
       nothing was configured.
-- [ ] Write `scripts/tests/test-translation-verify.sh`, whose cases assert the delegation happened
+- [x] Write `scripts/tests/test-translation-verify.sh`, whose cases assert the delegation happened
       (under both resolution forms), that each sub-check is reported separately, and that a
       nothing-configured run reports an explicit skip rather than a pass.
-- [ ] Add both new scripts to `manifest.json`'s `provides.scripts`; confirm `hooks.verification` is
+- [x] Add both new scripts to `manifest.json`'s `provides.scripts`; confirm `hooks.verification` is
       already `scripts/translation-verify.sh` and leave it unchanged if so.
-- [ ] Add a `suite-classification.data` row for `test-translation-verify.sh`.
-- [ ] Measure the verification-stage timings the DONE WHEN bar requires: the base
+- [x] Add a `suite-classification.data` row for `test-translation-verify.sh`.
+- [x] Measure the verification-stage timings the DONE WHEN bar requires: the base
       `typescript-verify.sh` alone against this hook delegating to it, each invoked with the five
       positional arguments in a scratch fixture, and record both figures plus a diff showing the
       base hook's own per-sub-check verdicts are byte-unchanged between the two runs.
-- [ ] Update `README.md`'s File Inventory and Deliberately Omitted sections for the three new paths.
+- [x] Update `README.md`'s File Inventory and Deliberately Omitted sections for the three new paths.
 
 **Timing**: 2.5 hours
 
