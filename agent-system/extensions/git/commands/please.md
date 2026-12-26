@@ -372,19 +372,19 @@ all"). If a `--admin` merge is refused by the live eligibility check specificall
 ### Non-Git Open Form (`task-status`): Executes After One Confirmation
 
 The `task-status` form is structurally like the open `git_command` form above (bound to the
-exact invocation argv, never a looser tuple), and now behaves like it in the one respect that
-used to differ too: **this command runs the authorized invocation itself**, after one
-`AskUserQuestion`, exactly like every other `/please` class. The grant is already argv-exact and
-single-use, minted by `hooks/please-grant.sh` before this command body ever runs (see "How
+exact invocation argv, never a looser tuple): **this command runs the authorized invocation
+itself**, after one `AskUserQuestion`, exactly like every other `/please` class. The grant is
+already argv-exact and single-use, minted by `hooks/please-grant.sh` before this command body
+ever runs (see "How
 Minting Actually Happens" above) — the user is already approving that exact argv interactively
 before anything executes, so running what was just approved does not widen the approval surface.
 This command's `allowed-tools` frontmatter names exactly one additional script path,
 `Bash(.claude/scripts/update-task-status.sh:*)`, mirroring the existing
 `Bash(.claude/scripts/git-push-granted.sh:*)` entry's own form — nothing broader, no directory,
-no wildcard beyond that one path. Consumption still happens inside `update-task-status.sh`
-itself, at PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate); one grant now covers
-BOTH, spent exactly once total via the consume-once/check-many primitive
-(`pg_grant_consume_argv_once`) — see `context/standards/push-consent-relay.md`.
+no wildcard beyond that one path. Consumption happens inside `update-task-status.sh` itself, at
+PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate); one grant covers BOTH, spent
+exactly once total via the consume-once/check-many primitive (`pg_grant_consume_argv_once`) —
+see `context/standards/push-consent-relay.md`.
 
 **STEP 2**: compute `argv` as `$ARGUMENTS` with the `/please` prefix already removed by the
 harness and the leading `task-status ` stripped, internal whitespace collapsed to single
