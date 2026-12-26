@@ -245,31 +245,40 @@ claim by grep at HEAD rather than assuming this list is complete.
 
 ---
 
-### Phase 3: Regression coverage [NOT STARTED]
+### Phase 3: Regression coverage [COMPLETED]
 
 **Goal**: `test-task-landing-verify.sh` covers the exempt pass under both ignore mechanisms and
 each of the four continued-refusal shapes, with a mutation seam for the new condition.
 
 **Tasks**:
-- [ ] Add a fixture helper that makes `specs/` wholly ignored, parameterized by mechanism
-      (`.gitignore` rule vs. `.git/info/exclude` line), reusing `mkrepo`.
-- [ ] Positive case A: `specs/` ignored via `.gitignore`, no attributed commit, metadata
+- [x] Add a fixture helper that makes `specs/` wholly ignored, parameterized by mechanism
+      (`.gitignore` rule vs. `.git/info/exclude` line), reusing `mkrepo`. *(completed:
+      `mkrepo_ignored`, built on `mkrepo false` plus a dedicated batch record for task 3)*
+- [x] Positive case A: `specs/` ignored via `.gitignore`, no attributed commit, metadata
       reporting only `specs/` paths -> exit 0, output carries
       `LANDING-EXEMPT task N [V2 attribution]`, the proof records
       `v2.disposition == "exemption"` with a non-empty reason, `commits` is `[]` and
-      `end_commit` is empty.
-- [ ] Positive case B: the same via `.git/info/exclude` -> identical verdict and disposition.
-- [ ] Add a `V2-exempt` mutation seam disabling the new condition and assert the weakened copy
-      fails to refuse in a case the shipped script refuses.
-- [ ] Refusal case 1: `specs/` TRACKED, no attributed commit, specs-only metadata -> exit 11.
-- [ ] Refusal case 2: `specs/` ignored, metadata reporting one path outside `specs/` -> exit 11.
-- [ ] Refusal case 3: `specs/` ignored, no `--modified-files-from` at all -> exit 11; and a
-      metadata file that is not parseable JSON -> exit 11.
-- [ ] Refusal case 4: `specs/` ignored, metadata with `modified_files: []` -> exit 11.
-- [ ] Idempotence and `--print-body` on an exempt task: a re-run is a passing no-op appending
+      `end_commit` is empty. *(completed)*
+- [x] Positive case B: the same via `.git/info/exclude` -> identical verdict and disposition.
+      *(completed)*
+- [x] Add a `V2-exempt` mutation seam disabling the new condition and assert the weakened copy
+      fails to refuse in a case the shipped script refuses. *(completed: disables the per-entry
+      `all_specs="false"` assignment, verified a non-specs reported path is wrongly exempted)*
+- [x] Refusal case 1: `specs/` TRACKED, no attributed commit, specs-only metadata -> exit 11.
+      *(completed)*
+- [x] Refusal case 2: `specs/` ignored, metadata reporting one path outside `specs/` -> exit 11.
+      *(completed, folded into the V2-exempt seam's own restore+verify step)*
+- [x] Refusal case 3: `specs/` ignored, no `--modified-files-from` at all -> exit 11; and a
+      metadata file that is not parseable JSON -> exit 11. *(completed; also covers a
+      well-formed-JSON-but-wrong-type `modified_files` value)*
+- [x] Refusal case 4: `specs/` ignored, metadata with `modified_files: []` -> exit 11.
+      *(completed)*
+- [x] Idempotence and `--print-body` on an exempt task: a re-run is a passing no-op appending
       nothing, and `--print-body` names the exemption rather than printing a blank end commit.
-- [ ] Confirm every pre-existing case in the suite is still green and that the
-      tracked-`specs/` fixtures the suite already uses are unaffected.
+      *(completed)*
+- [x] Confirm every pre-existing case in the suite is still green and that the
+      tracked-`specs/` fixtures the suite already uses are unaffected. *(completed: all 98
+      pre-existing cases still pass unchanged)*
 
 **Timing**: 1 hour
 
@@ -283,7 +292,10 @@ the suite edit and the wiring suite that shares its subject.
 
 **Scope Hypothesis**: roughly 9-11 new cases plus one new seam in a single file. Confirm the
 pre-existing case count is unchanged by comparing the suite's `Results:` line against its count
-at HEAD before the edit.
+at HEAD before the edit. *(Confirmed: the suite's own `Results:` line went from `98 passed, 0
+failed` before this phase's edit to `124 passed, 0 failed` after -- 26 new PASS assertions across
+roughly 9 new fixture scenarios (counting per-scenario, matching the estimate) plus the one new
+`V2-exempt` seam; no pre-existing case's label or count changed.)*
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/tests/test-task-landing-verify.sh` - the ignored-specs

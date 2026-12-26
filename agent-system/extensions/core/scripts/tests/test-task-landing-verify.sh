@@ -127,6 +127,33 @@ seed() {
   commit "$d" "roadmap: maintenance pass" specs/ROADMAP.md
 }
 
+# mkrepo_ignored <mechanism: gitignore|exclude> -- builds on mkrepo: a scratch repo carrying
+# mkrepo's own tasks 1, 2, 3 with task 3 never touched by any commit (seed() never commits
+# under it either), and the whole specs/ tree ignored via the named mechanism. A dedicated batch
+# record lists task 3 alone, so the exemption's proof can be recorded and inspected. Mixed
+# posture (specs/state.json and the plan file committed by mkrepo's own init commit, despite the
+# tree-level ignore) is deliberate -- it is the same mixed posture specs-ignore-lib.sh's own
+# header documents and exercises `--no-index` to answer correctly regardless of it. Echoes the
+# repository root.
+mkrepo_ignored() {
+  local mechanism="$1" d
+  d="$(mkrepo false)"
+  case "$mechanism" in
+    gitignore) printf '/specs/\n' >> "$d/.gitignore" ;;
+    exclude)
+      mkdir -p "$d/.git/info"
+      printf '/specs/\n' >> "$d/.git/info/exclude"
+      ;;
+    *) echo "ERROR: unknown mkrepo_ignored mechanism $mechanism" >&2; exit 1 ;;
+  esac
+  mkdir -p "$d/specs/.orchestration/batch"
+  jq -n --arg s "$SESSION" --arg b "$BRANCH" \
+    '{schema: 1, session_id: $s, task_numbers: [3], admitted_at: "2026-01-01T00:00:00Z",
+      integration_branch: $b, integration_branch_declared: false, landing_proofs: []}' \
+    > "$d/specs/.orchestration/batch/${SESSION}.json"
+  echo "$d"
+}
+
 record_of() { echo "$1/specs/.orchestration/batch/${SESSION}.json"; }
 
 # verify <root> <task> [args...] -- run the fixture's copy; output in $OUT, status in $RC.
@@ -145,6 +172,7 @@ weaken() {
     V1) expr='s|^current_branch="\$\(git symbolic-ref .*$|current_branch="${integration_branch:-$(git symbolic-ref -q --short HEAD)}"|' ;;
     V2) expr='s|^subject_re="\^task \$\{task_number\}\(:. phase \)"$|subject_re="^task [0-9]+(:\| phase )"|' ;;
     V2-bound) expr='s|^  \[ "\$ct" -ge "\$created_epoch" \] 2>/dev/null && own\+=\("\$sha"\)$|  own+=("$sha")|' ;;
+    V2-exempt) expr='s|^          \*\) all_specs="false"; break ;;$|          *) : ;;|' ;;
     V4) expr='s|^    refuse 12 |    : |' ;;
     V5) expr='s|^    refuse 13 |    : |' ;;
     *) echo "ERROR: unknown seam $seam" >&2; exit 1 ;;
@@ -418,6 +446,100 @@ expect_rc "the task's own commit is attributed" 0
 [ "$(jq -r '.landing_proofs[0] | "\(.commits | length) \(.paths | join(","))"' "$(record_of "$d")")" = "1 src/a.txt" ] \
   && common_test_pass "the earlier holder's commit and path stay out of the proof" \
   || common_test_fail "the earlier holder's commit and path stay out of the proof" "  $(jq -c '.landing_proofs[0]' "$(record_of "$d")")"
+
+# =====================================================================
+echo ""
+echo "--- positive V2 exemption: specs/ wholly ignored via .gitignore ---"
+d="$(mkrepo_ignored gitignore)"
+jq -n '{modified_files: ["specs/003_gamma/summaries/01_x-summary.md", "specs/003_gamma/.return-meta.json"]}' \
+  > "$d/meta.json"
+verify "$d" 3 --modified-files-from "$d/meta.json"
+expect_rc "a task whose whole deliverable lies under a wholly-ignored specs/ (.gitignore) passes by exemption" 0
+expect_out "the pass line names the V2 exemption" "LANDING-EXEMPT task 3 [V2 attribution]"
+p3="$(jq -c '.landing_proofs[] | select(.task_number == 3)' "$(record_of "$d")")"
+[ "$(jq -r '.v2.disposition' <<<"$p3")" = "exemption" ] \
+  && common_test_pass "the proof records the V2 exemption disposition" \
+  || common_test_fail "the proof records the V2 exemption disposition" "  got $(jq -c '.v2' <<<"$p3")"
+[ -n "$(jq -r '.v2.reason' <<<"$p3")" ] \
+  && common_test_pass "the proof's v2 object carries a non-empty reason" \
+  || common_test_fail "the proof's v2 object carries a non-empty reason"
+[ "$(jq -c '.commits' <<<"$p3")" = '[]' ] && [ "$(jq -r '.end_commit' <<<"$p3")" = "" ] \
+  && common_test_pass "the exempt proof has no commits and an empty end commit" \
+  || common_test_fail "the exempt proof has no commits and an empty end commit" "  $p3"
+[ "$(jq -c '.paths' <<<"$p3")" = '[]' ] \
+  && common_test_pass "the exempt proof's path set is empty" \
+  || common_test_fail "the exempt proof's path set is empty" "  $p3"
+
+echo ""
+echo "--- positive V2 exemption: specs/ wholly ignored via .git/info/exclude ---"
+d="$(mkrepo_ignored exclude)"
+jq -n '{modified_files: ["specs/003_gamma/summaries/01_x-summary.md"]}' > "$d/meta.json"
+verify "$d" 3 --modified-files-from "$d/meta.json"
+expect_rc "a task whose whole deliverable lies under a wholly-ignored specs/ (.git/info/exclude) passes by exemption" 0
+expect_out "the pass line names the V2 exemption (exclude mechanism)" "LANDING-EXEMPT task 3 [V2 attribution]"
+p3="$(jq -c '.landing_proofs[] | select(.task_number == 3)' "$(record_of "$d")")"
+[ "$(jq -r '.v2.disposition' <<<"$p3")" = "exemption" ] \
+  && common_test_pass "the proof records the V2 exemption disposition (exclude mechanism)" \
+  || common_test_fail "the proof records the V2 exemption disposition (exclude mechanism)" "  got $(jq -c '.v2' <<<"$p3")"
+
+echo ""
+echo "--- V2-exempt mutation seam: the specs-only condition must actually gate the exemption ---"
+d="$(mkrepo_ignored gitignore)"
+jq -n '{modified_files: ["specs/003_gamma/summaries/01_x-summary.md", "src/outside.txt"]}' > "$d/meta.json"
+weaken "$d" V2-exempt
+verify "$d" 3 --check --modified-files-from "$d/meta.json"
+expect_rc "OBSERVED-FAILING: with the specs-only condition disabled, a report naming a path outside specs/ is wrongly exempted" 0
+restore "$d"
+before="$(snapshot "$d")"
+verify "$d" 3 --check --modified-files-from "$d/meta.json"
+expect_rc "the shipped script still refuses when a reported path lies outside specs/ -- refusal case: specs ignored, one reported path outside it" 11
+[ "$(snapshot "$d")" = "$before" ] \
+  && common_test_pass "the refusal leaves every ref and the batch record byte-identical" \
+  || common_test_fail "the refusal leaves every ref and the batch record byte-identical"
+
+echo ""
+echo "--- refusal case: specs/ tracked (no ignore posture), specs-only metadata -- no exemption applies ---"
+d="$(mkrepo)"
+jq -n '{modified_files: ["specs/003_gamma/summaries/01_x-summary.md"]}' > "$d/meta.json"
+verify "$d" 3 --check --modified-files-from "$d/meta.json"
+expect_rc "a tracked specs/ tree with specs-only metadata still refuses with the V2 exit code" 11
+expect_out "the refusal is the ordinary V2 refusal, not an exemption" "LANDING-REFUSED task 3 [V2 attribution]"
+
+echo ""
+echo "--- refusal case: specs/ ignored, missing or unparseable metadata ---"
+d="$(mkrepo_ignored gitignore)"
+verify "$d" 3 --check
+expect_rc "specs/ ignored but no metadata file given at all still refuses" 11
+printf 'not json' > "$d/bad.json"
+verify "$d" 3 --check --modified-files-from "$d/bad.json"
+expect_rc "specs/ ignored but unparseable metadata still refuses" 11
+jq -n '{modified_files: "not-an-array"}' > "$d/wrongtype.json"
+verify "$d" 3 --check --modified-files-from "$d/wrongtype.json"
+expect_rc "specs/ ignored but a non-array modified_files still refuses" 11
+
+echo ""
+echo "--- refusal case: specs/ ignored, an empty reported list ---"
+jq -n '{modified_files: []}' > "$d/empty.json"
+verify "$d" 3 --check --modified-files-from "$d/empty.json"
+expect_rc "specs/ ignored but an empty reported list still refuses" 11
+
+echo ""
+echo "--- exempt task: idempotence and --print-body ---"
+d="$(mkrepo_ignored gitignore)"
+jq -n '{modified_files: ["specs/003_gamma/summaries/01_x-summary.md"]}' > "$d/meta.json"
+verify "$d" 3 --modified-files-from "$d/meta.json"
+expect_rc "the exempt task lands" 0
+before="$(snapshot "$d")"
+verify "$d" 3 --modified-files-from "$d/meta.json"
+expect_rc "a re-run of the exempt task passes" 0
+expect_out "the re-run says it is a no-op" "no-op"
+[ "$(snapshot "$d")" = "$before" ] \
+  && common_test_pass "the re-run of the exempt task appends nothing" \
+  || common_test_fail "the re-run of the exempt task appends nothing"
+verify "$d" 3 --print-body
+expect_rc "--print-body exits 0 for the exempt task" 0
+expect_out "--print-body names no attributed commit" "- none (no attributed commit; V2 attribution exemption)"
+expect_out "--print-body names the exempt end commit" "End commit: none (V2 attribution exemption)"
 
 # =====================================================================
 echo ""
