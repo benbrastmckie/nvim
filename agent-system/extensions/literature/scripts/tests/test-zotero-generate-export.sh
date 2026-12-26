@@ -481,12 +481,12 @@ t_path3_itemtype() {
 # ---------------------------------------------------------------------------
 # path3-csl-fields
 # ---------------------------------------------------------------------------
-# Phase 1: a reconstruction-path (Path 3) export entry must carry type, container-title, page
-# and DOI alongside the seven fields it already emitted. Uses the fixture's chapter-shaped
-# (bookSection) row, whose container title is seeded reachable ONLY through publicationTitle
-# (never bookTitle) -- matching the live database's storage of a chapter's container -- so this
-# scenario also exercises Decision 3's publicationTitle-first read order. Also re-asserts the
-# existing path3-itemtype count (3 bib + the 1 chapter-shaped row = 4 bibliographic items)
+# A reconstruction-path (Path 3) export entry must carry type, container-title, page and DOI
+# alongside the seven fields it already emitted. Uses the fixture's chapter-shaped (bookSection)
+# row, whose container title is seeded reachable ONLY through publicationTitle (never
+# bookTitle) -- matching the live database's storage of a chapter's container -- so this
+# scenario also exercises fetch_path3()'s publicationTitle-first read order. Also re-asserts
+# the existing path3-itemtype count (3 bib + the 1 chapter-shaped row = 4 bibliographic items)
 # still holds with the new field set in place.
 t_path3_csl_fields() {
   local db

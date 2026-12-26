@@ -16,6 +16,40 @@ per-script live/inactive record — this inventory is not itself a deployment cl
 | `cite-extract.sh` | Extract citation patterns from markdown artifacts |
 | `literature-ingest-online.sh` | Online-discovery -> Zotero+PDF -> ingest bridge: classifies a discovery record, downloads and magic-byte-verifies the PDF, creates/attaches the Zotero item, delegates to `literature-ingest.sh`, and patches index/sub-index metadata |
 
+## Reconstruction-Path (Path 3) Field Set and Provenance Surfacing
+
+`zotero-generate-export.sh`'s Path 3 (direct sqlite reconstruction, used when Zotero is closed)
+reconstructs these CSL-JSON fields per entry: `citation-key`, `title`, `type`, `author`,
+`issued`, `keyword`, `abstract`, `attachments`, `container-title`, `page`, `DOI`. `type` maps
+`itemTypes.typeName` to its CSL equivalent (`journalArticle` -> `article-journal`, `bookSection`
+-> `chapter`, `conferencePaper` -> `paper-conference`; `book`/`thesis`/`manuscript`/`webpage`/
+`report` pass through identically; an unmapped `typeName` passes through verbatim, never null).
+`container-title` reads `publicationTitle` first, then `bookTitle` — Zotero base-field-maps
+`bookTitle` onto `publicationTitle` for `bookSection`, so a book chapter's container is stored
+under `publicationTitle`, not `bookTitle`. A field whose value would be empty is omitted
+entirely rather than emitted as `""`, matching how Path 1 (the live local-API pull) serializes
+an absent field.
+
+The `.zotero-library.meta.json` stamp written alongside every export (by any path) always
+carries a `source` field naming which path generated it (e.g. `sqlite-reconstruction`,
+`zotero7-local-api`, `zotero7-local-api+bbt-citekeys`). Two downstream surfaces name that
+provenance rather than leaving it implicit:
+
+- `zotero-export-status.sh` reads `.source` from the stamp and names the generating path in
+  every rationale line reporting an existing export (both the fresh and not-confirmed-fresh
+  branches). The emitted directive tokens (`ZOTERO_EXPORT_PRESENT`, `ZOTERO_EXPORT_STALE`, etc.)
+  are unchanged — this only enriches the stderr rationale text.
+- `zotero-search.sh` emits a `[RECONSTRUCTION-PATH EXPORT]` banner, independent of the existing
+  `[STALE EXPORT ...]` staleness banner, whenever `.source` names `sqlite-reconstruction`: a
+  zero-result answer may reflect the generating path (container fields never populated), not an
+  absent item. A missing or unparseable stamp yields no banner and no error.
+
+`zotero-search.sh`'s scoring also weighs `container-title` at +3 per matching term (the same
+weight as `title`, since a chapter's container is as identifying as its own title) and `DOI` at
++1 per matching term, and emits `container_title`/`doi` in each result record. This is what lets
+a chapter be found by the book or series it appears in, or by its DOI, rather than only by its
+own title.
+
 ## Argument Gotcha
 
 `zotero-search.sh` scores query terms independently and OR-combines them, so each search word

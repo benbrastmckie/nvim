@@ -423,9 +423,12 @@
         "zotero-chunk",
         "zotero-attach-chunks",
         "cite-extract",
-        "literature-ingest-online"
+        "literature-ingest-online",
+        "sqlite-reconstruction",
+        "container-title",
+        "provenance-banner"
       ],
-      "summary": "Inventory of the Zotero-related scripts shipped by this extension (search, read, write, setup, chunk, attach-chunks, cite-extract, online-ingest bridge) plus the separate-argument search gotcha",
+      "summary": "Inventory of the Zotero-related scripts shipped by this extension (search, read, write, setup, chunk, attach-chunks, cite-extract, online-ingest bridge) plus the separate-argument search gotcha, the Path 3 sqlite-reconstruction field set (type, container-title, page, DOI), and the provenance banner/rationale the status and search surfaces emit when an export came from reconstruction",
       "line_count": 71,
       "load_when": {
         "agents": [

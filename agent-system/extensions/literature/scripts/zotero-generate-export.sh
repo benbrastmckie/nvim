@@ -610,9 +610,9 @@ fetch_path3() {
         if $first == null then null else ($first | tonumber) end
       end;
 
-    # Decision 2: map itemTypes.typeName to its CSL equivalent. An unmapped typeName passes
-    # through verbatim rather than emitting null -- a silent null would recreate the dropped-
-    # field defect for any type this table misses.
+    # Map itemTypes.typeName to its CSL equivalent. An unmapped typeName passes through
+    # verbatim rather than emitting null -- a silent null would recreate the dropped-field
+    # defect for any type this table misses.
     def csl_type:
       {
         "journalArticle": "article-journal",
@@ -651,10 +651,10 @@ fetch_path3() {
           | map(select(.path != ""))
         )
       }
-      # Decision 3: container-title reads publicationTitle first, then bookTitle (Zotero
-      # base-field-maps bookTitle onto publicationTitle for bookSection; the live database
-      # stores a chapters container under publicationTitle). Omit a key whose value is empty
-      # rather than emitting "", matching how Path 1s CSL-JSON serializes an absent field.
+      # container-title reads publicationTitle first, then bookTitle (Zotero base-field-maps
+      # bookTitle onto publicationTitle for bookSection; the live database stores a chapters
+      # container under publicationTitle). Omit a key whose value is empty rather than
+      # emitting "", matching how Path 1s CSL-JSON serializes an absent field.
       + (
           ((.publicationTitle // .bookTitle // "") ) as $container |
           if $container == "" then {} else {"container-title": $container} end

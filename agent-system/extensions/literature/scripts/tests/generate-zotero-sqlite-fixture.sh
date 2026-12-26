@@ -24,7 +24,7 @@
 #                    carries a container title reachable ONLY through publicationTitle (never
 #                    bookTitle -- matching how Zotero base-field-maps bookTitle onto
 #                    publicationTitle for bookSection in the live database), plus pages and a
-#                    DOI, exercising Phase 1's container-title/page/DOI reconstruction.
+#                    DOI, exercising fetch_path3()'s container-title/page/DOI reconstruction.
 #
 # OUTPUT:
 #   stdout: DB_PATH on success.
@@ -88,8 +88,8 @@ INSERT INTO itemTypes (itemTypeID, typeName) VALUES
 
 INSERT INTO libraries (libraryID, type) VALUES (1, 'user');
 
--- publicationTitle/bookTitle/pages/DOI field IDs match the task-description figures (37, 44,
--- 32, 58) so this fixture exercises the same field set Phase 1's fetch_path3() reconstructs.
+-- publicationTitle/bookTitle/pages/DOI field IDs (37, 44, 32, 58) match the live Zotero
+-- schema so this fixture exercises the same field set fetch_path3() reconstructs.
 INSERT INTO fieldsCombined (fieldID, fieldName) VALUES
   (110, 'title'),
   (120, 'abstractNote'),
@@ -143,9 +143,10 @@ def add_non_bib_item(item_type_id, idx, prefix):
 
 # add_chapter_item -- a bookSection-shaped row (itemTypeID 5) whose container title is
 # reachable ONLY through publicationTitle (fieldID 37), never bookTitle (fieldID 44), matching
-# how the live Zotero database stores a chapter's container (Decision 3: fetch_path3() must
-# read publicationTitle // bookTitle, not bookTitle alone). Also carries pages (fieldID 32) and
-# a DOI (fieldID 58), so a single fixture row exercises every one of Phase 1's four new fields.
+# how the live Zotero database stores a chapter's container: fetch_path3() must read
+# publicationTitle // bookTitle, not bookTitle alone. Also carries pages (fieldID 32) and a
+# DOI (fieldID 58), so a single fixture row exercises every one of the four reconstructed
+# container fields (type, container-title, page, DOI).
 def add_chapter_item(idx):
     global item_id, value_id
     key = f"CHAP{idx:05d}"

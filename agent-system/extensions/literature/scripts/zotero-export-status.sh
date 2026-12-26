@@ -155,6 +155,28 @@ if [ -z "$output_path" ]; then
   output_path="$(resolve_library_path)"
 fi
 
+# --- Defect 3 (provenance surfacing): read the meta stamp's "source" field, if present and
+# parseable, so every rationale line below reporting an EXISTING export names the generating
+# path (e.g. "sqlite-reconstruction") rather than reporting the export as simply fresh/stale
+# with no sign that container fields (type, container-title, page, DOI) may never have been
+# populated. A missing or unparseable stamp yields an empty string here -- never an error --
+# and the rationale lines fall back to omitting the provenance clause entirely.
+read_export_source() {
+  local meta_path
+  meta_path="$(dirname "$output_path")/.zotero-library.meta.json"
+  if [ -f "$meta_path" ]; then
+    jq -r '.source // empty' "$meta_path" 2>/dev/null || echo ""
+  fi
+}
+
+provenance_clause() {
+  local src
+  src="$(read_export_source)"
+  if [ -n "$src" ]; then
+    echo " Generating path (from .zotero-library.meta.json): ${src}."
+  fi
+}
+
 # --- Classification ---
 if [ -f "$output_path" ]; then
   # Freshness is delegated entirely to the shared helper. Capture-guarded against
@@ -165,19 +187,21 @@ if [ -f "$output_path" ]; then
   freshness_rationale="$(cat "$freshness_stderr")"
   rm -f "$freshness_stderr"
 
+  provenance="$(provenance_clause)"
+
   case "$freshness_token" in
     ZOTERO_EXPORT_FRESH)
-      echo "Rationale: zotero-library.json present at $output_path and confirmed fresh by zotero-export-freshness.sh (orchestrator-mode=$orchestrator_mode). ${freshness_rationale}" >&2
+      echo "Rationale: zotero-library.json present at $output_path and confirmed fresh by zotero-export-freshness.sh (orchestrator-mode=$orchestrator_mode). ${freshness_rationale}${provenance}" >&2
       echo "ZOTERO_EXPORT_PRESENT"
       exit 0
       ;;
     ZOTERO_EXPORT_STALE|ZOTERO_EXPORT_FRESHNESS_UNKNOWN)
-      echo "Rationale: zotero-library.json present at $output_path but NOT confirmed fresh (zotero-export-freshness.sh reported $freshness_token; orchestrator-mode=$orchestrator_mode). ${freshness_rationale}" >&2
+      echo "Rationale: zotero-library.json present at $output_path but NOT confirmed fresh (zotero-export-freshness.sh reported $freshness_token; orchestrator-mode=$orchestrator_mode). ${freshness_rationale}${provenance}" >&2
       echo "ZOTERO_EXPORT_STALE"
       exit 0
       ;;
     *)
-      echo "Rationale: zotero-library.json present at $output_path, but zotero-export-freshness.sh failed or returned an unrecognized token ('${freshness_token}'); treating as not-confirmed-fresh rather than silently PRESENT (orchestrator-mode=$orchestrator_mode). Helper stderr: ${freshness_rationale}" >&2
+      echo "Rationale: zotero-library.json present at $output_path, but zotero-export-freshness.sh failed or returned an unrecognized token ('${freshness_token}'); treating as not-confirmed-fresh rather than silently PRESENT (orchestrator-mode=$orchestrator_mode). Helper stderr: ${freshness_rationale}${provenance}" >&2
       echo "ZOTERO_EXPORT_STALE"
       exit 0
       ;;

@@ -33,16 +33,29 @@
 #   PDF paths via bash post-processing.
 #
 #   Scoring is additive with OR semantics across query terms:
-#     title    +3 per matching term
-#     keyword  +2 per matching term
-#     abstract +1 per matching term
-#     author   +1 per matching term
+#     title           +3 per matching term
+#     container-title +3 per matching term (same weight as title -- a chapter's container is
+#                      as identifying as its own title; a chapter in an edited volume is often
+#                      unfindable by its own title alone, only by the book or series it
+#                      appears in)
+#     keyword         +2 per matching term
+#     abstract        +1 per matching term
+#     author          +1 per matching term
+#     DOI             +1 per matching term (a chapter whose container field names only the
+#                      series, not the book, must still be findable by its own DOI)
 #
 #   Before scoring, the library's freshness is checked via the shared
 #   zotero-export-freshness.sh helper (capture-guarded against this script's own
 #   `set -euo pipefail` -- a helper failure or absence is never silently treated as fresh).
 #   Anything other than a clean ZOTERO_EXPORT_FRESH result sets an internal
 #   FRESHNESS_CONFIRMED=false, which drives the stderr banner and exit-code behavior below.
+#
+#   Independent of that staleness banner, a second provenance banner is emitted whenever the
+#   meta stamp's "source" field names "sqlite-reconstruction" (Defect 3): this export was
+#   generated via direct sqlite reconstruction while Zotero was closed, where container fields
+#   (type, container-title, page, DOI) may be absent on an export generated before that path
+#   carried them. A zero-result answer may reflect the generating path, not an absent item. A
+#   missing or unparseable meta stamp yields no banner and no error.
 #
 # OPTIONS:
 #   --limit=N       Maximum results to return (default: 10)
@@ -56,7 +69,9 @@
 #
 # EXIT CODES:
 #   0  Results found and returned (a [STALE EXPORT ...] banner is written to stderr, and in
-#      --format=pretty also to stdout before the table, whenever freshness is not confirmed)
+#      --format=pretty also to stdout before the table, whenever freshness is not confirmed;
+#      a [RECONSTRUCTION-PATH EXPORT] banner is written independently whenever the meta stamp
+#      names the sqlite-reconstruction source)
 #   1  Library file not found (setup instructions printed)
 #   2  No results matched the query, AND the export was confirmed fresh
 #   3  No results matched the query, AND freshness was NOT confirmed (stale, unknown, or the
@@ -94,10 +109,12 @@ DESCRIPTION:
   PDF paths via bash post-processing.
 
   Scoring is additive with OR semantics across query terms:
-    title    +3 per matching term
-    keyword  +2 per matching term
-    abstract +1 per matching term
-    author   +1 per matching term
+    title           +3 per matching term
+    container-title +3 per matching term (same weight as title)
+    keyword         +2 per matching term
+    abstract        +1 per matching term
+    author          +1 per matching term
+    DOI             +1 per matching term
 
 OPTIONS:
   --limit=N       Maximum results to return (default: 10)
@@ -111,7 +128,9 @@ ENVIRONMENT:
 
 EXIT CODES:
   0  Results found and returned (a [STALE EXPORT ...] banner is written to stderr, and in
-     --format=pretty also to stdout before the table, whenever freshness is not confirmed)
+     --format=pretty also to stdout before the table, whenever freshness is not confirmed;
+     a [RECONSTRUCTION-PATH EXPORT] banner is written independently whenever the meta stamp
+     names the sqlite-reconstruction source)
   1  Library file not found (setup instructions printed)
   2  No results matched the query, AND the export was confirmed fresh
   3  No results matched the query, AND freshness was NOT confirmed (stale, unknown, or the
@@ -249,6 +268,25 @@ case "$FRESHNESS_TOKEN" in
 esac
 
 # ---------------------------------------------------------------------------
+# Provenance banner (Defect 3) -- INDEPENDENT of the staleness banner above. Reads the meta
+# stamp's "source" field and warns when this export came from Path 3 (direct sqlite
+# reconstruction, Zotero closed): container fields (type, container-title, page, DOI) may be
+# absent on an export generated before the reconstruction path carried them, so a zero-result
+# answer below may reflect the generating path, not an absent item. A missing or unparseable
+# meta stamp yields no banner and no error -- capture-guarded against this script's own
+# `set -euo pipefail`.
+# ---------------------------------------------------------------------------
+
+META_STAMP_PATH="$(dirname "$LIBRARY_PATH")/.zotero-library.meta.json"
+PROVENANCE_BANNER=""
+if [[ -f "$META_STAMP_PATH" ]]; then
+  EXPORT_SOURCE="$(jq -r '.source // empty' "$META_STAMP_PATH" 2>/dev/null)" || EXPORT_SOURCE=""
+  if [[ "$EXPORT_SOURCE" == "sqlite-reconstruction" ]]; then
+    PROVENANCE_BANNER="[RECONSTRUCTION-PATH EXPORT] This export was generated via direct sqlite reconstruction (source=sqlite-reconstruction in ${META_STAMP_PATH}), not the live Zotero API. Container fields (type, container-title, page, DOI) may be absent on entries generated before this reconstruction path carried them. A zero-result answer below may reflect the generating path, not an absent item."
+  fi
+fi
+
+# ---------------------------------------------------------------------------
 # Query term preprocessing
 # ---------------------------------------------------------------------------
 
@@ -321,10 +359,13 @@ TERMS_ARRAY="$(build_jq_terms_array)"
 # CSL-JSON structure:
 #   citation-key          string
 #   title                 string
+#   container-title       string (e.g. the book/journal/series a chapter or article appears
+#                          in -- absent on many pre-Phase-1 reconstruction-path entries; see
+#                          the provenance banner above)
 #   author                [{family, given}]
 #   issued.date-parts     [[year, month, day]]
 #   keyword               string (comma-separated tags)
-#   abstract              string
+#   abstract               string
 #   attachments           [{path, ...}] (Better BibTeX attachment info)
 #   attachment            string (alternate single attachment field)
 #   PDF                   string (alternate PDF field)
@@ -365,18 +406,22 @@ def pdf_candidates(entry):
 $terms as $t |
 .[] |
   (score_field(.title; 3; $t) +
+   score_field(.["container-title"]; 3; $t) +
    score_field(.keyword; 2; $t) +
    score_field(.abstract; 1; $t) +
-   score_field(author_string(.author); 1; $t)) as $score |
+   score_field(author_string(.author); 1; $t) +
+   score_field(.DOI; 1; $t)) as $score |
   select($score > 0) |
   {
     citation_key: .["citation-key"],
     title: (.title // ""),
+    container_title: (.["container-title"] // ""),
     authors: author_string(.author),
     year: year_of(.),
     score: $score,
     pdf_paths: pdf_candidates(.),
-    abstract_snippet: abstract_snippet(.abstract)
+    abstract_snippet: abstract_snippet(.abstract),
+    doi: (.DOI // "")
   }
 '
 
@@ -428,11 +473,16 @@ verify_pdf_paths() {
 FINAL_RESULTS="$(verify_pdf_paths "$SORTED_RESULTS")"
 
 # ---------------------------------------------------------------------------
-# Staleness banner (stderr always, whenever freshness is not confirmed) + check for no results
+# Staleness banner (stderr always, whenever freshness is not confirmed) + the INDEPENDENT
+# provenance banner (stderr always, whenever the meta stamp names sqlite-reconstruction) +
+# check for no results
 # ---------------------------------------------------------------------------
 
 if [[ "$FRESHNESS_CONFIRMED" == "false" ]]; then
   echo "$STALE_BANNER" >&2
+fi
+if [[ -n "$PROVENANCE_BANNER" ]]; then
+  echo "$PROVENANCE_BANNER" >&2
 fi
 
 RESULT_COUNT="$(echo "$FINAL_RESULTS" | jq 'length')"
@@ -440,6 +490,9 @@ if [[ "$RESULT_COUNT" -eq 0 ]]; then
   if [[ "$FORMAT" == "pretty" ]]; then
     if [[ "$FRESHNESS_CONFIRMED" == "false" ]]; then
       echo "$STALE_BANNER"
+    fi
+    if [[ -n "$PROVENANCE_BANNER" ]]; then
+      echo "$PROVENANCE_BANNER"
     fi
     echo "No results found for: ${QUERY_TERMS[*]}"
   else
@@ -464,6 +517,9 @@ fi
 if [[ "$FORMAT" == "pretty" ]]; then
   if [[ "$FRESHNESS_CONFIRMED" == "false" ]]; then
     echo "$STALE_BANNER"
+  fi
+  if [[ -n "$PROVENANCE_BANNER" ]]; then
+    echo "$PROVENANCE_BANNER"
   fi
   echo ""
   printf "%-6s  %-50s  %-30s  %-6s  %-5s\n" "SCORE" "TITLE" "AUTHORS" "YEAR" "PDFS"
