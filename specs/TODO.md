@@ -25,8 +25,8 @@ next_project_number: 931
 
 ### Literature
 
-437 [NOT STARTED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
-912 [NOT STARTED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
+437 [PLANNING] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
+912 [RESEARCHING] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
 
@@ -38,9 +38,9 @@ next_project_number: 931
 
 ### Agent System
 
-640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
-833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
+640 [IMPLEMENTING] — Add a derived-percentage bug class to the census methodology...
+818 [RESEARCHING] — Evaluate and narrowly integrate the Jev decision model into...
+833 [PLANNING] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -611,7 +611,7 @@ Removes: four redundant per-invocation surfaces (re-asked single-candidate quest
 ---
 
 ### 912. Cmex10 delimiter glyph normalizer
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None
@@ -922,7 +922,7 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 ---
 
 ### 833. Let a phase commit dispose of a path its plan declares uncommittable
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -980,7 +980,7 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -1153,7 +1153,7 @@ EFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; 
 
 ### 640. Add a derived-percentage bug class to the census methodology standard
 - **Effort**: 30 minutes
-- **Status**: [RESEARCHED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: markdown
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -1325,7 +1325,7 @@ DONE WHEN. All three suites pass with their failing-first cases, and `mcp-tools-
 ---
 
 ### 437. Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline
-- **Status**: [NOT STARTED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None

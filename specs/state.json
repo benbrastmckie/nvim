@@ -1384,7 +1384,7 @@
     },
     {
       "project_name": "guard_derived_percentage_claims",
-      "status": "researched",
+      "status": "implementing",
       "task_type": "markdown",
       "title": "Add a derived-percentage bug class to the census methodology standard",
       "description": "Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.\n\nEFFICIENCY CLASS: (a) no runtime cost -- prose in one standards file; no script, lint, hook or test.\n\nEDIT TARGET. `agent-system/extensions/core/context/standards/census-methodology.md`, one file, prose only.\n\nMEASURED WORKED EXAMPLE [CARRIED-UNVERIFIED: task 640, iss_1791885300710_wlLHuY in the Logos/Verification repository]. A seed report claimed `docs/ci.md` was 94% generated, 1,372 of 1,457 lines inside GENERATED markers. The true figure is 7%, 103 lines. The author measured from the first BEGIN marker to the last END marker, so 1,354 lines of hand-written prose between the generated regions were counted as generated. The false figure was the stated justification for a programme's whole first wave, and it was caught only because research was told to re-derive rather than trust the seed.\n\nWHAT TO ADD. The file already carries a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a \"Three Bug Classes\" catalogue. Add this class in the same shape as the three existing ones, with the 94% against 7% example and both methods named: the wrong one (outer span) and the right one (per-pair sum). Add the authoring and review instruction that a published percentage states its numerator and denominator separately and is cross-checked under part 3 of the existing rule, tied to that rule and not restating it.\n\nSCOPE DISCIPLINE. This instance was already caught and corrected; the record must not be inflated. No new enforcement script, no new `census-count.sh` subcommand, no lint, no hook, no test.\n\nDONE WHEN.\n1. `census-methodology.md` carries the new class in the shape of the existing three, with the measured example and both methods named.\n2. The derived-percentage instruction is stated and tied to the Three-Part Rule.\n3. Nothing but that file changed.\n4. The file stays consistent with its own claim that `census-count.sh` is the shipped tool for the method: since the new class has no subcommand, it says so plainly.",
@@ -1403,7 +1403,7 @@
       "next_artifact_number": 2,
       "parent_task": null,
       "created": "2026-10-13T16:43:21Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T18:03:15Z",
       "effort": "30 minutes",
       "migrated_from": {
         "repo": "Logos/Verification",
@@ -1417,7 +1417,7 @@
       },
       "project_number": 640,
       "audit_override": "cross-repo relocation of four already-created agent-system records out of the Logos/Verification repository, whose source-store edit targets exist only on this repository's filesystem; these are not new proposals. Procedure: context/patterns/cross-repo-task-migration.md.",
-      "session_id": "sess_1796791373_ff113b",
+      "session_id": "sess_1798308166_657d14",
       "route_verdict": {
         "verdict": "implement_direct",
         "rationale": "Self-contained prose-only spec against a single file; the one premise claim checked (catalogue size) turned out stale but is a trivial renumbering, not a blocker; the report supplies the exact final heading rename and new bug-class text verbatim, with no code/script/hook changes and no territory contention with concurrent siblings.",
@@ -1438,12 +1438,17 @@
           "disposition": "accepted"
         }
       ],
-      "dependency_rationale": {}
+      "dependency_rationale": {},
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 26
+      }
     },
     {
       "project_number": 437,
       "project_name": "zotero_reconstruction_export_csl_and_shrink_guard",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline",
       "description": "Repair three measured defects in the Zotero export and search path. The immediate breakage was repaired by hand (a correct 1,556-entry export is installed); the tooling will reproduce all three on the next regeneration.\n\nEFFICIENCY CLASS: (b) bounded cost -- paid once per export regeneration and per operator-invoked search or status call.\n\nEDIT TARGETS. The Zotero export, status and search scripts under `agent-system/extensions/literature/scripts/` (paths in `file_scope`), and the `.zotero-library.meta.json` stamp they write.\n\nDEFECT 1, lost fields. The direct sqlite reconstruction path emits only `citation-key`, `title`, `author`, `issued`, `keyword`, `abstract` and `attachments`: no `type`, `container-title` or `page`. Measured: searching the export for \"Handbook of Modal Logic\" returns nothing, while the live sqlite holds two chapters of it (`Higher Order Modal Logic`, Muskens, pp. 621-653; `6 Algebras and coalgebras`, pp. 331-426, DOI 10.1016/s1570-2464(07)80009-7). A chapter is unfindable by its book or series title, so a user can be told a work is absent when it is present. Fix: carry `type` (from `itemTypes.typeName`), `container-title` (from `publicationTitle` or `bookTitle`), `page` and `DOI` through the reconstruction.\n\nDEFECT 2, shrink guard. The previous export held 4,042 entries, exactly the row count of the sqlite `items` table: it had enumerated 1,770 attachments, 670 annotations and 62 notes as entries, and 716 entries had no title. The true bibliographic count is 1,556. The guard blocked that correction as data loss, and `--allow-shrink`, which bypasses the check without evaluating it, was the only way through. Fix: validate baseline quality (fraction of untitled entries; a count equal to the raw `items` row count) before treating it as authoritative, and report which items disappeared, not only a count delta.\n\nDEFECT 3, silent fallback. With no Zotero process running the local API probe returns HTTP 000 and the reconstruction path is chosen, correctly, but `zotero-export-status.sh` reports the result simply as fresh and `zotero-search.sh` returns zero results with no sign that container fields were never present. Fix: record the generating path in the meta stamp and have the status and search surfaces say so when the export came from reconstruction.\n\nNOTE. `/home/benjamin/Projects/Literature/zotero-library.json` holds the corrected export. No copy of the corrupt 4,042-entry file was kept; the corruption is reproducible by running the generator before the fix. Re-verify every figure above against the tree as it stands [CARRIED-UNVERIFIED: task 437].\n\nDONE WHEN. A reconstruction-path export carries `type`, `container-title`, `page` and `DOI`; searching it for \"Handbook of Modal Logic\" finds both chapters; the shrink guard tells a correction from a regression and needs no `--allow-shrink` to replace a baseline it can detect as corrupt; the meta stamp and both surfaces name the generating path when it was reconstruction.",
@@ -1457,9 +1462,9 @@
         "agent-system/extensions/literature/context/project/literature/tools/zotero-scripts.md"
       ],
       "artifacts": [],
-      "session_id": "sess_1792193557_775a31",
+      "session_id": "sess_1798308166_657d14_437",
       "created": "2026-10-17T05:56:36Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T18:03:31Z",
       "dependency_rationale": {},
       "route_verdict": {
         "verdict": "light_plan",
@@ -1478,7 +1483,12 @@
           "timestamp": "2026-12-18T08:18:05Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      }
     },
     {
       "project_number": 533,
@@ -2480,7 +2490,7 @@
     {
       "project_number": 818,
       "project_name": "jev_decision_model_harness_integration",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Evaluate and narrowly integrate the Jev decision model into the agent harness",
       "description": "Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.\n\nEFFICIENCY CLASS: (a) no runtime cost -- under the recommended verdict, no integration, nothing runs. An integration would be class (c): a network call at every task creation that reaches the site.\n\nWHAT JEV IS (verified live against api.typesafe.ai; do not re-derive). `POST /v1/systemone` with one `state` string and a `questions` object returns typed answers with probabilities and never text. Four question types work in one call: `noul` (one probability), `choice` (`criteria` is a label-to-description object), `score` (`criteria` is an array), `box` (needs header `TypeSafe-Danger-Zone-Images: true`). `jev-latest` and `jev-preview` resolve to `jev-1.14.0`; bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported from `/run/secrets/typesafe_api_key`. Small calls measured 282 to 374 input tokens. Jev returns no reasoning, only numbers.\n\nWHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class. This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.\n\nCOST, A FACTOR IN THE VERDICT. An integration adds to every call at its site: a network round trip, a secret, latency not yet measured, a partial-failure mode, and 282 to 374 input tokens. The baseline is zero on each, since no script calls a model API today. This is what an integration costs, not a risk to mitigate after choosing one: the verdict weighs the benefit shown at one site against it. Degrade-never-block limits the damage of a failed call, not the cost of a successful one. RECOMMENDATION: no integration, unless research shows a benefit at one site that outweighs this cost, beyond what the landed mechanical fix already gives.\n\nCANDIDATE SITES.\n1. Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`), a lexical shortlist that never decides duplication. Contested: task 559, now completed, addressed the label miscalibration mechanically (a low-specificity shared path no longer yields `duplicate-of-open`) under a no-suppression guarantee. The sharper question: with that fix landed, does a `noul` per pair add anything? Read 559's archived record and `backlog-reconciliation.md` first.\n2. The creation-time route verdict, a closed three-way `choice`. It must keep the rule that the field is omitted when a description asserts a checkable fact about code.\nNot candidates: anything already mechanical and deterministic, the email classify step, and any site whose output must record why.\n\nRESEARCH QUESTIONS, before design. Current practice on calibration, thresholds, gating versus ranking, abstention and escalation; TypeSafe's own guidance on rate limits, batching against one state and pinning; documented failure classes for near-duplicate detection and routing; what `confidence` means (a `choice` returned 0.37 with probabilities 0.58, 0.42, 0.0). Any threshold is grounded in evidence, never picked.\n\nCONSTRAINTS. One narrow site proven end to end, not a capability layer. Degrade, never block: absent key, no network, timeout, non-2xx or a failed sanity check falls back to today's behaviour. The key never reaches a prompt, artifact, log line or committed file. Cost and latency are stated and bounded.\n\nDONE WHEN. The verdict is recorded with its evidence and names the cost above as a factor weighed. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly; and before-and-after timings and token counts per call are recorded, with a check that the site's verdicts are unchanged wherever the call is skipped or fails.",
@@ -2496,7 +2506,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-11T18:55:42Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T18:03:21Z",
       "audit_verdict": {
         "proposal": {
           "id": "jev_decision_model_harness_integration",
@@ -2528,12 +2538,13 @@
         },
         "degradations_count": 46
       },
-      "roadmap_annotation": "shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect"
+      "roadmap_annotation": "shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect",
+      "session_id": "sess_1798308166_657d14_818"
     },
     {
       "project_number": 833,
       "project_name": "declared_uncommittable_path_in_phase_commit",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "general",
       "description": "Let a phase commit leave out a path its plan declares uncommittable.\n\nEFFICIENCY CLASS: (b) bounded cost -- runs once per phase commit or sub-step commit; with no declaration the path is byte-for-byte today's.\n\nEDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.\n\nTHE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.\n\nWHY EXISTING CHECKS MISS IT. The repository classification answers \"which repository\" and the Containment Self-Check \"declared or not\"; neither answers \"in-repository, touched, and still not to be staged\".\n\nNOT A REVERSAL of the ruling carried by the record `stage_regenerated_derived_files_in_phase_commits`: checked-in derived surfaces whose staleness reddens a gate (inventory blocks, pinned counts) must still be regenerated and staged in the phase that desynchronizes them. The shape here differs in kind: a run-output artifact whose content is a measurement of the run that produced it. The remedy must distinguish the two.\n\nWHAT IS OWED.\n- A declared-uncommittable input the script can read, and a stated rule for where it lives, chosen on its merits: the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive.\n- A classified entry is removed from `files_touched` with wording textually distinct from the \"scope excursion\" and \"source store excursion\" messages.\n- It is not deposited into `proposed_file_scope`: re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever.\n- It is recorded in the issue log under its own class.\n- Fail-soft: with no declaration, behaviour is byte-for-byte today's.\n\nDONE WHEN. On a fixture, a touched path declared uncommittable is left out of the phase commit with the distinct message and its issue-log row, and without a `proposed_file_scope` entry; a regenerated derived surface is still staged; with no declaration the existing suite passes unchanged.",
       "topic": "agent-system",
@@ -2581,7 +2592,7 @@
         "degradations_count": 47
       },
       "title": "Let a phase commit dispose of a path its plan declares uncommittable",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T18:03:26Z",
       "dependency_rationale": {},
       "route_verdict": {
         "verdict": "light_plan",
@@ -2600,7 +2611,13 @@
           "timestamp": "2026-12-18T08:18:10Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798308166_657d14_833"
     },
     {
       "project_number": 888,
@@ -3150,12 +3167,12 @@
     {
       "project_number": 912,
       "project_name": "cmex10_delimiter_glyph_normalizer",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, \"Polynomial Functors and Shannon Entropy\", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading \"(A,B) tensor ( (A1,B1)+(A2,B2) )\" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.\n\nEFFICIENCY CLASS: (b) bounded cost -- once per PDF conversion; under the font-list gate a document with no CMEX10 font pays one check.\n\nOCR is the wrong remedy: these are born-digital PDFs with a good text layer, and rasterizing a 372-page category-theory book would lose far more mathematics than the delimiters it repaired.\n\nPrecedent to mirror, not duplicate: scripts/literature_combining_overlay.py already handles the sibling TeX-encoding defect (combining solidus overlays) as a shared module imported by both literature-convert.sh and its own fixture self-test, restricted by an explicit base whitelist. Build the delimiter normalizer the same way.\n\nThe full CMEX10 layout is two 16-slot banks, 0x00-0x0F at size 1 and 0x10-0x1F at size 2, each in the order ( ) [ ] floor-left floor-right ceil-left ceil-right { } angle-left angle-right bar doublebar slash backslash; only the four parenthesis slots were verified by rendering, so confirm the remaining 28 against the font before mapping them.\n\nDESIGN POINT, RESOLVED: FONT-LIST GATE. The normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text(\"blocks\") and carries no font information; per-span fonts are available only on the get_text(\"dict\") path used for heading detection. Of the three ways to supply the font, plumbing span fonts into the blocks path and normalizing at span level in both paths each put every conversion on per-span extraction; gating on the document font list costs one check per document, and only a document listing CMEX10 pays for span fonts. Take the font-list gate, and show a document with no CMEX10 font converting byte-for-byte as before. Fall back to span-level normalization, for that document only, if the gate cannot attribute a control byte to its font.\n\nPROPOSED FILE_SCOPE, for this task's own dispatch (none is declared), under `agent-system/extensions/literature/`: `scripts/literature-convert.sh`, the new module beside `scripts/literature_combining_overlay.py`, and `manifest.json`, which lists the scripts.\n\nVerify by reconverting all three blocked documents (arXiv 2312.00990 Niu and Spivak, arXiv 1803.05316 Fong and Spivak, EPTCS ACT2022.19 Spivak) and reading the repaired display-math passages against the rendered PDF, never on the strength of a green gate alone.\n\nRelated but separate gate observation, not in scope here: the sentence-boundary-glue check fires on legitimate bibliography text in these same documents, matching arXiv category labels and DOI prefixes under its period-only lowercase-dot-uppercase rule.",
       "topic": "literature",
       "created": "2026-12-22T01:11:55Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T18:03:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "cmex10_delimiter_glyph_normalizer",
@@ -3172,7 +3189,8 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "session_id": "sess_1798308166_657d14_912"
     },
     {
       "project_number": 913,
