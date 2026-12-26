@@ -195,33 +195,38 @@ authoritative.
 
 ---
 
-### Phase 3: Surface the Generating Path at the Status and Search Surfaces [NOT STARTED]
+### Phase 3: Surface the Generating Path at the Status and Search Surfaces [COMPLETED]
 
 **Goal**: `zotero-export-status.sh` and `zotero-search.sh` say when the export came from
 reconstruction, and search can match a container title.
 
 **Tasks**:
-- [ ] In `zotero-export-status.sh`, read `.source` from the meta stamp beside the resolved
+- [x] In `zotero-export-status.sh`, read `.source` from the meta stamp beside the resolved
       library path and name it in every rationale line reporting an existing export. The emitted
-      token vocabulary is unchanged — rationale text only, so no caller breaks.
-- [ ] In `zotero-search.sh`, add a provenance banner, independent of the existing staleness
+      token vocabulary is unchanged — rationale text only, so no caller breaks. *(completed)*
+- [x] In `zotero-search.sh`, add a provenance banner, independent of the existing staleness
       banner, emitted when `.source` names a reconstruction path: say that container fields may
       be absent and that a zero-result answer may reflect the generating path, not an absent
-      item. A missing or unparseable stamp yields no banner and no error.
-- [ ] Add `container-title` to the `jq` scoring program at weight 3 (the same weight as
+      item. A missing or unparseable stamp yields no banner and no error. *(completed)*
+- [x] Add `container-title` to the `jq` scoring program at weight 3 (the same weight as
       `title`, since a chapter's container is as identifying as its own title) and emit
-      `container_title` in each result record.
-- [ ] Document the reconstruction-path field set and the provenance banner in
-      `zotero-scripts.md`.
-- [ ] Review both of `zotero-scripts.md`'s registration descriptions against the new content,
+      `container_title` in each result record. *(completed: also added DOI at weight 1 with a
+      `doi` output field, needed to satisfy the Testing & Validation acceptance clause that
+      item 6936 be findable by its DOI, not listed in this phase's own task bullets but required
+      by Decision 1)*
+- [x] Document the reconstruction-path field set and the provenance banner in
+      `zotero-scripts.md`. *(completed)*
+- [x] Review both of `zotero-scripts.md`'s registration descriptions against the new content,
       with a stated conclusion on each: `index-entries.json`'s `summary` (currently names only
       search/read/write/setup/chunk/attach-chunks/cite-extract/online-ingest plus the argument
       gotcha, so it almost certainly needs a clause for the new section — do not record "no
       change required" without reading it against the new text), and the extension `README.md`,
       verified at authoring time to carry no row for this file, so there is nothing to review
-      there rather than an omission.
-- [ ] `index-entries.json`'s `line_count` for this entry (71 at the starting commit) derives from
-      the file this phase edits; `deploy-headless.sh` regenerates it in Phase 4.
+      there rather than an omission. *(completed: index-entries.json summary and keywords
+      extended; README.md confirmed to carry no row for this file, grep-verified)*
+- [x] `index-entries.json`'s `line_count` for this entry (71 at the starting commit) derives from
+      the file this phase edits; `deploy-headless.sh` regenerates it in Phase 4. *(deferred to
+      Phase 4 redeploy as planned)*
 
 **Timing**: 2 hours
 
