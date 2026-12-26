@@ -5167,7 +5167,8 @@
         "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-26"
       },
       "batches": [
         {
@@ -5201,7 +5202,11 @@
             891
           ]
         }
-      ]
+      ],
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-26"
+      }
     },
     {
       "id": "M29",
