@@ -42,21 +42,37 @@
       "category": "PATTERN",
       "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["lint-agent-contracts", "curated-array", "test-fixture-drift", "check-n", "ownership-in-scope"]
+      "suggested_keywords": [
+        "lint-agent-contracts",
+        "curated-array",
+        "test-fixture-drift",
+        "check-n",
+        "ownership-in-scope"
+      ]
     },
     {
       "content": "manager.load(extension_name, opts) in neotex.plugins.ai.shared.extensions.init auto-resolves and recursively loads a manifest's declared `dependencies` array before proceeding, silently (confirm = false for the recursive call) -- confirmed by both extensions ('translation' and its dependency 'typescript') receiving the identical `loaded_at` timestamp in `.claude-extensions.json` after a single `manager.load('translation', ...)` call. No separate explicit load of the dependency is ever needed.",
       "category": "CONFIG",
       "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["manager.load", "extension-dependencies", "auto-load", "claude-extensions-json"]
+      "suggested_keywords": [
+        "manager.load",
+        "extension-dependencies",
+        "auto-load",
+        "claude-extensions-json"
+      ]
     },
     {
       "content": "merge.lua's generate_opencode_json() (the opencode_json merge_targets mechanism) is gated by an `opencode.json.managed` marker file at project root (Step 1.2 gating) -- absent it, the function is a structural no-op that returns success without ever writing opencode.json, even when a loaded extension declares opencode-agents.json and an opencode_json merge target. A repo following the 'frozen .opencode/ policy' (see .opencode/README.md) has no such marker by design. Do not treat a missing opencode.json as a merge failure without first checking for this marker.",
       "category": "CONFIG",
       "source_artifact": "specs/891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["opencode-json", "managed-marker", "merge-targets", "structural-no-op"]
+      "suggested_keywords": [
+        "opencode-json",
+        "managed-marker",
+        "merge-targets",
+        "structural-no-op"
+      ]
     }
   ],
   "sapience_notes": [
@@ -113,7 +129,11 @@
     "session_id": "sess_1798258670_af34e6",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }

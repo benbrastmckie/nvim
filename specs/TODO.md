@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 437,640,718,808,813,815,818,830,833,887,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -63,10 +63,6 @@ next_project_number: 931
 926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
-
-### Core Agent System
-
-891 [IMPLEMENTING] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
 
@@ -795,11 +791,12 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 679, Task 888
 - **Plan**: [891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md]
+- **Summary**: [891_translation_equivalence_contract_and_validator/summaries/01_translation-validator-hook-agents-load-summary.md]
 
 **Description**: Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.
 
