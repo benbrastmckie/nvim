@@ -40,6 +40,12 @@ pattern is for string-only logic specifically, not a mandate to extract everythi
   byte-identical gate output before/after); the last two are new checks added to catch
   glyph-index-as-codepoint corruption (broken/custom PDF font encodings) that reaches the gate
   as NUL bytes or other non-printable Unicode categories.
+- `literature_cmex10_delimiters.py` — `is_cmex10_font()` (tagged-name substring predicate) and
+  `substitute_cmex10_span()` (the closed 32-slot CMEX10 delimiter map and per-span substitution),
+  both string-only. The document-level font census this module's gate depends on
+  (`document_has_cmex10()`) DOES need the source `fitz.Document` (it calls
+  `doc.get_page_fonts(pno)`), so per this pattern's own scope note it stays inline in the
+  heredoc rather than moving into the module.
 
 ## A worked calibration lesson from `literature_quality_gate.py`
 

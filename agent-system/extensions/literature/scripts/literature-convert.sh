@@ -113,6 +113,11 @@ from literature_quality_gate import (
     printable_ratio,
     scan_pipeline_provenance,
 )
+from literature_cmex10_delimiters import (
+    is_cmex10_font,
+    CMEX10_DELIMITER_MAP,
+    substitute_cmex10_span,
+)
 
 MARK = "̸"  # COMBINING LONG SOLIDUS OVERLAY
 failures = []
@@ -343,6 +348,85 @@ gate_check(
     "already produce",
 )
 
+# ------------------------------------------------------------------
+# literature_cmex10_delimiters fixtures (font-gated glyph substitution).
+# Mirrors the import discipline above: one entry point shared by the live
+# pipeline and this self-test, never two hand-maintained copies.
+# ------------------------------------------------------------------
+
+
+def cmex10_check(name, given_text, given_font, expect):
+    got = substitute_cmex10_span(given_text, given_font)
+    if got != expect:
+        failures.append(
+            f"{name}: text={given_text!r} font={given_font!r} expected={expect!r} got={got!r}"
+        )
+    else:
+        print(f"[self-test] PASS: {name}")
+
+
+gate_check("cmex10-delimiter-map-covers-all-32-slots", len(CMEX10_DELIMITER_MAP) == 32,
+           f"expected exactly 32 mapped slots, got {len(CMEX10_DELIMITER_MAP)}")
+
+# A representative spread of Phase-1-confirmed codes (not just the four the
+# originating dispatch itself verified) resolves to the correct character
+# when the span's font is exactly CMEX10 -- one per shape plus both banks.
+cmex10_check("cmex10-code-0x00-parenleft-big", chr(0x00), "CMEX10", "(")
+cmex10_check("cmex10-code-0x01-parenright-big", chr(0x01), "CMEX10", ")")
+cmex10_check("cmex10-code-0x02-bracketleft-big", chr(0x02), "CMEX10", "[")
+cmex10_check("cmex10-code-0x04-floorleft-big", chr(0x04), "CMEX10", "\u230A")
+cmex10_check("cmex10-code-0x08-braceleft-big", chr(0x08), "CMEX10", "{")
+cmex10_check("cmex10-code-0x0a-angbracketleft-big", chr(0x0A), "CMEX10", "\u27E8")
+cmex10_check("cmex10-code-0x0c-vextendsingle", chr(0x0C), "CMEX10", "|")
+cmex10_check("cmex10-code-0x0d-vextenddouble", chr(0x0D), "CMEX10", "\u2016")
+cmex10_check("cmex10-code-0x0e-slash-big", chr(0x0E), "CMEX10", "/")
+cmex10_check("cmex10-code-0x10-parenleft-Big", chr(0x10), "CMEX10", "(")
+cmex10_check("cmex10-code-0x11-parenright-Big", chr(0x11), "CMEX10", ")")
+cmex10_check("cmex10-code-0x12-parenleft-bigg", chr(0x12), "CMEX10", "(")
+cmex10_check("cmex10-code-0x1a-braceleft-bigg", chr(0x1A), "CMEX10", "{")
+
+# Regression lock for the measured LINE10/CMEX10 byte-value collision: an
+# IDENTICAL byte value in a LINE10-font span must be left COMPLETELY
+# untouched by the CMEX10 substitution -- a byte-value-only substitution
+# (ignoring font) would silently turn LINE10 line/vector-drawing glyphs
+# into wrong bracket characters (the four colliding byte values measured
+# against the real corpus: 0x00, 0x10, 0x11, 0x12).
+cmex10_check("cmex10-line10-collision-not-substituted-0x00", chr(0x00), "LINE10", chr(0x00))
+cmex10_check("cmex10-line10-collision-not-substituted-0x10", chr(0x10), "LINE10", chr(0x10))
+cmex10_check("cmex10-line10-collision-not-substituted-0x11", chr(0x11), "LINE10", chr(0x11))
+cmex10_check("cmex10-line10-collision-not-substituted-0x12", chr(0x12), "LINE10", chr(0x12))
+
+# A code outside the confirmed 32-slot delimiter range (0x00-0x1F) survives
+# unchanged even under a CMEX10 font -- the closed-whitelist discipline:
+# never guess a substitution for a code the map does not cover.
+cmex10_check("cmex10-unmapped-code-survives-unchanged", chr(0x30), "CMEX10", chr(0x30))
+
+# Empty string must not crash and must return empty.
+cmex10_check("cmex10-empty-string", "", "CMEX10", "")
+
+# A multi-character span mixing ordinary text with a CMEX10 delimiter code
+# substitutes only the delimiter code, leaving surrounding text untouched --
+# the realistic shape of a per-span substitution inside extract_dict_mode().
+cmex10_check(
+    "cmex10-mixed-span-only-delimiter-substituted",
+    "A" + chr(0x00) + "B" + chr(0x01) + "C",
+    "CMEX10",
+    "A(B)C",
+)
+
+# is_cmex10_font: substring/case-insensitive match for the document-level
+# census via get_page_fonts()'s PDF-subset-tagged names.
+gate_check("cmex10-is-font-tagged-instance", is_cmex10_font("IUKJTP+CMEX10"),
+           "expected a PDF-subset-tagged CMEX10 name to match")
+gate_check("cmex10-is-font-bare-name", is_cmex10_font("CMEX10"),
+           "expected the bare untagged name to match")
+gate_check("cmex10-is-font-case-insensitive", is_cmex10_font("abcdef+cmex10"),
+           "expected a lowercase tagged name to match")
+gate_check("cmex10-is-font-not-line10", not is_cmex10_font("EWMTAA+LINE10"),
+           "expected LINE10 to NOT match the CMEX10 font predicate")
+gate_check("cmex10-is-font-empty-none", not is_cmex10_font("") and not is_cmex10_font(None),
+           "expected empty string and None to NOT match, and not raise")
+
 if failures:
     print("\n[self-test] FAILURES:", file=sys.stderr)
     for f in failures:
@@ -464,6 +548,10 @@ from literature_quality_gate import (  # noqa: E402
     control_char_count,
     printable_ratio,
     scan_pipeline_provenance,
+)
+from literature_cmex10_delimiters import (  # noqa: E402
+    is_cmex10_font,
+    substitute_cmex10_span,
 )
 
 pdf_path = os.environ["LITERATURE_CONVERT_INPUT"]
@@ -668,9 +756,17 @@ def extract_blocks_mode(page):
     return result
 
 
-def extract_dict_mode(page):
+def extract_dict_mode(page, has_cmex10=False):
     """page.get_text('dict') extraction for the no-TOC path: needed for
-    per-span font-size/bold metadata to drive heading candidate detection."""
+    per-span font-size/bold metadata to drive heading candidate detection.
+    `has_cmex10` is the document-level font-census result from
+    `document_has_cmex10()`; when True, each span's own CMEX10 control-byte
+    delimiter codes are substituted via `substitute_cmex10_span()` INSIDE
+    this per-line span loop -- before the `"".join(...)` below discards the
+    span boundary -- since that join is the one place in this function
+    where per-span font association would otherwise be lost. When False,
+    this is skipped entirely (not just a no-op inside the substitution
+    function) so a document with no CMEX10 font pays no per-span cost here."""
     result = []
     for block in page.get_text("dict")["blocks"]:
         if block.get("type") == 1:
@@ -683,7 +779,12 @@ def extract_dict_mode(page):
         lines_text = []
         first_line_spans = block["lines"][0]["spans"] if block["lines"] else []
         for line in block["lines"]:
-            lines_text.append("".join(s["text"] for s in line["spans"]))
+            if has_cmex10:
+                lines_text.append(
+                    "".join(substitute_cmex10_span(s["text"], s["font"]) for s in line["spans"])
+                )
+            else:
+                lines_text.append("".join(s["text"] for s in line["spans"]))
         text = "\n".join(lines_text)
         if not text.strip():
             continue
@@ -691,11 +792,36 @@ def extract_dict_mode(page):
     return result
 
 
-def derive_toc_markdown(doc):
+def document_has_cmex10(doc):
+    """One-time, document-level font census: True if any page embeds a
+    CMEX10-named font (any PDF-subset-tagged instance -- a document may
+    embed more than one). Measured ~19x cheaper than a full
+    page.get_text("dict") pass over every page (0.047s vs 0.895s on an
+    86-page real document; see this task's research report), which is why
+    this gate exists rather than unconditionally routing every document
+    through span-aware extraction."""
+    for pno in range(len(doc)):
+        for font in doc.get_page_fonts(pno):
+            # font[3] is the base-font name field (PDF-subset-tag-prefixed).
+            if is_cmex10_font(font[3]):
+                return True
+    return False
+
+
+def derive_toc_markdown(doc, has_cmex10=False):
     """TOC-present path. Uses the embedded outline for heading structure and
     the column-clustering reading order for body text. BUG 2 FIX: the section
     page range below is the full `range(start_page, end_page)` — the previous
-    3-page cap on every TOC section (unbounded silent data loss) is gone."""
+    3-page cap on every TOC section (unbounded silent data loss) is gone.
+
+    `has_cmex10` is the document-level font-census result from
+    `document_has_cmex10()` (computed once by `try_pymupdf_fallback()`).
+    When True, each page routes through the span-aware `extract_dict_mode()`
+    (so CMEX10 delimiter substitution can see each span's own font) instead
+    of the cheap, font-blind `extract_blocks_mode()`. When False (the common
+    case), this path is byte-for-byte unchanged from before this module
+    existed -- the font-list gate is what makes that true, not a `--skip`
+    flag inside the substitution itself."""
     toc = doc.get_toc()
     md_lines = []
 
@@ -723,7 +849,10 @@ def derive_toc_markdown(doc):
             if pg_num < 1 or pg_num > len(doc):
                 continue
             page = doc[pg_num - 1]
-            blocks = extract_blocks_mode(page)
+            if has_cmex10:
+                blocks = extract_dict_mode(page, has_cmex10=True)
+            else:
+                blocks = extract_blocks_mode(page)
             ordered = order_blocks_by_column(blocks, page.rect.width, page.rotation)
             for blk in ordered:
                 if blk["is_image"]:
@@ -771,10 +900,14 @@ def is_heading_candidate(line_text, spans, body_size):
     return True
 
 
-def derive_heuristic_markdown(doc):
+def derive_heuristic_markdown(doc, has_cmex10=False):
     """No-TOC path: font-size + bold + punctuation/length heading heuristic,
     combined with the same column-clustering reading order used by the
-    TOC path (never a page-wide row-major sort)."""
+    TOC path (never a page-wide row-major sort). Already span-aware via
+    `extract_dict_mode()` for its own heading-detection needs; `has_cmex10`
+    (the document-level census from `document_has_cmex10()`) is threaded
+    through to that same call so CMEX10 delimiter substitution shares
+    exactly one extraction pass rather than a second one."""
     all_sizes = []
     for page in doc:
         for block in page.get_text("dict")["blocks"]:
@@ -789,7 +922,7 @@ def derive_heuristic_markdown(doc):
 
     md_lines = []
     for page in doc:
-        blocks = extract_dict_mode(page)
+        blocks = extract_dict_mode(page, has_cmex10=has_cmex10)
         ordered = order_blocks_by_column(blocks, page.rect.width, page.rotation)
 
         for blk in ordered:
@@ -815,9 +948,16 @@ def derive_heuristic_markdown(doc):
 def try_pymupdf_fallback():
     doc = fitz.open(pdf_path)
     try:
+        # Font-list gate (see literature_cmex10_delimiters.py's docstring for
+        # the full correctness rationale): one cheap document-level census,
+        # paid once per document, decides whether either derive_* path below
+        # routes through span-aware extraction at all. A document with no
+        # CMEX10 font takes the exact same extraction path as before this
+        # module existed.
+        has_cmex10 = document_has_cmex10(doc)
         if doc.get_toc():
-            return derive_toc_markdown(doc), "pymupdf-fallback-toc"
-        return derive_heuristic_markdown(doc), "pymupdf-fallback-heuristic"
+            return derive_toc_markdown(doc, has_cmex10), "pymupdf-fallback-toc"
+        return derive_heuristic_markdown(doc, has_cmex10), "pymupdf-fallback-heuristic"
     finally:
         doc.close()
 

@@ -137,39 +137,48 @@ the rendering harness itself reads slots correctly.
 
 ---
 
-### Phase 2: Module, Font Gate, and Registrations [NOT STARTED]
+### Phase 2: Module, Font Gate, and Registrations [COMPLETED]
 
 **Goal**: land the shared module, wire the font-list gate and per-span substitution into both
 fallback extraction paths, and register the module everywhere the precedent module is registered.
 
 **Tasks**:
-- [ ] Create `literature_cmex10_delimiters.py` beside `literature_combining_overlay.py`,
+- [x] Create `literature_cmex10_delimiters.py` beside `literature_combining_overlay.py`,
       exporting: `is_cmex10_font(name)` (substring/case-insensitive, for subset-tagged names
       from `get_page_fonts()`), `CMEX10_DELIMITER_MAP` (the closed table confirmed in Phase 1),
       and `substitute_cmex10_span(text, font_name)` (exact-match on the untagged per-span font;
       returns `text` unchanged for any other font; leaves unmapped codes in place). Docstring
       states the motivating corpus evidence and the `LINE10` collision, per the
-      `shared-module-extraction-for-gate-checks.md` pattern's step 1.
-- [ ] Add `document_has_cmex10(doc)` to the heredoc: one `doc.get_page_fonts(pno)` loop over all
+      `shared-module-extraction-for-gate-checks.md` pattern's step 1. *(completed)*
+- [x] Add `document_has_cmex10(doc)` to the heredoc: one `doc.get_page_fonts(pno)` loop over all
       pages, matching the base-font field via `is_cmex10_font`, treating any tagged instance as
       a match (a document may embed several, e.g. `IUKJTP+CMEX10` and `XDAAAA+CMEX10`).
-- [ ] Thread the gate result from `try_pymupdf_fallback()` (line ~815) into
-      `derive_toc_markdown(doc, ...)` and `derive_heuristic_markdown(doc, ...)`.
-- [ ] In `extract_dict_mode()`, apply `substitute_cmex10_span(s["text"], s["font"])` inside the
+      *(completed)*
+- [x] Thread the gate result from `try_pymupdf_fallback()` (line ~815) into
+      `derive_toc_markdown(doc, ...)` and `derive_heuristic_markdown(doc, ...)`. *(completed;
+      also threaded into `extract_dict_mode()`'s own arity so a no-CMEX10 document pays no
+      per-span substitution-function-call cost at all, not just a no-op inside it)*
+- [x] In `extract_dict_mode()`, apply `substitute_cmex10_span(s["text"], s["font"])` inside the
       per-line span loop, *before* the existing `"".join(...)` that discards span boundaries.
-- [ ] In `derive_toc_markdown()`, route pages through `extract_dict_mode()` instead of
+      *(completed)*
+- [x] In `derive_toc_markdown()`, route pages through `extract_dict_mode()` instead of
       `extract_blocks_mode()` when and only when the gate fired; leave the no-CMEX10 path on
-      `extract_blocks_mode()` untouched.
-- [ ] Add `--self-test` fixtures to the existing shared entry point: each Phase-1-confirmed code
+      `extract_blocks_mode()` untouched. *(completed: verified byte-for-byte identical output on
+      a confirmed no-CMEX10 real document, diffed against the pre-change script)*
+- [x] Add `--self-test` fixtures to the existing shared entry point: each Phase-1-confirmed code
       in a `CMEX10` span resolves to its confirmed character; an identical byte in a `LINE10`
       span is left untouched (the regression lock for the measured collision); an unmapped code
-      survives unchanged; the empty-string case.
-- [ ] Add the module to `manifest.json`'s `provides.scripts` array (the pattern's step 4) and to
+      survives unchanged; the empty-string case. *(completed: all pass, plus a mixed-span and a
+      full is_cmex10_font fixture set)*
+- [x] Add the module to `manifest.json`'s `provides.scripts` array (the pattern's step 4) and to
       `shared-module-extraction-for-gate-checks.md`'s "Live instances of this pattern" list.
-- [ ] Review the pattern file's registration descriptions against its new content: its
+      *(completed)*
+- [x] Review the pattern file's registration descriptions against its new content: its
       `index-entries.json` `summary` field, and the literature `README.md` — which carries no row
       for this pattern file (verified at authoring time), so only the `summary` needs a
-      conclusion. Record the conclusion either way.
+      conclusion. Record the conclusion either way. *(completed: index-entries.json's summary is
+      generic and already covers a third instance without wording changes; README.md confirmed
+      to carry no row for this pattern file, no edit needed)*
 
 **Timing**: 2.5 hours
 
