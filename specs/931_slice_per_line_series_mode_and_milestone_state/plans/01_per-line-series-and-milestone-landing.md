@@ -332,7 +332,7 @@ output) so no cheaper tier's single-module build applies.
 
 ---
 
-### Phase 2: The `landing_lines` repo-level declaration and its reader [NOT STARTED]
+### Phase 2: The `landing_lines` repo-level declaration and its reader [COMPLETED]
 
 **Goal**: A repository can declare its landing lines in `.claude-extensions.json`, read through a
 fail-open reader whose signature and absence table match the three existing declaration readers
@@ -340,30 +340,30 @@ exactly.
 
 **Tasks**:
 
-- [ ] Add `batch_admission_landing_lines <root>` to `batch-admission-lib.sh`, matching
+- [x] Add `batch_admission_landing_lines <root>` to `batch-admission-lib.sh`, matching
       `batch_admission_slice_plan_dir`'s signature and `_bal_declared` usage. It emits the declared
       array as compact JSON, or nothing at all.
-- [ ] Define each entry as `{ "id", "remote", "branch", "mode" }`: `id` is the stable key a
+- [x] Define each entry as `{ "id", "remote", "branch", "mode" }`: `id` is the stable key a
       milestone's `landed[]` entry names, `remote`/`branch` resolve a cut's target to a line, and
       `mode` is that line's default landing mode (the `source=declared` step Phase 1 left as a
       documented hole).
-- [ ] Make the reader fail open on every absence shape: no key, no file, no `jq`, an empty array,
+- [x] Make the reader fail open on every absence shape: no key, no file, no `jq`, an empty array,
       or a malformed entry all resolve to "no declared lines", under which every downstream
       behaviour is byte-identical to today. Drop a malformed entry individually with a named
       warning rather than discarding the whole array.
-- [ ] Add a `## The `landing_lines` Declaration` section to `repo-level-declarations.md`, sited
+- [x] Add a `## The `landing_lines` Declaration` section to `repo-level-declarations.md`, sited
       beside the existing `slice_plan_dir` and Landing-Mode Record sections, with the entry schema,
       the fail-open table, and the reader's name.
-- [ ] Add the `landing_lines` row to `repo-level-declarations.md`'s Sibling-Key Index (line 23),
+- [x] Add the `landing_lines` row to `repo-level-declarations.md`'s Sibling-Key Index (line 23),
       and state in the Landing-Mode Record section (line 1021) that `landing_lines` is the first
       key that *is* a declaration where the record deliberately is not.
-- [ ] Review `repo-level-declarations.md`'s registration descriptions against the new sections and
+- [x] Review `repo-level-declarations.md`'s registration descriptions against the new sections and
       reach a stated conclusion for each: its `summary` field in `core/index-entries.json`, and
       its `core/README.md` row. **Confirmed at authoring time that `core/README.md` carries no row
       naming `repo-level-declarations.md`** (`grep -n 'repo-level-declarations' core/README.md`
       returns nothing), so only the `index-entries.json` `summary` is a live review target here.
       If the README has gained such a row by implementation time, review it too.
-- [ ] **Suite**: add `test-batch-admission-lib.sh` fixtures for a well-formed two-line
+- [x] **Suite**: add `test-batch-admission-lib.sh` fixtures for a well-formed two-line
       declaration, each individual absence shape, and a malformed entry dropped with its warning.
 
 **Timing**: 1.5 hours

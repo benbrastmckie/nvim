@@ -1749,7 +1749,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Standard method for repo-wide counts: derive once, record the exact command, cross-check by an independent second method before publishing or acting",
-      "line_count": 234,
+      "line_count": 261,
       "keywords": [
         "standards",
         "census",
@@ -3424,7 +3424,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Path-scoped git commit staging contract for research/plan/implement operations",
-      "line_count": 1398,
+      "line_count": 1444,
       "keywords": [
         "git-staging",
         "commit-scope",
@@ -3867,7 +3867,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Shared calibration rubric every research agent uses to choose its research-round route verdict: five signals, worked examples per verdict value, the two recorded population exclusions, the creation-time estimate with /meta's own rule, and the canonical agent-facing paragraph the fan-out and lint both read",
-      "line_count": 178,
+      "line_count": 187,
       "keywords": [
         "research-route-rubric",
         "route-verdict",
@@ -4311,8 +4311,8 @@
       "path": "standards/repo-level-declarations.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them; also coupled_generated_surfaces (its entry schema, fail-open reader, and promotion to scripts/lib/coupled-surface-lib.sh) and verification_scope (closing_gate, project_gates -- read directly by both scripts/verify-touched.sh and scripts/verify-deploy.sh --gate8-touched via the shared verification_scope_classify_by_project_gates helper, plus the composed Batch Gate Deferral directive, with verify-touched.sh's own zero-real-coverage refusal -- project_suite_roots, and the note on where the two entry points still deliberately differ: a path covered by nothing declared at all); also the Resolver vs. Class decision rule for wiring a repository-specific project check to verify-touched.sh (a project_gates resolver entry is right only when the gate is not already mandatorily run elsewhere in the same phase close; otherwise the zero-cost COVERED-BY-GATE class is right -- worked Lean-path example and the empirical test for which applies), and the refusal-condition row's note that a COVERED-BY-GATE path never counts toward the zero-real-coverage refusal and never exempts a genuinely owed sibling path in the same invocation; also the goal-level file_scope union (merge, never order), the milestone-grain overlap ruling (one owner per shared path, by specificity then series order, applied by slice-series.sh narrow; neither grain removes a declaration) and the ruling that a task's file_scope is target-independent while a slice's paths is target-relative, so a maturity union is a drafting input slice-series.sh narrow narrows to the live difference, a glob_empty or path_in_two_slices refusal is fixed at the candidate, never by editing a task's file_scope, and a declared deletion stays in paths while a rename's old half goes to old_path_claims; also the landing-mode record (specs/.orchestration/slice-landing-mode.json, {\"mode\": \"pr\"|\"squash\"}, written only by slice-series.sh landing-mode set) as a third /slice storage posture alongside the tracked slice_plan_dir and the gitignored specs/.orchestration/ series document -- small, machine-written preference state that declares no .claude-extensions.json key of its own -- including why the operator-facing FLAG (--stack) and the STORED value (\"squash\") read differently and both spellings are deliberate: ss_check_landing_mode refuses an unrecognised value outright, so rewriting the stored value would make every pre-rename record and series document unloadable, while slice-series.sh accepts \"stack\" on read and canonicalizes it on write",
-      "line_count": 1064,
+      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them; also coupled_generated_surfaces (its entry schema, fail-open reader, and promotion to scripts/lib/coupled-surface-lib.sh) and verification_scope (closing_gate, project_gates -- read directly by both scripts/verify-touched.sh and scripts/verify-deploy.sh --gate8-touched via the shared verification_scope_classify_by_project_gates helper, plus the composed Batch Gate Deferral directive, with verify-touched.sh's own zero-real-coverage refusal -- project_suite_roots, and the note on where the two entry points still deliberately differ: a path covered by nothing declared at all); also the Resolver vs. Class decision rule for wiring a repository-specific project check to verify-touched.sh (a project_gates resolver entry is right only when the gate is not already mandatorily run elsewhere in the same phase close; otherwise the zero-cost COVERED-BY-GATE class is right -- worked Lean-path example and the empirical test for which applies), and the refusal-condition row's note that a COVERED-BY-GATE path never counts toward the zero-real-coverage refusal and never exempts a genuinely owed sibling path in the same invocation; also the goal-level file_scope union (merge, never order), the milestone-grain overlap ruling (one owner per shared path, by specificity then series order, applied by slice-series.sh narrow; neither grain removes a declaration) and the ruling that a task's file_scope is target-independent while a slice's paths is target-relative, so a maturity union is a drafting input slice-series.sh narrow narrows to the live difference, a glob_empty or path_in_two_slices refusal is fixed at the candidate, never by editing a task's file_scope, and a declared deletion stays in paths while a rename's old half goes to old_path_claims; also the landing-mode record (specs/.orchestration/slice-landing-mode.json, {\"mode\": \"pr\"|\"squash\"}, written only by slice-series.sh landing-mode set) as a third /slice storage posture alongside the tracked slice_plan_dir and the gitignored specs/.orchestration/ series document -- small, machine-written preference state that declares no .claude-extensions.json key of its own -- including why the operator-facing FLAG (--stack) and the STORED value (\"squash\") read differently and both spellings are deliberate: ss_check_landing_mode refuses an unrecognised value outright, so rewriting the stored value would make every pre-rename record and series document unloadable, while slice-series.sh accepts \"stack\" on read and canonicalizes it on write; also the landing_lines declaration -- a top-level array of {id, remote, branch, mode} entries naming the repository's own landing lines (the (work ref, target) pairs /slice now keys everything on), read by batch_admission_landing_lines, with the same fail-open-on-absence table (no file, no jq, key absent, empty array all resolve to \"no declared lines\", under which every per-line conjunct is skipped rather than evaluated vacuously) and a malformed individual entry dropped on its own with a named warning rather than discarding the whole array -- the first declaration key sited beside slice_plan_dir and the Landing-Mode Record that IS a declaration where the record deliberately is not",
+      "line_count": 1143,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
@@ -4329,7 +4329,8 @@
         "slice-paths",
         "glob-empty",
         "landing-mode",
-        "slice-plan-dir"
+        "slice-plan-dir",
+        "landing-lines"
       ],
       "topics": [
         "orchestration"
@@ -4346,7 +4347,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Two-pass (mechanical file-footprint + semantic token-overlap) backlog comparison and verdict vocabulary for task-creation reconciliation against open and closed records",
-      "line_count": 372,
+      "line_count": 382,
       "keywords": [
         "backlog",
         "reconciliation",

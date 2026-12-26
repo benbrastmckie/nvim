@@ -271,6 +271,61 @@ batch_admission_slice_plan_dir() {
   return 0
 }
 
+# batch_admission_landing_lines <root> -- the landing_lines repo-level declaration reader
+# (specs/931's Phase 2). Echoes the declared array as compact JSON on ONE line (each entry
+# `{ "id", "remote", "branch", "mode" }`, `mode` canonicalized "stack" -> "squash" the same way
+# ss_check_landing_mode already canonicalizes it on read) when at least one entry survives
+# validation; echoes NOTHING for every absence shape -- no `landing_lines` key, no file, no
+# `jq`, an empty array -- and for a declaration that validates no entry at all. Every downstream
+# per-line conjunct this task adds (milestone-maturity-lib.sh's
+# milestone_landed_on_every_line) treats "nothing echoed" as SKIPPED, never as an empty set
+# evaluated vacuously true or false -- this is what keeps an undeclaring repository's
+# close/render behaviour byte-identical to before this task, matching
+# batch_admission_slice_plan_dir's own fail-open posture just above (default value, never a
+# refusal) and _bal_declared's own absence handling (missing file, missing jq, unparsable JSON
+# all fall through to empty) at the base of every reader in this file.
+#
+# A MALFORMED INDIVIDUAL ENTRY -- missing/empty `id` or `branch`, a non-string `remote`, or a
+# `mode` outside `pr`/`squash`/`stack` -- is dropped on its own with a named stderr warning,
+# never discarding the whole declared array for one bad entry (a repository with one good line
+# and one typo'd line keeps the good line working).
+batch_admission_landing_lines() {
+  local root="${1:-.}" raw count idx entry valid
+  raw="$(_bal_declared "$root" '
+    if (type == "object") and has("landing_lines") and ((.landing_lines | type) == "array")
+    then (.landing_lines | tojson) else empty end')"
+  [ -n "$raw" ] || return 0
+
+  count="$(printf '%s' "$raw" | jq 'length' 2>/dev/null)"
+  case "$count" in
+  '' | *[!0-9]*) return 0 ;;
+  esac
+  [ "$count" -gt 0 ] || return 0
+
+  local -a out=()
+  idx=0
+  while [ "$idx" -lt "$count" ]; do
+    entry="$(printf '%s' "$raw" | jq -c ".[$idx]" 2>/dev/null)"
+    valid="$(printf '%s' "$entry" | jq -r '
+      if (type == "object")
+         and ((.id? // "") | type == "string") and ((.id? // "") != "")
+         and ((.remote? // "") | type == "string")
+         and ((.branch? // "") | type == "string") and ((.branch? // "") != "")
+         and ((.mode? // "") as $m | $m == "pr" or $m == "squash" or $m == "stack")
+      then "yes" else "no" end' 2>/dev/null)"
+    if [ "$valid" = "yes" ]; then
+      out+=("$(printf '%s' "$entry" | jq -c 'if .mode == "stack" then .mode = "squash" else . end')")
+    else
+      echo "WARNING: batch_admission_landing_lines: dropping malformed landing_lines[${idx}] entry (requires a non-empty string id and branch, a string remote, and mode in pr/squash/stack): ${entry}" >&2
+    fi
+    idx=$((idx + 1))
+  done
+
+  [ "${#out[@]}" -gt 0 ] || return 0
+  printf '%s\n' "${out[@]}" | jq -s -c '.'
+  return 0
+}
+
 _bal_is_work_tree() {
   local root="$1"
   command -v git >/dev/null 2>&1 || return 1

@@ -898,6 +898,72 @@ else
 fi
 
 # =====================================================================
+common_test_info "=== Case 24: batch_admission_landing_lines -- well-formed, absence shapes, malformed entry ==="
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"dev\",\"remote\":\"origin\",\"branch\":\"dev\",\"mode\":\"squash\"},{\"id\":\"release\",\"remote\":\"origin\",\"branch\":\"release-1.2\",\"mode\":\"pr\"}]}")"
+got="$(batch_admission_landing_lines "$r")"; rc=$?
+if [ "$rc" = "0" ] \
+  && [ "$(printf '%s' "$got" | jq -c 'map({id,remote,branch,mode}) | sort_by(.id)')" = '[{"id":"dev","remote":"origin","branch":"dev","mode":"squash"},{"id":"release","remote":"origin","branch":"release-1.2","mode":"pr"}]' ]; then
+  common_test_pass "(24a) a well-formed two-line declaration is echoed back as compact JSON, rc 0"
+else
+  common_test_fail "(24a) a well-formed two-line declaration is echoed back as compact JSON, rc 0" "  got='$got' rc=$rc"
+fi
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"stacked\",\"remote\":\"\",\"branch\":\"stackbranch\",\"mode\":\"stack\"}]}")"
+got="$(batch_admission_landing_lines "$r")"
+if [ "$(printf '%s' "$got" | jq -r '.[0].mode')" = "squash" ]; then
+  common_test_pass "(24b) a declared 'stack' mode canonicalizes to 'squash', matching ss_check_landing_mode's own read canonicalization"
+else
+  common_test_fail "(24b) a declared 'stack' mode canonicalizes to 'squash'" "  got='$got'"
+fi
+
+# Absence shapes: no key, no file, no jq, an empty array -- every one resolves to nothing at
+# all (never a refusal, never an empty-but-present JSON array), the fail-open table this
+# function's own doc comment promises.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\"}")"
+got="$(batch_admission_landing_lines "$r")"; rc=$?
+[ -z "$got" ] && [ "$rc" = "0" ] \
+  && common_test_pass "(24c) key absent echoes nothing, rc 0" \
+  || common_test_fail "(24c) key absent echoes nothing, rc 0" "  got='$got' rc=$rc"
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[]}")"
+got="$(batch_admission_landing_lines "$r")"; rc=$?
+[ -z "$got" ] && [ "$rc" = "0" ] \
+  && common_test_pass "(24d) an empty declared array echoes nothing, rc 0" \
+  || common_test_fail "(24d) an empty declared array echoes nothing, rc 0" "  got='$got' rc=$rc"
+
+nodecl24="$(mktemp -d -p "$TOP_WORKDIR")"
+got="$(batch_admission_landing_lines "$nodecl24")"; rc=$?
+[ -z "$got" ] && [ "$rc" = "0" ] \
+  && common_test_pass "(24e) no .claude-extensions.json file at all echoes nothing, rc 0" \
+  || common_test_fail "(24e) no .claude-extensions.json file at all echoes nothing, rc 0" "  got='$got' rc=$rc"
+
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"dev\",\"remote\":\"origin\",\"branch\":\"dev\",\"mode\":\"squash\"}]}")"
+PATH_without_jq="$TOP_WORKDIR/no-jq-bin24"
+mkdir -p "$PATH_without_jq"
+for bin in bash git sed awk grep cat mkdir rm printf mktemp dirname basename sort head tr; do
+  resolved="$(command -v "$bin" 2>/dev/null)" || continue
+  ln -sf "$resolved" "$PATH_without_jq/$bin"
+done
+got="$(PATH="$PATH_without_jq" bash -c "source '$LIB_PATH'; batch_admission_landing_lines '$r'" 2>/dev/null)"; rc=$?
+[ -z "$got" ] && [ "$rc" = "0" ] \
+  && common_test_pass "(24f) jq unreachable on PATH echoes nothing, rc 0" \
+  || common_test_fail "(24f) jq unreachable on PATH echoes nothing, rc 0" "  got='$got' rc=$rc"
+
+# A malformed entry is dropped individually, by a named warning, without discarding the good
+# entry alongside it in the same declared array.
+r="$(mkrepo "{\"integration_branch\":\"$BRANCH\",\"landing_lines\":[{\"id\":\"dev\",\"remote\":\"origin\",\"branch\":\"dev\",\"mode\":\"squash\"},{\"id\":\"bad\"},{\"id\":\"\",\"remote\":\"origin\",\"branch\":\"x\",\"mode\":\"pr\"},{\"id\":\"badmode\",\"remote\":\"origin\",\"branch\":\"y\",\"mode\":\"rebase\"}]}")"
+got="$(batch_admission_landing_lines "$r" 2>"$ERR")"
+if [ "$(printf '%s' "$got" | jq 'length')" = "1" ] && [ "$(printf '%s' "$got" | jq -r '.[0].id')" = "dev" ] \
+  && grep -q 'dropping malformed landing_lines\[1\]' "$ERR" \
+  && grep -q 'dropping malformed landing_lines\[2\]' "$ERR" \
+  && grep -q 'dropping malformed landing_lines\[3\]' "$ERR"; then
+  common_test_pass "(24g) a malformed entry is dropped individually with a named warning, keeping the well-formed entry in the same array"
+else
+  common_test_fail "(24g) a malformed entry is dropped individually with a named warning" "  got='$got' err=$(cat "$ERR")"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
