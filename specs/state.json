@@ -3242,12 +3242,12 @@
     {
       "project_number": 912,
       "project_name": "cmex10_delimiter_glyph_normalizer",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, \"Polynomial Functors and Shannon Entropy\", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading \"(A,B) tensor ( (A1,B1)+(A2,B2) )\" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.\n\nEFFICIENCY CLASS: (b) bounded cost -- once per PDF conversion; under the font-list gate a document with no CMEX10 font pays one check.\n\nOCR is the wrong remedy: these are born-digital PDFs with a good text layer, and rasterizing a 372-page category-theory book would lose far more mathematics than the delimiters it repaired.\n\nPrecedent to mirror, not duplicate: scripts/literature_combining_overlay.py already handles the sibling TeX-encoding defect (combining solidus overlays) as a shared module imported by both literature-convert.sh and its own fixture self-test, restricted by an explicit base whitelist. Build the delimiter normalizer the same way.\n\nThe full CMEX10 layout is two 16-slot banks, 0x00-0x0F at size 1 and 0x10-0x1F at size 2, each in the order ( ) [ ] floor-left floor-right ceil-left ceil-right { } angle-left angle-right bar doublebar slash backslash; only the four parenthesis slots were verified by rendering, so confirm the remaining 28 against the font before mapping them.\n\nDESIGN POINT, RESOLVED: FONT-LIST GATE. The normalizer must be font-gated, because a control byte means nothing without the font that produced it, and a blanket byte-level substitution would corrupt any document whose control bytes arose some other way. The tier that currently rejects these documents is pymupdf-fallback-toc, which reads page.get_text(\"blocks\") and carries no font information; per-span fonts are available only on the get_text(\"dict\") path used for heading detection. Of the three ways to supply the font, plumbing span fonts into the blocks path and normalizing at span level in both paths each put every conversion on per-span extraction; gating on the document font list costs one check per document, and only a document listing CMEX10 pays for span fonts. Take the font-list gate, and show a document with no CMEX10 font converting byte-for-byte as before. Fall back to span-level normalization, for that document only, if the gate cannot attribute a control byte to its font.\n\nPROPOSED FILE_SCOPE, for this task's own dispatch (none is declared), under `agent-system/extensions/literature/`: `scripts/literature-convert.sh`, the new module beside `scripts/literature_combining_overlay.py`, and `manifest.json`, which lists the scripts.\n\nVerify by reconverting all three blocked documents (arXiv 2312.00990 Niu and Spivak, arXiv 1803.05316 Fong and Spivak, EPTCS ACT2022.19 Spivak) and reading the repaired display-math passages against the rendered PDF, never on the strength of a green gate alone.\n\nRelated but separate gate observation, not in scope here: the sentence-boundary-glue check fires on legitimate bibliography text in these same documents, matching arXiv category labels and DOI prefixes under its period-only lowercase-dot-uppercase rule.",
       "topic": "literature",
       "created": "2026-12-22T01:11:55Z",
-      "last_updated": "2026-12-26T18:23:32Z",
+      "last_updated": "2026-12-26T18:30:34Z",
       "audit_verdict": {
         "proposal": {
           "id": "cmex10_delimiter_glyph_normalizer",
@@ -3265,15 +3265,15 @@
         },
         "degradations_count": 50
       },
-      "session_id": "sess_1798308166_657d14_912",
+      "session_id": "sess_1798308166_657d14",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained, single-area change (one new shared Python module plus a call-site change in literature-convert.sh plus a one-line manifest.json addition) with no dependency waves, but structured enough -- and carrying a stated confidence gradient on 22 of 32 mapping slots plus a font-overlap hazard to lock via a regression fixture -- that naming edit sites and verification steps explicitly in a short plan adds real value over jumping straight to implementation.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with concrete edit sites named; no further research, revision, or division needed.",
         "evidence": [
-          "Exactly 3 files touched (new module, literature-convert.sh, manifest.json), matching the dispatch's own declared FILE_SCOPE",
-          "No dependency ordering between the module addition and the call-site change beyond 'module must exist before the call site imports it'",
-          "Confidence gradient on the 32-slot mapping (4 task-verified, 2 further corroborated, 22 externally-corroborated-only) needs explicit spot-check steps named in a plan, not left implicit",
-          "A measured correctness hazard (LINE10 font byte overlap) needs an explicit regression-fixture verification step"
+          "Research resolved the one open design question (32-slot mapping) and corrected the dispatch's hypothesis against two independent external sources plus a local real document",
+          "Concrete edit sites named in literature-convert.sh (try_pymupdf_fallback, extract_dict_mode's per-span loop, derive_toc_markdown's extractor routing)",
+          "The dispatch's unverifiable acceptance premise (three named PDFs absent locally) is phased with a recorded-gap fallback rather than left open",
+          "Phase 2's Tier Justification selector call measured at authoring time: mixed 54-line output over the five declared paths"
         ]
       },
       "route_verdict_history": [
@@ -3283,6 +3283,13 @@
           "dispatch_seq": 31,
           "timestamp": "2026-12-26T18:17:27Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 35,
+          "timestamp": "2026-12-26T18:30:34Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -3290,6 +3297,11 @@
           "path": "specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md",
           "type": "report",
           "summary": "Corrects the dispatch's hypothesized 32-slot CMEX10 layout against two independent external encoding sources and one independently-verified real document found locally; confirms the font-list-gate design is a measured correctness requirement (not just efficiency) due to a measured LINE10 font byte-value overlap; reproduces the current defect live against a substitute local document since the three originally-named PDFs were not found on this machine."
+        },
+        {
+          "path": "specs/912_cmex10_delimiter_glyph_normalizer/plans/01_cmex10-delimiter-glyph-normalizer.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: slot confirmation against the authoritative font, font-gated module plus call site plus registrations, redeploy plus rendered-PDF acceptance."
         }
       ],
       "next_artifact_number": 2,
@@ -3297,7 +3309,17 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 31
-      }
+      },
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/literature/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+        "agent-system/extensions/literature/index-entries.json",
+        "agent-system/extensions/literature/manifest.json",
+        "agent-system/extensions/literature/scripts/literature-convert.sh",
+        "agent-system/extensions/literature/scripts/literature_cmex10_delimiters.py",
+        "specs/912_cmex10_delimiter_glyph_normalizer/records/acceptance-verification.md",
+        "specs/912_cmex10_delimiter_glyph_normalizer/records/cmex10-slot-confirmation.md"
+      ]
     },
     {
       "project_number": 913,
