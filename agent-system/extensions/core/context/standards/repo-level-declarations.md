@@ -7,9 +7,12 @@ loader itself owns (`extensions`, `version`). This document names the declaratio
 generically, documents its survival guarantee, and records the declaration schemas the agent
 system currently reads from it: `derived_artifact_probes`, the repo-declared, build-free
 derived-artifact staleness probe (see `scripts/lib/derived-artifact-probe-lib.sh` for the reader
-and the two call sites that consume it); `coupled_generated_surfaces`, the repo-declared,
-advisory plan-authoring completeness check described below; `verification_scope`, the
-repo-declared touched-path-verification topology (tree roots, project-owned suite roots, and a
+and the two call sites that consume it); `uncommittable_paths`, the repo-declared drop list for a
+touched, in-repository run-output path that must never be staged (see
+`scripts/lib/uncommittable-path-lib.sh` for the reader and `scripts/git-commit-phase.sh`'s
+Uncommittable-Path Classification, its one consumer) described below; `coupled_generated_surfaces`,
+the repo-declared, advisory plan-authoring completeness check described below; `verification_scope`,
+the repo-declared touched-path-verification topology (tree roots, project-owned suite roots, and a
 declarable resolver backend) described below; `integration_branch`, the name of the branch the
 repository treats as its long-lived integration branch, whose declaration arms the
 orchestration admission gate; `worktree_isolation`, the per-repository isolation mode that same
@@ -26,6 +29,7 @@ whole file:
 | Key | One-line purpose |
 |-----|-------------------|
 | `derived_artifact_probes` | Repo-declared, build-free staleness probes for derived artifacts |
+| `uncommittable_paths` | Repo-declared drop list for touched, in-repository run-output paths that must never be staged |
 | `coupled_generated_surfaces` | Repo-declared, advisory plan-authoring completeness check |
 | `verification_scope` | Repo-declared touched-path-verification topology |
 | `integration_branch` | The repository's long-lived integration branch; arms orchestration admission |
@@ -73,6 +77,81 @@ derived-artifact probe describes the REPOSITORY's own components, not any one ta
   treated as in-scope derived output rather than a `file_scope` excursion, so it is committed
   with the change that caused it instead of being silently dropped (see "Containment and the
   Derived-Output Exemption" below).
+
+## The `uncommittable_paths` Entry Schema
+
+```json
+{
+  "uncommittable_paths": [
+    {
+      "component": "<name, for logging only -- never interpreted or matched against anything>",
+      "paths": ["<repo-root-relative file or directory prefix>", "..."],
+      "reason": "<one line, surfaced in the warn line and issue row>"
+    }
+  ]
+}
+```
+
+- `component` — a human-readable label used only in diagnostic output (the drop warning and the
+  `uncommittable path` issue row). Never interpreted, matched, or cross-referenced against
+  anything.
+- `paths` (array of non-empty strings, required) — repo-root-relative file or directory prefixes.
+  Containment against a `files_touched` entry is exact match or directory-prefix match only
+  (trailing slashes normalized on both sides) — no glob expansion, and no
+  ancestor-in-either-direction matching the way the Phase-Commit Containment Self-Check's own
+  predicate allows. This is deliberately NARROWER than that predicate, because this declaration
+  REFUSES a path rather than ADMITTING one, so a looser match here would silently drop more than
+  the repository actually declared.
+- `reason` (non-empty string, required) — one line, surfaced verbatim in both the drop warning
+  and the `uncommittable path` issue row's `--what-happened` text.
+
+**What this declares, and why it is a different shape from `derived_artifact_probes`.** A
+`files_touched` path can be genuinely in this repository, truthfully touched (a gate rewrites it
+on every run), and still something that must NEVER be staged: a run-output artifact whose
+content is a measurement of the run that produced it, never itself consumed as input by anything
+downstream. This is the opposite remedy from `derived_output_dirs` above: that declaration
+widens containment so a regenerated, checked-in derived surface a gate CONSUMES survives the
+Containment Self-Check and gets staged whenever it goes stale; `uncommittable_paths` narrows
+containment so a run-output measurement NEVER gets staged, regardless of how stale or fresh it
+is. Declaring a path under both keys is coherent, not contradictory ("probe it for staleness,
+never stage it") — see the precedence rule immediately below for what happens when a path is
+declared under both.
+
+**Precedence over `derived_artifact_probes.derived_output_dirs`: the drop always wins.**
+`scripts/git-commit-phase.sh`'s Uncommittable-Path Classification runs immediately after the
+Repository Classification block and BEFORE the Containment Self-Check — in particular, before
+that check's own derived-output-prefix widening is ever consulted for the classified path. A
+path declared under both keys is therefore dropped, never admitted: the widening is never
+reached for it.
+
+**No `proposed_file_scope` deposit, not merely by omission.** The classification sits in the
+pre-Containment region whose dropped paths never reach the deposit helper
+(`propose_file_scope_addition()` in `git-commit-phase.sh`) in the first place, and that helper
+additionally carries its own explicit refusal arm for a declared-uncommittable path, mirroring
+its existing deployed-tree and repository-classification refusals, in case a future call site
+ever reaches it for one. Re-seeding `specs/state.json`'s `file_scope` with a path that must never
+be staged would guarantee an identical drop on every future phase — unlike an ordinary
+scope-excursion drop, where the deposit exists precisely to widen the declaration toward reality.
+
+**Fail-open-on-absence guarantee** (identical shape to `derived_artifact_probes` above):
+
+| Condition | Result |
+|-----------|--------|
+| No `.claude-extensions.json` file | `[]` entries, zero effect |
+| `jq` unavailable | `[]` entries, zero effect |
+| Key absent | `[]` entries, zero effect |
+| Key present, empty array | `[]` entries, zero effect |
+| One entry missing/empty `reason`, or `paths` absent, non-array, empty, or not an array of non-empty strings | that one entry is DROPPED, with one named warning; every other valid entry still applies |
+
+A repository that declares nothing — this repository included — is byte-for-byte unaffected: no
+warning, no behaviour change, no new output; `scripts/git-commit-phase.sh` runs exactly as it did
+before this key existed.
+
+**Not unified with `derived_artifact_probes` as a fourth function on that library.** The shapes
+and validation differ (no `check_command`, nothing executed), and the precedence rule above is a
+consumer-site rule belonging to `git-commit-phase.sh`, not to either library. `uncommittable_paths`
+is read by its own library, `scripts/lib/uncommittable-path-lib.sh`, modeled structurally on
+`derived-artifact-probe-lib.sh`'s own fail-open shape rather than sharing its code.
 
 ## The `coupled_generated_surfaces` Entry Schema
 

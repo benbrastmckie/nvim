@@ -31,7 +31,7 @@ FAILED=0
 
 
 # --- Loud-skip discipline: verify every required script exists before running anything. ---
-REQUIRED_SCRIPTS=(git-commit-phase.sh git-commit-scoped.sh deploy-root-guard.sh task-lock.sh issue-record.sh commit-source-store-path.sh check-staged-citations.sh lib/common.sh lib/task-lookup-lib.sh lib/engine-written-state-paths-lib.sh lib/source-store-path-lib.sh lib/derived-artifact-probe-lib.sh lib/scope-excursion-record-lib.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh lib/scribe-prose-patterns.sh)
+REQUIRED_SCRIPTS=(git-commit-phase.sh git-commit-scoped.sh deploy-root-guard.sh task-lock.sh issue-record.sh commit-source-store-path.sh check-staged-citations.sh lib/common.sh lib/task-lookup-lib.sh lib/engine-written-state-paths-lib.sh lib/source-store-path-lib.sh lib/derived-artifact-probe-lib.sh lib/scope-excursion-record-lib.sh lib/task-reference-patterns.sh lib/record-version-patterns.sh lib/scribe-prose-patterns.sh lib/uncommittable-path-lib.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$SRC_SCRIPTS_DIR/$f" ] || missing+=("$f")
@@ -62,7 +62,7 @@ build_repo() {
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     mkdir -p "$repo/.claude/scripts/$(dirname "$f")"
     cp "$SRC_SCRIPTS_DIR/$f" "$repo/.claude/scripts/$f"
-    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/source-store-path-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || chmod +x "$repo/.claude/scripts/$f"
+    [ "$f" = "lib/common.sh" ] || [ "$f" = "lib/task-lookup-lib.sh" ] || [ "$f" = "lib/engine-written-state-paths-lib.sh" ] || [ "$f" = "lib/source-store-path-lib.sh" ] || [ "$f" = "lib/derived-artifact-probe-lib.sh" ] || [ "$f" = "lib/scope-excursion-record-lib.sh" ] || [ "$f" = "lib/task-reference-patterns.sh" ] || [ "$f" = "lib/record-version-patterns.sh" ] || [ "$f" = "lib/scribe-prose-patterns.sh" ] || [ "$f" = "lib/uncommittable-path-lib.sh" ] || chmod +x "$repo/.claude/scripts/$f"
   done
 
   cat > "$repo/.gitignore" <<'GITIGNORE_EOF'
@@ -2498,6 +2498,130 @@ if ! echo "$out59" | grep -q "never named in any objective's files_touched"; the
   common_test_pass "Case 59: an absent file_scope produces no sweep warning (rc=$rc59)"
 else
   common_test_fail "Case 59: expected no sweep warning with no declared file_scope; got rc=$rc59 out=$out59"
+fi
+
+# =====================================================================
+# Case 60 (Uncommittable-Path Classification, basic drop): a files_touched path declared
+# uncommittable via `.claude-extensions.json`'s `uncommittable_paths` key is left out of the
+# phase commit, with a distinct warning (never the Containment Self-Check's "not contained in
+# this task's declared file_scope" wording, nor the Repository Classification block's "source
+# store excursion" wording), its own 'uncommittable path' issue-log row, and NO
+# proposed_file_scope entry. lib/uncommittable-path-lib.sh is part of build_repo()'s standard
+# sandbox (REQUIRED_SCRIPTS above), so no ad hoc install is needed here.
+# =====================================================================
+common_test_info "=== Case 60: a declared-uncommittable path is dropped, with a distinct message, issue row, and no proposed_file_scope entry ==="
+
+repo60="$(build_repo)"
+cat > "$repo60/.claude-extensions.json" <<'EXT60_EOF'
+{"uncommittable_paths":[{"component":"diag-gate","paths":["diagnostics/"],"reason":"generator-owned run output"}]}
+EXT60_EOF
+mkdir -p "$repo60/diagnostics"
+echo "seed result" > "$repo60/diagnostics/result.json"
+git -C "$repo60" add .claude-extensions.json diagnostics/result.json
+git -C "$repo60" commit -q -m "seed declared-uncommittable path"
+write_progress "$repo60" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt","diagnostics/result.json"]}]'
+echo "mod a" > "$repo60/src/a.txt"
+echo "regenerated result" > "$repo60/diagnostics/result.json"
+
+out60="$(run_phase_commit "$repo60" --task 999 --project probe --phase 1 --message "sync: case60" --session sess_60 2>&1)"
+rc60=$?
+show60="$(git -C "$repo60" show --name-only --format= HEAD)"
+
+if [ "$rc60" -eq 0 ] && echo "$show60" | grep -qF "src/a.txt" && ! echo "$show60" | grep -qF "diagnostics/result.json"; then
+  common_test_pass "Case 60: src/a.txt lands, diagnostics/result.json does not; rc=0"
+else
+  common_test_fail "Case 60: expected rc=0, src/a.txt landed, diagnostics/result.json dropped; got rc=$rc60 show='$show60' out=$out60"
+fi
+
+if echo "$out60" | grep -q "declared uncommittable by component 'diag-gate'" \
+  && echo "$out60" | grep -q "generator-owned run output" \
+  && ! echo "$out60" | grep -q "dropping out-of-scope path 'diagnostics/result.json'" \
+  && ! echo "$out60" | grep -q "classified as belonging to extension"; then
+  common_test_pass "Case 60: the drop message is textually distinct from both the scope-excursion and source-store-excursion wording"
+else
+  common_test_fail "Case 60: expected the distinct declared-uncommittable wording naming 'diag-gate' and the reason; got out=$out60"
+fi
+
+if [ -f "$repo60/specs/999_probe/issues.jsonl" ] && grep -q '"uncommittable path"' "$repo60/specs/999_probe/issues.jsonl" \
+  && grep -q "diagnostics/result.json" "$repo60/specs/999_probe/issues.jsonl"; then
+  common_test_pass "Case 60: an 'uncommittable path' issue row names diagnostics/result.json"
+else
+  common_test_fail "Case 60: expected an 'uncommittable path' issue row naming diagnostics/result.json; got $(cat "$repo60/specs/999_probe/issues.jsonl" 2>/dev/null)"
+fi
+
+proposed60="$(jq -c '.proposed_file_scope // []' "$repo60/specs/999_probe/.return-meta.json" 2>/dev/null)"
+if ! echo "$proposed60" | jq -e 'index("diagnostics/result.json") != null' >/dev/null 2>&1; then
+  common_test_pass "Case 60: diagnostics/result.json was NOT deposited into proposed_file_scope"
+else
+  common_test_fail "Case 60: expected no proposed_file_scope entry for diagnostics/result.json; got $proposed60"
+fi
+
+# =====================================================================
+# Case 61 (precedence over the derived-output-prefix widening): a path declared under BOTH
+# `uncommittable_paths` and `derived_artifact_probes.derived_output_dirs` is dropped, never
+# admitted -- the drop wins, and runs before the Containment Self-Check's own widening is ever
+# consulted for this path.
+# =====================================================================
+common_test_info "=== Case 61: a path declared under both keys is dropped, not admitted by the derived-output widening ==="
+
+repo61="$(build_repo)"
+cat > "$repo61/.claude-extensions.json" <<'EXT61_EOF'
+{"derived_artifact_probes":[{"component":"probe-inventory","check_command":"true","derived_output_dirs":["diagnostics/"]}],"uncommittable_paths":[{"component":"diag-gate","paths":["diagnostics/"],"reason":"generator-owned run output"}]}
+EXT61_EOF
+mkdir -p "$repo61/diagnostics"
+echo "seed result" > "$repo61/diagnostics/result.json"
+git -C "$repo61" add .claude-extensions.json diagnostics/result.json
+git -C "$repo61" commit -q -m "seed both-keys declaration"
+write_progress "$repo61" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt","diagnostics/result.json"]}]'
+echo "mod a" > "$repo61/src/a.txt"
+echo "regenerated result" > "$repo61/diagnostics/result.json"
+
+out61="$(run_phase_commit "$repo61" --task 999 --project probe --phase 1 --message "sync: case61" --session sess_61 2>&1)"
+rc61=$?
+show61="$(git -C "$repo61" show --name-only --format= HEAD)"
+
+if [ "$rc61" -eq 0 ] && echo "$show61" | grep -qF "src/a.txt" && ! echo "$show61" | grep -qF "diagnostics/result.json" \
+  && echo "$out61" | grep -q "declared uncommittable by component 'diag-gate'"; then
+  common_test_pass "Case 61: the uncommittable-path drop wins over the derived-output-prefix widening"
+else
+  common_test_fail "Case 61: expected diagnostics/result.json dropped (not admitted) despite the derived_output_dirs declaration; got rc=$rc61 show='$show61' out=$out61"
+fi
+
+# =====================================================================
+# Case 62 (no-declaration fixture, byte-identical behaviour): the IDENTICAL fixture shape as
+# Case 60 (a touched path outside the declared file_scope) with NO `.claude-extensions.json` at
+# all -- the uncommittable-path classification is fail-soft-absent, so the path falls straight
+# through to the pre-existing Containment Self-Check and is dropped exactly as it always was:
+# the ordinary "scope excursion" wording, issue class, and proposed_file_scope deposit.
+# =====================================================================
+common_test_info "=== Case 62: with no uncommittable_paths declaration, the identical touched path is still dropped via the ordinary scope-excursion path (byte-identical to pre-existing behaviour) ==="
+
+repo62="$(build_repo)"
+mkdir -p "$repo62/diagnostics"
+echo "seed result" > "$repo62/diagnostics/result.json"
+git -C "$repo62" add diagnostics/result.json
+git -C "$repo62" commit -q -m "seed undeclared path"
+write_progress "$repo62" 1 '[{"id":1,"status":"done","files_touched":["src/a.txt","diagnostics/result.json"]}]'
+echo "mod a" > "$repo62/src/a.txt"
+echo "regenerated result" > "$repo62/diagnostics/result.json"
+
+out62="$(run_phase_commit "$repo62" --task 999 --project probe --phase 1 --message "sync: case62" --session sess_62 2>&1)"
+rc62=$?
+show62="$(git -C "$repo62" show --name-only --format= HEAD)"
+proposed62="$(jq -c '.proposed_file_scope // []' "$repo62/specs/999_probe/.return-meta.json" 2>/dev/null)"
+
+if [ "$rc62" -eq 0 ] && echo "$show62" | grep -qF "src/a.txt" && ! echo "$show62" | grep -qF "diagnostics/result.json" \
+  && echo "$out62" | grep -q "WARNING.*dropping out-of-scope path 'diagnostics/result.json'" \
+  && ! echo "$out62" | grep -q "declared uncommittable by component"; then
+  common_test_pass "Case 62: with no declaration, diagnostics/result.json is still dropped via the ordinary scope-excursion wording, byte-identical to before"
+else
+  common_test_fail "Case 62: expected the ordinary scope-excursion drop, unchanged; got rc=$rc62 show='$show62' out=$out62"
+fi
+
+if echo "$proposed62" | jq -e 'index("diagnostics/result.json") != null' >/dev/null 2>&1; then
+  common_test_pass "Case 62: with no declaration, diagnostics/result.json is still deposited into proposed_file_scope (today's existing behaviour)"
+else
+  common_test_fail "Case 62: expected diagnostics/result.json in proposed_file_scope (unchanged pre-existing behaviour); got $proposed62"
 fi
 
 # task-ref-ok:end

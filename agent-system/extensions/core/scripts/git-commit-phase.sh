@@ -408,6 +408,58 @@
 # in-repository path (acceptance-criterion-3 pin). In THIS repository, where the source store
 # sits inside this repository's own root, every `agent-system/**` path classifies `IN_REPO`, so
 # this classification is provably inert here.
+#
+# UNCOMMITTABLE-PATH CLASSIFICATION
+# ----------------------------------
+# A `files_touched` path can be genuinely IN this repository, truthfully touched (a gate
+# rewrites it on every run), and STILL something that must never be staged: a run-output
+# artifact whose content is a measurement of the run that produced it, never itself consumed as
+# input by anything downstream. This is a DIFFERENT shape from a regenerated, checked-in derived
+# surface declared via `derived_artifact_probes.derived_output_dirs` (that shape is content a
+# gate consumes and must be kept fresh by staging it whenever it is stale -- see the
+# `stage_regenerated_derived_files_in_phase_commits` ruling, NOT reversed here): a repository
+# declaring a path under BOTH keys has said "probe it for staleness, never stage it", and this
+# classification's drop wins.
+#
+# Declared via `.claude-extensions.json`'s `uncommittable_paths` sibling key (see
+# `scripts/lib/uncommittable-path-lib.sh`'s own header for the full entry schema and fail-open
+# posture) and read through that library's `uncommittable_match` function, sourced with the same
+# guarded, fail-soft `source … 2>/dev/null` posture the other classification libraries above
+# use -- an unavailable library skips this classification entirely and leaves `files_touched`
+# exactly as it was before this classification existed (today's behavior, byte for byte).
+#
+# PLACEMENT: runs immediately after the Repository Classification block above and BEFORE the
+# Containment Self-Check below -- in particular, before that check's own derived-output-prefix
+# widening is ever consulted for a classified path -- so the drop always wins over that widening
+# for a path declared under both keys. The classification cannot run any later than this: once a
+# path reaches the Containment Self-Check, it may be ADMITTED by the widening, and an admitted
+# path is staged.
+#
+# Each classified entry is removed from `files_touched` -- and therefore from `stage_paths`, the
+# post-commit completeness check, and the Containment Self-Check's own scope test, all of which
+# consume `files_touched` downstream of this classification -- and reported with wording
+# TEXTUALLY DISTINCT from both the Repository Classification block's "source store excursion"
+# message and the Containment Self-Check's own "not contained in this task's declared
+# file_scope" message: it names the path, the declaring `component`, the declared `reason`, and
+# states plainly that the path is generator-owned run output the repository has declared never
+# to stage. Recorded under `issue-record.sh --class "uncommittable path"` (a class distinct from
+# both "scope excursion" and "source store excursion"), severity `minor`, under the same
+# `|| warn "issue-record.sh call failed (non-fatal)"` idiom the neighbouring drops use.
+#
+# NEVER DEPOSITED into `proposed_file_scope`, not merely by omission: this classification sits
+# in the pre-Containment region whose dropped paths never reach `propose_file_scope_addition()`
+# in the first place, and that function additionally carries its own third explicit refusal arm
+# (mirroring its existing deployed-tree and repository-classification refusals) in case a future
+# call site ever reaches it for a declared-uncommittable path. Re-seeding `specs/state.json`'s
+# `file_scope` with a path that must never be staged would guarantee an identical drop on every
+# future phase -- the opposite of the ordinary scope-excursion remedy, where the deposit widens
+# the declaration to match reality.
+#
+# FAIL-SOFT LIMITATION (identical in kind to the Repository Classification block's own): a
+# repository with no `uncommittable_paths` declaration, or whose `.claude-extensions.json`/`jq`
+# is unavailable, gets no coverage from this classification at all, silently -- this is the
+# correct default, since an absent declaration is the overwhelming common case and this
+# classification must never refuse or warn over an absence that was never promised.
 
 set -euo pipefail
 
@@ -433,6 +485,14 @@ source "${SCRIPT_DIR}/lib/source-store-path-lib.sh" 2>/dev/null || true
 # calling it.
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/scope-excursion-record-lib.sh" 2>/dev/null || true
+
+# Declared-uncommittable-path library (see "UNCOMMITTABLE-PATH CLASSIFICATION" header subsection
+# below). Sourced early, fail-soft, so it is available to both propose_file_scope_addition()'s
+# defensive refusal arm and the classification block further down -- an unavailable library
+# leaves every consumer of uncommittable_match behaving exactly as it did before this library
+# existed (both consumers guard with `declare -F uncommittable_match` before calling it).
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/uncommittable-path-lib.sh" 2>/dev/null || true
 
 usage() {
   echo "Usage: $0 --task N --project SLUG --phase P --message MSG --session SID [--objective ID] [--plan-path PATH] [--dispatch-seq N]" >&2
@@ -552,6 +612,23 @@ propose_file_scope_addition() {
         return 0
         ;;
     esac
+  fi
+
+  # Declared-uncommittable-path refusal (defense in depth, mirroring the two refusal arms
+  # above): a path the repository has declared, via `uncommittable_paths`, as generator-owned
+  # run output that must never be staged is never a legitimate file_scope member either -- the
+  # whole point of the drop is that the path must never be committed, in this phase or any
+  # future one, so re-seeding specs/state.json's file_scope with it would guarantee an identical
+  # drop forever. The Uncommittable-Path Classification block below never calls this function for
+  # such a path in the first place (it is removed from files_touched before this function could
+  # ever be reached for it), so this is a defensive refusal for any future call site, not the
+  # primary enforcement point.
+  if declare -F uncommittable_match >/dev/null 2>&1; then
+    if _fsa_ucp_out="$(uncommittable_match "$PROJECT_ROOT" "$path" 2>/dev/null)"; then
+      _fsa_ucp_component="${_fsa_ucp_out%%$'\t'*}"
+      warn "refusing to deposit '${path}' into proposed_file_scope: this path is declared uncommittable (component '${_fsa_ucp_component:-<unnamed>}') -- re-seeding file_scope with a path that must never be staged would guarantee the same drop forever"
+      return 0
+    fi
   fi
 
   if [ ! -f "$meta_file" ]; then
@@ -752,6 +829,40 @@ if [ "${#files_touched[@]}" -gt 0 ] && declare -F source_store_classify >/dev/nu
     esac
   done
   files_touched=("${_rc_kept[@]}")
+  if [ "${#files_touched[@]}" -eq 0 ]; then
+    run_completeness_check=false
+  fi
+fi
+
+# --- Uncommittable-Path Classification (see "UNCOMMITTABLE-PATH CLASSIFICATION" header
+# subsection). Runs BEFORE the Containment Self-Check below -- and therefore also before its own
+# derived-output-prefix widening is ever consulted for a classified path -- the same placement
+# rule the Repository Classification block above already follows, so a declared-uncommittable
+# path can never reach either the scope test or the widening that would otherwise admit it.
+# Fail-soft on an unavailable library (declare -F guard): every files_touched entry is left
+# untouched and the Containment Self-Check below runs exactly as it did before this
+# classification existed. ---
+if [ "${#files_touched[@]}" -gt 0 ] && declare -F uncommittable_match >/dev/null 2>&1; then
+  _ucp_kept=()
+  for f in "${files_touched[@]}"; do
+    if _ucp_out="$(uncommittable_match "$PROJECT_ROOT" "$f" 2>/dev/null)"; then
+      _ucp_component="${_ucp_out%%$'\t'*}"
+      _ucp_reason="${_ucp_out#*$'\t'}"
+      warn "dropping '${f}' from this repository's commit — declared uncommittable by component '${_ucp_component:-<unnamed>}' (reason: ${_ucp_reason:-<none given>}); this is generator-owned run output the repository has declared never to stage"
+      bash "${SCRIPT_DIR}/issue-record.sh" --task "$task_number" --kind issue \
+        --class "uncommittable path" --severity minor \
+        --what-happened "git-commit-phase.sh dropped '${f}' from a phase commit pathspec: declared uncommittable by component '${_ucp_component:-<unnamed>}' (reason: ${_ucp_reason:-<none given>})." \
+        --phase implement \
+        >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
+      # Deliberately NOT deposited into proposed_file_scope: re-seeding file_scope with a path
+      # that must never be staged would guarantee the same drop forever (see the Decisions
+      # section this implements, and propose_file_scope_addition()'s own third refusal arm,
+      # which would refuse the deposit anyway if this call site ever changed).
+    else
+      _ucp_kept+=("$f")
+    fi
+  done
+  files_touched=("${_ucp_kept[@]}")
   if [ "${#files_touched[@]}" -eq 0 ]; then
     run_completeness_check=false
   fi

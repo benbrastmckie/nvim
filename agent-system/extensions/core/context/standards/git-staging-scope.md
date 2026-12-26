@@ -798,6 +798,52 @@ shape originated at the harvester, not at that write path, and that write path's
 sits in a separately declared scope. A future task extending the refusal there should re-derive
 the origin rather than assume it still holds.
 
+**A third drop class: a touched, in-repository path the repository has declared must never be
+staged at all.** Distinct from both classes above — the ordinary `scope excursion` answers
+"declared or not" and the `source store excursion` nuance above answers "which repository" —
+this third class answers a question neither of them reaches: a path can be genuinely IN this
+repository, genuinely declared (or not) in the task's `file_scope`, and still be a run-output
+artifact whose content is a measurement of the run that produced it, never itself consumed as
+input by anything downstream, so it must never be staged regardless of containment. A gate that
+rewrites its own diagnostics on every run makes the path truthfully touched every time, so with
+no declaration channel for this shape it enters `files_touched` and is staged exactly like any
+other edit.
+
+`scripts/lib/uncommittable-path-lib.sh`, read at site 2 (`git-commit-phase.sh`) via its
+Uncommittable-Path Classification — placed immediately after the Repository Classification
+block and BEFORE the Containment Self-Check, in particular before that check's own
+derived-output-prefix widening is ever consulted for the classified path — drops a path declared
+via `.claude-extensions.json`'s `uncommittable_paths` sibling key (see
+`context/standards/repo-level-declarations.md`'s entry-schema section for the full declaration
+shape). A path declared under both `uncommittable_paths` and
+`derived_artifact_probes.derived_output_dirs` is dropped, never admitted: the drop always wins
+over the widening, because the two declarations answer different questions about the SAME path
+("probe it for staleness" vs. "never stage it") and are not in tension with each other.
+
+Reported under a class TEXTUALLY DISTINCT from both `scope excursion` and
+`source store excursion`: `uncommittable path`, naming the path, the declaring `component`, and
+the declared `reason`, and stating plainly that the path is generator-owned run output the
+repository has declared never to stage. Unlike an ordinary `scope excursion` drop, this path is
+NEVER deposited into `proposed_file_scope`: re-seeding `specs/state.json`'s `file_scope` with a
+path that must never be staged would guarantee an identical drop on every future phase, the
+opposite of the ordinary deposit's purpose (widening a declaration toward reality).
+`propose_file_scope_addition()` carries its own explicit refusal arm for this case, mirroring its
+existing deployed-tree and repository-classification refusals, in case a future call site ever
+reaches it for a declared-uncommittable path.
+
+**This is NOT a reversal of the `stage_regenerated_derived_files_in_phase_commits` ruling
+above.** That ruling and this drop class answer the identical-looking but opposite question for
+two genuinely different shapes of path: a checked-in derived surface a gate CONSUMES must be
+kept fresh by staging it whenever it is stale (the ruling above); a run-output MEASUREMENT of
+the run that produced it must never be staged at all (this drop class). A repository's own
+declaration decides which shape a given path is; the mechanism never guesses.
+
+Fail-soft, identically in kind to the other two drop classes: a repository with no
+`uncommittable_paths` declaration, or whose `.claude-extensions.json`/`jq` is unavailable, gets
+no coverage from this classification at all, and `git-commit-phase.sh` runs exactly as it did
+before this classification existed — see `test-git-commit-phase.sh`'s own no-declaration fixture
+pinning byte-identical behaviour.
+
 ## Reference Template (canonical scoped-staging pattern)
 
 This is the canonical, proven scoped-staging pattern — reuse it verbatim rather than

@@ -170,43 +170,51 @@ need a row, declare it and say so in the handoff.
 
 ---
 
-### Phase 2: Wire the drop into the phase commit, and document the key [NOT STARTED]
+### Phase 2: Wire the drop into the phase commit, and document the key [COMPLETED]
 
 **Goal**: a touched path declared uncommittable is left out of the phase commit with a distinct
 message and its own issue-log row and no `proposed_file_scope` entry; a regenerated derived
 surface is still staged; with no declaration the existing suite passes unchanged.
 
 **Tasks**:
-- [ ] Re-read `git-commit-phase.sh` at HEAD (a sibling may have moved it) and confirm the
+- [x] Re-read `git-commit-phase.sh` at HEAD (a sibling may have moved it) and confirm the
       derivation site and Repository Classification block are still where this plan names them.
-- [ ] Add the Uncommittable-Path Classification immediately after the Repository Classification
+      *(completed: confirmed at HEAD; also discovered the deposit-refusal function the plan cites
+      as `_fsa_deposit_proposed_file_scope` is actually named `propose_file_scope_addition` --
+      see deviation below)*
+- [x] Add the Uncommittable-Path Classification immediately after the Repository Classification
       block and before the Containment Self-Check, guarded by `declare -F uncommittable_match` so
       an unavailable library leaves `files_touched` untouched and the Self-Check runs exactly as
       today. Remove each classified entry from `files_touched`, setting
       `run_completeness_check=false` when the array empties, as the block above it does.
-- [ ] Emit one `warn()` line per drop, textually distinct from both the "not contained in this
+      *(completed)*
+- [x] Emit one `warn()` line per drop, textually distinct from both the "not contained in this
       task's declared file_scope" and "must be committed there, not here" messages — naming the
       path, the declaring `component`, the declared `reason`, and that the path is generator-owned
-      run output the repository has declared never to stage.
-- [ ] Write one non-fatal `issue-record.sh --class "uncommittable path"` row per drop, severity
+      run output the repository has declared never to stage. *(completed)*
+- [x] Write one non-fatal `issue-record.sh --class "uncommittable path"` row per drop, severity
       `minor`, under the same `|| warn "issue-record.sh call failed (non-fatal)"` idiom the
-      neighbouring drops use.
-- [ ] Add the third explicit refusal arm to `_fsa_deposit_proposed_file_scope`, beside the
+      neighbouring drops use. *(completed)*
+- [x] Add the third explicit refusal arm to `_fsa_deposit_proposed_file_scope`, beside the
       deployed-tree and out-of-repository arms, refusing a declared-uncommittable path by name.
-- [ ] Extend the script's header: a subsection giving the classification, its placement rule, its
+      *(deviation: altered — the real function at HEAD is named `propose_file_scope_addition`,
+      not `_fsa_deposit_proposed_file_scope`; the third refusal arm was added there, same
+      placement and shape as specified)*
+- [x] Extend the script's header: a subsection giving the classification, its placement rule, its
       precedence over the derived-output-prefix widening and its fail-soft posture, plus the new
-      drop in the limitations prose beside the neighbouring drops.
-- [ ] Add suite cases to `test-git-commit-phase.sh`: install the new library into `build_repo()`'s
+      drop in the limitations prose beside the neighbouring drops. *(completed)*
+- [x] Add suite cases to `test-git-commit-phase.sh`: install the new library into `build_repo()`'s
       `REQUIRED_SCRIPTS` sandbox; a declared path touched and dropped (asserting absence from
       `git show --name-only`, the distinct warn wording, the issue row, and NO
       `proposed_file_scope` entry); a path declared under both keys dropped rather than admitted;
       a no-declaration fixture asserting byte-identical behaviour. Confirm Case 35 stays green.
-- [ ] Document the key: add the `uncommittable_paths` row to `repo-level-declarations.md`'s
+      *(completed: Cases 60-62 added, 149/149 total pass including Case 35)*
+- [x] Document the key: add the `uncommittable_paths` row to `repo-level-declarations.md`'s
       Sibling-Key Index and its Overview sentence, plus a new entry-schema section stating the
       shape, the fail-open-on-absence guarantee, the precedence rule, and why it is not unified
       with `derived_artifact_probes`. Add the new drop class to `git-staging-scope.md` where the
-      phase-commit drop classes and Containment sites are described.
-- [ ] Run the source-store suites for both changed scripts and confirm green.
+      phase-commit drop classes and Containment sites are described. *(completed)*
+- [x] Run the source-store suites for both changed scripts and confirm green. *(completed)*
 
 **Timing**: 2.5 hours
 
