@@ -211,7 +211,8 @@ common_test_info "=== Case (f): an exported same-named variable cannot seed the 
 REPO_F="$(make_fixture)"
 RESULT_F="$(
   cd "$REPO_F" || exit 1
-  export PG_ARGV_CONSUME_MEMO="task_status_write$(printf '\x1e')update-task-status.sh postflight 1 implement sess_f"
+  PG_ARGV_CONSUME_MEMO="task_status_write$(printf '\x1e')update-task-status.sh postflight 1 implement sess_f"
+  export PG_ARGV_CONSUME_MEMO
   # shellcheck source=../lib/push-grant-lib.sh
   source "$LIB"
   pg_grant_consume_argv_once "update-task-status.sh postflight 1 implement sess_f" "test-consumer" "task_status_write"

@@ -1162,11 +1162,16 @@ pg_grant_consume_argv_once() {
   [ -n "$canon" ] || return 1
   memo_key="${action_class}"$'\x1e'"${canon}"
   if [ "${PG_ARGV_CONSUME_MEMO[$memo_key]+set}" = "set" ]; then
+    # shellcheck disable=SC2034  # PG_CONSUME_ONCE_REUSED is the documented caller-readable
+    # discriminator (see this function's own header): read by update-task-status.sh's PHASE
+    # 0.4/0.6 call sites, which source this library into the same process, not by anything in
+    # this file itself.
     PG_CONSUME_ONCE_REUSED=1
     return 0
   fi
   if pg_grant_consume_argv "$command_text" "$consumer" "$action_class"; then
     PG_ARGV_CONSUME_MEMO[$memo_key]=1
+    # shellcheck disable=SC2034  # See the discriminator's note just above.
     PG_CONSUME_ONCE_REUSED=0
     return 0
   fi
