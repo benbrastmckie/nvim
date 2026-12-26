@@ -12,5 +12,5 @@
       "summary": "All four plan phases completed: case-list contract/validator, layering lint, verification hook, port agents/skills with lint rulings, and the extension loaded/redeployed/verified end to end."
     }
   ],
-  "dispatch_seq": 9
+  "dispatch_seq": 11
 }
