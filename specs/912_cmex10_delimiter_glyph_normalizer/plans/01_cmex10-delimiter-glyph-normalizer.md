@@ -1,7 +1,7 @@
 # Implementation Plan: Task #912
 
 - **Task**: 912 - Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md
@@ -84,26 +84,30 @@ METAFONT symbol fonts; the sentence-boundary-glue false positive; the
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Confirm All 32 Delimiter Slots Against the Font [NOT STARTED]
+### Phase 1: Confirm All 32 Delimiter Slots Against the Font [COMPLETED]
 
 **Goal**: replace the research report's confidence gradient (6 of 32 corroborated, 22
 external-documentation-only) with a rendered confirmation of every slot, satisfying the
 dispatch's explicit "confirm the remaining 28 against the font before mapping them".
 
 **Tasks**:
-- [ ] Resolve `cmex10.pfb`/`cmex10.tfm` via `kpsewhich`; build a one-page PDF placing each of
+- [x] Resolve `cmex10.pfb`/`cmex10.tfm` via `kpsewhich`; build a one-page PDF placing each of
       the 32 codes `0x00`-`0x1F` as its own labelled glyph (a `pdftex` run over a generated
-      `.tex` using `\font\x=cmex10 \char N`, written to the scratchpad, not the repo).
-- [ ] Render each labelled slot to an image and read it directly, as the dispatch's own
-      four-slot evidence was produced. Record the observed shape per code.
-- [ ] Decide, per slot, the substitution: a single character where one exists
+      `.tex` using `\font\x=cmex10 \char N`, written to the scratchpad, not the repo). *(completed)*
+- [x] Render each labelled slot to an image and read it directly, as the dispatch's own
+      four-slot evidence was produced. Record the observed shape per code. *(completed)*
+- [x] Decide, per slot, the substitution: a single character where one exists
       (`( ) [ ] { } | ‖ / \` and the floor/ceiling/angle forms), and an explicit
       *leave-unmapped* for any slot whose shape has no faithful single-character target —
       notably `0x0C`/`0x0D` (`vextendsingle`/`vextenddouble`, possibly extensible-recipe pieces
       rather than standalone displayable glyphs). An unmapped code stays unsubstituted and
       logged, never guessed, per the precedent module's closed-whitelist discipline.
-- [ ] Write the confirmed table and the per-slot evidence to the records file below, including
+      *(completed: all 32 slots resolved to a single faithful character; 0x0C/0x0D rendered as
+      full-height single/double vertical bars and are mapped, not left unmapped — see the
+      records file's note)*
+- [x] Write the confirmed table and the per-slot evidence to the records file below, including
       which codes the rendering *disagrees* with the texmext/groff tables on, if any.
+      *(completed: no disagreement found against either external source)*
 
 **Timing**: 1 hour
 

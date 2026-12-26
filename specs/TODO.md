@@ -25,7 +25,7 @@ next_project_number: 931
 
 ### Literature
 
-912 [PLANNED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
+912 [IMPLEMENTING] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
 
@@ -607,7 +607,7 @@ Removes: four redundant per-invocation surfaces (re-asked single-candidate quest
 ---
 
 ### 912. Cmex10 delimiter glyph normalizer
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None

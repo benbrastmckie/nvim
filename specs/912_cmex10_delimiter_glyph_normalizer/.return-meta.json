@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/912_cmex10_delimiter_glyph_normalizer/plans/01_cmex10-delimiter-glyph-normalizer.md",
-      "summary": "Light-tier 3-phase plan: confirm all 32 CMEX10 delimiter slots against the local authoritative cmex10.pfb, land the font-gated shared module plus call-site gate and three registrations, then redeploy and verify repaired display-math against rendered PDFs."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with concrete edit sites named; no further research, revision, or division needed.",
-    "evidence": [
-      "Research resolved the one open design question (32-slot mapping) and corrected the dispatch's hypothesis against two independent external sources plus a local real document",
-      "Concrete edit sites named in literature-convert.sh (try_pymupdf_fallback, extract_dict_mode's per-span loop, derive_toc_markdown's extractor routing)",
-      "The dispatch's unverifiable acceptance premise (three named PDFs absent locally) is phased with a recorded-gap fallback rather than left open",
-      "Phase 2's Tier Justification selector call measured at authoring time: mixed 54-line output over the five declared paths"
-    ]
-  },
-  "next_steps": "Run /orchestrate 912 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3]],
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 36,
   "metadata": {
-    "session_id": "sess_1798308166_657d14_912",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 35
+    "session_id": "sess_1798308166_657d14",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
