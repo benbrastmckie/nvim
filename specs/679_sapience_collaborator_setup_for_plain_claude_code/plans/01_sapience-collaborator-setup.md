@@ -1,7 +1,7 @@
 # Implementation Plan: Task #679
 
 - **Task**: 679 - Sapience collaborator setup for plain Claude Code
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md
@@ -161,60 +161,60 @@ boundary is a genuine ordering edge (page content before it can be tested; teste
 its derived `line_count` and hand-written `summary` are fixed; all source-store edits before the
 deploy that regenerates the tree from them), not a thematic grouping.
 
-### Phase 1: Author the Collaborator-Setup Page [NOT STARTED]
+### Phase 1: Author the Collaborator-Setup Page [COMPLETED]
 
 **Goal**: One new source-store domain note answering the task's six numbered requirements, with
 portable snippets carrying no machine path and no secret, and a prescribed write path that does
 not name an MCP write tool.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/sapience/context/project/sapience/domain/collaborator-setup.md`
-      with one section per numbered requirement, in the task's own order.
-- [ ] Section (1) prerequisites: the reader's own Sapience account and token, the vendor client at
+- [x] Create `agent-system/extensions/sapience/context/project/sapience/domain/collaborator-setup.md`
+      with one section per numbered requirement, in the task's own order. *(completed)*
+- [x] Section (1) prerequisites: the reader's own Sapience account and token, the vendor client at
       a version that resolves the link, and accepted membership of the shared project. Point at the
-      vendor's own onboarding for the account and client-install steps; do not re-document them.
-- [ ] Section (2) MCP registration: `claude mcp add -s local` (and `-s user` for every project on
+      vendor's own onboarding for the account and client-install steps; do not re-document them. *(completed)*
+- [x] Section (2) MCP registration: `claude mcp add -s local` (and `-s user` for every project on
       the account) as the recommended per-person path, with the exact flags verified in research
       (`-s/--scope`, `-e/--env`, trailing `-- command args`). Document the committed
       project-scoped `.mcp.json` as a named alternative using the portable
       `command: "python3"` / `args: ["${HOME}/.sapience/mcp.py"]` / no-token-in-`env` shape, and
-      state in one line why this plan does not recommend committing it.
-- [ ] Section (2) addendum: one line on project-scoped-server approval differing between an
+      state in one line why this plan does not recommend committing it. *(completed)*
+- [x] Section (2) addendum: one line on project-scoped-server approval differing between an
       interactive run and `claude -p` / Agent SDK / cloud sessions, so a reader is not surprised by
-      a teammate's headless run behaving differently.
-- [ ] Section (3) hooks: an inline fenced JSON block derived **from
+      a teammate's headless run behaving differently. *(completed)*
+- [x] Section (3) hooks: an inline fenced JSON block derived **from
       `settings-fragment.json` only**, carrying all five hook surfaces (`SessionStart`,
       `UserPromptSubmit`, `PreToolUse`, `SessionEnd`, `Stop`), with instructions for both
       destinations — `~/.claude/settings.json` (user scope, every repo) and that one repo's
-      `.claude/settings.local.json` (personal, gitignored, one repo).
-- [ ] Section (3) addendum: state plainly what the MCP server alone, with no hooks, actually gives
+      `.claude/settings.local.json` (personal, gitignored, one repo). *(completed)*
+- [x] Section (3) addendum: state plainly what the MCP server alone, with no hooks, actually gives
       — the read-shaped tools on demand, each raising Claude Code's ordinary first-use approval
       prompt because no permission grant ships without the extension, and no session-start
-      briefing or per-turn injection at all.
-- [ ] Section (4) committed vs. per-person: `.sapience/project.json`'s three keys in order
+      briefing or per-turn injection at all. *(completed)*
+- [x] Section (4) committed vs. per-person: `.sapience/project.json`'s three keys in order
       (`project`, `name`, `repo`) as the one committed artifact, written once by whoever creates or
       binds the link from a machine that has the extension; everything else (registration, hooks,
-      token) per person.
-- [ ] Section (5) verify step, per Decision 2: the `curl` write recipe against `POST /ingest-kos`
+      token) per person. *(completed)*
+- [x] Section (5) verify step, per Decision 2: the `curl` write recipe against `POST /ingest-kos`
       carrying the project `key`, then the web-app confirmation, then the suggestions-view
       confirmation for a non-creator member, then the explicit `project_cid` / `REPO_LINK_FOR`
-      statement with its pointer to `per-repo-scoping.md`.
-- [ ] Section (5) addendum: state the non-creator/creator asymmetry explicitly — a non-creator
+      statement with its pointer to `per-repo-scoping.md`. *(completed)*
+- [x] Section (5) addendum: state the non-creator/creator asymmetry explicitly — a non-creator
       member's tagged note lands as a suggestion only they see, a creator's flows without a
-      per-note confirm — so the page does not promise one universal outcome.
-- [ ] Section (6), authored as its own direction of the pair rather than as a tail of section (2):
+      per-note confirm — so the page does not promise one universal outcome. *(completed)*
+- [x] Section (6), authored as its own direction of the pair rather than as a tail of section (2):
       the path for a collaborator who DOES load this extension — the extension picker, the
       `sapience-project-bind.sh` link step, and what the loader grants that the plain path does
       not (the seven-tool permission grant, the merged hooks, the per-project MCP registration).
       This direction gets its own section, its own prerequisites list, and its own verify pointer;
-      it is not satisfied by a sentence appended to the plain-path sections.
-- [ ] Add a short, explicit statement of which behaviours depend on the reader's own configuration
+      it is not satisfied by a sentence appended to the plain-path sections. *(completed)*
+- [x] Add a short, explicit statement of which behaviours depend on the reader's own configuration
       (injection is wired per person; the page cannot promise a teammate's session behaves like
-      yours).
-- [ ] Confirm the finished page references no task number and carries no record-versioning
+      yours). *(completed)*
+- [x] Confirm the finished page references no task number and carries no record-versioning
       language (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md` — the page is a deliverable outside
-      `specs/**`, so both apply).
+      `specs/**`, so both apply). *(completed: verified via grep, zero hits)*
 
 **Timing**: 2 hours
 

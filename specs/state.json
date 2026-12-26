@@ -1173,12 +1173,12 @@
     {
       "project_number": 679,
       "project_name": "sapience_collaborator_setup_for_plain_claude_code",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.\n\nEFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; the hooks it documents already exist, and the clean-profile run is a one-off test.",
       "topic": "sapience",
       "created": "2026-11-21T00:07:46Z",
-      "last_updated": "2026-12-26T04:33:26Z",
+      "last_updated": "2026-12-26T04:57:03Z",
       "dependencies": [],
       "audit_verdict": {
         "proposal": {
@@ -1364,7 +1364,12 @@
           "timestamp": "2026-12-26T04:33:26Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_name": "guard_derived_percentage_claims",
@@ -2693,12 +2698,16 @@
       "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.",
       "topic": "core-agent-system",
       "dependencies": [
+        679,
         888
       ],
       "dependency_rationale": {
         "888": {
           "kind": "semantic",
           "consumes": "The manifest and index-entries.json this record's scripts, agents and hook register in, and module-map-schema.md, which the layering lint implements."
+        },
+        "679": {
+          "kind": "serialization"
         }
       },
       "file_scope": [
@@ -2779,8 +2788,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 0
+        "overrides": 2,
+        "consumed_seq": 3
       },
       "session_id": "sess_1798258670_af34e6"
     },

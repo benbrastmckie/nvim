@@ -1,0 +1,10 @@
+[
+  {
+    "question": "The clean-profile test pass needs a second identity to fully discharge the task's 'a second person, unaided' bar, but no second Sapience account exists and creating one may cost a seat. How deep should Phase 2's pass go?",
+    "answer": "Fresh $HOME with the existing account's own token - exercises every mechanical step, leaves the non-creator suggestion view and invite acceptance unexercised and explicitly named in the records file",
+    "cycle": 1,
+    "timestamp": "2026-12-26T04:56:45Z",
+    "description_fingerprint": "391c9a129060362bc7e56d772efe735fb13a3271d104bee8034b215b6c72b2b3",
+    "obligation": "Phase 2 must produce records/clean-profile-run.md naming the clean-profile approach used, an actual observed result for every documented step, and explicitly which half of the second-person bar was not exercised."
+  }
+]

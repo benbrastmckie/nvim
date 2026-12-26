@@ -13,8 +13,8 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,891,925,928,929 | 679,887,924,926 | agent-system, cloud-offload, scribe, ... |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -46,7 +46,7 @@ next_project_number: 931
 
 ### Sapience
 
-679 [PLANNED] — Sapience collaborator setup for plain Claude Code
+679 [IMPLEMENTING] — Sapience collaborator setup for plain Claude Code
 
 ### Cloud Offload
 
@@ -799,10 +799,11 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #679 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 888
+- **Dependencies**: Task 679, Task 888
 - **Plan**: [891_translation_equivalence_contract_and_validator/plans/01_translation-validator-hook-agents-load.md]
 
 **Description**: Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.
@@ -1139,7 +1140,7 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 ---
 
 ### 679. Sapience collaborator setup for plain Claude Code
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None
