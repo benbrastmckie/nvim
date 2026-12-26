@@ -4,7 +4,7 @@
 ## Goals
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
-  - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 1/2 tasks done
+  - M4: Close the commit-layer chain: which paths a commit and admission honour -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M35: Consent gates an operator can clear without opening a terminal -- planned -- 2/3 tasks done
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
@@ -25,7 +25,7 @@
   - M15: A cycle that cannot start, or is paid for and returns nothing -- completed, ready to slice -- gate not met
 
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - M18: What the system says about its own backlog and its own docs is true -- active -- 6/8 tasks done
+  - M18: What the system says about its own backlog and its own docs is true -- active -- 7/8 tasks done
   - M36: A milestone's review state never outlives the work it covers -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M23: The living model: goal maturity computed, checked, and shown in Neovim -- completed, ready to slice
 
@@ -45,24 +45,12 @@
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
   - M2: Sapience linked projects, capture activation and collaborator access -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
-  - M20: The literature pipeline reports what it retrieved and what it ingested -- planned -- 1/3 tasks done
+  - M20: The literature pipeline reports what it retrieved and what it ingested -- completed, ready to slice -- 3/3 tasks done -- gate not met
 
 - No goal
   - M13: The local email stack moves from Himalaya to notmuch -- planned -- 0/1 tasks done
 
 ## Available now
-
-**M18 batch 2** -- The census pass's one open member: a derived-percentage bug class in the standard
-
-```
-/orchestrate 640
-```
-
-**M4 batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
-
-```
-/orchestrate 833
-```
 
 **M7 batch 2** -- Behind the guard repair: memory-starved starts, the measured facts, the snapshot's gaps
 
@@ -88,35 +76,12 @@
 /orchestrate 718
 ```
 
-**M20 batch 1** -- One pipeline pass: the degraded retrieval signal, the Zotero CSL fields, the CMEX10 delimiters
-
-```
-/orchestrate 437, 912
-```
-
 <a id="milestone-m18"></a>
 ## M18: What the system says about its own backlog and its own docs is true
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
 
-**Batch 2** -- The census pass's one open member: a derived-percentage bug class in the standard (4/5 done)
-
-```
-/orchestrate 640
-640 ready           Add a derived-percentage bug class to the census methodology standard
-```
-
-<a id="milestone-m4"></a>
-## M4: Close the commit-layer chain: which paths a commit and admission honour
-
-Settle which paths a phase commit and admission honour: the containment chain closes, a phase closing without its commit is detected, a redeploy no longer voids completion, a declared-uncommittable path is dropped, and a wrong file_scope entry can be removed.
-
-**Batch 1** -- Alone and ready: which declared-uncommittable paths a phase commit may dispose of
-
-```
-/orchestrate 833
-833 ready           Let a phase commit dispose of a path its plan declares uncommittable
-```
+No open batch.
 
 <a id="milestone-m35"></a>
 ## M35: Consent gates an operator can clear without opening a terminal
@@ -198,19 +163,6 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 718 ready           Move local email from the Himalaya CLI to notmuch.nvim: audit, adapter, UI po...
 ```
 
-<a id="milestone-m20"></a>
-## M20: The literature pipeline reports what it retrieved and what it ingested
-
-Stop a degraded retrieval reading as a clean zero result, settle the degraded-signal contract the briefing carries, repair the Zotero export path that loses CSL fields, and stop the quality gate rejecting good TeX-descended documents.
-
-**Batch 1** -- One pipeline pass: the degraded retrieval signal, the Zotero CSL fields, the CMEX10 delimiters (1/3 done)
-
-```
-/orchestrate 437, 912
-437 ready           Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a sh...
-912 ready           cmex10_delimiter_glyph_normalizer
-```
-
 ## Open tasks in no batch
 
-818, 891, 916, 924, 925, 926, 928, 929
+891, 916, 924, 925, 926, 928, 929
