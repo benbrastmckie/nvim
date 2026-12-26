@@ -5834,37 +5834,80 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798258670_af34e6",
-    "recorded_at": "2026-12-26T09:22:44Z",
+    "session_id": "sess_1798308166_657d14",
+    "recorded_at": "2026-12-26T19:48:20Z",
     "tasks": [
       {
-        "number": 679,
-        "title": "Sapience collaborator setup for plain Claude Code",
+        "number": 437,
+        "title": "Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a shrink guard calibrated against a corrupt baseline",
         "outcome": "completed",
-        "milestone": "M2"
+        "milestone": "M20"
       },
       {
-        "number": 891,
-        "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
+        "number": 640,
+        "title": "Add a derived-percentage bug class to the census methodology standard",
         "outcome": "completed",
-        "milestone": "M32"
+        "milestone": "M18"
+      },
+      {
+        "number": 818,
+        "title": "Evaluate and narrowly integrate the Jev decision model into the agent harness",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 833,
+        "title": "Let a phase commit dispose of a path its plan declares uncommittable",
+        "outcome": "completed",
+        "milestone": "M4"
+      },
+      {
+        "number": 912,
+        "title": "cmex10_delimiter_glyph_normalizer",
+        "outcome": "completed",
+        "milestone": "M20"
       }
     ],
     "milestones": [
-      "M2",
-      "M32"
+      "M18",
+      "M20",
+      "M4"
     ],
     "route_verdicts": [
       {
-        "task": 891,
-        "verdict": "phased_plan",
+        "task": 640,
+        "verdict": "implement_direct",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 833,
+        "verdict": "light_plan",
         "phase": "creation",
         "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 679,
+        "task": 437,
+        "verdict": "light_plan",
+        "phase": "creation",
+        "from_group": "research",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 818,
+        "verdict": "implement_direct",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 833,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -5872,7 +5915,23 @@
         "disposition": "accepted"
       },
       {
-        "task": 891,
+        "task": 437,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 912,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 912,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
