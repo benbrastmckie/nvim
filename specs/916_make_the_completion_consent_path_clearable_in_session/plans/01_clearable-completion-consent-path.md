@@ -1,7 +1,7 @@
 # Implementation Plan: Task #916
 
 - **Task**: 916 - Make the completion consent path clearable in-session
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: 798, 896, 930
 - **Research Inputs**: None (no research round ran this cycle; the task description is itself a

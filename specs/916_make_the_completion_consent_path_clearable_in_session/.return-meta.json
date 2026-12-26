@@ -1,10 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md",
+      "summary": "Five phases: a consume-once/check-many grant primitive; both update-task-status.sh gates switched to it with a rewritten PHASE 0.4 refusal message; /please task-status executing after one confirmation; standards/docs updated with the hold-lift asymmetry and a timing record; redeploy with 2 real shellcheck findings fixed and a Reasoned Exclusion for an unrelated, pre-existing task-888 gap."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Made the task_status_write completion-consent path clearable in-session: one minted grant now clears both update-task-status.sh gates (PHASE 0.4 and PHASE 0.6) via a new consume-once/check-many primitive, and /please task-status runs the authorized invocation itself after one confirmation. Updated push-consent-relay.md and task-status-model.md (new hold-lift asymmetry section), recorded before/after gate timings, and redeployed clean except for one unrelated, pre-existing gap in task 888's translation extension (Reasoned Exclusion)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/core/docs/architecture/task-status-model.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-landing-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-push-grant-consume-once.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "specs/916_make_the_completion_consent_path_clearable_in_session/records/gate-timings.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A process-scoped bash associative array (`declare -A FOO=()` at library load time) cannot be seeded by an exported shell variable of the same name, even across a `source` boundary -- bash does not import associative arrays from the environment at all, and the unconditional re-`declare` at load resets the name regardless. Verified empirically (bash -c test) before relying on it as a security property in a consume-once/check-many grant primitive.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "associative-array",
+        "environment-laundering",
+        "declare-A",
+        "security-property"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh's --only flag takes the path RELATIVE TO THE REPO ROOT (e.g. agent-system/extensions/core/context/standards/foo.md), not the bare index-entries.json 'path' field value (e.g. standards/foo.md) -- passing the bare index-entry path fails with 'does not resolve to any known index-entries.json entry' even though that is the more natural-looking value to try first.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "--only",
+        "index-entries.json",
+        "path-resolution"
+      ]
+    },
+    {
+      "content": "A test suite resolving its subject hook/script deploy-tree-first ($PHOOK-style candidate resolution) silently exercises yesterday's deployed copy for any assertion added pre-redeploy -- a mint-echo content assertion added to test-please-grant.sh in the same cycle as the please-grant.sh edit it tests had to invoke the source-store copy directly (${EXT_ROOT}/git/hooks/please-grant.sh), mirroring the file's own existing deployify_series_fixture SOURCE_PHOOK precedent, rather than the suite's shared deploy-tree-first $PHOOK variable.",
+      "category": "PATTERN",
+      "source_artifact": "specs/916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "true-read-obligation",
+        "deploy-tree-first",
+        "pre-redeploy",
+        "test-please-grant",
+        "source-store"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "pg_grant_consume_argv_once design",
+      "predicate": "decision is",
+      "value": "A process-scoped consume-once/check-many wrapper (declare -A memo keyed on action_class + canonicalized argv, joined by ASCII 0x1E) was chosen over deferring PHASE 0.4's grant consumption to PHASE 0.6, because deferral would leave the grant live and reusable on the ordinary success path (PHASE 0.4 clears, landing-verify passes, PHASE 0.6's grant branch never runs) -- a genuine weakening of single-use that a memoizing wrapper avoids entirely.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "bash associative array environment import",
+      "predicate": "finding is",
+      "value": "Bash does not import associative arrays from the environment across any process boundary (export, subshell, or source), and an unconditional `declare -A FOO=()` at script/library load time resets the name regardless -- verified empirically with `export FOO=\"x\"` followed by `declare -A FOO=()` then checking the key is absent. This makes a memo keyed on a declare -A array immune to environment-laundering by construction, not merely by convention.",
+      "ko_type": "fact",
+      "confidence": 0.95
+    },
+    {
+      "subject": "verify-touched.sh selector breadth for registration files",
+      "predicate": "finding is",
+      "value": "Touching a broad, project-gate-covered registration file (index-entries.json, manifest.json) in a task's touched-path set widens verify-touched.sh's selector to include suites that assert GLOBAL properties (every routing entry resolves, the deploy baseline is clean) -- these can fail due to an entirely unrelated, pre-existing gap elsewhere in the tree (observed: an already-completed sibling task's manifest declaring two agent files that were never created), not anything the current task's own edits caused.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "sync-manifest-scripts.sh --only path format",
+      "predicate": "finding is",
+      "value": "sync-manifest-scripts.sh's --only flag (like generate-context-line-counts.sh's) requires the repo-root-relative path, e.g. agent-system/extensions/core/scripts/tests/foo.sh, not an extension name or a manifest-relative path -- a new test file omitted from an extension's manifest.json provides.scripts can be registered mechanically with `--write --only <that exact path>` rather than hand-editing the JSON array.",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "please-grant.sh mint-echo text for a non-git grant class",
+      "predicate": "finding is",
+      "value": "A mint-time echo string can safely interpolate a full already-bound argv (e.g. '${TASK_STATUS_ARGV}' where that variable already begins with the target script's own basename) directly after a literal path prefix ('bash .claude/scripts/${TASK_STATUS_ARGV}') to produce a correct, copy-pasteable command line for display purposes, without needing to strip and re-prepend the script name -- pure string concatenation inside an echo, not a second invocation.",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798237633_f97520",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }

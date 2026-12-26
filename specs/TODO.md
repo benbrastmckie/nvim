@@ -13,8 +13,8 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,917,925,928,929 | 887,916,924,926 | agent-system, cloud-offload, in-session-clearable consent gates, ... |
+| 1 | 437,640,679,718,808,813,815,818,830,833,887,891,905,912,917,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -60,8 +60,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-916 [IMPLEMENTING] — Make the completion-consent path clearable in-session:...
-  └─ 917 [NOT STARTED] — Landing verification exempts specs-only work in a...
+917 [NOT STARTED] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -438,8 +437,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 ---
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918
@@ -476,11 +474,12 @@ DONE WHEN:
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930
 - **Plan**: [916_make_the_completion_consent_path_clearable_in_session/plans/01_clearable-completion-consent-path.md]
+- **Summary**: [916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md]
 
 **Description**: Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.
 

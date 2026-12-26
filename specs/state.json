@@ -3391,7 +3391,7 @@
     {
       "project_number": 916,
       "project_name": "make_the_completion_consent_path_clearable_in_session",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
       "description": "Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `update-task-status.sh` runs at every preflight and postflight and `please-grant.sh` on every user prompt; the refusal-message remedy alone costs nothing at runtime.\n\nDEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled \"Non-Git Open Form (`task-status`): No Execution From This Command\", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.\n\nDEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.\n\nVERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.\n\nCandidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.\n\nCONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.\n\nDONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write. Where the gate sequence or the grant hook changes, before-and-after timings of each are recorded, with a check that their verdicts are unchanged: every existing refusal still refuses.\n\nDEFECT 3 — the hold-lift path compounds Defect 1, measured live 2026-12-24. Lifting a `[HOLD]`\nis itself free: `preflight <N> unhold <session_id>` carries no grant requirement and restores\n`prior_status` without consulting PHASE 0.4. The dead end arrives one step later, because a held\nimplement-phase task restores to `implementing`, and the write that finishes it is exactly the\nfinalizing `postflight <N> implement` the two defects above already block. So an operator who\nonly wants to retire a held task whose work is fully landed must clear a consent gate that was\ndesigned to stop a dispatched implementer from completing a task mid-flight — a case that cannot\narise here, since the hold is being lifted precisely because the phases are closed. The status\nmodel's own claim in CLAUDE.md, that resuming a held task costs \"at most one interactive\nacceptance ... never a hand-run script\", holds for ADMITTING one dispatch\n(`orchestrate-admit-held-task.sh` is the interactive path) and has no counterpart for LIFTING.\nThat asymmetry, not the gate's existence, is the defect.\n\nA FOURTH REMEDY THE REFUSAL MESSAGE DOES NOT NAME, verified end to end. PHASE 0.4's refusal text\nnames three routes: the `/please task-status` mint (unusable per Defect 1, and self-defeating per\nDefect 2), the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` hatch (which an agent must not\nset), and the `preflight ... --file-scope-add` no-transition call (which performs no completion).\nIt omits `reconcile-task-status.sh <N> <session_id>`, which is itself one of the enumerated\nlegitimate lead-side issuers and sets the cooperative signal at its own call sites. Measured on a\nreal stuck task: with status `implementing`, 5 of 5 phases closed and the work committed, a direct\n`postflight <N> implement` refused at PHASE 0.4, while `reconcile-task-status.sh <N> <session_id>`\npromoted `implementing -> completed` cleanly, having first verified phase accounting (5/5 closed),\nthe deploy-overlap check, and the landing proof (2 commits, 3 paths) before writing. No hatch, no\nlaundered signal, no grant.\n\nPRECONDITION, stated so this remedy is not overclaimed: that promotion fired because a summary\nartifact existed for the task — reconcile's own trigger is \"status=implementing but summary\nexists, replaying postflight\". A task with phases closed but no summary written is not reached by\nthis route, so naming it in the refusal message must carry that precondition with it. Adding this\none line to PHASE 0.4's refusal text is the cheapest candidate on this task's list: it changes no\nmechanism, weakens no gate, and converts the message from naming only routes that cannot work to\nnaming one that does.",
@@ -3424,10 +3424,15 @@
           "path": "specs/916_make_the_completion_consent_path_clearable_in_session/plans/01_clearable-completion-consent-path.md",
           "type": "plan",
           "summary": "Five-phase implementation plan, 7h estimated, five sequential waves."
+        },
+        {
+          "path": "specs/916_make_the_completion_consent_path_clearable_in_session/summaries/01_clearable-completion-consent-path-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all five phases, decisions, the Phase 5 deviation, and verification results."
         }
       ],
       "created": "2026-12-23T22:16:40Z",
-      "last_updated": "2026-12-25T23:51:31Z",
+      "last_updated": "2026-12-26T01:01:13Z",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against live code re-derived during planning, with every phase's suite baseline measured green at the starting commit; no further research, revision, or division needed.",
@@ -3510,7 +3515,8 @@
         "overrides": 2,
         "consumed_seq": 3
       },
-      "session_id": "sess_1798237633_f97520"
+      "session_id": "sess_1798237633_f97520",
+      "completion_summary": "Made the task_status_write completion-consent path clearable in-session: one minted grant now clears both update-task-status.sh gates (PHASE 0.4 and PHASE 0.6) via a new consume-once/check-many primitive, and /please task-status runs the authorized invocation itself after one confirmation. Updated push-consent-relay.md and task-status-model.md (new hold-lift asymmetry section), recorded before/after gate timings, and redeployed clean except for one unrelated, pre-existing gap in task 888's translation extension (Reasoned Exclusion)."
     },
     {
       "project_number": 917,
@@ -4878,13 +4884,12 @@
       },
       "batches": [
         {
-          "task_ids": [
-            916
-          ],
+          "task_ids": [],
           "description": "Alone behind admission: the completion-consent grant becomes clearable in-session",
           "rationale": "Wave 3 -- predecessors 798 (M18) and 896 (M4), both in earlier milestones. Alone because 917 is wave 4 and names 916 itself as a predecessor.",
           "done_ids": [
-            930
+            930,
+            916
           ]
         },
         {
