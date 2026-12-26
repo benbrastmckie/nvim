@@ -456,23 +456,36 @@ the two commands named in this phase's task list, never by arithmetic on the pla
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed tree carries the new note and its merged index entry, and this task's
 verification obligation is discharged.
 
 **Tasks**:
-- [ ] Re-read `.claude-extensions.json` immediately before editing or committing it (sibling task
-      891 declares the same whole-tree claim this cycle).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, which also
+- [x] Re-read `.claude-extensions.json` immediately before editing or committing it (sibling task
+      891 declares the same whole-tree claim this cycle). *(completed: re-read before the deploy;
+      sibling 891's whole-tree claim did not collide in this cycle)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, which also
       re-runs `generate-context-line-counts.sh` and rewrites `.claude-extensions.json`'s
-      `merged_sections.index.paths` and `source_content_digest`.
-- [ ] Confirm the new note appears at `.claude/context/project/sapience/domain/collaborator-setup.md`
-      and that `.claude/context/index.json` carries its merged entry.
-- [ ] Run the scoped touched-path check over this phase's own touched paths and state explicitly
-      that the complete gate set is deferred to the orchestration close.
-- [ ] Stage and commit only this task's own paths; never the four pre-existing modified
+      `merged_sections.index.paths` and `source_content_digest`. *(completed: ran with bounded
+      `timeout 540`; landed with `RESULT=landed_verify_red` -- the 2 failing fast-gate checks
+      (doc-lint, routing-wiring lint) are both entirely attributable to the unrelated `translation`
+      extension (sibling task 888), pre-existing at HEAD before this dispatch; `sapience` itself
+      shows PASS throughout)*
+- [x] Confirm the new note appears at `.claude/context/project/sapience/domain/collaborator-setup.md`
+      and that `.claude/context/index.json` carries its merged entry. *(completed: deployed file is
+      byte-identical to the source-store file; `index.json` carries the merged entry with
+      `path: "project/sapience/domain/collaborator-setup.md"`, `line_count: 285`)*
+- [x] Run the scoped touched-path check over this phase's own touched paths and state explicitly
+      that the complete gate set is deferred to the orchestration close. *(completed:
+      `verify-touched.sh --task-dir ... .claude-extensions.json` resolved to a 44-suite run; 42
+      passed, 2 failed (test-routing-resolution.sh, test-verify-deploy-context-budget.sh), both
+      tracing to the same pre-existing translation-extension gap, recorded via `issue-record.sh`
+      as a non-blocking verification-gap note; the complete gate set stays deferred by name to the
+      once-per-invocation orchestration close per this dispatch's Batch Gate Deferral directive)*
+- [x] Stage and commit only this task's own paths; never the four pre-existing modified
       `agent-system/extensions/core/scripts` gate-evidence paths this dispatch did not create.
+      *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -505,18 +518,25 @@ the deploy showing no unexpected tracked source-store path newly modified by thi
 
 ## Testing & Validation
 
-- [ ] The new page exists, is registered on all four hand-edited surfaces, and is reachable per
-      `context-reachability.sh`.
-- [ ] `check-extension-docs.sh` reports zero Rule R and zero Rule T findings for `sapience`.
-- [ ] The page names no `/nix/store` path, no `/home/<user>` path, and no secret.
-- [ ] The page prescribes no MCP write tool as a write path; every occurrence of the four governed
+- [x] The new page exists, is registered on all four hand-edited surfaces, and is reachable per
+      `context-reachability.sh`. *(completed: confirmed at Phase 4)*
+- [x] `check-extension-docs.sh` reports zero Rule R and zero Rule T findings for `sapience`.
+      *(completed: `[sapience] OK` at Phase 4, post-redeploy)*
+- [x] The page names no `/nix/store` path, no `/home/<user>` path, and no secret. *(completed:
+      Phase 1/2 greps)*
+- [x] The page prescribes no MCP write tool as a write path; every occurrence of the four governed
       names, if any, is sanctioned discussion, and the page is listed in
-      `rules/sapience-write-path.md`'s sanctioned-discussion list.
-- [ ] `records/clean-profile-run.md` records a real pass: the approach used, each step's observed
-      result, and which half of the "second person, unaided" bar was exercised.
-- [ ] The deployed tree carries the note and its merged index entry after Phase 4.
-- [ ] The complete gate set is discharged at the orchestration close (or directly, in a standalone
-      run).
+      `rules/sapience-write-path.md`'s sanctioned-discussion list. *(completed: Phase 3)*
+- [x] `records/clean-profile-run.md` records a real pass: the approach used, each step's observed
+      result, and which half of the "second person, unaided" bar was exercised. *(completed:
+      Phase 2)*
+- [x] The deployed tree carries the note and its merged index entry after Phase 4. *(completed:
+      byte-identical deployed file; `index.json` merged entry confirmed)*
+- [x] The complete gate set is discharged at the orchestration close (or directly, in a standalone
+      run). *(deferred by name to the once-per-invocation orchestration close per this dispatch's
+      Batch Gate Deferral directive; this task's own scoped `verify-touched.sh` obligation ran
+      and its 2 failures traced entirely to the unrelated translation extension, recorded
+      non-blocking)*
 
 ## Artifacts & Outputs
 

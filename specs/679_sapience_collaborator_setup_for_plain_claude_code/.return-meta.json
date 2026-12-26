@@ -1,83 +1,10 @@
 {
-  "status": "partial",
-  "dispatch_seq": 7,
-  "partial_progress": {
-    "stage": "plan_linkage_self_check_exit7",
-    "details": "Phase 2 closed [COMPLETED WITH EXCLUSIONS] with a full Reasoned Exclusions record per the user's cycle-2 decision, and Phase 3 (registration of the new note plus the write-path rule's sanctioned-discussion list and governed-surface counts) is fully done and verified (103/103 suite tests green, check-extension-docs.sh clean for sapience apart from the expected pre-redeploy drift). Phase 3's closing commit tripped the Plan Linkage Self-Check (exit 7): a concurrent aux dispatch (dispatch_seq 6) had revised the plan file during this dispatch, adding a plan-level Decision 7. The commit landed (not reverted); a re-read confirmed Decision 7 is additive and consistent with no real conflict. Per the exit-7 contract, this dispatch stops here and hands off rather than starting Phase 4 from a flagged excerpt in the same dispatch.",
-    "handoff_path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md",
-    "phases_completed": 3,
-    "phases_total": 4
-  },
-  "artifacts": [
-    {
-      "type": "handoff",
-      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md",
-      "summary": "Phase 3 handoff: Phases 1-3 closed and committed; the Plan Linkage Self-Check (exit 7) fired on Phase 3's closing commit due to a concurrent plan revision, re-read confirmed no real conflict, and this dispatch stops to hand off to Phase 4 per contract."
-    }
-  ],
-  "completion_data": {
-    "completion_summary": "Closed Phase 2 as [COMPLETED WITH EXCLUSIONS] with a Reasoned Exclusions record for the deferred live write (per the user's cycle-2 decision), then completed Phase 3: registered the new collaborator-setup note across all four hand-edited surfaces (index-entries.json, extension README.md, context README.md, EXTENSION.md), added it to the write-path rule's sanctioned-discussion list, and moved that rule's governed-surface counts (14->15, 5->6). All verification for both phases passed. Phase 3's closing commit tripped the Plan Linkage Self-Check due to a concurrent plan revision; re-read confirmed it was benign, but this dispatch hands off to Phase 4 per the exit-7 contract rather than continuing in the same dispatch."
-  },
-  "modified_files": [
-    "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md",
-    "specs/679_sapience_collaborator_setup_for_plain_claude_code/progress/phase-2-progress.json",
-    "specs/679_sapience_collaborator_setup_for_plain_claude_code/progress/phase-3-progress.json",
-    "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md",
-    "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/full-sweep-owed.jsonl",
-    "agent-system/extensions/sapience/index-entries.json",
-    "agent-system/extensions/sapience/README.md",
-    "agent-system/extensions/sapience/context/project/sapience/README.md",
-    "agent-system/extensions/sapience/EXTENSION.md",
-    "agent-system/extensions/sapience/rules/sapience-write-path.md"
-  ],
-  "memory_candidates": [
-    {
-      "content": "general-implementation-agent.md's git-commit-phase.sh Plan Linkage Self-Check (exit 7) can fire from a genuinely benign concurrent plan revision, not only a genuinely stale/conflicting one: a concurrent aux dispatch revising the same plan file (e.g. to close a phase with a Reasoned Exclusions record the main dispatch was independently also closing) trips the same sentinel check even when the two writers' changes are purely additive and non-conflicting. The contract still requires stopping and handing off rather than continuing in the same dispatch -- the re-read is for the handoff's own accuracy, not a basis for overriding the stop.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git-commit-phase.sh", "Plan Linkage Self-Check", "exit 7", "concurrent dispatch", "plan revision sentinel"]
-    },
-    {
-      "content": "generate-context-line-counts.sh refuses to run directly from the agent-system source-store tree (its own '..' resolves to a bogus repo root there) and must be run from the deployed .claude/scripts/ copy instead, even when the files it is updating (index-entries.json) live in the source store -- the deployed script still edits the source-store JSON correctly; only the script's own invocation location is constrained.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/progress/phase-3-progress.json",
-      "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts.sh", "source store", "deployed tree", "index-entries.json", "Rule R"]
-    }
-  ],
-  "sapience_notes": [
-    {
-      "subject": "git-commit-phase.sh Plan Linkage Self-Check (exit 7) false-alarm case",
-      "predicate": "finding is",
-      "value": "The Plan Linkage Self-Check (exit 7 from git-commit-phase.sh) fires whenever a sentinel (.plan-revised.json) shows a plan revision at or after the committing dispatch's own dispatch_start_ts, regardless of whether the concurrent revision actually conflicts with the committing dispatch's own work. Observed a case where a concurrent aux dispatch (different dispatch_seq) revised the same plan file to add a plan-level decision that was purely additive and consistent with the main dispatch's own concurrent edits to a different section of the same file -- the check still fired and the contract still required stopping and handing off, even though a re-read confirmed no real conflict.",
-      "ko_type": "insight",
-      "confidence": 0.85,
-      "source_loc": ".claude/scripts/git-commit-phase.sh"
-    },
-    {
-      "subject": "Sapience extension registration surfaces for a new domain note",
-      "predicate": "finding is",
-      "value": "The sapience extension's context/project/sapience/README.md Loading Strategy table gives each domain note its own row, but the top-level extension README.md's File Inventory does not -- it groups all domain notes under one row for context/project/sapience/ that enumerates them by name in prose. Registering a new domain note therefore means appending to that prose list rather than adding a new table row, an asymmetry a mechanical check would need to account for separately per surface.",
-      "ko_type": "insight",
-      "confidence": 0.8,
-      "source_loc": "agent-system/extensions/sapience/README.md"
-    },
-    {
-      "subject": "Decision: stop at Phase 3 rather than continue to Phase 4 after exit 7",
-      "predicate": "decision is",
-      "value": "After the Plan Linkage Self-Check fired on Phase 3's closing commit and a re-read confirmed the concurrent plan revision was benign (additive, non-conflicting), chose to honor the contract's explicit instruction to return partial with a continuation_path rather than treating the benign-re-read finding as license to continue into Phase 4 in the same dispatch -- the contract's stop instruction is unconditional on the re-read's outcome, not a suggestion to use judgment.",
-      "ko_type": "insight",
-      "confidence": 0.85,
-      "source_loc": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md"
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 8,
   "metadata": {
     "session_id": "sess_1798258670_af34e6",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 3,
-    "phases_total": 4
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   }
 }
