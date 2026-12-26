@@ -1,5 +1,5 @@
 ---
-next_project_number: 931
+next_project_number: 934
 ---
 
 # TODO
@@ -13,8 +13,9 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,916,924,926 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
+| 1 | 718,808,813,815,830,887,891,905,916,924,926,931 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,928,929,932 | 887,924,926,931 | agent-system, cloud-offload, scribe |
+| 3 | 933 | 916,932 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -35,6 +36,9 @@ next_project_number: 931
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
+931 [NOT STARTED] — Key /slice series, landing mode and milestone landed-state on...
+  └─ 932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
+    └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -61,6 +65,76 @@ next_project_number: 931
 891 [PARTIAL] — Translation extension: validator, layering lint, verify hook,...
 
 ## Tasks
+
+### 933. Let a typed /slice push what it just built
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #932 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 932, Task 916
+
+**Description**: A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.
+
+WHAT.
+1. A typed `/slice --pr` already mints the series-scoped `push_slice_series` grant. Add the matching class for `--stack`: one grant for a non-force push of the line's own branch, bound to the commit the invocation fast-forwarded it to.
+2. `/slice` performs the pushes under those grants in the same invocation and reports each result. A refused or non-fast-forward push is reported with its remedy and never retried with force.
+3. The force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line.
+4. The rule text and the consent contract state the new exception. The guard stays the enforcer, and nothing but a typed `/slice` mints the grant.
+
+EDIT TARGETS: agent-system/extensions/git/hooks/please-grant.sh and scripts/tests/test-please-grant.sh; agent-system/extensions/core/hooks/guard-git-push.sh; agent-system/extensions/core/rules/pr-prohibition.md; agent-system/extensions/core/context/standards/push-consent-relay.md; agent-system/extensions/git/commands/slice.md (the push step only); agent-system/extensions/git/commands/please.md.
+
+DONE WHEN: a typed `/slice --stack` ends with the line pushed and no further typed line; an agent-issued or untyped invocation mints nothing and its push is refused; a force push, and a push of any other branch, are refused under the new grant; the grant suite covers all three.
+
+Removes: one typed line per stack landing and one per slice of a `--pr` series. Net: +120. No removal answers this need: the consent guard must stay, so the grant is added beside it.
+
+---
+
+### 932. Rewrite /slice around the two landing workflows, cut by commit range
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 931
+
+**Description**: commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.
+
+WHAT.
+1. Division by commit range is the default. Unsliced work on the work ref is read as consecutive ranges, one per completed milestone and one per completed task for work in no milestone; each range becomes one `cut_commit` slice. Measured case (sapience-app, 2026-12-26): three tasks in no milestone, 41 + 7 + 9 commits ahead of `dev`, which milestone derivation could not divide at all. Path-grain division through `narrow` stays available on request for ranges that interleave.
+2. One proposal, one approval. The prompts that remain are the approval of the division and the one question before requests are opened.
+3. A guard that only blocks local, reversible work becomes a printed note or is removed: the milestone-maturity refusal and the plan carve-out logic it needs, the default review-and-revise pass (kept behind a flag), and the bar as anything but a printed figure.
+4. Arms the two workflows do not use are removed once research confirms no caller: the goal grain, the prep-task arm, and the append and repair arms where a re-cut on the same line does the job. Script subcommands left with no caller go with them.
+5. The command text documents the two workflows end to end, in the order the operator performs them.
+
+EDIT TARGETS: agent-system/extensions/git/commands/slice.md; agent-system/extensions/git/scripts/slice-series.sh and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/git/README.md.
+
+DONE WHEN: from a work ref with a `pr` series in flight, `/slice --stack` against a second line proposes one slice per completed range, builds them and fast-forwards the local line, with no refusal and one approval; `/slice --pr` still builds a series; the command text is under 600 lines (target, not measured); every refusal that remains names the irreversible or outward action it protects.
+
+Removes: about 1,700 lines of command text and the script paths only the removed arms reach. Net: -1,500 or lower.
+
+---
+
+### 931. Key /slice series, landing mode and milestone landed-state on the landing line
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: /slice cannot run a PR series on one line and squash commits on another from one work branch. Make the landing line -- (work ref, target) -- the key for everything now keyed on the work ref alone, and record a milestone's landing per line.
+
+WHY (measured in sapience-app, 2026-12-26, on integration/work). One `pr` series was in flight against a release-line slice branch. `/slice --stack` for `dev` was refused by the series lock, and a no-flag run resolved `pr` from that series whatever target was chosen. The single per-repo last-used record would flip between the two lines. Eleven milestones read `ready` although their content was already on `dev`, because only the release-line series can close them; a `dev` cut would have redrafted all eleven and handed them a later task's edits to their files. `abandon` refused on eleven pushed branches with no request open.
+
+WHAT.
+1. Landing-mode resolution, the series lock and the remembered mode are keyed on (work ref, target). Two series from one work ref with different targets and different modes coexist; a lock binds only its own series.
+2. A milestone carries one landed record per line in place of one `review` state. `reconcile` records a landing on the line whose series landed it. A milestone already landed on a line contributes no slice and claims no path in a cut for that line. The roadmap closes a milestone only when it has landed on every line the repository declares. Research decides where lines are declared (a repo-level declaration naming each line's target and mode is the candidate) and how an existing single `review` state migrates.
+3. `abandon` refuses only for a slice with an open request. Pushed-but-unopened branches are listed with the delete line for each, and the local series is removed.
+
+EDIT TARGETS: agent-system/extensions/git/scripts/slice-series.sh (ss_cmd_landing_mode, ss_check_landing_mode, ss_cmd_reconcile, ss_cmd_abandon) and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh; core/scripts/milestone-review-handoff.sh; core/scripts/roadmap-integration.sh; core/scripts/validate-state.sh; core/context/standards/repo-level-declarations.md.
+
+DONE WHEN: the suite proves a `pr` series and a `squash` series build from one work ref against two targets with neither refusing the other; a milestone landed on one line is omitted from a draft for that line and still offered for the other; the roadmap shows it open until both land; `abandon` succeeds on a series with pushed branches and no request.
+
+Removes: the work-ref-keyed lock refusal, the single per-repo mode record and the single review state. Net: +150.
+
+---
 
 ### 930. Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants
 - **Status**: [COMPLETED]
