@@ -1343,9 +1343,9 @@
           "summary": "Four-phase sequential plan: author the page, test it on a clean profile and correct it, register it, redeploy and close."
         },
         {
-          "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-2-handoff-20261226T051117Z.md",
+          "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md",
           "type": "handoff",
-          "summary": "Phase 2 handoff: what was mechanically verified, and the exact live-write obstruction left for the user's decision."
+          "summary": "Phase 3 handoff: Phases 1-3 closed and committed; Plan Linkage Self-Check (exit 7) fired on a benign concurrent plan revision; next dispatch starts Phase 4 (redeploy and close)."
         }
       ],
       "next_artifact_number": 2,
