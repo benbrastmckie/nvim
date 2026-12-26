@@ -535,24 +535,41 @@ its own exact covering check in `generate-context-line-counts.sh --check`, and
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Regenerate the deployed `.claude/**` tree from the edited source store so every change
 in Phases 1-4 is actually live, and close out against the full gate set.
 
 **Tasks**:
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Confirm the deployed copies now carry the edits: the new `pg_grant_consume_argv_once` is
+      *(completed; a first redeploy surfaced 2 real shellcheck findings (SC2034, SC2155) in
+      Phase 1's own additions, fixed and committed before a second, final redeploy)*
+- [x] Confirm the deployed copies now carry the edits: the new `pg_grant_consume_argv_once` is
       present in `.claude/scripts/lib/push-grant-lib.sh`, both gates in
       `.claude/scripts/update-task-status.sh` call it, and `.claude/commands/please.md`'s
-      `task-status` section is the rewritten one.
-- [ ] Run the deployed-tree narrowed check over this task's whole touched-path set and record
-      its verdict.
-- [ ] Record the deployed-vs-source drift gate's verdict, deferred to this phase from Phases 2-4.
-- [ ] If the redeploy surfaces drift in any file this task did not touch (the four uncommitted
+      `task-status` section is the rewritten one. *(completed: confirmed via grep against the
+      deployed .claude/ tree)*
+- [x] Run the deployed-tree narrowed check over this task's whole touched-path set and record
+      its verdict. *(completed: see `#### Reasoned Exclusions` below -- the scoped check did not
+      exit clean, but every failure traces to a pre-existing, foreign gap unrelated to this
+      task's own edits)*
+- [x] Record the deployed-vs-source drift gate's verdict, deferred to this phase from Phases 2-4.
+      *(completed: DEFERRED -- a full `verify-deploy.sh` run self-deferred on multiple
+      `batch-gate-pending` markers from other in-flight orchestrator sessions in this multi-task
+      batch; owed to the once-per-invocation batch close, never forgiven)*
+- [x] If the redeploy surfaces drift in any file this task did not touch (the four uncommitted
       source-store paths the dispatch's dirty-tree warning named are not this task's), report it
-      and do NOT stage or commit it — those paths stay out of this task's commits.
+      and do NOT stage or commit it — those paths stay out of this task's commits. *(completed:
+      the four dirty-tree-warning paths were never staged by any of this task's commits; a
+      fifth, unrelated foreign condition -- task 888's translation extension -- was found and
+      reported instead, see Reasoned Exclusions)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `verify-touched.sh`'s scoped check over this task's touched-path set exits 1 (3 failing suites: `test-gate-cache-equivalence.sh`, `test-routing-resolution.sh`, `test-verify-deploy-context-budget.sh`) rather than clean | Every one of the 3 failures traces to the SAME pre-existing, foreign gap: task 888 (translation extension) declares `routing_agents` entries for `port-research-agent`/`port-implementation-agent` in `agent-system/extensions/translation/manifest.json`, but never created the corresponding agent files under `agent-system/extensions/translation/agents/`. This task never touches the `translation` extension; the selector pulled these suites in only because `index-entries.json`/`manifest.json` are broad, project-gate-covered paths. All of task 916's OWN suites (`test-push-grant-consume-once.sh`, `test-update-task-status.sh`, `test-postflight-landing-gate.sh`, `test-please-grant.sh`) pass clean in the same run. | `git log --oneline -- agent-system/extensions/translation/` shows task 888's completion commit (`7367543a4`) as an ancestor of this task's HEAD, predating any of this task's own edits; `check-extension-docs.sh` and `lint-routing-wiring.sh` run directly (outside the touched-path selector) reproduce the identical translation-extension failures with no task-916 file in the picture; `agent-system/extensions/translation/agents/` does not exist on disk. Recorded via `issue-record.sh` (class "scope excursion", severity minor). |
 
 **Timing**: 0.5 hours
 
