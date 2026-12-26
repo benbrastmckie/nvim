@@ -626,24 +626,24 @@ signatures"), so no cheaper tier covers this cross-cutting surface.
 
 ---
 
-### Phase 5: Redeploy and reconcile the derived surfaces [NOT STARTED]
+### Phase 5: Redeploy and reconcile the derived surfaces [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree matches the source store, every derived `line_count` is
 current, and the drift gates every earlier phase deferred report clean.
 
 **Tasks**:
 
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` to
       reconcile the `line_count` fields both `index-entries.json` files' edited entries moved
       across Phases 1, 2 and 3.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the whole deployed tree from the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the whole deployed tree from the
       source store.
-- [ ] Re-read the two `index-entries.json` files after regeneration and confirm no
+- [x] Re-read the two `index-entries.json` files after regeneration and confirm no
       registration-description `summary` reached by Phases 1-3's review conclusions is still
       inaccurate against the content as deployed.
-- [ ] Run the gate-3 drift check every earlier phase deferred here by name and confirm it reports
+- [x] Run the gate-3 drift check every earlier phase deferred here by name and confirm it reports
       clean now that the deployed tree carries this task's edits.
-- [ ] Confirm the deployed `slice-series.sh` exposes `series-find` and the keyed `landing-mode`
+- [x] Confirm the deployed `slice-series.sh` exposes `series-find` and the keyed `landing-mode`
       accessors -- a true read of the deployed copy, which only this phase can take.
 
 **Timing**: 1 hour
@@ -687,29 +687,29 @@ five entries are in the diff; any `summary` or `keywords` hunk means a hand edit
 
 ## Testing & Validation
 
-- [ ] **DONE WHEN clause 1**: the suite proves a `pr` series and a `squash` series build from one
+- [x] **DONE WHEN clause 1**: the suite proves a `pr` series and a `squash` series build from one
       work ref against two targets with neither refusing the other, and `series-find` resolves the
       right document and mode for each target (Phase 1).
-- [ ] **DONE WHEN clause 2, omission direction**: a milestone landed on one line is omitted from a
+- [x] **DONE WHEN clause 2, omission direction**: a milestone landed on one line is omitted from a
       draft for that line (Phase 4).
-- [ ] **DONE WHEN clause 2, offering direction**: the same milestone is still offered for the
+- [x] **DONE WHEN clause 2, offering direction**: the same milestone is still offered for the
       other line (Phase 4).
-- [ ] **DONE WHEN clause 3**: the roadmap shows that milestone open until both lines land, and
+- [x] **DONE WHEN clause 3**: the roadmap shows that milestone open until both lines land, and
       drops it once they have (Phase 4).
-- [ ] **DONE WHEN clause 4**: `abandon` succeeds on a series with pushed branches and no open
+- [x] **DONE WHEN clause 4**: `abandon` succeeds on a series with pushed branches and no open
       request, printing the delete line per slice (Phase 1).
-- [ ] No-declaration regression: with no `landing_lines` key, `reconcile`'s close behaviour, the
+- [x] No-declaration regression: with no `landing_lines` key, `reconcile`'s close behaviour, the
       rendered `specs/ROADMAP.md`, and `batch_admission_evaluate`'s output are all byte-identical
       to the starting commit's (Phases 2 and 4).
-- [ ] Legacy compatibility: a milestone carrying `review.state == "merged"` and no `landed[]`
+- [x] Legacy compatibility: a milestone carrying `review.state == "merged"` and no `landed[]`
       reads as landed on the first declared line at every consumer, with no migration pass
       (Phases 3 and 4).
-- [ ] Reset symmetry: a reopen or member-add drops `landed[]` on the same triggers that already
+- [x] Reset symmetry: a reopen or member-add drops `landed[]` on the same triggers that already
       drop `review`, and a `slice-series.sh`-shaped close fires neither (Phase 4).
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --quiet --only test-slice-series.sh,test-batch-admission-lib.sh,test-milestone-maturity-lib.sh,test-validate-state.sh,test-roadmap-generation.sh,test-milestone-review-handoff.sh,test-state-write-roadmap-regen.sh,test-orchestrate-conclusion-roadmap.sh,test-index-entries-schema.sh`
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --quiet --only test-slice-series.sh,test-batch-admission-lib.sh,test-milestone-maturity-lib.sh,test-validate-state.sh,test-roadmap-generation.sh,test-milestone-review-handoff.sh,test-state-write-roadmap-regen.sh,test-orchestrate-conclusion-roadmap.sh,test-index-entries-schema.sh`
       passes with zero failures (baseline at the starting commit: 9 passed, 0 failed).
-- [ ] `bash .claude/scripts/validate-state.sh --deep`: 0 FAIL, warning count unchanged at 1.
-- [ ] Gate 3 clean after the Phase 5 redeploy; the complete gate set discharged at the
+- [x] `bash .claude/scripts/validate-state.sh --deep`: 0 FAIL, warning count unchanged at 1.
+- [x] Gate 3 clean after the Phase 5 redeploy; the complete gate set discharged at the
       orchestration close.
 
 ## Artifacts & Outputs
