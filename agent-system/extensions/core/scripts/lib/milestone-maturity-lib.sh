@@ -213,6 +213,29 @@ def milestone_maturity_done_open($archive_obj; $active; $terminal):
       done: ( [$active[] | select(.status | IN($terminal[])) | .project_number]
               + [$archived[].project_number | select(IN($apnums[]) | not)] | unique ),
       open: [$active[] | select(.status | IN($terminal[]) | not) | .project_number] };
+
+# milestone_landed_on_line_jq($m; $declared_ids; $key) / milestone_landed_on_every_line_jq($m;
+# $declared_ids) -- the SAME per-line landing rule the bash functions milestone_landed_on_line /
+# milestone_landed_on_every_line (below, in this same file) implement, restated in jq for
+# roadmap-integration.shs one-pass MS_RENDER_JQ, which cannot shell out once per milestone
+# without breaking its single-jq-pass architecture. Keep both forms in step by construction --
+# a change to one rule (the direct landed[] match, or the legacy review.state=="merged",
+# landed[] empty, first-declared-line-only compatibility read) must land in both.
+#
+# milestone_landed_on_every_line_jq returns `null` (never `false`) on an empty $declared_ids --
+# jqs analogue of the bash functions "skipped" string, distinguishable from both `true` and
+# `false` by a caller using `== null` rather than truthy/falsy coercion.
+def milestone_landed_on_line_jq($m; $declared_ids; $key):
+  ($m.landed // []) as $landed
+  | if ($landed | any(.line == $key or .target == $key)) then true
+    elif ($landed | length) == 0 and (($m.review.state // "") == "merged")
+    then (($declared_ids | first) // null) == $key
+    else false
+    end;
+def milestone_landed_on_every_line_jq($m; $declared_ids):
+  if ($declared_ids | length) == 0 then null
+  else ($declared_ids | all(. as $k | milestone_landed_on_line_jq($m; $declared_ids; $k)))
+  end;
 '
 
 # _mml_terminal -- the same terminal-status literal roadmap-integration.sh's TERMINAL_JQ and

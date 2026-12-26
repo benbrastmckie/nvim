@@ -87,6 +87,11 @@ common_test_declare_subject "$READINESS_SRC"
 PENDING_SRC="$(common_test_resolve_subject "lib/pending-decision-lib.sh" "source-store" \
   "$DEPLOY_SCRIPTS_SRC/lib/pending-decision-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/pending-decision-lib.sh")" || exit 2
 common_test_declare_subject "$PENDING_SRC"
+# batch-admission-lib.sh (specs/931): roadmap-integration.sh now sources it directly for
+# batch_admission_landing_lines, the per-line render-drop widening's declared-id resolver.
+BATCH_ADMISSION_SRC="$(common_test_resolve_subject "lib/batch-admission-lib.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/lib/batch-admission-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/batch-admission-lib.sh")" || exit 2
+common_test_declare_subject "$BATCH_ADMISSION_SRC"
 
 PASSED=0
 FAILED=0
@@ -133,6 +138,7 @@ build_scratch() {
   cp "$CLASSIFY_SRC" "$scratch/.claude/scripts/lib/task-classification-lib.sh"
   cp "$READINESS_SRC" "$scratch/.claude/scripts/lib/task-readiness-lib.sh"
   cp "$PENDING_SRC" "$scratch/.claude/scripts/lib/pending-decision-lib.sh"
+  cp "$BATCH_ADMISSION_SRC" "$scratch/.claude/scripts/lib/batch-admission-lib.sh"
   chmod +x "$scratch/.claude/scripts/roadmap-integration.sh"
   echo "$scratch"
 }
@@ -877,6 +883,49 @@ if grep -qxF -- '  - M3: Merged and gone -- completed, ready to slice -- 1/1 tas
   common_test_pass "merged exit: the same milestone not yet merged stays at the top, marked completed"
 else
   common_test_fail "merged exit: an unmerged completed milestone should stay at the top ($(grep -F 'M3' "$scratch_unmerged/print.md" | tr '\n' ';'))"
+fi
+
+# ── specs/931: per-line render-drop widening, and the no-declaration byte-identity regression ──
+# A repository declaring TWO landing_lines: a completed milestone landed on only ONE of them
+# stays rendered (open half of the pair); landed on BOTH, it leaves the file -- the same
+# merged-exit shape above, now keyed on landed[] coverage rather than review.state.
+scratch_lines="$(build_scratch)"
+write_state_fixture_milestones "$scratch_lines"
+cat >"$scratch_lines/.claude-extensions.json" <<'EOF'
+{"landing_lines": [{"id": "dev", "remote": "", "branch": "dev", "mode": "squash"}, {"id": "release", "remote": "", "branch": "release", "mode": "pr"}]}
+EOF
+jq '(.roadmap_milestones[] | select(.id == "M3")).review = {"state": "none"}
+    | (.roadmap_milestones[] | select(.id == "M3")).landed = [{"line": "dev", "target": "/dev", "series": "s1", "at": "2026-12-01"}]' \
+  "$scratch_lines/specs/state.json" >"$scratch_lines/specs/state.json.new" \
+  && mv "$scratch_lines/specs/state.json.new" "$scratch_lines/specs/state.json"
+run_ri "$scratch_lines" --print >"$scratch_lines/print.md" 2>/dev/null
+if grep -qxF -- '  - M3: Merged and gone -- completed, ready to slice -- 1/1 tasks done' "$scratch_lines/print.md" \
+    && [[ -z "$(line_of "$scratch_lines/print.md" "## M3: Merged and gone")" ]]; then
+  common_test_pass "per-line render-drop: a milestone landed on only one of two declared lines stays at the top, marked completed"
+else
+  common_test_fail "per-line render-drop: M3 landed on one of two lines should stay rendered ($(grep -F 'M3' "$scratch_lines/print.md" | tr '\n' ';'))"
+fi
+
+jq '(.roadmap_milestones[] | select(.id == "M3")).landed += [{"line": "release", "target": "/release", "series": "s2", "at": "2026-12-01"}]' \
+  "$scratch_lines/specs/state.json" >"$scratch_lines/specs/state.json.new" \
+  && mv "$scratch_lines/specs/state.json.new" "$scratch_lines/specs/state.json"
+run_ri "$scratch_lines" --print >"$scratch_lines/print.md" 2>/dev/null
+if ! grep -qF 'M3' "$scratch_lines/print.md" && ! grep -qF 'Merged and gone' "$scratch_lines/print.md"; then
+  common_test_pass "per-line render-drop: landed on BOTH declared lines leaves the file entirely"
+else
+  common_test_fail "per-line render-drop: M3 landed on both lines should appear nowhere ($(grep -F -e 'M3' -e 'Merged and gone' "$scratch_lines/print.md" | tr '\n' ';'))"
+fi
+
+# No-declaration byte-identity regression: the SAME fixture, with NO .claude-extensions.json at
+# all, renders byte-identical to the pre-existing (pre-specs/931) merged-exit fixture above --
+# landing_lines never declared means the per-line conjunct is omitted entirely.
+scratch_nolines="$(build_scratch)"
+write_state_fixture_milestones "$scratch_nolines"
+run_ri "$scratch_nolines" --print >"$scratch_nolines/print.md" 2>/dev/null
+if diff -q "$scratch_ms/print.md" "$scratch_nolines/print.md" >/dev/null 2>&1; then
+  common_test_pass "no-declaration regression: an undeclaring repository's rendered output is byte-identical to the pre-specs/931 fixture's own rendered output"
+else
+  common_test_fail "no-declaration regression: expected byte-identical output with no landing_lines declared" "$(diff "$scratch_ms/print.md" "$scratch_nolines/print.md")"
 fi
 
 # done_ids: the SAME "not yet merged, every member done" shape, but with its member already

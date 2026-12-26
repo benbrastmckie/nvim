@@ -3410,6 +3410,16 @@ ss_cmd_reconcile() {
 
   local -a report_lines=()
   local -a merged_ids=()
+  # merged_id_series/_remote/_branch -- the landing-line info for each merged id, keyed by
+  # milestone id (a slice's own `id` is the milestone id it was cut from). Populated inside the
+  # series-document loop below, alongside merged_ids, so the milestone-closing block can resolve
+  # each candidate's landing line without a second pass over specs/.orchestration/slices/*.json.
+  # If the SAME id somehow merges in more than one document in one invocation, the LAST one
+  # processed wins -- an edge case the schema does not forbid but that this task's own fixtures
+  # never construct, so last-write-wins is a documented simplification, not a tested contract.
+  local -A merged_id_series=()
+  local -A merged_id_remote=()
+  local -A merged_id_branch=()
 
   local f
   for f in "${doc_files[@]}"; do
@@ -3436,8 +3446,10 @@ ss_cmd_reconcile() {
     SS_TARGET_COMMIT="$target_commit"
     SS_WORK_COMMIT="$work_commit"
 
-    local series_id=""
+    local series_id="" doc_remote="" doc_branch=""
     series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
+    doc_remote="$(printf '%s' "$SS_DOC" | jq -r '.target.remote // empty')"
+    doc_branch="$(printf '%s' "$SS_DOC" | jq -r '.target.branch // empty')"
 
     local -a ids=()
     mapfile -d '' -t ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
@@ -3483,7 +3495,12 @@ ss_cmd_reconcile() {
           report_lines+=("SLICE ${series_id} ${id} marked merged via=${via}")
         fi
       fi
-      [ "$state" = "merged" ] && merged_ids+=("$id")
+      if [ "$state" = "merged" ]; then
+        merged_ids+=("$id")
+        merged_id_series["$id"]="$series_id"
+        merged_id_remote["$id"]="$doc_remote"
+        merged_id_branch["$id"]="$doc_branch"
+      fi
     done
 
     [ "$doc_changed" -eq 1 ] && printf '%s\n' "$SS_DOC" >"$f"
@@ -3545,12 +3562,22 @@ ss_cmd_reconcile() {
     fi
   done
 
-  # Milestone closing: only reached when at least one merged slice id exists to test, and only
-  # when a state.json is present at all -- a repository with neither has nothing to close.
-  local -a close_ids=()
+  # Milestone landing/closing: only reached when at least one merged slice id exists to test,
+  # and only when a state.json is present at all -- a repository with neither has nothing to
+  # land or close. `candidate_ids` is the SAME full-membership-done predicate this subcommand
+  # has always used (unchanged); what changes is what happens to each candidate once found:
+  # EVERY candidate gets a landed[] entry recorded for the line its own series' target
+  # resolves to (D4: the declared line's own id, or the literal <remote>/<branch> for a
+  # free-entry target), and only the subset whose landed[] (after this write) covers EVERY
+  # declared line actually closes (`milestone_landed_on_every_line`, skipped -- never vacuously
+  # true or false -- when this repository declares no landing_lines at all, in which case every
+  # candidate closes exactly as today).
+  local -a candidate_ids=()
   if [ "${#merged_ids[@]}" -gt 0 ] && [ -f "specs/state.json" ]; then
     # shellcheck source=lib/milestone-maturity-lib.sh disable=SC1091
     source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
+    # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
+    source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 
     local archive_file="specs/archive/state.json"
     [ -f "$archive_file" ] || archive_file="/dev/null"
@@ -3580,28 +3607,97 @@ ss_cmd_reconcile() {
     ' "specs/state.json" 2>/dev/null)"
 
     if [ -n "$candidates_json" ] && [ "$candidates_json" != "null" ]; then
-      mapfile -t close_ids < <(printf '%s' "$candidates_json" | jq -r '.[]' 2>/dev/null)
+      mapfile -t candidate_ids < <(printf '%s' "$candidates_json" | jq -r '.[]' 2>/dev/null)
     fi
   fi
 
-  if [ "${#close_ids[@]}" -gt 0 ]; then
-    local close_ids_json="" today="" session_id=""
-    close_ids_json="$(printf '%s\n' "${close_ids[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+  if [ "${#candidate_ids[@]}" -gt 0 ]; then
+    local today="" session_id="" declared_lines_json=""
     today="$(common_timestamp_date)"
     session_id="$(common_session_id)"
+    declared_lines_json="$(batch_admission_landing_lines .)"
+    [ -n "$declared_lines_json" ] || declared_lines_json="[]"
+
+    # upd_json -- {"<milestone id>": {"line", "target", "series", "at"}}, one entry per
+    # candidate, built from this invocation's own merged_id_series/_remote/_branch (populated
+    # inside the series-document loop above). D4: `line` is the declared landing_lines entry
+    # whose remote/branch match this target, or the literal "<remote>/<branch>" verbatim for a
+    # free-entry target the declaration does not name.
+    local upd_json="{}"
+    local cid
+    for cid in "${candidate_ids[@]}"; do
+      [ -n "$cid" ] || continue
+      local c_series="${merged_id_series[$cid]:-}" c_remote="${merged_id_remote[$cid]:-}" c_branch="${merged_id_branch[$cid]:-}"
+      [ -n "$c_branch" ] || continue
+      local c_target="${c_remote}/${c_branch}"
+      local c_line=""
+      c_line="$(printf '%s' "$declared_lines_json" | jq -r --arg r "$c_remote" --arg b "$c_branch" '
+        (map(select(.remote == $r and .branch == $b)) | .[0].id) // empty' 2>/dev/null)"
+      [ -n "$c_line" ] || c_line="$c_target"
+      upd_json="$(printf '%s' "$upd_json" | jq -c --arg id "$cid" --arg line "$c_line" --arg target "$c_target" \
+        --arg series "$c_series" --arg at "$today" \
+        '.[$id] = {"line": $line, "target": $target, "series": $series, "at": $at}' 2>/dev/null)"
+    done
+
+    # covered_ids -- the subset of candidate_ids whose landed[] array, AFTER this invocation's
+    # own update above is folded in, covers every declared line (or every candidate, when this
+    # repository declares no landing_lines at all -- milestone_landed_on_every_line's own
+    # "skipped" verdict is read as "the conjunct is omitted", never as vacuously true or false,
+    # so every candidate closes exactly as before this mechanism existed).
+    local -a covered_ids=()
+    local probe_decl_ids=""
+    probe_decl_ids="$(printf '%s' "$declared_lines_json" | jq -c '[.[].id]' 2>/dev/null)"
+    [ -n "$probe_decl_ids" ] || probe_decl_ids="[]"
+    for cid in "${candidate_ids[@]}"; do
+      [ -n "$cid" ] || continue
+      local u_json="" covered=""
+      u_json="$(printf '%s' "$upd_json" | jq -c --arg id "$cid" '.[$id] // null' 2>/dev/null)"
+      covered="$(jq -r --arg id "$cid" --argjson u "${u_json:-null}" --argjson decl "$probe_decl_ids" '
+        ( (.roadmap_milestones // [])[] | select((.id | tostring) == $id) ) as $m
+        | ($m.landed // []) as $existing
+        | (if $u == null then $existing else ([$existing[] | select(.line != $u.line)] + [$u]) end) as $newlanded
+        | if ($decl | length) == 0 then "true"
+          else (($decl - ($newlanded | map(.line))) | length == 0 | tostring) end
+      ' "specs/state.json" 2>/dev/null)"
+      [ "$covered" = "true" ] && covered_ids+=("$cid")
+    done
+    local covered_ids_json=""
+    covered_ids_json="$(printf '%s\n' "${covered_ids[@]:-}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+
+    local upd_ids_json=""
+    upd_ids_json="$(printf '%s' "$upd_json" | jq -c 'keys')"
+
+    # ONE state-write.sh call, per the task's own constraint: never a second write for the
+    # close transition. Every candidate's landed[] is appended-or-updated (by its own `line`
+    # key, so a repeat landing on the same line updates in place rather than accumulating
+    # duplicates); the covered subset ALSO gets progress.status = "closed". No `review` write
+    # at all -- reconcile stops writing review = {"state": "merged", ...}; the value stays in
+    # the enum for a store already carrying it, read as the legacy compatibility case by
+    # milestone_landed_on_line / milestone_landed_on_every_line (milestone-maturity-lib.sh).
     if bash "${SCRIPT_DIR}/state-write.sh" \
-      '(.roadmap_milestones[] | select((.id|tostring) as $i | $ids | index($i) != null)).progress.status = "closed"
-       | (.roadmap_milestones[] | select((.id|tostring) as $i | $ids | index($i) != null)).review = {"state": "merged", "updated": $today}' \
+      '(.roadmap_milestones[] | select((.id|tostring) as $i | $upd_ids | index($i) != null)) |=
+         ( . as $m
+           | ($upd[($m.id|tostring)]) as $u
+           | ($m.landed // []) as $existing
+           | (if $u == null then $existing else ([$existing[] | select(.line != $u.line)] + [$u]) end) as $newlanded
+           | ($m | .landed = $newlanded) )
+       | (.roadmap_milestones[] | select((.id|tostring) as $i | $closed_ids | index($i) != null)).progress.status = "closed"' \
       --session-id "$session_id" \
-      --argjson ids "$close_ids_json" --arg today "$today" \
+      --argjson upd "$upd_json" --argjson upd_ids "$upd_ids_json" --argjson closed_ids "$covered_ids_json" \
       --regen-todo >/dev/null 2>&1; then
+      for cid in "${candidate_ids[@]}"; do
+        [ -n "$cid" ] || continue
+        local reported_line=""
+        reported_line="$(printf '%s' "$upd_json" | jq -r --arg id "$cid" '.[$id].line // empty' 2>/dev/null)"
+        [ -n "$reported_line" ] && report_lines+=("MILESTONE ${cid} landed on ${reported_line}")
+      done
       local mid
-      for mid in "${close_ids[@]}"; do
+      for mid in "${covered_ids[@]:-}"; do
         [ -n "$mid" ] || continue
         report_lines+=("MILESTONE ${mid} closed")
       done
     else
-      echo "WARNING: slice-series.sh: reconcile: state-write.sh failed; milestone close(s) not persisted this invocation" >&2
+      echo "WARNING: slice-series.sh: reconcile: state-write.sh failed; milestone landing/close(s) not persisted this invocation" >&2
     fi
   fi
 

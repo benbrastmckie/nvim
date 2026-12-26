@@ -509,7 +509,7 @@ Phase 4.
 
 ---
 
-### Phase 4: Per-line landing writes, the roadmap render and the validator clause [NOT STARTED]
+### Phase 4: Per-line landing writes, the roadmap render and the validator clause [COMPLETED]
 
 **Goal**: `reconcile` records a landing on the line whose series landed it, closes a milestone
 only once it has landed on every declared line, the renderer holds it open until then, the
@@ -517,52 +517,52 @@ validator's clause (o) becomes landed-aware, and a reopen or member-add resets a
 
 **Tasks**:
 
-- [ ] In `ss_cmd_reconcile`'s milestone block, resolve the landing line for each series whose
+- [x] In `ss_cmd_reconcile`'s milestone block, resolve the landing line for each series whose
       merged slice ids match a milestone: its declared `id` where the resolved target matches a
       `landing_lines` entry (via `batch_admission_landing_lines`), the literal
       `<remote>/<branch>` otherwise.
-- [ ] Record the landing: extend the single `state-write.sh --regen-todo` jq program to append or
+- [x] Record the landing: extend the single `state-write.sh --regen-todo` jq program to append or
       update one `landed[]` entry per `(milestone, line)` pair, at most one entry per line, with a
       repeat landing on the same line updating in place. Do **not** add a second `state-write.sh`
       call -- the existing invocation already batches every close into one write.
-- [ ] Stop writing `review = {"state": "merged", "updated": ...}` from `reconcile`. Record in a
+- [x] Stop writing `review = {"state": "merged", "updated": ...}` from `reconcile`. Record in a
       comment that the value stays in the enum for stores already carrying it, read as the
       compatibility case by Phase 3's predicate.
-- [ ] Add `milestone_landed_on_every_line` as a conjunct of `reconcile`'s close-candidate filter.
+- [x] Add `milestone_landed_on_every_line` as a conjunct of `reconcile`'s close-candidate filter.
       With no declared lines the predicate reports **skipped** and the conjunct is omitted
       entirely, so an undeclaring repository closes exactly as today.
-- [ ] Print one report line per recorded landing (`MILESTONE <id> landed on <line>`), distinct from
+- [x] Print one report line per recorded landing (`MILESTONE <id> landed on <line>`), distinct from
       the existing `MILESTONE <id> closed` line, so a landing without a close is visible.
-- [ ] Change `roadmap-integration.sh`'s render-drop condition (the
+- [x] Change `roadmap-integration.sh`'s render-drop condition (the
       `select((.complete and .review_state == "merged") | not)` filter) to drop a completed
       milestone only once its `landed[]` covers every declared line, reading
       `review.state == "merged"` with no `landed[]` as the compatibility case. With no declared
       lines, the rendered output must be byte-identical to the starting commit's.
-- [ ] Add the landed-aware successor to `validate-state.sh`'s Check 13 clause (o): keep the
+- [x] Add the landed-aware successor to `validate-state.sh`'s Check 13 clause (o): keep the
       existing `active` + `review.state == "merged"` warning for legacy stores, and add a warning
       for a `closed` milestone whose `landed[]` does not cover every declared line, and for a
       `landed[]` entry naming a line the declaration does not recognise.
-- [ ] **Separately from the landing write**: extend `state-write.sh`'s milestone-staleness reset
+- [x] **Separately from the landing write**: extend `state-write.sh`'s milestone-staleness reset
       so the two triggers that already drop the whole `review` key (reopen from `closed`;
       gaining a member not in the pre-transform batches union) additionally drop every `landed[]`
       entry, printing one stderr line per reset naming the milestone and the trigger. Decisions D5
       states the deadlock this closes. This is its own task item, not a tail of the write above:
       it edits a different file, fires on a different trigger, and needs its own fixture.
-- [ ] **Suite, omission direction**: assert a milestone with a `landed[]` entry for line A is
+- [x] **Suite, omission direction**: assert a milestone with a `landed[]` entry for line A is
       reported landed on A by `milestone_landed_on_line` and is omitted from the candidate set a
       cut for A would consume.
-- [ ] **Suite, offering direction of the same pair**: assert the same milestone is still reported
+- [x] **Suite, offering direction of the same pair**: assert the same milestone is still reported
       *not* landed on line B and is still offered for a cut against B.
-- [ ] **Suite**: with two declared lines and one landed, `reconcile` records the landing, does
+- [x] **Suite**: with two declared lines and one landed, `reconcile` records the landing, does
       **not** close the milestone, and the regenerated `specs/ROADMAP.md` still shows it; after the
       second line lands, `progress.status` becomes `closed` and the milestone leaves the rendered
       file.
-- [ ] **Suite**: a no-declaration regression case asserting `reconcile`'s close behaviour and the
+- [x] **Suite**: a no-declaration regression case asserting `reconcile`'s close behaviour and the
       rendered `specs/ROADMAP.md` are byte-identical to the starting commit's.
-- [ ] **Suite**: a `test-state-write-roadmap-regen.sh` fixture for the `landed[]` reset on each of
+- [x] **Suite**: a `test-state-write-roadmap-regen.sh` fixture for the `landed[]` reset on each of
       the two triggers, and a negative case proving a `slice-series.sh`-shaped close (status to
       `closed`, `landed[]` appended, no member change) satisfies neither trigger and is untouched.
-- [ ] **Suite**: a `test-validate-state.sh` fixture per new clause-(o) warning, plus a negative
+- [x] **Suite**: a `test-validate-state.sh` fixture per new clause-(o) warning, plus a negative
       case for a correctly-landed closed milestone.
 
 **Timing**: 3.5 hours

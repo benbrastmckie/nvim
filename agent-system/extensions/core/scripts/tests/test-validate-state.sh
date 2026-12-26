@@ -776,6 +776,63 @@ JSON
   c13_nested active-no-review-clean '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [1], "description": "x"}]}]'
   c13_expect "an active milestone with no review at all" clean
 
+  # ---- landed-aware successor to clause (o) (specs/931) ----
+  # c13_nested_declared NAME MILESTONES_JSON LANDING_LINES_JSON : like c13_nested, but nests
+  # state.json under specs/ (the production shape batch_admission_landing_lines resolves
+  # against: .claude-extensions.json sits at specs/'s own parent) and writes the given
+  # landing_lines declaration there. Reuses c13_nested's fixed four-task active_projects/archive
+  # shape by composing the same JSON inline rather than re-deriving it.
+  c13_nested_declared() {
+    local milestones="$2" lines="$3" d="$WORKDIR/c13d-$1"
+    mkdir -p "$d/specs/archive"
+    cat > "$d/specs/archive/state.json" <<'JSON'
+{"archived_projects": [{"project_number": 9, "project_name": "old", "status": "completed"}], "completed_projects": []}
+JSON
+    cat > "$d/specs/state.json" <<JSON
+{
+  "next_project_number": 20,
+  "active_projects": [
+    {"project_number": 1, "project_name": "a", "status": "not_started", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z"},
+    {"project_number": 2, "project_name": "b", "status": "completed", "task_type": "general",
+     "created": "2026-01-01T00:00:00Z", "last_updated": "2026-01-01T00:00:00Z"}
+  ],
+  "roadmap_milestones": $milestones
+}
+JSON
+    printf '{"landing_lines": %s}' "$lines" > "$d/.claude-extensions.json"
+    out=$(bash "$C13_VALIDATOR" "$d/specs/state.json" 2>&1)
+    rc=$?
+  }
+  _two_lines='[{"id": "dev", "remote": "", "branch": "dev", "mode": "squash"}, {"id": "release", "remote": "", "branch": "release", "mode": "pr"}]'
+
+  # A CLOSED milestone whose landed[] covers only one of two declared lines: fires, naming the
+  # missing line.
+  c13_nested_declared closed-partial-landed \
+    '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "closed", "closed": "2026-02-01"}, "landed": [{"line": "dev", "target": "/dev", "series": "s1", "at": "2026-02-01"}], "batches": []}]' \
+    "$_two_lines"
+  c13_expect "closed milestone landed on only one of two declared lines" fire \
+    'roadmap_milestones\[0\]\.progress\.status is closed but landed\[\] does not cover every declared landing line \(missing: release\)'
+
+  # A CLOSED milestone whose landed[] covers BOTH declared lines: clean.
+  c13_nested_declared closed-fully-landed \
+    '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "closed", "closed": "2026-02-01"}, "landed": [{"line": "dev", "target": "/dev", "series": "s1", "at": "2026-02-01"}, {"line": "release", "target": "/release", "series": "s2", "at": "2026-02-01"}], "batches": []}]' \
+    "$_two_lines"
+  c13_expect "closed milestone landed on both declared lines" clean
+
+  # A landed[] entry naming a line that matches neither a declared id nor its own target (a
+  # stale reference -- a renamed/removed declaration or a hand edit): fires. The legitimate
+  # free-entry shape (line == target, e.g. a cut against an undeclared branch) stays clean.
+  c13_nested_declared landed-stale-line \
+    '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "closed", "closed": "2026-02-01"}, "landed": [{"line": "dev", "target": "/dev", "series": "s1", "at": "2026-02-01"}, {"line": "retired-line", "target": "/some-branch", "series": "s9", "at": "2026-02-01"}, {"line": "release", "target": "/release", "series": "s2", "at": "2026-02-01"}], "batches": []}]' \
+    "$_two_lines"
+  c13_expect "a landed[] entry naming a stale line neither declared nor equal to its own target" fire \
+    'roadmap_milestones\[0\]\.landed\[\] names line "retired-line" \(target /some-branch\), which is neither a declared landing_lines id nor the literal target'
+  c13_nested_declared landed-free-entry-clean \
+    '[{"id": "M1", "title": "T", "aim": "A", "progress": {"status": "active"}, "landed": [{"line": "/feature-x", "target": "/feature-x", "series": "s1", "at": "2026-02-01"}], "batches": [{"task_ids": [1], "description": "x"}]}]' \
+    "$_two_lines"
+  c13_expect "a free-entry landed[] entry (line == target) is never the stale-line finding" clean
+
   # A wholly-pruned batch (task_ids empty, every member already in done_ids) is never the
   # "empty or missing task_ids array" finding -- that batch is done, not empty.
   c13_nested wholly-pruned '[{"id": "M1", "title": "T", "aim": "A", '"$_ms_open"', "batches": [{"task_ids": [], "done_ids": [2], "description": "x"}]}]'

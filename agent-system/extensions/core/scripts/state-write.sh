@@ -154,13 +154,20 @@
 # non-`--init` write to a store carrying `roadmap_milestones` pays for it): INSIDE the same
 # mutex, AFTER the caller's own jq transform and BEFORE the atomic replace, this script compares
 # each milestone's PRE-transform review/progress/membership against its POST-transform shape.
-#   - Review reset: a milestone whose `review.state` was exactly `merged` before the write, and
-#     which either (a) had `progress.status == "closed"` before and does not now (reopened), or
-#     (b) gained a member not present in its pre-transform batches union (even an already-
-#     completed one), has its whole `review` key dropped. One line prints to stderr per reset,
-#     naming the milestone id and which trigger fired. A `slice-series.sh`-shaped close (status
-#     to `closed`, `review` set to `merged`, no member change) satisfies neither trigger and is
-#     untouched -- this is a RESET, never a re-author of the value an operator or agent set.
+#   - Review/landed reset: a milestone whose `review.state` was exactly `merged` before the
+#     write, OR which carried at least one `landed[]` entry before the write (specs/931: the
+#     per-line landing mechanism; `ss_cmd_reconcile` no longer ever writes `review.state ==
+#     "merged"`, so `landed_any` is the live trigger for a store closed through it), and which
+#     either (a) had `progress.status == "closed"` before and does not now (reopened), or (b)
+#     gained a member not present in its pre-transform batches union (even an already-completed
+#     one), has its whole `review` key AND its whole `landed` key dropped. One line prints to
+#     stderr per reset, naming the milestone id and which trigger fired. A
+#     `slice-series.sh`-shaped close (status to `closed`, `landed[]` appended, no member change)
+#     satisfies neither trigger and is untouched -- this is a RESET, never a re-author of a
+#     value an operator or agent set. Without this reset, a milestone that lands on line A and
+#     then gains a new member would keep A's stale `landed[]` entry forever: neither closed (the
+#     new member reopens it structurally) nor render-dropped, yet omitted from every future A
+#     cut by the per-line filter -- the new member's content could never land on A again.
 #   - Terminal-member prune: unconditionally, on every such write (not gated to a transition that
 #     happened in THIS write), any `batches[].task_ids` member whose CURRENT `active_projects`
 #     status is `completed`/`abandoned`/`expanded` moves into a sibling `batches[].done_ids`
@@ -1102,6 +1109,7 @@ if [ "$IS_DEFAULT_TARGET" = true ] && [ "$INIT_MODE" = false ]; then
            [ (.roadmap_milestones // [])[] |
              { id: (.id | tostring),
                review_state: (.review.state // "none"),
+               landed_any: ((((.landed // []) | length) > 0)),
                status: (.progress.status // ""),
                member_ids: ([ (.batches // [])[] | (.task_ids // [])[] ] | unique | sort),
                done_ids: ([ (.batches // [])[] | (.done_ids // [])[] ] | unique | sort) } ]
@@ -1294,7 +1302,11 @@ fi
 if [ "$ROADMAP_PRE_PROJECTION" != '[]' ]; then
   ROADMAP_RESET_IDS="$(jq -c -n --argjson pre "$ROADMAP_PRE_PROJECTION" --slurpfile stage "$STAGE_FILE" '
     ($stage[0]) as $staged |
-    [ $pre[] | select(.review_state == "merged") | . as $p |
+    # specs/931: widened from review_state == "merged" alone, since ss_cmd_reconcile no longer
+    # ever writes that value -- a milestone closed through the per-line landing mechanism has
+    # landed_any true and review_state "none". Either signal alone is enough to mean "this
+    # milestone was closed by a mechanism this reset must be able to unwind".
+    [ $pre[] | select(.review_state == "merged" or .landed_any) | . as $p |
       ( ($staged.roadmap_milestones // [])[] | select((.id | tostring) == $p.id) ) as $m |
       select($m != null) |
       ( [ ($m.batches // [])[] | (.task_ids // [])[] ] | unique | sort ) as $post_members |
@@ -1322,7 +1334,11 @@ if [ "$ROADMAP_PRE_PROJECTION" != '[]' ]; then
       if ((. // []) | length) == 0 then . else
         map(
           (.id | tostring) as $mid |
-          (if ($reset_ids | index($mid)) != null then del(.review) else . end)
+          # specs/931: landed[] drops on the SAME two triggers as review above -- a reopen or a
+          # gained member makes a stale landing record block every future cut for the line(s)
+          # it names, since the per-line filter reads a surviving landed[] entry as "already
+          # landed, omit from this cut" regardless of how the milestone reopened underneath it.
+          (if ($reset_ids | index($mid)) != null then del(.review, .landed) else . end)
           | ($pre_members[$mid] // null) as $pre_ids
           | .batches |= (
               if ((. // []) | length) == 0 then . else
@@ -1367,7 +1383,7 @@ if [ "$ROADMAP_PRE_PROJECTION" != '[]' ]; then
   # STAGE_FILE so the printed member list is exactly what moved).
   while IFS=$'\t' read -r _rm_id _rm_trigger; do
     [ -n "$_rm_id" ] || continue
-    echo "state-write.sh: milestone ${_rm_id}: dropped carried-over merged review (${_rm_trigger})" >&2
+    echo "state-write.sh: milestone ${_rm_id}: dropped carried-over merged review and any landed[] entries (${_rm_trigger})" >&2
   done < <(printf '%s' "$ROADMAP_RESET_IDS" | jq -r '.[] | [.id, .trigger] | @tsv')
 
   while IFS=$'\t' read -r _pr_id _pr_members; do

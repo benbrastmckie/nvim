@@ -70,6 +70,11 @@ source "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh"
 # active_projects, or absent from active_projects and present in the archive); this script no
 # longer derives it inline. See that file's header for the shared def's contract.
 source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
+# batch-admission-lib.sh's batch_admission_landing_lines resolves this repository's declared
+# landing_lines (specs/931) -- the per-line render-drop widening in MS_RENDER_JQ below needs the
+# declared id set once, in the shell pre-pass, the same way build_readiness_json/
+# build_decisions_json already resolve their own one-shot inputs before the one jq pass runs.
+source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 # task-readiness-lib.sh is the SOLE computation of "can this task run" in the system; this
 # script consumes it rather than re-expressing the predicate in jq. Its own caller contract
 # requires task-classification-lib.sh (is_terminal_status) sourced first and STATE_FILE set
@@ -420,6 +425,8 @@ def milestone_line($indent):
         gate: ($m.gate // ""),
         status: ($m.progress.status // "planned"),
         review_state: ($m.review.state // "none"),
+        landed_covered: milestone_landed_on_every_line_jq($m; $declared_lines),
+        landed_any: ((($m.landed // []) | length) > 0),
         batches: $bs,
         t: ($members | length),
         t_done: $t_done,
@@ -433,9 +440,27 @@ def milestone_line($indent):
             gate_unmet: (.complete
                          and ((($m.gate // "") | length) > 0)
                          and ((($m.gate_evidence // []) | length) == 0)) } ] as $ms_all
-# A completed milestone leaves the file entirely once its review state is merged, so completed
-# lines do not pile up at the top either.
-| [ $ms_all[] | select((.complete and .review_state == "merged") | not) ] as $ms
+# A completed milestone leaves the file entirely once it has LANDED ON EVERY DECLARED LINE
+# (specs/931), not merely once its review state is merged. Two sub-cases, both folded into
+# $landed_signal below:
+#   - declared landing_lines exist (landed_covered is true/false, never null): landed_covered
+#     IS the signal -- milestone_landed_on_every_line_jq already resolves the legacy
+#     review.state=="merged"-with-no-landed[]-at-all compatibility case internally, so no
+#     separate OR-branch is needed here.
+#   - no landing_lines declared (landed_covered is null -- the per-line conjunct is OMITTED
+#     entirely, never evaluated as vacuously true or false): fall back to "has reconcile
+#     recorded ANYTHING for this milestone" -- landed_any (ss_cmd_reconcile writes a landed[]
+#     entry, keyed on the literal <remote>/<branch>, for EVERY close after this mechanism
+#     landed, declared lines or not -- D4) OR the legacy review_state=="merged" (a store closed
+#     before this mechanism existed, which never wrote landed[] at all). Either signal alone is
+#     sufficient; this is what keeps an undeclaring repository render-drop behaviour byte
+#     identical both for a store closed before this mechanism existed and for one closed after.
+| [ $ms_all[]
+    | . + { landed_signal:
+              (if .landed_covered == null
+               then (.landed_any or .review_state == "merged")
+               else .landed_covered end) } ] as $ms_all
+| [ $ms_all[] | select((.complete and .landed_signal) | not) ] as $ms
 | [ $ms[] | select(.complete | not) ] as $ms_open
 | ( (.primary_goals // [])
     | if type == "array" then
@@ -622,9 +647,23 @@ render_milestone_file() {
   decisions_json="$(build_decisions_json)" || decisions_json='{}'
   [[ -z "$decisions_json" ]] && decisions_json='{}'
 
+  # declared_lines_json -- this repository's own declared landing_lines ids, resolved once here
+  # (the same one-shot-input-before-the-one-jq-pass pattern readiness_json/decisions_json above
+  # already follow), for MS_RENDER_JQ's per-line render-drop widening (specs/931).
+  # batch_admission_landing_lines itself already fails open to nothing declared (empty stdout);
+  # the explicit emptiness check below avoids feeding that empty string to jq, which would
+  # otherwise error on empty input rather than degrading to "[]".
+  local declared_lines_raw="" declared_lines_json=""
+  declared_lines_raw="$(batch_admission_landing_lines "$PROJECT_ROOT")"
+  if [[ -n "$declared_lines_raw" ]]; then
+    declared_lines_json="$(printf '%s' "$declared_lines_raw" | jq -c '[.[].id]' 2>/dev/null)"
+  fi
+  [[ -n "$declared_lines_json" ]] || declared_lines_json='[]'
+
   plan="$(jq -r --slurpfile arch "$arch_file" --argjson terminal "$TERMINAL_JQ" \
     --argjson readiness "$readiness_json" \
     --argjson decisions "$decisions_json" \
+    --argjson declared_lines "$declared_lines_json" \
     --arg sentinel "$ROADMAP_GENERATED_SENTINEL" "$MS_RENDER_JQ" "$STATE_PATH")"
 
   local kind a b c

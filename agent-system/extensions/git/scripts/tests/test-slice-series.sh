@@ -3931,17 +3931,25 @@ repo="$(make_reconcile_repo)"
 install_reconcile_milestone_state "$repo"
 run_ss "$repo" reconcile
 reconcile_slice_line="$(printf '%s' "$LAST_OUT" | grep -F "SLICE s1 m1 marked merged" || true)"
+reconcile_landed_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 landed on " || true)"
 reconcile_milestone_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
 reconcile_doc_state="$(jq -r '.slices[0].state' "$repo/specs/.orchestration/slices/s1.json" 2>/dev/null)"
 reconcile_progress_status="$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json" 2>/dev/null)"
-reconcile_review_state="$(jq -r '.roadmap_milestones[0].review.state' "$repo/specs/state.json" 2>/dev/null)"
-if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -n "$reconcile_milestone_line" ] \
+reconcile_review_state="$(jq -r '.roadmap_milestones[0].review.state // "none"' "$repo/specs/state.json" 2>/dev/null)"
+reconcile_landed_count="$(jq -r '.roadmap_milestones[0].landed // [] | length' "$repo/specs/state.json" 2>/dev/null)"
+# This repository declares no landing_lines (make_reconcile_repo/install_reconcile_milestone_state
+# write no .claude-extensions.json), so reconcile's close conjunct is SKIPPED and the milestone
+# closes exactly as before this mechanism existed -- the one difference being the landing is now
+# recorded via landed[] rather than review = {"state": "merged", ...}, which reconcile no longer
+# writes at all (its value stays in the enum only for a store already carrying it).
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$reconcile_slice_line" ] && [ -n "$reconcile_landed_line" ] \
+  && [ -n "$reconcile_milestone_line" ] \
   && [ "$reconcile_doc_state" = "merged" ] && [ "$reconcile_progress_status" = "closed" ] \
-  && [ "$reconcile_review_state" = "merged" ] \
+  && [ "$reconcile_review_state" = "none" ] && [ "$reconcile_landed_count" = "1" ] \
   && [ -f "$repo/specs/ROADMAP.md" ] && ! grep -qF "Reconcile Fixture Milestone" "$repo/specs/ROADMAP.md"; then
-  common_test_pass "reconcile: a squash-landed slice is marked merged and its fully-terminal milestone is closed (progress.status + review.state) by one invocation, with ROADMAP.md regenerated and the milestone no longer rendered"
+  common_test_pass "reconcile: a squash-landed slice is marked merged and its fully-terminal milestone is closed (progress.status, landed[], no review write) by one invocation, with ROADMAP.md regenerated and the milestone no longer rendered"
 else
-  common_test_fail "reconcile: squash-land + close case" "exit=${LAST_CODE} out=${LAST_OUT} doc_state=${reconcile_doc_state} progress=${reconcile_progress_status} review=${reconcile_review_state}"
+  common_test_fail "reconcile: squash-land + close case" "exit=${LAST_CODE} out=${LAST_OUT} doc_state=${reconcile_doc_state} progress=${reconcile_progress_status} review=${reconcile_review_state} landed_count=${reconcile_landed_count}"
 fi
 
 # -----------------------------------------------------------------------
@@ -3961,6 +3969,71 @@ if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "RECONCILE nothing stale" ] \
   common_test_pass "reconcile: a second invocation prints the nothing-stale line and leaves state.json, ROADMAP.md, and the series document byte-identical"
 else
   common_test_fail "reconcile: second-invocation no-op case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# reconcile (931): a repository declaring TWO landing_lines. Landing on one declared line
+# records landed[] and does NOT close the milestone (one of two declared lines still unlanded);
+# specs/ROADMAP.md still shows it. Landing on the second line too closes it, and it leaves the
+# rendered file.
+# -----------------------------------------------------------------------
+repo="$(make_reconcile_repo)"
+install_reconcile_milestone_state "$repo"
+cat >"$repo/.claude-extensions.json" <<EOF
+{"landing_lines": [
+  {"id": "dev", "remote": "", "branch": "${BRANCH_TARGET}", "mode": "squash"},
+  {"id": "release", "remote": "", "branch": "${BRANCH_TARGET}2", "mode": "pr"}
+]}
+EOF
+run_ss "$repo" reconcile
+rc_landed_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 landed on dev" || true)"
+rc_closed_line="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+rc_status_one="$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json")"
+rc_landed_one="$(jq -c '.roadmap_milestones[0].landed' "$repo/specs/state.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$rc_landed_line" ] && [ -z "$rc_closed_line" ] \
+  && [ "$rc_status_one" = "planned" ] \
+  && [ "$rc_landed_one" = '[{"line":"dev","target":"/'"${BRANCH_TARGET}"'","series":"s1","at":"'"$(common_timestamp_date 2>/dev/null || date -u +%Y-%m-%d)"'"}]' ] \
+  && [ -f "$repo/specs/ROADMAP.md" ] && grep -qF "Reconcile Fixture Milestone" "$repo/specs/ROADMAP.md"; then
+  common_test_pass "reconcile (two declared lines): landing on dev records landed[] without closing, and ROADMAP.md still shows the milestone"
+else
+  common_test_fail "reconcile two-line landing-without-closing case" "exit=${LAST_CODE} out=${LAST_OUT} status=${rc_status_one} landed=${rc_landed_one}"
+fi
+
+# Build and land the SECOND declared line (release) against a second target branch, from the
+# SAME work ref -- this is also DONE WHEN clause 1's own coexistence proof, reused here rather
+# than re-derived, since a second series against a second target from the same work ref is
+# exactly what this phase's own reconcile consumer needs to exercise.
+git -C "$repo" branch "${BRANCH_TARGET}2" "$BRANCH_TARGET"
+git -C "$repo" checkout -q "${BRANCH_TARGET}2"
+mkdir -p "$repo/sliceM"
+echo one >"$repo/sliceM/f1.txt"
+git -C "$repo" add sliceM >/dev/null 2>&1
+git -C "$repo" commit -q -m "squash land m1 on the second line" >/dev/null 2>&1
+git -C "$repo" checkout -q "$BRANCH_WORK"
+cat >"$repo/specs/.orchestration/slices/s2.json" <<EOF
+{
+  "series_id": "s2",
+  "target": {"remote": "", "branch": "${BRANCH_TARGET}2", "commit": ""},
+  "work_ref": {"name": "${BRANCH_WORK}", "commit": ""},
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "m1", "title": "Reconcile Fixture Milestone", "paths": ["sliceM/*"], "depends_on": [], "over_bar_reason": "", "state": "open"}
+  ]
+}
+EOF
+run_ss "$repo" reconcile
+rc_landed_line2="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 landed on release" || true)"
+rc_closed_line2="$(printf '%s' "$LAST_OUT" | grep -F "MILESTONE m1 closed" || true)"
+rc_status_two="$(jq -r '.roadmap_milestones[0].progress.status' "$repo/specs/state.json")"
+rc_landed_two_count="$(jq -r '.roadmap_milestones[0].landed | length' "$repo/specs/state.json")"
+if [ "$LAST_CODE" -eq 0 ] && [ -n "$rc_landed_line2" ] && [ -n "$rc_closed_line2" ] \
+  && [ "$rc_status_two" = "closed" ] && [ "$rc_landed_two_count" = "2" ] \
+  && [ -f "$repo/specs/ROADMAP.md" ] && ! grep -qF "Reconcile Fixture Milestone" "$repo/specs/ROADMAP.md"; then
+  common_test_pass "reconcile (two declared lines): landing on the SECOND declared line closes the milestone and drops it from ROADMAP.md"
+else
+  common_test_fail "reconcile two-line close-after-both-land case" "exit=${LAST_CODE} out=${LAST_OUT} status=${rc_status_two} landed_count=${rc_landed_two_count}"
 fi
 rm -rf "$repo"
 

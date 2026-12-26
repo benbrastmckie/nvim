@@ -1384,6 +1384,13 @@ fi
 #       edited around it, and the remedy is a single write through state-write.sh (which
 #       clears it as an unconditional side effect of its own locked transform), never a hand
 #       edit of the review key.
+#   (o-landed) landed-aware successor (specs/931), gated on at least one declared landing_lines
+#       id existing at all: a CLOSED milestone whose landed[] does not cover every declared
+#       line WARNs, naming the missing line(s); and a landed[] entry whose line is neither a
+#       currently-declared id nor equal to its own target (the legitimate D4 free-entry shape)
+#       WARNs as a likely stale declaration rename/removal or a hand edit. Both are additive to
+#       clause (o) above, which keeps its own legacy warning for a store with no landed[] at
+#       all.
 #
 # Flat shape -- roadmap_batches[i], the shape of a store that has not run
 # scripts/migrate-roadmap-to-milestones.sh:
@@ -1411,6 +1418,24 @@ if [[ -f "$_c13_archive" ]]; then
   _c13_archive_args=(--slurpfile __c13_archive_raw "$_c13_archive")
 else
   _c13_archive_args=(--argjson __c13_archive_raw '[]')
+fi
+# _c13_declared_lines -- this repository's own declared landing_lines ids (specs/931), resolved
+# once here for the landed-aware clause-(o) successor below. batch-admission-lib.sh is sourced
+# lazily, scoped to this one check, rather than promoted to this script's top-level source list,
+# since no other check in this file needs it. Fails open to "[]" on every absence shape, which
+# is what keeps the clause's two new WARN conditions silent in an undeclaring repository.
+_c13_declared_lines='[]'
+if [[ -f "${SCRIPT_DIR}/lib/batch-admission-lib.sh" ]]; then
+  # shellcheck source=lib/batch-admission-lib.sh disable=SC1091
+  . "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
+  # .claude-extensions.json lives at repo root -- one level ABOVE specs/, never inside it --
+  # so the declaration root is specs/'s own parent, not $_c13_state_dir itself.
+  _c13_decl_root="$(dirname "$_c13_state_dir")"
+  _c13_raw_lines="$(batch_admission_landing_lines "$_c13_decl_root")"
+  if [[ -n "$_c13_raw_lines" ]]; then
+    _c13_declared_lines="$(printf '%s' "$_c13_raw_lines" | jq -c '[.[].id]' 2>/dev/null)"
+    [[ -n "$_c13_declared_lines" ]] || _c13_declared_lines='[]'
+  fi
 fi
 _check13_prog='
 def is_terminal: . == "completed" or . == "abandoned" or . == "expanded";
@@ -1477,6 +1502,25 @@ def member_status($id): ($act[$id | tostring] // $arch[$id | tostring] // null);
     (if (($m.progress.status // "") == "active") and (($m.review.state // "") == "merged")
      then ["\($mp).progress.status is active but review.state is merged (state-write.sh resets this on a reopen or a member add; this store needs one write through it to clear the stale combination)"]
      else [] end)
+    +
+    # Landed-aware successor to clause (o) (specs/931): a CLOSED milestone whose landed[] does
+    # not cover every declared landing_lines id is stale -- either closed by code that predates
+    # this mechanism, or closed while a declaration changed underneath it. Gated on at least one
+    # declared line existing at all: with none declared the per-line conjunct never applied to
+    # this close in the first place, so there is nothing to compare landed[] against.
+    (if $closed and (($__c13_declared_lines | length) > 0)
+        and (($__c13_declared_lines - (($m.landed // []) | map(.line))) | length > 0)
+     then ["\($mp).progress.status is closed but landed[] does not cover every declared landing line (missing: \(($__c13_declared_lines - (($m.landed // []) | map(.line))) | join(", ")))"]
+     else [] end)
+    +
+    # A landed[] entry whose line is NEITHER a currently-declared landing_lines id NOR equal to
+    # its own target is not the ordinary free-entry case (D4: a free-entry target legitimately
+    # has line == target) -- it is a stale reference, most likely a declaration later renamed or
+    # removed out from under an existing recorded landing, or a hand edit.
+    ([ ($m.landed // [])[]
+       | select((.line as $ln | ($__c13_declared_lines | index($ln)) == null) and (.line != .target))
+       | "\($mp).landed[] names line \"\(.line)\" (target \(.target)), which is neither a declared landing_lines id nor the literal target -- likely a renamed/removed declaration or a hand edit"
+     ])
     +
     ([
       range(0; ($m.batches // []) | length) as $j |
@@ -1556,7 +1600,7 @@ def member_status($id): ($act[$id | tostring] // $arch[$id | tostring] // null);
   + $goal_direct
   + ($dup_gids | map("goal id \"\(.)\" appears in more than one primary_goals entry"))
 )[]'
-check13_findings=$(jq -r "${_c13_archive_args[@]}" "$_check13_prog" "$STATE_FILE" 2>/dev/null)
+check13_findings=$(jq -r "${_c13_archive_args[@]}" --argjson __c13_declared_lines "$_c13_declared_lines" "$_check13_prog" "$STATE_FILE" 2>/dev/null)
 if [[ -z "$check13_findings" ]]; then
   log_pass "Check 13: roadmap entries are well-formed (or absent/empty)"
 else

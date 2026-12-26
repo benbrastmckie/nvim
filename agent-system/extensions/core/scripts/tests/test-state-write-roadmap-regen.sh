@@ -336,7 +336,7 @@ EOF
 reset_roadmap_fixture
 out9="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R1")).progress.status = "active"' \
   --session-id "sess_case9" 2>&1)"
-if echo "$out9" | grep -q 'milestone R1: dropped carried-over merged review (reopened)' \
+if echo "$out9" | grep -qF 'milestone R1: dropped carried-over merged review and any landed[] entries (reopened)' \
     && [ "$(jq '(.roadmap_milestones[] | select(.id == "R1")) | has("review")' "$STATE_FILE")" = "false" ]; then
   pass "9: reopening a merged milestone drops its carried-over review and names the trigger"
 else
@@ -351,7 +351,7 @@ jq '.roadmap_milestones[0].progress.status = "closed" | .active_projects += [{"p
 out10="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R1")).batches[0].task_ids += [15]' \
   --session-id "sess_case10" 2>&1)"
 r1_after="$(jq -c '.roadmap_milestones[] | select(.id == "R1")' "$STATE_FILE")"
-if echo "$out10" | grep -q 'milestone R1: dropped carried-over merged review (gained member)' \
+if echo "$out10" | grep -qF 'milestone R1: dropped carried-over merged review and any landed[] entries (gained member)' \
     && [ "$(echo "$r1_after" | jq 'has("review")')" = "false" ] \
     && [ "$(echo "$r1_after" | jq -c '.batches[0].done_ids')" = "[15]" ]; then
   pass "10: a member add to a merged milestone resets even when the added member is already completed"
@@ -482,6 +482,77 @@ if [ "$expected18" = "$actual18" ]; then
   pass "18: a write touching no milestone leaves the store identical outside the caller's own change"
 else
   fail "18: a no-milestone write should change nothing beyond the caller's filter (expected: $expected18, got: $actual18)"
+fi
+
+# ─── specs/931: landed[] reset on the SAME two triggers that already reset review ───────────
+# reset_roadmap_fixture_landed -- an R6 milestone shaped like R1 above but carrying landed[]
+# (the per-line landing mechanism's own record) instead of review.state == "merged", since
+# ss_cmd_reconcile no longer ever writes the latter. landed_any (not review_state == "merged")
+# is this milestone's own live reset trigger.
+reset_roadmap_fixture_landed() {
+  cat > "$STATE_FILE" <<'EOF'
+{
+  "next_project_number": 20,
+  "roadmap_milestones": [
+    {"id": "R6", "title": "Closed and landed", "aim": "Stay omitted when unchanged.",
+     "progress": {"status": "closed"},
+     "landed": [{"line": "dev", "target": "/dev", "series": "s1", "at": "2026-12-01"}],
+     "batches": [{"task_ids": [1, 2], "description": "Fixture batch"}]}
+  ],
+  "active_projects": [
+    {"project_number": 1, "project_name": "p1", "status": "completed", "counter": 0},
+    {"project_number": 2, "project_name": "p2", "status": "implementing", "counter": 0}
+  ]
+}
+EOF
+}
+
+# Case 19: reopening a landed (never-merged-review) milestone drops its carried-over landed[],
+# naming the trigger -- the same reset the review-bearing case above already proves, now for the
+# review-less, landed-only shape reconcile actually produces after this mechanism landed.
+reset_roadmap_fixture_landed
+out19="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R6")).progress.status = "active"' \
+  --session-id "sess_case19" 2>&1)"
+if echo "$out19" | grep -qF 'milestone R6: dropped carried-over merged review and any landed[] entries (reopened)' \
+    && [ "$(jq '(.roadmap_milestones[] | select(.id == "R6")) | has("landed")' "$STATE_FILE")" = "false" ]; then
+  pass "19: reopening a landed-only milestone drops its carried-over landed[] and names the trigger"
+else
+  fail "19: reopen should drop landed[] on a review-less milestone (out: $out19)"
+fi
+
+# Case 20: gaining a member on a closed, landed milestone drops landed[] too -- the deadlock
+# D5 names: without this, the new member's content could never land on line "dev" again,
+# since the per-line filter would keep reading the stale landed[] entry as already-landed.
+reset_roadmap_fixture_landed
+jq '.active_projects += [{"project_number": 15, "project_name": "p15", "status": "completed", "counter": 0}]' \
+  "$STATE_FILE" >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+out20="$(bash "$SW" '(.roadmap_milestones[] | select(.id == "R6")).batches[0].task_ids += [15]' \
+  --session-id "sess_case20" 2>&1)"
+r6_after="$(jq -c '.roadmap_milestones[] | select(.id == "R6")' "$STATE_FILE")"
+if echo "$out20" | grep -qF 'milestone R6: dropped carried-over merged review and any landed[] entries (gained member)' \
+    && [ "$(echo "$r6_after" | jq 'has("landed")')" = "false" ]; then
+  pass "20: a member add to a landed-only milestone drops landed[] and names the trigger"
+else
+  fail "20: the gained-member case should drop landed[] (out: $out20, r6: $r6_after)"
+fi
+
+# Case 21 (negative): a slice-series.sh-shaped close that APPENDS a landed[] entry (status ->
+# closed, landed[] grows, no member change) must satisfy NEITHER trigger -- this is the write
+# the reset exists to leave alone, never to unwind.
+reset_roadmap_fixture_landed
+jq '(.roadmap_milestones[] | select(.id == "R6")).progress.status = "active"
+    | (.roadmap_milestones[] | select(.id == "R6")).landed = []' \
+  "$STATE_FILE" >"$STATE_FILE.new" && mv "$STATE_FILE.new" "$STATE_FILE"
+out21="$(bash "$SW" '
+  (.roadmap_milestones[] | select(.id == "R6")).progress.status = "closed"
+  | (.roadmap_milestones[] | select(.id == "R6")).landed = [{"line": "release", "target": "/release", "series": "s2", "at": "2026-12-25"}]
+' --session-id "sess_case21" 2>&1)"
+r6_landed_after="$(jq -c '.roadmap_milestones[] | select(.id == "R6").landed' "$STATE_FILE")"
+if [ "$r6_landed_after" = '[{"line":"release","target":"/release","series":"s2","at":"2026-12-25"}]' ] \
+    && ! echo "$out21" | grep -q 'milestone R6:'; then
+  pass "21: a slice-series.sh-shaped close that appends landed[] leaves it intact -- the close itself never triggers the reset"
+else
+  fail "21: a bare close/landing-append must not trigger the reset (landed: $r6_landed_after, out: $out21)"
 fi
 
 echo ""
