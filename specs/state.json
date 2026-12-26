@@ -1173,12 +1173,12 @@
     {
       "project_number": 679,
       "project_name": "sapience_collaborator_setup_for_plain_claude_code",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "description": "Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.\n\nEFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; the hooks it documents already exist, and the clean-profile run is a one-off test.",
       "topic": "sapience",
       "created": "2026-11-21T00:07:46Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T04:33:26Z",
       "dependencies": [],
       "audit_verdict": {
         "proposal": {
@@ -1320,21 +1320,51 @@
         "degradations_count": 45
       },
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/sapience/EXTENSION.md",
         "agent-system/extensions/sapience/README.md",
+        "agent-system/extensions/sapience/context/project/sapience/README.md",
+        "agent-system/extensions/sapience/context/project/sapience/domain/collaborator-setup.md",
         "agent-system/extensions/sapience/index-entries.json",
-        "__WHOLE_TREE__"
+        "agent-system/extensions/sapience/rules/sapience-write-path.md",
+        "specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md"
       ],
-      "session_id": "sess_1796530985_5c3d63",
+      "session_id": "sess_1798258670_af34e6",
       "artifacts": [
         {
           "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
           "type": "report",
           "summary": "Research on the minimal, documented, tested path for a plain-Claude-Code collaborator (no agent-system extension loader) to contribute to a Sapience-linked project: confirms claude mcp add / portable ${VAR}-expanded .mcp.json shapes, the committed-project.json-only commit boundary, the portable five-hook settings snippet, and flags the REPO_LINK_FOR-gated search-verify gap plus the sapience-write-path.md write-tool-prescription tension for the plan phase to resolve."
+        },
+        {
+          "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md",
+          "type": "plan",
+          "summary": "Four-phase sequential plan: author the page, test it on a clean profile and correct it, register it, redeploy and close."
         }
       ],
       "next_artifact_number": 2,
       "title": "Sapience collaborator setup for plain Claude Code",
-      "dependency_rationale": {}
+      "dependency_rationale": {},
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; both questions the research report deferred (the write-path-rule tension and the verify-step observable) are resolved under Decisions, and no further research, revision, or division is needed.",
+        "evidence": [
+          "validate-artifact.sh passes with 0 warnings",
+          "plan-file-scope-harvest.sh harvests all 9 declared paths including the __WHOLE_TREE__ sentinel",
+          "suite_selection_select measured once per phase over each phase's whole Files to modify set for the Tier Justification lines",
+          "Re-derived at plan time: 14 instruction-surface .md files under the sapience source store, 5 of which name one of the four governed MCP write tools"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-26T04:33:26Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_name": "guard_derived_percentage_claims",
@@ -2657,7 +2687,7 @@
     {
       "project_number": 891,
       "project_name": "translation_equivalence_contract_and_validator",
-      "status": "not_started",
+      "status": "planning",
       "task_type": "meta",
       "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
       "description": "Build every executable part of the translation extension under `agent-system/extensions/translation/`, then load it, redeploy and verify it end to end.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `translation-verify.sh` and both lints run at the verification stage of every `typescript:port` dispatch.\n\nTask 888 writes the prose and manifest; this record adds what runs. Design: the closed record `port_pipeline_and_translation_extension_design`; a disagreement is a finding to record.\n\nPARTS, in order.\n- 891, case-list contract and validator: `context/contracts/port-equivalence-case-list.md`, `scripts/port-case-list-validate.sh` and its suite. The suite passes with both negative controls; a conforming list passes and the same list with one subtotal altered fails with the offending suite named.\n- 892 (archived), layering lint: `scripts/port-layering-lint.sh` and its suite, implementing the import-direction invariant in `module-map-schema.md`. The suite passes with all three negative controls; a map with one upward import exits non-zero and names that exact edge.\n- 894 (archived), phase sizing and verify hook: `context/project/translation/patterns/port-phase-sizing.md`; `scripts/translation-verify.sh`, declared as the `verification` hook. Its first action invokes the base extension's `typescript-verify.sh` explicitly, because hooks do not chain across a dependency; then it runs both lints, reports per sub-check, and never reports a pass when nothing was configured. Its suite asserts the delegation happened.\n- 893 (archived), agents and skills: `agents/port-research-agent.md`, `agents/port-implementation-agent.md`, `skills/skill-port-research/SKILL.md`, `skills/skill-port-implementation/SKILL.md`, the `EXTENSION.md` mapping rows (still at most 60 lines) and `opencode-agents.json`. `lint-agent-contracts.sh` passes, with a recorded ruling for each of its four curated arrays, including each reasoned exclusion.\n- 895 (archived), load and verify: load through the picker or `deploy-headless.sh`, recording whether the typescript dependency auto-loaded; redeploy; then record each check as observed, a check not run as not run: docs check clean, `EXTENSION.md` within 60 lines after merge, every index `line_count` matching the deployed file, the claudemd, index and opencode merges landed, a live routing resolution through all three phases, a live hook resolution selecting this extension's hook, and whether the type form 888 adopted survived.\n\nDONE WHEN. All three suites pass, the agent-contract lint passes, and the load step's checks are recorded with `verify-deploy.sh` run at or after the redeploy. Before-and-after timings of that stage, the base `typescript-verify.sh` alone against this hook delegating to it, are recorded, with a check that the base hook's verdicts are unchanged.",
@@ -2695,7 +2725,7 @@
       ],
       "artifacts": [],
       "created": "2026-12-18T01:21:07Z",
-      "last_updated": "2026-12-24T17:25:21Z",
+      "last_updated": "2026-12-26T04:18:22Z",
       "audit_verdict": {
         "proposal": {
           "id": "translation_equivalence_contract_and_validator",
@@ -2730,7 +2760,13 @@
           "timestamp": "2026-12-18T08:18:12Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 0
+      },
+      "session_id": "sess_1798258670_af34e6_891"
     },
     {
       "project_number": 896,
@@ -3391,7 +3427,7 @@
     {
       "project_number": 916,
       "project_name": "make_the_completion_consent_path_clearable_in_session",
-      "status": "completed",
+      "status": "partial",
       "task_type": "meta",
       "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
       "description": "Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `update-task-status.sh` runs at every preflight and postflight and `please-grant.sh` on every user prompt; the refusal-message remedy alone costs nothing at runtime.\n\nDEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled \"Non-Git Open Form (`task-status`): No Execution From This Command\", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.\n\nDEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.\n\nVERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.\n\nCandidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.\n\nCONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.\n\nDONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write. Where the gate sequence or the grant hook changes, before-and-after timings of each are recorded, with a check that their verdicts are unchanged: every existing refusal still refuses.\n\nDEFECT 3 — the hold-lift path compounds Defect 1, measured live 2026-12-24. Lifting a `[HOLD]`\nis itself free: `preflight <N> unhold <session_id>` carries no grant requirement and restores\n`prior_status` without consulting PHASE 0.4. The dead end arrives one step later, because a held\nimplement-phase task restores to `implementing`, and the write that finishes it is exactly the\nfinalizing `postflight <N> implement` the two defects above already block. So an operator who\nonly wants to retire a held task whose work is fully landed must clear a consent gate that was\ndesigned to stop a dispatched implementer from completing a task mid-flight — a case that cannot\narise here, since the hold is being lifted precisely because the phases are closed. The status\nmodel's own claim in CLAUDE.md, that resuming a held task costs \"at most one interactive\nacceptance ... never a hand-run script\", holds for ADMITTING one dispatch\n(`orchestrate-admit-held-task.sh` is the interactive path) and has no counterpart for LIFTING.\nThat asymmetry, not the gate's existence, is the defect.\n\nA FOURTH REMEDY THE REFUSAL MESSAGE DOES NOT NAME, verified end to end. PHASE 0.4's refusal text\nnames three routes: the `/please task-status` mint (unusable per Defect 1, and self-defeating per\nDefect 2), the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` hatch (which an agent must not\nset), and the `preflight ... --file-scope-add` no-transition call (which performs no completion).\nIt omits `reconcile-task-status.sh <N> <session_id>`, which is itself one of the enumerated\nlegitimate lead-side issuers and sets the cooperative signal at its own call sites. Measured on a\nreal stuck task: with status `implementing`, 5 of 5 phases closed and the work committed, a direct\n`postflight <N> implement` refused at PHASE 0.4, while `reconcile-task-status.sh <N> <session_id>`\npromoted `implementing -> completed` cleanly, having first verified phase accounting (5/5 closed),\nthe deploy-overlap check, and the landing proof (2 commits, 3 paths) before writing. No hatch, no\nlaundered signal, no grant.\n\nPRECONDITION, stated so this remedy is not overclaimed: that promotion fired because a summary\nartifact existed for the task — reconcile's own trigger is \"status=implementing but summary\nexists, replaying postflight\". A task with phases closed but no summary written is not reached by\nthis route, so naming it in the refusal message must carry that precondition with it. Adding this\none line to PHASE 0.4's refusal text is the cheapest candidate on this task's list: it changes no\nmechanism, weakens no gate, and converts the message from naming only routes that cannot work to\nnaming one that does.",
@@ -3432,7 +3468,7 @@
         }
       ],
       "created": "2026-12-23T22:16:40Z",
-      "last_updated": "2026-12-26T01:01:13Z",
+      "last_updated": "2026-12-26T02:09:51Z",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against live code re-derived during planning, with every phase's suite baseline measured green at the starting commit; no further research, revision, or division needed.",
