@@ -13,8 +13,8 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 437,640,679,718,808,813,815,818,830,833,887,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
-| 2 | 883,891,925,928,929 | 679,887,924,926 | agent-system, cloud-offload, scribe, ... |
+| 1 | 437,640,718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -43,10 +43,6 @@ next_project_number: 931
 833 [NOT STARTED] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-
-### Sapience
-
-679 [IMPLEMENTING] — Sapience collaborator setup for plain Claude Code
 
 ### Cloud Offload
 
@@ -799,8 +795,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 ---
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #679 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 679, Task 888
@@ -1140,13 +1135,14 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 ---
 
 ### 679. Sapience collaborator setup for plain Claude Code
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md]
 - **Plan**: [679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md]
 - **Handoff**: [679_sapience_collaborator_setup_for_plain_claude_code/handoffs/phase-3-handoff-20261226T055415Z.md]
+- **Summary**: [679_sapience_collaborator_setup_for_plain_claude_code/summaries/01_sapience-collaborator-setup-summary.md]
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
 

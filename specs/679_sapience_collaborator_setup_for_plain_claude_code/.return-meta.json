@@ -1,10 +1,101 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/summaries/01_sapience-collaborator-setup-summary.md",
+      "summary": "Final implementation summary: the collaborator-setup page, its clean-profile pass, its five-surface registration, and the redeploy that closes the task, with the two user-ratified exclusions and the pre-existing translation-extension verification gap both named."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed Phase 4 (Redeploy and Close): re-read .claude-extensions.json, ran deploy-headless.sh, confirmed the new collaborator-setup note and its merged index entry in the deployed tree, ran the scoped verify-touched.sh obligation (42/44 passed, 2 failures traced entirely to the unrelated translation extension), committed only this task's own paths, and wrote the task's final implementation summary. All four plan phases are now closed."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md",
+    "specs/679_sapience_collaborator_setup_for_plain_claude_code/summaries/01_sapience-collaborator-setup-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When verify-touched.sh --task-dir ... <path> resolves a large multi-suite run and one or two suites fail, check the per-extension breakdown (check-extension-docs.sh's Summary table, lint-routing-wiring.sh --verbose's per-line FAIL attribution) before assuming the touched path caused it -- a single declared path's suite resolution commonly pulls in a repo-wide suite that fails for an entirely different, concurrently-developed extension's gap (observed: translation extension's missing agents/port-research-agent.md and agents/port-implementation-agent.md, unrelated to this task's .claude-extensions.json touch).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/summaries/01_sapience-collaborator-setup-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "suite resolution",
+        "check-extension-docs.sh",
+        "false attribution",
+        "concurrent extension"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's RESULT=landed_verify_red (exit 3) is distinct from a failed deploy: the regenerated tree and .claude-extensions.json are still written; only its internal fast-gate check (verify-deploy.sh --skip-slow) failed. Treat it as 'deploy landed, verify separately' rather than retrying the deploy or assuming the redeploy itself rolled back.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/summaries/01_sapience-collaborator-setup-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "deploy-headless.sh",
+        "landed_verify_red",
+        "verify-deploy.sh",
+        "redeploy",
+        "exit code"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh fast-gate failures attributable to a concurrently-developed sibling extension",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's internal verify-deploy.sh --skip-slow fast-gate run failed 2 of 43 checks (doc-lint, routing-wiring lint) during this task's Phase 4 redeploy, but both failures traced entirely to the unrelated translation extension (a sibling task's in-progress manifest.json declaring routing_agents port-research-agent/port-implementation-agent and a scripts/translation-verify.sh hook that do not exist on disk yet, already committed at HEAD before this dispatch began). check-extension-docs.sh's per-extension Summary table showed sapience itself PASS throughout. A deploy-headless.sh verify-red result under a multi-task batch is not automatically attributable to the dispatch that triggered the redeploy.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "verify-touched.sh suite resolution for a single declared path can pull in unrelated repo-wide suites",
+      "predicate": "finding is",
+      "value": "Running verify-touched.sh --task-dir ... .claude-extensions.json resolved to a 44-suite run (42 passed, 2 failed), including test-routing-resolution.sh and test-verify-deploy-context-budget.sh, both of which assert against the whole repository's extension manifests rather than against .claude-extensions.json's own content. The 2 failures traced entirely to the translation extension's own gap, not to anything this task's edit introduced. verify-touched.sh's suite resolution is keyed off declared gate/suite coverage for the named path, not per-file content diffing, so a narrow declared path can still resolve a wide-reaching suite set.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh RESULT=landed_verify_red is a separable outcome from the deploy itself",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh exited 3 with RESULT=landed_verify_red while still having written the regenerated deployed tree and rewritten .claude-extensions.json correctly (confirmed: the deployed collaborator-setup.md note was byte-identical to the source-store file, and the merged index.json entry was present). The 'landed' and 'verify' halves of its result are independent -- a verify-red outcome does not imply the redeploy failed or needs retrying, only that its own fast-gate check found something (which may be unrelated to the triggering task's own files).",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "Sapience extension's 5-surface registration chain survived redeploy cleanly",
+      "predicate": "finding is",
+      "value": "After a 3-phase registration sequence (index-entries.json entry, README.md inventory row, context README.md loading-strategy row, EXTENSION.md context-pointer bullet, sapience-write-path.md sanctioned-discussion bullet and moved governed-surface counts) spanning three separate dispatches, check-extension-docs.sh reported '[sapience] OK' immediately after the final deploy-headless.sh regeneration, with zero Rule R (line_count drift) or Rule T (schema conformance) findings. The registration surfaces required for a new on-demand domain note in this extension are exactly the five named here, matching the plan's Decision 5.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/sapience/index-entries.json"
+    },
+    {
+      "subject": "Decision: close Phase 4 commit without re-running a full unscoped verify-deploy.sh",
+      "predicate": "decision is",
+      "value": "After deploy-headless.sh's internal fast-gate run surfaced 2 failures and a direct unscoped verify-deploy.sh --skip-slow invocation deferred to a batch-gate-pending marker, chose to rely on the scoped verify-touched.sh --task-dir ... .claude-extensions.json run as this phase's own in-dispatch obligation, record the 2 failures as non-blocking (traced to an unrelated sibling task), and explicitly defer the complete gate set to the once-per-invocation orchestration close per this dispatch's own Batch Gate Deferral directive, rather than forcing a full sweep that the directive specifically warns stalls every sibling dispatch under a multi-task batch.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/679_sapience_collaborator_setup_for_plain_claude_code/plans/01_sapience-collaborator-setup.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798258670_af34e6",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

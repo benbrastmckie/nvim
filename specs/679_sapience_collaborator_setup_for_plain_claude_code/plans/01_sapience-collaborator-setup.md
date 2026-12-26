@@ -1,7 +1,7 @@
 # Implementation Plan: Task #679
 
 - **Task**: 679 - Sapience collaborator setup for plain Claude Code
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md
