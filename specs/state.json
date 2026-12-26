@@ -5653,50 +5653,29 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798237633_f97520",
-    "recorded_at": "2026-12-26T02:03:46Z",
+    "session_id": "sess_1798258670_af34e6",
+    "recorded_at": "2026-12-26T09:22:44Z",
     "tasks": [
       {
-        "number": 916,
-        "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
+        "number": 679,
+        "title": "Sapience collaborator setup for plain Claude Code",
         "outcome": "completed",
-        "milestone": "M35"
+        "milestone": "M2"
       },
       {
-        "number": 917,
-        "title": "Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling",
+        "number": 891,
+        "title": "Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end",
         "outcome": "completed",
-        "milestone": "M35"
-      },
-      {
-        "number": 930,
-        "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants",
-        "outcome": "completed",
-        "milestone": "M35"
+        "milestone": "M32"
       }
     ],
     "milestones": [
-      "M35"
+      "M2",
+      "M32"
     ],
     "route_verdicts": [
       {
-        "task": 930,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 930,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 916,
+        "task": 891,
         "verdict": "phased_plan",
         "phase": "creation",
         "from_group": "research",
@@ -5704,7 +5683,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 916,
+        "task": 679,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -5712,15 +5691,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 917,
-        "verdict": "light_plan",
-        "phase": "creation",
-        "from_group": "research",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 917,
+        "task": 891,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
