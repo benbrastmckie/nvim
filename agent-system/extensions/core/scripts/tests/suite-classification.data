@@ -214,6 +214,8 @@ test-phase-heartbeat.sh	unit	-
 test-plan-cloud-target-harvest.sh	unit	-
 test-plan-file-scope-harvest.sh	integration	invokes:deploy-headless.sh
 test-please-grant.sh	unit	-
+test-port-case-list-validate.sh	unit	-
+test-port-layering-lint.sh	unit	-
 test-postflight-deploy-gate.sh	integration	invokes:deploy-headless.sh
 test-postflight-landing-gate.sh	unit	-
 test-postflight-marker-schema.sh	unit	-

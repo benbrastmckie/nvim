@@ -149,44 +149,44 @@ real content or observation dependency, stated per phase.
 
 ---
 
-### Phase 1: Case-list contract and both lint scripts [IN PROGRESS]
+### Phase 1: Case-list contract and both lint scripts [COMPLETED]
 
 **Goal**: The equivalence case-list contract, the validator that decides a list against it, and
 the module-layering lint that implements `module-map-schema.md`'s two checks — each with a suite
 carrying its negative controls — all registered in the extension's shared surfaces.
 
 **Tasks**:
-- [ ] Write `context/contracts/port-equivalence-case-list.md`: per suite a case count, a carried
+- [x] Write `context/contracts/port-equivalence-case-list.md`: per suite a case count, a carried
       count and a dropped count; per-row parenthesised counts that must sum to the subtotal; a
       mandatory arithmetic self-check; the eight-kind dropped-reason enum (argument grammar, exit
       codes, message strings, unused flags, layer reassignment, no owner in this module, suite
       self-properties, dependency removed); and, for a carried case, the test that now states it
       *and which module that test lives in*. State the validator's argument grammar, output format
       and exit-code convention in the contract, since the schema leaves exactly those open.
-- [ ] Write `scripts/port-case-list-validate.sh`: validates one case list against that contract —
+- [x] Write `scripts/port-case-list-validate.sh`: validates one case list against that contract —
       per-row counts sum to the subtotal, every dropped reason is in the enum, every carried row
       names both a test and a module. A subtotal mismatch must name the offending suite in its
       failure message, not merely report a count.
-- [ ] Write `scripts/tests/test-port-case-list-validate.sh` following the corpus convention
+- [x] Write `scripts/tests/test-port-case-list-validate.sh` following the corpus convention
       (`SCRIPT_DIR` via `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd`, source-store-then-deployed
       subject resolution, `mktemp -d` workdir with a `trap EXIT` cleanup, pass/fail counters,
       exit 0 all-pass / exit 1 any-fail), with both negative controls plus a conforming list that
       passes and the same list with one subtotal altered that fails naming the offending suite.
-- [ ] Write `scripts/port-layering-lint.sh` implementing `module-map-schema.md`'s two checks and
+- [x] Write `scripts/port-layering-lint.sh` implementing `module-map-schema.md`'s two checks and
       nothing more: the per-edge upward-import rejection (`rank(T) > rank(M)`, reporting `M`, `T`
       and both ranks) and the per-module `import_layers`-versus-actual-layers set-equality check,
       reported separately from the per-edge rejection.
-- [ ] Write `scripts/tests/test-port-layering-lint.sh` with all three negative controls, plus a
+- [x] Write `scripts/tests/test-port-layering-lint.sh` with all three negative controls, plus a
       map whose single upward import exits non-zero and names that exact edge.
-- [ ] Add all four new scripts to `manifest.json`'s `provides.scripts` (creating the file before
+- [x] Add all four new scripts to `manifest.json`'s `provides.scripts` (creating the file before
       its manifest entry in each case, never the reverse).
-- [ ] Add an `index-entries.json` entry for `contracts/port-equivalence-case-list.md` —
+- [x] Add an `index-entries.json` entry for `contracts/port-equivalence-case-list.md` —
       `domain: "core"`, `subdomain: "translation"`, `load_when.task_types: ["typescript:port"]`,
       `load_when.agents` naming only the two port agents and never `planner-agent`, with an
       accurate `line_count`, a `summary`, and `keywords`.
-- [ ] Add a row to `agent-system/extensions/core/scripts/tests/suite-classification.data` for each
+- [x] Add a row to `agent-system/extensions/core/scripts/tests/suite-classification.data` for each
       of the two new suites (basename, class, reason — TAB-separated).
-- [ ] Update `README.md`: extend the File Inventory with the five new paths, narrow the
+- [x] Update `README.md`: extend the File Inventory with the five new paths, narrow the
       Deliberately Omitted list to what genuinely remains absent, and correct its claim that
       `check-extension-docs.sh` carries a `translation` block — it carries none; the FAIL lines it
       forward-references are produced by the generic manifest-entry rules.

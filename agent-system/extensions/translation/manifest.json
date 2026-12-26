@@ -9,9 +9,13 @@
     "skills": [],
     "commands": [],
     "rules": [],
-    "context": ["project/translation"],
+    "context": ["project/translation", "contracts"],
     "scripts": [
-      "translation-verify.sh"
+      "translation-verify.sh",
+      "port-case-list-validate.sh",
+      "tests/test-port-case-list-validate.sh",
+      "port-layering-lint.sh",
+      "tests/test-port-layering-lint.sh"
     ],
     "hooks": []
   },

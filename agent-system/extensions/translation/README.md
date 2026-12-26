@@ -58,6 +58,7 @@ translation/
   README.md                                                       # This file
   index-entries.json                                              # Context index entries
   opencode-agents.json                                            # OpenCode agent definitions
+  context/contracts/port-equivalence-case-list.md                 # Case-list schema: counts, self-check, dropped-reason enum, validator interface
   context/project/translation/README.md                           # Pointer index for this tree
   context/project/translation/domain/argument-parsing.md
   context/project/translation/domain/exit-code-conventions.md
@@ -70,12 +71,19 @@ translation/
   context/project/translation/patterns/known-failing-ledger.md
   context/project/translation/patterns/shared-registration-census.md
   context/project/translation/standards/module-map-schema.md
+  scripts/port-case-list-validate.sh                              # Validates a case list against the contract above
+  scripts/port-layering-lint.sh                                   # Implements module-map-schema.md's two checks
+  scripts/tests/test-port-case-list-validate.sh                   # Validator suite: two negative controls plus the conforming/altered-subtotal pair
+  scripts/tests/test-port-layering-lint.sh                        # Layering-lint suite: three negative controls plus the import_layers-mismatch case
 ```
 
-The two port agents, the two skills, the equivalence contract and its validator, the layering
-lint, `patterns/port-phase-sizing.md`, and `scripts/translation-verify.sh` are not yet present on
-disk -- see Deliberately Omitted below and `check-extension-docs.sh`'s `translation` block for
-the resulting, expected `FAIL:` lines against each forward-referenced path.
+The two port agents, the two skills, `patterns/port-phase-sizing.md`, and
+`scripts/translation-verify.sh` are not yet present on disk -- see Deliberately Omitted below.
+`check-extension-docs.sh` carries no dedicated `translation` block; the `FAIL:` lines against
+each forward-referenced path above are produced by its generic manifest-entry rules (Gate 3),
+reported under `[translation]` the same way any extension's missing-on-disk entry is. The
+equivalence case-list contract and its validator, and the module-layering lint, are now present
+(landed in this round).
 
 ## Known Limitation
 
@@ -95,9 +103,8 @@ relying on keyword detection.
 
 ## Deliberately Omitted
 
-- The two port agents, the two skills, the equivalence contract and its validator, the
-  module-layering lint, `scripts/translation-verify.sh`, and `patterns/port-phase-sizing.md` are
-  not yet present on disk.
+- The two port agents, the two skills, `scripts/translation-verify.sh`, and
+  `patterns/port-phase-sizing.md` are not yet present on disk.
 - No `settings-fragment.json`, `templates/`, or `mcp-fragment.json` -- nothing MCP- or
   permission-specific to configure, and no fixed project shape to scaffold.
 

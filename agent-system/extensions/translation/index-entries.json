@@ -1,6 +1,28 @@
 {
   "entries": [
     {
+      "path": "contracts/port-equivalence-case-list.md",
+      "line_count": 101,
+      "load_when": {
+        "agents": [
+          "port-implementation-agent",
+          "port-research-agent"
+        ],
+        "task_types": [
+          "typescript:port"
+        ]
+      },
+      "domain": "core",
+      "subdomain": "translation",
+      "summary": "The equivalence case-list schema: per-suite case/carried/dropped counts and their arithmetic self-check, the eight-kind dropped-reason enum, the carried-case test-plus-module requirement, and the validator's argument grammar, output format and exit-code convention",
+      "keywords": [
+        "case-list",
+        "equivalence",
+        "carried",
+        "dropped-reason"
+      ]
+    },
+    {
       "path": "project/translation/README.md",
       "line_count": 50,
       "load_when": {
