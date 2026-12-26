@@ -1,7 +1,7 @@
 # Implementation Plan: Task #833
 
 - **Task**: 833 - Let a phase commit leave out a path its plan declares uncommittable
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report this round; route verdict `light_plan`)
@@ -77,36 +77,41 @@ script's existing out-of-enum `scope excursion` / `source store excursion` class
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: The `uncommittable_paths` reader library [NOT STARTED]
+### Phase 1: The `uncommittable_paths` reader library [COMPLETED]
 
 **Goal**: a sourced library exporting a containment predicate over the repo-declared
 `uncommittable_paths` key, fail-open on every absence and malformation path, suite green and both
 registration surfaces updated.
 
 **Tasks**:
-- [ ] Write `scripts/lib/uncommittable-path-lib.sh` modelled structurally on
+- [x] Write `scripts/lib/uncommittable-path-lib.sh` modelled structurally on
       `lib/derived-artifact-probe-lib.sh`: header stating contract, fail-open posture and consumer
       list; sourced never executed; sets no shell options a caller inherits. Export
       `uncommittable_entries <repo_root>` (compact JSON array of VALIDATED entries, each malformed
       entry dropped with one named stderr WARNING, never aborting the read) and
       `uncommittable_match <repo_root> <path>` (tab-joined `component`/`reason`, rc 0 on hit).
-- [ ] Implement containment as exact match or directory-prefix match with trailing slashes
+      *(completed)*
+- [x] Implement containment as exact match or directory-prefix match with trailing slashes
       normalized — no glob expansion, no ancestor-in-either-direction matching. Deliberately
       narrower than the Containment Self-Check's predicate, because this one refuses rather than
-      admits.
-- [ ] Write `scripts/tests/test-uncommittable-path-lib.sh` covering: absent
+      admits. *(completed)*
+- [x] Write `scripts/tests/test-uncommittable-path-lib.sh` covering: absent
       `.claude-extensions.json`; absent key; empty array; a malformed entry dropped while a valid
       sibling survives; exact-match hit; directory-prefix hit; a sibling path under a same-named
       prefix that must NOT match; and a path declared under both this key and
-      `derived_artifact_probes.derived_output_dirs` returning a hit.
-- [ ] Register both new scripts in `manifest.json`'s `provides.scripts` via
-      `sync-manifest-scripts.sh`, not by hand.
-- [ ] Add one `suite-selection-map.data` row for the new library naming
+      `derived_artifact_probes.derived_output_dirs` returning a hit. *(completed: 12 cases, all
+      pass)*
+- [x] Register both new scripts in `manifest.json`'s `provides.scripts` via
+      `sync-manifest-scripts.sh`, not by hand. *(completed: required `git add -N` first so
+      `git ls-files` saw the untracked files before `sync-manifest-scripts.sh --write` would act)*
+- [x] Add one `suite-selection-map.data` row for the new library naming
       `test-uncommittable-path-lib.sh`, following the existing "new library; its own suite ... is
       added in the same phase of the record that created it" rows verbatim in shape. The row and
       the suite must land together: the resolver preflight refuses a row naming a basename that
-      does not exist on disk.
-- [ ] Run the phase's suites from the source store and confirm green.
+      does not exist on disk. *(completed)*
+- [x] Run the phase's suites from the source store and confirm green. *(completed: 3/3 suites
+      pass; `suite_selection_select` confirmed no longer returning `__FULL_SWEEP__` for this
+      phase's path set)*
 
 **Timing**: 1.5 hours
 

@@ -1,31 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md",
-      "summary": "Two-phase light plan: a new uncommittable-path-lib.sh reader for a .claude-extensions.json `uncommittable_paths` key, then its wiring into git-commit-phase.sh's pre-Containment classification region with a distinct drop message, its own issue class, and no proposed_file_scope deposit."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The description is a full specification with the defect measured and the owed behaviour itemized; the single open design choice (where the declaration lives) is settled in the plan's Decisions section with the two alternatives rejected on merits.",
-    "evidence": [
-      "Edit site and structural model re-derived at authoring time: git-commit-phase.sh:685-713 (derivation), :716-760 (the classification block to mirror), :875-896 (the widening to outrank), :527-556 (the deposit refusal arms)",
-      "Existing suite Case 35 (test-git-commit-phase.sh:1535-1560) already pins the 'regenerated derived surface is still staged' half of DONE WHEN",
-      "issue-log.md's class enum is open (issue-log.md:154), so the new drop class needs no document edit"
-    ]
-  },
-  "next_steps": "Run /orchestrate 833 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1798308166_657d14_833",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 4,
-    "dependency_waves": 2
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 29
+    "session_id": "sess_1798308166_657d14",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
