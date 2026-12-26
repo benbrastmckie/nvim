@@ -1158,6 +1158,7 @@ EFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; 
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md]
+- **Summary**: [640_guard_derived_percentage_claims/summaries/01_guard-derived-percentage-claims-summary.md]
 
 **Description**: Add a fourth bug class to the census methodology standard: a ratio or percentage over delimited regions measured as the outer span between the first opening and the last closing delimiter, instead of the sum of each pair's interior.
 

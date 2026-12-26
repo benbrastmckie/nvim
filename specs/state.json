@@ -1398,6 +1398,11 @@
           "path": "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md",
           "type": "report",
           "summary": "Confirms census-methodology.md already has 4 bug classes (not 3, per a stale premise in the task description) and recommends adding the outer-span-vs-per-pair-sum ratio error as bug class 5, with verbatim proposed heading and prose text; confirms census-count.sh has no corresponding subcommand."
+        },
+        {
+          "path": "specs/640_guard_derived_percentage_claims/summaries/01_guard-derived-percentage-claims-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the census-methodology.md bug class 5 addition."
         }
       ],
       "next_artifact_number": 2,
@@ -1443,7 +1448,8 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 26
-      }
+      },
+      "completion_summary": "Added a fifth bug class to census-methodology.md documenting the outer-span-vs-per-pair-sum derived-percentage measurement error, with the 94%-vs-7% worked example and an authoring instruction tying it to Part 3 (cross-check) of the existing Three-Part Rule; renamed the catalogue heading and intro sentence from four to five classes. Single-file prose-only change, no script/lint/hook touched."
     },
     {
       "project_number": 437,
