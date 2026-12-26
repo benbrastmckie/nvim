@@ -36,7 +36,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-931 [NOT STARTED] — Key /slice series, landing mode and milestone landed-state on...
+931 [RESEARCHED] — Key /slice series, landing mode and milestone landed-state on...
   └─ 932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
     └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
 
@@ -91,7 +91,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 
 ### 932. Rewrite /slice around the two landing workflows, cut by commit range
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 931
@@ -114,10 +114,11 @@ Removes: about 1,700 lines of command text and the script paths only the removed
 ---
 
 ### 931. Key /slice series, landing mode and milestone landed-state on the landing line
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md]
 
 **Description**: /slice cannot run a PR series on one line and squash commits on another from one work branch. Make the landing line -- (work ref, target) -- the key for everything now keyed on the work ref alone, and record a milestone's landing per line.
 
