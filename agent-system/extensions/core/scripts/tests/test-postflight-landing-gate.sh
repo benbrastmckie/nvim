@@ -270,6 +270,49 @@ grants_after="$(grant_count_in "$d")"
   && common_test_pass "the grant is spent exactly once (delete-on-use; 1 before, 0 after)" \
   || common_test_fail "the grant is spent exactly once (delete-on-use; 1 before, 0 after)" "  before=$grants_before after=$grants_after"
 
+# =====================================================================
+echo ""
+echo "--- one grant clears BOTH gates: spent fresh at PHASE 0.4, memo-hit at PHASE 0.6 ---"
+# Unlike every case above (which uses uts(), always carrying UPDATE_TASK_STATUS_LEAD_CALL=1 and
+# so never reaching PHASE 0.4's own grant-consume branch at all), this case runs UNSIGNALLED so
+# PHASE 0.4 attempts -- and succeeds at -- a REAL consume of the one minted grant. PHASE 0.6
+# then attempts its own check against the SAME argv+class in the SAME process and must get a
+# memoized pass (PG_CONSUME_ONCE_REUSED=1), not a second real spend of a grant file PHASE 0.4
+# already deleted. The predicate's own refusal code and LANDING-REFUSED output must still appear
+# on stderr, unsuppressed by either gate's grant handling.
+uts_unsignalled() { # <root> [args...] -- like uts() but WITHOUT UPDATE_TASK_STATUS_LEAD_CALL=1,
+  local d="$1"
+  shift
+  ( cd "$d" && bash "$d/.claude/scripts/update-task-status.sh" "$@" ) >"$OUT" 2>&1
+  RC=$?
+}
+d="$(mkfixture)"
+echo more >> "$d/src/work.txt"
+mint_task_status_grant "$d" "update-task-status.sh postflight 1 implement ${SESSION}"
+grants_before="$(grant_count_in "$d")"
+uts_unsignalled "$d" postflight 1 implement "$SESSION"
+expect_rc "a grant spent at PHASE 0.4, unsignalled, still clears PHASE 0.6's landing refusal" 0
+[ "$(status_of "$d")" = "completed" ] \
+  && common_test_pass "the status is written completed via the single grant" \
+  || common_test_fail "the status is written completed via the single grant" "  got $(status_of "$d")"
+expect_out "task-landing-verify.sh's own refusal line is NOT suppressed" "src/work.txt"
+expect_out "PHASE 0.4's own consumption NOTE is shown (fresh consume)" "grant-consumed] task_status_write grant consumed at PHASE 0.4"
+expect_out "PHASE 0.6's NOTE reports a memo hit, not a second fresh consumption" "consumed EARLIER IN THIS INVOCATION"
+expect_out "PHASE 0.6's memo-hit NOTE names which gate actually spent the grant" "PHASE 0.4 (lead-call gate)"
+[ "$(proofs "$d")" = "0" ] \
+  && common_test_pass "no landing proof is recorded -- the predicate's own pass path never ran" \
+  || common_test_fail "no landing proof is recorded -- the predicate's own pass path never ran" "  got $(proofs "$d")"
+grants_after="$(grant_count_in "$d")"
+[ "$grants_before" = "1" ] && [ "$grants_after" = "0" ] \
+  && common_test_pass "the ONE grant is spent exactly once total across both gates (1 before, 0 after)" \
+  || common_test_fail "the ONE grant is spent exactly once total across both gates (1 before, 0 after)" "  before=$grants_before after=$grants_after"
+consumed_count_both="$(jq -s --arg argv "update-task-status.sh postflight 1 implement ${SESSION}" \
+  '[.[] | select(.event_type == "push_grant_consumed" and .detail.argv == $argv)] | length' \
+  "$d/specs/.push-grant/.pending-audit.jsonl" 2>/dev/null)"
+[ "$consumed_count_both" = "1" ] \
+  && common_test_pass "exactly one push_grant_consumed audit record for the whole invocation (not two)" \
+  || common_test_fail "exactly one push_grant_consumed audit record for the whole invocation (not two)" "  got $consumed_count_both"
+
 echo ""
 echo "--- negative: no commit attributable to the task ---"
 d="$(mkfixture false)"

@@ -200,29 +200,30 @@ library can break (the output was mixed, so the unmapped-path sentinel is not re
 
 ---
 
-### Phase 2: Both gates spend one grant; PHASE 0.4's refusal names remedies that work [NOT STARTED]
+### Phase 2: Both gates spend one grant; PHASE 0.4's refusal names remedies that work [COMPLETED]
 
 **Goal**: Make a single minted grant cover the whole finalizing `postflight <N> implement`
 invocation across PHASE 0.4 and PHASE 0.6, and replace PHASE 0.4's refusal message — which today
 names only routes that cannot work — with one that leads with the two that do.
 
 **Tasks**:
-- [ ] PHASE 0.4 (lead-call gate): switch its consume call from `pg_grant_consume_argv` to
+- [x] PHASE 0.4 (lead-call gate): switch its consume call from `pg_grant_consume_argv` to
       `pg_grant_consume_argv_once`, keeping the surrounding `declare -F` guard, the
       `--dry-run` exclusion, and the two signal checks exactly as they are. Guard on
       `declare -F pg_grant_consume_argv_once` specifically, so a repository on an older deploy of
-      the library degrades to "no grant" rather than erroring.
-- [ ] PHASE 0.6 (landing gate): switch its consume call to `pg_grant_consume_argv_once` as its
+      the library degrades to "no grant" rather than erroring. *(completed)*
+- [x] PHASE 0.6 (landing gate): switch its consume call to `pg_grant_consume_argv_once` as its
       own task item, with the same `declare -F` guard change. This is the second direction of the
       pair and is sized and verified separately from PHASE 0.4's: the two gates differ in when
       they run (0.4 before any predicate, 0.6 only after `task-landing-verify.sh` has already run
       to completion and returned a conclusive refusal code), and the grant must never suppress
-      0.6's predicate run or its `LANDING-REFUSED` output.
-- [ ] Make both gates' `[grant-consumed]` NOTE text accurate against `PG_CONSUME_ONCE_REUSED`:
+      0.6's predicate run or its `LANDING-REFUSED` output. *(completed)*
+- [x] Make both gates' `[grant-consumed]` NOTE text accurate against `PG_CONSUME_ONCE_REUSED`:
       a fresh consume keeps today's wording; a memo hit says the grant was consumed EARLIER IN
       THIS INVOCATION and names the gate that spent it, so the stderr record never implies a
-      second consumption that no audit event backs.
-- [ ] Rewrite PHASE 0.4's refusal message so the remedies are ordered by what actually works,
+      second consumption that no audit event backs. *(completed: UTS_TSW_CONSUMED_AT tracks
+      which gate performed the real consume)*
+- [x] Rewrite PHASE 0.4's refusal message so the remedies are ordered by what actually works,
       with the operator-only hatch last:
       1. Route the write through a legitimate lead-side issuer, which carries
          `UPDATE_TASK_STATUS_LEAD_CALL=1` itself — naming `reconcile-task-status.sh`,
@@ -243,21 +244,26 @@ names only routes that cannot work — with one that leads with the two that do.
          the message should keep saying so).
       5. `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`, kept last, kept labelled OPERATOR-ONLY, kept with
          the "an agent MUST NOT set it" sentence verbatim.
-- [ ] Update the block comment above PHASE 0.4 so its prose matches the new call and the new
-      message; keep the existing statement of the gate's purpose unchanged.
-- [ ] Extend `test-update-task-status.sh`'s Case 25 with the one-grant-two-gates integration
+      *(completed: all five remedies present in that order)*
+- [x] Update the block comment above PHASE 0.4 so its prose matches the new call and the new
+      message; keep the existing statement of the gate's purpose unchanged. *(completed; also
+      updated the general push-grant-lib.sh defensive-sourcing comment for consistency)*
+- [x] Extend `test-update-task-status.sh`'s Case 25 with the one-grant-two-gates integration
       case: mint exactly ONE `task_status_write` grant, run a finalizing
       `postflight <N> implement` that traverses PHASE 0.4 and then reaches PHASE 0.6, and assert
       the state write happened (status reached `completed`) with exactly one
       `push_grant_consumed` record for that argv. This is the direct demonstration DONE WHEN's
-      second clause asks for.
-- [ ] Add refusal-message content assertions to `test-update-task-status.sh`: an unsignalled,
+      second clause asks for. *(completed: Case 25f)*
+- [x] Add refusal-message content assertions to `test-update-task-status.sh`: an unsignalled,
       ungranted finalizing call still exits 8 and still writes nothing, AND its stderr names the
       lead-side issuers and `reconcile-task-status.sh` with its summary precondition. The
       exit-8-and-no-write half is the "every existing refusal still refuses" check for this gate.
-- [ ] Extend `test-postflight-landing-gate.sh` for the PHASE 0.6 half: a grant already spent at
+      *(completed: Case 25g)*
+- [x] Extend `test-postflight-landing-gate.sh` for the PHASE 0.6 half: a grant already spent at
       PHASE 0.4 in the same invocation still authorizes PHASE 0.6, and `task-landing-verify.sh`'s
       own refusal exit code and `LANDING-REFUSED` output still appear on stderr (not suppressed).
+      *(completed: new case demonstrates fresh-consume-at-0.4 then memo-hit-at-0.6, with exactly
+      one push_grant_consumed audit record)*
 
 **Timing**: 2 hours
 

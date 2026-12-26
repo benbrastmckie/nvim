@@ -527,14 +527,17 @@ fi
 
 # --- Push-grant library (optional, defensive) -------------------------------------------------
 # Sourced DEFENSIVELY (never a loud environment error on absence, unlike the libraries above):
-# this makes pg_grant_consume_argv available to PHASE 0.4 and PHASE 0.6 below, as the
-# task_status_write grant class's one non-mint consumer. A repository with no `git` extension
-# loaded has no mint path at all; a repository on an older deploy that has not yet regenerated
-# this library simply has no grant primitives available -- both degrade to "no grant", the exact
-# behaviour this script already has today for every caller that carries no grant, never a
-# source-time failure. Same deploy-tree-first / source-store-fallback candidate order as every
-# shared library above. Declares no function stub on miss: every call site below guards with
-# `declare -F pg_grant_consume_argv >/dev/null 2>&1` before calling it.
+# this makes pg_grant_consume_argv_once available to PHASE 0.4 and PHASE 0.6 below, as the
+# task_status_write grant class's one non-mint consumer. pg_grant_consume_argv_once is the
+# process-scoped consume-once/check-many wrapper (see push-grant-lib.sh's own header): one
+# minted grant now clears BOTH gates in a single invocation, memoized after the first real
+# consume so the grant store is spent exactly once rather than twice. A repository with no
+# `git` extension loaded has no mint path at all; a repository on an older deploy that has not
+# yet regenerated this library simply has no grant primitives available -- both degrade to "no
+# grant", the exact behaviour this script already has today for every caller that carries no
+# grant, never a source-time failure. Same deploy-tree-first / source-store-fallback candidate
+# order as every shared library above. Declares no function stub on miss: every call site below
+# guards with `declare -F pg_grant_consume_argv_once >/dev/null 2>&1` before calling it.
 PUSH_GRANT_LIB_CANDIDATES=(
   "$PROJECT_ROOT/.claude/scripts/lib/push-grant-lib.sh"
   "$PROJECT_ROOT/agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
@@ -1523,14 +1526,24 @@ fi
 # file's defensive-sourcing comment above): on that library's absence, this block is a no-op and
 # the gate behaves exactly as it did before this grant class existed. On a match, this is treated
 # identically to the cooperative `UPDATE_TASK_STATUS_LEAD_CALL=1` signal -- it authorizes THIS
-# ONE invocation only, the grant having already been deleted-on-use by pg_grant_consume_argv.
+# ONE invocation only. Calls pg_grant_consume_argv_once, not pg_grant_consume_argv directly: the
+# process-scoped consume-once/check-many wrapper, so that if PHASE 0.6 below also needs to check
+# this same grant later in this same invocation, it gets a memoized pass (PG_CONSUME_ONCE_REUSED=1)
+# rather than finding the grant file already deleted-on-use and refusing for an unrelated reason.
+# UTS_TSW_CONSUMED_AT (below) records which gate performed the one real consume, so a later
+# memo-hit NOTE can name it rather than merely asserting "earlier" with nothing to point at.
 if [[ "$operation" == "postflight" && "$target_status" == "implement" \
       && "${UPDATE_TASK_STATUS_LEAD_CALL:-}" != "1" \
       && "${UPDATE_TASK_STATUS_ALLOW_DIRECT:-}" != "1" \
-      && "$DRY_RUN" != "true" ]] && declare -F pg_grant_consume_argv >/dev/null 2>&1; then
-  if pg_grant_consume_argv "$UTS_ORIGINAL_ARGV_TEXT" "update-task-status.sh" "task_status_write"; then
+      && "$DRY_RUN" != "true" ]] && declare -F pg_grant_consume_argv_once >/dev/null 2>&1; then
+  if pg_grant_consume_argv_once "$UTS_ORIGINAL_ARGV_TEXT" "update-task-status.sh" "task_status_write"; then
     UTS_P04_SHA="$(git rev-parse --short HEAD 2>/dev/null)" || UTS_P04_SHA=""
-    echo "NOTE: [grant-consumed] task_status_write grant consumed at PHASE 0.4 (lead-call gate) for task $task_number, HEAD ${UTS_P04_SHA} -- authorizes this one invocation only." >&2
+    if [[ "${PG_CONSUME_ONCE_REUSED:-0}" == "1" ]]; then
+      echo "NOTE: [grant-consumed] task_status_write grant was consumed EARLIER IN THIS INVOCATION (${UTS_TSW_CONSUMED_AT:-an earlier gate in this invocation}), not freshly at PHASE 0.4, for task $task_number, HEAD ${UTS_P04_SHA} -- authorizes this one invocation only." >&2
+    else
+      echo "NOTE: [grant-consumed] task_status_write grant consumed at PHASE 0.4 (lead-call gate) for task $task_number, HEAD ${UTS_P04_SHA} -- authorizes this one invocation only." >&2
+      UTS_TSW_CONSUMED_AT="PHASE 0.4 (lead-call gate)"
+    fi
     UPDATE_TASK_STATUS_LEAD_CALL=1
   fi
 fi
@@ -1540,9 +1553,11 @@ if [[ "$operation" == "postflight" && "$target_status" == "implement" \
       && "${UPDATE_TASK_STATUS_ALLOW_DIRECT:-}" != "1" ]]; then
   echo "Error: [lead-call-gate] refusing postflight implement for task $task_number: the finalizing postflight:implement write is lead-owned (it completes an implement-phase task) and this invocation did not carry the lead-side signal." >&2
   echo "       No state.json write and no plan-file status stamp occurred." >&2
-  echo "       If you are a dispatched implementer that needs to widen file_scope mid-dispatch (admit a path your plan did not name), use the sanctioned no-status-transition call instead: 'preflight $task_number implement <session_id> --file-scope-add=[\"<path>\"]'. That call performs no status transition when the task is already 'implementing'." >&2
-  echo "       An operator performing a genuinely deliberate manual invocation may set UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it." >&2
-  echo "       Alternatively, a human can type '/please task-status $UTS_ORIGINAL_ARGV_TEXT' to mint a single-use task_status_write grant that authorizes exactly this invocation -- see context/standards/push-consent-relay.md." >&2
+  echo "       1. Route the write through a legitimate lead-side issuer, which carries UPDATE_TASK_STATUS_LEAD_CALL=1 itself: skill-base.sh's skill_postflight_update(), command-gate-out.sh, or orchestrator-postflight.sh's Stage 7 -- or remedy 2 below, which is also one. Never set the variable directly on your own invocation: an agent doing so is laundering the signal, not carrying it." >&2
+  echo "       2. 'bash .claude/scripts/reconcile-task-status.sh $task_number <session_id>' -- reaches a status=implementing task only when a summary artifact already exists for it (its own trigger is 'status=implementing but summary exists, replaying postflight'); it applies its own phase-accounting, deploy-overlap and landing-proof checks before writing. A task with phases closed but no summary written yet is NOT reached by this route." >&2
+  echo "       3. A human can type '/please task-status $UTS_ORIGINAL_ARGV_TEXT' to mint a single-use task_status_write grant and have it run for them after one confirmation -- no terminal command of their own, and one grant now covers this whole invocation's gate sequence (PHASE 0.4 and PHASE 0.6). See context/standards/push-consent-relay.md." >&2
+  echo "       4. If you are a dispatched implementer that needs to widen file_scope mid-dispatch (admit a path your plan did not name), use the sanctioned no-status-transition call instead: 'preflight $task_number implement <session_id> --file-scope-add=[\"<path>\"]'. That call performs no status transition when the task is already 'implementing'." >&2
+  echo "       5. An operator performing a genuinely deliberate manual invocation may set UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it." >&2
   if [[ -x "$SCRIPT_DIR/system-defect-record.sh" ]]; then
     bash "$SCRIPT_DIR/system-defect-record.sh" \
       --defect-class STATE_SYNC_DIVERGENCE \
@@ -1776,16 +1791,24 @@ if [[ "$operation" == "postflight" && "$target_status" == "implement" \
           # already happened by this point. `declare -F` guards against push-grant-lib.sh being
           # unavailable (no-op, same posture as PHASE 0.4). This gate has no existing hatch at
           # all today -- doorless -- so a grant match here is the first authorized bypass this
-          # gate has ever had, and it is single-use: pg_grant_consume_argv already deleted the
-          # grant file on match before this line runs.
+          # gate has ever had. Calls pg_grant_consume_argv_once, not pg_grant_consume_argv
+          # directly: when PHASE 0.4 above already consumed this exact grant earlier in this
+          # same invocation, this call is a memoized check (PG_CONSUME_ONCE_REUSED=1), never a
+          # second real spend of a grant file PHASE 0.4 already deleted -- one minted grant
+          # clears BOTH gates, spent exactly once.
           UTS_P06_GRANTED=0
-          if declare -F pg_grant_consume_argv >/dev/null 2>&1 \
-            && pg_grant_consume_argv "$UTS_ORIGINAL_ARGV_TEXT" "update-task-status.sh" "task_status_write"; then
+          if declare -F pg_grant_consume_argv_once >/dev/null 2>&1 \
+            && pg_grant_consume_argv_once "$UTS_ORIGINAL_ARGV_TEXT" "update-task-status.sh" "task_status_write"; then
             UTS_P06_GRANTED=1
           fi
           if [[ "$UTS_P06_GRANTED" -eq 1 ]]; then
             UTS_P06_SHA="$(git rev-parse --short HEAD 2>/dev/null)" || UTS_P06_SHA=""
-            echo "NOTE: [grant-consumed] task_status_write grant consumed at PHASE 0.6 (landing gate) for task $task_number, HEAD ${UTS_P06_SHA} -- authorizes this one invocation only; task-landing-verify.sh's own refusal (exit ${LANDING_VERIFY_RC}) and its LANDING-REFUSED output above were not suppressed." >&2
+            if [[ "${PG_CONSUME_ONCE_REUSED:-0}" == "1" ]]; then
+              echo "NOTE: [grant-consumed] task_status_write grant was consumed EARLIER IN THIS INVOCATION (${UTS_TSW_CONSUMED_AT:-an earlier gate in this invocation}), not freshly at PHASE 0.6, for task $task_number, HEAD ${UTS_P06_SHA} -- authorizes this one invocation only; task-landing-verify.sh's own refusal (exit ${LANDING_VERIFY_RC}) and its LANDING-REFUSED output above were not suppressed." >&2
+            else
+              echo "NOTE: [grant-consumed] task_status_write grant consumed at PHASE 0.6 (landing gate) for task $task_number, HEAD ${UTS_P06_SHA} -- authorizes this one invocation only; task-landing-verify.sh's own refusal (exit ${LANDING_VERIFY_RC}) and its LANDING-REFUSED output above were not suppressed." >&2
+              UTS_TSW_CONSUMED_AT="PHASE 0.6 (landing gate)"
+            fi
           else
             echo "Error: [landing-check] refusing postflight implement for task $task_number: the landing verification refused (task-landing-verify.sh exit ${LANDING_VERIFY_RC}; see its LANDING-REFUSED line above for the check, the path or commit, and the remedy)." >&2
             echo "       No state.json write and no plan-file status stamp occurred." >&2

@@ -2300,6 +2300,96 @@ else
   common_test_fail "25e: expected exit 8 with no grant and no signal, got $rc25e (see $WORKDIR/c25e.err)"
 fi
 
+# --- 25f: the one-grant-two-gates integration case -- mint exactly ONE task_status_write
+# grant, run a finalizing postflight unsignalled so it traverses PHASE 0.4 (which consumes it,
+# via pg_grant_consume_argv_once) and then reaches PHASE 0.6's code (which, in this fixture, has
+# no task-landing-verify.sh beside it at all -- see REQUIRED_SCRIPTS above -- so it passes
+# through inconclusively and never itself attempts a second consume). The state write still
+# reaches `completed`, and the grant store shows the single real consume: exactly ONE
+# push_grant_consumed audit record was ever buffered for this exact argv, never two, which is
+# the direct demonstration DONE WHEN's second clause (one minted grant survives the whole gate
+# sequence, reaching the state write) asks for. ---
+FIXTURE_ROOT="$WORKDIR/case25f"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25fsetup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
+# Implementation Plan: Fixture Task
+
+- **Status**: [IMPLEMENTING]
+
+## Implementation Phases
+
+### Phase 1: First phase [COMPLETED]
+PLANEOF
+mint_task_status_grant "$FIXTURE_ROOT" "update-task-status.sh postflight 1 implement sess_test_c25f"
+GRANTS_BEFORE_25F="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+UTS postflight 1 implement sess_test_c25f >"$WORKDIR/c25f.out" 2>"$WORKDIR/c25f.err"
+rc25f=$?
+if [[ "$rc25f" -eq 0 ]]; then
+  st25f="$(task_status)"
+  if [[ "$st25f" == "completed" ]]; then
+    common_test_pass "25f: one minted grant, unsignalled, reaches the state write (status completed)"
+  else
+    common_test_fail "25f: expected status 'completed', got '$st25f'"
+  fi
+else
+  common_test_fail "25f: expected exit 0 with a matching grant, got $rc25f (see $WORKDIR/c25f.err)"
+fi
+GRANTS_AFTER_25F="$(grant_count_in_fixture "$FIXTURE_ROOT")"
+if [[ "$GRANTS_BEFORE_25F" -eq 1 && "$GRANTS_AFTER_25F" -eq 0 ]]; then
+  common_test_pass "25f: the one grant is spent exactly once total (1 before, 0 after)"
+else
+  common_test_fail "25f: expected 1 grant before and 0 after, got before=$GRANTS_BEFORE_25F after=$GRANTS_AFTER_25F"
+fi
+CONSUMED_COUNT_25F="$(jq -s '[.[] | select(.event_type == "push_grant_consumed" and .detail.argv == "update-task-status.sh postflight 1 implement sess_test_c25f")] | length' \
+  "$FIXTURE_ROOT/specs/.push-grant/.pending-audit.jsonl" 2>/dev/null)"
+if [[ "$CONSUMED_COUNT_25F" == "1" ]]; then
+  common_test_pass "25f: exactly one push_grant_consumed audit record for this argv across the whole invocation"
+else
+  common_test_fail "25f: expected exactly one push_grant_consumed audit record, got '$CONSUMED_COUNT_25F'"
+fi
+
+# --- 25g: refusal-message content assertions -- an unsignalled, ungranted finalizing call still
+# exits 8 and still writes nothing (the exit-8-and-no-write half is the "every existing refusal
+# still refuses" check for this gate), AND its stderr now names the lead-side issuers and
+# reconcile-task-status.sh's own summary precondition, in that order, ahead of the operator-only
+# hatch. ---
+FIXTURE_ROOT="$WORKDIR/case25g"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c25gsetup >/dev/null 2>&1 || true
+BEFORE_25G="$(cat "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 implement sess_test_c25g >"$WORKDIR/c25g.out" 2>"$WORKDIR/c25g.err"
+rc25g=$?
+AFTER_25G="$(cat "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$rc25g" -eq 8 && "$BEFORE_25G" == "$AFTER_25G" ]]; then
+  common_test_pass "25g: an unsignalled, ungranted finalizing call still exits 8 and writes nothing"
+else
+  common_test_fail "25g: expected exit 8 and no state.json change, got rc=$rc25g (see $WORKDIR/c25g.err)"
+fi
+if grep -q "UPDATE_TASK_STATUS_LEAD_CALL=1 itself: skill-base.sh" "$WORKDIR/c25g.err"; then
+  common_test_pass "25g: stderr names the lead-side issuers as remedy 1"
+else
+  common_test_fail "25g: expected stderr to name the lead-side issuers, got: $(tr '\n' ' ' < "$WORKDIR/c25g.err")"
+fi
+if grep -q "reconcile-task-status.sh 1 <session_id>" "$WORKDIR/c25g.err" \
+  && grep -q "status=implementing but summary exists, replaying postflight" "$WORKDIR/c25g.err" \
+  && grep -q "NOT reached by this route" "$WORKDIR/c25g.err"; then
+  common_test_pass "25g: stderr names reconcile-task-status.sh as remedy 2, with its summary precondition stated"
+else
+  common_test_fail "25g: expected stderr to name reconcile-task-status.sh with its precondition, got: $(tr '\n' ' ' < "$WORKDIR/c25g.err")"
+fi
+if grep -q "mint a single-use task_status_write grant and have it run for them after one confirmation" "$WORKDIR/c25g.err"; then
+  common_test_pass "25g: stderr describes /please task-status as a route that now completes in-session"
+else
+  common_test_fail "25g: expected stderr to describe /please task-status as completing in-session, got: $(tr '\n' ' ' < "$WORKDIR/c25g.err")"
+fi
+if grep -q "UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it" "$WORKDIR/c25g.err"; then
+  common_test_pass "25g: the operator-only hatch is still named, still labelled OPERATOR-ONLY, still carries the MUST-NOT-set sentence"
+else
+  common_test_fail "25g: expected the operator-only hatch sentence verbatim, got: $(tr '\n' ' ' < "$WORKDIR/c25g.err")"
+fi
+
 # =====================================================================
 # Case 26: --external-prereq-set / --external-prereq-clear -- advisory, never-gating field
 # (context/schemas/state-schema.json's external_prerequisites). A TRUE SIBLING of
