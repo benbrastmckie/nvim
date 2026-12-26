@@ -193,26 +193,29 @@ HOST="https://app.spnc.ai"
 TOKEN="<your bearer token>"
 CID="$(jq -r .project .sapience/project.json)"
 
-# Resolve the project cid to its write-side key.
+# Resolve the project cid to its write-side key. The listing endpoint returns
+# {ok, candidates, shared, received, invites} -- never {projects: [...]} and never a bare
+# array -- and the key lives under the row's nested `project.key`, not a top-level `key`.
 KEY="$(curl -s "${HOST}/v1/people/projects?token=${TOKEN}" \
   | jq -r --arg cid "$CID" \
     '((.shared // []) + (.received // [])) | map(select(.accepted or .owner)) |
-     map(select((.cid // .id // "") == $cid)) | .[0].key // empty')"
+     map(select((.cid // .id // "") == $cid)) | .[0].project.key // empty')"
 
 curl -s "${HOST}/ingest-kos?token=${TOKEN}" \
   -H 'content-type: application/json' \
-  --data "$(jq -n --arg project "$KEY" '{
-    token: "'"${TOKEN}"'",
-    kos: [{
-      subject: "collaborator setup verification",
-      predicate: "finding is",
-      object_value: "Sapience collaborator path verified from a plain Claude Code clone.",
-      ko_type: "insight",
-      confidence: 0.8,
-      provenance: "collaborator-setup verification",
-      explicit: true,
-      project: $project
-    }],
+  --data "$(jq -n --arg token "$TOKEN" --arg project "$KEY" '{
+    token: $token,
+    kos: [(
+      {
+        subject: "collaborator setup verification",
+        predicate: "finding is",
+        object_value: "Sapience collaborator path verified from a plain Claude Code clone.",
+        ko_type: "insight",
+        confidence: 0.8,
+        provenance: "collaborator-setup verification",
+        explicit: true
+      } + (if $project != "" then {project: $project} else {} end)
+    )],
     source: "collaborator-setup-verify"
   }')"
 ```

@@ -258,38 +258,45 @@ with that grep recorded as the reason.
 
 ---
 
-### Phase 2: Run the Documented Path on a Clean Profile and Correct the Page [NOT STARTED]
+### Phase 2: Run the Documented Path on a Clean Profile and Correct the Page [PARTIAL]
 
 **Goal**: The page's instructions are executed once, start to finish, by following only what the
 page says; the result is recorded durably; and every step that did not work as written is
 corrected in the page.
 
 **Tasks**:
-- [ ] Choose and record the clean-profile approach: either a fresh `$HOME` (e.g.
+- [x] Choose and record the clean-profile approach: either a fresh `$HOME` (e.g.
       `HOME=/tmp/clean-profile claude`) or, at minimum, `claude mcp remove sapience` from every
       scope before starting. The records file must name which was used; a pass that cannot
-      establish this does not satisfy this phase.
-- [ ] Read the page from the SOURCE-STORE path
+      establish this does not satisfy this phase. *(completed: fresh scratch $HOME)*
+- [x] Read the page from the SOURCE-STORE path
       (`agent-system/extensions/sapience/context/project/sapience/domain/collaborator-setup.md`)
       directly, never from a deployed `.claude/context/project/sapience/...` mirror — this phase
       runs before Phase 4's redeploy, so the deployed mirror does not yet contain the page and a
-      read of it would describe nothing. This is the phase's declared true-read mechanism.
-- [ ] Execute section (2)'s registration step exactly as written and record the command's actual
-      output.
-- [ ] Execute section (3)'s hooks step exactly as written into the chosen destination and record
-      whether the session-start briefing and per-prompt injection actually fired.
+      read of it would describe nothing. This is the phase's declared true-read mechanism. *(completed)*
+- [x] Execute section (2)'s registration step exactly as written and record the command's actual
+      output. *(completed: both `claude mcp add` and the committed `.mcp.json` alternative tested)*
+- [x] Execute section (3)'s hooks step exactly as written into the chosen destination and record
+      whether the session-start briefing and per-prompt injection actually fired. *(completed: all five hooks run, all exited 0 with the documented shapes)*
 - [ ] Execute section (5)'s `curl` write recipe against the real project and record the response.
+      *(deviation: deferred — no existing Sapience project is a disposable sandbox; every one is a
+      real multi-person collaboration, and creating a new one requires interactive human
+      confirmation and always notifies a real person. Raised as a blocking `user_decision` on this
+      dispatch's return rather than decided unilaterally; see `records/clean-profile-run.md`.)*
 - [ ] Execute section (5)'s verify observables in order (web app; suggestions view where the
       acting identity is a non-creator member) and record which confirmed the note and which did
-      not.
-- [ ] Record the pass in `specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md`:
+      not. *(deviation: deferred — depends on the write above, which is deferred for the same
+      reason.)*
+- [x] Record the pass in `specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md`:
       the approach used, each step's actual observed result, and — explicitly — which half of the
       "second person, unaided" bar was exercised and which was not (Decision 6 above names the two
-      things the recommended route leaves unexercised).
-- [ ] Correct the page against everything the pass found. A step that needed a command the page
-      did not give, or gave wrongly, is a page defect, not a tester workaround.
-- [ ] Re-run the Phase 1 mechanical greps (`/nix/store`, `/home/`, token shapes, the four tool
-      names) over the corrected page.
+      things the recommended route leaves unexercised). *(completed)*
+- [x] Correct the page against everything the pass found. A step that needed a command the page
+      did not give, or gave wrongly, is a page defect, not a tester workaround. *(completed: found
+      and fixed a real project-key-resolution defect in the write recipe, copied from
+      sapience-remember.sh's own jq, which does not match the live endpoint shape)*
+- [x] Re-run the Phase 1 mechanical greps (`/nix/store`, `/home/`, token shapes, the four tool
+      names) over the corrected page. *(completed: all clean)*
 
 **Timing**: 1.5 hours
 
