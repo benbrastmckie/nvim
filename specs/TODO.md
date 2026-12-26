@@ -987,6 +987,7 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md]
+- **Summary**: [818_jev_decision_model_harness_integration/summaries/01_jev-decision-model-verdict-summary.md]
 
 **Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.
 

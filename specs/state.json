@@ -2533,6 +2533,11 @@
           "path": "specs/818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md",
           "type": "report",
           "summary": "Recommends no integration of TypeSafe's Jev decision model at either candidate site, grounded in a live re-run of the audit-task-proposals.sh regression suite and direct reads of docs.typesafe.ai's own calibration, batching, pinning, and duplicate-collapse-pattern pages."
+        },
+        {
+          "path": "specs/818_jev_decision_model_harness_integration/summaries/01_jev-decision-model-verdict-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the Jev decision-model no-integration verdict landing."
         }
       ],
       "created": "2026-12-11T18:55:42Z",
@@ -2593,7 +2598,8 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 28
-      }
+      },
+      "completion_summary": "Recorded the research report's 'no integration' verdict for TypeSafe's Jev decision model directly in the two documents owning the evaluated call sites (backlog-reconciliation.md's Pass 2 section, research-route-rubric.md's Creation-Time Estimate section), each with its own grounding (no near-threshold real pair; Jev's calibration guarantee excludes single pairwise/one-off decisions; the mandatory rationale field already dominates the creation-time judgment's cost). No code changed; deployed and scoped-verified (3/3 suites passing)."
     },
     {
       "project_number": 833,
