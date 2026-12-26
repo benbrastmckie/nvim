@@ -46,3 +46,4 @@ Read-on-demand, not eager-loaded:
 - `context/project/sapience/domain/per-repo-scoping.md`
 - `context/project/sapience/domain/injection-site-scoping.md`
 - `context/project/sapience/domain/linked-repo-write-policy.md`
+- `context/project/sapience/domain/collaborator-setup.md`

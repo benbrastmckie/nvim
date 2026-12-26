@@ -60,6 +60,9 @@ path so a future check can treat them differently from a prescription:
 - `context/project/sapience/domain/linked-repo-write-policy.md`'s Ruling 1 and Ruling 2
   discussion above and its own "Cross-Harness Agreement" section.
 - `EXTENSION.md`'s write-tool prohibition and vendor-SessionStart-nudge-supersession prose.
+- `context/project/sapience/domain/collaborator-setup.md`'s Verify Step section, which names
+  `sapience_remember` only to explain why the vendor's MCP write tools cannot attach this
+  repository's project tag, and prescribes the direct `POST /ingest-kos` `curl` recipe instead.
 - `index-entries.json`'s `keywords` array entry for this rule file's own index record, which
   lists all four tool names for discoverability, not as a write-path prescription.
 - This rule file's own `## The Permission Grant Matches the Standing Contract` section below,
@@ -73,14 +76,15 @@ path.
 
 This rule is **advisory**, enforced by inspection (and by this file's own text, read before an
 instruction surface under either path above is edited), not by a lint or a write-time hook. The
-corpus this rule governs is small and largely static: 14 instruction-surface files (the `.md`
-files under the source store path) are the governed set, of which 5 presently name one of the
+corpus this rule governs is small and largely static: 15 instruction-surface files (the `.md`
+files under the source store path) are the governed set, of which 6 presently name one of the
 four MCP write tools at all (`EXTENSION.md`, this rule file, `review-gate-boundary.md`,
-`linked-repo-write-policy.md`, `per-repo-scoping.md`) -- and the six sanctioned-discussion sites
-named above cover every one of those 5, plus `index-entries.json` (not itself one of the 14
-`.md` files, but named above because its `keywords` array also surfaces all four tool names).
+`linked-repo-write-policy.md`, `per-repo-scoping.md`, `collaborator-setup.md`) -- and the seven
+sanctioned-discussion sites named above cover every one of those 6, plus `index-entries.json`
+(not itself one of the 15 `.md` files, but named above because its `keywords` array also
+surfaces all four tool names).
 Re-run `grep -rln 'sapience_remember\|sapience_wrapup\|sapience_handoff\|sapience_adddoc'` over
-the 14-file `.md` set to reconfirm this count rather than trusting it stale. The
+the 15-file `.md` set to reconfirm this count rather than trusting it stale. The
 only mechanized shape this codebase has evidence it trusts for this class of false positive --
 distinguishing a legitimate discussion site from a prescription -- is marker suppression
 (the pattern `scripts/lib/task-reference-patterns.sh` and `scripts/lib/record-version-patterns.sh`

@@ -145,6 +145,21 @@ non-creator member's suggestion-view path, and the invite-acceptance step. Namin
 keeps the pass honest; silently presenting a single-account pass as "a second person succeeded"
 would not be.
 
+**Decision 7 — the live write-and-verify round trip is excluded by user decision, and the plan's
+"verified project note" bar is narrowed accordingly.** Decision 6 anticipated two unexercised
+items; the clean-profile pass surfaced a third it did not anticipate — no project on this account
+is a safe disposable sandbox for one permanent, undeletable test note, and creating a fresh one
+always notifies a real person and requires interactive confirmation of its display name. Put to
+the user as a blocking decision, the answer recorded in `.decisions.json` (cycle 2) was to skip
+the live write entirely and close Phase 2 with a reasoned-exclusion record, accepting explicitly
+that the task description's point (5) — "a verify step that proves a write from their session
+lands in the project" — is verified only up to request construction (project-key resolution
+against live data), not end to end. This is a closed decision, not a deferral: no later phase of
+this plan attempts the write, and no follow-up task is filed for it. The per-item reasons and
+evidence live in Phase 2's `#### Reasoned Exclusions` table, which is the single record for the
+exclusion itself; this entry records only the plan-level consequence, that the page ships with
+its write recipe's final hop untested against a live project and says so in its own prose.
+
 ## Implementation Phases
 
 **Dependency Analysis**:
@@ -352,7 +367,7 @@ normally and are not part of this exclusion.
 
 ---
 
-### Phase 3: Register the Note and Update the Write-Path Rule [NOT STARTED]
+### Phase 3: Register the Note and Update the Write-Path Rule [COMPLETED]
 
 **Goal**: The new note is reachable from every registration surface the extension's other domain
 notes use, summarized accurately against its tested content, correctly line-counted, and named in
@@ -360,33 +375,40 @@ notes use, summarized accurately against its tested content, correctly line-coun
 counts moved.
 
 **Tasks**:
-- [ ] Add the `index-entries.json` entry for `project/sapience/domain/collaborator-setup.md` with
+- [x] Add the `index-entries.json` entry for `project/sapience/domain/collaborator-setup.md` with
       `domain: "project"`, `subdomain: "sapience"`, `topics`, `keywords`, `summary`,
       `line_count`, `load_when: {}`, and `on_demand: true` — matching the shape every existing
-      entry in that file uses and the keys `check-extension-docs.sh` Rule T requires.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` so
+      entry in that file uses and the keys `check-extension-docs.sh` Rule T requires. *(completed)*
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` so
       the entry's `line_count` is the generator's value, not a hand-counted one, and confirm
-      Rule R is satisfied for the new entry.
-- [ ] Add the extension `README.md` File Inventory row for the new note.
-- [ ] Add the `context/project/sapience/README.md` Loading Strategy row ("When to read it") for
-      the new note.
-- [ ] Add the `EXTENSION.md` Context Pointers bullet for the new note.
-- [ ] Reach and record an explicit conclusion on the registration DESCRIPTIONS of the one
+      Rule R is satisfied for the new entry. *(completed: run from the deployed .claude/scripts/
+      copy, since the generator refuses to run directly from the source-store tree; sapience: 10
+      entries, 10 exact match, 0 changed)*
+- [x] Add the extension `README.md` File Inventory row for the new note. *(completed: appended to
+      the existing group row for `context/project/sapience/`, which enumerates domain notes by
+      name rather than giving each its own row)*
+- [x] Add the `context/project/sapience/README.md` Loading Strategy row ("When to read it") for
+      the new note. *(completed)*
+- [x] Add the `EXTENSION.md` Context Pointers bullet for the new note. *(completed)*
+- [x] Reach and record an explicit conclusion on the registration DESCRIPTIONS of the one
       already-registered note this phase rewrites — `context/project/sapience/README.md`: read its
       extension `README.md` inventory row and its `index-entries.json` `summary` against the row
       this phase adds, and state whether either needs amending. "No registration change required"
-      is a conclusion reached after reading both, never written up front.
-- [ ] Add the new page to `rules/sapience-write-path.md`'s "Sanctioned discussion sites" list
+      is a conclusion reached after reading both, never written up front. *(completed: no
+      amendment needed — see `progress/phase-3-progress.json` objective 6 for the full
+      read-both reasoning)*
+- [x] Add the new page to `rules/sapience-write-path.md`'s "Sanctioned discussion sites" list
       (conditional on Phase 1's Scope Hypothesis grep finding at least one of the four tool names
-      in the page).
-- [ ] Move `rules/sapience-write-path.md`'s own governed-surface counts in its "Verdict: Advisory,
+      in the page). *(completed: the grep found one hit, `sapience_remember`, discussion-only)*
+- [x] Move `rules/sapience-write-path.md`'s own governed-surface counts in its "Verdict: Advisory,
       Not Mechanized" section. Measured at plan authoring by
       `git ls-files '*.md' | wc -l` and
       `grep -rln 'sapience_remember\|sapience_wrapup\|sapience_handoff\|sapience_adddoc' $(git ls-files '*.md')`
       from the extension root: **14 instruction-surface `.md` files, 5 of which name one of the
       four tools** — matching the rule's current prose exactly. Re-run both commands at
       implementation time rather than trusting these figures, and update the two counts to
-      whatever they then measure (expected 15 and 6).
+      whatever they then measure (expected 15 and 6). *(completed: re-measured at implementation
+      time as 15 and 6 exactly as expected; both counts and the enumerated file lists updated)*
 
 **Timing**: 1 hour
 
