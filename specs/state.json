@@ -2593,12 +2593,19 @@
     {
       "project_number": 833,
       "project_name": "declared_uncommittable_path_in_phase_commit",
-      "status": "planning",
+      "status": "planned",
       "task_type": "general",
       "description": "Let a phase commit leave out a path its plan declares uncommittable.\n\nEFFICIENCY CLASS: (b) bounded cost -- runs once per phase commit or sub-step commit; with no declaration the path is byte-for-byte today's.\n\nEDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.\n\nTHE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.\n\nWHY EXISTING CHECKS MISS IT. The repository classification answers \"which repository\" and the Containment Self-Check \"declared or not\"; neither answers \"in-repository, touched, and still not to be staged\".\n\nNOT A REVERSAL of the ruling carried by the record `stage_regenerated_derived_files_in_phase_commits`: checked-in derived surfaces whose staleness reddens a gate (inventory blocks, pinned counts) must still be regenerated and staged in the phase that desynchronizes them. The shape here differs in kind: a run-output artifact whose content is a measurement of the run that produced it. The remedy must distinguish the two.\n\nWHAT IS OWED.\n- A declared-uncommittable input the script can read, and a stated rule for where it lives, chosen on its merits: the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive.\n- A classified entry is removed from `files_touched` with wording textually distinct from the \"scope excursion\" and \"source store excursion\" messages.\n- It is not deposited into `proposed_file_scope`: re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever.\n- It is recorded in the issue log under its own class.\n- Fail-soft: with no declaration, behaviour is byte-for-byte today's.\n\nDONE WHEN. On a fixture, a touched path declared uncommittable is left out of the phase commit with the distinct message and its issue-log row, and without a `proposed_file_scope` entry; a regenerated derived surface is still staged; with no declaration the existing suite passes unchanged.",
       "topic": "agent-system",
       "file_scope": [
-        "agent-system/extensions/core/scripts/git-commit-phase.sh"
+        "agent-system/extensions/core/context/standards/git-staging-scope.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/git-commit-phase.sh",
+        "agent-system/extensions/core/scripts/lib/uncommittable-path-lib.sh",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
+        "agent-system/extensions/core/scripts/tests/test-uncommittable-path-lib.sh"
       ],
       "dependencies": [],
       "audit_verdict": {
@@ -2641,15 +2648,15 @@
         "degradations_count": 47
       },
       "title": "Let a phase commit dispose of a path its plan declares uncommittable",
-      "last_updated": "2026-12-26T18:03:26Z",
+      "last_updated": "2026-12-26T18:15:17Z",
       "dependency_rationale": {},
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "One script and its suite, with the defect measured and the owed behaviour itemized; the only choice is where the declaration lives, which a light plan settles.",
+        "verdict": "implement",
+        "rationale": "The description is a full specification with the defect measured and the owed behaviour itemized; the single open design choice (where the declaration lives) is settled in the plan's Decisions section with the two alternatives rejected on merits.",
         "evidence": [
-          "Single edit site: git-commit-phase.sh and its suite",
-          "Owed behaviour is listed item by item with a fail-soft default",
-          "One design choice among three named homes for the declaration"
+          "Edit site and structural model re-derived at authoring time: git-commit-phase.sh:685-713 (derivation), :716-760 (the classification block to mirror), :875-896 (the widening to outrank), :527-556 (the deposit refusal arms)",
+          "Existing suite Case 35 (test-git-commit-phase.sh:1535-1560) already pins the 'regenerated derived surface is still staged' half of DONE WHEN",
+          "issue-log.md's class enum is open (issue-log.md:154), so the new drop class needs no document edit"
         ]
       },
       "route_verdict_history": [
@@ -2659,6 +2666,13 @@
           "dispatch_seq": 0,
           "timestamp": "2026-12-18T08:18:10Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 29,
+          "timestamp": "2026-12-26T18:15:17Z",
+          "disposition": "accepted"
         }
       ],
       "route_verdict_usage": {
@@ -2666,7 +2680,14 @@
         "overrides": 1,
         "consumed_seq": 0
       },
-      "session_id": "sess_1798308166_657d14_833"
+      "session_id": "sess_1798308166_657d14",
+      "artifacts": [
+        {
+          "path": "specs/833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md",
+          "type": "plan",
+          "summary": "Two-phase light plan for the declared-uncommittable-path drop at the phase-commit site."
+        }
+      ]
     },
     {
       "project_number": 888,

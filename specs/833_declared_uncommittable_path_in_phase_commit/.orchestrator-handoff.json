@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "task_number": 833,
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a two-phase light-tier plan for letting a phase commit leave out a declared-uncommittable path. Chose .claude-extensions.json's top level as the declaration home for a new `uncommittable_paths` sibling key, rejecting the progress file (per-dispatch self-report at the point of failure) and the dispatch directive (ephemeral, and the script reads no dispatch file) on their merits. Phase 1 adds scripts/lib/uncommittable-path-lib.sh plus its suite and both registration surfaces; Phase 2 wires the drop into the pre-Containment classification region with distinct wording, an `uncommittable path` issue class, and a third proposed_file_scope refusal arm, then documents the key. Both an issue row (the __FULL_SWEEP__ tiering consequence of creating a new library) and a win row were recorded during this dispatch.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md",
+      "summary": "Two-phase light plan for the declared-uncommittable-path drop at the phase-commit site."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The description is a full specification with the defect measured and the owed behaviour itemized; the single open design choice is settled in the plan's Decisions section with the two alternatives rejected on merits.",
+    "evidence": [
+      "Edit site and structural model re-derived at authoring time in git-commit-phase.sh",
+      "Existing Case 35 already pins the 'regenerated derived surface is still staged' half of DONE WHEN",
+      "issue-log.md's class enum is open, so the new drop class needs no document edit"
+    ]
+  },
+  "dispatch_seq": 29
+}

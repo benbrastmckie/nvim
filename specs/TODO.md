@@ -40,7 +40,7 @@ next_project_number: 931
 
 640 [IMPLEMENTING] — Add a derived-percentage bug class to the census methodology...
 818 [RESEARCHED] — Evaluate and narrowly integrate the Jev decision model into...
-833 [PLANNING] — Let a phase commit dispose of a path its plan declares...
+833 [PLANNED] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -922,10 +922,11 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 ---
 
 ### 833. Let a phase commit dispose of a path its plan declares uncommittable
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Plan**: [833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md]
 
 **Description**: Let a phase commit leave out a path its plan declares uncommittable.
 
