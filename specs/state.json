@@ -5569,49 +5569,42 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1798215782_b0f919",
-    "recorded_at": "2026-12-25T21:57:40Z",
+    "session_id": "sess_1798237633_f97520",
+    "recorded_at": "2026-12-26T02:03:46Z",
     "tasks": [
       {
-        "number": 906,
-        "title": "verify_touched_lean_path_coverage",
+        "number": 916,
+        "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
         "outcome": "completed",
-        "milestone": "M12"
+        "milestone": "M35"
       },
       {
-        "number": 918,
-        "title": "Move the task-number check off every edit, and speed up the agent system without losing checks",
+        "number": 917,
+        "title": "Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling",
         "outcome": "completed",
-        "milestone": "M34"
+        "milestone": "M35"
       },
       {
-        "number": 923,
-        "title": "hook_and_dispatch_latency_programme",
+        "number": 930,
+        "title": "Scope mint-time grant revocation by class so a /please push cannot delete a slice series' grants",
         "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 927,
-        "title": "State one prose contract for commits, PR bodies and comments, and gate commit messages on it",
-        "outcome": "completed",
-        "milestone": null
+        "milestone": "M35"
       }
     ],
     "milestones": [
-      "M12",
-      "M34"
+      "M35"
     ],
     "route_verdicts": [
       {
-        "task": 906,
+        "task": 930,
         "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 906,
+        "task": 930,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -5619,7 +5612,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 923,
+        "task": 916,
         "verdict": "phased_plan",
         "phase": "creation",
         "from_group": "research",
@@ -5627,7 +5620,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 923,
+        "task": 916,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -5635,15 +5628,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 927,
+        "task": 917,
         "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
+        "phase": "creation",
+        "from_group": "research",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 927,
+        "task": 917,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
