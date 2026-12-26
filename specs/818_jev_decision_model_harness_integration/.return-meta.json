@@ -1,0 +1,53 @@
+{
+  "status": "researched",
+  "dispatch_seq": 28,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md",
+      "summary": "Recommends no integration of TypeSafe's Jev decision model at either candidate site, grounded in a live re-run of the audit-task-proposals.sh regression suite and direct reads of docs.typesafe.ai's own calibration, batching, pinning, and duplicate-collapse-pattern pages."
+    }
+  ],
+  "next_steps": "Run /orchestrate 818 to create an implementation plan that records the no-integration verdict in backlog-reconciliation.md and research-route-rubric.md",
+  "next": {
+    "verdict": "implement_direct",
+    "rationale": "The recommendation is two short, self-contained documentation additions to files already in this task's declared file_scope, recording a 'no integration' decision with its evidence; no further research or phased plan is needed.",
+    "evidence": [
+      "both edit targets (backlog-reconciliation.md, research-route-rubric.md) are already named in the task's declared file_scope",
+      "no code logic change is recommended -- audit-task-proposals.sh stays unmodified",
+      "the report itself is a complete, re-derived-where-feasible spec for the two prose additions"
+    ]
+  },
+  "landing_target": {
+    "resolved": true,
+    "kind": "document-or-manual-section",
+    "target": "agent-system/extensions/core/context/patterns/backlog-reconciliation.md and agent-system/extensions/core/context/contracts/research-route-rubric.md -- a recorded 'no integration' decision passage in each, citing this task's evidence",
+    "obstruction": null
+  },
+  "proposed_file_scope": [],
+  "memory_candidates": [
+    {
+      "content": "TypeSafe Jev's `choice` question type's returned `confidence` field is a deterministic rescaling of the top probability, not independent information: for n options, confidence = (p_max - 1/n) / (1 - 1/n). Verified against docs.typesafe.ai's own /confidence.md and matches exactly against a worked example (p=[0.58,0.42,0.0], n=3 -> confidence=0.37). The vendor recommends thresholding the raw top probability directly, not confidence, for a choice question.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jev", "typesafe", "confidence", "calibration", "choice"]
+    },
+    {
+      "content": "TypeSafe's own docs state Jev's calibration guarantee holds only 'across groups of predictions' and explicitly does not guarantee any individual answer is correct. Before integrating Jev (or any similar probabilistic decision model) at a site that makes a single one-off decision (not an aggregate of many), weigh this scope mismatch explicitly -- it is independent of whether the measured probabilities look reasonable in a spot check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["jev", "typesafe", "calibration", "decision-model", "integration-evaluation"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1798308166_657d14_818",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 1800,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7,
+    "issue_log_contribution": 2
+  }
+}

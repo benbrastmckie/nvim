@@ -2496,7 +2496,7 @@
     {
       "project_number": 818,
       "project_name": "jev_decision_model_harness_integration",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Evaluate and narrowly integrate the Jev decision model into the agent harness",
       "description": "Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.\n\nEFFICIENCY CLASS: (a) no runtime cost -- under the recommended verdict, no integration, nothing runs. An integration would be class (c): a network call at every task creation that reaches the site.\n\nWHAT JEV IS (verified live against api.typesafe.ai; do not re-derive). `POST /v1/systemone` with one `state` string and a `questions` object returns typed answers with probabilities and never text. Four question types work in one call: `noul` (one probability), `choice` (`criteria` is a label-to-description object), `score` (`criteria` is an array), `box` (needs header `TypeSafe-Danger-Zone-Images: true`). `jev-latest` and `jev-preview` resolve to `jev-1.14.0`; bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported from `/run/secrets/typesafe_api_key`. Small calls measured 282 to 374 input tokens. Jev returns no reasoning, only numbers.\n\nWHY IT IS A LIVE QUESTION. No script under `agent-system/extensions/*/scripts/` calls any model API. Judgment is made by a dispatched subagent (costly, but with reasons) or a mechanical script (cheap, lexical). Jev would be a third tier and a new dependency class. This system persists reasons; a bare probability fits poorly wherever a reason must be re-read. Partial mitigation to evaluate: record the probability, question type and model id wherever an answer influences a decision.\n\nCOST, A FACTOR IN THE VERDICT. An integration adds to every call at its site: a network round trip, a secret, latency not yet measured, a partial-failure mode, and 282 to 374 input tokens. The baseline is zero on each, since no script calls a model API today. This is what an integration costs, not a risk to mitigate after choosing one: the verdict weighs the benefit shown at one site against it. Degrade-never-block limits the damage of a failed call, not the cost of a successful one. RECOMMENDATION: no integration, unless research shows a benefit at one site that outweighs this cost, beyond what the landed mechanical fix already gives.\n\nCANDIDATE SITES.\n1. Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`), a lexical shortlist that never decides duplication. Contested: task 559, now completed, addressed the label miscalibration mechanically (a low-specificity shared path no longer yields `duplicate-of-open`) under a no-suppression guarantee. The sharper question: with that fix landed, does a `noul` per pair add anything? Read 559's archived record and `backlog-reconciliation.md` first.\n2. The creation-time route verdict, a closed three-way `choice`. It must keep the rule that the field is omitted when a description asserts a checkable fact about code.\nNot candidates: anything already mechanical and deterministic, the email classify step, and any site whose output must record why.\n\nRESEARCH QUESTIONS, before design. Current practice on calibration, thresholds, gating versus ranking, abstention and escalation; TypeSafe's own guidance on rate limits, batching against one state and pinning; documented failure classes for near-duplicate detection and routing; what `confidence` means (a `choice` returned 0.37 with probabilities 0.58, 0.42, 0.0). Any threshold is grounded in evidence, never picked.\n\nCONSTRAINTS. One narrow site proven end to end, not a capability layer. Degrade, never block: absent key, no network, timeout, non-2xx or a failed sanity check falls back to today's behaviour. The key never reaches a prompt, artifact, log line or committed file. Cost and latency are stated and bounded.\n\nDONE WHEN. The verdict is recorded with its evidence and names the cost above as a factor weighed. If a site is integrated: the script passes shellcheck with its own suite; it is shown on the real backlog with before and after behaviour; the degraded path is exercised (unset key, forced timeout, forced non-2xx) and falls back cleanly; and before-and-after timings and token counts per call are recorded, with a check that the site's verdicts are unchanged wherever the call is skipped or fails.",
@@ -2510,9 +2510,15 @@
         "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
         "agent-system/extensions/core/context/contracts/research-route-rubric.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md",
+          "type": "report",
+          "summary": "Recommends no integration of TypeSafe's Jev decision model at either candidate site, grounded in a live re-run of the audit-task-proposals.sh regression suite and direct reads of docs.typesafe.ai's own calibration, batching, pinning, and duplicate-collapse-pattern pages."
+        }
+      ],
       "created": "2026-12-11T18:55:42Z",
-      "last_updated": "2026-12-26T18:03:21Z",
+      "last_updated": "2026-12-26T18:11:06Z",
       "audit_verdict": {
         "proposal": {
           "id": "jev_decision_model_harness_integration",
@@ -2545,7 +2551,26 @@
         "degradations_count": 46
       },
       "roadmap_annotation": "shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect",
-      "session_id": "sess_1798308166_657d14_818"
+      "session_id": "sess_1798308166_657d14",
+      "route_verdict": {
+        "verdict": "implement_direct",
+        "rationale": "The recommendation is two short, self-contained documentation additions to files already in this task's declared file_scope, recording a 'no integration' decision with its evidence; no further research or phased plan is needed.",
+        "evidence": [
+          "both edit targets (backlog-reconciliation.md, research-route-rubric.md) are already named in the task's declared file_scope",
+          "no code logic change is recommended -- audit-task-proposals.sh stays unmodified",
+          "the report itself is a complete, re-derived-where-feasible spec for the two prose additions"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "implement_direct",
+          "phase": "research",
+          "dispatch_seq": 28,
+          "timestamp": "2026-12-26T18:11:06Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 833,

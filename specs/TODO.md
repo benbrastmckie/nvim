@@ -39,7 +39,7 @@ next_project_number: 931
 ### Agent System
 
 640 [IMPLEMENTING] — Add a derived-percentage bug class to the census methodology...
-818 [RESEARCHING] — Evaluate and narrowly integrate the Jev decision model into...
+818 [RESEARCHED] — Evaluate and narrowly integrate the Jev decision model into...
 833 [PLANNING] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
@@ -980,10 +980,11 @@ DONE WHEN. The extension loads; both lints pass; the rule file reaches a typst d
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [818_jev_decision_model_harness_integration/reports/01_jev-decision-model-verdict.md]
 
 **Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness and, if so, integrate it at one narrow site. Research first; a verdict of no integration is a successful outcome.
 
