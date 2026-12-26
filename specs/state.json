@@ -5135,7 +5135,8 @@
         "note": "833 is ready now; 896 is the chain's second link, waiting on the prerequisite declaration and the battery."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-26"
       },
       "batches": [
         {
@@ -5433,7 +5434,8 @@
         "note": "All three members ready; the CMEX10 repair unblocks three born-digital documents the quality gate rejects today."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-26"
       },
       "batches": [
         {
