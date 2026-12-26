@@ -2610,7 +2610,7 @@
     {
       "project_number": 833,
       "project_name": "declared_uncommittable_path_in_phase_commit",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "general",
       "description": "Let a phase commit leave out a path its plan declares uncommittable.\n\nEFFICIENCY CLASS: (b) bounded cost -- runs once per phase commit or sub-step commit; with no declaration the path is byte-for-byte today's.\n\nEDIT TARGET. `agent-system/extensions/core/scripts/git-commit-phase.sh` and its suite.\n\nTHE DEFECT, MEASURED [CARRIED-UNVERIFIED: task 833, session sess_1797112019_2eba9b in `~/Projects/Sapience/sf1-engine`]. `git-commit-phase.sh` derives its pathspec solely from the progress file's `objectives[].files_touched`. A plan that declares a path generator-owned and uncommittable cannot express that: the path is truthfully touched, since every gate run rewrites it, so it enters `files_touched` and is staged. In sf1-engine commit `4cfd8b31`, a phase commit staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after both the dispatch's Dirty Tree Warning and the plan's own recorded decision forbade it. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared.\n\nWHY EXISTING CHECKS MISS IT. The repository classification answers \"which repository\" and the Containment Self-Check \"declared or not\"; neither answers \"in-repository, touched, and still not to be staged\".\n\nNOT A REVERSAL of the ruling carried by the record `stage_regenerated_derived_files_in_phase_commits`: checked-in derived surfaces whose staleness reddens a gate (inventory blocks, pinned counts) must still be regenerated and staged in the phase that desynchronizes them. The shape here differs in kind: a run-output artifact whose content is a measurement of the run that produced it. The remedy must distinguish the two.\n\nWHAT IS OWED.\n- A declared-uncommittable input the script can read, and a stated rule for where it lives, chosen on its merits: the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive.\n- A classified entry is removed from `files_touched` with wording textually distinct from the \"scope excursion\" and \"source store excursion\" messages.\n- It is not deposited into `proposed_file_scope`: re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever.\n- It is recorded in the issue log under its own class.\n- Fail-soft: with no declaration, behaviour is byte-for-byte today's.\n\nDONE WHEN. On a fixture, a touched path declared uncommittable is left out of the phase commit with the distinct message and its issue-log row, and without a `proposed_file_scope` entry; a regenerated derived surface is still staged; with no declaration the existing suite passes unchanged.",
       "topic": "agent-system",
@@ -2665,7 +2665,7 @@
         "degradations_count": 47
       },
       "title": "Let a phase commit dispose of a path its plan declares uncommittable",
-      "last_updated": "2026-12-26T18:23:16Z",
+      "last_updated": "2026-12-26T19:11:19Z",
       "dependency_rationale": {},
       "route_verdict": {
         "verdict": "implement",
@@ -2703,8 +2703,14 @@
           "path": "specs/833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md",
           "type": "plan",
           "summary": "Two-phase light plan for the declared-uncommittable-path drop at the phase-commit site."
+        },
+        {
+          "path": "specs/833_declared_uncommittable_path_in_phase_commit/summaries/01_declared-uncommittable-path-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: uncommittable-path-lib.sh, its git-commit-phase.sh wiring, suite cases, and documentation."
         }
-      ]
+      ],
+      "completion_summary": "Added a repo-declared uncommittable_paths drop mechanism to git-commit-phase.sh: a new uncommittable-path-lib.sh reader library wired into a pre-Containment classification block with a distinct message, its own issue-log class, and no proposed_file_scope deposit (precedence over the derived-output-prefix widening); documented in repo-level-declarations.md and git-staging-scope.md. test-uncommittable-path-lib.sh (12/12) and test-git-commit-phase.sh (149/149, including 3 new cases) both pass from the source store and the redeployed tree."
     },
     {
       "project_number": 888,
@@ -5127,11 +5133,12 @@
       },
       "batches": [
         {
-          "task_ids": [
-            833
-          ],
+          "task_ids": [],
           "description": "Alone and ready: which declared-uncommittable paths a phase commit may dispose of",
-          "rationale": "Wave 1 and runnable today, so it leads. 896 is wave 2 and was split out rather than co-dispatched: dispatching the pair would strand 896 behind 798 and 877."
+          "rationale": "Wave 1 and runnable today, so it leads. 896 is wave 2 and was split out rather than co-dispatched: dispatching the pair would strand 896 behind 798 and 877.",
+          "done_ids": [
+            833
+          ]
         },
         {
           "task_ids": [

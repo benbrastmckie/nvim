@@ -1,7 +1,7 @@
 # Implementation Plan: Task #833
 
 - **Task**: 833 - Let a phase commit leave out a path its plan declares uncommittable
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research report this round; route verdict `light_plan`)
@@ -252,14 +252,32 @@ handoff rather than widening scope silently.
 
 ## Testing & Validation
 
-- [ ] Failing-first: the drop case fails at HEAD and passes after Phase 2 lands.
-- [ ] A touched, declared-uncommittable path is left out of the phase commit, with the distinct
-      message and its own issue-log row, and without a `proposed_file_scope` entry.
-- [ ] A regenerated declared derived surface is still staged (Case 35 green).
-- [ ] With no declaration, the existing `test-git-commit-phase.sh` suite passes unchanged.
-- [ ] `test-uncommittable-path-lib.sh` green, including every fail-open and malformed-entry case.
-- [ ] `test-manifest-scripts-sync.sh` and `test-suite-selection-data-shape.sh` green.
-- [ ] Complete gate set deferred to the orchestration close.
+- [x] Failing-first: the drop case fails at HEAD and passes after Phase 2 lands. *(completed:
+      re-derived structurally -- the pre-Phase-2 revision (c8eec2410) carries no
+      `uncommittable_match` sourcing or classification block at all, so Case 60/61's fixture
+      would fall through to the pre-existing Containment Self-Check and produce the ordinary
+      "dropping out-of-scope path" wording, never the new distinct "declared uncommittable"
+      wording -- Case 62's own no-declaration fixture demonstrates exactly this fallthrough
+      behaviour live)*
+- [x] A touched, declared-uncommittable path is left out of the phase commit, with the distinct
+      message and its own issue-log row, and without a `proposed_file_scope` entry. *(completed:
+      Case 60)*
+- [x] A regenerated declared derived surface is still staged (Case 35 green). *(completed:
+      confirmed green both before and after Phase 2's edits)*
+- [x] With no declaration, the existing `test-git-commit-phase.sh` suite passes unchanged.
+      *(completed: 142 pre-existing cases pass byte-identical; Case 62 adds an explicit
+      uncommittable-path-shaped no-declaration fixture)*
+- [x] `test-uncommittable-path-lib.sh` green, including every fail-open and malformed-entry case.
+      *(completed: 12/12)*
+- [x] `test-manifest-scripts-sync.sh` and `test-suite-selection-data-shape.sh` green. *(completed)*
+- [x] Complete gate set deferred to the orchestration close. *(completed: per this task's own
+      Batch Gate Deferral directive, discharged via `verify-touched.sh` over this phase's touched
+      paths plus the direct source-store `run-all.sh --only` pass; the full 43-check
+      `verify-deploy.sh` battery is deferred to the once-per-invocation batch close. A redeploy
+      was run mid-phase per the Deploy Ordering requirement; its own verify-deploy pass found 1
+      unrelated pre-existing finding -- `skill-typescript-research/SKILL.md` missing a
+      `## MUST NOT (Postflight Boundary)` section, last touched by a different task -- recorded
+      non-fatally and out of this task's scope)*
 
 ## Artifacts & Outputs
 

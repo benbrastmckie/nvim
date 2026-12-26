@@ -13,7 +13,7 @@ next_project_number: 931
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,818,830,833,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
+| 1 | 718,808,813,815,818,830,887,891,905,912,916,924,926 | -- | extensions, literature, neovim, ... |
 | 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -38,7 +38,6 @@ next_project_number: 931
 ### Agent System
 
 818 [IMPLEMENTING] — Evaluate and narrowly integrate the Jev decision model into...
-833 [IMPLEMENTING] — Let a phase commit dispose of a path its plan declares...
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
 
@@ -922,11 +921,12 @@ DONE WHEN. `run-all.sh --only test-batch-admission-lib.sh,test-verify-deploy-con
 ---
 
 ### 833. Let a phase commit dispose of a path its plan declares uncommittable
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Plan**: [833_declared_uncommittable_path_in_phase_commit/plans/01_declared-uncommittable-path.md]
+- **Summary**: [833_declared_uncommittable_path_in_phase_commit/summaries/01_declared-uncommittable-path-summary.md]
 
 **Description**: Let a phase commit leave out a path its plan declares uncommittable.
 
