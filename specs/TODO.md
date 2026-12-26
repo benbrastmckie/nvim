@@ -46,7 +46,7 @@ next_project_number: 931
 
 ### Sapience
 
-679 [PARTIAL] — Sapience collaborator setup for plain Claude Code
+679 [IMPLEMENTING] — Sapience collaborator setup for plain Claude Code
 
 ### Cloud Offload
 
@@ -800,7 +800,7 @@ DONE WHEN. A wrong `file_scope` entry can be removed through a path that records
 
 ### 891. Translation extension: validator, layering lint, verify hook, agents and skills, then load, redeploy and verify end to end
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #679 (partial)
+- **Dependency-blocked**: resting status is PLANNED, held by task #679 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 679, Task 888
@@ -1140,7 +1140,7 @@ MEASURED (2026-11-25). Subtree sizes: ui 10,185 lines in 17 files; test 12,468 i
 ---
 
 ### 679. Sapience collaborator setup for plain Claude Code
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None

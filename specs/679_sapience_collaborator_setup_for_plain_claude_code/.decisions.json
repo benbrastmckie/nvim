@@ -6,5 +6,13 @@
     "timestamp": "2026-12-26T04:56:45Z",
     "description_fingerprint": "391c9a129060362bc7e56d772efe735fb13a3271d104bee8034b215b6c72b2b3",
     "obligation": "Phase 2 must produce records/clean-profile-run.md naming the clean-profile approach used, an actual observed result for every documented step, and explicitly which half of the second-person bar was not exercised."
+  },
+  {
+    "question": "Phase 2's live write-and-verify step needs a real Sapience project to write one disposable test note into, but GET /v1/people/projects shows no existing project that is a safe sandbox -- every accepted/owned row is a real, multi-person collaboration (e.g. 'Launch test' has ten real members besides you), and creating a new project always notifies a real person and requires your own interactive confirmation of its display name. How should the live write proceed?",
+    "answer": "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision, accepting that the task's own 'verified project note' done-when bar is not literally met.",
+    "cycle": 2,
+    "timestamp": "2026-12-26T05:34:02Z",
+    "description_fingerprint": "391c9a129060362bc7e56d772efe735fb13a3271d104bee8034b215b6c72b2b3",
+    "obligation": "Phase 2's two remaining tasks (section 5's write and its verify observables) are either executed against the project the user designates or creates, or Phase 2 is closed `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions` record citing this decision, before Phase 3 begins."
   }
 ]

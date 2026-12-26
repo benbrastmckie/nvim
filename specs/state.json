@@ -1173,12 +1173,12 @@
     {
       "project_number": 679,
       "project_name": "sapience_collaborator_setup_for_plain_claude_code",
-      "status": "partial",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.\n\nEFFICIENCY CLASS: (a) no runtime cost -- a documentation page and its snippets; the hooks it documents already exist, and the clean-profile run is a one-off test.",
       "topic": "sapience",
       "created": "2026-11-21T00:07:46Z",
-      "last_updated": "2026-12-26T05:19:51Z",
+      "last_updated": "2026-12-26T05:36:09Z",
       "dependencies": [],
       "audit_verdict": {
         "proposal": {

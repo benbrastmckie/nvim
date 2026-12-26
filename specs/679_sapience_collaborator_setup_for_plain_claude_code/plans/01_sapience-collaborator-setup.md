@@ -258,7 +258,7 @@ with that grep recorded as the reason.
 
 ---
 
-### Phase 2: Run the Documented Path on a Clean Profile and Correct the Page [PARTIAL]
+### Phase 2: Run the Documented Path on a Clean Profile and Correct the Page [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The page's instructions are executed once, start to finish, by following only what the
 page says; the result is recorded durably; and every step that did not work as written is
@@ -279,14 +279,12 @@ corrected in the page.
 - [x] Execute section (3)'s hooks step exactly as written into the chosen destination and record
       whether the session-start briefing and per-prompt injection actually fired. *(completed: all five hooks run, all exited 0 with the documented shapes)*
 - [ ] Execute section (5)'s `curl` write recipe against the real project and record the response.
-      *(deviation: deferred — no existing Sapience project is a disposable sandbox; every one is a
-      real multi-person collaboration, and creating a new one requires interactive human
-      confirmation and always notifies a real person. Raised as a blocking `user_decision` on this
-      dispatch's return rather than decided unilaterally; see `records/clean-profile-run.md`.)*
+      *(deviation: skipped — see `#### Reasoned Exclusions` below; the user's cycle-2 decision
+      closed this item rather than deferring it to a future dispatch.)*
 - [ ] Execute section (5)'s verify observables in order (web app; suggestions view where the
       acting identity is a non-creator member) and record which confirmed the note and which did
-      not. *(deviation: deferred — depends on the write above, which is deferred for the same
-      reason.)*
+      not. *(deviation: skipped — see `#### Reasoned Exclusions` below; depends on the write
+      above, excluded for the same reason.)*
 - [x] Record the pass in `specs/679_sapience_collaborator_setup_for_plain_claude_code/records/clean-profile-run.md`:
       the approach used, each step's actual observed result, and — explicitly — which half of the
       "second person, unaided" bar was exercised and which was not (Decision 6 above names the two
@@ -334,6 +332,23 @@ implicit.
   its check.
 - `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
   passes. The deployed-vs-source drift gate stays deferred by name to Phase 4.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Task 2.4 — execute section (5)'s `curl` write recipe against a real project | No existing Sapience project on this account is a disposable sandbox: every accepted/owned row is a real, multi-person collaboration, and creating a new project always notifies a real person and requires interactive confirmation of its display name that this agent may not supply on the user's behalf. The user's cycle-2 decision (`.decisions.json`) explicitly chose to skip the live write rather than name a project or authorize creation of one. | `.decisions.json` cycle-2 answer: "Skip the live write entirely; close Phase 2 with a `#### Reasoned Exclusions` record citing this decision..."; `records/clean-profile-run.md`'s "What Was Not Exercised, and Why" section records the live `GET /v1/people/projects` response showing every row (three owned Sapience Papers projects, "Launch test" with ten real members, "Team core", "Lean agents", etc.) as a genuine collaboration, and `sapience-project-bind.sh`'s own header requiring interactive name confirmation and always notifying a connection on creation. |
+| Task 2.5 — execute section (5)'s verify observables (web app; suggestions view) | Depends entirely on Task 2.4's write, which is excluded for the same reason; with no write performed there is nothing to verify. | Same `.decisions.json` cycle-2 answer and `records/clean-profile-run.md` entry as above — the dependency is explicit in both the task list and the records file's "depends on the write above" framing. |
+
+Per `context/standards/status-markers.md`'s five-condition admission test: this is a deliberate,
+user-ratified decision rather than a stuck attempt (condition 1); it is scoped to exactly these
+two enumerated tasks, not "the rest of the phase" (condition 2); each carries its own stated
+reason (condition 3) and its own evidence citation (condition 4); and nothing remains for a
+future dispatch — the user's decision was to accept the task's "verified project note" done-when
+bar as not literally met, not to defer the write to a later cycle (condition 5). All five of
+section (5)'s read-only, non-mutating sub-tasks (project-key resolution testing, the page
+correction it produced, the mechanical greps, and the records file itself) were completed
+normally and are not part of this exclusion.
 
 ---
 
