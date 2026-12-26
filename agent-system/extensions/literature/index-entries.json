@@ -429,7 +429,7 @@
         "provenance-banner"
       ],
       "summary": "Inventory of the Zotero-related scripts shipped by this extension (search, read, write, setup, chunk, attach-chunks, cite-extract, online-ingest bridge) plus the separate-argument search gotcha, the Path 3 sqlite-reconstruction field set (type, container-title, page, DOI), and the provenance banner/rationale the status and search surfaces emit when an export came from reconstruction",
-      "line_count": 71,
+      "line_count": 105,
       "load_when": {
         "agents": [
           "literature-agent",
