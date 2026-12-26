@@ -18,9 +18,10 @@
 #                   identity for the specs/.commit-lock mutex. Required.
 #   --check         Read-only: evaluate the predicate, write no proof, take no mutex.
 #   --modified-files-from FILE
-#                   A return-metadata JSON file. Its `modified_files` array widens V5 and its
-#                   `source_store_commits` array, when present, is copied into the proof. A
-#                   missing or unparseable file contributes nothing.
+#                   A return-metadata JSON file. Its `modified_files` array widens V5, is the
+#                   sole basis of V2's attribution exemption below, and its `source_store_commits`
+#                   array, when present, is copied into the proof. A missing or unparseable file
+#                   contributes nothing (and denies the V2 exemption).
 #   --print-body    Print, on standard output, the commit-body block built from the task's
 #                   recorded proof (phases, attributed commits oldest first, the end commit,
 #                   second-repository commits) and exit 0. Prints nothing when the task has no
@@ -40,7 +41,18 @@
 #                    `created` timestamp (specs/state.json, else specs/archive/state.json). The
 #                    time bound is what keeps a reused task number's earlier commits out. A task
 #                    entry with no `created` is bounded by the oldest `admitted_at` among the
-#                    batch records listing it. An empty set refuses.
+#                    batch records listing it. An empty set refuses UNLESS it passes by a narrow,
+#                    recorded EXEMPTION: the repository's specs/ tree is gitignored
+#                    (`specs_tree_is_gitignored` in lib/specs-ignore-lib.sh), the metadata's
+#                    `modified_files` list is non-empty, every normalized entry is `specs` or a
+#                    path under `specs/`, and no entry was dropped during normalization. A task
+#                    whose entire deliverable lies under a wholly-ignored specs/ tree can produce
+#                    no commit of any kind, on any subject, so this exemption is ATTESTED from the
+#                    dispatch's own report rather than observed -- see V5's entry below for the
+#                    residual this leaves. Missing/unparseable metadata, an empty list, any entry
+#                    outside `specs/`, a dropped entry, or an indeterminate ignore answer all keep
+#                    today's refusal unchanged. The proof's `v2` field records which disposition
+#                    (`attributed` or `exemption`) applied and why.
 #   V3  path set     The union of the paths those commits touched, less the state territory
 #                    (BATCH_ADMISSION_STATE_TERRITORY in lib/batch-admission-lib.sh).
 #   V4  blob equality  For every path of the set, the blob at the branch tip equals the blob at
@@ -53,18 +65,33 @@
 #   V5  nothing left behind  No path of the set, and no reported modified path inside the
 #                    repository and outside the state territory, differs between the working
 #                    tree and the tip (untracked reported files included). Reported paths can
-#                    only add a refusal; they never establish that work landed.
+#                    only add a refusal; they never establish that work landed -- WITH ONE
+#                    CARVE-OUT: the V2 exemption above makes the reported list part of a pass,
+#                    not merely a possible refusal. That exemption is attested, not observed, and
+#                    carries one residual: a dishonest or buggy report that under-states what a
+#                    dispatch touched outside `specs/` is the only way it can be granted wrongly
+#                    -- the same trust `source_store_commits` already carries elsewhere in this
+#                    proof (recorded, never independently verified). A whole-tree corroboration
+#                    (checking the working tree for uncommitted changes outside `specs/`) was
+#                    weighed and rejected: in a shared tree, another task's own dirty files would
+#                    produce false refusals for a task that touched nothing outside `specs/`
+#                    itself. A task's declared `file_scope` was weighed and rejected too, since a
+#                    task may declare source paths it never modifies.
 #
 # The END COMMIT is the task's last attributed commit that touches at least one path outside
 # the state territory. A commit carrying state files only (the completion commit) never becomes
 # the end commit, so a re-run after it sees the same end commit. A task whose commits touch
 # only the state territory has an empty path set; its end commit is its last attributed commit,
-# V4 holds vacuously, and V5 reads the reported paths alone.
+# V4 holds vacuously, and V5 reads the reported paths alone. A task that passes V2 by EXEMPTION
+# has no attributed commit at all: its path set is empty and its end commit is the empty string
+# (printed as `end=none` on the pass line and `none (V2 attribution exemption)` by
+# --print-body), exactly like the commits-touch-only-state-territory case above.
 #
 # IDEMPOTENCE: a recorded proof for the task whose `end_commit` equals the current end commit
 # (or, for an empty path set, any recorded proof with an empty path set) makes the run a passing
 # no-op that appends nothing. V4 and V5 are not re-evaluated then: a later task that edits the
-# same file would otherwise fail a task that landed correctly.
+# same file would otherwise fail a task that landed correctly. An exempt task's path set is
+# always empty, so a re-run against an existing exempt proof is a passing no-op by the same rule.
 #
 # INCONCLUSIVE cases print one named line and exit 0: the project root is not a git work tree,
 # `git` or `jq` is missing, the task is in neither state file, or the task carries neither a
@@ -140,6 +167,15 @@ source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 # shellcheck source=lib/phase-heading-patterns.sh disable=SC1091
 source "${SCRIPT_DIR}/lib/phase-heading-patterns.sh"
+# Guarded source of the shared ignore-posture predicate (same guarded pattern as
+# git-commit-scoped.sh's own call site): specs_ignore_lib_available records whether
+# specs_tree_is_gitignored is usable; a failed source leaves it empty, and the V2 exemption
+# attempt below is a no-op whenever it is empty -- fail-open onto today's unconditional refusal.
+specs_ignore_lib_available=""
+# shellcheck disable=SC1091
+if source "${SCRIPT_DIR}/lib/specs-ignore-lib.sh" 2>/dev/null; then
+  specs_ignore_lib_available="1"
+fi
 
 SPECS_DIR="${PROJECT_ROOT}/specs"
 STATE_FILE="${SPECS_DIR}/state.json"
@@ -157,6 +193,44 @@ in_territory() {
     case "$p" in "$member"|"$member"/*) return 0 ;; esac
   done
   return 1
+}
+
+# landing_parse_meta -- memoized parse of $meta_file's `modified_files` array into the globals
+# below. Safe to call from both call sites (V2's exemption attempt and V5); only the first call
+# does any work, so the ordinary pass path (where V2 never calls this) still pays the parse
+# exactly once, at V5, same as before this function existed (Decision D1).
+#
+# The list below is the NORMALIZED-BUT-UNFILTERED list: repo-relative, with an outside-the-repo
+# absolute path, a `../`-escaping entry, and a non-string entry each dropped (normalization
+# matches V5's own, pre-existing per-entry rules below byte for byte) -- but, unlike V5's own
+# filtering pass, NOT further filtered by `in_territory` or `path_seen`. V5 needs that further
+# filtering (BATCH_ADMISSION_STATE_TERRITORY contains "specs", so filtering it here would discard
+# every `specs/` path -- precisely the paths the V2 exemption must see); V5 applies its own
+# filtering pass over this same list below (Decision D2).
+LANDING_META_PARSED="false"
+LANDING_META_LIST=()
+LANDING_META_PARSE_OK="false"
+LANDING_META_DROPPED="false"
+landing_parse_meta() {
+  [ "$LANDING_META_PARSED" = "true" ] && return 0
+  LANDING_META_PARSED="true"
+  [ -n "$meta_file" ] && [ -f "$meta_file" ] || return 0
+  local mf_type nonstring_count p
+  mf_type="$(jq -r '(.modified_files // null) | type' "$meta_file" 2>/dev/null)" || return 0
+  [ "$mf_type" = "array" ] || return 0
+  LANDING_META_PARSE_OK="true"
+  nonstring_count="$(jq -r '[.modified_files[] | select(type != "string")] | length' "$meta_file" 2>/dev/null || echo 0)"
+  case "$nonstring_count" in ''|0) ;; *) LANDING_META_DROPPED="true" ;; esac
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    case "$p" in
+      "$PROJECT_ROOT"/*) p="${p#"$PROJECT_ROOT"/}" ;;
+      /*) LANDING_META_DROPPED="true"; continue ;;
+    esac
+    p="${p#./}"
+    case "/$p/" in */../*) LANDING_META_DROPPED="true"; continue ;; esac
+    LANDING_META_LIST+=("$p")
+  done < <(jq -r '.modified_files[] | select(type == "string")' "$meta_file" 2>/dev/null || true)
 }
 
 # proof_for_task -- stdout: the newest recorded proof for the task across every batch record
@@ -183,9 +257,12 @@ if [ "$print_body" = "true" ]; then
      else (.phases[] | "- Phase \(.phase): \(.name)") end),
     "",
     "Commits:",
-    ((.commits // [])[] | "- \(.)"),
+    (if (.v2.disposition // "") == "exemption"
+     then "- none (no attributed commit; V2 attribution exemption)"
+     else (.commits // [])[] | "- \(.)" end),
     "",
-    "End commit: \(.end_commit // "")",
+    "End commit: " + (if (.v2.disposition // "") == "exemption"
+                       then "none (V2 attribution exemption)" else (.end_commit // "") end),
     (if ((.source_store_commits // []) | length) == 0 then empty
      else "", "Source-store commits (second repository, recorded, not verified here):",
           (.source_store_commits[] | "- \(.repository // "unknown") \(.commit // "")") end)'
@@ -263,8 +340,31 @@ while read -r sha ct subject; do
   [ "$ct" -ge "$created_epoch" ] 2>/dev/null && own+=("$sha")
 done < <(git log --no-merges --reverse --format='%H %ct %s' -E \
            --grep="$subject_re" "$tip" 2>/dev/null)
+v2_disposition="attributed"
+v2_reason="${#own[@]} non-merge commit(s) on '${integration_branch}' made at or after ${created} match the task's subject convention."
 if [ "${#own[@]}" -eq 0 ]; then
-  refuse 11 "V2 attribution" "no non-merge commit on '${integration_branch}' made at or after ${created} has a subject starting 'task ${task_number}:' or 'task ${task_number} phase '. Remedy: commit the task's work on '${integration_branch}' under the task's subject convention, then re-run."
+  v2_exempt="false"
+  if [ -n "$specs_ignore_lib_available" ] && specs_tree_is_gitignored "$PROJECT_ROOT" 2>/dev/null; then
+    landing_parse_meta
+    if [ "$LANDING_META_PARSE_OK" = "true" ] && [ "${#LANDING_META_LIST[@]}" -gt 0 ] \
+       && [ "$LANDING_META_DROPPED" != "true" ]; then
+      all_specs="true"
+      for p in "${LANDING_META_LIST[@]}"; do
+        case "$p" in
+          specs|specs/*) ;;
+          *) all_specs="false"; break ;;
+        esac
+      done
+      [ "$all_specs" = "true" ] && v2_exempt="true"
+    fi
+  fi
+  if [ "$v2_exempt" = "true" ]; then
+    v2_disposition="exemption"
+    v2_reason="no non-merge commit on '${integration_branch}' is attributable to the task, but the repository's specs/ tree is gitignored and all ${#LANDING_META_LIST[@]} reported path(s) lie under specs/, so no commit of any kind could ever carry this task's work; granted by attestation from the dispatch's own report, not by observation."
+    echo "LANDING-EXEMPT task ${task_number} [V2 attribution]: ${v2_reason}" >&2
+  else
+    refuse 11 "V2 attribution" "no non-merge commit on '${integration_branch}' made at or after ${created} has a subject starting 'task ${task_number}:' or 'task ${task_number} phase '. Remedy: commit the task's work on '${integration_branch}' under the task's subject convention, then re-run."
+  fi
 fi
 
 # --- V3: path set, and the end commit --------------------------------------------------------
@@ -286,13 +386,17 @@ for sha in "${own[@]}"; do
   done < <(git diff-tree --root --no-commit-id --name-only -r -z "$sha" 2>/dev/null)
   [ "$touched_outside" = "true" ] && end_commit="$sha"
 done
-[ -n "$end_commit" ] || end_commit="${own[-1]}"
+# Guarded fallback: own[-1] is a bad-subscript/unbound-variable error under `set -u` when own is
+# empty (the V2 EXEMPTION path). end_commit correctly stays the empty string there (D5).
+[ -n "$end_commit" ] || { [ "${#own[@]}" -gt 0 ] && end_commit="${own[-1]}"; }
 if [ "${#paths[@]}" -gt 0 ]; then
   mapfile -t paths < <(printf '%s\n' "${paths[@]}" | LC_ALL=C sort)
 fi
 
 pass() { # <suffix>
-  echo "LANDING-VERIFIED task ${task_number}: commits=${#own[@]} end=${end_commit:0:12} paths=${#paths[@]} branch=${integration_branch}; $1" >&2
+  local end_display="${end_commit:0:12}"
+  [ -n "$end_commit" ] || end_display="none"
+  echo "LANDING-VERIFIED task ${task_number}: commits=${#own[@]} end=${end_display} paths=${#paths[@]} branch=${integration_branch}; $1" >&2
   exit 0
 }
 
@@ -363,18 +467,16 @@ fi
 reported=()
 source_store_commits="[]"
 if [ -n "$meta_file" ] && [ -f "$meta_file" ]; then
-  while IFS= read -r p; do
-    [ -n "$p" ] || continue
-    case "$p" in
-      "$PROJECT_ROOT"/*) p="${p#"$PROJECT_ROOT"/}" ;;
-      /*) continue ;;
-    esac
-    p="${p#./}"
-    case "/$p/" in */../*) continue ;; esac
+  # landing_parse_meta is memoized: this is its first call on the ordinary (non-exempt) path,
+  # and a cheap no-op here when V2's exemption attempt above already called it. V5 filters the
+  # same normalized-but-unfiltered list by in_territory and path_seen -- its own filtering pass,
+  # unchanged from before this function existed (Decision D2).
+  landing_parse_meta
+  for p in "${LANDING_META_LIST[@]}"; do
     in_territory "$p" && continue
     [ -n "${path_seen[$p]:-}" ] && continue
     reported+=("$p")
-  done < <(jq -r '(.modified_files // [])[]? | select(type == "string")' "$meta_file" 2>/dev/null || true)
+  done
   source_store_commits="$(jq -c '
     [(.source_store_commits // [])[]? | select(type == "object")
      | {repository: (.repository // null), commit: (.commit // null)}]' "$meta_file" 2>/dev/null || echo '[]')"
@@ -447,10 +549,12 @@ proof="$(jq -n -c \
   --argjson commits "$(json_array "${own[@]}")" --arg end "$end_commit" --arg tip "$tip" \
   --argjson paths "$(json_array "${paths[@]}")" --argjson shared "$(json_array "${shared[@]}")" \
   --argjson phases "$phases" --argjson ssc "$source_store_commits" \
+  --arg v2d "$v2_disposition" --arg v2r "$v2_reason" \
   --arg v4d "$v4_disposition" --arg v4r "$v4_reason" \
   '{task_number: $task, session_id: $session, landed_at: $landed, integration_branch: $branch,
     commits: $commits, end_commit: $end, tip_at_verification: $tip, paths: $paths,
     shared_paths: $shared, phases: $phases, source_store_commits: $ssc,
+    v2: {disposition: $v2d, reason: $v2r},
     v4: {disposition: $v4d, reason: $v4r}}' 2>/dev/null || true)"
 
 appended=""

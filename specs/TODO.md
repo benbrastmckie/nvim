@@ -60,7 +60,7 @@ next_project_number: 931
 
 ### In Session Clearable Consent Gates
 
-917 [PLANNED] — Landing verification exempts specs-only work in a...
+917 [IMPLEMENTING] — Landing verification exempts specs-only work in a...
 
 ### Scribe
 
@@ -437,7 +437,7 @@ Removes: the per-edit citation hook registration and its edit-reconstruction cod
 ---
 
 ### 917. Landing verification exempts specs-only work in a gitignored-specs repository, overturning the recorded no-exemption ruling
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 877, Task 896, Task 916, Task 918

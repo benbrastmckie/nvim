@@ -1,7 +1,7 @@
 # Implementation Plan: Task #917
 
 - **Task**: 917 - Landing verification recognizes the gitignored specs posture
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: None (no research round; description is a full specification)
@@ -100,41 +100,46 @@ no-op. `--print-body` prints `none` naming the exemption rather than a blank `En
 
 Phases 1 and 2 touch disjoint files and carry no ordering edge; they may run concurrently.
 
-### Phase 1: V2 exemption in `task-landing-verify.sh` [NOT STARTED]
+### Phase 1: V2 exemption in `task-landing-verify.sh` [COMPLETED]
 
 **Goal**: V2 passes by exemption under the five conditions, reports it distinctly, and records
 the disposition on the proof, with the end-commit/idempotence/`--print-body` consequences settled.
 
 **Tasks**:
-- [ ] Record the BEFORE timing: time `task-landing-verify.sh <N> --check --session ...` on a task
+- [x] Record the BEFORE timing: time `task-landing-verify.sh <N> --check --session ...` on a task
       whose V2 commit exists, 5 runs, before any edit to the script; write the figures to
       `specs/917_.../records/landing-verify-timings.md` together with the HEAD sha measured at.
-- [ ] Factor the `--modified-files-from` parse into one memoized function
+      *(completed: 5 runs of task 916 via the still-undeployed deployed copy, ~860ms mean; see
+      the records file)*
+- [x] Factor the `--modified-files-from` parse into one memoized function
       (`landing_parse_meta`) producing: the normalized repo-relative reported list, a
       `meta_parse_ok` flag (file given, present, and `jq` parsed it), and a `meta_dropped` flag
       (any entry dropped as outside-the-repo, path-escaping, or non-string). Call it at V5 in
-      place of today's inline loop; behaviour at V5 unchanged.
-- [ ] Guard-source `lib/specs-ignore-lib.sh` (same fall-through-on-sourcing-failure shape
+      place of today's inline loop; behaviour at V5 unchanged. *(completed)*
+- [x] Guard-source `lib/specs-ignore-lib.sh` (same fall-through-on-sourcing-failure shape
       `git-commit-scoped.sh` uses), so a sourcing failure leaves today's refusal intact.
-- [ ] At V2's empty-`own` branch, call `landing_parse_meta` and grant the exemption only if ALL
+      *(completed)*
+- [x] At V2's empty-`own` branch, call `landing_parse_meta` and grant the exemption only if ALL
       hold: `specs_tree_is_gitignored "$PROJECT_ROOT"` (rc 0); `meta_parse_ok`; the normalized
       list is non-empty; `meta_dropped` is false; every normalized entry is `specs` or under
-      `specs/`. Otherwise refuse with today's exit 11 and today's message.
-- [ ] On grant, emit `LANDING-EXEMPT task {N} [V2 attribution]: ...` on stderr naming the ignore
+      `specs/`. Otherwise refuse with today's exit 11 and today's message. *(completed)*
+- [x] On grant, emit `LANDING-EXEMPT task {N} [V2 attribution]: ...` on stderr naming the ignore
       posture, the reported path count, and the attested-not-observed basis; set
-      `v2_disposition=exemption` with a reason.
-- [ ] Set `v2_disposition=attributed` on the ordinary path and add a `v2: {disposition, reason}`
-      object to the proof JSON, mirroring `v4`'s shape.
-- [ ] Guard the `end_commit` fallback (`[ "${#own[@]}" -gt 0 ]`) so the exemption path leaves
+      `v2_disposition=exemption` with a reason. *(completed)*
+- [x] Set `v2_disposition=attributed` on the ordinary path and add a `v2: {disposition, reason}`
+      object to the proof JSON, mirroring `v4`'s shape. *(completed)*
+- [x] Guard the `end_commit` fallback (`[ "${#own[@]}" -gt 0 ]`) so the exemption path leaves
       `end_commit` empty rather than indexing an empty array; make `pass()` print `end=none` when
-      `end_commit` is empty.
-- [ ] Teach `--print-body` to print `- none (no attributed commit; V2 attribution exemption)`
+      `end_commit` is empty. *(completed)*
+- [x] Teach `--print-body` to print `- none (no attributed commit; V2 attribution exemption)`
       and `End commit: none (V2 attribution exemption)` when the proof's
-      `v2.disposition == "exemption"`; output byte-identical otherwise.
-- [ ] Amend the header: the V5 bullet's "Reported paths can only add a refusal; they never
+      `v2.disposition == "exemption"`; output byte-identical otherwise. *(completed; verified with
+      direct jq checks against both an exempt and a non-exempt proof shape)*
+- [x] Amend the header: the V5 bullet's "Reported paths can only add a refusal; they never
       establish that work landed" sentence gains the one carve-out and D4's residual; the
       PREDICATE section's V2 entry states the exemption and its five conditions; the END COMMIT
       and IDEMPOTENCE paragraphs state the exempt case; the exit-code table keeps 11 unchanged.
+      *(completed)*
 
 **Timing**: 2 hours
 
@@ -153,6 +158,11 @@ second ignore-detection path — confirm at HEAD with `git diff --stat` before c
 and if a new library file turns out to be needed, say so rather than widening silently. The
 timings record `specs/917_landing_verification_recognizes_the_gitignored_specs_posture/records/landing-verify-timings.md`
 is a contingency path, created only if the records directory does not already hold it.
+*(Confirmed at HEAD: `git diff --stat` reports 146 changed lines (125 insertions, 21 deletions)
+in the one script file -- above the 70-110 estimate, driven mostly by header-comment prose
+(the V2/V5/END COMMIT/IDEMPOTENCE paragraphs); no new library file was added and no second
+ignore-detection path was written, so the hypothesis's load-bearing claim holds even though its
+line count was an undercount.)*
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/task-landing-verify.sh` - the V2 exemption, the memoized
