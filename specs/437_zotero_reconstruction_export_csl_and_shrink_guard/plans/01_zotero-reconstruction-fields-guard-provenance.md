@@ -144,27 +144,29 @@ and assertions.
 
 ---
 
-### Phase 2: Baseline Quality and Disappeared-Item Reporting in the Shrink Guard [NOT STARTED]
+### Phase 2: Baseline Quality and Disappeared-Item Reporting in the Shrink Guard [COMPLETED]
 
 **Goal**: `check_shrink_guard()` tells a correction from a regression without `--allow-shrink`,
 and names which items disappeared rather than only a count delta.
 
 **Tasks**:
-- [ ] Add a baseline-quality evaluation to `check_shrink_guard()`: read the existing export's
+- [x] Add a baseline-quality evaluation to `check_shrink_guard()`: read the existing export's
       untitled fraction and compare `previous_count` against the raw `items` row count of the
       resolved sqlite database. Per Decision 4, treat the baseline as non-authoritative only
-      when both signals fire, and state the threshold in the diagnostic.
-- [ ] On a non-authoritative baseline, proceed with the write and log a named rationale line
+      when both signals fire, and state the threshold in the diagnostic. *(completed: 0.10
+      untitled-fraction threshold, conjunctive test)*
+- [x] On a non-authoritative baseline, proceed with the write and log a named rationale line
       saying the baseline was evaluated and rejected — never a silent pass, and never the same
-      wording as a bypass.
-- [ ] Add a disappeared-item report: on any blocked or baseline-rejected decision, diff the
+      wording as a bypass. *(completed)*
+- [x] Add a disappeared-item report: on any blocked or baseline-rejected decision, diff the
       previous export's `citation-key`/`title` pairs against the candidate's and emit up to a
-      bounded number of the entries present before and absent after, plus the total.
-- [ ] Update the SHRINK GUARD header section and `show_usage()` so `--allow-shrink` reads as the
-      bypass of last resort, not the normal route through a correction.
-- [ ] Add `shrink-guard-corrupt-baseline` and `shrink-guard-disappeared-report` scenarios to
+      bounded number of the entries present before and absent after, plus the total. *(completed:
+      bounded to 20 sample entries, true total always stated)*
+- [x] Update the SHRINK GUARD header section and `show_usage()` so `--allow-shrink` reads as the
+      bypass of last resort, not the normal route through a correction. *(completed)*
+- [x] Add `shrink-guard-corrupt-baseline` and `shrink-guard-disappeared-report` scenarios to
       `test-zotero-generate-export.sh`, both fixture-based (Decision 5). Keep the three existing
-      shrink-guard scenarios passing unchanged.
+      shrink-guard scenarios passing unchanged. *(completed; full suite 16/16 passing)*
 
 **Timing**: 2.5 hours
 

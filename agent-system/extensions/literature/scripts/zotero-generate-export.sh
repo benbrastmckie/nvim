@@ -89,7 +89,10 @@
 #                                (or otherwise make a data source available) and re-run.
 #   --force                      Regenerate even if the output file already exists
 #                                (overwrites the existing snapshot).
-#   --allow-shrink               Bypass the shrink guard (see SHRINK GUARD below).
+#   --allow-shrink               Bypass the shrink guard WITHOUT evaluation (see SHRINK GUARD
+#                                below) -- the bypass of last resort, not the normal route
+#                                through a correction. A corrupt baseline (see BASELINE
+#                                QUALITY below) is normally corrected WITHOUT this flag.
 #   -h, --help                   Show this help message.
 #
 # SHRINK GUARD:
@@ -97,15 +100,36 @@
 #   item count (read from .zotero-library.meta.json's "item_count", falling back to
 #   `jq 'length'` on the existing export file if the stamp is missing/unparseable). If the
 #   candidate count is 0, or is more than a 10% shrink from the previous count, the write is
-#   BLOCKED (exit 4, nothing written) unless --allow-shrink is given. This is DISTINCT from
-#   --force: --force is existence-keyed and pre-fetch ("may I overwrite a file that already
-#   exists?", exit 3, evaluated before any fetch even happens, and required just to REACH a
-#   fetch when the output already exists) -- it is not a safe stand-in for the shrink guard
-#   because every guarded run already carries --force by construction (an existing file always
-#   requires --force to regenerate at all). --allow-shrink is content-keyed and post-fetch
-#   ("may I overwrite with materially less data than before?"), evaluated only once a fetch has
-#   actually completed. When neither the output file nor its meta stamp exists, there is
-#   nothing to protect -- the guard is not applicable and the write proceeds normally.
+#   BLOCKED (exit 4, nothing written) unless --allow-shrink is given, OR unless the existing
+#   export's BASELINE QUALITY disqualifies it as authoritative (see below) -- in which case the
+#   write proceeds WITHOUT --allow-shrink, logging a named baseline-rejected rationale. A
+#   BLOCKED or baseline-rejected decision also logs a disappeared-item report: up to 20 of the
+#   citation-key/title pairs present in the previous export but absent from the candidate, plus
+#   the true total. This is DISTINCT from --force: --force is existence-keyed and pre-fetch
+#   ("may I overwrite a file that already exists?", exit 3, evaluated before any fetch even
+#   happens, and required just to REACH a fetch when the output already exists) -- it is not a
+#   safe stand-in for the shrink guard because every guarded run already carries --force by
+#   construction (an existing file always requires --force to regenerate at all). --allow-shrink
+#   is content-keyed and post-fetch ("may I overwrite with materially less data than before?"),
+#   evaluated only once a fetch has actually completed, and is the BYPASS OF LAST RESORT: it
+#   skips the shrink guard entirely, including the baseline-quality evaluation below, so prefer
+#   letting the guard correct a corrupt baseline on its own before reaching for this flag. When
+#   neither the output file nor its meta stamp exists, there is nothing to protect -- the guard
+#   is not applicable and the write proceeds normally.
+#
+# BASELINE QUALITY (corrupt-baseline correction, no --allow-shrink needed):
+#   Before a >10% shrink is blocked, the EXISTING export is itself evaluated for whether it is
+#   even a trustworthy baseline. It is treated as non-authoritative (corrupt) only when BOTH
+#   signals fire together: its item count exactly equals the raw sqlite `items` table row
+#   count (the hallmark of an unfiltered export that enumerated attachments/annotations/notes
+#   as bibliographic entries), AND its untitled fraction exceeds a 10% threshold. Either signal
+#   alone can occur legitimately (a genuinely small, unfiltered library; a real export with a
+#   temporarily sparse title field), so this is conjunctive, never disjunctive -- a disjunctive
+#   test would silently stop guarding a genuinely shrinking library. On a disqualified baseline,
+#   the candidate is written WITHOUT --allow-shrink, with a rationale line that says the
+#   baseline was evaluated and rejected -- never phrased like a plain bypass. This evaluation
+#   never applies to a candidate with 0 items, which remains an absolute floor regardless of
+#   baseline quality.
 #
 # ENVIRONMENT:
 #   ZOTERO_LIBRARY      Explicit output path override (tier 1 of resolve_library_path()).
@@ -174,6 +198,14 @@ fetched result may overwrite that existing file with dramatically fewer items (c
 post-fetch, exit 4 if omitted and the shrink guard trips). Reusing --force for both would make
 the shrink guard unbypassable independently, since every guarded run already carries --force
 by construction.
+
+--allow-shrink is the BYPASS OF LAST RESORT, not the normal route through a correction: the
+shrink guard first evaluates whether the EXISTING export's baseline quality even qualifies as
+authoritative (its item count exactly matching the raw sqlite items row count, with a high
+untitled fraction, is the hallmark of a corrupt unfiltered export). A disqualified baseline is
+corrected automatically, without this flag, logging a named baseline-rejected rationale. Reach
+for --allow-shrink only when the existing export really is the better data and should simply
+be overwritten regardless.
 USAGE
 }
 
@@ -737,14 +769,106 @@ synthesize_citekeys() {
   echo "$result"
 }
 
+# BASELINE_UNTITLED_THRESHOLD: fraction (0..1) of untitled entries in the existing export above
+# which, combined with an exact raw-items-count match, the existing export is treated as
+# non-authoritative (corrupt) rather than a legitimate shrinking library. 0.10 (10%) --
+# comfortably below the ~17.7% (716/4042) untitled fraction measured on the corrupt baseline
+# this guard is meant to catch, and comfortably above the near-zero untitled fraction any real
+# bibliographic export should carry.
+BASELINE_UNTITLED_THRESHOLD="0.10"
+
+# compute_untitled_fraction PATH -- fraction of entries in the export at PATH with an empty or
+# missing title. Prints "" (not a number) on a missing/unreadable file or empty array, which
+# callers must treat as "not established", never as 0.
+compute_untitled_fraction() {
+  local path="$1"
+  if [ ! -f "$path" ]; then
+    echo ""
+    return
+  fi
+  jq -r '
+    length as $n |
+    if $n == 0 then ""
+    else
+      ([.[] | select((.title // "") == "")] | length) as $untitled |
+      ($untitled / $n)
+    end
+  ' "$path" 2>/dev/null || echo ""
+}
+
+# compute_raw_items_count -- the raw `items` table row count of the resolved Zotero sqlite
+# database, or "" (not a number) if the sqlite path is unresolvable (e.g. a Path 1 run with no
+# local sqlite file) -- callers must treat "" as "not established", never as 0.
+compute_raw_items_count() {
+  if [ ! -f "$ZOTERO_SQLITE" ] || ! command -v sqlite3 &>/dev/null; then
+    echo ""
+    return
+  fi
+  sqlite3 -readonly "$ZOTERO_SQLITE" "SELECT COUNT(*) FROM items;" 2>/dev/null || echo ""
+}
+
+# report_disappeared_items PREVIOUS_ITEMS_PATH CANDIDATE_ITEMS_JSON -- on any blocked or
+# baseline-rejected decision, diffs the previous export's citation-key/title identity against
+# the candidate's and logs up to MAX_DISAPPEARED_REPORT of the entries present before and
+# absent after, plus the true total (never silently capped without saying so). Identity is
+# citation-key when present, falling back to title -- matching how the guard's two inputs
+# (citation-key, title) are described throughout this file. A missing/unparseable previous
+# file or candidate JSON is a silent no-op (this is a best-effort diagnostic, never a reason to
+# fail the guard itself).
+report_disappeared_items() {
+  local previous_path="$1"
+  local candidate_json="$2"
+  local max_report=20
+
+  if [ ! -f "$previous_path" ] || [ -z "$candidate_json" ]; then
+    return
+  fi
+  if ! echo "$candidate_json" | jq empty 2>/dev/null; then
+    return
+  fi
+
+  local report
+  report="$(jq -n --slurpfile prev "$previous_path" --argjson cand "$candidate_json" --argjson max "$max_report" '
+    def ident: ((.["citation-key"] // null) // (.title // "")) ;
+    ($prev[0] // []) as $p |
+    ($cand | map(ident)) as $cand_idents |
+    ($p | map(select((ident as $i | ($cand_idents | index($i)) == null)))) as $disappeared |
+    {
+      total: ($disappeared | length),
+      sample: ($disappeared | .[0:$max] | map({"citation-key": (.["citation-key"] // null), "title": (.title // "")}))
+    }
+  ' 2>/dev/null)" || return
+
+  local total
+  total="$(echo "$report" | jq -r '.total // 0' 2>/dev/null)" || total=0
+  if [ "$total" -eq 0 ]; then
+    return
+  fi
+
+  echo "Shrink guard: disappeared-item report -- $total entr$([ "$total" -eq 1 ] && echo y || echo ies) present in the previous export but absent from the candidate. Showing up to $max_report:" >&2
+  echo "$report" | jq -r '.sample[] | "  - [\(.["citation-key"] // "no-citekey")] \(.title // "(no title)")"' >&2
+}
+
 # ---------------------------------------------------------------------------
 # Shrink guard: refuse to overwrite an existing export with dramatically fewer items
 # unless --allow-shrink is given. Applies to every path (1, 2, and 3) -- the loss scenario
 # is defined by what gets WRITTEN, not by which path produced it. See the SHRINK GUARD
 # section in the header comment for the full --force-vs-allow-shrink rationale.
+#
+# Before blocking a >10% shrink, the existing export's BASELINE QUALITY is itself evaluated:
+# when its item count exactly equals the raw sqlite `items` row count AND its untitled
+# fraction exceeds BASELINE_UNTITLED_THRESHOLD, the baseline is treated as non-authoritative
+# (corrupt) rather than a legitimate shrinking library, and the write proceeds with a named
+# baseline-rejected rationale -- never a silent pass, and never worded like a plain
+# --allow-shrink bypass. Both signals must fire together: either alone can occur legitimately
+# (a genuinely unfiltered small library; a real but temporarily sparse title field), so a
+# disjunctive test would silently stop guarding a genuinely shrinking library. This evaluation
+# never applies to the zero-candidate-items block below, which remains an absolute floor
+# regardless of baseline quality.
 # ---------------------------------------------------------------------------
 check_shrink_guard() {
   local candidate_count="$1"
+  local candidate_items="${2:-}"
   local previous_count=""
   local previous_source=""
 
@@ -786,14 +910,32 @@ check_shrink_guard() {
   if [ "$candidate_count" -eq 0 ]; then
     echo "Shrink guard: BLOCKED. Candidate export has 0 items; previous export ($previous_source) had $previous_count. Refusing to overwrite a real export with an empty one." >&2
     echo "Pass --allow-shrink to proceed anyway (e.g. zotero-generate-export.sh --force --allow-shrink ...)." >&2
+    report_disappeared_items "$OUTPUT_PATH" "$candidate_items"
     return 1
   fi
 
   # Block when candidate < previous * 0.9 (a >10% shrink), computed integer-safe as
   # candidate*10 < previous*9.
   if [ $(( candidate_count * 10 )) -lt $(( previous_count * 9 )) ]; then
-    echo "Shrink guard: BLOCKED. Candidate export has $candidate_count items, a >10% shrink from the previous $previous_count (source: $previous_source). Threshold: candidate must be >= 90% of previous." >&2
+    # Evaluate baseline quality before blocking. A baseline is non-authoritative only when
+    # BOTH signals fire -- its count exactly equals the raw sqlite items row count, AND its
+    # untitled fraction exceeds BASELINE_UNTITLED_THRESHOLD.
+    local raw_items_count untitled_fraction
+    raw_items_count="$(compute_raw_items_count)"
+    untitled_fraction="$(compute_untitled_fraction "$OUTPUT_PATH")"
+
+    if [ -n "$raw_items_count" ] && [[ "$raw_items_count" =~ ^[0-9]+$ ]] \
+       && [ "$previous_count" -eq "$raw_items_count" ] \
+       && [ -n "$untitled_fraction" ] \
+       && awk -v f="$untitled_fraction" -v t="$BASELINE_UNTITLED_THRESHOLD" 'BEGIN { exit !(f > t) }'; then
+      echo "Shrink guard: baseline REJECTED as non-authoritative (corrupt). Previous export ($previous_source) has $previous_count items, exactly matching the raw sqlite 'items' row count ($raw_items_count) -- the hallmark of an unfiltered export that enumerated attachments/annotations/notes as entries -- and an untitled fraction of $untitled_fraction, exceeding the $BASELINE_UNTITLED_THRESHOLD threshold. Evaluated and rejected, not bypassed: proceeding with the $candidate_count-item candidate as the correction." >&2
+      report_disappeared_items "$OUTPUT_PATH" "$candidate_items"
+      return 0
+    fi
+
+    echo "Shrink guard: BLOCKED. Candidate export has $candidate_count items, a >10% shrink from the previous $previous_count (source: $previous_source). Threshold: candidate must be >= 90% of previous. Baseline quality check: raw items row count=${raw_items_count:-not-established}, untitled fraction=${untitled_fraction:-not-established} (threshold $BASELINE_UNTITLED_THRESHOLD) -- did not qualify as non-authoritative, so the baseline is still treated as safe." >&2
     echo "Pass --allow-shrink to proceed anyway (e.g. zotero-generate-export.sh --force --allow-shrink ...)." >&2
+    report_disappeared_items "$OUTPUT_PATH" "$candidate_items"
     return 1
   fi
 
@@ -896,7 +1038,7 @@ fi
 
 if [ "$ALLOW_SHRINK" = "true" ]; then
   echo "Rationale: --allow-shrink given; shrink guard bypassed without evaluation." >&2
-elif ! check_shrink_guard "$FINAL_COUNT"; then
+elif ! check_shrink_guard "$FINAL_COUNT" "$ITEMS"; then
   exit 4
 fi
 

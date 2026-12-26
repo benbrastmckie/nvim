@@ -29,6 +29,11 @@
 #                             file unchanged, diagnostic names --allow-shrink)
 #   shrink-guard-optout     - same scenario with --allow-shrink: exits 0, smaller file written
 #   shrink-guard-no-baseline - no existing export/stamp: exits 0, writes, logs not-applicable
+#   shrink-guard-corrupt-baseline - a baseline whose count equals the raw sqlite items row
+#                             count, with a high untitled fraction, is rejected and corrected
+#                             without --allow-shrink
+#   shrink-guard-disappeared-report - a BLOCKED (clean-baseline) decision logs a
+#                             disappeared-item report naming the true total and a sample entry
 #   path3-itemtype          - fetch_path3() over a fixture sqlite db excludes
 #                             attachment/note/annotation by NAME, not by stale numeric ID
 #   path3-csl-fields        - fetch_path3() carries type, container-title, page and DOI through
@@ -417,6 +422,102 @@ t_shrink_guard_optout() {
   fi
 }
 
+t_shrink_guard_corrupt_baseline() {
+  reset_scratch
+  local db
+  db="$(mktemp -u).sqlite"
+  # raw items row count = 3 (bib) + 3 (attachment) + 2 (note) + 2 (annotation) = 10
+  bash "$SQLITE_FIXTURE_GEN" "$db" --bib 3 --attachment 3 --note 2 --annotation 2 >/dev/null 2>&1
+
+  local dir="$STUB_PATH_DIR/shrink_corrupt_baseline"
+  mkdir -p "$dir"
+  OUT_FILE="$dir/zotero-library.json"
+  OUT_FILE_AUTO=0
+  # Corrupt baseline: item_count (10) exactly equals the raw items row count (10), with an
+  # 80% untitled fraction -- both signals fire, so this baseline must be rejected rather than
+  # block the write.
+  jq -n '[range(10) | {"citation-key": ("corrupt" + (. | tostring)), "title": (if . < 8 then "" else "Kept Title" end)}]' > "$OUT_FILE"
+  jq -n --argjson count 10 \
+    '{"_generated":"2026-01-01T00:00:00Z","source":"sqlite-reconstruction","source_path":"/x","item_count":$count}' \
+    > "$dir/.zotero-library.meta.json"
+
+  local err rc
+  err="$(mktemp)"
+  PATH="$STUB_PATH_DIR:$PATH" CURL_STUB_ZOTERO_API_CODE="000" \
+    ZOTERO_SQLITE_PATH="$db" ZOTERO_LIBRARY="$OUT_FILE" \
+    timeout "$EXPORT_TIMEOUT" "$GENERATOR_SH" --orchestrator-mode true --force >/dev/null 2>"$err"
+  rc=$?
+  ERR="$(cat "$err")"
+  rm -f "$err" "$db"
+
+  if ! _check_rc124 "$EXPORT_TIMEOUT" "$rc"; then
+    return
+  fi
+  if [ "$rc" -ne 0 ]; then
+    t_fail "shrink-guard-corrupt-baseline: expected exit 0 (baseline rejected, no --allow-shrink needed), got $rc: $ERR"
+    return
+  fi
+  if ! echo "$ERR" | grep -qi "baseline REJECTED as non-authoritative"; then
+    t_fail "shrink-guard-corrupt-baseline: expected a named baseline-rejected rationale, got: $ERR"
+    return
+  fi
+  if echo "$ERR" | grep -q "bypassed without evaluation"; then
+    t_fail "shrink-guard-corrupt-baseline: baseline-rejected rationale must never read like a plain --allow-shrink bypass: $ERR"
+    return
+  fi
+  local count
+  count="$(jq 'length' "$OUT_FILE" 2>/dev/null || echo -1)"
+  if [ "$count" -eq 3 ]; then
+    t_pass "shrink-guard-corrupt-baseline: corrupt baseline (count==raw items row count, 80% untitled) rejected without --allow-shrink, corrected export written ($count items)"
+  else
+    t_fail "shrink-guard-corrupt-baseline: expected 3 bibliographic items, got $count"
+  fi
+}
+
+t_shrink_guard_disappeared_report() {
+  reset_scratch
+  local db
+  db="$(mktemp -u).sqlite"
+  # A CLEAN baseline (count does NOT equal the raw items row count, 0% untitled) must still
+  # block a >10% shrink -- but the BLOCKED decision must also report which items disappeared.
+  bash "$SQLITE_FIXTURE_GEN" "$db" --bib 3 --attachment 3 --note 2 --annotation 2 >/dev/null 2>&1
+
+  local dir="$STUB_PATH_DIR/shrink_disappeared_report"
+  mkdir -p "$dir"
+  OUT_FILE="$dir/zotero-library.json"
+  OUT_FILE_AUTO=0
+  jq -n '[range(50) | {"citation-key": ("vanished" + (. | tostring)), "title": ("Vanishing Title " + (. | tostring))}]' > "$OUT_FILE"
+  jq -n --argjson count 50 \
+    '{"_generated":"2026-01-01T00:00:00Z","source":"sqlite-reconstruction","source_path":"/x","item_count":$count}' \
+    > "$dir/.zotero-library.meta.json"
+
+  local err rc
+  err="$(mktemp)"
+  PATH="$STUB_PATH_DIR:$PATH" CURL_STUB_ZOTERO_API_CODE="000" \
+    ZOTERO_SQLITE_PATH="$db" ZOTERO_LIBRARY="$OUT_FILE" \
+    timeout "$EXPORT_TIMEOUT" "$GENERATOR_SH" --orchestrator-mode true --force >/dev/null 2>"$err"
+  rc=$?
+  ERR="$(cat "$err")"
+  rm -f "$err" "$db"
+
+  if ! _check_rc124 "$EXPORT_TIMEOUT" "$rc"; then
+    return
+  fi
+  if [ "$rc" -ne 4 ]; then
+    t_fail "shrink-guard-disappeared-report: expected exit 4 (clean baseline still blocks), got $rc: $ERR"
+    return
+  fi
+  if ! echo "$ERR" | grep -q "disappeared-item report -- 50 entries"; then
+    t_fail "shrink-guard-disappeared-report: expected a disappeared-item report naming the true total of 50, got: $ERR"
+    return
+  fi
+  if ! echo "$ERR" | grep -q "Vanishing Title 0"; then
+    t_fail "shrink-guard-disappeared-report: expected the disappeared-item sample to name a specific vanished entry, got: $ERR"
+    return
+  fi
+  t_pass "shrink-guard-disappeared-report: clean baseline still blocked (exit 4), disappeared-item report names the true total (50) and a sample entry"
+}
+
 t_shrink_guard_no_baseline() {
   reset_scratch
   run_export CURL_STUB_ZOTERO_TOTAL=500 -- --orchestrator-mode true
@@ -594,6 +695,8 @@ declare -A SCENARIOS=(
   [shrink-guard-blocks]=t_shrink_guard_blocks
   [shrink-guard-optout]=t_shrink_guard_optout
   [shrink-guard-no-baseline]=t_shrink_guard_no_baseline
+  [shrink-guard-corrupt-baseline]=t_shrink_guard_corrupt_baseline
+  [shrink-guard-disappeared-report]=t_shrink_guard_disappeared_report
   [path3-itemtype]=t_path3_itemtype
   [path3-csl-fields]=t_path3_csl_fields
   [timeout-guard-fires]=t_timeout_guard_fires
@@ -602,7 +705,8 @@ declare -A SCENARIOS=(
 
 ORDER=(boundary-128kib citekey-synthesis short-mid-page loud-fail-transport loud-fail-malformed \
   itemtype-exclusion stub-dispatch shrink-guard-blocks shrink-guard-optout \
-  shrink-guard-no-baseline path3-itemtype path3-csl-fields timeout-guard-fires pre-existing-suite)
+  shrink-guard-no-baseline shrink-guard-corrupt-baseline shrink-guard-disappeared-report \
+  path3-itemtype path3-csl-fields timeout-guard-fires pre-existing-suite)
 
 if [ "$#" -eq 0 ] || [ "$1" = "all" ]; then
   TO_RUN=("${ORDER[@]}")
