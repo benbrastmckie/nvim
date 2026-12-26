@@ -250,6 +250,14 @@ milestone_maturity_candidate() {
 # line, in array order. The SAME jq filter the singular form uses, without its `head -1`; the
 # singular form is deliberately left byte-unchanged rather than reimplemented in terms of this
 # one, so no caller of it can be affected by this addition.
+#
+# D7 (specs/931): this function and milestone_maturity_evaluate below stay LINE-BLIND -- neither
+# takes nor resolves a target, and neither is touched by the per-line landing mechanism this
+# task adds. Both run before a target is resolved; widening either with a sixth clause here
+# would force an earlier target resolution in every caller, or a refusal clause neither could
+# actually evaluate at the point it runs. The per-line filter (milestone_landed_on_line /
+# milestone_landed_on_every_line, below) is a SUBTRACTION a caller applies once a target IS
+# known, never a clause added to these two.
 milestone_maturity_candidates() {
   local state_file="${1:-}"
   [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
@@ -686,5 +694,129 @@ goal_maturity_member_groups() {
       --argjson paths "$(printf '%s\n' "${group_paths[@]+"${group_paths[@]}"}" | sed '/^$/d' | sort -u | jq -R . | jq -s .)" \
       '{members: $members, paths: $paths}'
   done
+  return 0
+}
+
+# milestone_landed_on_line <state_file> <id> <line-key> -- true (exit 0) when milestone <id>
+# carries a `landed[]` entry whose `line` OR `target` equals <line-key>; false (exit 1, or on
+# any read failure) otherwise. This is the per-line SUBTRACTION predicate D7 describes:
+# milestone_maturity_evaluate/_candidates stay line-blind (byte-unchanged by this task), and a
+# caller that already knows a target subtracts a landed line from what those two functions
+# report, rather than widening either of them with a sixth clause that cannot be evaluated
+# before a target is resolved.
+#
+# COMPATIBILITY READ: when the milestone carries NO `landed[]` entries at all and its
+# `review.state` is exactly "merged" -- the shape every store written before this field existed
+# already carries -- true only when <line-key> equals the repository's FIRST declared
+# `landing_lines` entry's own `id` (sourced via `batch_admission_landing_lines`'s own
+# CWD-relative convention, matching every other reader in this codebase that resolves repo-level
+# declarations against the invoking process's working directory rather than taking a root
+# argument of its own). A legacy "merged" milestone therefore reads as landed on exactly ONE
+# line, never on every line queried -- the omission half of this task's own DONE WHEN clause 2
+# still holds for a legacy store: a cut for the repository's SECOND declared line still offers
+# it. With no declared `landing_lines` at all, the compatibility branch has no "first declared
+# line" to compare against and reads false for every <line-key>.
+milestone_landed_on_line() {
+  local state_file="${1:-}" milestone_id="${2:-}" line_key="${3:-}"
+  [ -n "$state_file" ] && [ -f "$state_file" ] || return 1
+  jq -e 'type == "object"' "$state_file" >/dev/null 2>&1 || return 1
+
+  local verdict=""
+  verdict="$(jq -r --arg id "$milestone_id" --arg key "$line_key" '
+    ( (.roadmap_milestones // []) | map(select((.id | tostring) == $id)) | .[0] ) as $m
+    | if $m == null then "false"
+      else
+        ( ($m.landed // []) | any(.line == $key or .target == $key) ) as $direct
+        | if $direct then "true"
+          elif (($m.landed // []) | length) == 0 and (($m.review.state // "") == "merged")
+          then "compat"
+          else "false"
+          end
+      end
+  ' "$state_file" 2>/dev/null)"
+
+  case "$verdict" in
+  true)
+    return 0
+    ;;
+  compat)
+    # shellcheck source=batch-admission-lib.sh disable=SC1091
+    source "$(dirname "${BASH_SOURCE[0]}")/batch-admission-lib.sh" 2>/dev/null
+    local first_line=""
+    if command -v batch_admission_landing_lines >/dev/null 2>&1; then
+      first_line="$(batch_admission_landing_lines . 2>/dev/null | jq -r '.[0].id // empty' 2>/dev/null)"
+    fi
+    [ -n "$first_line" ] && [ "$first_line" = "$line_key" ]
+    return $?
+    ;;
+  *)
+    return 1
+    ;;
+  esac
+}
+
+# milestone_landed_on_every_line <state_file> <archive> <id> <declared-lines-json> -- echoes
+# exactly one of "true", "false", or "skipped" on stdout (always exit 0 -- a report, never a
+# refusal), distinguishable three ways by the caller, mirroring the stdout-verdict convention
+# `ss_cmd_series_find`/`_ss_plan_is_spent` already use elsewhere in this task for a result that
+# is not a plain pass/fail. <archive> is accepted for signature symmetry with this file's other
+# <state_file> <archive_file> <id> readers but is not itself consulted here -- a milestone's
+# `landed[]` array lives on its own roadmap_milestones entry in <state_file>, never in the
+# archive's shape, so there is nothing for this predicate to read there.
+#
+# "skipped" -- <declared-lines-json> is empty, absent, "null", or not a non-empty JSON array --
+# is the clause that keeps an undeclaring repository's close behaviour byte-identical to before
+# this task: the per-line conjunct this predicate backs is OMITTED entirely by its caller on
+# "skipped", never evaluated as vacuously true (which would close every milestone on an empty
+# line set) or vacuously false (which would never close any milestone at all). "true" only when
+# EVERY declared entry's own `id` passes `milestone_landed_on_line` -- composed from that
+# predicate, one call per declared id, rather than a second, divergent re-derivation of the same
+# per-line fact, which is what lets `milestone_landed_on_line`'s own COMPATIBILITY READ compose
+# correctly here: a repository declaring exactly one line reads a legacy "merged" milestone with
+# no `landed[]` as landed on every line (true, via that one line's compat read), while a
+# repository declaring two or more lines correctly reads the same milestone as false until the
+# remaining declared line(s) land for real.
+milestone_landed_on_every_line() {
+  local state_file="${1:-}" archive_file="${2:-}" milestone_id="${3:-}" declared_lines="${4:-}"
+  local declared_n=""
+
+  declared_n="$(printf '%s' "$declared_lines" | jq 'if type == "array" then length else 0 end' 2>/dev/null)"
+  case "$declared_n" in
+  '' | *[!0-9]*) declared_n=0 ;;
+  esac
+  if [ "$declared_n" -eq 0 ] 2>/dev/null; then
+    echo "skipped"
+    return 0
+  fi
+
+  if [ -z "$state_file" ] || [ ! -f "$state_file" ] || \
+     ! jq -e 'type == "object"' "$state_file" >/dev/null 2>&1; then
+    echo "skipped"
+    return 0
+  fi
+
+  if ! jq -e --arg id "$milestone_id" \
+    '(.roadmap_milestones // []) | any(.[]; (.id | tostring) == $id)' \
+    "$state_file" >/dev/null 2>&1; then
+    echo "false"
+    return 0
+  fi
+
+  # Composed from milestone_landed_on_line, one call per declared id, rather than a second,
+  # divergent jq re-derivation of the same per-line fact -- this is what lets the COMPATIBILITY
+  # READ (a legacy "merged" milestone with no landed[] reads as landed on the repository's
+  # FIRST declared line only) compose correctly here too: a repository declaring exactly one
+  # line reads such a milestone as landed on every line (true), while a repository declaring
+  # two or more lines correctly reads it as landed on only the first (false) until the
+  # remaining declared line(s) land for real.
+  local -a ids=()
+  mapfile -t ids < <(printf '%s' "$declared_lines" | jq -r '.[].id' 2>/dev/null)
+
+  local id
+  for id in "${ids[@]}"; do
+    [ -n "$id" ] || continue
+    milestone_landed_on_line "$state_file" "$milestone_id" "$id" || { echo "false"; return 0; }
+  done
+  echo "true"
   return 0
 }

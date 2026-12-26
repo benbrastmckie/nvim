@@ -297,6 +297,19 @@ executable `gate_evidence`. The renderer never runs a `check_command`: doing so 
 environment and break byte-identity, so a declared-but-unverified gate reports cannot-determine
 exactly the way `check-gate-evidence.sh` does, never a pass.
 
+**Per-line landing (a repository declaring `landing_lines`).** A completed milestone now leaves
+the rendered file only once `landed[]` covers every declared landing line, not merely once
+`review.state` is `merged` — the render-drop condition's own conjunct widens from "merged" to
+"landed on every declared line" (`milestone_landed_on_every_line`), with the legacy
+`review.state == "merged"`-and-no-`landed[]` case read as the compatibility fallback the
+paragraph above already describes. In a repository declaring two or more landing lines, this
+means the roadmap holds a completed, landed-on-one-line milestone open for longer than it used
+to: the file is correctly longer in exactly the case that motivated this mechanism, a milestone
+whose content reached one line while a second line's own cut was still pending. **An
+undeclaring repository's render-drop behaviour is unchanged**: with no `landing_lines` declared
+at all, `milestone_landed_on_every_line` reports skipped rather than true or false, the added
+conjunct is omitted entirely, and the file drops a merged milestone exactly as it always has.
+
 ## Judgment and Rendering
 
 `roadmap-agent` (dispatched by `skill-roadmap` for `/roadmap`) decides which goals and milestones

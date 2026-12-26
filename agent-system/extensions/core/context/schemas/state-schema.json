@@ -1063,6 +1063,38 @@
           },
           "additionalProperties": false
         },
+        "landed": {
+          "type": "array",
+          "description": "Optional. One entry per landing line -- the (work ref, target) pair -- this milestone's content has landed on, written only by slice-series.sh's ss_cmd_reconcile. Disjoint from `review` above: `review.state` is a review-PREPARATION axis written only by milestone-review-handoff.sh, while `landed` is the LANDING axis. A milestone with no `landed` entries and `review.state == \"merged\"` reads as landed on the repository's first declared landing_lines entry (the compatibility case for a store written before this field existed) -- see milestone-maturity-lib.sh's milestone_landed_on_line. Reset to empty on the same two triggers that already reset the whole `review` key (reopen from closed; gaining a member not in the pre-transform batches union).",
+          "items": {
+            "type": "object",
+            "required": [
+              "line",
+              "target",
+              "series",
+              "at"
+            ],
+            "properties": {
+              "line": {
+                "type": "string",
+                "description": "The landing_lines declared entry's own id when the resolved target matches a declared line, or the literal <remote>/<branch> otherwise (a free-entry target the declaration does not name). Stays interpretable if a declaration is later renamed, since `target` below always records the resolved pair."
+              },
+              "target": {
+                "type": "string",
+                "description": "The resolved <remote>/<branch> this entry landed against, always recorded regardless of whether `line` names a declared id or the same literal pair."
+              },
+              "series": {
+                "type": "string",
+                "description": "The series_id of the slice-series.sh document whose reconcile pass recorded this landing."
+              },
+              "at": {
+                "type": "string",
+                "description": "Date (YYYY-MM-DD) this landing was recorded."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "batches": {
           "type": "array",
           "description": "Ordered batches of this milestone. Array position IS batch order.",

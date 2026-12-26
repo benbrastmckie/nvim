@@ -923,6 +923,105 @@ else
   fail "goal_maturity_member_groups: expected empty output and exit 0 for an unknown goal id, got '$out_g11' (rc=$rc_g11)"
 fi
 
+# ─── Case group 11 (specs/931): milestone_landed_on_line / milestone_landed_on_every_line ─────
+info "=== Case group 11: per-line landing predicates ==="
+
+# A two-line declaration (dev, release) lives in its own fixture directory's
+# .claude-extensions.json, since milestone_landed_on_line's compatibility branch resolves
+# batch_admission_landing_lines against the invoking process's CWD (the same CWD-relative
+# convention every repo-level-declaration reader in this codebase already follows).
+# batch_admission_landing_lines itself is sourced explicitly here (rather than relying on
+# milestone_landed_on_line's own lazy, call-time `source` of batch-admission-lib.sh) because
+# every call below runs inside a `(cd ... && ...)` parenthesized subshell: a `source` taken
+# INSIDE such a subshell evaporates with it, so the function must already exist in THIS shell
+# before this test calls it directly (DECLARED_11 below).
+# shellcheck source=../lib/batch-admission-lib.sh disable=SC1091
+source "$SRC_SCRIPTS_DIR/lib/batch-admission-lib.sh"
+LL11_DIR="$(mktemp -d -p "$TOP_WORKDIR")"
+cat > "$LL11_DIR/.claude-extensions.json" <<'EOF'
+{"landing_lines":[{"id":"dev","remote":"origin","branch":"dev","mode":"squash"},{"id":"release","remote":"origin","branch":"release-1.2","mode":"pr"}]}
+EOF
+
+STATE_11='{
+  "roadmap_milestones": [
+    {"id": "M11a", "landed": [{"line": "dev", "target": "origin/dev", "series": "s1", "at": "2026-12-26"}]},
+    {"id": "M11b", "landed": [
+      {"line": "dev", "target": "origin/dev", "series": "s1", "at": "2026-12-26"},
+      {"line": "release", "target": "origin/release-1.2", "series": "s2", "at": "2026-12-26"}
+    ]},
+    {"id": "M11c", "review": {"state": "merged"}},
+    {"id": "M11d"}
+  ]
+}'
+read -r S11 _ < <(write_fixture "11" "$STATE_11")
+
+# A milestone landed on one of two declared lines: on_line true for that line, false for the
+# other -- the omission AND offering halves of the same DONE WHEN pair, both asserted here.
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11a dev); then
+  pass "milestone_landed_on_line: M11a (landed on dev only) reads true for dev"
+else
+  fail "milestone_landed_on_line: M11a reads true for dev"
+fi
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11a release); then
+  fail "milestone_landed_on_line: M11a reads true for release (should be false -- still offered for a release cut)"
+else
+  pass "milestone_landed_on_line: M11a (landed on dev only) reads false for release, so it is still offered for a release cut"
+fi
+
+# A milestone landed on BOTH declared lines reads true for each individually, and
+# milestone_landed_on_every_line reads true for the pair.
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11b dev) \
+  && (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11b release); then
+  pass "milestone_landed_on_line: M11b (landed on both) reads true for dev and for release"
+else
+  fail "milestone_landed_on_line: M11b reads true for dev and for release"
+fi
+DECLARED_11="$(cd "$LL11_DIR" && batch_admission_landing_lines .)"
+v_11b="$(milestone_landed_on_every_line "$S11" /dev/null M11b "$DECLARED_11")"
+if [ "$v_11b" = "true" ]; then
+  pass "milestone_landed_on_every_line: M11b (landed on both declared lines) reads true"
+else
+  fail "milestone_landed_on_every_line: M11b expected true, got '$v_11b'"
+fi
+v_11a="$(milestone_landed_on_every_line "$S11" /dev/null M11a "$DECLARED_11")"
+if [ "$v_11a" = "false" ]; then
+  pass "milestone_landed_on_every_line: M11a (landed on only one of two declared lines) reads false"
+else
+  fail "milestone_landed_on_every_line: M11a expected false, got '$v_11a'"
+fi
+
+# Legacy compatibility: review.state == "merged", no landed[] at all -- reads as landed on the
+# FIRST declared line only (dev), never on the second (release).
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11c dev); then
+  pass "milestone_landed_on_line: a legacy review.state==merged milestone with no landed[] reads true for the FIRST declared line"
+else
+  fail "milestone_landed_on_line: legacy-merged M11c expected true for dev (the first declared line)"
+fi
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11c release); then
+  fail "milestone_landed_on_line: legacy-merged M11c reads true for release (should be false -- only the first declared line gets the compatibility read)"
+else
+  pass "milestone_landed_on_line: a legacy review.state==merged milestone reads false for every OTHER declared line"
+fi
+
+# A milestone with neither landed[] nor review.state=="merged" reads false for every line --
+# no compatibility fallback applies.
+if (cd "$LL11_DIR" && milestone_landed_on_line "$S11" M11d dev); then
+  fail "milestone_landed_on_line: M11d (no landed[], no merged review) should read false"
+else
+  pass "milestone_landed_on_line: M11d (no landed[], no merged review) reads false, no compatibility fallback"
+fi
+
+# The no-declaration skipped verdict: distinct from both true and false, asserted by exact
+# string equality (never truthy/falsy coercion) so a caller's three-way branch is exercised.
+v_skip_empty="$(milestone_landed_on_every_line "$S11" /dev/null M11b "[]")"
+v_skip_null="$(milestone_landed_on_every_line "$S11" /dev/null M11b "")"
+if [ "$v_skip_empty" = "skipped" ] && [ "$v_skip_null" = "skipped" ] \
+  && [ "$v_skip_empty" != "true" ] && [ "$v_skip_empty" != "false" ]; then
+  pass "milestone_landed_on_every_line: an empty or absent declared-lines set reads 'skipped', distinct from both 'true' and 'false'"
+else
+  fail "milestone_landed_on_every_line: skipped verdict expected -- empty='$v_skip_empty' null='$v_skip_null'"
+fi
+
 echo
 echo "========================================"
 echo "test-milestone-maturity-lib.sh Summary"

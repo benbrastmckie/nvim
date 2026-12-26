@@ -407,7 +407,7 @@ function and alters no existing signature, so no call site outside the library c
 
 ---
 
-### Phase 3: The `landed[]` state model and the per-line milestone predicates [NOT STARTED]
+### Phase 3: The `landed[]` state model and the per-line milestone predicates [COMPLETED]
 
 **Goal**: A milestone entry may carry a `landed[]` array, the schema and both milestone-entry
 format documents describe it and the two review axes it separates, and three predicates answer
@@ -415,43 +415,45 @@ the per-line questions -- all before any writer exists.
 
 **Tasks**:
 
-- [ ] Model `landed` on `state-schema.json`'s `roadmapMilestoneEntry` as an optional array of
+- [x] Model `landed` on `state-schema.json`'s `roadmapMilestoneEntry` as an optional array of
       objects `{ "line", "target", "series", "at" }` with `additionalProperties: false` on the
       element, keeping the entry's own `additionalProperties: false` intact. `line` is the declared
       `id` when the target matches a declared line and the literal `<remote>/<branch>` otherwise;
       `target` is always the resolved `<remote>/<branch>`, so an entry stays interpretable if a
       declaration is later renamed.
-- [ ] Split `roadmap-entry-template.md`'s single `review.state` row into two rows naming each
+- [x] Split `roadmap-entry-template.md`'s single `review.state` row into two rows naming each
       axis's own writer -- the landing axis (`landed[]`, written by `reconcile`) and the
       review-preparation axis (`review.state`, written by `milestone-review-handoff.sh`) -- and
       add the `landed[]` field rows beside the existing `review.*` rows. Record that `merged`
-      stays in the `review.state` enum for stores already carrying it.
-- [ ] State in `roadmap-format.md`, beside its existing render-drop rule, that a completed
+      stays in the `review.state` enum for stores already carrying it. *(deviation: altered —
+      edit applied, but commit deferred: this file carries a live, uncommitted foreign hunk
+      predating this dispatch; see issues.jsonl)*
+- [x] State in `roadmap-format.md`, beside its existing render-drop rule, that a completed
       milestone now leaves the rendered file only once it has landed on every declared line, and
       that an undeclaring repository's render-drop behaviour is unchanged.
-- [ ] Add `milestone_landed_on_line <state_file> <id> <line-key>` to `milestone-maturity-lib.sh`:
+- [x] Add `milestone_landed_on_line <state_file> <id> <line-key>` to `milestone-maturity-lib.sh`:
       true when the milestone has a `landed[]` entry whose `line` or `target` equals the key, and
       also true, as the compatibility read, when `landed[]` is absent and `review.state` is
       exactly `merged` and the key names the repository's first declared line.
-- [ ] Add `milestone_landed_on_every_line <state_file> <archive> <id> <declared-lines-json>`:
+- [x] Add `milestone_landed_on_every_line <state_file> <archive> <id> <declared-lines-json>`:
       true when `landed[]` covers every declared line's `id`. With an empty or absent declared-line
       set the predicate reports **skipped**, never vacuously true -- this is the clause that keeps
       an undeclaring repository closing exactly as today, and it must be distinguishable from both
       true and false by its caller.
-- [ ] Leave `milestone_maturity_evaluate` and `milestone_maturity_candidates` byte-unchanged
+- [x] Leave `milestone_maturity_evaluate` and `milestone_maturity_candidates` byte-unchanged
       (Decisions D7), and record in a comment beside them why the per-line filter is a separate
       predicate rather than a sixth clause.
-- [ ] Add a doc-comment cross-reference in `milestone-review-handoff.sh` naming the axis split:
+- [x] Add a doc-comment cross-reference in `milestone-review-handoff.sh` naming the axis split:
       its `review.state != "none"` latch reads the preparation axis only, is unaffected by this
       change, and the per-line review-preparation gap is an out-of-scope residual. No behavioural
       change in this file.
-- [ ] Review the registration descriptions of the two rewritten format notes
+- [x] Review the registration descriptions of the two rewritten format notes
       (`roadmap-entry-template.md`, `roadmap-format.md`) and reach a stated conclusion for each:
       their `summary` fields in `core/index-entries.json`, and any `core/README.md` row.
       **Confirmed at authoring time that `core/README.md` names neither file**, so only the two
       `index-entries.json` summaries are live review targets; re-check for a README row at
       implementation time.
-- [ ] **Suite**: add `test-milestone-maturity-lib.sh` fixtures for both predicates -- a milestone
+- [x] **Suite**: add `test-milestone-maturity-lib.sh` fixtures for both predicates -- a milestone
       landed on one of two declared lines, one landed on both, the legacy
       `review.state == "merged"` compatibility read, and the no-declaration **skipped** verdict
       asserted as distinct from true and from false.

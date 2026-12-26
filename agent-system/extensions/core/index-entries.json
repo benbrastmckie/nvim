@@ -381,14 +381,16 @@
       "path": "formats/roadmap-entry-template.md",
       "domain": "core",
       "subdomain": "formats",
-      "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, the 60-character flags bound, which six bounded fields the roadmap actually renders, and a worked compliant/non-compliant example pair",
+      "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, the 60-character flags bound, which six bounded fields the roadmap actually renders, and a worked compliant/non-compliant example pair. Also documents the two disjoint milestone review axes: review.state (review-PREPARATION, written only by milestone-review-handoff.sh, merged kept in its enum as the legacy compatibility case) and landed[] (the LANDING axis, written only by slice-series.sh's reconcile, one entry per (line, target, series, at) the milestone has actually landed on) -- including the compatibility read for a store carrying review.state==\"merged\" with no landed[] at all",
       "line_count": 234,
       "keywords": [
         "anti-fluff",
         "batch",
         "entry-template",
         "roadmap",
-        "roadmap-agent"
+        "roadmap-agent",
+        "landed",
+        "landing-line"
       ],
       "topics": [
         "planning"
@@ -407,14 +409,16 @@
       "path": "formats/roadmap-format.md",
       "domain": "core",
       "subdomain": "formats",
-      "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the four-section order (goals with their milestones, Available now, one section per open milestone, one line of unscheduled task ids), field bounds, member tokens derived from the shared readiness predicate, the per-batch runnability verdict and its reason ladder, the honest blocker ranking, derived milestone completion and the merged exit, what is deliberately not rendered, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary",
+      "summary": "Generation contract for specs/ROADMAP.md, rendered in full from state: the four-section order (goals with their milestones, Available now, one section per open milestone, one line of unscheduled task ids), field bounds, member tokens derived from the shared readiness predicate, the per-batch runnability verdict and its reason ladder, the honest blocker ranking, derived milestone completion and the merged exit, what is deliberately not rendered, the sentinel-based overwrite refusal, the milestone migration and its losslessness gate, and the parsing-pattern summary. Also documents the per-line landing widening: in a repository declaring landing_lines, a completed milestone leaves the rendered file only once landed[] covers every declared line (milestone_landed_on_every_line), not merely once review.state is merged, with an undeclaring repository's render-drop behaviour left byte-identical (the predicate reports skipped, never vacuously true or false)",
       "line_count": 493,
       "keywords": [
         "authored-vs-generated",
         "format",
         "generation-contract",
         "roadmap",
-        "status-tokens"
+        "status-tokens",
+        "landed",
+        "landing-line"
       ],
       "topics": [
         "planning"

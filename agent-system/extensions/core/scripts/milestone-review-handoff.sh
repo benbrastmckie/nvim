@@ -44,6 +44,15 @@
 #    something other than "none" is left alone (this is also what makes "the milestone whose
 #    completion became true during this invocation" require no separate bookkeeping -- the
 #    transition is monotonic and fires at most once per milestone).
+#
+#    AXIS SPLIT (specs/931): `review.state` is the review-PREPARATION axis this script alone
+#    writes; a disjoint LANDING axis, `landed[]`, is written only by slice-series.sh's
+#    ss_cmd_reconcile (see context/formats/roadmap-entry-template.md). This script's own
+#    `review.state != "none"` latch above reads the preparation axis ONLY and is wholly
+#    unaffected by that split -- no behavioural change in this file. The residual gap this
+#    leaves is OUT OF SCOPE for specs/931: a milestone needing review a second time, on a
+#    second landing line, gets no second invitation from this script, since it fires once per
+#    milestone on the none -> prepared transition regardless of how many lines exist.
 # 3. Resolves the integration branch: the newest batch record listing one of the milestone's
 #    tasks, else the declared `integration_branch`, else the branch HEAD names. With none of the
 #    three (a detached HEAD and nothing declared) it emits a named warning and prepares nothing.
