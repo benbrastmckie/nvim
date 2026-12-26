@@ -82,6 +82,9 @@
 # re-implementing `git check-ignore` inline):
 #   - scripts/git-commit-scoped.sh (the V13 classification gate, guarded source with fall-through
 #     to today's unmodified behaviour on a sourcing failure)
+#   - scripts/task-landing-verify.sh (the V2 attribution exemption for a task whose whole
+#     deliverable lies under a wholly gitignored specs/ tree, guarded source with fall-through to
+#     today's unmodified refusal on a sourcing failure)
 
 # specs_tree_is_gitignored <repo_root>
 # Returns 0 if the repository's specs tree itself is gitignored, 1 otherwise (not ignored, or

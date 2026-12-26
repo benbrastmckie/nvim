@@ -325,6 +325,7 @@ was written.
 | `shared_paths` | array of strings | the members of `paths` that a commit outside the task also touched between the task's first attributed commit and its end commit. A non-empty value means the task's work in those files cannot be separated from another writer's by path |
 | `phases` | array of objects | `{phase, name}` for each completed phase heading of the task's plan, `phase` a string |
 | `source_store_commits` | array of objects | `{repository, commit}` for each commit the dispatch reported in a second repository; recorded, never verified here |
+| `v2` | object | `{disposition, reason}`. `disposition` is `attributed` when at least one non-merge commit on the integration branch matched the task's subject convention, or `exemption` when none did but the repository's `specs/` tree is gitignored and the dispatch's own reported `modified_files` are all under `specs/` (see "Landing-verification consequence of the opt-in, and its exemption" below). An `exemption` disposition always pairs with an empty `commits` array and an empty `end_commit`. `reason` is a human-readable account of which applied. Always populated, on both dispositions |
 | `v4` | object | `{disposition, reason}`. `disposition` is `blob_equality` when every path of `paths` is blob-identical between the tip and `end_commit` (including vacuously, for an empty `paths`), or `exemption` when at least one path diverged but every net-added line of the task's own diff over each diverged path survives verbatim at the tip -- the divergence is then attributable entirely to other tasks' non-conflicting edits. `reason` is a human-readable account of which applied and, for an exemption, which paths and offending commits it covers. Always populated, on both dispositions |
 
 A re-run for a task whose recorded `end_commit` is still its end commit appends nothing. The
@@ -793,35 +794,46 @@ or is a host-level concern this project cannot verify or configure. If `specs/` 
 for a given repository, leave it tracked; the tracked posture carries its own git history for
 free and needs no such mechanism.
 
-**Landing-verification consequence of the opt-in, and the residual terminus for a consumer that
-keeps it.** `scripts/task-landing-verify.sh`'s V2 attribution check requires a non-merge commit
-on the integration branch whose subject starts with the task's own commit-subject convention. In
-a repository where the whole `specs/` tree is gitignored, a task whose only deliverables lie under
+**Landing-verification consequence of the opt-in, and its exemption.**
+`scripts/task-landing-verify.sh`'s V2 attribution check requires a non-merge commit on the
+integration branch whose subject starts with the task's own commit-subject convention. In a
+repository where the whole `specs/` tree is gitignored, a task whose only deliverables lie under
 `specs/` can produce no such commit — every positive pathspec under `specs/` is gitignored, so
-nothing is ever staged there to commit under that subject. In a repository that keeps the
-all-ignored posture by informed choice, such a task rests below completed indefinitely, not as a
-defect in the checker, but as the direct, foreseeable consequence of the posture choice: V2 is not
-granted an exemption or a fallback attribution witness for this case (see "Reversing the opt-in"
-below for why). The remedy, when a consumer wants that class of task to land, is the same
-procedure that reverses the opt-in: untrack the whole-tree rule, `git add` the now-trackable
-durable files, and commit them under the task's own commit-subject convention. Once that commit
-exists, `scripts/task-landing-verify.sh`'s V2 check passes unmodified, with no exemption of any
-kind — the posture, not the checker, is what moved.
+nothing is ever staged there to commit under that subject. V2 grants a narrow, recorded
+EXEMPTION for exactly this case instead of refusing: the pass is granted when all of the
+following hold — `specs_tree_is_gitignored` (`scripts/lib/specs-ignore-lib.sh`) reports the tree
+ignored; the dispatch's own return metadata reports a non-empty `modified_files` list; every
+normalized entry in that list lies under `specs/`; and no entry was dropped during
+normalization. The grant is ATTESTED from that report, not independently OBSERVED — by
+construction there is no commit for any later check to read — so a dishonest or buggy report
+naming only `specs/` paths while the dispatch actually touched something outside it is the one
+way the exemption could be granted wrongly; see `scripts/task-landing-verify.sh`'s own header for
+the full residual and for why a whole-tree corroboration and a `file_scope`-based test were both
+weighed and rejected as its remedy. The landing proof records the exemption distinctly
+(`v2.disposition == "exemption"`, `commits: []`, `end_commit` the empty string), never as an
+ordinary attributed pass. A task whose entire deliverable lies under a wholly-ignored `specs/`
+tree now completes with no grant and no override. The remedy below — reversing the opt-in —
+stays available, and is still the right choice whenever durability or citability matters for a
+repository's `specs/` tree: the exemption removes only the landing-specific consequence of
+keeping the opt-in, never the two costs the next paragraph names.
 
-**Reversing the opt-in — why a checker-side exemption is not adopted instead.** A permanent
-exemption or skip inside the V2 attribution predicate for an all-ignored repository was
-considered and rejected. Granting one would leave two costs standing that only reversing the
-posture addresses: first, a task ledger (`specs/state.json`, `specs/TODO.md`) that exists only on
-one working copy's disk is one `git clean -fdx` away from total, unrecoverable loss, with no
-commit anywhere to restore it from; second, an artifact produced under the all-ignored posture
-(a report, a probe, a generated file) stays uncitable from any tracked document that depends on
-it, because the artifact itself was never committed. A checker-side exemption makes landing
-succeed while leaving both costs exactly as they were; reversing the posture is the only
-disposition that closes both. A consumer that wants the convenience of the whole-tree opt-in for
-most of its work, but needs a specific task's `specs/`-only deliverables to land, reverses the
-opt-in for that task's commit using the same two-step procedure shown above (untrack, then commit
-under the task's own subject convention), and may re-apply the opt-in afterward if it still wants
-the whole tree ignored going forward.
+**Amended by** context/standards/orchestrator-runtime-files.md, 2026-12-23: the repository owner
+reversed the ruling that withheld this exemption; the exemption above and the "Reversing the
+opt-in" paragraph below state the current design.
+
+**Reversing the opt-in — when it still matters.** The whole-tree ignore posture carries two costs
+that only reversing it removes: first, a task ledger (`specs/state.json`, `specs/TODO.md`) that
+exists only on one working copy's disk is one `git clean -fdx` away from total, unrecoverable
+loss, with no commit anywhere to restore it from; second, an artifact produced under the
+all-ignored posture (a report, a probe, a generated file) stays uncitable from any tracked
+document that depends on it, because the artifact itself was never committed. Refusing a task's
+completion write removes neither cost — the ledger is exactly as undurable with the task held at
+`implementing` as with it `completed` — so the V2 exemption above is granted regardless of
+whether either cost applies to a given repository; the durability warning belongs where the
+posture is chosen, not at the landing checker. A consumer for whom either cost matters reverses
+the opt-in using the same two-step procedure shown above (untrack, then commit under the task's
+own subject convention) — for one task's `specs/`-only deliverables, or for the whole tree — and
+may re-apply the opt-in afterward if it still wants the tree ignored going forward.
 
 ## Untracking Already-Committed Ephemeral Files
 

@@ -180,36 +180,41 @@ line count was an undercount.)*
 
 ---
 
-### Phase 2: State the exemption in the standards, and register the new consumer [NOT STARTED]
+### Phase 2: State the exemption in the standards, and register the new consumer [COMPLETED]
 
 **Goal**: `orchestrator-runtime-files.md` no longer withholds the exemption; the proof-field
 table documents `v2`; `specs-ignore-lib.sh`'s consumer list names the new consumer.
 
 **Tasks**:
-- [ ] Rewrite the "Landing-verification consequence of the opt-in..." paragraph: state that V2
+- [x] Rewrite the "Landing-verification consequence of the opt-in..." paragraph: state that V2
       grants a recorded exemption under its five conditions, that the exemption is attested from
       the dispatch's own report rather than observed, and that a task of that shape now completes
-      without a grant or override.
-- [ ] Rewrite the "Reversing the opt-in..." paragraph: keep both durability and citability costs
+      without a grant or override. *(completed)*
+- [x] Rewrite the "Reversing the opt-in..." paragraph: keep both durability and citability costs
       and keep reversal as the recommended route when either matters; state that refusing the
       completion write removes neither cost, and that the durability warning belongs where the
       posture is chosen. Add the permitted dated amendment note recording that this decision was
       amended on 2026-12-23 (`no-record-versioning-in-deliverables`'s fourth exception) — no
-      draft-lineage framing, no supersession table.
-- [ ] Add a `v2` row to the landing-proof field table beside the existing `v4` row, naming both
+      draft-lineage framing, no supersession table. *(completed: self-referential `**Amended
+      by**` note naming this same file and the date)*
+- [x] Add a `v2` row to the landing-proof field table beside the existing `v4` row, naming both
       dispositions (`attributed`, `exemption`) and the empty `commits`/`end_commit` for an
-      exemption.
-- [ ] Add `scripts/task-landing-verify.sh` (the V2 attribution exemption, guarded source with
+      exemption. *(completed)*
+- [x] Add `scripts/task-landing-verify.sh` (the V2 attribution exemption, guarded source with
       fall-through to today's refusal on a sourcing failure) to `specs-ignore-lib.sh`'s
-      "Consumers" header list.
-- [ ] Refresh `index-entries.json`'s `line_count` for `standards/orchestrator-runtime-files.md`
+      "Consumers" header list. *(completed)*
+- [x] Refresh `index-entries.json`'s `line_count` for `standards/orchestrator-runtime-files.md`
       via `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`,
       and read that entry's `summary` ("Runtime file inventory and cleanup contract for
       orchestrator-managed processes") against the new content, recording the conclusion in the
       phase's own notes. Core `README.md` carries no row for this note (verified by grep), so no
       README change is owed — state that conclusion explicitly rather than omitting it.
-- [ ] Grep the source store for any other file still asserting the exemption is withheld or
-      rejected, and reconcile or confirm none.
+      *(completed: 891 -> 903 lines via the deployed script invoked with `--only` against the
+      source-store path, since this script's own deploy-root-guard refuses to run from the
+      source-store location; summary still fits; no README row exists. See the phase's progress
+      file notes.)*
+- [x] Grep the source store for any other file still asserting the exemption is withheld or
+      rejected, and reconcile or confirm none. *(completed: none found; see progress notes)*
 
 **Timing**: 1 hour
 
@@ -235,12 +240,20 @@ claim by grep at HEAD rather than assuming this list is complete.
   standards note (coupled generated surface, moved by this phase's own edit)
 
 **Verification**:
-- `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 3 --skip-unchanged`
-  exits 0 (Rule R reports no `line_count` drift).
+- `bash agent-system/extensions/core/scripts/verify-deploy.sh --only-gate 3 --skip-unchanged`:
+  the whole gate exits non-zero right now, but baseline-relative to the three core scripts
+  Phases 1 and 3 already edited and have not yet deployed (plan-format-enforcement.md's
+  "Pre-redeploy criteria for a deployed-vs-source drift gate"): Rule R itself is clean
+  (`generate-context-line-counts.sh --check` reports `CHECK PASSED`, 0 mismatch across all 653
+  entries), and the gate's only FAIL lines are the pre-existing "deployed script content drift"
+  for `task-landing-verify.sh`, `specs-ignore-lib.sh` and `test-task-landing-verify.sh` -- the
+  same drift Gate 5 already defers to Phase 4's redeploy, surfacing here too because Gate 3
+  bundles both checks in one script. No new Rule R regression. See the phase's progress notes
+  for the full readout.
 - A grep of the standards file returns nothing asserting the V2 exemption is withheld or
-  rejected; a source-store-wide grep finds no contradicting file.
+  rejected; a source-store-wide grep finds no contradicting file. Confirmed.
 - `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-specs-ignore-lib.sh`
-  exits 0 (the header edit changes no function).
+  exits 0 (the header edit changes no function). Confirmed: 1 passed, 0 failed.
 - Gate 5 deployed-vs-source equality is deferred by name to Phase 4's redeploy.
 
 ---
