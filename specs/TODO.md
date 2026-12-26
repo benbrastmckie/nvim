@@ -13,9 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,916,924,926,931 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,928,929,932 | 887,924,926,931 | agent-system, cloud-offload, scribe |
-| 3 | 933 | 916,932 | agent-system |
+| 1 | 718,808,813,815,830,887,891,905,916,924,926,932 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,928,929,933 | 887,916,924,926,932 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -36,9 +35,8 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-931 [IMPLEMENTING] — Key /slice series, landing mode and milestone landed-state on...
-  └─ 932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
-    └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
+932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
+  └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -90,8 +88,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 932. Rewrite /slice around the two landing workflows, cut by commit range
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #931 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 931
@@ -114,12 +111,13 @@ Removes: about 1,700 lines of command text and the script paths only the removed
 ---
 
 ### 931. Key /slice series, landing mode and milestone landed-state on the landing line
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md]
 - **Plan**: [931_slice_per_line_series_mode_and_milestone_state/plans/01_per-line-series-and-milestone-landing.md]
+- **Summary**: [931_slice_per_line_series_mode_and_milestone_state/summaries/01_per-line-series-and-milestone-landing-summary.md]
 
 **Description**: /slice cannot run a PR series on one line and squash commits on another from one work branch. Make the landing line -- (work ref, target) -- the key for everything now keyed on the work ref alone, and record a milestone's landing per line.
 

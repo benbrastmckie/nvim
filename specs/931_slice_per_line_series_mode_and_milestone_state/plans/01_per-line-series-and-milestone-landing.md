@@ -1,7 +1,7 @@
 # Implementation Plan: Key /slice series, landing mode and milestone landed-state on the landing line
 
 - **Task**: 931 - Key /slice series, landing mode and milestone landed-state on the landing line
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11.5 hours
 - **Dependencies**: None (task 932 depends on this one; see Decisions)
 - **Research Inputs**: specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md
