@@ -5,7 +5,7 @@
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- active -- 1/2 tasks done
-  - M35: Consent gates an operator can clear without opening a terminal -- completed, ready to slice -- 3/3 tasks done -- gate not met
+  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 2/3 tasks done
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
@@ -41,9 +41,9 @@
 - **Each domain lives in its own loadable extension**: Domain knowledge, rules, agents and scripts belong to the extension that owns them, never to core: loading one turns the domain on, unloading turns it off, and what an extension reports about its own work -- what it retrieved, converted, saved or deployed -- is true. A convention a consumer has had to ask for by hand twice belongs in an extension instead of in the asking.
   - M19: The extension loader trusts its project root -- completed, ready to slice
   - M21: The port off Bash: a translation extension that emits its work as tasks -- completed, ready to slice -- gate not met
-  - M32: The translation extension is built, loaded and verified end to end -- planned -- 1/2 tasks done
+  - M32: The translation extension is built, loaded and verified end to end -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M29: An extension carries the house rules its consumers keep asking for by hand -- planned -- 0/2 tasks done
-  - M2: Sapience linked projects, capture activation and collaborator access -- active -- 1/2 tasks done
+  - M2: Sapience linked projects, capture activation and collaborator access -- completed, ready to slice -- 2/2 tasks done -- gate not met
   - M33: No Sapience note is lost to a vault outage -- completed, ready to slice -- 1/1 tasks done -- gate not met
   - M20: The literature pipeline reports what it retrieved and what it ingested -- planned -- 1/3 tasks done
 
@@ -74,18 +74,6 @@
 
 ```
 /orchestrate 887
-```
-
-**M2 batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on
-
-```
-/orchestrate 679
-```
-
-**M32 batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
-
-```
-/orchestrate 891
 ```
 
 **M29 batch 1** -- Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild
@@ -130,6 +118,13 @@ Settle which paths a phase commit and admission honour: the containment chain cl
 833 ready           Let a phase commit dispose of a path its plan declares uncommittable
 ```
 
+<a id="milestone-m35"></a>
+## M35: Consent gates an operator can clear without opening a terminal
+
+Close the two consent gates that today need a terminal to clear: a completion-consent grant that cannot be executed from the session needing it, and a landing check that refuses specs-only work in a repository whose specs tree is gitignored.
+
+No open batch.
+
 <a id="milestone-m7"></a>
 ## M7: The plan contract, Lean compliance checks and the build guard's refusals
 
@@ -169,30 +164,6 @@ No command: waiting on 887 outside this batch
 
 ```
 883 blocked:887     Offload run mechanics: replay gate follows the batch list, image retention, a...
-```
-
-<a id="milestone-m2"></a>
-## M2: Sapience linked projects, capture activation and collaborator access
-
-Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
-
-**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on (1/2 done)
-
-```
-/orchestrate 679
-679 ready           Sapience collaborator setup for plain Claude Code
-```
-
-<a id="milestone-m32"></a>
-## M32: The translation extension is built, loaded and verified end to end
-
-Build the translation extension the closed port design specifies: its root and context prose, then the validator, layering lint, verify hook, agents and skills, loaded and redeployed so a port task routes and verifies end to end.
-
-**Batch 1** -- Two consolidated records in order: the extension's prose, then everything that runs
-
-```
-/orchestrate 891
-891 ready           Translation extension: validator, layering lint, verify hook, agents and skil...
 ```
 
 <a id="milestone-m29"></a>
@@ -235,4 +206,4 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 
 ## Open tasks in no batch
 
-818, 924, 925, 926, 928, 929
+818, 916, 924, 925, 926, 928, 929
