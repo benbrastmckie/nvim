@@ -1,0 +1,9 @@
+[
+  {
+    "question": "Task 932 rewrites commands/slice.md wholesale and its own DONE WHEN overlaps 931's first clause. Add a 932-depends-on-931 edge and run them in sequence, or fold 931's item 1 into 932?",
+    "answer": "Add 932 depends-on 931 and run 931 first (recommended: 931 lands the mechanism in slice-series.sh, 932 consumes it)",
+    "cycle": 1,
+    "timestamp": "2026-12-26T22:22:02Z",
+    "description_fingerprint": "195c6679dc2cf7533bb1763df3313155839e8bb15d563e9916bbad48201e8f69"
+  }
+]

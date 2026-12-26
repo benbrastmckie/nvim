@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan for keying the /slice series lookup, the remembered landing mode and a milestone's landed record on the landing line. Phase 1 lands series-find plus the keyed landing-mode record and abandon's request-only refusal in slice-series.sh; Phase 2 the landing_lines declaration reader; Phase 3 the landed[] schema model and two per-line predicates; Phase 4 the reconcile writer, render-drop condition, validator clause and staleness reset; Phase 5 the redeploy. All plan-time baselines were measured green at the starting commit a2d86e67, so only validate-state.sh --deep needed baseline-relative phrasing.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/931_slice_per_line_series_mode_and_milestone_state/plans/01_per-line-series-and-milestone-landing.md",
+      "summary": "Five-phase plan keying the /slice series lookup and remembered landing mode on the (work ref, target) pair, adding a landing_lines declaration plus a per-line milestone landed[] record across the schema, predicates, renderer and validator, and scoping abandon's refusal to an open request."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a complete research report whose four measured premises were independently re-derived; every gate and suite baseline was measured at the starting commit and no premise, division or revision question is open.",
+    "evidence": [
+      "validate-artifact.sh reports the plan valid with 0 warnings",
+      "plan-file-scope-harvest.sh harvests 23 paths including the __WHOLE_TREE__ sentinel for the redeploy phase",
+      "baselines measured green at a2d86e67: validate-state.sh --deep exit 0, verify-deploy.sh --only-gate 3,4 exit 0, nine-suite source-store run 9/9",
+      "all four description premise claims re-derived against live code and confirmed unchanged",
+      "the 931/932 sequencing question was already settled by a prior cycle's user decision, so no user_decision is owed"
+    ]
+  },
+  "dispatch_seq": 2
+}

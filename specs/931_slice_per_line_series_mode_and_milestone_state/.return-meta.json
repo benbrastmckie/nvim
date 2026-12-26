@@ -1,89 +1,33 @@
 {
-  "status": "researched",
-  "task_number": 931,
-  "dispatch_seq": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md",
-      "summary": "Per-line keying of /slice series lookup, landing mode and remembered-mode record; a per-line milestone landed[] record beside review; a landing_lines repo declaration; and abandon's request-only refusal -- with the 931/932 territory overlap and three omitted edit targets named."
+      "type": "plan",
+      "path": "specs/931_slice_per_line_series_mode_and_milestone_state/plans/01_per-line-series-and-milestone-landing.md",
+      "summary": "Five-phase plan keying the /slice series lookup and remembered landing mode on the (work ref, target) pair, adding a landing_lines declaration plus a per-line milestone landed[] record across the schema, predicates, renderer and validator, and scoping abandon's refusal to an open request."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Twelve-plus files across two extensions with a hard ordering: the state-schema model must land with the first landed[] writer, the declaration reader before the predicates that consume it, and the suite fixtures after both.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a complete research report whose four measured premises were independently re-derived; every gate and suite baseline was measured at the starting commit and no premise, division or revision question is open.",
     "evidence": [
-      "all four measured premise claims in the description re-derived and confirmed against live code",
-      "series_id is already (work ref, target)-derived; only the lookup is work-ref-keyed, shrinking item 1",
-      "state-schema.json's additionalProperties:false on the milestone entry rejects a new landed key -- must land in the same commit as the first writer",
-      "three edit targets omitted from the description: state-schema.json, roadmap-entry-template.md, roadmap-format.md (plus batch-admission-lib.sh for the declaration reader)",
-      "commands/slice.md owns all three item-1 sites but is task 932's territory, not 931's",
-      "931/932/933 share slice-series.sh, test-slice-series.sh and slice-landing-modes.md with no dependency edge",
-      "review.state carries two disjoint meanings with disjoint writers; only the merged value is per-line"
+      "validate-artifact.sh reports the plan valid with 0 warnings",
+      "plan-file-scope-harvest.sh harvests 23 paths including the __WHOLE_TREE__ sentinel for the redeploy phase",
+      "baselines measured green at a2d86e67: validate-state.sh --deep exit 0, verify-deploy.sh --only-gate 3,4 exit 0, nine-suite source-store run 9/9",
+      "all four description premise claims re-derived against live code and confirmed unchanged",
+      "the 931/932 sequencing question was already settled by a prior cycle's user decision, so no user_decision is owed"
     ]
   },
-  "user_decision": {
-    "question": "Task 932 rewrites commands/slice.md wholesale and its own DONE WHEN overlaps 931's first clause. Add a 932-depends-on-931 edge and run them in sequence, or fold 931's item 1 into 932?",
-    "why_user": "Choosing between a dependency edge and a scope fold changes which task owns three shared files and whether slice.md prose is written twice -- a sequencing preference the artifacts cannot infer.",
-    "blocking": false,
-    "options": [
-      "Add 932 depends-on 931 and run 931 first (recommended: 931 lands the mechanism in slice-series.sh, 932 consumes it)",
-      "Fold 931's landing-mode/series-lock keying into 932 and keep 931 to the milestone landed[] record plus abandon"
-    ]
-  },
-  "memory_candidates": [
-    {
-      "content": "/slice's series identity is ALREADY per-(work ref, target): series_id is derived from both and the durable document path is specs/.orchestration/slices/<series_id>.json, so two series against two targets from one work ref already occupy two files. Every work-ref-only coupling is in the LOOKUP, not the storage: exactly two glob-and-match sites in commands/slice.md (STEP 1's landing-mode resolution branch and STEP 2's candidate source 1) filter specs/.orchestration/slices/*.json by .work_ref.name alone, while both PLAN-layer lookups in the same file already additionally require target.remote/target.branch to match. The plan lookups are the in-file precedent for the two-conjunct filter.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "slice-series",
-        "series_id",
-        "work_ref",
-        "landing-line",
-        "in-flight-series",
-        "slice.md"
-      ]
-    },
-    {
-      "content": "roadmap_milestones[].review.state crams two unrelated axes into one enum with disjoint writers: `merged` is a LANDING signal written only by slice-series.sh's ss_cmd_reconcile, while none/prepared is a REVIEW-PREPARATION axis written only by milestone-review-handoff.sh, which latches on `review.state != \"none\"` so it fires at most once per milestone. in_review/changes_requested/approved are written by nothing in the source store and read only by that latch. Replacing the field wholesale removes the latch; adding a sibling field for the landing axis does not.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md",
-      "confidence": 0.85,
-      "suggested_keywords": [
-        "roadmap_milestones",
-        "review.state",
-        "milestone-review-handoff",
-        "reconcile",
-        "state-write-reset"
-      ]
-    },
-    {
-      "content": "Adding a field to a roadmap_milestones[] entry requires editing context/schemas/state-schema.json: roadmapMilestoneEntry carries additionalProperties:false, and validate-state.sh --deep runs in verify-deploy.sh gate 10, so a writer landing before the schema model breaks deploy verification in every consumer repo. validate-state.sh's own KNOWN_TOP_LEVEL_FIELDS/KNOWN_ENTRY_FIELDS arrays do NOT cover milestone entries (top-level keys and active_projects[] entries only), so no array edit is needed there -- the schema file is the single gate.",
-      "category": "PATTERN",
-      "source_artifact": "specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "state-schema",
-        "additionalProperties",
-        "validate-state",
-        "roadmap-milestone",
-        "verify-deploy"
-      ]
-    }
-  ],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1798323021_eb72d3_931",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "research",
-      "general-research-agent"
-    ],
-    "findings_count": 9,
-    "phase": "research"
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 11.5,
+    "dependency_waves": [[1, 2], [3], [4], [5]]
   },
-  "next_steps": "Run /orchestrate 931 to create implementation plan"
+  "next_steps": "Run /orchestrate 931 to execute the plan",
+  "dispatch_seq": 2
 }

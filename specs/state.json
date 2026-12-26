@@ -4857,20 +4857,25 @@
     {
       "project_number": 931,
       "project_name": "slice_per_line_series_mode_and_milestone_state",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Key /slice series, landing mode and milestone landed-state on the landing line",
       "description": "/slice cannot run a PR series on one line and squash commits on another from one work branch. Make the landing line -- (work ref, target) -- the key for everything now keyed on the work ref alone, and record a milestone's landing per line.\n\nWHY (measured in sapience-app, 2026-12-26, on integration/work). One `pr` series was in flight against a release-line slice branch. `/slice --stack` for `dev` was refused by the series lock, and a no-flag run resolved `pr` from that series whatever target was chosen. The single per-repo last-used record would flip between the two lines. Eleven milestones read `ready` although their content was already on `dev`, because only the release-line series can close them; a `dev` cut would have redrafted all eleven and handed them a later task's edits to their files. `abandon` refused on eleven pushed branches with no request open.\n\nWHAT.\n1. Landing-mode resolution, the series lock and the remembered mode are keyed on (work ref, target). Two series from one work ref with different targets and different modes coexist; a lock binds only its own series.\n2. A milestone carries one landed record per line in place of one `review` state. `reconcile` records a landing on the line whose series landed it. A milestone already landed on a line contributes no slice and claims no path in a cut for that line. The roadmap closes a milestone only when it has landed on every line the repository declares. Research decides where lines are declared (a repo-level declaration naming each line's target and mode is the candidate) and how an existing single `review` state migrates.\n3. `abandon` refuses only for a slice with an open request. Pushed-but-unopened branches are listed with the delete line for each, and the local series is removed.\n\nEDIT TARGETS: agent-system/extensions/git/scripts/slice-series.sh (ss_cmd_landing_mode, ss_check_landing_mode, ss_cmd_reconcile, ss_cmd_abandon) and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh; core/scripts/milestone-review-handoff.sh; core/scripts/roadmap-integration.sh; core/scripts/validate-state.sh; core/context/standards/repo-level-declarations.md.\n\nDONE WHEN: the suite proves a `pr` series and a `squash` series build from one work ref against two targets with neither refusing the other; a milestone landed on one line is omitted from a draft for that line and still offered for the other; the roadmap shows it open until both land; `abandon` succeeds on a series with pushed branches and no request.\n\nRemoves: the work-ref-keyed lock refusal, the single per-repo mode record and the single review state. Net: +150.\n",
       "topic": "agent-system",
       "dependencies": [],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-26T22:20:14Z",
+      "last_updated": "2026-12-26T22:35:53Z",
       "session_id": "sess_1798323021_eb72d3",
       "artifacts": [
         {
           "path": "specs/931_slice_per_line_series_mode_and_milestone_state/reports/01_per-line-series-and-milestone-state.md",
           "type": "report",
           "summary": "Per-line keying of /slice series lookup, landing mode and remembered-mode record; a per-line milestone landed[] record beside review; a landing_lines repo declaration; and abandon's request-only refusal -- with the 931/932 territory overlap and three omitted edit targets named."
+        },
+        {
+          "path": "specs/931_slice_per_line_series_mode_and_milestone_state/plans/01_per-line-series-and-milestone-landing.md",
+          "type": "plan",
+          "summary": "Five-phase plan keying the /slice series lookup and remembered landing mode on the (work ref, target) pair, adding a landing_lines declaration plus a per-line milestone landed[] record across the schema, predicates, renderer and validator, and scoping abandon's refusal to an open request."
         }
       ],
       "milestone_disposition": {
@@ -4880,14 +4885,29 @@
         "rationale": "no dependency, shared-path or uniquely-resolving topic evidence"
       },
       "file_scope": [
-        "agent-system/extensions/git/scripts/slice-series.sh",
-        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
-        "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/formats/roadmap-entry-template.md",
+        "agent-system/extensions/core/context/formats/roadmap-format.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
         "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
         "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
         "agent-system/extensions/core/scripts/roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-generation.sh",
+        "agent-system/extensions/core/scripts/tests/test-state-write-roadmap-regen.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
         "agent-system/extensions/core/scripts/validate-state.sh",
-        "agent-system/extensions/core/context/standards/repo-level-declarations.md"
+        "agent-system/extensions/git/README.md",
+        "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+        "agent-system/extensions/git/index-entries.json",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "audit_verdict": {
         "proposal": {
@@ -4907,16 +4927,14 @@
         "degradations_count": 48
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Twelve-plus files across two extensions with a hard ordering: the state-schema model must land with the first landed[] writer, the declaration reader before the predicates that consume it, and the suite fixtures after both.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a complete research report whose four measured premises were independently re-derived; every gate and suite baseline was measured at the starting commit and no premise, division or revision question is open.",
         "evidence": [
-          "all four measured premise claims in the description re-derived and confirmed against live code",
-          "series_id is already (work ref, target)-derived; only the lookup is work-ref-keyed, shrinking item 1",
-          "state-schema.json's additionalProperties:false on the milestone entry rejects a new landed key -- must land in the same commit as the first writer",
-          "three edit targets omitted from the description: state-schema.json, roadmap-entry-template.md, roadmap-format.md (plus batch-admission-lib.sh for the declaration reader)",
-          "commands/slice.md owns all three item-1 sites but is task 932's territory, not 931's",
-          "931/932/933 share slice-series.sh, test-slice-series.sh and slice-landing-modes.md with no dependency edge",
-          "review.state carries two disjoint meanings with disjoint writers; only the merged value is per-line"
+          "validate-artifact.sh reports the plan valid with 0 warnings",
+          "plan-file-scope-harvest.sh harvests 23 paths including the __WHOLE_TREE__ sentinel for the redeploy phase",
+          "baselines measured green at a2d86e67: validate-state.sh --deep exit 0, verify-deploy.sh --only-gate 3,4 exit 0, nine-suite source-store run 9/9",
+          "all four description premise claims re-derived against live code and confirmed unchanged",
+          "the 931/932 sequencing question was already settled by a prior cycle's user decision, so no user_decision is owed"
         ]
       },
       "route_verdict_history": [
@@ -4926,9 +4944,21 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-26T22:20:14Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-26T22:35:53Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 932,
