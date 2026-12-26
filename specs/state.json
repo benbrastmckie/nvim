@@ -2727,6 +2727,7 @@
         "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-heartbeat.sh",
         "agent-system/extensions/translation/EXTENSION.md",
         "agent-system/extensions/translation/README.md",
         "agent-system/extensions/translation/agents/port-implementation-agent.md",

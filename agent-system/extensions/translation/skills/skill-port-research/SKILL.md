@@ -71,6 +71,24 @@ Read the metadata file from `specs/{N}_{SLUG}/.return-meta.json`, including `mem
 Follow `@.claude/context/patterns/skill-postflight-flow.md` in full: `field_name=**Research**`,
 `next_field=**Plan**`.
 
+## MUST NOT (Postflight Boundary)
+
+After the agent returns, this skill MUST NOT:
+
+1. **Edit source files** - All research work is done by agent
+2. **Run `git show`/`git log`/`git grep` or any other read-shaped probe** - Research tools are for agent use only
+3. **Use WebSearch/WebFetch tools** - Research tools are for agent use only
+4. **Analyze or grep source** - Analysis is agent work
+5. **Write reports** - Artifact creation is agent work
+
+The postflight phase is LIMITED TO:
+- Reading agent metadata file
+- Calling `update-task-status.sh` for status updates (state.json + TODO.md)
+- Linking artifacts in state.json
+- Cleanup of temp/marker files
+
+Reference: @.claude/context/standards/postflight-tool-restrictions.md
+
 ## Error Handling
 
 ### Input Validation Errors

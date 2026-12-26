@@ -49,7 +49,7 @@ for req in "$LINT_SRC" "$FRAGMENT_SRC" "$ARTIFACTS_FRAGMENT_SRC" "$STATUS_LIB_SR
   fi
 done
 
-# The exact 14-entry OWNERSHIP_IN_SCOPE_RELATIVE_PATHS set, kept here as a plain data list (not
+# The exact 15-entry OWNERSHIP_IN_SCOPE_RELATIVE_PATHS set, kept here as a plain data list (not
 # sourced from the script) so a drift between this list and the real one surfaces as a
 # "in-scope agent file not found" FAIL inside Check I's own section below (case 1c / 2c) rather
 # than silently assumed. books/agents/books-implementation-agent.md was added to both the real
@@ -62,6 +62,10 @@ done
 # extension registration; unlike the other 13, the real file genuinely invokes
 # update-phase-status.sh directly (the modern convention), so its fixture branch below mirrors
 # general-implementation-agent.md's compliant content rather than the non-compliant default.
+# translation/agents/port-implementation-agent.md was added to the real array by the translation
+# extension's own registration; like typescript-implementation-agent.md, the real file genuinely
+# invokes update-phase-status.sh directly, so it mirrors the compliant branch too -- bringing
+# the compliant count to 3 of 15, the remaining 12 still the non-compliant default.
 OWNERSHIP_PATHS=(
   "core/agents/general-implementation-agent.md"
   "books/agents/books-implementation-agent.md"
@@ -74,6 +78,7 @@ OWNERSHIP_PATHS=(
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
   "solver/agents/solver-implementation-agent.md"
+  "translation/agents/port-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
@@ -96,7 +101,7 @@ build_fixture_tree() {
     dir="$root/agent-system/extensions/$(dirname "$rel")"
     mkdir -p "$dir"
     base="$(basename "$rel" .md)"
-    if [ "$rel" = "core/agents/general-implementation-agent.md" ] || [ "$rel" = "typescript/agents/typescript-implementation-agent.md" ]; then
+    if [ "$rel" = "core/agents/general-implementation-agent.md" ] || [ "$rel" = "typescript/agents/typescript-implementation-agent.md" ] || [ "$rel" = "translation/agents/port-implementation-agent.md" ]; then
       # Truthful mirror of the real file: it DOES invoke update-phase-status.sh.
       cat > "$root/agent-system/extensions/$rel" << EOF
 ---

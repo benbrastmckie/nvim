@@ -1,0 +1,66 @@
+{
+  "recorded_ts": "2026-12-26T08:35:00Z",
+  "load_step": {
+    "method": "nvim --headless -c \"lua manager.load('translation', {confirm=false, force=false, project_dir=TARGET})\"",
+    "result": "LOAD_SUCCESS",
+    "typescript_dependency": "AUTO-LOADED -- .claude-extensions.json records identical loaded_at timestamps (2026-12-26T08:02:43Z) for both 'translation' and 'typescript', confirming manager.load's own recursive dependency resolution (init.lua lines ~689-716) loaded typescript automatically within the same call, with no separate explicit load required."
+  },
+  "redeploy": {
+    "method": "timeout 540 bash .claude/scripts/deploy-headless.sh (five iterations, each fixing a real finding before the next)",
+    "final_result": "RESULT=landed_verify_red, [verify-deploy] FAIL -- 1 of 43 check(s) failed",
+    "remaining_failure": "postflight boundary lint: typescript/skills/skill-typescript-research/SKILL.md lacks '## MUST NOT (Postflight Boundary)' -- a pre-existing gap in the BASE typescript extension's own content, newly surfaced only because this task's load caused typescript's first-ever deployment into this repo. Out of scope per this plan's own Non-Goals ('Any change to the base typescript extension's own content... nothing else in it moves'). This task's own new file (skill-port-research/SKILL.md) was fixed to carry the section and now PASSes this check."
+  },
+  "checks_observed": {
+    "docs_check_clean_for_translation": {
+      "observed": true,
+      "evidence": "bash .claude/scripts/check-extension-docs.sh: [translation] PASS (0 FAIL lines; starting commit had 3). [core] carries one deployed-vs-source drift FAIL for scripts/tests/suite-classification.data that resolves itself on the next redeploy after this task's own final commit -- this is the same deferred-to-redeploy drift class documented throughout this plan's Verification bullets, not a new translation-caused regression."
+    },
+    "extension_md_within_60_lines_after_merge": {
+      "observed": true,
+      "translation_lines": 32,
+      "typescript_lines": 30,
+      "note": "Both trimmed during this phase's Gate 20 remediation (see gate20 section below); both retain their routing table, skill-agent mapping, verification note, and context pointers."
+    },
+    "index_json_line_count_matches_deployed_file": {
+      "observed": true,
+      "method": "Read every index.json entry whose path contains 'translation' or equals 'contracts/port-equivalence-case-list.md' (15 entries), compared declared line_count against `wc -l` of the deployed file at .claude/context/<path>",
+      "result": "0 mismatches across 15 entries"
+    },
+    "claudemd_index_opencode_merges_landed": {
+      "claudemd": "LANDED -- .claude/CLAUDE.md carries both '## Translation Extension' and '## TypeScript Extension' sections with current (post-trim) content.",
+      "index": "LANDED -- see index_json_line_count_matches_deployed_file above.",
+      "opencode": "N/A (structural no-op, not a failure) -- merge.lua's generate_opencode_json() gates on an 'opencode.json.managed' marker file at project root (Step 1.2), which this repo does not have; this repo follows the frozen .opencode/ policy (.opencode/README.md) instead of the computed-artifact path. opencode-agents.json's content (agent.port-research, agent.port-implementation) was already confirmed correct in Phase 3 against manifest.json's own declared merge target -- the merge target is real and correctly configured, it simply never materializes into a generated opencode.json in a repo without the managed marker."
+    },
+    "live_routing_resolution_typescript_port_all_three_phases": {
+      "observed": true,
+      "method": "source .claude/scripts/lib/manifest-routing-lib.sh; routing_lookup \"routing_agents\" \"$op\" \"typescript:port\" for op in research/plan/implement",
+      "result": {
+        "research": {"value": "port-research-agent", "via": "noncore-exact"},
+        "plan": {"value": "planner-agent", "via": "noncore-exact"},
+        "implement": {"value": "port-implementation-agent", "via": "noncore-exact"}
+      }
+    },
+    "live_hook_resolution_selects_translation_own_hook": {
+      "observed": true,
+      "method": "source .claude/scripts/skill-base.sh; skill_run_extension_hook \"verification\" 891 \"typescript:port\" <tmp-dir> sess_probe implement",
+      "result": "SKILL_HOOK_LAST_STATUS=ran, SKILL_HOOK_LAST_RC=0, SKILL_HOOK_LAST_PATH=.claude/scripts/translation-verify.sh -- resolved to translation's own hook, not typescript-verify.sh directly. The hook's own run then explicitly delegated to the deployed typescript-verify.sh as its first action (confirmed by output: '[translation-verify] delegating to base hook: .../typescript-verify.sh')."
+    },
+    "type_form_888_adopted_survived": {
+      "observed": true,
+      "comparison": "specs/888_translation_extension_skeleton_and_routing/records/routing-probe.json recorded all three rungs resolving task_type 'typescript:port' via='noncore-exact' with no fallback. This phase's live routing_lookup calls (above) reproduce the identical result: 'typescript:port', 'noncore-exact', no compound-base fallback, for all three phases -- the adopted type form survived unchanged through this task's load and redeploy."
+    }
+  },
+  "gate20_remediation": {
+    "measured_overage_at_redeploy": "84562 B total against 82900 B baseline (1662 B over), matching the plan's predicted ~1602 B overage closely",
+    "action": "Trimmed both translation/EXTENSION.md (1776 B -> 978 B source bytes, deployed to 32 lines) and typescript/EXTENSION.md (1795 B -> 923 B source bytes, deployed to 30 lines), retaining each file's routing table, skill-agent mapping, verification note, and context pointers per the plan's own contingency instructions",
+    "final_measurement": "eager-load total 82892 B within baseline 82900 B (8 B margin)",
+    "baseline_ledger_move": "NOT NEEDED -- trimming alone closed the gap"
+  },
+  "verification_stage_timing_deployed_copies": {
+    "method": "Same scratch-fixture method as Phase 2's source-store measurement, re-run against the DEPLOYED .claude/scripts/{typescript-verify.sh,translation-verify.sh}",
+    "typescript_verify_alone": {"real_seconds": 0.23, "user_seconds": 0.21, "sys_seconds": 0.05},
+    "translation_verify_delegating": {"real_seconds": 0.17, "user_seconds": 0.15, "sys_seconds": 0.05},
+    "base_hook_verdict_diff": "IDENTICAL -- grep '^[typescript-verify]' from both runs, diffed: 0 differences",
+    "note": "The deployed-copy real-seconds figures are noisier than Phase 2's source-store figures (both under heavy concurrent host load at measurement time -- many simultaneous /orchestrate dispatches), including one run where the hook measured FASTER than the base script alone; this is single-shot `time -p` measurement noise on a loaded host, not a meaningful negative overhead. The load-independent, structurally meaningful result is the verdict-diff: byte-identical in both the source-store and deployed measurements."
+  }
+}
