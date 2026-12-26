@@ -22,10 +22,10 @@ supplies the generic TypeScript language context this add-on never duplicates: t
 `tsconfig.json` reference, module-system reference, path-alias and Zod patterns, the `tsc` CLI
 guide, package-manager detection, and the `typescript-adversarial-verification.md` hard contract.
 
-This add-on adds, on top of that: the two port-specific agents, the port equivalence contract and
-its validator, the module-layering lint and its schema, and the twelve `project/translation`
-context files covering the shell-to-typed idiom mapping and the pipeline's own staging
-discipline.
+This add-on adds, on top of that: the two port-specific agents and their two thin skill
+wrappers, the port equivalence contract and its validator, the module-layering lint and its
+schema, and the thirteen `project/translation` context files covering the shell-to-typed idiom
+mapping and the pipeline's own staging discipline.
 
 ## Installation
 
@@ -58,6 +58,10 @@ translation/
   README.md                                                       # This file
   index-entries.json                                              # Context index entries
   opencode-agents.json                                            # OpenCode agent definitions
+  agents/port-research-agent.md                                   # Reference-revision reads, reference-case census
+  agents/port-implementation-agent.md                             # Staged module cutover, one commit per phase
+  skills/skill-port-research/SKILL.md                              # Thin research lifecycle wrapper
+  skills/skill-port-implementation/SKILL.md                        # Thin implementation lifecycle wrapper
   context/contracts/port-equivalence-case-list.md                 # Case-list schema: counts, self-check, dropped-reason enum, validator interface
   context/project/translation/README.md                           # Pointer index for this tree
   context/project/translation/domain/argument-parsing.md
@@ -80,13 +84,11 @@ translation/
   scripts/tests/test-translation-verify.sh                        # Hook suite: both delegate resolution forms, a mutation check, and both lint sub-checks
 ```
 
-The two port agents and the two skills are not yet present on disk -- see Deliberately Omitted
-below. `check-extension-docs.sh` carries no dedicated `translation` block; the `FAIL:` lines
-against each forward-referenced path above are produced by its generic manifest-entry rules
-(Gate 3), reported under `[translation]` the same way any extension's missing-on-disk entry is.
-The equivalence case-list contract and its validator, the module-layering lint,
-`patterns/port-phase-sizing.md`, and `scripts/translation-verify.sh` are now present (landed in
-this round).
+`check-extension-docs.sh` carries no dedicated `translation` block; the `FAIL:` lines a
+drift-only diff may still report are produced by its generic manifest-entry rules (Gate 3),
+reported under `[translation]` the same way any extension's missing-on-disk entry is, and
+resolve once the source edits above are deployed. See Deliberately Omitted below for what
+genuinely remains absent.
 
 ## Known Limitation
 
@@ -106,7 +108,6 @@ relying on keyword detection.
 
 ## Deliberately Omitted
 
-- The two port agents and the two skills are not yet present on disk.
 - No `settings-fragment.json`, `templates/`, or `mcp-fragment.json` -- nothing MCP- or
   permission-specific to configure, and no fixed project shape to scaffold.
 

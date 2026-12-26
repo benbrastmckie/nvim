@@ -333,7 +333,7 @@ phase sets it; if not, this phase's manifest edit is `provides.scripts` only.
 
 ---
 
-### Phase 3: Port agents, skills, and the curated-array rulings [NOT STARTED]
+### Phase 3: Port agents, skills, and the curated-array rulings [COMPLETED]
 
 **Goal**: Both port agents and both skills on disk, registered in the manifest, the OpenCode merge
 source and `EXTENSION.md`, with a recorded ruling for every applicable `lint-agent-contracts.sh`
@@ -349,21 +349,21 @@ surface (`manifest.json`, `README.md`), so the edge additionally serialises an o
 leaving it to collide.
 
 **Tasks**:
-- [ ] Write `agents/port-research-agent.md`, modelled on
+- [x] Write `agents/port-research-agent.md`, modelled on
       `typescript/agents/typescript-research-agent.md` (green against every derived-population
       check today): reads the *reference revision* via `git show <rev>:<path>`, never the live
       tree, and emits the reference-case census as a first-class artifact section, not prose.
-- [ ] Write `agents/port-implementation-agent.md`, modelled on
+- [x] Write `agents/port-implementation-agent.md`, modelled on
       `typescript/agents/typescript-implementation-agent.md`: executes the nine-stage order, one
       commit per phase, and refuses to close a module without its case list and without the
       shell-backed side removed in the same task.
-- [ ] Write `skills/skill-port-research/SKILL.md` and
+- [x] Write `skills/skill-port-research/SKILL.md` and
       `skills/skill-port-implementation/SKILL.md` as thin lifecycle wrappers, mirroring the two
       `skill-typescript-*` skills' frontmatter and structure.
-- [ ] Add both skills to `manifest.json`'s `provides.skills`, which is currently `[]`; confirm
+- [x] Add both skills to `manifest.json`'s `provides.skills`, which is currently `[]`; confirm
       `provides.agents` and all three `routing_agents` rungs already name the two agents and leave
       them unchanged if so.
-- [ ] Apply each applicable curated-array classification rule in
+- [x] Apply each applicable curated-array classification rule in
       `agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` and record the ruling per
       array, a reasoned "out of scope" being as valid a result as an addition but silence being
       invalid. For `port-implementation-agent.md`: `IN_SCOPE_RELATIVE_PATHS` (Check C — mandatory,
@@ -374,16 +374,16 @@ leaving it to collide.
       `BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS` or `CHECK_M_EXCLUDED_RELATIVE_PATHS`
       (Check M — mandatory via Check N Net 3). Each addition carries its own per-file reason as a
       comment; each exclusion carries its own reason, never "see above".
-- [ ] Re-derive the applicable-array set at HEAD before editing, by grepping the lint for
+- [x] Re-derive the applicable-array set at HEAD before editing, by grepping the lint for
       `IN_SCOPE_RELATIVE_PATHS=(` and `_EXCLUDED_RELATIVE_PATHS=(` and classifying each new agent
       against every curated array whose own check can reach it. The design record's figure of four
       is a carried figure; the measured figure at plan time was five.
-- [ ] Confirm `opencode-agents.json` already carries `agent.port-research` and
+- [x] Confirm `opencode-agents.json` already carries `agent.port-research` and
       `agent.port-implementation` with `mode: "subagent"` and `{file:.claude/agents/<agent>.md}`
       prompts; reconcile only if 888's content has drifted.
-- [ ] Confirm `EXTENSION.md`'s Skill-Agent Mapping rows already name both skills and both agents
+- [x] Confirm `EXTENSION.md`'s Skill-Agent Mapping rows already name both skills and both agents
       and that the file is still within 60 lines; reconcile only if drifted.
-- [ ] Update `README.md`'s File Inventory and Deliberately Omitted sections for the four new paths.
+- [x] Update `README.md`'s File Inventory and Deliberately Omitted sections for the four new paths.
 
 **Timing**: 3 hours
 

@@ -352,6 +352,10 @@ IN_SCOPE_RELATIVE_PATHS=(
   "founder/agents/meeting-agent.md"
   "present/agents/pptx-assembly-agent.md"
   "present/agents/slidev-assembly-agent.md"
+  # translation/agents/port-implementation-agent.md: writes to the typed target's files and the
+  # shared registration surfaces outside specs/** (composition site, barrel export, budget
+  # registry); carries the bullet verbatim, copied from typescript-implementation-agent.md.
+  "translation/agents/port-implementation-agent.md"
 )
 
 check_c_no_task_references_bullet() {
@@ -711,6 +715,7 @@ OWNERSHIP_IN_SCOPE_RELATIVE_PATHS=(
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
   "solver/agents/solver-implementation-agent.md"
+  "translation/agents/port-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
@@ -780,6 +785,7 @@ BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS=(
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
   "solver/agents/solver-implementation-agent.md"
+  "translation/agents/port-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
@@ -1259,6 +1265,7 @@ MODIFIED_FILES_IN_SCOPE_RELATIVE_PATHS=(
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
   "solver/agents/solver-implementation-agent.md"
+  "translation/agents/port-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
@@ -1615,6 +1622,11 @@ CHECK_M_EXCLUDED_RELATIVE_PATHS=(
   # over package.json/tsconfig.json) -- no build/test command actually invoked anywhere in the
   # file.
   "typescript/agents/typescript-research-agent.md"
+  # Bash grant is scoped to git show <rev>:<path> (read-only reference-revision reads), git log
+  # / git grep for revision discovery, and the reference suite's own test runner invoked
+  # read-only (bats --list, bash -n) to enumerate cases -- no build/test command actually
+  # invoked anywhere in the file.
+  "translation/agents/port-research-agent.md"
 )
 
 _check_n_in_array() {

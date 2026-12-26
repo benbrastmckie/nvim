@@ -6,7 +6,7 @@
   "dependencies": ["core", "typescript"],
   "provides": {
     "agents": ["port-research-agent.md", "port-implementation-agent.md"],
-    "skills": [],
+    "skills": ["skill-port-research", "skill-port-implementation"],
     "commands": [],
     "rules": [],
     "context": ["project/translation", "contracts"],
