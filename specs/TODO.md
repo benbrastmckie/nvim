@@ -26,7 +26,7 @@ next_project_number: 931
 ### Literature
 
 437 [PLANNED] — Repair the Zotero sqlite-reconstruction export path: lost CSL...
-912 [RESEARCHING] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
+912 [RESEARCHED] — Normalize CMEX10 extensible-delimiter glyph slots during PDF...
 
 ### Neovim
 
@@ -611,10 +611,11 @@ Removes: four redundant per-invocation surfaces (re-asked single-candidate quest
 ---
 
 ### 912. Cmex10 delimiter glyph normalizer
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: literature
 - **Dependencies**: None
+- **Research**: [912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md]
 
 **Description**: Normalize CMEX10 extensible-delimiter glyph slots during PDF conversion, so TeX-descended documents stop failing the quality gate on NUL bytes. Measured evidence (Spivak, "Polynomial Functors and Shannon Entropy", EPTCS ACT2022.19): PyMuPDF extracts spans whose font is CMEX10 and whose text is raw glyph indices U+0000, U+0001, U+0010, U+0011 rather than characters. Four slots were rendered to images and read directly: U+0000 and U+0010 are a left parenthesis at display sizes 1 and 2; U+0001 and U+0011 are the matching right parenthesis. A display line reading "(A,B) tensor ( (A1,B1)+(A2,B2) )" extracts with those glyph bytes standing in for the outer parentheses. The quality gate's control_char_count has zero tolerance for NUL, so the document is rejected; three documents were blocked this way in one session (44, 43 and 7 NULs), while a sibling paper with no CMEX10 spans converted and ingested cleanly.
 

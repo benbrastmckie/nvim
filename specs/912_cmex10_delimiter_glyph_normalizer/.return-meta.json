@@ -1,0 +1,44 @@
+{
+  "status": "researched",
+  "dispatch_seq": 31,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md",
+      "summary": "Corrects the dispatch's hypothesized 32-slot CMEX10 layout against two independent external encoding sources and one independently-verified real document found locally; confirms the font-list-gate design is a measured correctness requirement (not just efficiency) due to a measured LINE10 font byte-value overlap; reproduces the current defect live against a substitute local document since the three originally-named PDFs were not found on this machine."
+    }
+  ],
+  "next_steps": "Run /orchestrate 912 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1798308166_657d14_912",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "PyMuPDF (fitz) font-name reporting differs by API: fitz.Document.get_page_fonts(pno) returns the PDF-subset-tag-prefixed base font name (e.g. 'IUKJTP+CMEX10'), requiring substring/suffix matching against a target font family name. A per-span 'font' field from page.get_text('dict') already strips that tag and returns the bare family name (e.g. 'CMEX10'), so exact-match is correct and safe there. Using exact-match against the tagged form at the document-level gate silently disables the check. Measured on an 86-page real PDF: looping get_page_fonts() over every page cost ~0.047s vs ~0.89s for a full get_text('dict') pass (~19x cheaper) -- a font census is a cheap, safe once-per-document gate before paying for span-level extraction.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["pymupdf", "fitz", "get_page_fonts", "font-subset-tag", "font-gate", "pdf-text-extraction"]
+    },
+    {
+      "content": "CMEX10's real TeX math-extension-font encoding (confirmed via CTAN fontname project's texmext.enc and a groff devdvi font description, cross-checked against an independently hand-repaired real document) is NOT two uniform 16-slot banks repeating the same delimiter order. Bank 1 (0x00-0x0F) is one full 8-type delimiter-pair set (paren, bracket, floor, ceil, brace, angle, bar/doublebar, slash/backslash) at the smallest size. Bank 2 (0x10-0x1F) holds only an extra paren pair at an intermediate size (0x10/0x11), then restarts at 0x12 with the remaining 7 types (all except bar/doublebar) at the largest size through 0x1F. A naive 'repeat bank 1's order at +0x10' assumption is wrong starting at 0x12 (parens, not brackets).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/912_cmex10_delimiter_glyph_normalizer/reports/01_cmex10-delimiter-glyph-normalizer.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["cmex10", "tex-font-encoding", "math-extension-font", "texmext", "delimiter-sizing"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, single-area change (one new shared Python module plus a call-site change in literature-convert.sh plus a one-line manifest.json addition) with no dependency waves, but structured enough -- and carrying a stated confidence gradient on 22 of 32 mapping slots plus a font-overlap hazard to lock via a regression fixture -- that naming edit sites and verification steps explicitly in a short plan adds real value over jumping straight to implementation.",
+    "evidence": [
+      "Exactly 3 files touched (new module, literature-convert.sh, manifest.json), matching the dispatch's own declared FILE_SCOPE",
+      "No dependency ordering between the module addition and the call-site change beyond 'module must exist before the call site imports it'",
+      "Confidence gradient on the 32-slot mapping (4 task-verified, 2 further corroborated, 22 externally-corroborated-only) needs explicit spot-check steps named in a plan, not left implicit",
+      "A measured correctness hazard (LINE10 font byte overlap) needs an explicit regression-fixture verification step"
+    ]
+  }
+}
