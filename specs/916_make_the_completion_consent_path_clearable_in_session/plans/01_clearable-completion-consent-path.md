@@ -322,49 +322,54 @@ callers' suites.
 
 ---
 
-### Phase 3: `/please task-status` executes the authorized invocation [NOT STARTED]
+### Phase 3: `/please task-status` executes the authorized invocation [COMPLETED]
 
 **Goal**: Remove the dead-end gate. `/please task-status <invocation>` displays the exact
 command, asks once via `AskUserQuestion`, and runs it — like every other `/please` class — so the
 user sees the status transition complete with no terminal command of their own.
 
 **Tasks**:
-- [ ] Widen `please.md`'s `allowed-tools` frontmatter with an entry for the status-write script,
+- [x] Widen `please.md`'s `allowed-tools` frontmatter with an entry for the status-write script,
       spelled to mirror the existing `Bash(.claude/scripts/git-push-granted.sh:*)` entry's own
       form (the precedent for a `bash <path> ...` invocation in this same file). Add nothing
-      broader: one named script path, not a directory or a wildcard.
-- [ ] Rewrite the section currently titled "Non-Git Open Form (`task-status`): No Execution From
+      broader: one named script path, not a directory or a wildcard. *(completed)*
+- [x] Rewrite the section currently titled "Non-Git Open Form (`task-status`): No Execution From
       This Command" into an execution flow, retitled to say what it now does. Keep the argv
-      binding description unchanged (exact invocation argv, never a looser tuple).
-- [ ] STEP 2 of that section: compute `argv` as `$ARGUMENTS` with the `/please` prefix already
+      binding description unchanged (exact invocation argv, never a looser tuple). *(completed:
+      retitled "Executes After One Confirmation")*
+- [x] STEP 2 of that section: compute `argv` as `$ARGUMENTS` with the `/please` prefix already
       removed by the harness and the leading `task-status ` stripped, internal whitespace
       collapsed to single spaces — the identical normalization `please-grant.sh` applied at mint
       time. Display `Action: run exactly: bash .claude/scripts/update-task-status.sh {argv-tail}`,
       where `{argv-tail}` is `argv` with its leading `update-task-status.sh` token removed.
-- [ ] State the correctness condition explicitly in that section: the script captures
+      *(completed)*
+- [x] State the correctness condition explicitly in that section: the script captures
       `UTS_ORIGINAL_ARGV_TEXT` as `basename($0) $*`, so running
       `bash .claude/scripts/update-task-status.sh <argv-tail>` reproduces the bound argv exactly
       and the grant matches. If `argv`'s first token is NOT `update-task-status.sh`, STOP and ask
       the user to retype — do not guess a correction, which would be unminted and would fail
-      closed at consume time for an unrelated reason.
-- [ ] STEP 3: `AskUserQuestion` with `"Yes, run bash .claude/scripts/update-task-status.sh
+      closed at consume time for an unrelated reason. *(completed)*
+- [x] STEP 3: `AskUserQuestion` with `"Yes, run bash .claude/scripts/update-task-status.sh
       {argv-tail}"` / `"Cancel"`. Keep the Cancel arm's existing revoke behaviour
-      (`bash .claude/scripts/git-push-granted.sh --revoke`) unchanged.
-- [ ] STEP 4: run the command directly, and on failure display its stderr verbatim and STOP — no
+      (`bash .claude/scripts/git-push-granted.sh --revoke`) unchanged. *(completed)*
+- [x] STEP 4: run the command directly, and on failure display its stderr verbatim and STOP — no
       retry with a different spelling, no widening of the request, matching the open-class form's
-      own failure handling in the same file.
-- [ ] Update the `task-status` row of the grant table near the top of `please.md` so its
+      own failure handling in the same file. *(completed)*
+- [x] Update the `task-status` row of the grant table near the top of `please.md` so its
       consumption description matches: one grant covers the whole invocation's gate sequence
       (PHASE 0.4 and PHASE 0.6), and this command now runs that invocation after one
       confirmation. PHASE 0.5 and both tamper guards stay named as unconditionally unreachable.
-- [ ] Update `please-grant.sh`'s `task_status_write` echo arm so the mint-time text matches the
+      *(completed)*
+- [x] Update `please-grant.sh`'s `task_status_write` echo arm so the mint-time text matches the
       new reality: `/please` will run the invocation after one confirmation, and one grant covers
-      the whole invocation's gate sequence rather than one gate.
-- [ ] Add a mint-echo content assertion to `test-please-grant.sh` for the new text, and confirm
+      the whole invocation's gate sequence rather than one gate. *(completed)*
+- [x] Add a mint-echo content assertion to `test-please-grant.sh` for the new text, and confirm
       the existing `task_status_write` cases in that suite — the never-list refusals, the
       missing-prefix non-match, the `--repo-dir` refusal, and the cross-class non-consumption
       check — still pass unchanged. That set is the "every existing refusal still refuses" check
-      for the mint hook.
+      for the mint hook. *(completed: 83/83 pass; the new assertion runs against the
+      source-store copy directly, deploy-tree-first PHOOK would otherwise prove nothing
+      pre-redeploy)*
 
 **Timing**: 1.5 hours
 

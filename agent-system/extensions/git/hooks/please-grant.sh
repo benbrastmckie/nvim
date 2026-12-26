@@ -734,12 +734,13 @@ case "$ACTION_CLASS" in
     ;;
   task_status_write)
     echo "please-grant: granted task_status_write (${SHORT_SHA}), expires in ${PG_EXPIRY_WINDOW}s." \
-      "Run EXACTLY: ${TASK_STATUS_ARGV}" \
-      "-- the echo above is the whole remaining check: update-task-status.sh's own PHASE 0.4" \
-      "and PHASE 0.6 gates consume this grant the one time an invocation that canonicalizes to" \
-      "the exact same argv runs (never-list categories, both tamper guards, and PHASE 0.5 stay" \
-      "unconditionally unreachable by this or any grant); any other invocation text leaves it" \
-      "live, unconsumed, and expiring in ${PG_EXPIRY_WINDOW}s."
+      "/please will run exactly: bash .claude/scripts/${TASK_STATUS_ARGV} after one confirmation" \
+      "-- no terminal command of your own. One grant now covers THIS WHOLE INVOCATION's gate" \
+      "sequence inside update-task-status.sh: PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the" \
+      "landing gate) both check it via the consume-once/check-many primitive" \
+      "(pg_grant_consume_argv_once), spent exactly once total, never twice; PHASE 0.5 and both" \
+      "tamper guards stay unconditionally unreachable by this or any grant. Any other invocation" \
+      "text leaves this grant live, unconsumed, and expiring in ${PG_EXPIRY_WINDOW}s."
     ;;
   merge)
     echo "please-grant: granted merge of ${REMOTE}#${REF} via --${FORCE} (local HEAD ${SHORT_SHA})," \

@@ -736,6 +736,37 @@ else
   common_test_fail "task_status_write: expected n=1 ACTION_CLASS=task_status_write ARGV='update-task-status.sh postflight 845 implement sess_test123', got n=$n ACTION_CLASS=$tsw_action_class ARGV='$tsw_argv_decoded'"
 fi
 
+# (1b) mint-echo content: the mint-time text now describes /please itself running the
+#      invocation after one confirmation (no terminal command of the user's own), and states
+#      that one grant covers the WHOLE invocation's gate sequence (both PHASE 0.4 and PHASE 0.6)
+#      via the consume-once/check-many primitive -- the updated reality this class's mint-echo
+#      text must describe now that /please executes it (replacing the old "nothing runs from
+#      this command" framing). Deliberately runs against the SOURCE-STORE copy of
+#      please-grant.sh directly (never $PHOOK, which resolves deploy-tree-first and on a real
+#      repository's ordinary pre-redeploy state would silently exercise yesterday's deployed
+#      text instead of this phase's just-made source edit -- see this phase's own declared
+#      true-read mechanism, mirroring the deployify_series_fixture SOURCE_PHOOK precedent
+#      further down this same file).
+SOURCE_PHOOK_1B="${EXT_ROOT}/git/hooks/please-grant.sh"
+if [ ! -f "$SOURCE_PHOOK_1B" ]; then
+  echo "ERROR: expected source-store file at $SOURCE_PHOOK_1B" >&2
+  exit 1
+fi
+repo="$(make_fixture)"
+echo_out="$(cd "$repo" && jq -n --arg p "/please task-status update-task-status.sh postflight 845 implement sess_test123" '{prompt:$p}' | bash "$SOURCE_PHOOK_1B" 2>&1)"
+rm -rf "$repo"
+if printf '%s' "$echo_out" | grep -q "bash .claude/scripts/update-task-status.sh postflight 845 implement sess_test123" \
+  && printf '%s' "$echo_out" | grep -q "after one confirmation" \
+  && printf '%s' "$echo_out" | grep -q "no terminal command of your own" \
+  && printf '%s' "$echo_out" | grep -q "covers THIS WHOLE INVOCATION" \
+  && printf '%s' "$echo_out" | grep -q "PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the" \
+  && printf '%s' "$echo_out" | grep -q "pg_grant_consume_argv_once" \
+  && printf '%s' "$echo_out" | grep -q "spent exactly once total, never twice"; then
+  common_test_pass "task_status_write: mint-echo text describes /please running the invocation, one grant covering both gates"
+else
+  common_test_fail "task_status_write: expected mint-echo text to describe in-session execution and one-grant-two-gates coverage, got: $echo_out"
+fi
+
 # (2) the same request WITHOUT the literal "task-status " prefix does NOT match this arm (and
 #     does not match the git_command arm either, since it has no "git " prefix) -- falls through
 #     to the unparseable refusal.
