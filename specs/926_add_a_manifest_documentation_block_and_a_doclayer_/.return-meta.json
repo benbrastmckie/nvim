@@ -1,10 +1,107 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
+      "summary": "All 3 plan phases completed: doc-layers-lib.sh registry library + test suite, core's documentation block + Rule Y schema validation, four authoring documents, and a clean redeploy (verify-deploy.sh PASS, 43/0)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a resolve-ALL `documentation` manifest block (observers-precedent) and scripts/lib/doc-layers-lib.sh, which resolves every loaded extension's declared documentation layers into a registry and matches changed paths to the layers they make due. check-extension-docs.sh gained Rule Y (schema validation: unknown field, dangling standard, undeployable lint, off-enum lint_tier, unpaired lint/lint_tier). Core declares its own five base layers; all four named authoring documents state the block. Redeployed and confirmed verify-deploy.sh clean (43 checks, 0 failures)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/check-extension-docs.sh",
+    "agent-system/extensions/core/docs/guides/creating-extensions.md",
+    "agent-system/extensions/core/context/guides/extension-development.md",
+    "agent-system/extensions/core/docs/architecture/extension-system.md",
+    "agent-system/extensions/core/context/standards/documentation-standards.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "bash's `IFS=$'\\t' read -r a b c ...` squeezes a run of consecutive empty MID-LINE fields into a single delimiter (tab is treated as IFS-whitespace and squeezed/stripped even when IFS is set to just tab), silently misaligning later fields. Trailing empty fields are safe (read just leaves the remaining named variables empty). Fix: when designing a TAB-separated-line stdout contract with any jointly-optional fields, place them LAST in the field order, never in the middle.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["bash", "read", "IFS", "tab-separated", "field-squeeze"]
+    },
+    {
+      "content": "check-extension-docs.sh's Rule Q (check_undeclared_scripts) requires EVERY file under an extension's scripts/ directory -- including scripts/tests/*.sh test suites, not just library/CLI scripts -- to be declared in manifest.json's provides.scripts, or it FAILs with 'script file on disk NOT in provides.scripts'. Easy to miss when adding a new test file, since provides.scripts feels like it's 'for scripts, not tests'.",
+      "category": "CONFIG",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["check-extension-docs", "provides.scripts", "Rule Q", "manifest"]
+    },
+    {
+      "content": "When adding a new resolve-ALL manifest block (modeled on `observers`), the cleanest path is: clone routing_resolve_observers()'s TAB-separated-line resolver shape in a new scripts/lib/*.sh, add a parallel Rule (next free letter) to check-extension-docs.sh cloning the matching Rule's fail()/advisory() deploy-timing split, and smoke-test both the resolver (against a fixture extensions/ tree via ROUTE_MANIFEST_ROOT override) and the Rule (against a malformed fixture via EXT_DIR override) before writing the committed test suite.",
+      "category": "PATTERN",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["manifest-block", "resolve-all", "check-extension-docs", "fixture-testing"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash IFS=$'\\t' read field squeezing",
+      "value": "bash's `read -r` with IFS set to a single character still treats tab/space/newline as 'IFS whitespace' and squeezes consecutive occurrences into one delimiter, silently dropping empty mid-line fields into the next named variable. Trailing empty fields are unaffected (read simply leaves later variables empty). Design TAB-separated stdout contracts with any jointly-optional fields placed LAST.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh Rule Q scope",
+      "value": "Rule Q (check_undeclared_scripts) requires every file under an extension's scripts/ directory, including scripts/tests/*.sh test suites, to be registered in manifest.json's provides.scripts -- not just library/CLI scripts. A new test file alone will FAIL this rule until registered.",
+      "predicate": "constraint is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/check-extension-docs.sh"
+    },
+    {
+      "subject": "verify-deploy.sh batch-gate-pending deferral",
+      "value": "An unfiltered verify-deploy.sh invocation exits early with a DEFERRED verdict when a batch-gate-pending marker from a CONCURRENT orchestrator session exists in specs/.orchestration/, rather than running the full battery -- forcing it via --override-batch-gate-deferral is reserved for the session that is itself that batch's discharger. A non-discharging dispatch should use the scoped verify-touched.sh narrowing form instead.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "deploy-headless.sh bundled verify-deploy.sh run",
+      "value": "deploy-headless.sh's own landing confirmation already runs the complete verify-deploy.sh battery once. When that bundled run is clean, re-deriving the same conclusion via a separate verify-touched.sh invocation over the same touched-path set adds no information and duplicates the cost -- a clean full result entails a clean narrower-subset result for the same paths.",
+      "predicate": "decision is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/records/verify-deploy-baseline.md"
+    },
+    {
+      "subject": "manifest documentation block: specs/** standard-as-exemption",
+      "value": "Core's specs/** documentation layer's `standard` field names the two no-citation rules it is EXEMPT FROM (no-task-references-in-deliverables.md, no-record-versioning-in-deliverables.md), not a standard it must comply with -- the one layer in the base set with this inverted shape. The `standard` field's schema (string or array) accommodates this without a special case.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/manifest.json"
+    },
+    {
+      "subject": "generate-context-line-counts.sh source-store invocation",
+      "value": "generate-context-line-counts.sh refuses to run when invoked directly from the agent-system source store path (its own relative repo-root computation assumes a deployed-tree depth) unless REPO_ROOT is explicitly exported first, e.g. `REPO_ROOT=\"$(pwd)\" bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798355639_a1c239",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

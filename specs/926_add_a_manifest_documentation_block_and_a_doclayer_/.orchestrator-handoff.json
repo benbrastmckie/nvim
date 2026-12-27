@@ -1,27 +1,16 @@
 {
-  "task_number": 926,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1798355639_a1c239_926",
-  "dispatch_seq": 7,
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a three-phase light-tier implementation plan for the manifest documentation block and doc-layer registry library. Phase 1 records the verify-deploy baseline then lands doc-layers-lib.sh, its test suite, core's provides.scripts and documentation-block manifest edits, and check-extension-docs.sh Rule Y. Phase 2 updates the four authoring documents and regenerates the coupled index-entries.json line_count surface. Phase 3 redeploys the .claude tree (declaring __WHOLE_TREE__) and closes against the recorded baseline.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 9,
+  "summary": "Added the manifest `documentation` block (resolve-ALL, observers-precedent) and scripts/lib/doc-layers-lib.sh, a registry resolver plus changed-path matcher. check-extension-docs.sh gained Rule Y for schema validation. Core declares its own five base layers; all four named authoring documents state the block. Redeployed and confirmed verify-deploy.sh clean (43 checks, 0 failures). All 3 plan phases completed.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/plans/01_manifest-documentation-block-doc-layers.md",
-      "summary": "Three-phase light-tier plan covering the registry library, manifest block, Rule Y, four authoring documents, and the redeploy close."
+      "type": "summary",
+      "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
+      "summary": "All 3 plan phases completed: doc-layers-lib.sh registry library + test suite, core's documentation block + Rule Y schema validation, four authoring documents, and a clean redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a settled research report; the two flagged open design questions are decided in the plan's Decisions section, and no further research, revision, or division is needed.",
-    "evidence": [
-      "route_verdict light_plan persisted in specs/state.json for this task",
-      "Both carried description figures re-checked against live state and unchanged",
-      "suite_selection_select run once per non-final phase path set to ground both Tier Justification lines"
-    ]
-  }
+  "phases_completed": 3,
+  "phases_total": 3,
+  "blockers": []
 }
