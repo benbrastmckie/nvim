@@ -707,6 +707,14 @@ case "$current_status" in
         "$PROJECT_ROOT/.claude/scripts/postflight-sapience-notes.sh" --task-dir "$TASK_DIR" \
         --task "$task_number" --session-id "$session_id" --phase implement \
         || echo "Note: postflight sapience note write failed (non-fatal)" >&2
+      # Scribe-pass pre-check: this path has no $defect_store (this script runs entirely
+      # outside any multi-task batch invocation, same reasoning as the sapience call
+      # immediately above), so only the durable .scribe-pending.json carrier is written here --
+      # /scribe N is the only consumer that will ever see a scribe-pass obligation queued on
+      # this path. Core-shipped, never presence-guarded the way the sapience call above is.
+      bash "$PROJECT_ROOT/.claude/scripts/postflight-scribe-pass.sh" --task-dir "$TASK_DIR" \
+        --task "$task_number" --session-id "$session_id" --phase implement \
+        || echo "Note: scribe-pass pre-check failed (non-fatal)" >&2
     fi
     ;;
 
@@ -761,6 +769,11 @@ case "$current_status" in
         "$PROJECT_ROOT/.claude/scripts/postflight-sapience-notes.sh" --task-dir "$TASK_DIR" \
         --task "$task_number" --session-id "$session_id" --phase implement \
         || echo "Note: postflight sapience note write failed (non-fatal)" >&2
+      # Scribe-pass pre-check: see the matching comment in the implementing) arm above -- same
+      # no-$defect_store, carrier-only reasoning.
+      bash "$PROJECT_ROOT/.claude/scripts/postflight-scribe-pass.sh" --task-dir "$TASK_DIR" \
+        --task "$task_number" --session-id "$session_id" --phase implement \
+        || echo "Note: scribe-pass pre-check failed (non-fatal)" >&2
     fi
     ;;
 
