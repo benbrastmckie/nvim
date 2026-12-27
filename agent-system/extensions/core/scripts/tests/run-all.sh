@@ -908,6 +908,7 @@ SOURCE_STORE_REQUIRED_BASENAMES=(
   "test-dependency-liveness-lib.sh"
   "test-deploy-propagation.sh"
   "test-deploy-root-guard.sh"
+  "test-doc-layers-lib.sh"
   "test-force-phases.sh"
   "test-gate-cache-equivalence.sh"
   "test-gate-out-derived-staleness.sh"
