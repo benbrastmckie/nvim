@@ -193,10 +193,23 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # REF is a WILDCARD PATTERN (`slice/<series_id>/*`) matched against a concrete ref at consume
 # time, and the one class whose HEAD_SHA binds to neither `refs/heads/<ref>` nor `HEAD`.
 #
+# push_slice_stack -- /slice --stack's landing-line push: a typed `/slice --stack` mints exactly
+# ONE non-force grant for the series' own `.target.remote`/`.target.branch`, bound to that
+# branch's LIVE tip at mint time (the commit the prior build invocation just fast-forwarded it
+# to). Unlike push_slice_series, REF here is an ordinary, concrete branch name, never a
+# wildcard -- a stack landing is always exactly one push of exactly one branch, so no pattern is
+# needed. See please-grant.sh's `--stack` mint arm for the discovery that resolves REMOTE/REF
+# from the one matching stack-mode series document, and pg_stack_target_matches below (used only
+# by guard-git-push.sh's refusal dispatcher, which already knows REMOTE/REF from the attempted
+# push and only needs to ask "is this a stack landing target?").
+#
 # PER-CLASS HEAD_SHA BINDING -- the fact that decides whether any future wildcard class is
 # possible at all, stated here rather than left derivable only from pg_grant_find_match's own
 # conditional:
 #   push_branch         -> `refs/heads/<ref>`, resolved from the grant's own REF field.
+#   push_slice_stack    -> `refs/heads/<ref>`, the SAME resolution as push_branch (the landing
+#                          line's own live tip, never the series' frozen work-ref pin -- a stack
+#                          landing authorizes pushing the TARGET branch, not the work ref).
 #   push_slice_series   -> the PINNED WORK COMMIT of the series the ref names
 #                          (pg_series_pinned_commit), resolved from that series' own document.
 #   every other class   -> `HEAD`.
@@ -218,7 +231,7 @@ PG_SERIES_EXPIRY_WINDOW="${PG_SERIES_EXPIRY_WINDOW:-5400}"
 # counted field would be a schema widening on a file whose every field is "required exactly
 # once", with its own HMAC coverage to get right. N separate files, N separate HMACs, N
 # consumes.
-PG_ACTION_CLASSES="push_branch push_tag push_slice_series reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
+PG_ACTION_CLASSES="push_branch push_tag push_slice_series push_slice_stack reset_hard clean_fd checkout_discard restore_discard stash_drop stash_revert stash_pop_foreign gh_review git_command merge base_retarget delete_merged_branch close_without_merging task_status_write"
 
 # PG_REVOKE_ALL -- the sentinel pg_grant_revoke_scoped accepts in place of a real minting class
 # to reproduce pg_grant_revoke's own delete-everything-of-every-class behaviour, named rather
@@ -630,6 +643,63 @@ pg_series_pinned_commit() {
   printf '%s' "$resolved"
 }
 
+# --- push_slice_stack helper ------------------------------------------------------------------
+
+# pg_stack_target_matches <remote> <ref> [target_repo] -- 0 (true) iff exactly ONE in-flight
+# series document (specs/.orchestration/slices/*.json under the resolved root) has:
+#   - `.work_ref.name` resolving live to the CURRENT branch (of target_repo, or the bare,
+#     unqualified repository when target_repo is omitted/the same-repo sentinel), and
+#   - a stack-mode `landing_mode` -- the RAW stored field, matched against `squash` or `stack`
+#     literally, never the normalized "stack" spelling alone: slice-series.sh's own
+#     ss_check_landing_mode accepts BOTH spellings on read and canonicalizes both to the same
+#     internal mode, so a document on disk may be stored as either, and a filter testing
+#     `== "stack"` alone would silently miss one stored as `"squash"`, and
+#   - `.target.remote` == <remote> and `.target.branch` == <ref>, exactly.
+#
+# Used ONLY by guard-git-push.sh's refusal dispatcher, which already knows <remote>/<ref> from
+# the attempted push and needs only to decide whether to recommend `/slice --stack` instead of
+# the generic `/please push` line. This is a deliberately NAME-BLIND test: a branch named
+# "release" or "stack-landing" is indistinguishable from any other branch by its name alone --
+# only a series document naming it as `.target.branch` under a stack-mode `landing_mode` makes
+# it one. Never reused as the mint-side discovery (please-grant.sh's own `--stack` mint arm
+# discovers REMOTE/REF FROM the matching document instead, since neither is known yet at that
+# point) -- a separate, inline loop there, not a second caller of this function.
+pg_stack_target_matches() {
+  local remote="$1" ref="$2" target_repo="${3:-}"
+  local root branch doc wr wr_abbrev lm t_remote t_branch matches
+  [ -n "$remote" ] && [ -n "$ref" ] || return 1
+  if [ -n "$target_repo" ] && [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
+    root="$target_repo"
+  else
+    root="$(pg_project_root)" || root=""
+  fi
+  [ -n "$root" ] || return 1
+  if [ -n "$target_repo" ] && [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
+    branch="$(git -C "$root" rev-parse --abbrev-ref HEAD 2>/dev/null)" || branch=""
+  else
+    branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || branch=""
+  fi
+  [ -n "$branch" ] && [ "$branch" != "HEAD" ] || return 1
+  matches=0
+  for doc in "${root}"/specs/.orchestration/slices/*.json; do
+    [ -e "$doc" ] || continue
+    wr="$(jq -r '.work_ref.name // empty' "$doc" 2>/dev/null)" || wr=""
+    [ -n "$wr" ] || continue
+    wr_abbrev="$(git -C "$root" rev-parse --abbrev-ref "$wr" 2>/dev/null)" || wr_abbrev="${wr#refs/heads/}"
+    [ "$wr_abbrev" = "$branch" ] || continue
+    lm="$(jq -r '.landing_mode // "pr"' "$doc" 2>/dev/null)" || lm=""
+    case "$lm" in
+      squash | stack) ;;
+      *) continue ;;
+    esac
+    t_remote="$(jq -r '.target.remote // empty' "$doc" 2>/dev/null)" || t_remote=""
+    t_branch="$(jq -r '.target.branch // empty' "$doc" 2>/dev/null)" || t_branch=""
+    [ "$t_remote" = "$remote" ] && [ "$t_branch" = "$ref" ] || continue
+    matches=$(( matches + 1 ))
+  done
+  [ "$matches" -eq 1 ]
+}
+
 # --- Grant mint / verify / match / consume ---------------------------------------------------
 
 # pg_grant_write <action_class> <remote> <ref> <force> <head_sha> <request_text> <mint_source>
@@ -816,7 +886,10 @@ pg_grant_find_match() {
   # When a non-sentinel target_repo is given, resolve via that repository (git -C), mirroring
   # pg_grant_mint's own binding; otherwise resolve against the bare, unqualified repository
   # exactly as before this field existed.
-  if [ "$action_class" = "push_branch" ]; then
+  if [ "$action_class" = "push_branch" ] || [ "$action_class" = "push_slice_stack" ]; then
+    # push_slice_stack binds to the landing line's own LIVE tip -- the SAME resolution as
+    # push_branch (see PG_ACTION_CLASSES' own per-class binding table above for why: a stack
+    # landing authorizes pushing the TARGET branch, not the series' frozen work-ref pin).
     if [ "$target_repo" != "$PG_TARGET_REPO_SAME" ]; then
       head_sha="$(git -C "$target_repo" rev-parse --verify --quiet "refs/heads/${ref}" 2>/dev/null)" || return 1
     else
@@ -1204,7 +1277,10 @@ pg_grant_revoke() {
 # to, so a mint of one class never destroys a live grant of an unrelated class. Two buckets:
 # the SERIES bucket (push_slice_series alone, which is already multi-grant-live by design -- see
 # PG_ACTION_CLASSES' own per-class binding table) and the SINGLETON bucket (every other class,
-# which keeps today's at-most-one-live convention). A file whose own ACTION_CLASS cannot be read
+# which keeps today's at-most-one-live convention -- push_slice_stack included: it is a single,
+# one-shot grant exactly like push_branch, so it participates in the singleton bucket with no
+# code change here, a regression statement about existing behavior rather than a new bucket
+# rule). A file whose own ACTION_CLASS cannot be read
 # (missing, unreadable, or a field that does not parse) is conservatively treated as SINGLETON,
 # not series: it is then deleted by any non-series mint exactly as pg_grant_revoke would have
 # deleted it, and never silently preserved forever in the series bucket by a corrupt read.

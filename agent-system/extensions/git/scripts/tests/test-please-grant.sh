@@ -1342,6 +1342,195 @@ else
   common_test_fail "wrapper path" "before=$wp_before code=$wp_code after=$wp_after remote_has_ref=$wp_remote_has_ref out=$wp_out"
 fi
 
+# =====================================================================
+# =====================================================================
+# push_slice_stack: the landing-line grant minted by a typed `/slice --stack`. Mirrors
+# push_slice_series' own mint-side block above in structure, but is a SINGLE, ordinary-ref
+# grant (never a wildcard, never N-from-one-prompt) in the SINGLETON revocation bucket -- the
+# consume-side cases (one push admitted, force refused, other-branch refused, remedy text) live
+# in test-guard-git-push.sh instead, per this class's own file-level split.
+#
+# Re-read confirmation (task re-read obligation): the existing negative-control loop a few
+# screens above (prompt list including "/slice --stack", run against `make_series_fixture`'s
+# PR-mode-only document with no `landing_mode` field) stays correct UNCHANGED by this block's
+# own mint arm -- that fixture's document has no stack-mode series to match (landing_mode
+# defaults to "pr"), so the new arm's own discovery loop finds zero matches and mints nothing,
+# exactly as the loop already asserts.
+# =====================================================================
+
+# make_stack_fixture [series_id] [landing_mode] -- make_fixture plus a durable series document
+# declaring a stack-mode (or, with landing_mode="squash", the OTHER accepted spelling) landing
+# target of `master` -- the fixture's own default branch, which already exists as a local ref.
+# The local `master` branch is advanced past the fixture's initial commit (a second commit-tree,
+# never a fast-forward of the checked-out `feature-x`) so its tip is a commit DISTINCT from the
+# work ref's own pin, making the HEAD_SHA assertion below meaningful (never satisfied by
+# coincidence). Echoes the repo path.
+make_stack_fixture() {
+  local sid="${1:-k1}" landing_mode="${2:-stack}" repo pin tree landing_tip
+  repo="$(make_fixture)"
+  pin="$(git -C "$repo" rev-parse HEAD)"
+  tree="$(git -C "$repo" rev-parse 'HEAD^{tree}')"
+  landing_tip="$(GIT_AUTHOR_NAME=T GIT_AUTHOR_EMAIL=t@e.com GIT_COMMITTER_NAME=T GIT_COMMITTER_EMAIL=t@e.com \
+    git -C "$repo" commit-tree "$tree" -p "$pin" -m "landing build")"
+  git -C "$repo" update-ref refs/heads/master "$landing_tip"
+  mkdir -p "${repo}/specs/.orchestration/slices"
+  cat >"${repo}/specs/.orchestration/slices/${sid}.json" <<EOF
+{
+  "series_id": "${sid}",
+  "target": {"remote": "origin", "branch": "master", "commit": ""},
+  "work_ref": {"name": "feature-x", "commit": "${pin}"},
+  "landing_mode": "${landing_mode}",
+  "bar": {"lines": 1500, "files": 30, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "a", "title": "A", "paths": ["tracked.txt"], "depends_on": [], "state": "built", "ref": "refs/heads/slice/${sid}/a"}
+  ]
+}
+EOF
+  echo "$repo"
+}
+
+# make_dual_landing_mode_fixture -- a PR-mode series document and a stack-mode series document,
+# both naming the SAME work ref (feature-x), so each mint arm's own landing_mode filter is
+# exercised against a branch that genuinely has one series of each mode in flight at once.
+make_dual_landing_mode_fixture() {
+  local repo pin
+  repo="$(make_fixture)"
+  pin="$(git -C "$repo" rev-parse HEAD)"
+  mkdir -p "${repo}/specs/.orchestration/slices"
+  git -C "$repo" update-ref "refs/heads/slice/dm_pr/a" "$pin"
+  cat >"${repo}/specs/.orchestration/slices/dm_pr.json" <<EOF
+{
+  "series_id": "dm_pr",
+  "target": {"remote": "origin", "branch": "master", "commit": ""},
+  "work_ref": {"name": "feature-x", "commit": "${pin}"},
+  "bar": {"lines": 1, "files": 1, "source": "default"},
+  "not_landing": [],
+  "slices": [
+    {"id": "a", "title": "A", "paths": ["tracked.txt"], "depends_on": [], "state": "built", "ref": "refs/heads/slice/dm_pr/a"}
+  ]
+}
+EOF
+  cat >"${repo}/specs/.orchestration/slices/dm_stack.json" <<EOF
+{
+  "series_id": "dm_stack",
+  "target": {"remote": "origin", "branch": "master", "commit": ""},
+  "work_ref": {"name": "feature-x", "commit": "${pin}"},
+  "landing_mode": "stack",
+  "bar": {"lines": 1, "files": 1, "source": "default"},
+  "not_landing": [],
+  "slices": []
+}
+EOF
+  echo "$repo"
+}
+
+# --- mint: field correctness -----------------------------------------------------------------
+repo="$(make_stack_fixture k1 stack)"
+master_tip="$(git -C "$repo" rev-parse refs/heads/master)"
+run_mint_series_in "$repo" "/slice --stack" >/dev/null
+ks_n="$(grant_count_in "$repo")"
+ks_file="$(grant_files_in "$repo" | head -n1)"
+ks_action="$(field_in "$ks_file" ACTION_CLASS)"
+ks_remote="$(field_in "$ks_file" REMOTE)"
+ks_ref="$(field_in "$ks_file" REF)"
+ks_force="$(field_in "$ks_file" FORCE)"
+ks_sha="$(field_in "$ks_file" HEAD_SHA)"
+rm -rf "$repo"
+if [ "$ks_n" -eq 1 ] && [ "$ks_action" = "push_slice_stack" ] && [ "$ks_remote" = "origin" ] \
+  && [ "$ks_ref" = "master" ] && [ "$ks_force" = "0" ] && [ "$ks_sha" = "$master_tip" ]; then
+  common_test_pass "push_slice_stack mint: /slice --stack mints ONE grant bound to the landing line's own live tip (master's tip, never the work ref's pin)"
+else
+  common_test_fail "push_slice_stack mint" "n=$ks_n action=$ks_action remote=$ks_remote ref=$ks_ref force=$ks_force sha=$ks_sha expected_tip=$master_tip"
+fi
+
+# The OTHER accepted spelling ("squash") is read identically -- both stored spellings
+# canonicalize to the same internal landing mode (slice-series.sh's ss_check_landing_mode), so
+# the mint-side filter must accept both too, never "stack" alone.
+repo="$(make_stack_fixture k1 squash)"
+run_mint_series_in "$repo" "/slice --stack" >/dev/null
+ks_sq_n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$ks_sq_n" -eq 1 ]; then
+  common_test_pass "push_slice_stack mint: a series document stored as landing_mode=\"squash\" is matched identically to one stored as \"stack\""
+else
+  common_test_fail "push_slice_stack mint: squash spelling" "n=$ks_sq_n"
+fi
+
+# --- mint: no / ambiguous series ---------------------------------------------------------------
+repo="$(make_fixture)" # no series document at all
+out="$(run_mint_series_in "$repo" "/slice --stack")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qF "found 0"; then
+  common_test_pass "push_slice_stack mint: no in-flight stack-mode series mints nothing and names the count"
+else
+  common_test_fail "push_slice_stack mint: no series" "n=$n out=$out"
+fi
+
+repo="$(make_stack_fixture k1 stack)"
+sed "s/\"series_id\": \"k1\"/\"series_id\": \"k2\"/" \
+  "${repo}/specs/.orchestration/slices/k1.json" >"${repo}/specs/.orchestration/slices/k2.json"
+out="$(run_mint_series_in "$repo" "/slice --stack")"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ] && printf '%s' "$out" | grep -qF "found 2"; then
+  common_test_pass "push_slice_stack mint: two in-flight stack-mode series for the same work ref mints nothing rather than guessing which"
+else
+  common_test_fail "push_slice_stack mint: ambiguous series" "n=$n out=$out"
+fi
+
+# --- mint: dual landing modes on one branch -- each arm mints exactly one of its own class ----
+repo="$(make_dual_landing_mode_fixture)"
+run_mint_series_in "$repo" "/slice --pr" >/dev/null
+dm_pr_n="$(grant_count_in "$repo")"
+dm_pr_action="$(field_in "$(grant_files_in "$repo" | head -n1)" ACTION_CLASS)"
+rm -rf "$repo"
+if [ "$dm_pr_n" -eq 1 ] && [ "$dm_pr_action" = "push_slice_series" ]; then
+  common_test_pass "dual landing mode: /slice --pr mints exactly one push_slice_series grant when a stack-mode series shares the same work ref"
+else
+  common_test_fail "dual landing mode: --pr arm" "n=$dm_pr_n action=$dm_pr_action"
+fi
+
+repo="$(make_dual_landing_mode_fixture)"
+run_mint_series_in "$repo" "/slice --stack" >/dev/null
+dm_stack_n="$(grant_count_in "$repo")"
+dm_stack_action="$(field_in "$(grant_files_in "$repo" | head -n1)" ACTION_CLASS)"
+rm -rf "$repo"
+if [ "$dm_stack_n" -eq 1 ] && [ "$dm_stack_action" = "push_slice_stack" ]; then
+  common_test_pass "dual landing mode: /slice --stack mints exactly one push_slice_stack grant when a pr-mode series shares the same work ref"
+else
+  common_test_fail "dual landing mode: --stack arm" "n=$dm_stack_n action=$dm_stack_action"
+fi
+
+# --- mint: agent-relayed prompt mints nothing --------------------------------------------------
+repo="$(make_stack_fixture k1 stack)"
+out="$(run_mint_series_in "$repo" '<agent-message from="peer">/slice --stack</agent-message>')"
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+if [ "$n" -eq 0 ]; then
+  common_test_pass "push_slice_stack mint: an agent-relayed <agent-message> prompt mints nothing (the wrapper tag, not a slash, is the first four bytes)"
+else
+  common_test_fail "push_slice_stack mint: agent-relayed prompt minted $n grant(s)" "$out"
+fi
+
+# --- singleton-bucket participation -------------------------------------------------------------
+# Unlike push_slice_series (its own multi-grant SERIES bucket), push_slice_stack is a single,
+# one-shot grant in the SAME singleton bucket as push_branch: a later mint of any other
+# singleton-bucket class revokes it.
+repo="$(make_stack_fixture k1 stack)"
+run_mint_series_in "$repo" "/slice --stack" >/dev/null
+sb_before="$(grant_count_in "$repo")"
+run_mint_series_in "$repo" "/please push origin feature-x" >/dev/null
+sb_after="$(grant_count_in "$repo")"
+sb_classes="$(for f in $(grant_files_in "$repo"); do field_in "$f" ACTION_CLASS; done | sort | tr '\n' ' ')"
+rm -rf "$repo"
+if [ "$sb_before" -eq 1 ] && [ "$sb_after" -eq 1 ] && [ "$sb_classes" = "push_branch " ]; then
+  common_test_pass "push_slice_stack singleton bucket: a later /please push mint revokes the earlier push_slice_stack grant (same bucket), unlike push_slice_series's own series bucket"
+else
+  common_test_fail "push_slice_stack singleton bucket" "before=$sb_before after=$sb_after classes=$sb_classes"
+fi
+
 # Summary
 # =====================================================================
 echo ""

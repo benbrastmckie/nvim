@@ -157,15 +157,17 @@ case "$STRIPPED" in
     ;;
   /slice[[:space:]]*)
     # The FOURTH mint prefix, and the only one whose recognition is conditional on the prompt's
-    # own flags: a typed `/slice --pr` mints the series-scoped slice-branch grant, while every
-    # other `/slice` invocation -- `--stack`, a bare `/slice`, `--plan` -- mints nothing at all
-    # and leaves this hook a silent no-op, because those paths push no slice branch. Mints from
-    # repo state at prompt time with no free-text parsing, the same posture /tag and /pr already
-    # take; the `--pr` token is matched as its OWN WORD, never as a substring.
-    # The word is wrapped in spaces on BOTH sides, so one space-delimited pattern suffices and
-    # a trailing-token alternative would be unreachable.
+    # own flags: a typed `/slice --pr` mints the series-scoped slice-branch grant, a typed
+    # `/slice --stack` mints the landing-line grant (the FIFTH mint source, added alongside
+    # this one), and every other `/slice` invocation -- a bare `/slice`, `--plan` -- mints
+    # nothing at all and leaves this hook a silent no-op, because those paths push nothing.
+    # Mints from repo state at prompt time with no free-text parsing, the same posture /tag and
+    # /pr already take; `--pr`/`--stack` are each matched as their OWN WORD, never as a
+    # substring. The word is wrapped in spaces on BOTH sides, so one space-delimited pattern
+    # suffices and a trailing-token alternative would be unreachable.
     case " ${STRIPPED} " in
       *" --pr "*) MINT_SOURCE="slice_pr" ;;
+      *" --stack "*) MINT_SOURCE="slice_stack" ;;
       *) exit_ok ;;
     esac
     ;;
@@ -196,6 +198,14 @@ if [ "$MINT_SOURCE" = "slice_pr" ]; then
     [ -n "$_slice_wr" ] || continue
     _slice_wr_abbrev="$(git -C "$SLICE_ROOT" rev-parse --abbrev-ref "$_slice_wr" 2>/dev/null)" || _slice_wr_abbrev="${_slice_wr#refs/heads/}"
     [ "$_slice_wr_abbrev" = "$SLICE_BRANCH" ] || continue
+    # landing_mode filter: a --pr mint names exactly one PR-mode series on this work ref -- a
+    # stack-mode series sharing the same work ref (now reachable since push_slice_stack's own
+    # mint arm added below) must never count here, or the two arms could both see >1 match on
+    # one branch running both modes at once. Absent means "pr"; the raw stored value is read
+    # directly (never SS_LANDING_MODE's own post-read normalization, which this standalone hook
+    # does not have -- it does not source slice-series.sh at all).
+    _slice_lm="$(jq -r '.landing_mode // "pr"' "$_slice_doc" 2>/dev/null)" || _slice_lm=""
+    [ "$_slice_lm" = "pr" ] || continue
     _slice_sid="$(jq -r '.series_id // empty' "$_slice_doc" 2>/dev/null)" || _slice_sid=""
     [ -n "$_slice_sid" ] || continue
     SLICE_SERIES_ID="$_slice_sid"
@@ -224,6 +234,59 @@ if [ "$MINT_SOURCE" = "slice_pr" ]; then
   ACTION_CLASS="push_slice_series"
   REMOTE="origin"
   REF="slice/${SLICE_SERIES_ID}/*"
+  FORCE="0"
+elif [ "$MINT_SOURCE" = "slice_stack" ]; then
+  # Resolve the ONE in-flight STACK-MODE series for the current work ref: the same per-branch
+  # discovery the --pr arm above uses, restricted to a stack-mode landing_mode (the raw stored
+  # field, "squash" or "stack" -- both accepted on read, see slice-series.sh's
+  # ss_check_landing_mode header for why the stored spelling is not uniform) rather than
+  # absent/"pr". A non-stack series sharing this same branch never counts here, exactly as a
+  # stack-mode series is now excluded from the --pr arm's own count above -- one branch running
+  # one of each mode is unambiguous to both arms. REMOTE/REF are read FROM the matching
+  # document's own `.target.remote`/`.target.branch` (unlike /please push, this grammar form
+  # names no remote or branch of its own at all): the landing push authorizes exactly the branch
+  # the series was approved to land on, never a name the operator could mistype.
+  STACK_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || STACK_BRANCH=""
+  [ -n "$STACK_BRANCH" ] && [ "$STACK_BRANCH" != "HEAD" ] || exit_ok
+  STACK_ROOT="$(pg_project_root)" || STACK_ROOT=""
+  [ -n "$STACK_ROOT" ] || exit_ok
+  STACK_SERIES_ID=""
+  STACK_TARGET_REMOTE=""
+  STACK_TARGET_BRANCH=""
+  STACK_MATCHES=0
+  for _stack_doc in "${STACK_ROOT}"/specs/.orchestration/slices/*.json; do
+    [ -e "$_stack_doc" ] || continue
+    _stack_wr="$(jq -r '.work_ref.name // empty' "$_stack_doc" 2>/dev/null)" || _stack_wr=""
+    [ -n "$_stack_wr" ] || continue
+    _stack_wr_abbrev="$(git -C "$STACK_ROOT" rev-parse --abbrev-ref "$_stack_wr" 2>/dev/null)" || _stack_wr_abbrev="${_stack_wr#refs/heads/}"
+    [ "$_stack_wr_abbrev" = "$STACK_BRANCH" ] || continue
+    _stack_lm="$(jq -r '.landing_mode // "pr"' "$_stack_doc" 2>/dev/null)" || _stack_lm=""
+    case "$_stack_lm" in
+      squash | stack) ;;
+      *) continue ;;
+    esac
+    _stack_sid="$(jq -r '.series_id // empty' "$_stack_doc" 2>/dev/null)" || _stack_sid=""
+    [ -n "$_stack_sid" ] || continue
+    STACK_SERIES_ID="$_stack_sid"
+    STACK_TARGET_REMOTE="$(jq -r '.target.remote // empty' "$_stack_doc" 2>/dev/null)" || STACK_TARGET_REMOTE=""
+    STACK_TARGET_BRANCH="$(jq -r '.target.branch // empty' "$_stack_doc" 2>/dev/null)" || STACK_TARGET_BRANCH=""
+    STACK_MATCHES=$(( STACK_MATCHES + 1 ))
+  done
+  if [ "$STACK_MATCHES" -ne 1 ]; then
+    echo "please-grant: /slice --stack minted nothing for the landing push -- expected exactly" \
+      "one in-flight stack-mode series document whose work_ref.name resolves to" \
+      "'${STACK_BRANCH}', found ${STACK_MATCHES}. Approve the series first (/slice writes the" \
+      "document at STEP 5), then run /slice --stack again to land it."
+    exit_ok
+  fi
+  if [ -z "$STACK_TARGET_REMOTE" ] || [ -z "$STACK_TARGET_BRANCH" ]; then
+    echo "please-grant: /slice --stack minted nothing -- series '${STACK_SERIES_ID}' declares no" \
+      "target.remote/target.branch to land on."
+    exit_ok
+  fi
+  ACTION_CLASS="push_slice_stack"
+  REMOTE="$STACK_TARGET_REMOTE"
+  REF="$STACK_TARGET_BRANCH"
   FORCE="0"
 elif [ "$MINT_SOURCE" = "pr" ]; then
   ACTION_CLASS="push_branch"
@@ -615,6 +678,13 @@ if [ "$ACTION_CLASS" = "push_branch" ]; then
   else
     HEAD_SHA="$(git rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
   fi
+elif [ "$ACTION_CLASS" = "push_slice_stack" ]; then
+  # "the commit the invocation fast-forwarded it to" is the landing line's own LIVE
+  # `refs/heads/<REF>` tip -- the SAME resolution push_branch uses above, never
+  # pg_series_pinned_commit (which binds the series' frozen WORK-ref pin, a different ref from
+  # the target branch this grant actually authorizes pushing). --stack has no --repo-dir clause
+  # of its own, so TARGET_REPO_RESOLVED is never set on this path.
+  HEAD_SHA="$(git rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
 elif [ "$ACTION_CLASS" = "push_slice_series" ]; then
   # Neither refs/heads/<ref> (the REF here is a wildcard pattern that resolves to nothing) nor
   # HEAD (which a concurrent commit moves, killing the grant on exactly the case the pin exists
@@ -715,6 +785,13 @@ case "$ACTION_CLASS" in
         "expires in ${PG_EXPIRY_WINDOW}s. Push via: bash .claude/scripts/git-push-granted.sh" \
         "--remote ${REMOTE} --ref ${REF}$( [ "$FORCE" = lease ] && echo ' --force-with-lease' )"
     fi
+    ;;
+  push_slice_stack)
+    echo "please-grant: granted one non-force push of the landing line ${REMOTE} ${REF}" \
+      "(${SHORT_SHA}, force=0), expires in ${PG_EXPIRY_WINDOW}s. Consumed by" \
+      "hooks/guard-git-push.sh the one time this same invocation performs that push; a force" \
+      "form or a push of any other branch is refused whatever is live. Push via:" \
+      "bash .claude/scripts/git-push-granted.sh --remote ${REMOTE} --ref ${REF}"
     ;;
   gh_review)
     echo "please-grant: granted one submission to ${REMOTE}#${REF} (${SHORT_SHA})," \

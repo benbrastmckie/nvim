@@ -254,6 +254,19 @@ if [ "$ACTION_CLASS" = "push_branch" ] \
   exit 0
 fi
 
+# Landing-line grant (push_slice_stack): a push of the series' own TARGET branch -- an
+# ordinary, non-slice-shaped ref -- may be authorized by a grant minted for that one landing
+# push alone by a typed `/slice --stack`. Tried only AFTER the class-specific push_branch lookup
+# and the push_slice_series lookup above have both failed, so neither's own matching behaviour
+# changes. The categorical-exclusion check above has already run unconditionally before any
+# lookup, and this class's own bound FORCE is always "0" at mint time (push-grant-lib.sh never
+# writes it any other value for this class), so a force push can never match here whatever is
+# live.
+if [ "$ACTION_CLASS" = "push_branch" ] \
+  && pg_grant_consume push_slice_stack "$REMOTE" "$MATCH_REF" "$FORCE" "guard-git-push.sh"; then
+  exit 0
+fi
+
 # Open-class fallback: a live git_command grant whose canonicalized ARGV equals this exact
 # command also authorizes it -- the open class's whole point is to reach a push form the closed
 # push_branch/push_tag grammar above could not produce a matching grant for. Tried only AFTER
@@ -269,10 +282,16 @@ echo "BLOCKED: git push (remote='$REMOTE' ref='$REF' force='$FORCE') has no matc
 echo "No grant, an expired grant, a wrong branch/remote/force, or a HEAD moved since the mint" >&2
 echo "all produce this same refusal (fail-closed)." >&2
 # A slice-shaped ref is minted by /slice --pr, never by /please push -- name the command that
-# actually mints the matching push_slice_series grant class for this ref shape. Every other ref
+# actually mints the matching push_slice_series grant class for this ref shape. A ref that is
+# itself an in-flight stack-mode series' own landing target is minted by /slice --stack instead
+# -- tried only after the slice-shaped check above fails (the two are mutually exclusive by ref
+# shape alone, but the order also matches the consume-side lookup order a few lines above: the
+# slice-shaped class is tried before the stack-landing fallback there too). Every other ref
 # keeps the unchanged /please push text.
 if pg_series_id_from_ref "$REF" >/dev/null 2>&1; then
   echo "To authorize this push, a human must type: /slice --pr" >&2
+elif pg_stack_target_matches "$REMOTE" "$REF" >/dev/null 2>&1; then
+  echo "To authorize this push, a human must type: /slice --stack" >&2
 else
   echo "To authorize this push, a human must type: /please push ${REMOTE} ${REF}" >&2
 fi

@@ -1,7 +1,7 @@
 # Implementation Plan: Let a typed /slice push what it just built
 
 - **Task**: 933 - Let a typed /slice push what it just built
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: 932 (complete), 916 (serialization only)
 - **Research Inputs**: specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md
@@ -138,50 +138,50 @@ was performed and this plan adds no roadmap entry.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: The `push_slice_stack` grant class, mint and consume [NOT STARTED]
+### Phase 1: The `push_slice_stack` grant class, mint and consume [COMPLETED]
 
 **Goal**: A typed `/slice --stack` mints exactly one non-force grant for the landing line's own
 branch, bound to that branch's live tip; `guard-git-push.sh` consumes it; and both grant suites
 prove the three refusals DONE WHEN names.
 
 **Tasks**:
-- [ ] Register `push_slice_stack` in `PG_ACTION_CLASSES` (`push-grant-lib.sh`), and update the
+- [x] Register `push_slice_stack` in `PG_ACTION_CLASSES` (`push-grant-lib.sh`), and update the
       `pg_grant_revoke_scoped` bucket comment to name the new class as a SINGLETON-bucket member
       — a regression statement about existing behavior, not a new bucket rule.
-- [ ] Add one new helper to `push-grant-lib.sh` — `pg_stack_target_matches REMOTE REF
+- [x] Add one new helper to `push-grant-lib.sh` — `pg_stack_target_matches REMOTE REF
       [TARGET_REPO]` — returning 0 iff exactly one in-flight series document whose
       `.work_ref.name` resolves to the current branch has a stack-mode `landing_mode` and a
       `.target.remote`/`.target.branch` pair equal to REMOTE/REF. No name-shape heuristic.
-- [ ] Add the `--stack` mint arm to `please-grant.sh`'s `/slice[[:space:]]*` case
+- [x] Add the `--stack` mint arm to `please-grant.sh`'s `/slice[[:space:]]*` case
       (`*" --stack "*) MINT_SOURCE="slice_stack"`), as an own-word match exactly as the `--pr`
       arm already does, resolving the ONE in-flight series for the current branch and filtering
       it by `landing_mode` in `{squash, stack}` (absent means `pr`). `SLICE_MATCHES != 1` mints
       nothing, fail-closed, with the same diagnostic shape the `--pr` arm prints.
-- [ ] Set `ACTION_CLASS="push_slice_stack"`, `REMOTE` from `.target.remote`, `REF` from
+- [x] Set `ACTION_CLASS="push_slice_stack"`, `REMOTE` from `.target.remote`, `REF` from
       `.target.branch`, `FORCE="0"`, and exactly ONE grant (not N — the multiplicity the `--pr`
       arm carries does not apply).
-- [ ] Add the `push_slice_stack` branch to `please-grant.sh`'s `HEAD_SHA` resolution: the LIVE
+- [x] Add the `push_slice_stack` branch to `please-grant.sh`'s `HEAD_SHA` resolution: the LIVE
       `refs/heads/<REF>` tip, the same resolution `push_branch` already uses, never
       `pg_series_pinned_commit` — "the commit the invocation fast-forwarded it to" is the
       branch's own tip, not the series' frozen work-ref pin.
-- [ ] Add the same `landing_mode` filter to the EXISTING `slice_pr` discovery loop (restricted to
+- [x] Add the same `landing_mode` filter to the EXISTING `slice_pr` discovery loop (restricted to
       `pr`), closing the dual-landing-mode ambiguity this task's own addition makes newly
       reachable. This is a separate, second body of work from the new arm above, not a tail of it.
-- [ ] Add the consume fallback arm to `guard-git-push.sh`, tried after the plain `push_branch`
+- [x] Add the consume fallback arm to `guard-git-push.sh`, tried after the plain `push_branch`
       lookup and the existing `push_slice_series` arm both fail, with the same remote/ref/force
       the `push_branch` attempt already computed.
-- [ ] Add the remedy-text branch to `guard-git-push.sh`'s refusal dispatcher: before falling
+- [x] Add the remedy-text branch to `guard-git-push.sh`'s refusal dispatcher: before falling
       back to the generic `/please push ...` line, call `pg_stack_target_matches` and, on a
       match, print `/slice --stack` instead.
-- [ ] Extend `test-please-grant.sh` with a `push_slice_stack` block mirroring the
+- [x] Extend `test-please-grant.sh` with a `push_slice_stack` block mirroring the
       `push_slice_series` block: mint field correctness (class, remote, ref, force, HEAD_SHA =
       the live branch tip), no-series-mints-nothing, ambiguous-mints-nothing, the
       two-landing-modes-on-one-branch fixture (each arm now mints exactly one), an agent-relayed
       `<agent-message ...>` prompt mints nothing, and singleton-bucket participation.
-- [ ] Re-read, do not assume obsolete, the existing negative-control loop asserting `/slice
+- [x] Re-read, do not assume obsolete, the existing negative-control loop asserting `/slice
       --stack` mints nothing OF THE `push_slice_series` CLASS in a `pr`-only fixture — it stays
       correct after this change and must keep passing unchanged.
-- [ ] Extend `test-guard-git-push.sh` with the consume-side cases: a live `push_slice_stack`
+- [x] Extend `test-guard-git-push.sh` with the consume-side cases: a live `push_slice_stack`
       grant admits exactly ONE non-force push of the bound branch and a second is refused; a
       `--force` and a `--force-with-lease` form are both refused; a push of any other branch is
       refused; and the refusal text names `/slice --stack` for a stack target and the unchanged

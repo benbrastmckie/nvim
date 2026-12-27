@@ -89,7 +89,10 @@ mint_grant_in() {
     # shellcheck source=../lib/push-grant-lib.sh
     source "$LIB"
     pg_grant_revoke
-    if [ "$action" = "push_branch" ]; then
+    # push_slice_stack resolves identically to push_branch -- the landing line's own LIVE
+    # refs/heads/<ref> tip, never HEAD (see push-grant-lib.sh's PG_ACTION_CLASSES per-class
+    # binding table).
+    if [ "$action" = "push_branch" ] || [ "$action" = "push_slice_stack" ]; then
       sha="$(git rev-parse --verify --quiet "refs/heads/${ref}" 2>/dev/null)" || sha=""
     else
       sha="$(git rev-parse HEAD 2>/dev/null)" || sha=""
@@ -1090,6 +1093,112 @@ if printf '%s' "$nonslice_msg_err" | grep -qF "/please push origin feature-nonsl
   common_test_pass "BLOCKED message: a non-slice ref's refusal keeps the unchanged /please push text, never naming /slice --pr"
 else
   common_test_fail "BLOCKED message: non-slice ref" "$nonslice_msg_err"
+fi
+
+# =====================================================================
+# push_slice_stack: the landing-line grant minted by a typed `/slice --stack`. Consumed as a
+# fallback AFTER the class-specific push_branch lookup and the push_slice_series fallback both
+# fail (an ordinary, non-slice-shaped ref), mirroring push_slice_series' own fallback shape. The
+# mint-side cases (field correctness, ambiguous/no-series, dual landing modes, agent-relayed
+# prompts, singleton-bucket participation) live in test-please-grant.sh instead, per this
+# class's own file-level split.
+# =====================================================================
+
+# make_stack_series_doc <repo> <sid> <branch> -- writes a minimal stack-mode series document
+# whose work_ref.name resolves to the repo's own checked-out branch (feature-x) and whose
+# target names <branch> on origin. Used only by the remedy-text assertions below (which need a
+# series document on disk for pg_stack_target_matches to find) -- the grant mint/consume
+# assertions mint the grant directly via mint_grant_in and need no document at all.
+make_stack_series_doc() {
+  local repo="$1" sid="$2" branch="$3" pin
+  pin="$(git -C "$repo" rev-parse HEAD)"
+  mkdir -p "${repo}/specs/.orchestration/slices"
+  cat >"${repo}/specs/.orchestration/slices/${sid}.json" <<EOF
+{
+  "series_id": "${sid}",
+  "target": {"remote": "origin", "branch": "${branch}", "commit": ""},
+  "work_ref": {"name": "feature-x", "commit": "${pin}"},
+  "landing_mode": "stack",
+  "bar": {"lines": 1, "files": 1, "source": "default"},
+  "not_landing": [],
+  "slices": []
+}
+EOF
+}
+
+# One non-force push of the bound branch is admitted; a second (the grant already consumed) is
+# refused.
+ps_repo="$(make_push_fixture)"
+git -C "$ps_repo" branch -q release master
+mint_grant_in "$ps_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_before="$(grant_count_in "$ps_repo")"
+ps_code_a="$(run_hook_in "$ps_repo" "git push origin release")"
+ps_after="$(grant_count_in "$ps_repo")"
+ps_code_b="$(run_hook_in "$ps_repo" "git push origin release")"
+rm -rf "$ps_repo"
+if [ "$ps_before" -eq 1 ] && [ "$ps_code_a" -eq 0 ] && [ "$ps_after" -eq 0 ] && [ "$ps_code_b" -eq 2 ]; then
+  common_test_pass "push_slice_stack consume: a live grant admits exactly ONE non-force push of the bound branch, and a second is refused"
+else
+  common_test_fail "push_slice_stack consume: one-then-blocked" "before=$ps_before a=$ps_code_a after=$ps_after b=$ps_code_b"
+fi
+
+# A --force and a --force-with-lease form are both refused -- the grant's FORCE field is frozen
+# at "0" at mint time (push-grant-lib.sh never writes it any other value for this class), so
+# neither form can ever match it.
+ps_force_repo="$(make_push_fixture)"
+git -C "$ps_force_repo" branch -q release master
+mint_grant_in "$ps_force_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_force_code="$(run_hook_in "$ps_force_repo" "git push --force origin release")"
+ps_lease_code="$(run_hook_in "$ps_force_repo" "git push --force-with-lease origin release")"
+ps_force_left="$(grant_count_in "$ps_force_repo")"
+rm -rf "$ps_force_repo"
+if [ "$ps_force_code" -eq 2 ] && [ "$ps_lease_code" -eq 2 ] && [ "$ps_force_left" -eq 1 ]; then
+  common_test_pass "push_slice_stack consume: a --force and a --force-with-lease push are both refused, and the grant stays live"
+else
+  common_test_fail "push_slice_stack consume: force forms" "force=$ps_force_code lease=$ps_lease_code left=$ps_force_left"
+fi
+
+# A push of any OTHER branch is refused -- the class is unreachable by a ref the grant does not
+# name, however the current checkout happens to name it.
+ps_other_repo="$(make_push_fixture)"
+git -C "$ps_other_repo" branch -q release master
+mint_grant_in "$ps_other_repo" push_slice_stack origin release 0 "x" slice_stack
+ps_other_code="$(run_hook_in "$ps_other_repo" "git push origin feature-x")"
+ps_other_left="$(grant_count_in "$ps_other_repo")"
+rm -rf "$ps_other_repo"
+if [ "$ps_other_code" -eq 2 ] && [ "$ps_other_left" -eq 1 ]; then
+  common_test_pass "push_slice_stack consume: a push of any other branch is refused, and the grant stays live"
+else
+  common_test_fail "push_slice_stack consume: other branch" "code=$ps_other_code left=$ps_other_left"
+fi
+
+# Remedy text: a stack-landing target (a series document on disk, no live grant) is refused
+# naming /slice --stack; an ordinary branch with no matching series document at all keeps the
+# unchanged /please push text, never naming /slice --stack. PUSH_GRANT_PROJECT_ROOT is set
+# explicitly (mirroring test-please-grant.sh's own run_mint_series_in convention) because
+# pg_stack_target_matches resolves the series document via pg_project_root, which this suite's
+# global PUSH_GRANT_DIR override does not also pin.
+stack_msg_repo="$(make_push_fixture)"
+git -C "$stack_msg_repo" branch -q release master
+make_stack_series_doc "$stack_msg_repo" "stk1" "release"
+stack_msg_err="$( ( cd "$stack_msg_repo" && PUSH_GRANT_PROJECT_ROOT="$stack_msg_repo" jq -n --arg c "git push origin release" \
+  '{tool_name:"Bash", tool_input:{command:$c}}' | PUSH_GRANT_PROJECT_ROOT="$stack_msg_repo" bash "$HOOK" ) 2>&1 >/dev/null )"
+rm -rf "$stack_msg_repo"
+if printf '%s' "$stack_msg_err" | grep -qF "/slice --stack"; then
+  common_test_pass "BLOCKED message: a stack-landing target's refusal names /slice --stack"
+else
+  common_test_fail "BLOCKED message: stack-landing target" "$stack_msg_err"
+fi
+
+nonstack_msg_repo="$(make_push_fixture)"
+nonstack_msg_err="$( ( cd "$nonstack_msg_repo" && PUSH_GRANT_PROJECT_ROOT="$nonstack_msg_repo" jq -n --arg c "git push origin feature-nonstack" \
+  '{tool_name:"Bash", tool_input:{command:$c}}' | PUSH_GRANT_PROJECT_ROOT="$nonstack_msg_repo" bash "$HOOK" ) 2>&1 >/dev/null )"
+rm -rf "$nonstack_msg_repo"
+if printf '%s' "$nonstack_msg_err" | grep -qF "/please push origin feature-nonstack" \
+  && ! printf '%s' "$nonstack_msg_err" | grep -qF "/slice --stack"; then
+  common_test_pass "BLOCKED message: an ordinary branch with no matching series document keeps the unchanged /please push text, never naming /slice --stack"
+else
+  common_test_fail "BLOCKED message: non-stack branch" "$nonstack_msg_err"
 fi
 
 # =====================================================================
