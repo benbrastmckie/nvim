@@ -2938,6 +2938,38 @@ else
   common_test_fail "FF3: expected a documented '12 - the V16 refusal' entry in git-commit-scoped.sh's header"
 fi
 
+# --- WT1: the reserved `__WHOLE_TREE__` whole-tree claim sentinel is recognized as a claim
+# marker, not a path. Declared in a task's file_scope and therefore reachable in a phase commit's
+# own pathspec list, it must be skipped with a NOTE and must NOT reach case 3's "no such
+# file/directory on disk and not tracked by git" WARN -- which additionally recorded it in
+# dropped_pathspecs, feeding V6's ambiguous-drop exit 4 and the V10 scope-excursion issue record
+# with a spurious entry. The real path in the same call must still commit normally. ---
+repo_wt1="$(build_repo covered)"
+echo "content" > "$repo_wt1/specs/999_probe/wt1.txt"
+before_wt1=$(git -C "$repo_wt1" rev-list --count HEAD)
+out_wt1="$(run_commit "$repo_wt1" --message "task 999 phase 1: whole-tree sentinel probe" --session "sess_wt1" -- "specs/999_probe/wt1.txt" "__WHOLE_TREE__" 2>&1)"  # task-ref-ok category 6: conforming-subject fixture reusing this suite's own probe task number (999)
+rc_wt1=$?
+after_wt1=$(git -C "$repo_wt1" rev-list --count HEAD 2>/dev/null || echo "$before_wt1")
+names_wt1="$(git -C "$repo_wt1" show --name-only --format= HEAD 2>/dev/null)"
+
+if [ "$rc_wt1" -eq 0 ] \
+   && [ "$after_wt1" -eq $((before_wt1 + 1)) ] \
+   && echo "$out_wt1" | grep -q "skipping the reserved '__WHOLE_TREE__' whole-tree claim sentinel" \
+   && ! echo "$out_wt1" | grep -q "dropping unmatched pathspec '__WHOLE_TREE__'" \
+   && echo "$names_wt1" | grep -q 'specs/999_probe/wt1.txt'; then
+  common_test_pass "WT1: the __WHOLE_TREE__ sentinel is skipped with a NOTE (never case 3's unmatched-pathspec WARN) and the real path in the same call still commits"
+else
+  common_test_fail "WT1: expected rc=0, HEAD+1, a sentinel NOTE, no unmatched WARN, and wt1.txt committed; got rc=$rc_wt1 before=$before_wt1 after=$after_wt1 names=$names_wt1 output=$out_wt1"
+fi
+
+# --- WT2: the sentinel never reaches `git add` as a literal pathspec, so it can never appear in
+# the landed commit's own file list -- the staging-level complement of WT1's stderr assertion. ---
+if ! echo "$names_wt1" | grep -q '__WHOLE_TREE__'; then
+  common_test_pass "WT2: the __WHOLE_TREE__ sentinel never appears in the landed commit's file list"
+else
+  common_test_fail "WT2: the __WHOLE_TREE__ sentinel leaked into the commit's file list: $names_wt1"
+fi
+
 # =====================================================================
 # Summary
 # =====================================================================

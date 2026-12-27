@@ -24,11 +24,11 @@ MIGRATE_SRC="$(common_test_resolve_subject "migrate-roadmap-to-milestones.sh" "s
 common_test_declare_subject "$MIGRATE_SRC"
 
 DEP_SCRIPTS=(state-write.sh task-lock.sh roadmap-integration.sh generate-task-order.sh deploy-root-guard.sh validate-state.sh)
-# task-classification-lib.sh, task-readiness-lib.sh and pending-decision-lib.sh are
-# roadmap-integration.sh's readiness-seam dependencies: it sources all three, and this suite
-# drives it as its final step, so a scratch missing any of them fails the render rather than
-# the migration it is actually testing.
-DEP_LIBS=(common.sh status-vocabulary.sh project-number-inuse.sh task-lookup-lib.sh roadmap-preflight-lib.sh roadmap-entries-lib.sh milestone-maturity-lib.sh task-classification-lib.sh task-readiness-lib.sh pending-decision-lib.sh)
+# batch-admission-lib.sh, task-classification-lib.sh, task-readiness-lib.sh and
+# pending-decision-lib.sh are roadmap-integration.sh's readiness-seam dependencies: it sources
+# all four, and this suite drives it as its final step, so a scratch missing any of them fails
+# the render rather than the migration it is actually testing.
+DEP_LIBS=(common.sh status-vocabulary.sh project-number-inuse.sh task-lookup-lib.sh roadmap-preflight-lib.sh roadmap-entries-lib.sh milestone-maturity-lib.sh batch-admission-lib.sh task-classification-lib.sh task-readiness-lib.sh pending-decision-lib.sh)
 
 for d in "${DEP_SCRIPTS[@]}"; do
   if [[ ! -f "$SCRIPT_DIR/../$d" ]]; then

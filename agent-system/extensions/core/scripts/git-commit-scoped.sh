@@ -994,6 +994,18 @@ for p in "${pathspecs[@]}"; do
       filtered_pathspecs+=("$p")
       add_pathspecs+=("$p")
       ;;
+    __WHOLE_TREE__)
+      # The reserved whole-tree claim sentinel (file-scope-overlap.sh's
+      # `whole_tree_claim_sentinel`), not a path. It is a legitimate, system-defined `file_scope`
+      # member that declares a whole-tree claim for batch admission to serialize on; it names no
+      # file and must never be handed to `git add`. Evaluated HERE, ahead of the `*)` arm, so it
+      # cannot fall through to case 3's "a typo, or a path that never existed" WARN -- which also
+      # appended it to dropped_pathspecs, feeding both V6's ambiguous-drop exit 4 and the V10
+      # collapsed scope-excursion issue record with a spurious entry. Added to NEITHER
+      # add_pathspecs NOR filtered_pathspecs (there is no path to stage), and recorded in NO drop
+      # ledger: this is not a drop and not a staging failure, so it is a NOTE, never a WARN.
+      echo "NOTE: git-commit-scoped.sh skipping the reserved '__WHOLE_TREE__' whole-tree claim sentinel (a file_scope claim marker, not a path); this is not a staging failure." >&2
+      ;;
     *)
       # V9 — repository-containment guard, evaluated BEFORE case 1 so an out-of-repository path
       # can never reach it: `[ -e "$p" ]` is a bare existence test with no containment check, so

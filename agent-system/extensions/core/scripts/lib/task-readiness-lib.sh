@@ -550,7 +550,25 @@ _closure_has_in_set_dependent() {
 #    order exists for a cyclic subgraph, so silently falling back to ascending order would
 #    mislabel a malformed pair as a valid dependency-closed sequence. ──────────────────────────
 _closure_order_predecessor_first() {
-  local -a nodes=("$@")
+  # Compact out empty arguments before any associative-array subscripting below. A caller that
+  # builds its node list with `printf '%s\n' "${!SOME_SET[@]}"` over an EMPTY set still emits one
+  # empty line (printf reuses its format once with no arguments), so an empty closure arrives
+  # here as a single empty-string "node"; `indeg[""]=0` is then a hard `bad array subscript`
+  # error, not a silent no-op. An empty string is never a task number, so dropping it here is
+  # strictly a guard, never a filter on real members.
+  # The zero-indegree selection below picks the first eligible node in ARGUMENT order, so the
+  # ascending tie-break this function's header promises holds only if the argument list is itself
+  # ascending. Every current caller pre-sorts (`sort -n`/`sort -n -u`), so sorting again here
+  # changes no production output; it makes the documented contract self-enforcing rather than
+  # caller-dependent, so "any order" in the header above is true as written.
+  local -a nodes=()
+  local __n
+  while IFS= read -r __n; do
+    [ -n "$__n" ] && nodes+=("$__n")
+  done < <(printf '%s\n' "$@" | grep -v '^$' | sort -n)
+  if [ "${#nodes[@]}" -eq 0 ]; then
+    return 0
+  fi
   local -A indeg=()
   local -A dependents_csv=()
   local n d

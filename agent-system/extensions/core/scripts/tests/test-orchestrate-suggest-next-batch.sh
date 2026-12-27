@@ -590,8 +590,8 @@ SID="sess_test_$$_suggest"
   if [ "$rc" -eq 0 ] && [ "$criterion_lines" -eq 1 ] \
     && echo "$out" | grep -qF 'fallback criterion: shared territory' \
     && echo "$out" | grep -q '60, then 61' \
-    && ! echo "$out" | grep -q '62' && ! echo "$out" | grep -q '63' \
-    && ! echo "$out" | grep -q '64' && ! echo "$out" | grep -q '65'; then
+    && ! echo "$out" | grep -qE '\b62\b' && ! echo "$out" | grep -qE '\b63\b' \
+    && ! echo "$out" | grep -qE '\b64\b' && ! echo "$out" | grep -qE '\b65\b'; then
     common_test_pass "(i) Decision 5: exactly one mechanical option (shared territory) renders; the topic (62-64) and width (65) criteria are never tried"
   else
     common_test_fail "(i) Decision 5 one-option: rc=$rc criterion_lines=$criterion_lines -- $out"

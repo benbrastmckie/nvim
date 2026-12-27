@@ -90,6 +90,7 @@ test-discharge-blocker.sh	unit	-
 test-dispatch-metrics.sh	unit	-
 test-dispatch-return-meta-probe.sh	unit	-
 test-dispatch-strand-probe.sh	unit	-
+test-doc-layers-lib.sh	integration	references:run-all.sh (source-store subject-resolution comment, not a spawn)
 test-double-loading-check.sh	integration	invokes:deploy-headless.sh,run-all.sh
 test-engine-written-state-paths-lib.sh	unit	-
 test-force-phases.sh	unit	-
@@ -220,6 +221,8 @@ test-postflight-deploy-gate.sh	integration	invokes:deploy-headless.sh
 test-postflight-landing-gate.sh	unit	-
 test-postflight-marker-schema.sh	unit	-
 test-postflight-sapience-notes.sh	unit	-
+test-postflight-scribe-pass.sh	unit	-
+test-push-grant-consume-once.sh	unit	-
 test-quality-gate-notation.sh	unit	-
 test-reap-tmp-sweep.sh	unit	-
 test-recap-session-stop.sh	unit	-
@@ -303,9 +306,11 @@ test-transient-blocker-lib.sh	unit	-
 test-translation-verify.sh	unit	-
 test-tts-notify.sh	unit	-
 test-typescript-verify.sh	unit	-
+test-typst-element-lint.sh	unit	-
+test-uncommittable-path-lib.sh	unit	-
 test-unmapped-fallback-lib.sh	unit	-
 test-update-plan-status.sh	unit	-
-test-update-task-status.sh	unit	-
+test-update-task-status.sh	integration	references:run-all.sh (case 27i header comment; the case itself invokes validate-state.sh, not a spawn)
 test-validate-artifact.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh,run-all.sh
 test-validate-bounded-waiter.sh	unit	-
 test-validate-handoff-location.sh	unit	-
