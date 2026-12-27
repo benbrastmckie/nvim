@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a light-tier five-phase implementation plan for scribe-agent, skill-scribe and /scribe. The plan reuses doc-layers-lib.sh and scribe-prose.md unchanged, adds a sixth scribe-pass aux-dispatch kind, and sites the mechanical pre-check at orchestrate-cycle-postflight.sh's postflight_rc==0 completion branch. Two research-open items are settled in Decisions (a due-layer-count cap rather than the Unverified maxTurns field; drafts under specs/{NNN}_{SLUG}/scribe/). One research gap was found and closed in-plan: aux_pending lives in a per-invocation runtime store, so the plan adds a durable .scribe-pending.json task-directory carrier.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md",
+      "summary": "Light-tier five-phase plan: baseline measurement, the three registered artifacts, the pre-check plus durable carrier plus sixth aux kind, tests, redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the two items research left open are settled in the plan's Decisions section as ordinary planning judgment, and no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh PASS (one known advisory light-tier size WARN)",
+      "plan-file-scope-harvest.sh accepted all 17 declared paths including the __WHOLE_TREE__ sentinel",
+      "suite_selection_select run once per phase over its whole Files-to-modify set; every Tier Justification matches that output"
+    ]
+  },
+  "dispatch_seq": 13
+}
