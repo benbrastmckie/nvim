@@ -116,15 +116,18 @@ schema-validation rule in `check-extension-docs.sh`.
       `agent-system/extensions/core/manifest.json`'s `provides.scripts`.
       *(completed: inserted between `lib/derived-artifact-probe-lib.sh` and
       `lib/engine-written-state-paths-lib.sh`)*
-- [ ] Write `agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh`, modelled on
+- [x] Write `agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh`, modelled on
       `test-dependency-liveness-lib.sh` (`common_test_resolve_subject` with `source-store` mode,
       `mktemp -d` fixture root with an `EXIT` trap). Cover: resolution across a fixture
       `extensions/` tree where some manifests are present and some absent (registry lists only
       the present ones); a manifest with no `documentation` key; changed-path matching for a path
       matching no layer, exactly one layer, and more than one layer.
-- [ ] Add `test-doc-layers-lib.sh` to `SOURCE_STORE_REQUIRED_BASENAMES` in
+      *(completed: 15 assertions, also covers scalar-vs-array `standard` and the optional
+      lint/lint_tier pair; passes standalone and via `run-all.sh --only`)*
+- [x] Add `test-doc-layers-lib.sh` to `SOURCE_STORE_REQUIRED_BASENAMES` in
       `agent-system/extensions/core/scripts/tests/run-all.sh` (required because the suite resolves
       its subject source-store-only, exactly as `test-dependency-liveness-lib.sh` does).
+      *(completed: inserted between `test-deploy-root-guard.sh` and `test-force-phases.sh`)*
 - [ ] Add core's five `documentation` entries to `agent-system/extensions/core/manifest.json`:
       the per-extension README.md/EXTENSION.md pair, `docs/**`, the context tree +
       `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` (the latter's
