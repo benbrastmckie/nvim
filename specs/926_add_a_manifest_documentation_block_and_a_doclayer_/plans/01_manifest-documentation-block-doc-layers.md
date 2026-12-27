@@ -208,8 +208,9 @@ existing role, and reconcile the `line_count` surface the two context-file edits
       one-line description pointing at `creating-extensions.md` for the schema.
       *(completed: row added after `merge_targets`, linking
       `creating-extensions.md#documentation-layers`)*
-- [ ] `agent-system/extensions/core/docs/architecture/extension-system.md`: add `documentation`
+- [x] `agent-system/extensions/core/docs/architecture/extension-system.md`: add `documentation`
       to the `### 1. Manifest` illustrative JSON and one row to its field table.
+      *(completed: JSON block re-verified to parse after the edit)*
 - [ ] `agent-system/extensions/core/context/standards/documentation-standards.md`: a short
       pointer subsection near `## Directory Purpose` stating that an extension declares
       documentation ownership via the manifest's `documentation` block, pointing at

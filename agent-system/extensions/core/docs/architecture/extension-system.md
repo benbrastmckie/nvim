@@ -208,6 +208,13 @@ The manifest declares what the extension provides:
       "source": "settings-fragment.json",
       "target": ".claude/settings.json"
     }
+  },
+  "documentation": {
+    "latex-docs": {
+      "paths": ["docs/**"],
+      "relative_to": "source_store",
+      "standard": "context/standards/documentation-standards.md"
+    }
   }
 }
 ```
@@ -223,6 +230,7 @@ The manifest declares what the extension provides:
 | `dependencies` | array | yes | Other extensions that must be loaded first |
 | `provides` | object | yes | What files/directories the extension provides (12 categories) |
 | `merge_targets` | object | yes | Files that get merged (CLAUDE.md, index.json, settings.json, .mcp.json) |
+| `documentation` | object | no | Resolve-ALL declaration of the documentation layers this extension owns -- see [Creating Extensions](../guides/creating-extensions.md#documentation-layers) for the full schema |
 
 **Valid `merge_targets` keys**: `claudemd` (or `opencode_md`), `settings`, `index`, `mcp`,
 `opencode_json`. `validate_merge_targets()` is deliberately open-set, not a closed enum against
