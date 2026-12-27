@@ -13,8 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,924,926,933 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
+| 1 | 718,808,813,815,830,887,891,905,924,926 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,928,929,933 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -49,7 +49,7 @@ next_project_number: 934
 
 ### Scribe
 
-926 [PLANNED] — Add a manifest documentation block and a doc-layer registry
+926 [IMPLEMENTING] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
 
@@ -60,10 +60,11 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #926 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 932, Task 916
+- **Dependencies**: Task 916, Task 926, Task 932
 - **Research**: [933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md]
 - **Plan**: [933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md]
 
@@ -85,7 +86,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 
 ### 929. Declare each extension's documentation layers in its manifest
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (implementing)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926
@@ -104,7 +105,7 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (implementing)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927
@@ -126,7 +127,7 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 926. Add a manifest documentation block and a doc-layer registry
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: None

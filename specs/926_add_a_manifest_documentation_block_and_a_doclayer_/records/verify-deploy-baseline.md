@@ -1,0 +1,33 @@
+# verify-deploy.sh Baseline — Task 926
+
+- **Starting commit**: `38a3cda5493f2ca47a820478d83f9f24479b9c55` (`task 933: create implementation plan`)
+  — recorded at the start of this implement dispatch (dispatch_seq 9). Note: the plan's Phase 1
+  task text names `ba7dc29b2` as the commit observed at plan time; several intervening sibling
+  commits landed before this dispatch started, so `38a3cda54` is the correct starting point for
+  this dispatch's own baseline.
+
+## Full-battery attempt (before any edit)
+
+`bash .claude/scripts/verify-deploy.sh`, backgrounded with a 600s bounded `kill -0` wait, was run
+before any edit. It did **not** produce a per-gate PASS/FAIL/SKIP verdict: it exited early with
+`[verify-deploy] DEFERRED: a batch-gate-pending marker exists and this invocation is unfiltered
+-- the complete gate set is already owed to that session's own once-per-invocation batch-gate
+stage.` This dispatch is one of several `implement`-phase dispatches inside a concurrent
+multi-task `/orchestrate` batch (per this dispatch file's own `## Batch Gate Deferral` section),
+so forcing the full battery via `--override-batch-gate-deferral` would be incorrect here — that
+flag is reserved for the session that is itself the batch's discharger, which this dispatch is
+not.
+
+**Consequence for this task's own verification obligation**: per the dispatch's Batch Gate
+Deferral directive, Phase 1 and Phase 3 (both declared `**Verification Tier**: full` in the plan)
+are discharged in THIS dispatch against the scoped `verify-touched.sh --task-dir ... <PATH...>`
+narrowing form instead of an independent full `verify-deploy.sh` run. The complete gate set still
+runs exactly once for the whole batch at the once-per-invocation close, and its result is
+attributed back to this task by `modified_files` — never forgiven, only deferred. See
+`context/formats/plan-format.md`'s "Batch-aware deferral" subsection and
+`context/contracts/phase-closure.md`'s no-promotion-without-evidence carve-out.
+
+## Per-phase scoped discharge records
+
+Recorded in this file as each phase's own narrowing invocation completes (see the entries
+appended below by Phase 1, Phase 2, and Phase 3).

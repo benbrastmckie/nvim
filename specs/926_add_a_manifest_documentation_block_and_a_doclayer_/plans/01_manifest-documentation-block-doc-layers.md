@@ -1,7 +1,7 @@
 # Implementation Plan: Task #926
 
 - **Task**: 926 - Add a manifest documentation block and a doc-layer registry library
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md
@@ -85,14 +85,17 @@ sub-check; any consumer that acts on the registry (this task builds the seam onl
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Baseline, library, test suite, manifest block, Rule Y [NOT STARTED]
+### Phase 1: Baseline, library, test suite, manifest block, Rule Y [IN PROGRESS]
 
 **Goal**: Record the pre-change `verify-deploy.sh` baseline, then land the registry library with
 its test suite, core's own `documentation` block and `provides.scripts` registration, and the new
 schema-validation rule in `check-extension-docs.sh`.
 
 **Tasks**:
-- [ ] BEFORE ANY EDIT: record the starting commit (`git rev-parse HEAD`; `ba7dc29b2` at plan
+- [x] BEFORE ANY EDIT: record the starting commit (`git rev-parse HEAD`; `ba7dc29b2` at plan
+      *(completed: starting commit 38a3cda54; full verify-deploy.sh run DEFERRED by a
+      concurrent batch-gate-pending marker, recorded in records/verify-deploy-baseline.md —
+      deviation: altered to the dispatch's scoped verify-touched.sh discharge)*
       time) and run `bash .claude/scripts/verify-deploy.sh` backgrounded to a log file with a
       600s timeout, waiting per `context/patterns/bounded-build-waiter.md`. Write the per-gate
       PASS/FAIL/SKIP verdict, the advisory count, and the starting commit into
