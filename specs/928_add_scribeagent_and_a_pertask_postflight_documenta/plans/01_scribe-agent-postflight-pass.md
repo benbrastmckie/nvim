@@ -1,7 +1,7 @@
 # Implementation Plan: Task #928
 
 - **Task**: 928 - Add `scribe-agent` and a per-task postflight documentation pass
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md

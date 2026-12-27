@@ -1203,7 +1203,7 @@
     {
       "project_number": 928,
       "project_name": "add_scribeagent_and_a_pertask_postflight_documenta",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Add scribe-agent and a per-task postflight documentation pass",
       "description": "Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Contract + gate + postflight pass. The scribe is a core dimension, always on. Its scope for 'comments' is pull-request, review and issue comments -- text published to GitHub -- and NOT in-source comments or docstrings.\n\nTHE PASS. At the `[IMPLEMENTING]` -> `[COMPLETED]` transition, on both completion paths, a mechanical pre-check matches the task's changed paths against the doc-layer registry. If no layer is due, nothing is dispatched and the pass costs no agent call. Otherwise `scribe-agent` is dispatched once with the due layers and: reconciles each due layer against the standard the layer declares; runs the layer's own lint; commits the documentation changes through `scripts/git-commit-scoped.sh`; and writes DRAFT pull-request-body and comment text as task artifacts under the prose contract. The anchoring is mechanical, not instruction-dependent -- the same property `scripts/postflight-sapience-notes.sh` has in the sapience extension, and `scripts/run-task-observers.sh` has from `scripts/orchestrate-cycle-postflight.sh`.\n\nON DEMAND. A `/scribe` command and `skill-scribe`: `/scribe N` runs the pass for one task; `/scribe` with no argument reports, read-only, which declared layers are stale against the working tree.\n\nHARD BOUNDARIES. The scribe never publishes: `rules/pr-prohibition.md` holds, submission is blocked by `hooks/guard-gh-write.sh` and editing a published comment is blocked unconditionally. Drafts are files a human or `/slice` picks up; research settles how a draft reaches `/slice`'s own body files under `specs/.orchestration/slices/` without a second source of truth. The scribe writes to the layer's declared paths only, and a layer whose paths resolve under a deployed `.claude/**` tree is edited at its source store per `rules/source-store-deploy-boundary.md`. A failed or timed-out scribe pass never blocks a task's completion; it is logged through `issue-record.sh` and reported.\n\nOPEN FOR RESEARCH: where in the postflight sequence the pass sits relative to the observers and the sapience notes; the agent's model tier under `docs/reference/standards/agent-frontmatter-standard.md`; the draft artifact's path and format under `rules/artifact-formats.md`; and the per-task cost ceiling.\n\nDONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered in core's manifest and CLAUDE.md merge source; a completing task whose changed paths make a layer due gets exactly one scribe dispatch, and one that makes none due gets zero; the pass runs on both completion paths; drafts land as artifacts and nothing is published; a failing pass leaves the task completed with a logged issue; tests cover the due/not-due pre-check and the failure path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1222,6 +1222,11 @@
           "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md",
           "type": "plan",
           "summary": "Light-tier five-phase plan: baseline measurement, the three registered artifacts, the pre-check plus durable carrier plus sixth aux kind, tests, redeploy and close."
+        },
+        {
+          "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md",
+          "type": "summary",
+          "summary": "All 5 plan phases completed: scribe-agent, skill-scribe, and /scribe exist and are registered; the postflight-scribe-pass.sh pre-check is wired into both completion paths with a durable carrier and a sixth scribe-pass aux-dispatch kind; tests cover the due/not-due pre-check, the cap, and the failure path; the deployed tree matches the source store with the fast-gate set fully green."
         }
       ],
       "milestone_disposition": {
@@ -1243,8 +1248,10 @@
       "file_scope": [
         ".claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/README.md",
         "agent-system/extensions/core/agents/scribe-agent.md",
         "agent-system/extensions/core/commands/scribe.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/patterns/aux-dispatch-kind-taxonomy.md",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/manifest.json",
@@ -1279,7 +1286,7 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T09:52:39Z",
+      "last_updated": "2026-12-27T11:38:04Z",
       "session_id": "sess_1798355639_a1c239",
       "route_verdict": {
         "verdict": "implement",
@@ -1312,7 +1319,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 13
-      }
+      },
+      "completion_summary": "Built scribe-agent, skill-scribe, and /scribe on the existing doc-layer registry and scribe-prose contract, plus a mechanically-anchored postflight-scribe-pass.sh pre-check wired into both task-completion paths with a durable .scribe-pending.json carrier and a sixth scribe-pass aux-dispatch kind. All 5 phases completed; redeployed clean (43/43 fast-gate checks PASS) after fixing 3 findings the first deploy surfaced (a README.md doc-lint gap, a hand-rolled task-lookup shape, and a reviewed eager-load baseline move)."
     },
     {
       "project_number": 929,

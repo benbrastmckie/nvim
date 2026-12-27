@@ -13,8 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,924,928 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,929 | 887,924,928 | agent-system, cloud-offload, scribe |
+| 1 | 718,808,813,815,830,887,891,905,924,929 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925 | 887,924 | agent-system, cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -48,8 +48,7 @@ next_project_number: 934
 
 ### Scribe
 
-928 [IMPLEMENTING] — Add scribe-agent and a per-task postflight documentation pass
-  └─ 929 [PLANNED] — Declare each extension's documentation layers in its manifest
+929 [PLANNED] — Declare each extension's documentation layers in its manifest
 
 ### Core Agent System
 
@@ -83,8 +82,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 929. Declare each extension's documentation layers in its manifest
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #928 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 928
@@ -104,12 +102,13 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 ---
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927
 - **Research**: [928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md]
 - **Plan**: [928_add_scribeagent_and_a_pertask_postflight_documenta/plans/01_scribe-agent-postflight-pass.md]
+- **Summary**: [928_add_scribeagent_and_a_pertask_postflight_documenta/summaries/01_scribe-agent-postflight-pass-summary.md]
 
 **Description**: Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.
 
