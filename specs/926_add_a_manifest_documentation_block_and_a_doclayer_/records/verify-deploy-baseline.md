@@ -72,3 +72,14 @@ both ran; every failure is either pre-existing/environmental or the already-name
 already-deferred pre-redeploy drift. No suite failure traces to a genuine defect in this
 phase's own edits. The three OWED paths are deferred to the once-per-invocation batch close
 (`verify-deploy.sh`, no `closing_gate` declared in this repository), never forgiven.
+
+### Phase 2 (authoring documents + line-count regeneration)
+
+`bash agent-system/extensions/core/scripts/tests/run-all.sh --only
+test-context-reachability.sh,test-deploy-orphans.sh,test-engine-written-state-paths-lib.sh,test-generate-context-line-counts.sh,test-index-entries-schema.sh,test-install-uninstall-extension.sh,test-manifest-scripts-sync.sh,test-roadmap-command-registration.sh`
+(the 8 suites this phase's Tier Justification names, local tier, source-store form) -- 8 passed,
+0 failed. `check-extension-docs.sh --only core` reports only the same 2 already-known,
+already-deferred pre-redeploy drift FAILs (`check-extension-docs.sh`, `run-all.sh`); Rule R is
+clean for both edited context files (`index-entries.json` `line_count` regenerated to 395/371
+via `generate-context-line-counts.sh --write` before this check). Drift gate stays deferred by
+name to Phase 3.

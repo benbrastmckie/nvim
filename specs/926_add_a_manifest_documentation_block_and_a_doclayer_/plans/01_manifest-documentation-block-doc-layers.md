@@ -192,7 +192,7 @@ the rule-letter index before editing, rather than trusting these counts.
 
 ---
 
-### Phase 2: Authoring documents and the coupled line-count surface [IN PROGRESS]
+### Phase 2: Authoring documents and the coupled line-count surface [COMPLETED]
 
 **Goal**: State the `documentation` block in the four authoring documents, sized to each file's
 existing role, and reconcile the `line_count` surface the two context-file edits move.
