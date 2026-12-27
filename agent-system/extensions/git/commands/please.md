@@ -117,6 +117,14 @@ A refused never-list category is never grant-authorizable **regardless of wordin
 "## Never-List" below for the full, settled category list this table's "Never-list" cells
 reference.
 
+**Two push-grant classes are deliberately absent from this table**: `push_slice_series` and
+`push_slice_stack` are never minted by `/please` — only a typed `/slice --pr` or `/slice --stack`
+mints them (`hooks/please-grant.sh`'s fourth and fifth mint prefixes). The landing push of an
+in-flight stack-mode series is authorized by typing `/slice --stack`, not by this command.
+`/please push <remote> <branch>` remains available and unchanged for every other branch push
+(including the force-with-lease push of a rebuilt, already-pushed slice — see the git
+extension's `context/contracts/slice-landing-modes.md`).
+
 ---
 
 ## Never-List (refused regardless of wording, enforced in THIS command's own logic — never by a

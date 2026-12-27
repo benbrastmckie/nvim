@@ -14,8 +14,8 @@ and is unconditionally registered, independent of whether this extension is load
 - `scripts/tests/test-slice-series.sh`, `scripts/tests/test-slice-greenness.sh`,
   `scripts/tests/test-slice-gate-forecast.sh`, `scripts/tests/test-slice-ci-tracker.sh`,
   `scripts/tests/test-please-grant.sh`
-- `hooks/please-grant.sh` (the sole mint path for every grant type `/please`, `/tag`, `/pr`
-  and `/slice --pr` issue)
+- `hooks/please-grant.sh` (the sole mint path for every grant type `/please`, `/tag`, `/pr`,
+  `/slice --pr`, and `/slice --stack` issue)
 - `skills/skill-tag/SKILL.md`
 - `context/contracts/slice-greenness-check.md`, `context/contracts/slice-ci-tracker.md`,
   `context/contracts/slice-landing-modes.md`
@@ -27,8 +27,9 @@ rewritten.
 
 `/slice` names its landing mode with `--pr` (push every ready slice's branch, open its request)
 or `--stack` (build every ready slice as a local branch chained on its predecessor, fast-forward
-the LOCAL target onto the last of them, push nothing, and end with one typed push line for the
-target), remembered per landing line — the `(work ref, target)` pair — when neither is named: the
+the LOCAL target onto the last of them, push no slice branch, and name one further typed line —
+`/slice --stack` — which performs the one push this mode ever makes, for the target itself),
+remembered per landing line — the `(work ref, target)` pair — when neither is named: the
 in-flight-series candidate set is built by probing every declared `landing_lines` entry with
 `slice-series.sh series-find --work-ref <ref> --target <remote>/<branch>`, and the remembered
 mode itself is read and written through the keyed `landing-mode get/set --work-ref <ref> --target
@@ -40,13 +41,16 @@ durable stores stays `"squash"` — a flag-only rename, so no series document or
 written before it becomes unloadable. See `context/contracts/slice-landing-modes.md` for the full
 model: what each mode pushes, under what grant, and what marks a slice merged.
 
-`--stack` needs no grant class of its own: it pushes no slice branch, and its single target push
-line is the **closed** `/please push <remote> <branch>` grammar `please-grant.sh` already mints.
-`--pr` does: a typed `/slice --pr` is `please-grant.sh`'s fourth mint prefix and mints the
-series-scoped `push_slice_series` class — one grant per unmerged slice of the one in-flight
-series, each bound to that series' `slice/<series_id>/*` ref pattern and to its pinned work
-commit, consumed one at a time. The "no agent ever pushes" enforcement in core is untouched by
-either mode.
+Both modes have their own grant class now. `--stack`'s single target push is authorized by a
+dedicated `push_slice_stack` class — `please-grant.sh`'s fifth mint prefix, a typed
+`/slice --stack` — exactly ONE non-force grant, bound to the target's own live tip. `--pr`'s
+per-slice pushes are authorized by the series-scoped `push_slice_series` class — the fourth mint
+prefix, a typed `/slice --pr` — one grant per unmerged slice of the one in-flight series, each
+bound to that series' `slice/<series_id>/*` ref pattern and to its pinned work commit, consumed
+one at a time. `/slice` itself performs every one of those pushes, inside the typed invocation
+that minted the grant, reporting each result and never retrying with force. The "no agent ever
+pushes" enforcement in core is untouched by either mode — only a literally typed `/slice --pr`
+or `/slice --stack` mints anything, and the guard still enforces every push it ever performs.
 
 ## Reference Direction
 

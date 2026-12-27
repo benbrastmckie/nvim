@@ -1,47 +1,162 @@
 {
-  "version": "1.0.0",
+  "integration_branch": "master",
   "extensions": {
-    "approvals": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
-      "loaded_at": "2026-12-27T02:13:08Z",
+    "solver": {
+      "data_skeleton_files": [],
       "merged_sections": {
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "UserPromptSubmit": {
+                "type": "hook_merged",
+                "items": [],
+                "hook_items": [
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/solve-local-grant.sh"
+                    },
+                    "matcher": "*"
+                  }
+                ]
+              },
+              "PreToolUse": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-local-solve.sh"
+                      }
+                    ],
+                    "matcher": "Bash|mcp__lean-lsp__.*"
+                  }
+                ],
+                "hook_items": []
+              }
+            }
+          }
+        },
         "index": {
           "paths": [
-            "project/approvals/README.md",
-            "project/approvals/standards/approval-artifact-convention.md",
-            "project/approvals/standards/confidence-vocabulary.md",
-            "project/approvals/patterns/approve-interaction-design.md"
+            "project/solver/domain/solver-apis.md",
+            "project/solver/domain/smt-patterns.md",
+            "project/solver/domain/backend-selection.md",
+            "project/solver/patterns/constraint-generation.md",
+            "project/solver/patterns/bitvector-operations.md",
+            "project/solver/patterns/quantifier-instantiation.md",
+            "project/solver/patterns/resource-limits.md",
+            "project/solver/domain/cloud-offload.md",
+            "project/solver/domain/offload-pricing.md",
+            "project/solver/domain/offload-authorization.md",
+            "project/solver/domain/no-offload-command-decision.md",
+            "project/solver/domain/warm-queue-collection-decision.md",
+            "project/solver/README.md"
           ]
         }
       },
-      "installed_dirs": [],
-      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97",
+      "loaded_at": "2026-12-27T09:29:09Z",
+      "source_content_digest": "v1:a186a4c7ade752d1e227215e7626bd3a2d836be210580a18c95140711c4069dc",
+      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
       "installed_files": [
-        ".claude/commands/approve.md",
-        ".claude/skills/skill-approve/SKILL.md",
-        ".claude/context/project/approvals/README.md",
-        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
-        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
-        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
-        ".claude/scripts/approve-classify.sh",
-        ".claude/scripts/approve-guard.sh",
-        ".claude/scripts/approve-paths.sh",
-        ".claude/scripts/tests/test-approve-classify.sh",
-        ".claude/scripts/tests/test-approve-paths.sh",
-        ".claude/scripts/tests/test-approve-refusals.sh",
-        ".claude/scripts/tests/test-approve-structural.sh",
-        ".claude/extensions/approvals/manifest.json"
+        ".claude/agents/solver-research-agent.md",
+        ".claude/agents/solver-implementation-agent.md",
+        ".claude/skills/skill-solver-research/SKILL.md",
+        ".claude/skills/skill-solver-implementation/SKILL.md",
+        ".claude/context/project/solver/README.md",
+        ".claude/context/project/solver/domain/backend-selection.md",
+        ".claude/context/project/solver/domain/cloud-offload.md",
+        ".claude/context/project/solver/domain/no-offload-command-decision.md",
+        ".claude/context/project/solver/domain/offload-authorization.md",
+        ".claude/context/project/solver/domain/offload-policy.json",
+        ".claude/context/project/solver/domain/offload-pricing.json",
+        ".claude/context/project/solver/domain/offload-pricing.md",
+        ".claude/context/project/solver/domain/smt-patterns.md",
+        ".claude/context/project/solver/domain/solver-apis.md",
+        ".claude/context/project/solver/domain/warm-queue-collection-decision.md",
+        ".claude/context/project/solver/patterns/bitvector-operations.md",
+        ".claude/context/project/solver/patterns/constraint-generation.md",
+        ".claude/context/project/solver/patterns/quantifier-instantiation.md",
+        ".claude/context/project/solver/patterns/resource-limits.md",
+        ".claude/scripts/install-solver-offload-sweep-timer.sh",
+        ".claude/scripts/lib/local-solve-detect.py",
+        ".claude/scripts/lib/solver-offload-census-lib.sh",
+        ".claude/scripts/lib/solver-offload-cost-lib.sh",
+        ".claude/scripts/lib/solver-offload-dispose-lib.sh",
+        ".claude/scripts/lib/solver-offload-fingerprint-lib.sh",
+        ".claude/scripts/lib/solver-offload-guard-lib.sh",
+        ".claude/scripts/lib/solver-offload-memwatch-lib.sh",
+        ".claude/scripts/lib/solver-offload-notify-lib.sh",
+        ".claude/scripts/lib/solver-offload-policy-lib.sh",
+        ".claude/scripts/lib/solver-offload-provider-hetzner.sh",
+        ".claude/scripts/lib/solver-offload-provider.sh",
+        ".claude/scripts/lib/solver-offload-remote-lib.sh",
+        ".claude/scripts/lib/solver-offload-remote-probe.sh",
+        ".claude/scripts/lib/solver-offload-runstate-lib.sh",
+        ".claude/scripts/lib/solver-offload-toolchain-lib.sh",
+        ".claude/scripts/solver-offload-candidate-check.sh",
+        ".claude/scripts/solver-offload-estimate.sh",
+        ".claude/scripts/solver-offload-ledger.sh",
+        ".claude/scripts/solver-offload-preflight.sh",
+        ".claude/scripts/solver-offload-reap.sh",
+        ".claude/scripts/solver-offload-run.sh",
+        ".claude/scripts/solver-offload-snapshot.sh",
+        ".claude/scripts/solver-offload-sweep.sh",
+        ".claude/scripts/tests/fixtures/offload/batch-list-memory-hog.jsonl",
+        ".claude/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
+        ".claude/scripts/tests/fixtures/offload/map-root-only.jsonl",
+        ".claude/scripts/tests/fixtures/offload/mem-ph8-clean.log",
+        ".claude/scripts/tests/fixtures/offload/mem-ph9-thrash.log",
+        ".claude/scripts/tests/fixtures/offload/pricing-fixture.json",
+        ".claude/scripts/tests/test-guard-local-solve.sh",
+        ".claude/scripts/tests/test-solver-offload-candidate-check.sh",
+        ".claude/scripts/tests/test-solver-offload-census.sh",
+        ".claude/scripts/tests/test-solver-offload-cost.sh",
+        ".claude/scripts/tests/test-solver-offload-dispose.sh",
+        ".claude/scripts/tests/test-solver-offload-estimate.sh",
+        ".claude/scripts/tests/test-solver-offload-fingerprint.sh",
+        ".claude/scripts/tests/test-solver-offload-guard.sh",
+        ".claude/scripts/tests/test-solver-offload-ledger.sh",
+        ".claude/scripts/tests/test-solver-offload-memwatch.sh",
+        ".claude/scripts/tests/test-solver-offload-notify.sh",
+        ".claude/scripts/tests/test-solver-offload-policy.sh",
+        ".claude/scripts/tests/test-solver-offload-preflight-shape.sh",
+        ".claude/scripts/tests/test-solver-offload-provider-seam.sh",
+        ".claude/scripts/tests/test-solver-offload-replay-gate.sh",
+        ".claude/scripts/tests/test-solver-offload-run-dryrun.sh",
+        ".claude/scripts/tests/test-solver-offload-runstate.sh",
+        ".claude/scripts/tests/test-solver-offload-sweep-timer.sh",
+        ".claude/scripts/tests/test-solver-offload-sweep.sh",
+        ".claude/hooks/guard-local-solve.sh",
+        ".claude/hooks/solve-local-grant.sh",
+        ".claude/systemd/solver-offload-sweep.service",
+        ".claude/systemd/solver-offload-sweep.timer",
+        ".claude/extensions/solver/manifest.json"
       ],
-      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
       "status": "active",
-      "data_skeleton_files": []
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
+      "installed_dirs": []
     },
     "nix": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
-      "loaded_at": "2026-12-27T02:13:09Z",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "settings": {
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__nixos__nix",
+                  "mcp__nixos__nix_versions"
+                ]
+              }
+            }
+          }
+        },
         "index": {
           "paths": [
             "project/nix/README.md",
@@ -57,24 +172,11 @@
             "project/nix/tools/home-manager-guide.md",
             "project/nix/tools/mcp-nixos-integration.md"
           ]
-        },
-        "settings": {
-          "permissions": {
-            "children": {
-              "allow": {
-                "items": [
-                  "mcp__nixos__nix",
-                  "mcp__nixos__nix_versions"
-                ],
-                "type": "appended"
-              }
-            },
-            "type": "merged"
-          }
         }
       },
-      "installed_dirs": [],
+      "loaded_at": "2026-12-27T09:29:08Z",
       "source_content_digest": "v1:0d1faa53392656562ec0a82be03f7ffa6a3b7dffd0522e193e7c8b1e6268b794",
+      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
       "installed_files": [
         ".claude/agents/nix-research-agent.md",
         ".claude/agents/nix-implementation-agent.md",
@@ -97,101 +199,88 @@
         ".claude/scripts/nix-context.sh",
         ".claude/extensions/nix/manifest.json"
       ],
-      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
       "status": "active",
-      "data_skeleton_files": []
-    },
-    "email": {
       "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
-      "loaded_at": "2026-12-27T02:13:09Z",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
+      "installed_dirs": []
+    },
+    "nvim": {
+      "data_skeleton_files": [],
       "merged_sections": {
         "index": {
           "paths": [
-            "project/email/email-preferences.md",
-            "project/email/domain/wrapper-contracts.md",
-            "project/email/domain/safety-invariants.md",
-            "project/email/domain/index-architecture.md",
-            "project/email/domain/staleness-detection.md",
-            "project/email/domain/archive-mode-risk.md",
-            "project/email/patterns/bulk-bucket-review.md",
-            "project/email/patterns/propose-review-confirm-execute.md",
-            "project/email/standards/recall-on-keep-bias.md",
-            "project/email/design/email-to-memory-preferences.md",
-            "project/email/patterns/email-cleanup-all-mode.md"
+            "project/neovim/README.md",
+            "project/neovim/domain/lua-patterns.md",
+            "project/neovim/domain/neovim-api.md",
+            "project/neovim/domain/plugin-ecosystem.md",
+            "project/neovim/domain/lsp-overview.md",
+            "project/neovim/patterns/autocommand-patterns.md",
+            "project/neovim/patterns/ftplugin-patterns.md",
+            "project/neovim/patterns/keymap-patterns.md",
+            "project/neovim/patterns/plugin-spec.md",
+            "project/neovim/patterns/merge-tracking-contract.md",
+            "project/neovim/standards/lua-style-guide.md",
+            "project/neovim/standards/testing-patterns.md",
+            "project/neovim/templates/ftplugin-template.md",
+            "project/neovim/templates/plugin-template.md",
+            "project/neovim/tools/lazy-nvim-guide.md",
+            "project/neovim/tools/telescope-guide.md",
+            "project/neovim/tools/treesitter-guide.md",
+            "project/neovim/standards/box-drawing-guide.md",
+            "project/neovim/standards/documentation-policy.md",
+            "project/neovim/standards/emoji-policy.md",
+            "project/neovim/standards/lua-assertion-patterns.md",
+            "project/neovim/hooks/wezterm-integration.md",
+            "project/neovim/guides/neovim-integration.md",
+            "project/neovim/guides/tts-stt-integration.md",
+            "project/neovim/domain/extension-deploy-modes.md"
           ]
-        },
-        "settings": {
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "PreToolUse": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'",
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              }
-            }
-          },
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "deny": {
-                "type": "appended",
-                "items": [
-                  "Bash(himalaya message delete*)",
-                  "Bash(himalaya message move*)",
-                  "Bash(himalaya * send*)",
-                  "Bash(himalaya folder expunge*)",
-                  "Bash(msmtp*)",
-                  "Bash(secret-tool*)",
-                  "Bash(rm *Mail*)"
-                ]
-              }
-            }
-          }
         }
       },
-      "installed_dirs": [],
-      "source_content_digest": "v1:494786cfecf4f46e8aa9b027bb1fb1a52ed355474620509f459669bf59829917",
-      "installed_files": [
-        ".claude/agents/email-implementation-agent.md",
-        ".claude/commands/email.md",
-        ".claude/skills/skill-email-implementation/SKILL.md",
-        ".claude/skills/skill-email-cleanup/SKILL.md",
-        ".claude/skills/skill-email-sync/SKILL.md",
-        ".claude/context/project/email/design/email-to-memory-preferences.md",
-        ".claude/context/project/email/domain/archive-mode-risk.md",
-        ".claude/context/project/email/domain/index-architecture.md",
-        ".claude/context/project/email/domain/safety-invariants.md",
-        ".claude/context/project/email/domain/staleness-detection.md",
-        ".claude/context/project/email/domain/wrapper-contracts.md",
-        ".claude/context/project/email/email-preferences.md",
-        ".claude/context/project/email/patterns/bulk-bucket-review.md",
-        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
-        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
-        ".claude/context/project/email/standards/recall-on-keep-bias.md",
-        ".claude/scripts/email-preference-harvest.sh",
-        ".claude/hooks/mail-guard.sh",
-        ".claude/extensions/email/manifest.json"
-      ],
+      "loaded_at": "2026-12-27T09:29:08Z",
+      "source_content_digest": "v1:cfbd1accd531250d8bd3a0b2fa0ca6975005237ef88404e67d795f26acb76627",
       "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
+      "installed_files": [
+        ".claude/agents/neovim-research-agent.md",
+        ".claude/agents/neovim-implementation-agent.md",
+        ".claude/rules/neovim-lua.md",
+        ".claude/skills/skill-neovim-research/SKILL.md",
+        ".claude/skills/skill-neovim-implementation/SKILL.md",
+        ".claude/context/project/neovim/README.md",
+        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
+        ".claude/context/project/neovim/domain/lsp-overview.md",
+        ".claude/context/project/neovim/domain/lua-patterns.md",
+        ".claude/context/project/neovim/domain/neovim-api.md",
+        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
+        ".claude/context/project/neovim/guides/neovim-integration.md",
+        ".claude/context/project/neovim/guides/tts-stt-integration.md",
+        ".claude/context/project/neovim/hooks/wezterm-integration.md",
+        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
+        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
+        ".claude/context/project/neovim/patterns/keymap-patterns.md",
+        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
+        ".claude/context/project/neovim/patterns/plugin-spec.md",
+        ".claude/context/project/neovim/standards/box-drawing-guide.md",
+        ".claude/context/project/neovim/standards/documentation-policy.md",
+        ".claude/context/project/neovim/standards/emoji-policy.md",
+        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
+        ".claude/context/project/neovim/standards/lua-style-guide.md",
+        ".claude/context/project/neovim/standards/testing-patterns.md",
+        ".claude/context/project/neovim/templates/ftplugin-template.md",
+        ".claude/context/project/neovim/templates/plugin-template.md",
+        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
+        ".claude/context/project/neovim/tools/telescope-guide.md",
+        ".claude/context/project/neovim/tools/treesitter-guide.md",
+        ".claude/scripts/nvim-context.sh",
+        ".claude/extensions/nvim/manifest.json"
+      ],
       "status": "active",
-      "data_skeleton_files": []
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
+      "installed_dirs": []
     },
     "typst": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/typst",
-      "loaded_at": "2026-12-27T02:13:10Z",
+      "data_skeleton_files": [],
       "merged_sections": {
         "index": {
           "paths": [
@@ -226,8 +315,9 @@
           ]
         }
       },
-      "installed_dirs": [],
+      "loaded_at": "2026-12-27T09:29:09Z",
       "source_content_digest": "v1:1ade9409709b2968dc100b73968cdf393cffe2c5250890736bcdb143b83b5596",
+      "source_git_head": "fe75ca8dabbc01f3c1a8992803677fd1982d39c4",
       "installed_files": [
         ".claude/agents/typst-research-agent.md",
         ".claude/agents/typst-implementation-agent.md",
@@ -268,208 +358,438 @@
         ".claude/scripts/lib/typst-scan-lib.sh",
         ".claude/extensions/typst/manifest.json"
       ],
-      "source_git_head": "fe75ca8dabbc01f3c1a8992803677fd1982d39c4",
       "status": "active",
-      "data_skeleton_files": []
-    },
-    "literature": {
-      "version": "2.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
-      "loaded_at": "2026-12-27T02:13:09Z",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/literature/domain/literature-index.md",
-            "project/literature/patterns/agent-exploration.md",
-            "project/literature/patterns/adhoc-navigation-directive.md",
-            "project/literature/patterns/zotero-pdf-resolution.md",
-            "project/literature/domain/format-decision.md",
-            "project/literature/patterns/zotero-item-creation.md",
-            "project/literature/domain/extension-dependencies.md",
-            "project/literature/domain/sparse-coverage.md",
-            "project/literature/domain/zotero-integration.md",
-            "project/literature/patterns/literature-command-modes.md",
-            "project/literature/patterns/cite-workflow.md",
-            "project/literature/tools/literature-dir-config.md",
-            "project/literature/tools/zotero-scripts.md",
-            "guides/literature-organization.md",
-            "project/literature/patterns/chunk-file-conventions.md",
-            "project/literature/domain/pymupdf4llm-fragmentation.md",
-            "project/literature/domain/corpus-directory-conventions.md",
-            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
-            "project/literature/patterns/provenance-fidelity.md",
-            "project/literature/domain/fts5-query-semantics.md",
-            "project/literature/domain/tier3-provider-fallback.md",
-            "project/literature/patterns/literature-rebuild-mode.md",
-            "project/literature/patterns/literature-import-pipeline-mode.md",
-            "project/literature/patterns/literature-search-mode.md",
-            "project/literature/patterns/literature-index-mode.md",
-            "project/literature/patterns/literature-convert-mode.md",
-            "project/literature/patterns/literature-validate-mode.md",
-            "project/literature/patterns/literature-ingest-mode.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:d65172b38aedfbd2e81e2f694c22a0fe761d3bcc047124d5a4504b74c8133992",
-      "installed_files": [
-        ".claude/agents/literature-agent.md",
-        ".claude/commands/literature.md",
-        ".claude/commands/cite.md",
-        ".claude/skills/skill-literature/SKILL.md",
-        ".claude/skills/skill-cite/SKILL.md",
-        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
-        ".claude/context/project/literature/domain/extension-dependencies.md",
-        ".claude/context/project/literature/domain/format-decision.md",
-        ".claude/context/project/literature/domain/fts5-query-semantics.md",
-        ".claude/context/project/literature/domain/literature-index.md",
-        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
-        ".claude/context/project/literature/domain/sparse-coverage.md",
-        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
-        ".claude/context/project/literature/domain/zotero-integration.md",
-        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
-        ".claude/context/project/literature/patterns/agent-exploration.md",
-        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
-        ".claude/context/project/literature/patterns/cite-workflow.md",
-        ".claude/context/project/literature/patterns/literature-command-modes.md",
-        ".claude/context/project/literature/patterns/literature-convert-mode.md",
-        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
-        ".claude/context/project/literature/patterns/literature-index-mode.md",
-        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
-        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
-        ".claude/context/project/literature/patterns/literature-search-mode.md",
-        ".claude/context/project/literature/patterns/literature-validate-mode.md",
-        ".claude/context/project/literature/patterns/provenance-fidelity.md",
-        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
-        ".claude/context/project/literature/patterns/zotero-item-creation.md",
-        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
-        ".claude/context/project/literature/tools/literature-dir-config.md",
-        ".claude/context/project/literature/tools/zotero-scripts.md",
-        ".claude/context/guides/literature-organization.md",
-        ".claude/scripts/zotero-search.sh",
-        ".claude/scripts/zotero-generate-export.sh",
-        ".claude/scripts/zotero-export-status.sh",
-        ".claude/scripts/zotero-export-freshness.sh",
-        ".claude/scripts/zotero-resolve-sqlite-path.sh",
-        ".claude/scripts/cite-extract.sh",
-        ".claude/scripts/zotero-read.sh",
-        ".claude/scripts/zotero-write.sh",
-        ".claude/scripts/zotero-setup.sh",
-        ".claude/scripts/zotero-chunk.sh",
-        ".claude/scripts/zotero-attach-chunks.sh",
-        ".claude/scripts/literature-briefing.sh",
-        ".claude/scripts/literature-create-setup-task.sh",
-        ".claude/scripts/test-lit-pipeline.sh",
-        ".claude/scripts/literature-discover.sh",
-        ".claude/scripts/literature-ingest.sh",
-        ".claude/scripts/literature-ingest-online.sh",
-        ".claude/scripts/literature-search.sh",
-        ".claude/scripts/literature-fidelity-audit.sh",
-        ".claude/scripts/literature-doc-key.sh",
-        ".claude/scripts/literature-build-index.sh",
-        ".claude/scripts/literature-convert.sh",
-        ".claude/scripts/literature_combining_overlay.py",
-        ".claude/scripts/literature_quality_gate.py",
-        ".claude/scripts/literature_cmex10_delimiters.py",
-        ".claude/scripts/literature_combining_detect.py",
-        ".claude/scripts/literature-combining-audit.sh",
-        ".claude/scripts/literature-repair-combining.sh",
-        ".claude/scripts/literature-chunk.sh",
-        ".claude/scripts/literature-normalize-authors.sh",
-        ".claude/scripts/literature-schema.sql",
-        ".claude/scripts/literature-briefing-invoke.sh",
-        ".claude/scripts/literature-lit-flag-resolve.sh",
-        ".claude/scripts/literature-coverage-delta.sh",
-        ".claude/scripts/literature-term-match.sh",
-        ".claude/scripts/literature-audit.sh",
-        ".claude/scripts/literature-pyenv-provision.sh",
-        ".claude/scripts/zotero-resolve-pdf.sh",
-        ".claude/scripts/.zotero-title-sim.py",
-        ".claude/scripts/lib/literature_search_pylib.py",
-        ".claude/scripts/tests/generate-test-fixtures.py",
-        ".claude/scripts/tests/test-literature-search.sh",
-        ".claude/scripts/tests/test-literature-convert.sh",
-        ".claude/scripts/tests/test-literature-build-index.sh",
-        ".claude/scripts/tests/test-quality-gate-notation.sh",
-        ".claude/scripts/tests/curl-stub.sh",
-        ".claude/scripts/tests/test-literature-discover-tier3.sh",
-        ".claude/scripts/tests/test-title-sim-dedup.sh",
-        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
-        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
-        ".claude/scripts/tests/test-zotero-generate-export.sh",
-        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
-        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
-        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
-        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
-        ".claude/extensions/literature/manifest.json"
-      ],
-      "source_git_head": "80d8de3a816c0a20da74435eb80b7f561c36e728",
-      "status": "active",
-      "data_skeleton_files": []
-    },
-    "logos": {
       "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/logos",
-      "loaded_at": "2026-12-27T02:13:10Z",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/typst",
+      "installed_dirs": []
+    },
+    "typescript": {
+      "data_skeleton_files": [],
       "merged_sections": {
         "index": {
           "paths": [
-            "project/logos/README.md",
-            "project/logos/standards/writing-style.md",
-            "project/logos/standards/statement-environments.md",
-            "project/logos/standards/proofs-in-appendix.md",
-            "project/logos/standards/ordering-and-references.md",
-            "project/logos/standards/tables-and-figures.md",
-            "project/logos/standards/manual-structure.md",
-            "project/logos/standards/notation.md",
-            "project/logos/standards/terminology.md",
-            "project/logos/standards/lean-citation.md",
-            "project/logos/standards/revision-protocol.md",
-            "project/logos/standards/typst-overrides.md",
-            "project/logos/patterns/appendix-proof-pattern.md",
-            "project/logos/templates/chapter-template.md",
-            "project/logos/templates/appendix-template.md"
+            "project/typescript/README.md",
+            "project/typescript/standards/typescript-style-guide.md",
+            "project/typescript/patterns/zod-validation-patterns.md",
+            "project/typescript/patterns/path-alias-patterns.md",
+            "project/typescript/domain/tsconfig-reference.md",
+            "project/typescript/domain/module-systems.md",
+            "project/typescript/tools/tsc-cli-guide.md",
+            "project/typescript/tools/package-manager-detection.md",
+            "contracts/typescript-adversarial-verification.md"
           ]
         }
       },
-      "installed_dirs": [],
-      "source_content_digest": "v1:ca71d10b230b8d8e60d299844afb12937fbbe8de4f501ff39663339bda2406d5",
+      "loaded_at": "2026-12-27T09:29:09Z",
+      "source_content_digest": "v1:b5fcbb35cf272bd12cffe670ac8cf7ed1993a8e84af3818dd5567ff2c89f7089",
+      "source_git_head": "a83b07145d3a1587d162813b4e7abd49b3ffa07b",
       "installed_files": [
-        ".claude/rules/logos-manual.md",
-        ".claude/context/project/logos/README.md",
-        ".claude/context/project/logos/patterns/appendix-proof-pattern.md",
-        ".claude/context/project/logos/standards/lean-citation.md",
-        ".claude/context/project/logos/standards/manual-structure.md",
-        ".claude/context/project/logos/standards/notation.md",
-        ".claude/context/project/logos/standards/ordering-and-references.md",
-        ".claude/context/project/logos/standards/proofs-in-appendix.md",
-        ".claude/context/project/logos/standards/revision-protocol.md",
-        ".claude/context/project/logos/standards/statement-environments.md",
-        ".claude/context/project/logos/standards/tables-and-figures.md",
-        ".claude/context/project/logos/standards/terminology.md",
-        ".claude/context/project/logos/standards/typst-overrides.md",
-        ".claude/context/project/logos/standards/writing-style.md",
-        ".claude/context/project/logos/templates/appendix-template.md",
-        ".claude/context/project/logos/templates/chapter-template.md",
-        ".claude/scripts/logos-manual-lint.sh",
-        ".claude/scripts/logos-verify.sh",
-        ".claude/scripts/lib/logos-prose-stream.awk",
-        ".claude/scripts/lib/logos-lint-harness.typ",
-        ".claude/scripts/lib/logos-lean-index.awk",
-        ".claude/scripts/tests/test-logos-manual-lint.sh",
-        ".claude/extensions/logos/manifest.json"
+        ".claude/agents/typescript-research-agent.md",
+        ".claude/agents/typescript-implementation-agent.md",
+        ".claude/rules/typescript-rules.md",
+        ".claude/skills/skill-typescript-research/SKILL.md",
+        ".claude/skills/skill-typescript-implementation/SKILL.md",
+        ".claude/context/project/typescript/README.md",
+        ".claude/context/project/typescript/domain/module-systems.md",
+        ".claude/context/project/typescript/domain/tsconfig-reference.md",
+        ".claude/context/project/typescript/patterns/path-alias-patterns.md",
+        ".claude/context/project/typescript/patterns/zod-validation-patterns.md",
+        ".claude/context/project/typescript/standards/typescript-style-guide.md",
+        ".claude/context/project/typescript/tools/package-manager-detection.md",
+        ".claude/context/project/typescript/tools/tsc-cli-guide.md",
+        ".claude/context/contracts/typescript-adversarial-verification.md",
+        ".claude/scripts/tests/test-typescript-verify.sh",
+        ".claude/scripts/typescript-verify.sh",
+        ".claude/extensions/typescript/manifest.json"
       ],
-      "source_git_head": "d8237069b9c938219ebe9a6e1c06ebbf34e9c071",
       "status": "active",
-      "data_skeleton_files": []
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/typescript",
+      "installed_dirs": []
+    },
+    "approvals": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/approvals/README.md",
+            "project/approvals/standards/approval-artifact-convention.md",
+            "project/approvals/standards/confidence-vocabulary.md",
+            "project/approvals/patterns/approve-interaction-design.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:07Z",
+      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97",
+      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
+      "installed_files": [
+        ".claude/commands/approve.md",
+        ".claude/skills/skill-approve/SKILL.md",
+        ".claude/context/project/approvals/README.md",
+        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
+        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
+        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
+        ".claude/scripts/approve-classify.sh",
+        ".claude/scripts/approve-guard.sh",
+        ".claude/scripts/approve-paths.sh",
+        ".claude/scripts/tests/test-approve-classify.sh",
+        ".claude/scripts/tests/test-approve-paths.sh",
+        ".claude/scripts/tests/test-approve-refusals.sh",
+        ".claude/scripts/tests/test-approve-structural.sh",
+        ".claude/extensions/approvals/manifest.json"
+      ],
+      "status": "active",
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
+      "installed_dirs": []
+    },
+    "email": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "PreToolUse": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "Bash"
+                  }
+                ],
+                "hook_items": []
+              }
+            }
+          },
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "deny": {
+                "type": "appended",
+                "items": [
+                  "Bash(himalaya message delete*)",
+                  "Bash(himalaya message move*)",
+                  "Bash(himalaya * send*)",
+                  "Bash(himalaya folder expunge*)",
+                  "Bash(msmtp*)",
+                  "Bash(secret-tool*)",
+                  "Bash(rm *Mail*)"
+                ]
+              }
+            }
+          }
+        },
+        "index": {
+          "paths": [
+            "project/email/email-preferences.md",
+            "project/email/domain/wrapper-contracts.md",
+            "project/email/domain/safety-invariants.md",
+            "project/email/domain/index-architecture.md",
+            "project/email/domain/staleness-detection.md",
+            "project/email/domain/archive-mode-risk.md",
+            "project/email/patterns/bulk-bucket-review.md",
+            "project/email/patterns/propose-review-confirm-execute.md",
+            "project/email/standards/recall-on-keep-bias.md",
+            "project/email/design/email-to-memory-preferences.md",
+            "project/email/patterns/email-cleanup-all-mode.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:07Z",
+      "source_content_digest": "v1:494786cfecf4f46e8aa9b027bb1fb1a52ed355474620509f459669bf59829917",
+      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
+      "installed_files": [
+        ".claude/agents/email-implementation-agent.md",
+        ".claude/commands/email.md",
+        ".claude/skills/skill-email-implementation/SKILL.md",
+        ".claude/skills/skill-email-cleanup/SKILL.md",
+        ".claude/skills/skill-email-sync/SKILL.md",
+        ".claude/context/project/email/design/email-to-memory-preferences.md",
+        ".claude/context/project/email/domain/archive-mode-risk.md",
+        ".claude/context/project/email/domain/index-architecture.md",
+        ".claude/context/project/email/domain/safety-invariants.md",
+        ".claude/context/project/email/domain/staleness-detection.md",
+        ".claude/context/project/email/domain/wrapper-contracts.md",
+        ".claude/context/project/email/email-preferences.md",
+        ".claude/context/project/email/patterns/bulk-bucket-review.md",
+        ".claude/context/project/email/patterns/email-cleanup-all-mode.md",
+        ".claude/context/project/email/patterns/propose-review-confirm-execute.md",
+        ".claude/context/project/email/standards/recall-on-keep-bias.md",
+        ".claude/scripts/email-preference-harvest.sh",
+        ".claude/hooks/mail-guard.sh",
+        ".claude/extensions/email/manifest.json"
+      ],
+      "status": "active",
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
+      "installed_dirs": []
     },
     "core": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
-      "loaded_at": "2026-12-27T02:13:08Z",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "UserPromptSubmit": {
+                "type": "hook_merged",
+                "items": [],
+                "hook_items": [
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-task-number exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                      "timeout": 10000
+                    },
+                    "matcher": "*"
+                  },
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-preflight-status exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                      "timeout": 10000
+                    },
+                    "matcher": "*"
+                  }
+                ]
+              },
+              "SessionStart": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-clear-task-number exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "*"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: log-session exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "startup"
+                  }
+                ],
+                "hook_items": []
+              },
+              "PreToolUse": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 60 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-destructive-git exceeded 60s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 65000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-commit-citations.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-commit-citations exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-bounded-waiter exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-load-generator exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-task-creation-audit exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-no-python-state-write exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-gh-write exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "Bash"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-git-push exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "Bash|Write|Edit"
+                  }
+                ],
+                "hook_items": []
+              },
+              "Stop": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: post-command exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: claude-stop-notify exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: orchestrate-conclusion-backstop exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 30000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 13 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/recap-session-stop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: recap-session-stop exceeded 13s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 15000
+                      }
+                    ],
+                    "matcher": "*"
+                  }
+                ],
+                "hook_items": []
+              },
+              "Notification": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 15 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: tts-notify exceeded 15s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 18000
+                      }
+                    ],
+                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
+                  }
+                ],
+                "hook_items": []
+              },
+              "PostToolUse": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-state-sync exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "Write"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-handoff-location exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: validate-meta-write exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: validate-plan-write exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-artifact exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "Write|Edit"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: detect-noop-bash exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: record-stash-provenance exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "Bash"
+                  }
+                ],
+                "hook_items": []
+              },
+              "SubagentStop": {
+                "type": "hook_merged",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: subagent-postflight exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 30000
+                      },
+                      {
+                        "type": "command",
+                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
+                        "timeout": 10000
+                      }
+                    ],
+                    "matcher": "*"
+                  }
+                ],
+                "hook_items": []
+              }
+            }
+          },
+          "env": {
+            "type": "merged",
+            "children": {
+              "GIT_SSH_COMMAND": {
+                "type": "new_value",
+                "value": "ssh -o BatchMode=yes"
+              },
+              "GIT_ASKPASS": {
+                "type": "new_value",
+                "value": ""
+              },
+              "GIT_TERMINAL_PROMPT": {
+                "type": "new_value",
+                "value": "0"
+              }
+            }
+          }
+        },
         "index": {
           "paths": [
             "architecture/component-checklist.md",
@@ -669,267 +989,11 @@
             "contracts/scribe-prose.md",
             "standards/cause-first-response.md"
           ]
-        },
-        "settings": {
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "PostToolUse": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "Write",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-state-sync exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Write|Edit",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-handoff-location exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: validate-meta-write exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: validate-plan-write exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-artifact exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: detect-noop-bash exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: record-stash-provenance exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "SubagentStop": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: subagent-postflight exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 30000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "SessionStart": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-clear-task-number exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "startup",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: log-session exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "PreToolUse": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "Bash",
-                    "hooks": [
-                      {
-                        "command": "timeout 60 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-destructive-git exceeded 60s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 65000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-commit-citations.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-commit-citations exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-bounded-waiter exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-load-generator.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-load-generator exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-task-creation-audit exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: validate-no-python-state-write exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-gh-write exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": "Bash|Write|Edit",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh; rc=$?; if [ \"$rc\" = 124 ]; then echo \"HOOK TIMEOUT: guard-git-push exceeded 8s (failing open)\" >&2; exit 0; fi; exit $rc",
-                        "timeout": 10000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "UserPromptSubmit": {
-                "hook_items": [
-                  {
-                    "matcher": "*",
-                    "hook": {
-                      "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-task-number exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                      "timeout": 10000,
-                      "type": "command"
-                    }
-                  },
-                  {
-                    "matcher": "*",
-                    "hook": {
-                      "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: wezterm-preflight-status exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                      "timeout": 10000,
-                      "type": "command"
-                    }
-                  }
-                ],
-                "items": [],
-                "type": "hook_merged"
-              },
-              "Notification": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog",
-                    "hooks": [
-                      {
-                        "command": "timeout 15 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: tts-notify exceeded 15s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 18000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "Stop": {
-                "hook_items": [],
-                "items": [
-                  {
-                    "matcher": "*",
-                    "hooks": [
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: post-command exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: claude-stop-notify exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 8 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: events-log-lifecycle exceeded 8s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 10000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 28 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: orchestrate-conclusion-backstop exceeded 28s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 30000,
-                        "type": "command"
-                      },
-                      {
-                        "command": "timeout 13 bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/recap-session-stop.sh 2>/dev/null; rc=$?; [ \"$rc\" = 124 ] && echo \"HOOK TIMEOUT: recap-session-stop exceeded 13s (failing open)\" >&2; [ \"$rc\" = 0 ] || echo '{}'",
-                        "timeout": 15000,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              }
-            }
-          },
-          "env": {
-            "type": "merged",
-            "children": {
-              "GIT_TERMINAL_PROMPT": {
-                "type": "new_value",
-                "value": "0"
-              },
-              "GIT_ASKPASS": {
-                "type": "new_value",
-                "value": ""
-              },
-              "GIT_SSH_COMMAND": {
-                "type": "new_value",
-                "value": "ssh -o BatchMode=yes"
-              }
-            }
-          }
         }
       },
-      "installed_dirs": [],
-      "source_content_digest": "v1:c070c5712ac49477fa3a9e4b5b00e4486ce9944a7cae508837724a9a48c21cf2",
+      "loaded_at": "2026-12-27T09:29:06Z",
+      "source_content_digest": "v1:e97504a61482be0178ce246ef9243e8c1425f4af9170a5dc0c23d50d9e243b5c",
+      "source_git_head": "223abaa57e725c93aeccfd4a78897bb1539045b2",
       "installed_files": [
         ".claude/agents/code-reviewer-agent.md",
         ".claude/agents/general-implementation-agent.md",
@@ -1247,6 +1311,7 @@
         ".claude/scripts/lib/deploy-freshness-lib.sh",
         ".claude/scripts/lib/deploy-ledger-lib.sh",
         ".claude/scripts/lib/derived-artifact-probe-lib.sh",
+        ".claude/scripts/lib/doc-layers-lib.sh",
         ".claude/scripts/lib/engine-written-state-paths-lib.sh",
         ".claude/scripts/lib/extension-install-lib.sh",
         ".claude/scripts/lib/file-scope-overlap.sh",
@@ -1518,6 +1583,7 @@
         ".claude/scripts/tests/test-dispatch-metrics.sh",
         ".claude/scripts/tests/test-dispatch-return-meta-probe.sh",
         ".claude/scripts/tests/test-dispatch-strand-probe.sh",
+        ".claude/scripts/tests/test-doc-layers-lib.sh",
         ".claude/scripts/tests/test-double-loading-check.sh",
         ".claude/scripts/tests/test-engine-written-state-paths-lib.sh",
         ".claude/scripts/tests/test-force-phases.sh",
@@ -1785,15 +1851,407 @@
         ".claude/.gitignore",
         ".claude/extensions/core/manifest.json"
       ],
-      "source_git_head": "0715870fdea6f93953b5d20db4a5c1687f138280",
       "status": "active",
-      "data_skeleton_files": []
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
+      "installed_dirs": []
+    },
+    "git": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "UserPromptSubmit": {
+                "type": "hook_merged",
+                "items": [],
+                "hook_items": [
+                  {
+                    "matcher": "*",
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "index": {
+          "paths": [
+            "contracts/slice-greenness-check.md",
+            "contracts/slice-ci-tracker.md",
+            "contracts/slice-landing-modes.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:08Z",
+      "source_content_digest": "v1:8877b377064eb457ecc40911ede8477c2a38a680061c750bbcb5c27c48f9a07c",
+      "source_git_head": "b44b8d28519c37369a9b8b2c99001faaecd1ee84",
+      "installed_files": [
+        ".claude/commands/slice.md",
+        ".claude/commands/please.md",
+        ".claude/commands/tag.md",
+        ".claude/skills/skill-tag/SKILL.md",
+        ".claude/context/contracts/slice-greenness-check.md",
+        ".claude/context/contracts/slice-ci-tracker.md",
+        ".claude/context/contracts/slice-landing-modes.md",
+        ".claude/scripts/slice-series.sh",
+        ".claude/scripts/slice-greenness.sh",
+        ".claude/scripts/slice-gate-forecast.sh",
+        ".claude/scripts/slice-ci-tracker.sh",
+        ".claude/scripts/tests/test-slice-series.sh",
+        ".claude/scripts/tests/test-slice-greenness.sh",
+        ".claude/scripts/tests/test-slice-gate-forecast.sh",
+        ".claude/scripts/tests/test-slice-ci-tracker.sh",
+        ".claude/scripts/tests/test-please-grant.sh",
+        ".claude/hooks/please-grant.sh",
+        ".claude/extensions/git/manifest.json"
+      ],
+      "status": "active",
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
+      "installed_dirs": []
+    },
+    "literature": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/literature/domain/literature-index.md",
+            "project/literature/patterns/agent-exploration.md",
+            "project/literature/patterns/adhoc-navigation-directive.md",
+            "project/literature/patterns/zotero-pdf-resolution.md",
+            "project/literature/domain/format-decision.md",
+            "project/literature/patterns/zotero-item-creation.md",
+            "project/literature/domain/extension-dependencies.md",
+            "project/literature/domain/sparse-coverage.md",
+            "project/literature/domain/zotero-integration.md",
+            "project/literature/patterns/literature-command-modes.md",
+            "project/literature/patterns/cite-workflow.md",
+            "project/literature/tools/literature-dir-config.md",
+            "project/literature/tools/zotero-scripts.md",
+            "guides/literature-organization.md",
+            "project/literature/patterns/chunk-file-conventions.md",
+            "project/literature/domain/pymupdf4llm-fragmentation.md",
+            "project/literature/domain/corpus-directory-conventions.md",
+            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+            "project/literature/patterns/provenance-fidelity.md",
+            "project/literature/domain/fts5-query-semantics.md",
+            "project/literature/domain/tier3-provider-fallback.md",
+            "project/literature/patterns/literature-rebuild-mode.md",
+            "project/literature/patterns/literature-import-pipeline-mode.md",
+            "project/literature/patterns/literature-search-mode.md",
+            "project/literature/patterns/literature-index-mode.md",
+            "project/literature/patterns/literature-convert-mode.md",
+            "project/literature/patterns/literature-validate-mode.md",
+            "project/literature/patterns/literature-ingest-mode.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:08Z",
+      "source_content_digest": "v1:d65172b38aedfbd2e81e2f694c22a0fe761d3bcc047124d5a4504b74c8133992",
+      "source_git_head": "80d8de3a816c0a20da74435eb80b7f561c36e728",
+      "installed_files": [
+        ".claude/agents/literature-agent.md",
+        ".claude/commands/literature.md",
+        ".claude/commands/cite.md",
+        ".claude/skills/skill-literature/SKILL.md",
+        ".claude/skills/skill-cite/SKILL.md",
+        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
+        ".claude/context/project/literature/domain/extension-dependencies.md",
+        ".claude/context/project/literature/domain/format-decision.md",
+        ".claude/context/project/literature/domain/fts5-query-semantics.md",
+        ".claude/context/project/literature/domain/literature-index.md",
+        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
+        ".claude/context/project/literature/domain/sparse-coverage.md",
+        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
+        ".claude/context/project/literature/domain/zotero-integration.md",
+        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
+        ".claude/context/project/literature/patterns/agent-exploration.md",
+        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
+        ".claude/context/project/literature/patterns/cite-workflow.md",
+        ".claude/context/project/literature/patterns/literature-command-modes.md",
+        ".claude/context/project/literature/patterns/literature-convert-mode.md",
+        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
+        ".claude/context/project/literature/patterns/literature-index-mode.md",
+        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
+        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
+        ".claude/context/project/literature/patterns/literature-search-mode.md",
+        ".claude/context/project/literature/patterns/literature-validate-mode.md",
+        ".claude/context/project/literature/patterns/provenance-fidelity.md",
+        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+        ".claude/context/project/literature/patterns/zotero-item-creation.md",
+        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
+        ".claude/context/project/literature/tools/literature-dir-config.md",
+        ".claude/context/project/literature/tools/zotero-scripts.md",
+        ".claude/context/guides/literature-organization.md",
+        ".claude/scripts/zotero-search.sh",
+        ".claude/scripts/zotero-generate-export.sh",
+        ".claude/scripts/zotero-export-status.sh",
+        ".claude/scripts/zotero-export-freshness.sh",
+        ".claude/scripts/zotero-resolve-sqlite-path.sh",
+        ".claude/scripts/cite-extract.sh",
+        ".claude/scripts/zotero-read.sh",
+        ".claude/scripts/zotero-write.sh",
+        ".claude/scripts/zotero-setup.sh",
+        ".claude/scripts/zotero-chunk.sh",
+        ".claude/scripts/zotero-attach-chunks.sh",
+        ".claude/scripts/literature-briefing.sh",
+        ".claude/scripts/literature-create-setup-task.sh",
+        ".claude/scripts/test-lit-pipeline.sh",
+        ".claude/scripts/literature-discover.sh",
+        ".claude/scripts/literature-ingest.sh",
+        ".claude/scripts/literature-ingest-online.sh",
+        ".claude/scripts/literature-search.sh",
+        ".claude/scripts/literature-fidelity-audit.sh",
+        ".claude/scripts/literature-doc-key.sh",
+        ".claude/scripts/literature-build-index.sh",
+        ".claude/scripts/literature-convert.sh",
+        ".claude/scripts/literature_combining_overlay.py",
+        ".claude/scripts/literature_quality_gate.py",
+        ".claude/scripts/literature_cmex10_delimiters.py",
+        ".claude/scripts/literature_combining_detect.py",
+        ".claude/scripts/literature-combining-audit.sh",
+        ".claude/scripts/literature-repair-combining.sh",
+        ".claude/scripts/literature-chunk.sh",
+        ".claude/scripts/literature-normalize-authors.sh",
+        ".claude/scripts/literature-schema.sql",
+        ".claude/scripts/literature-briefing-invoke.sh",
+        ".claude/scripts/literature-lit-flag-resolve.sh",
+        ".claude/scripts/literature-coverage-delta.sh",
+        ".claude/scripts/literature-term-match.sh",
+        ".claude/scripts/literature-audit.sh",
+        ".claude/scripts/literature-pyenv-provision.sh",
+        ".claude/scripts/zotero-resolve-pdf.sh",
+        ".claude/scripts/.zotero-title-sim.py",
+        ".claude/scripts/lib/literature_search_pylib.py",
+        ".claude/scripts/tests/generate-test-fixtures.py",
+        ".claude/scripts/tests/test-literature-search.sh",
+        ".claude/scripts/tests/test-literature-convert.sh",
+        ".claude/scripts/tests/test-literature-build-index.sh",
+        ".claude/scripts/tests/test-quality-gate-notation.sh",
+        ".claude/scripts/tests/curl-stub.sh",
+        ".claude/scripts/tests/test-literature-discover-tier3.sh",
+        ".claude/scripts/tests/test-title-sim-dedup.sh",
+        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
+        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
+        ".claude/scripts/tests/test-zotero-generate-export.sh",
+        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
+        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
+        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
+        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
+        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
+        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
+        ".claude/extensions/literature/manifest.json"
+      ],
+      "status": "active",
+      "version": "2.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
+      "installed_dirs": []
+    },
+    "logos": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/logos/README.md",
+            "project/logos/standards/writing-style.md",
+            "project/logos/standards/statement-environments.md",
+            "project/logos/standards/proofs-in-appendix.md",
+            "project/logos/standards/ordering-and-references.md",
+            "project/logos/standards/tables-and-figures.md",
+            "project/logos/standards/manual-structure.md",
+            "project/logos/standards/notation.md",
+            "project/logos/standards/terminology.md",
+            "project/logos/standards/lean-citation.md",
+            "project/logos/standards/revision-protocol.md",
+            "project/logos/standards/typst-overrides.md",
+            "project/logos/patterns/appendix-proof-pattern.md",
+            "project/logos/templates/chapter-template.md",
+            "project/logos/templates/appendix-template.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:10Z",
+      "source_content_digest": "v1:ca71d10b230b8d8e60d299844afb12937fbbe8de4f501ff39663339bda2406d5",
+      "source_git_head": "d8237069b9c938219ebe9a6e1c06ebbf34e9c071",
+      "installed_files": [
+        ".claude/rules/logos-manual.md",
+        ".claude/context/project/logos/README.md",
+        ".claude/context/project/logos/patterns/appendix-proof-pattern.md",
+        ".claude/context/project/logos/standards/lean-citation.md",
+        ".claude/context/project/logos/standards/manual-structure.md",
+        ".claude/context/project/logos/standards/notation.md",
+        ".claude/context/project/logos/standards/ordering-and-references.md",
+        ".claude/context/project/logos/standards/proofs-in-appendix.md",
+        ".claude/context/project/logos/standards/revision-protocol.md",
+        ".claude/context/project/logos/standards/statement-environments.md",
+        ".claude/context/project/logos/standards/tables-and-figures.md",
+        ".claude/context/project/logos/standards/terminology.md",
+        ".claude/context/project/logos/standards/typst-overrides.md",
+        ".claude/context/project/logos/standards/writing-style.md",
+        ".claude/context/project/logos/templates/appendix-template.md",
+        ".claude/context/project/logos/templates/chapter-template.md",
+        ".claude/scripts/logos-manual-lint.sh",
+        ".claude/scripts/logos-verify.sh",
+        ".claude/scripts/lib/logos-prose-stream.awk",
+        ".claude/scripts/lib/logos-lint-harness.typ",
+        ".claude/scripts/lib/logos-lean-index.awk",
+        ".claude/scripts/tests/test-logos-manual-lint.sh",
+        ".claude/extensions/logos/manifest.json"
+      ],
+      "status": "active",
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/logos",
+      "installed_dirs": []
+    },
+    "translation": {
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "contracts/port-equivalence-case-list.md",
+            "project/translation/README.md",
+            "project/translation/domain/argument-parsing.md",
+            "project/translation/domain/exit-code-conventions.md",
+            "project/translation/domain/jq-to-typed-data.md",
+            "project/translation/domain/flock-to-typed-lock.md",
+            "project/translation/domain/subprocess-policy.md",
+            "project/translation/patterns/test-strategy-translation.md",
+            "project/translation/patterns/known-failing-ledger.md",
+            "project/translation/patterns/port-pipeline-stages.md",
+            "project/translation/patterns/port-phase-sizing.md",
+            "project/translation/patterns/shared-registration-census.md",
+            "project/translation/patterns/shell-native-seam.md",
+            "project/translation/standards/module-map-schema.md"
+          ]
+        }
+      },
+      "loaded_at": "2026-12-27T09:29:09Z",
+      "source_content_digest": "v1:8caf696f418878af7ca1da121fa905c267e86adaca6dbb028465f3560d4e1776",
+      "source_git_head": "248d70ca8eed4cb57d087a29305f464b236fada8",
+      "installed_files": [
+        ".claude/agents/port-research-agent.md",
+        ".claude/agents/port-implementation-agent.md",
+        ".claude/skills/skill-port-research/SKILL.md",
+        ".claude/skills/skill-port-implementation/SKILL.md",
+        ".claude/context/project/translation/README.md",
+        ".claude/context/project/translation/domain/argument-parsing.md",
+        ".claude/context/project/translation/domain/exit-code-conventions.md",
+        ".claude/context/project/translation/domain/flock-to-typed-lock.md",
+        ".claude/context/project/translation/domain/jq-to-typed-data.md",
+        ".claude/context/project/translation/domain/subprocess-policy.md",
+        ".claude/context/project/translation/patterns/known-failing-ledger.md",
+        ".claude/context/project/translation/patterns/port-phase-sizing.md",
+        ".claude/context/project/translation/patterns/port-pipeline-stages.md",
+        ".claude/context/project/translation/patterns/shared-registration-census.md",
+        ".claude/context/project/translation/patterns/shell-native-seam.md",
+        ".claude/context/project/translation/patterns/test-strategy-translation.md",
+        ".claude/context/project/translation/standards/module-map-schema.md",
+        ".claude/context/contracts/port-equivalence-case-list.md",
+        ".claude/scripts/translation-verify.sh",
+        ".claude/scripts/tests/test-translation-verify.sh",
+        ".claude/scripts/port-case-list-validate.sh",
+        ".claude/scripts/tests/test-port-case-list-validate.sh",
+        ".claude/scripts/port-layering-lint.sh",
+        ".claude/scripts/tests/test-port-layering-lint.sh",
+        ".claude/extensions/translation/manifest.json"
+      ],
+      "status": "active",
+      "version": "1.0.0",
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/translation",
+      "installed_dirs": []
     },
     "sapience": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
-      "loaded_at": "2026-12-27T02:13:09Z",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "SessionEnd": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
+                        "async": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              "UserPromptSubmit": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
+                        "timeout": 3
+                      }
+                    ]
+                  }
+                ]
+              },
+              "SessionStart": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "Stop": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
+                        "timeout": 10
+                      }
+                    ]
+                  }
+                ]
+              },
+              "PreToolUse": {
+                "type": "hook_merged",
+                "items": [],
+                "hook_items": []
+              }
+            }
+          },
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__sapience__sapience",
+                  "mcp__sapience__sapience_search",
+                  "mcp__sapience__sapience_briefing",
+                  "mcp__sapience__sapience_context",
+                  "mcp__sapience__sapience_ask",
+                  "mcp__sapience__sapience_outstanding",
+                  "mcp__sapience__sapience_papers"
+                ]
+              }
+            }
+          }
+        },
         "index": {
           "paths": [
             "project/sapience/README.md",
@@ -1807,94 +2265,11 @@
             "project/sapience/domain/linked-repo-write-policy.md",
             "project/sapience/domain/collaborator-setup.md"
           ]
-        },
-        "settings": {
-          "hooks": {
-            "children": {
-              "SessionEnd": {
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
-                        "async": true,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "appended"
-              },
-              "UserPromptSubmit": {
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
-                        "timeout": 3,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "appended"
-              },
-              "SessionStart": {
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true",
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "appended"
-              },
-              "PreToolUse": {
-                "items": [],
-                "hook_items": [],
-                "type": "hook_merged"
-              },
-              "Stop": {
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
-                        "timeout": 10,
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "appended"
-              }
-            },
-            "type": "merged"
-          },
-          "permissions": {
-            "children": {
-              "allow": {
-                "items": [
-                  "mcp__sapience__sapience",
-                  "mcp__sapience__sapience_search",
-                  "mcp__sapience__sapience_briefing",
-                  "mcp__sapience__sapience_context",
-                  "mcp__sapience__sapience_ask",
-                  "mcp__sapience__sapience_outstanding",
-                  "mcp__sapience__sapience_papers"
-                ],
-                "type": "appended"
-              }
-            },
-            "type": "merged"
-          }
         }
       },
-      "installed_dirs": [],
+      "loaded_at": "2026-12-27T09:29:08Z",
       "source_content_digest": "v1:cc02ffdb10acb4dd7d59eb3613799607331acc338f6d52b7e4e0101776946f70",
+      "source_git_head": "15efab733b02133b4827b5f05a2f4e71ccb79a6f",
       "installed_files": [
         ".claude/commands/sapience.md",
         ".claude/rules/sapience-write-path.md",
@@ -1934,270 +2309,27 @@
         ".claude/hooks/sapience-mcp-register-project.sh",
         ".claude/extensions/sapience/manifest.json"
       ],
-      "source_git_head": "15efab733b02133b4827b5f05a2f4e71ccb79a6f",
       "status": "active",
-      "data_skeleton_files": []
-    },
-    "git": {
       "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
-      "loaded_at": "2026-12-27T02:13:09Z",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "contracts/slice-greenness-check.md",
-            "contracts/slice-ci-tracker.md",
-            "contracts/slice-landing-modes.md"
-          ]
-        },
-        "settings": {
-          "hooks": {
-            "children": {
-              "UserPromptSubmit": {
-                "items": [],
-                "hook_items": [
-                  {
-                    "matcher": "*",
-                    "hook": {
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh",
-                      "type": "command"
-                    }
-                  }
-                ],
-                "type": "hook_merged"
-              }
-            },
-            "type": "merged"
-          }
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:c2c4658f2d6eff54020e94a77c157f0d09f323916a473a2be13d4a3a48621b4d",
-      "installed_files": [
-        ".claude/commands/slice.md",
-        ".claude/commands/please.md",
-        ".claude/commands/tag.md",
-        ".claude/skills/skill-tag/SKILL.md",
-        ".claude/context/contracts/slice-greenness-check.md",
-        ".claude/context/contracts/slice-ci-tracker.md",
-        ".claude/context/contracts/slice-landing-modes.md",
-        ".claude/scripts/slice-series.sh",
-        ".claude/scripts/slice-greenness.sh",
-        ".claude/scripts/slice-gate-forecast.sh",
-        ".claude/scripts/slice-ci-tracker.sh",
-        ".claude/scripts/tests/test-slice-series.sh",
-        ".claude/scripts/tests/test-slice-greenness.sh",
-        ".claude/scripts/tests/test-slice-gate-forecast.sh",
-        ".claude/scripts/tests/test-slice-ci-tracker.sh",
-        ".claude/scripts/tests/test-please-grant.sh",
-        ".claude/hooks/please-grant.sh",
-        ".claude/extensions/git/manifest.json"
-      ],
-      "source_git_head": "c53fb6e068e71afb72e5004051f30766a07d089e",
-      "status": "active",
-      "data_skeleton_files": []
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
+      "installed_dirs": []
     },
-    "solver": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
-      "loaded_at": "2026-12-27T02:13:10Z",
+    "lean": {
+      "data_skeleton_files": [],
       "merged_sections": {
-        "index": {
-          "paths": [
-            "project/solver/domain/solver-apis.md",
-            "project/solver/domain/smt-patterns.md",
-            "project/solver/domain/backend-selection.md",
-            "project/solver/patterns/constraint-generation.md",
-            "project/solver/patterns/bitvector-operations.md",
-            "project/solver/patterns/quantifier-instantiation.md",
-            "project/solver/patterns/resource-limits.md",
-            "project/solver/domain/cloud-offload.md",
-            "project/solver/domain/offload-pricing.md",
-            "project/solver/domain/offload-authorization.md",
-            "project/solver/domain/no-offload-command-decision.md",
-            "project/solver/domain/warm-queue-collection-decision.md",
-            "project/solver/README.md"
-          ]
-        },
         "settings": {
-          "hooks": {
+          "permissions": {
             "type": "merged",
             "children": {
-              "PreToolUse": {
-                "hook_items": [],
+              "allow": {
+                "type": "appended",
                 "items": [
-                  {
-                    "matcher": "Bash|mcp__lean-lsp__.*",
-                    "hooks": [
-                      {
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-local-solve.sh",
-                        "type": "command"
-                      }
-                    ]
-                  }
-                ],
-                "type": "hook_merged"
-              },
-              "UserPromptSubmit": {
-                "hook_items": [
-                  {
-                    "matcher": "*",
-                    "hook": {
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/solve-local-grant.sh",
-                      "type": "command"
-                    }
-                  }
-                ],
-                "items": [],
-                "type": "hook_merged"
+                  "mcp__lean-lsp__*"
+                ]
               }
             }
           }
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:a186a4c7ade752d1e227215e7626bd3a2d836be210580a18c95140711c4069dc",
-      "installed_files": [
-        ".claude/agents/solver-research-agent.md",
-        ".claude/agents/solver-implementation-agent.md",
-        ".claude/skills/skill-solver-research/SKILL.md",
-        ".claude/skills/skill-solver-implementation/SKILL.md",
-        ".claude/context/project/solver/README.md",
-        ".claude/context/project/solver/domain/backend-selection.md",
-        ".claude/context/project/solver/domain/cloud-offload.md",
-        ".claude/context/project/solver/domain/no-offload-command-decision.md",
-        ".claude/context/project/solver/domain/offload-authorization.md",
-        ".claude/context/project/solver/domain/offload-policy.json",
-        ".claude/context/project/solver/domain/offload-pricing.json",
-        ".claude/context/project/solver/domain/offload-pricing.md",
-        ".claude/context/project/solver/domain/smt-patterns.md",
-        ".claude/context/project/solver/domain/solver-apis.md",
-        ".claude/context/project/solver/domain/warm-queue-collection-decision.md",
-        ".claude/context/project/solver/patterns/bitvector-operations.md",
-        ".claude/context/project/solver/patterns/constraint-generation.md",
-        ".claude/context/project/solver/patterns/quantifier-instantiation.md",
-        ".claude/context/project/solver/patterns/resource-limits.md",
-        ".claude/scripts/install-solver-offload-sweep-timer.sh",
-        ".claude/scripts/lib/local-solve-detect.py",
-        ".claude/scripts/lib/solver-offload-census-lib.sh",
-        ".claude/scripts/lib/solver-offload-cost-lib.sh",
-        ".claude/scripts/lib/solver-offload-dispose-lib.sh",
-        ".claude/scripts/lib/solver-offload-fingerprint-lib.sh",
-        ".claude/scripts/lib/solver-offload-guard-lib.sh",
-        ".claude/scripts/lib/solver-offload-memwatch-lib.sh",
-        ".claude/scripts/lib/solver-offload-notify-lib.sh",
-        ".claude/scripts/lib/solver-offload-policy-lib.sh",
-        ".claude/scripts/lib/solver-offload-provider-hetzner.sh",
-        ".claude/scripts/lib/solver-offload-provider.sh",
-        ".claude/scripts/lib/solver-offload-remote-lib.sh",
-        ".claude/scripts/lib/solver-offload-remote-probe.sh",
-        ".claude/scripts/lib/solver-offload-runstate-lib.sh",
-        ".claude/scripts/lib/solver-offload-toolchain-lib.sh",
-        ".claude/scripts/solver-offload-candidate-check.sh",
-        ".claude/scripts/solver-offload-estimate.sh",
-        ".claude/scripts/solver-offload-ledger.sh",
-        ".claude/scripts/solver-offload-preflight.sh",
-        ".claude/scripts/solver-offload-reap.sh",
-        ".claude/scripts/solver-offload-run.sh",
-        ".claude/scripts/solver-offload-snapshot.sh",
-        ".claude/scripts/solver-offload-sweep.sh",
-        ".claude/scripts/tests/fixtures/offload/batch-list-memory-hog.jsonl",
-        ".claude/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
-        ".claude/scripts/tests/fixtures/offload/map-root-only.jsonl",
-        ".claude/scripts/tests/fixtures/offload/mem-ph8-clean.log",
-        ".claude/scripts/tests/fixtures/offload/mem-ph9-thrash.log",
-        ".claude/scripts/tests/fixtures/offload/pricing-fixture.json",
-        ".claude/scripts/tests/test-guard-local-solve.sh",
-        ".claude/scripts/tests/test-solver-offload-candidate-check.sh",
-        ".claude/scripts/tests/test-solver-offload-census.sh",
-        ".claude/scripts/tests/test-solver-offload-cost.sh",
-        ".claude/scripts/tests/test-solver-offload-dispose.sh",
-        ".claude/scripts/tests/test-solver-offload-estimate.sh",
-        ".claude/scripts/tests/test-solver-offload-fingerprint.sh",
-        ".claude/scripts/tests/test-solver-offload-guard.sh",
-        ".claude/scripts/tests/test-solver-offload-ledger.sh",
-        ".claude/scripts/tests/test-solver-offload-memwatch.sh",
-        ".claude/scripts/tests/test-solver-offload-notify.sh",
-        ".claude/scripts/tests/test-solver-offload-policy.sh",
-        ".claude/scripts/tests/test-solver-offload-preflight-shape.sh",
-        ".claude/scripts/tests/test-solver-offload-provider-seam.sh",
-        ".claude/scripts/tests/test-solver-offload-replay-gate.sh",
-        ".claude/scripts/tests/test-solver-offload-run-dryrun.sh",
-        ".claude/scripts/tests/test-solver-offload-runstate.sh",
-        ".claude/scripts/tests/test-solver-offload-sweep-timer.sh",
-        ".claude/scripts/tests/test-solver-offload-sweep.sh",
-        ".claude/hooks/guard-local-solve.sh",
-        ".claude/hooks/solve-local-grant.sh",
-        ".claude/systemd/solver-offload-sweep.service",
-        ".claude/systemd/solver-offload-sweep.timer",
-        ".claude/extensions/solver/manifest.json"
-      ],
-      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
-      "status": "active",
-      "data_skeleton_files": []
-    },
-    "translation": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/translation",
-      "loaded_at": "2026-12-27T02:13:10Z",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "contracts/port-equivalence-case-list.md",
-            "project/translation/README.md",
-            "project/translation/domain/argument-parsing.md",
-            "project/translation/domain/exit-code-conventions.md",
-            "project/translation/domain/jq-to-typed-data.md",
-            "project/translation/domain/flock-to-typed-lock.md",
-            "project/translation/domain/subprocess-policy.md",
-            "project/translation/patterns/test-strategy-translation.md",
-            "project/translation/patterns/known-failing-ledger.md",
-            "project/translation/patterns/port-pipeline-stages.md",
-            "project/translation/patterns/port-phase-sizing.md",
-            "project/translation/patterns/shared-registration-census.md",
-            "project/translation/patterns/shell-native-seam.md",
-            "project/translation/standards/module-map-schema.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:8caf696f418878af7ca1da121fa905c267e86adaca6dbb028465f3560d4e1776",
-      "installed_files": [
-        ".claude/agents/port-research-agent.md",
-        ".claude/agents/port-implementation-agent.md",
-        ".claude/skills/skill-port-research/SKILL.md",
-        ".claude/skills/skill-port-implementation/SKILL.md",
-        ".claude/context/project/translation/README.md",
-        ".claude/context/project/translation/domain/argument-parsing.md",
-        ".claude/context/project/translation/domain/exit-code-conventions.md",
-        ".claude/context/project/translation/domain/flock-to-typed-lock.md",
-        ".claude/context/project/translation/domain/jq-to-typed-data.md",
-        ".claude/context/project/translation/domain/subprocess-policy.md",
-        ".claude/context/project/translation/patterns/known-failing-ledger.md",
-        ".claude/context/project/translation/patterns/port-phase-sizing.md",
-        ".claude/context/project/translation/patterns/port-pipeline-stages.md",
-        ".claude/context/project/translation/patterns/shared-registration-census.md",
-        ".claude/context/project/translation/patterns/shell-native-seam.md",
-        ".claude/context/project/translation/patterns/test-strategy-translation.md",
-        ".claude/context/project/translation/standards/module-map-schema.md",
-        ".claude/context/contracts/port-equivalence-case-list.md",
-        ".claude/scripts/translation-verify.sh",
-        ".claude/scripts/tests/test-translation-verify.sh",
-        ".claude/scripts/port-case-list-validate.sh",
-        ".claude/scripts/tests/test-port-case-list-validate.sh",
-        ".claude/scripts/port-layering-lint.sh",
-        ".claude/scripts/tests/test-port-layering-lint.sh",
-        ".claude/extensions/translation/manifest.json"
-      ],
-      "source_git_head": "248d70ca8eed4cb57d087a29305f464b236fada8",
-      "status": "active",
-      "data_skeleton_files": []
-    },
-    "lean": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
-      "loaded_at": "2026-12-27T02:13:10Z",
-      "merged_sections": {
+        },
         "index": {
           "paths": [
             "project/lean4/domain/mathlib-overview.md",
@@ -2247,23 +2379,11 @@
             "project/lean4/domain/sentence-translation-contract.md",
             "project/lean4/domain/ladder-counter-observables.md"
           ]
-        },
-        "settings": {
-          "permissions": {
-            "children": {
-              "allow": {
-                "items": [
-                  "mcp__lean-lsp__*"
-                ],
-                "type": "appended"
-              }
-            },
-            "type": "merged"
-          }
         }
       },
-      "installed_dirs": [],
+      "loaded_at": "2026-12-27T09:29:09Z",
       "source_content_digest": "v1:971949d9014664d6723cdfb46c73b3ec3c323f43bc88e78e893d0a6ad9cf6cf3",
+      "source_git_head": "b06d29dd76e7ba74d50a348ef369fdac0a88368f",
       "installed_files": [
         ".claude/agents/lean-research-agent.md",
         ".claude/agents/lean-implementation-agent.md",
@@ -2383,129 +2503,11 @@
         ".claude/hooks/lean-lsp-register-project.sh",
         ".claude/extensions/lean/manifest.json"
       ],
-      "source_git_head": "b06d29dd76e7ba74d50a348ef369fdac0a88368f",
       "status": "active",
-      "data_skeleton_files": []
-    },
-    "typescript": {
       "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/typescript",
-      "loaded_at": "2026-12-27T02:13:10Z",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/typescript/README.md",
-            "project/typescript/standards/typescript-style-guide.md",
-            "project/typescript/patterns/zod-validation-patterns.md",
-            "project/typescript/patterns/path-alias-patterns.md",
-            "project/typescript/domain/tsconfig-reference.md",
-            "project/typescript/domain/module-systems.md",
-            "project/typescript/tools/tsc-cli-guide.md",
-            "project/typescript/tools/package-manager-detection.md",
-            "contracts/typescript-adversarial-verification.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:b5fcbb35cf272bd12cffe670ac8cf7ed1993a8e84af3818dd5567ff2c89f7089",
-      "installed_files": [
-        ".claude/agents/typescript-research-agent.md",
-        ".claude/agents/typescript-implementation-agent.md",
-        ".claude/rules/typescript-rules.md",
-        ".claude/skills/skill-typescript-research/SKILL.md",
-        ".claude/skills/skill-typescript-implementation/SKILL.md",
-        ".claude/context/project/typescript/README.md",
-        ".claude/context/project/typescript/domain/module-systems.md",
-        ".claude/context/project/typescript/domain/tsconfig-reference.md",
-        ".claude/context/project/typescript/patterns/path-alias-patterns.md",
-        ".claude/context/project/typescript/patterns/zod-validation-patterns.md",
-        ".claude/context/project/typescript/standards/typescript-style-guide.md",
-        ".claude/context/project/typescript/tools/package-manager-detection.md",
-        ".claude/context/project/typescript/tools/tsc-cli-guide.md",
-        ".claude/context/contracts/typescript-adversarial-verification.md",
-        ".claude/scripts/tests/test-typescript-verify.sh",
-        ".claude/scripts/typescript-verify.sh",
-        ".claude/extensions/typescript/manifest.json"
-      ],
-      "source_git_head": "a83b07145d3a1587d162813b4e7abd49b3ffa07b",
-      "status": "active",
-      "data_skeleton_files": []
-    },
-    "nvim": {
-      "version": "1.0.0",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
-      "loaded_at": "2026-12-27T02:13:09Z",
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/neovim/README.md",
-            "project/neovim/domain/lua-patterns.md",
-            "project/neovim/domain/neovim-api.md",
-            "project/neovim/domain/plugin-ecosystem.md",
-            "project/neovim/domain/lsp-overview.md",
-            "project/neovim/patterns/autocommand-patterns.md",
-            "project/neovim/patterns/ftplugin-patterns.md",
-            "project/neovim/patterns/keymap-patterns.md",
-            "project/neovim/patterns/plugin-spec.md",
-            "project/neovim/patterns/merge-tracking-contract.md",
-            "project/neovim/standards/lua-style-guide.md",
-            "project/neovim/standards/testing-patterns.md",
-            "project/neovim/templates/ftplugin-template.md",
-            "project/neovim/templates/plugin-template.md",
-            "project/neovim/tools/lazy-nvim-guide.md",
-            "project/neovim/tools/telescope-guide.md",
-            "project/neovim/tools/treesitter-guide.md",
-            "project/neovim/standards/box-drawing-guide.md",
-            "project/neovim/standards/documentation-policy.md",
-            "project/neovim/standards/emoji-policy.md",
-            "project/neovim/standards/lua-assertion-patterns.md",
-            "project/neovim/hooks/wezterm-integration.md",
-            "project/neovim/guides/neovim-integration.md",
-            "project/neovim/guides/tts-stt-integration.md",
-            "project/neovim/domain/extension-deploy-modes.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:cfbd1accd531250d8bd3a0b2fa0ca6975005237ef88404e67d795f26acb76627",
-      "installed_files": [
-        ".claude/agents/neovim-research-agent.md",
-        ".claude/agents/neovim-implementation-agent.md",
-        ".claude/rules/neovim-lua.md",
-        ".claude/skills/skill-neovim-research/SKILL.md",
-        ".claude/skills/skill-neovim-implementation/SKILL.md",
-        ".claude/context/project/neovim/README.md",
-        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
-        ".claude/context/project/neovim/domain/lsp-overview.md",
-        ".claude/context/project/neovim/domain/lua-patterns.md",
-        ".claude/context/project/neovim/domain/neovim-api.md",
-        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
-        ".claude/context/project/neovim/guides/neovim-integration.md",
-        ".claude/context/project/neovim/guides/tts-stt-integration.md",
-        ".claude/context/project/neovim/hooks/wezterm-integration.md",
-        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
-        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
-        ".claude/context/project/neovim/patterns/keymap-patterns.md",
-        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
-        ".claude/context/project/neovim/patterns/plugin-spec.md",
-        ".claude/context/project/neovim/standards/box-drawing-guide.md",
-        ".claude/context/project/neovim/standards/documentation-policy.md",
-        ".claude/context/project/neovim/standards/emoji-policy.md",
-        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
-        ".claude/context/project/neovim/standards/lua-style-guide.md",
-        ".claude/context/project/neovim/standards/testing-patterns.md",
-        ".claude/context/project/neovim/templates/ftplugin-template.md",
-        ".claude/context/project/neovim/templates/plugin-template.md",
-        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
-        ".claude/context/project/neovim/tools/telescope-guide.md",
-        ".claude/context/project/neovim/tools/treesitter-guide.md",
-        ".claude/scripts/nvim-context.sh",
-        ".claude/extensions/nvim/manifest.json"
-      ],
-      "source_git_head": "82b5d314b23bfc77a19ce992c8a80c32b1ae0c05",
-      "status": "active",
-      "data_skeleton_files": []
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
+      "installed_dirs": []
     }
   },
-  "integration_branch": "master"
+  "version": "1.0.0"
 }

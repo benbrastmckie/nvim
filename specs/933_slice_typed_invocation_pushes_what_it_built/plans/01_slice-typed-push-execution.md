@@ -305,41 +305,41 @@ test-slice-series.sh`.
 
 ---
 
-### Phase 3: Rule, contract and registration text, then the redeploy [NOT STARTED]
+### Phase 3: Rule, contract and registration text, then the redeploy [COMPLETED]
 
 **Goal**: Every document that states what `--stack` pushes, under what grant, and by whose hand
 matches the behavior Phases 1 and 2 landed; the deployed tree is regenerated from the edited
 source store.
 
 **Tasks**:
-- [ ] `pr-prohibition.md` §3: add a third scoped-exception bullet naming `push_slice_stack`, its
+- [x] `pr-prohibition.md` §3: add a third scoped-exception bullet naming `push_slice_stack`, its
       mint prefix (a typed `/slice --stack`), its single-grant (not N-per-prompt) shape, and its
       binding to the landing line's own live tip. Separately, re-read §5's `/slice` paragraph
       against the new behavior and record a stated conclusion about whether its sentences still
       hold.
-- [ ] `push-consent-relay.md`: add `push_slice_stack` to the "Generalizes to Every Grant Class"
+- [x] `push-consent-relay.md`: add `push_slice_stack` to the "Generalizes to Every Grant Class"
       enumeration. No mechanism change and no new section — that document's own thesis is that the
       relay needs no per-class special case.
-- [ ] `please.md`: add one short note that the landing push of an in-flight stack-mode series is
+- [x] `please.md`: add one short note that the landing push of an in-flight stack-mode series is
       authorized by typing `/slice --stack`, and that `/please push <remote> <branch>` remains
       available and unchanged for every other branch push.
-- [ ] `slice-landing-modes.md`'s `--stack` table: rewrite the "Who pushes it" and "Under what
+- [x] `slice-landing-modes.md`'s `--stack` table: rewrite the "Who pushes it" and "Under what
       grant" rows (both currently assert the operator pushes by hand under the existing closed
       `push_branch` class, with "No new class"), re-check the "How many typed lines per series"
       row against the new flow, and re-word the "Why no force push can arise" paragraph where it
       rests on "the command pushes nothing itself".
-- [ ] `git/README.md`: correct the "Landing Modes" section (`--stack` no longer "push nothing ...
+- [x] `git/README.md`: correct the "Landing Modes" section (`--stack` no longer "push nothing ...
       and end with one typed push line for the target"; `--stack` no longer "needs no grant class
       of its own") and the `hooks/please-grant.sh` bullet's parenthetical, which enumerates the
       mint prefixes and omits `/slice --stack`.
-- [ ] Registration-description review, with a STATED CONCLUSION for each rather than a default
+- [x] Registration-description review, with a STATED CONCLUSION for each rather than a default
       assumption: `agent-system/extensions/git/index-entries.json`'s `summary` for
       `contracts/slice-landing-modes.md` (it enumerates the per-mode "what is pushed, by whom,
       under what grant" answers this phase rewrites) and
       `agent-system/extensions/core/index-entries.json`'s `summary` for
       `standards/push-consent-relay.md`. Both are read against the new content before any
       "no registration change required" is recorded.
-- [ ] Redeploy: `bash .claude/scripts/deploy-headless.sh`, which also auto-repairs each edited
+- [x] Redeploy: `bash .claude/scripts/deploy-headless.sh`, which also auto-repairs each edited
       context file's derived `line_count` in `index-entries.json`.
 
 **Timing**: 1.5 hours

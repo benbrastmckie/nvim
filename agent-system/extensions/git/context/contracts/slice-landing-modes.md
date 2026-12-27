@@ -115,9 +115,9 @@ work ref mid-run changes nothing about an already-approved series. `status`, `ne
 | Question | Answer |
 |---|---|
 | What is pushed | The TARGET branch, once, for the whole series. No slice branch is ever pushed. |
-| Who pushes it | The operator, by typing the one printed `/please push <remote> <target-branch>` line. The command pushes nothing itself. |
-| Under what grant | The existing closed `push_branch` class, minted by a typed `/please push <remote> <branch>`. No new class: the ref is an ordinary branch name with no `src:dst` colon in it. |
-| How many typed lines per series | ONE. |
+| Who pushes it | The command itself, inside the NEXT typed `/slice --stack` invocation — the one that follows the build invocation which just advanced the target. |
+| Under what grant | A dedicated `push_slice_stack` class, minted only by a typed `/slice --stack` (the ref is an ordinary branch name with no `src:dst` colon in it, which is why no wildcard-pattern class was needed here, unlike `push_slice_series`). |
+| How many typed lines per series | ONE — `/slice --stack` itself, run again after the build, which mints the grant and performs the push in that same invocation. |
 | What marks a slice merged | `reconcile`'s content test: the slice's declared paths are byte-identical at the target. With a local ref present the test runs at the slice's own built commit (`via=ref`); with no local ref it runs at the work ref over the same pathspec set (`via=content`). |
 | Requests opened | None. The reviewer pool, the per-slice body gate, and the base-retarget step are all unreachable in this mode. |
 
@@ -136,8 +136,10 @@ whole chain has landed.
 
 **Why no force push can arise.** Not because anything withholds a stacked base — the gate that
 did that produced exactly one landed slice per invocation and is gone — but because the mode
-pushes no slice branch at all. There is no remote slice ref whose history a rebuilt predecessor
-could diverge from.
+pushes no slice branch at all, whoever or whatever performs the one push it does make. There is
+no remote slice ref whose history a rebuilt predecessor could diverge from, and the
+`push_slice_stack` grant itself is frozen at `FORCE="0"` at mint time, so even that one push
+(the target) is never force-authorizable.
 
 **The once-per-series merge-up.** A stack landing puts a new commit on the target that is a
 content subset of the work ref and NOT in its ancestry, so `check`'s ancestry test refuses
@@ -160,9 +162,9 @@ normally is. A target already an ancestor of the work ref is a reported no-op th
 | Question | Answer |
 |---|---|
 | What is pushed | Every ready slice's own branch, `slice/<series_id>/<id>`. The target is never pushed by `/slice`. |
-| Who pushes it | The operator, by typing the printed lines. The command pushes nothing itself. |
+| Who pushes it | The command itself, inside the NEXT typed `/slice --pr` invocation — the one that follows the build invocation which minted this grant. |
 | Under what grant | The series-scoped `push_slice_series` class, minted by a typed `/slice --pr`. |
-| How many typed lines per series | ONE — `/slice --pr` itself, which mints one grant per unmerged slice. |
+| How many typed lines per series | ONE — `/slice --pr` itself, which mints one grant per unmerged slice and performs every one of those pushes in that same invocation. |
 | What marks a slice merged | The same `reconcile` content test as `--stack`, plus the forge's own state once a request is opened. |
 | Requests opened | One per pushed slice, in the same run. `gh pr create` / `glab mr create` are not hook-guarded, so no grant is consumed when a request is opened — the prohibition on an agent opening one holds by rule, not by hook. |
 
@@ -208,7 +210,10 @@ independent set costs none.
 
 ## What Neither Mode Does
 
-- Neither pushes anything itself. Both end with the operator holding typed lines.
+- Neither pushes anything on the SAME invocation that built it — the mint hook fires before the
+  build, so the push always waits for the next typed line. From there, each performs its own
+  push itself, under its own grant: `/slice --pr` pushes every eligible slice; `/slice --stack`
+  pushes the target once.
 - Neither merges a request, retargets one without an explicit yes, or closes one.
 - Neither rebases, restacks, or three-way-merges a slice commit. Every rebuild is a fresh overlay
   against the then-current base.

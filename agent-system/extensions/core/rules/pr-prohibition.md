@@ -66,6 +66,11 @@ mints `push_slice_series` — one grant per unmerged slice of one in-flight seri
 non-force pushes matching that series' own `slice/<series_id>/*` pattern. See the git
 extension's `context/contracts/slice-landing-modes.md`.
 
+**Third scoped exception**: user-invoked `/slice --stack` (`please-grant.sh`'s fifth mint
+prefix) mints `push_slice_stack` — exactly ONE non-force grant, bound to the landing line's own
+target branch at its live tip when minted. See the git extension's
+`context/contracts/slice-landing-modes.md`.
+
 ### 4. Submitting or Altering a Review or Comment
 
 Agents MUST NOT submit a pull-request review, a pull-request comment, or an issue comment:
@@ -102,7 +107,8 @@ Agents MUST NOT invoke the `/slice` command. The `/slice` command may only be in
 
 A typed `/slice --pr`'s pushes need a grant (§3); its opens need none (`gh pr create` is not
 hook-guarded) — a fact about the enforcement surface, not an exemption: §1 holds by rule.
-`--stack` pushes no slice branch and opens nothing.
+`--stack` pushes no slice branch and opens nothing, but its one landing push (the target) needs
+a grant too (§3's third scoped exception), enforced the same way.
 
 ## Required Behavior
 

@@ -25,8 +25,8 @@ Nothing in this mechanism is push-specific in its mechanics: a dispatched agent'
 call `AskUserQuestion` or mint a grant itself holds identically whatever class the sanctioned
 endpoint needs, and `/please`'s own mint path (`hooks/please-grant.sh`) is the same single
 literal-human-prompt-submission channel for every grant class it recognizes — `push_branch`/
-`push_tag`, the series-scoped `push_slice_series` class, the six destructive classes,
-`gh_review`, the open `git_command` class, and the
+`push_tag`, the series-scoped `push_slice_series` class, the single-grant `push_slice_stack`
+class, the six destructive classes, `gh_review`, the open `git_command` class, and the
 `merge`/`base_retarget`/`delete_merged_branch`/`close_without_merging` remote-write classes
 alike.
 

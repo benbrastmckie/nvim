@@ -5,7 +5,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Repo-agnostic per-slice greenness facility: memoization-over-distinct-commits model and why a single global baseline is wrong rather than merely more expensive, the three-way classification (baseline/new-regression/undeclared-dependency) and its checking order, the undeclared-dependency glob-match heuristic and both of its failure directions, the reported-only depends_on resolution, the skipped-no-command posture as a deliberate divergence from the batch gate stage's verify-deploy.sh default, the durable cache's location/key/command-string invalidation, and the worktree-teardown and bounded-timeout disciplines",
-      "line_count": 186,
+      "line_count": 187,
       "keywords": [
         "slice-greenness",
         "closing_gate",
@@ -54,8 +54,8 @@
       "path": "contracts/slice-landing-modes.md",
       "domain": "core",
       "subdomain": "contracts",
-      "summary": "The landing model both /slice modes implement, stated once: the flag-versus-stored-value table (--stack vs \"squash\", and why changing the stored value would brick every pre-rename document), what the two modes share (an identical tree cut, all-ready candidate evaluation, and the pinned work commit check/build resolve before the moving tip), and a per-mode answer to what is pushed, by whom, under what grant, how many typed lines per series, and what marks a slice merged. For --stack: the compare-and-swap local target advance with its three named refusals (worktree-checked-out, non-fast-forward, concurrent move), why no force push can arise (the mode pushes no slice branch, not that anything withholds a stacked base), and the once-per-series tree-preserving merge-up that replaces the per-landing hand merge. For --pr: the series-scoped push_slice_series grant class, why a push_branch wildcard could never have minted, why the grant binds to the pin rather than HEAD, why N grants from one prompt is still one authorization, why the per-grant REQUEST_TEXT ordinal is load-bearing for HMAC distinctness, the force and pattern bounds, the per-class freshness window, and the base_slice retarget cost a dependent chain carries. Also documents the keyed remembered-mode record: specs/.orchestration/slice-landing-mode.json's two independent stores (the legacy top-level mode key and a per-landing-line lines map keyed \"<work ref>|<remote>/<branch>\"), and landing-mode get's four-step resolution order (last-used, declared, last-used-legacy, default) that lets a pr series against one target and a squash series against another coexist from the same work ref. Also documents how a multi-landing-line-aware /slice finds \"the\" in-flight series before a target is chosen -- enumerating the declared landing_lines array, probing each (remote, branch) pair with series-find, the fail-open degrade to single-match detection for an undeclaring repository -- and that the series-lock refusal keys on the (work ref, target) survivor, never on the work ref alone.",
-      "line_count": 216,
+      "summary": "The landing model both /slice modes implement, stated once: the flag-versus-stored-value table (--stack vs \"squash\", and why changing the stored value would brick every pre-rename document), what the two modes share (an identical tree cut, all-ready candidate evaluation, and the pinned work commit check/build resolve before the moving tip), and a per-mode answer to what is pushed, by whom, under what grant, how many typed lines per series, and what marks a slice merged. For --stack: the dedicated push_slice_stack grant class (one non-force grant bound to the target's own live tip, minted only by a typed /slice --stack), the compare-and-swap local target advance with its three named refusals (worktree-checked-out, non-fast-forward, concurrent move), why no force push can arise (the mode pushes no slice branch, not that anything withholds a stacked base), and the once-per-series tree-preserving merge-up that replaces the per-landing hand merge. For --pr: the series-scoped push_slice_series grant class, why a push_branch wildcard could never have minted, why the grant binds to the pin rather than HEAD, why N grants from one prompt is still one authorization, why the per-grant REQUEST_TEXT ordinal is load-bearing for HMAC distinctness, the force and pattern bounds, the per-class freshness window, and the base_slice retarget cost a dependent chain carries. Also documents the keyed remembered-mode record: specs/.orchestration/slice-landing-mode.json's two independent stores (the legacy top-level mode key and a per-landing-line lines map keyed \"<work ref>|<remote>/<branch>\"), and landing-mode get's four-step resolution order (last-used, declared, last-used-legacy, default) that lets a pr series against one target and a squash series against another coexist from the same work ref. Also documents how a multi-landing-line-aware /slice finds \"the\" in-flight series before a target is chosen -- enumerating the declared landing_lines array, probing each (remote, branch) pair with series-find, the fail-open degrade to single-match detection for an undeclaring repository -- and that the series-lock refusal keys on the (work ref, target) survivor, never on the work ref alone.",
+      "line_count": 221,
       "keywords": [
         "slice-landing-modes",
         "stack-mode",
@@ -63,7 +63,8 @@
         "merge-up",
         "target-advance",
         "pinned-work-commit",
-        "landing-line"
+        "landing-line",
+        "push-slice-stack"
       ],
       "topics": [
         "contracts",
