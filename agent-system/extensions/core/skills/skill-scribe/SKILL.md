@@ -23,10 +23,11 @@ without running anything.
 
 ### Mode A: `/scribe N` (run the pass for one task)
 
-1. **Resolve the task.** Look up task `N` in `specs/state.json`:
+1. **Resolve the task.** Look up task `N` in `specs/state.json` via the shared lookup library
+   (`task_lookup_entry`), never a hand-rolled `.active_projects[] | select(...)` filter:
    ```bash
-   task_data=$(jq -r --argjson num "$N" \
-     '.active_projects[] | select(.project_number == $num)' specs/state.json)
+   source .claude/scripts/lib/task-lookup-lib.sh
+   task_data=$(task_lookup_entry "$N" specs/state.json)
    [ -n "$task_data" ] || { echo "Error: Task $N not found in state.json."; exit 0; }
    project_name=$(echo "$task_data" | jq -r '.project_name')
    padded_num=$(printf "%03d" "$N")

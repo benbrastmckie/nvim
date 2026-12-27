@@ -62,3 +62,49 @@ Per the Batch Gate Deferral directive, each later phase of this plan runs
 (or the phase's own declared narrower suite run) rather than the unscoped full sweep, and
 records that scoped result in its own verification notes. See each phase's commit/handoff notes
 for its own scoped-discharge record.
+
+## Post-Change Measurement (Phase 5)
+
+`bash .claude/scripts/deploy-headless.sh` was run at the end of Phase 5, after every source-store
+edit for this task had landed (per the Deploy Ordering section). The deploy itself landed on the
+first attempt; the fast-gate verification found 3 findings on the first pass, all attributable to
+this task's own new content:
+
+1. `check-extension-docs.sh`: `/scribe` listed in core's `manifest.json` `provides.commands` but
+   not mentioned in `agent-system/extensions/core/README.md` — fixed by adding a `/scribe` row to
+   README.md's command table, Agents table, and the directory-tree file-count comments.
+2. `lint-task-lookup-adoption.sh`: `skills/skill-scribe/SKILL.md`'s Mode A step 1 used a
+   hand-rolled `.active_projects[] | select(.project_number == $num)` filter instead of the
+   shared `task_lookup_entry` helper — fixed by sourcing `lib/task-lookup-lib.sh` and calling
+   `task_lookup_entry` directly (which also gains archive-fallback lookup for free).
+3. Gate 20 (orchestrator context budget lock): the eager-load total grew from 83,303 B to
+   83,513 B (113 B over the then-current 83,400 B `baseline_bytes`), attributable to the new
+   `/scribe` command-table row and `skill-scribe | scribe-agent` row added to
+   `merge-sources/claudemd.md` in Phase 2 — necessary, non-duplicative new content documenting a
+   brand-new, always-on command surface. No further redistributable bloat was found (a single
+   table row per table is already each addition's minimal form). Reviewed, dated baseline move
+   recorded in `context/config/orchestrator-context-budget.json`'s `eager_load.note`:
+   83,513 B rounded up to the next 100 B = `baseline_bytes: 83600`.
+
+After all three fixes landed and `deploy-headless.sh` was re-run, the fast-gate verification
+reported:
+
+```
+[verify-deploy] corpus: scripts=362 lines=160244 test_suites=310 test_lines=180060 md_files=1031 md_lines=251952 cost_per_assertion_ms=83.4 untracked=0
+[verify-deploy] PASS -- 43 check(s), 0 failure(s)
+[deploy-headless] Verification passed.
+[deploy-headless] RESULT=landed_verify_clean
+```
+
+**Comparison against the Phase 1 record**: Phase 1's own unscoped run was mechanically DEFERRED
+(exit 3) with no per-gate baseline to compare against — there is no separately-captured
+pre-edit full-sweep snapshot for this task's own batch-gate stage to diff against, as that
+section already explained. What this Phase 5 measurement DOES establish: the fast-gate subset
+(43 checks; shell test suites deferred per `deploy-headless.sh`'s own note) is fully green with
+every one of this task's own source-store edits landed, and the three findings this task's own
+new content introduced were each identified, fixed, and are no worse than clean — "no worse than
+baseline" is satisfied for the fast-gate subset by construction (0 failures). The complete gate
+set (full `verify-deploy.sh`, including shell test suites) remains deferred to the
+once-per-invocation batch-gate stage at the end of this `/orchestrate` run, per the dispatch's own
+Batch Gate Deferral directive, and its result will be attributed back to this task via its own
+`modified_files`.

@@ -297,17 +297,23 @@ exercised by their own direct run, which the selector maps to real covering suit
 
 ---
 
-### Phase 5: Redeploy and Close Against the Phase 1 Baseline [NOT STARTED]
+### Phase 5: Redeploy and Close Against the Phase 1 Baseline [COMPLETED]
 
 **Goal**: The deployed tree matches the source store and the full gate set is no worse than the
 Phase 1 measurement.
 
 **Tasks**:
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
       600000), clearing both this task's edits and the `core`/`git` staleness it inherited.
-- [ ] Confirm the generated `.claude/CLAUDE.md` carries the two new rows, and
+      *(completed: 2 deploy runs -- the first landed clean but fast-gate verification found 3
+      findings, all attributable to this task's own new content, see records/verify-deploy-
+      baseline.md's Post-Change Measurement section; fixed each and re-ran, landed_verify_clean)*
+- [x] Confirm the generated `.claude/CLAUDE.md` carries the two new rows, and
       `.claude/context/index.json` the contingency note's entry if Phase 3 wrote one.
-- [ ] Record the post-change gate outcome beside the Phase 1 baseline in the same record file.
+      *(completed: both new rows confirmed present in the deployed .claude/CLAUDE.md; no
+      contingency note was written in Phase 3, so index.json needs no corresponding entry)*
+- [x] Record the post-change gate outcome beside the Phase 1 baseline in the same record file.
+      *(completed; see records/verify-deploy-baseline.md's Post-Change Measurement section)*
 
 **Timing**: 1 hour
 
