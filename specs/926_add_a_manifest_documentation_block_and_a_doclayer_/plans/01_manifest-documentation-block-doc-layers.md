@@ -112,8 +112,10 @@ schema-validation rule in `check-extension-docs.sh`.
       discovered during manual smoke testing that `IFS=$'\t' read` squeezes consecutive
       mid-line empty fields, which would otherwise misalign `trigger`; shellcheck clean,
       smoke-tested against a fixture manifest)*
-- [ ] Register the library: add `lib/doc-layers-lib.sh` at its alphabetical position in
+- [x] Register the library: add `lib/doc-layers-lib.sh` at its alphabetical position in
       `agent-system/extensions/core/manifest.json`'s `provides.scripts`.
+      *(completed: inserted between `lib/derived-artifact-probe-lib.sh` and
+      `lib/engine-written-state-paths-lib.sh`)*
 - [ ] Write `agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh`, modelled on
       `test-dependency-liveness-lib.sh` (`common_test_resolve_subject` with `source-store` mode,
       `mktemp -d` fixture root with an `EXIT` trap). Cover: resolution across a fixture

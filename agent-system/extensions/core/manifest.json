@@ -153,6 +153,7 @@
       "lib/deploy-freshness-lib.sh",
       "lib/deploy-ledger-lib.sh",
       "lib/derived-artifact-probe-lib.sh",
+      "lib/doc-layers-lib.sh",
       "lib/engine-written-state-paths-lib.sh",
       "lib/extension-install-lib.sh",
       "lib/file-scope-overlap.sh",
