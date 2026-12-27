@@ -211,10 +211,12 @@ existing role, and reconcile the `line_count` surface the two context-file edits
 - [x] `agent-system/extensions/core/docs/architecture/extension-system.md`: add `documentation`
       to the `### 1. Manifest` illustrative JSON and one row to its field table.
       *(completed: JSON block re-verified to parse after the edit)*
-- [ ] `agent-system/extensions/core/context/standards/documentation-standards.md`: a short
+- [x] `agent-system/extensions/core/context/standards/documentation-standards.md`: a short
       pointer subsection near `## Directory Purpose` stating that an extension declares
       documentation ownership via the manifest's `documentation` block, pointing at
       `creating-extensions.md` rather than restating the schema.
+      *(completed: "### Declaring Documentation Ownership" added after the Key Differences
+      table, before "## Cross-References")*
 - [ ] Regenerate the coupled line-count surface in this same phase:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, which
       updates `agent-system/extensions/core/index-entries.json`'s `line_count` for the two

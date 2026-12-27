@@ -292,6 +292,15 @@ AI agent knowledge and operational standards.
 | Navigation | README required | README optional |
 | Updates | User-driven | System-driven |
 
+### Declaring Documentation Ownership
+
+An extension declares which `docs/` and `context/` surfaces it owns -- beyond the `docs/` vs.
+`context/` convention above -- via its manifest's `documentation` block, a resolve-ALL
+declaration of "layers" (paths, the standard governing them, and an optional lint/check
+command) that `scripts/lib/doc-layers-lib.sh` resolves into a per-repository registry. See
+[Creating Extensions](../../docs/guides/creating-extensions.md#documentation-layers) for the
+full schema; this standard does not restate it.
+
 ## Cross-References
 
 ### Internal Links
