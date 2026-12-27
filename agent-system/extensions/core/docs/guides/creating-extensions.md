@@ -1107,6 +1107,137 @@ requires.
 
 ---
 
+## Documentation Layers
+
+Extensions can declare which documentation surfaces they own -- a "layer" names a set of paths,
+the standard that governs them, and (optionally) a lint/check command and the changed paths that
+make the layer due for reconciliation. This is the seam `scripts/lib/doc-layers-lib.sh` resolves
+into a registry: core is always a participant (it declares five base layers of its own, below),
+and a loaded extension only ever ADDS layers -- there is no precedence question to settle the
+way routing-agent assignment has one.
+
+The declaration follows the same precedent as the `observers` block above: it is read at run
+time from the DEPLOYED, loaded-only tree
+(`${ROUTE_MANIFEST_ROOT:-.claude}/extensions/*/manifest.json`), so "a consumer repository's
+registry lists a layer only while that extension is loaded" falls out of the existing loader
+mechanism with no new merge target. In-source comments, script headers, and docstrings are OUT
+OF SCOPE as layers -- a layer always names a FILE or a set of files, never a location inside one.
+
+### Documentation Schema
+
+Add a `documentation` object to your manifest, modeled on `observers`:
+
+```json
+{
+  "name": "your-domain",
+  ...
+  "documentation": {
+    "your-domain-docs": {
+      "paths": ["docs/**"],
+      "relative_to": "source_store",
+      "standard": "context/standards/documentation-standards.md",
+      "lint": "scripts/your-doc-lint.sh",
+      "lint_tier": "advisory",
+      "trigger": ["docs/architecture/**"]
+    }
+  }
+}
+```
+
+- `paths` is REQUIRED: an array of the globs or literal paths this layer covers.
+- `relative_to` is REQUIRED: `"repo"` (paths are relative to the consuming repository, e.g. a
+  `specs/**` layer) or `"source_store"` (paths are relative to the declaring extension's own
+  source-store directory -- the common case for `docs/**`, `context/**`, and similar surfaces).
+- `standard` is REQUIRED: a context-file path, or an array of context-file paths, governing this
+  layer. Every element must resolve to an existing file inside the DECLARING extension's own
+  source-store directory, regardless of the layer's own `relative_to` value (the standard is a
+  governing document shipped with the extension, independent of what `paths`/`trigger` are
+  relative to). An array is for the rare layer whose compliance obligation spans more than one
+  document (e.g. core's own `specs/**` layer, which names both no-citation rules it is EXEMPT
+  from, rather than one it must comply with).
+- `lint` / `lint_tier` are an OPTIONAL PAIR -- both present or both absent. `lint` names a
+  script by basename, resolved identically to the Observer Schema's own `script` field: it must
+  also appear in `provides.scripts`, or it will never deploy. `lint_tier` is `"blocking"` or
+  `"advisory"`.
+- `trigger` is OPTIONAL and defaults to `paths` when omitted. It is the set of changed paths that
+  make this layer due for reconciliation -- distinct from `paths` because a layer's own
+  covered-paths set and the set of edits that make it "due" need not be identical (the example
+  above covers all of `docs/**` but is only made due by an edit under `docs/architecture/**`).
+- Any other key is rejected by `check-extension-docs.sh`'s Rule Y.
+
+### Matching Contract
+
+`doc_layers_match()` matches a changed-path set against each resolved layer's `trigger` entries
+under bash's own `[[ path == glob ]]` matching, where `*` crosses `/` -- the same idiom
+`validate-artifact.sh`'s `coupled_generated_surfaces` consumer already uses for `trigger_glob`.
+A layer with more than one `trigger` glob matches if ANY of them matches ANY of the given
+changed paths.
+
+Unlike `routing_lookup`/`routing_lookup_flat` (first-match-wins), and like `observers`, layer
+resolution is resolve-ALL: every declared layer, across every loaded extension (core included),
+is returned by `doc_layers_resolve()`; `doc_layers_match()` then narrows that registry to the
+subset a given changed-path set makes due.
+
+### Core's Own Base Layers
+
+Core declares five layers of its own, covering documentation it already maintains without a
+declaration: the per-extension `README.md`/`EXTENSION.md` pair, `docs/**`, the context tree plus
+`index-entries.json`, the generated `CLAUDE.md` section (`merge_targets.claudemd`'s source
+file), and `specs/**` artifacts -- the one layer whose `standard` names the two rules it is
+EXEMPT from (`rules/no-task-references-in-deliverables.md`,
+`rules/no-record-versioning-in-deliverables.md`) rather than a standard it must comply with. See
+`agent-system/extensions/core/manifest.json`'s own `documentation` block for the concrete
+field values.
+
+### Example: An Extension-Owned Layer with No Lint
+
+```json
+{
+  "name": "books",
+  ...
+  "documentation": {
+    "books-manual": {
+      "paths": ["context/domain/books-manual.md"],
+      "relative_to": "source_store",
+      "standard": "context/standards/books-house-style.md"
+    }
+  }
+}
+```
+
+No `lint`/`lint_tier` pair is declared here -- this layer has no mechanical check, only a
+standard it must conform to by review. That is a valid, well-formed layer: `lint`/`lint_tier`
+are optional, and their absence is never itself a schema violation.
+
+### Adding a Documentation Block to Your Extension
+
+1. Decide which files or directories your extension owns the documentation for, and which
+   existing standard (or new one) governs each group.
+
+2. Update `manifest.json`:
+   ```json
+   {
+     "documentation": {
+       "your-domain-docs": {
+         "paths": ["docs/**"],
+         "relative_to": "source_store",
+         "standard": "context/standards/documentation-standards.md"
+       }
+     }
+   }
+   ```
+
+3. If a mechanical lint exists (or will exist) for this layer, add the `lint`/`lint_tier` pair
+   and register the lint script in `provides.scripts`.
+
+4. Verify with jq and the doc-consistency check:
+   ```bash
+   jq '.documentation' agent-system/extensions/your-domain/manifest.json
+   bash .claude/scripts/check-extension-docs.sh
+   ```
+
+---
+
 ## Troubleshooting
 
 ### Extension Not Appearing in Picker

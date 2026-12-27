@@ -192,15 +192,17 @@ the rule-letter index before editing, rather than trusting these counts.
 
 ---
 
-### Phase 2: Authoring documents and the coupled line-count surface [NOT STARTED]
+### Phase 2: Authoring documents and the coupled line-count surface [IN PROGRESS]
 
 **Goal**: State the `documentation` block in the four authoring documents, sized to each file's
 existing role, and reconcile the `line_count` surface the two context-file edits move.
 
 **Tasks**:
-- [ ] `agent-system/extensions/core/docs/guides/creating-extensions.md`: full worked section
+- [x] `agent-system/extensions/core/docs/guides/creating-extensions.md`: full worked section
       (schema, example, "Adding a documentation block to your extension" walkthrough), modelled
       on the existing Observer Schema / Example / Adding-an-Observer subsections.
+      *(completed: new "## Documentation Layers" section inserted after "Adding an Observer to
+      Your Extension", before "## Troubleshooting")*
 - [ ] `agent-system/extensions/core/context/guides/extension-development.md`: one new row in the
       Manifest Fields table (`documentation`, optional, resolve-ALL like `observers`) plus a
       one-line description pointing at `creating-extensions.md` for the schema.
