@@ -5,7 +5,7 @@
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind. A net deletion counts as progress.
   - M4: Close the commit-layer chain: which paths a commit and admission honour -- completed, ready to slice -- 2/2 tasks done -- gate not met
-  - M35: Consent gates an operator can clear without opening a terminal -- planned -- 2/3 tasks done
+  - M35: Consent gates an operator can clear without opening a terminal -- completed, ready to slice -- 3/3 tasks done -- gate not met
   - M22: What /slice still owes its operator after the first real series -- completed, ready to slice
   - M8: Delete what the agent system no longer needs -- completed, ready to slice -- gate not met
   - M5: /slice: the one path from a work branch to a stack of review pull requests -- completed, ready to slice -- gate not met
@@ -80,13 +80,6 @@
 ## M18: What the system says about its own backlog and its own docs is true
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
-
-No open batch.
-
-<a id="milestone-m35"></a>
-## M35: Consent gates an operator can clear without opening a terminal
-
-Close the two consent gates that today need a terminal to clear: a completion-consent grant that cannot be executed from the session needing it, and a landing check that refuses specs-only work in a repository whose specs tree is gitignored.
 
 No open batch.
 
@@ -165,4 +158,4 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 ## Open tasks in no batch
 
-891, 916, 924, 925, 926, 928, 929, 933
+891, 924, 925
