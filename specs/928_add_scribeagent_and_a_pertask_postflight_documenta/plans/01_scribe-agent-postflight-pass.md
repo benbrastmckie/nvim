@@ -118,29 +118,32 @@ report/plan/summary artifact — so the covering check is the `prose` row's diff
 
 ---
 
-### Phase 2: The Three Registered Artifacts [NOT STARTED]
+### Phase 2: The Three Registered Artifacts [COMPLETED]
 
 **Goal**: `scribe-agent`, `skill-scribe`, and `/scribe` exist and are registered, so Phase 3's
 aux kind can resolve `scribe-agent`'s own frontmatter `model:` and the command surface is real.
 
 **Tasks**:
-- [ ] Write `agents/scribe-agent.md` with `model: sonnet`: reconcile each due layer against the
+- [x] Write `agents/scribe-agent.md` with `model: sonnet`: reconcile each due layer against the
       standard the layer declares, run the layer's own lint, commit through
       `scripts/git-commit-scoped.sh`, write DRAFT PR-body and comment text under
       `scribe-prose.md`. State the boundaries inline — never publishes; writes only to the
       layer's declared paths; edits a `.claude/**`-resolving layer at its source store per
-      `rules/source-store-deploy-boundary.md`.
-- [ ] Write `skills/skill-scribe/SKILL.md` as the direct-execution wrapper for both modes.
-- [ ] Write `commands/scribe.md`: `/scribe N` runs the pass for one task (consuming
+      `rules/source-store-deploy-boundary.md`. *(completed)*
+- [x] Write `skills/skill-scribe/SKILL.md` as the direct-execution wrapper for both modes. *(completed)*
+- [x] Write `commands/scribe.md`: `/scribe N` runs the pass for one task (consuming
       `.scribe-pending.json` where present); bare `/scribe` reports, read-only, which declared
-      layers are stale against the working tree.
-- [ ] Register all three in core's `manifest.json` `provides.agents`/`skills`/`commands`, with no
+      layers are stale against the working tree. *(completed)*
+- [x] Register all three in core's `manifest.json` `provides.agents`/`skills`/`commands`, with no
       `routing_agents` entry — matching `roadmap-agent`/`spawn-agent`, dispatched by fixed role.
-- [ ] Add one `/scribe` row to `merge-sources/claudemd.md`'s Command Reference table and one
-      `skill-scribe | scribe-agent` row to its Skill-to-Agent Mapping table.
-- [ ] Document the `specs/{NNN}_{SLUG}/scribe/` draft contract (`scribe/pr-body.md`,
+      *(deviation: altered — provides.scripts entries for postflight-scribe-pass.sh and its test
+      file are deferred to Phase 3/Phase 4, which create those files, so manifest-sync
+      verification stays self-consistent per phase)*
+- [x] Add one `/scribe` row to `merge-sources/claudemd.md`'s Command Reference table and one
+      `skill-scribe | scribe-agent` row to its Skill-to-Agent Mapping table. *(completed)*
+- [x] Document the `specs/{NNN}_{SLUG}/scribe/` draft contract (`scribe/pr-body.md`,
       `scribe/comments/NN-{slug}.md`) in the agent file; record the `slice-series.sh` consumption
-      step as follow-up work rather than implementing it.
+      step as follow-up work rather than implementing it. *(completed)*
 
 **Timing**: 2 hours
 

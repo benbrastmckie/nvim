@@ -116,6 +116,7 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/telemetry` | `/telemetry --meta\|--review "<question>"\|--dream\|--causes` | Cross-repo improvement proposals, read-only telemetry inquiry, prompt-history themes, and a per-cause issue-ledger report |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the `roadmap_milestones`/`primary_goals` entries `specs/ROADMAP.md` renders from -- full pass with no argument, scoped to a quoted instruction otherwise |
 | `/recap` | `/recap` | Speak the latest `/orchestrate` run's recap through piper, or print it (user-only) |
+| `/scribe` | `/scribe N` / `/scribe` | Run the per-task postflight documentation pass for task N, or report read-only which declared layers are stale against the working tree |
 
 ### Batching
 
@@ -168,6 +169,7 @@ keeps only the Skill -> Agent pairing, which the harness does not provide.
 | skill-reviser | reviser-agent |
 | skill-spawn | spawn-agent |
 | skill-roadmap | roadmap-agent |
+| skill-scribe | scribe-agent |
 | skill-orchestrate | (direct execution) |
 | skill-next | (direct execution) |
 | skill-git-workflow | (direct execution) |

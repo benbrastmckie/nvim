@@ -69,6 +69,7 @@
       "reviser-agent.md",
       "roadmap-agent.md",
       "scout-agent.md",
+      "scribe-agent.md",
       "spawn-agent.md"
     ],
     "commands": [
@@ -82,6 +83,7 @@
       "review.md",
       "revise.md",
       "roadmap.md",
+      "scribe.md",
       "spawn.md",
       "task.md",
       "telemetry.md",
@@ -114,6 +116,7 @@
       "skill-refresh",
       "skill-reviser",
       "skill-roadmap",
+      "skill-scribe",
       "skill-spawn",
       "skill-status-sync",
       "skill-telemetry",
