@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase plan for task 933. Phase 1 adds the push_slice_stack grant class (PG_ACTION_CLASSES registration, a new pg_stack_target_matches helper, the /slice --stack mint arm bound to the landing line's live tip, the guard's consume fallback and remedy text) with coverage in both test-please-grant.sh and test-guard-git-push.sh. Phase 2 rewrites commands/slice.md's push steps so /slice performs and reports its own grant-covered pushes in both landing modes, never retrying with force. Phase 3 corrects the rule, consent-contract, landing-modes contract, README and two registration descriptions, then redeploys. Suite baselines were measured at the starting commit: all selector-named suites green except test-deploy-propagation.sh, which is pre-existing red and held baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md",
+      "summary": "Three-phase plan: grant class, /slice push execution, then rule/contract text and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, every edit target confirmed on disk, suite baselines measured at the starting commit; no further research, revision or division needed.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh harvests 16 declared paths including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
+      "Phase 1/2 selector suites measured at ba7dc29b218d5768aaeb2bc9c35bed0ec62665cd: 16 of 17 green, test-deploy-propagation.sh red pre-existing and held baseline-relative"
+    ]
+  },
+  "dispatch_seq": 8
+}

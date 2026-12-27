@@ -1304,7 +1304,7 @@
     {
       "project_number": 933,
       "project_name": "slice_typed_invocation_pushes_what_it_built",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Let a typed /slice push what it just built",
       "description": "A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.\n\nWHAT.\n1. A typed `/slice --pr` already mints the series-scoped `push_slice_series` grant. Add the matching class for `--stack`: one grant for a non-force push of the line's own branch, bound to the commit the invocation fast-forwarded it to.\n2. `/slice` performs the pushes under those grants in the same invocation and reports each result. A refused or non-fast-forward push is reported with its remedy and never retried with force.\n3. The force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line.\n4. The rule text and the consent contract state the new exception. The guard stays the enforcer, and nothing but a typed `/slice` mints the grant.\n\nEDIT TARGETS: agent-system/extensions/git/hooks/please-grant.sh and scripts/tests/test-please-grant.sh; agent-system/extensions/core/hooks/guard-git-push.sh; agent-system/extensions/core/rules/pr-prohibition.md; agent-system/extensions/core/context/standards/push-consent-relay.md; agent-system/extensions/git/commands/slice.md (the push step only); agent-system/extensions/git/commands/please.md.\n\nDONE WHEN: a typed `/slice --stack` ends with the line pushed and no further typed line; an agent-issued or untyped invocation mints nothing and its push is refused; a force push, and a push of any other branch, are refused under the new grant; the grant suite covers all three.\n\nRemoves: one typed line per stack landing and one per slice of a `--pr` series. Net: +120. No removal answers this need: the consent guard must stay, so the grant is added beside it.\n",
@@ -1314,13 +1314,18 @@
         916
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T07:38:46Z",
-      "session_id": "sess_1798355639_a1c239_933",
+      "last_updated": "2026-12-27T07:53:17Z",
+      "session_id": "sess_1798355639_a1c239",
       "artifacts": [
         {
           "path": "specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md",
           "type": "report",
           "summary": "Research on adding a new push-grant class for a typed /slice --stack landing push and making /slice actually execute (not just print) the pushes --pr and --stack already mint grants for; surfaces the two-invocation mint-before-build constraint, the unfiltered landing_mode series-discovery gap, the missing guard-git-push.sh remedy-text helper, and that test-guard-git-push.sh is omitted from the dispatch's own edit-target list."
+        },
+        {
+          "path": "specs/933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md",
+          "type": "plan",
+          "summary": "Three-phase plan: grant class, /slice push execution, then rule/contract text and redeploy."
         }
       ],
       "milestone_disposition": {
@@ -1339,13 +1344,22 @@
         }
       },
       "file_scope": [
-        "agent-system/extensions/git/hooks/please-grant.sh",
-        "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
-        "agent-system/extensions/core/hooks/guard-git-push.sh",
-        "agent-system/extensions/core/rules/pr-prohibition.md",
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/push-consent-relay.md",
+        "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/rules/pr-prohibition.md",
+        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/git/README.md",
+        "agent-system/extensions/git/commands/please.md",
         "agent-system/extensions/git/commands/slice.md",
-        "agent-system/extensions/git/commands/please.md"
+        "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+        "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/index-entries.json",
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "audit_verdict": {
         "proposal": {
@@ -1380,14 +1394,12 @@
         "degradations_count": 48
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Six named edit targets across two extensions (git, core) with a real dependency order -- the new ACTION_CLASS registration and mint/consume plumbing must land before commands/slice.md's push-step rewrite can rely on it, and test coverage follows both -- plus the research found the --pr side of the push-execution gap is in scope too, widening the file-level work beyond a single-area edit.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research, every edit target confirmed on disk, suite baselines measured at the starting commit; no further research, revision or division needed.",
         "evidence": [
-          "6 edit targets across agent-system/extensions/git and agent-system/extensions/core",
-          "new ACTION_CLASS (please-grant.sh mint + push-grant-lib.sh registration) must precede guard-git-push.sh's new consume fallback arm, which must precede commands/slice.md's push-step rewrite",
-          "commands/slice.md push-step rewrite now covers both --pr and --stack (wider than WHAT's four stack-focused bullets alone)",
-          "a new helper function is needed in push-grant-lib.sh with no existing analogue (stack-target remedy-text detection)",
-          "test-guard-git-push.sh coverage is an open question the plan must explicitly resolve"
+          "validate-artifact.sh: PASS, 0 warnings",
+          "plan-file-scope-harvest.sh harvests 16 declared paths including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
+          "Phase 1/2 selector suites measured at ba7dc29b218d5768aaeb2bc9c35bed0ec62665cd: 16 of 17 green, test-deploy-propagation.sh red pre-existing and held baseline-relative"
         ]
       },
       "route_verdict_history": [
@@ -1396,6 +1408,13 @@
           "phase": "research",
           "dispatch_seq": 6,
           "timestamp": "2026-12-27T07:38:11Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 8,
+          "timestamp": "2026-12-27T07:53:17Z",
           "disposition": "accepted"
         }
       ],

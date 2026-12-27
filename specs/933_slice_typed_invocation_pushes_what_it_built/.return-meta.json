@@ -1,43 +1,31 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1798355639_a1c239_933",
-  "dispatch_seq": 6,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md",
-      "summary": "Research on adding a new push-grant class for a typed /slice --stack landing push and making /slice actually execute (not just print) the pushes --pr and --stack already mint grants for; surfaces the two-invocation mint-before-build constraint, the unfiltered landing_mode series-discovery gap, the missing guard-git-push.sh remedy-text helper, and that test-guard-git-push.sh is omitted from the dispatch's own edit-target list."
+      "type": "plan",
+      "path": "specs/933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md",
+      "summary": "Three-phase plan adding the push_slice_stack grant class, making /slice execute and report its own grant-covered pushes in both landing modes, and bringing the rule/contract/registration text plus the deployed tree into line."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Six named edit targets across two extensions (git, core) with a real dependency order -- the new ACTION_CLASS registration and mint/consume plumbing must land before commands/slice.md's push-step rewrite can rely on it, and test coverage follows both -- plus the research found the --pr side of the push-execution gap is in scope too, widening the file-level work beyond a single-area edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, every edit target confirmed on disk, suite baselines measured at the starting commit; no further research, revision or division needed.",
     "evidence": [
-      "6 edit targets across agent-system/extensions/git and agent-system/extensions/core",
-      "new ACTION_CLASS (please-grant.sh mint + push-grant-lib.sh registration) must precede guard-git-push.sh's new consume fallback arm, which must precede commands/slice.md's push-step rewrite",
-      "commands/slice.md push-step rewrite now covers both --pr and --stack (wider than WHAT's four stack-focused bullets alone)",
-      "a new helper function is needed in push-grant-lib.sh with no existing analogue (stack-target remedy-text detection)",
-      "test-guard-git-push.sh coverage is an open question the plan must explicitly resolve"
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh harvests 16 declared paths including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
+      "Phase 1/2 selector suites measured at ba7dc29b218d5768aaeb2bc9c35bed0ec62665cd: 16 of 17 green, test-deploy-propagation.sh red pre-existing and held baseline-relative"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "push-grant-lib.sh's pg_grant_revoke_scoped buckets ALL non-push_slice_series action classes into one shared 'singleton' bucket -- minting any one of push_branch/push_tag/gh_review/git_command/task_status_write/merge/base_retarget/delete_merged_branch/close_without_merging/any destructive class revokes every other live grant of any OTHER class in that same bucket, not just same-class grants. This is deliberate system-wide 'at most one ad hoc grant live at a time' design, not a bug -- relevant whenever adding a new ACTION_CLASS to this hook suite.",
-      "category": "PATTERN",
-      "source_artifact": "specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["push-grant-lib", "pg_grant_revoke_scoped", "singleton bucket", "please-grant.sh", "ACTION_CLASS"]
-    },
-    {
-      "content": "hooks/please-grant.sh is a UserPromptSubmit hook: it always fires and completes BEFORE the agent's own turn (and any Bash tool call) begins. Any grant class meant to bind to a commit/state an agent action produces THIS SAME turn (e.g. a fast-forward the agent is about to perform) cannot be minted on that same typed prompt -- it can only be minted on a LATER typed prompt that reads the already-advanced state. This is why push_slice_series's design needs a 'first invocation builds and names the next line to type; second invocation mints from the now-existing document' two-step pattern, and why any new /slice-sourced grant class needs the same two-invocation shape for a brand-new series/target.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["UserPromptSubmit", "please-grant.sh", "mint timing", "push_slice_series", "two-invocation pattern"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 933 to create implementation plan"
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 933 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 6,
+  "dependency_waves": [[1], [2], [3]],
+  "metadata": {
+    "session_id": "sess_1798355639_a1c239_933",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 8
 }
