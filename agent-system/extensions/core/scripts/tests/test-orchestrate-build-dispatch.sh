@@ -2609,7 +2609,7 @@ else
 fi
 
 # A layer-2-attributed path additionally renders the /meta suggestion block.
-DW_JSON_L2='{"computed_at":"2026-12-06T00:00:00Z","first_cycle":true,"replayed":false,"count":1,"state_territory":["specs",".claude-extensions.json",".memory"],"paths":[{"path":".slice-plans/plan1.json","cause":{"layer1":"slice-plan-dir","layer1_remedy":"This is the declared slice_plan_dir; commit the division plan here, or discard it, before relying on a clean primary tree.","layer2_writer":"/slice --plan (STEP 4a)","layer2_suggestion":"SUGGESTED FOLLOW-UP: file a /meta task in the global source store ($CLAUDE_AGENT_GLOBAL_ROOT, default ~/.config/nvim) so /slice --plan (STEP 4a) commits its own output at agent-system/extensions/git/commands/slice.md instead of leaving it uncommitted.","layer3_commit":""}}]}'
+DW_JSON_L2='{"computed_at":"2026-12-06T00:00:00Z","first_cycle":true,"replayed":false,"count":1,"state_territory":["specs",".claude-extensions.json",".memory"],"paths":[{"path":".slice-plans/plan1.json","cause":{"layer1":"slice-plan-dir","layer1_remedy":"This is the declared slice_plan_dir; commit the division plan here, or discard it, before relying on a clean primary tree.","layer2_writer":"/slice","layer2_suggestion":"SUGGESTED FOLLOW-UP: file a /meta task in the global source store ($CLAUDE_AGENT_GLOBAL_ROOT, default ~/.config/nvim) so /slice commits its own output at agent-system/extensions/git/commands/slice.md instead of leaving it uncommitted.","layer3_commit":""}}]}'
 run_sut implement --clean --seq 28 --dispatch-start-ts 1234567890 --dirty-warning "$DW_JSON_L2"
 if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   content_dw_l2="$(cat "$LAST_DISPATCH_FILE")"

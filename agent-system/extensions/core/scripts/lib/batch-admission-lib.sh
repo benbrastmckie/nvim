@@ -518,7 +518,7 @@ _bal_known_writer_lookup() {
   local class="${1:-}"
   case "$class" in
     slice-plan-dir)
-      printf '/slice --plan (STEP 4a)\tagent-system/extensions/git/commands/slice.md\n'
+      printf '/slice\tagent-system/extensions/git/commands/slice.md\n'
       ;;
     *) : ;;
   esac

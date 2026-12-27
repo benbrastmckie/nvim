@@ -682,10 +682,10 @@ if printf '%s' "$cause" | jq -e '.layer1 == "slice-plan-dir"' >/dev/null 2>&1; t
 else
   common_test_fail "(21b) a path under the declared slice_plan_dir classifies slice-plan-dir" "  cause=$cause"
 fi
-if printf '%s' "$cause" | jq -e '(.layer2_writer // "") == "/slice --plan (STEP 4a)"' >/dev/null 2>&1; then
-  common_test_pass "(21b) layer 2 attributes the slice-plan-dir path to /slice --plan STEP 4a"
+if printf '%s' "$cause" | jq -e '(.layer2_writer // "") == "/slice"' >/dev/null 2>&1; then
+  common_test_pass "(21b) layer 2 attributes the slice-plan-dir path to /slice"
 else
-  common_test_fail "(21b) layer 2 attributes the slice-plan-dir path to /slice --plan STEP 4a" "  cause=$cause"
+  common_test_fail "(21b) layer 2 attributes the slice-plan-dir path to /slice" "  cause=$cause"
 fi
 if printf '%s' "$cause" | jq -e '(.layer2_suggestion // "") | contains("agent-system/extensions/git/commands/slice.md") and contains("/meta")' >/dev/null 2>&1; then
   common_test_pass "(21b) the /meta suggestion names the writer's source-store path"
