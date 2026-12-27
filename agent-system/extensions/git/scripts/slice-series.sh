@@ -156,13 +156,6 @@
 #                               refusal (31) that writes nothing.
 #   status <document-path|->   Reports, per slice, the local ref and the remote tracking ref
 #                               against the recorded commit, plus the content-based merged test.
-#   next <document-path|->     Reports the single next uncovered slice, selected by
-#                               specs/state.json's roadmap_milestones array order (the declared
-#                               priority signal; no separate ranking heuristic exists or is
-#                               computed here). Coverage is read from the given document's own
-#                               slices[].state: "merged" means covered, nothing else does. Prints
-#                               one line and performs no git resolution and no write -- a pure
-#                               read-only report, like `status`.
 #   abandon <document-path>    Deletes the series document and every local ref it records,
 #                               printing one line per removal (each ref name, then the document
 #                               path). Refuses (33) and deletes nothing at all if any slice has a
@@ -248,7 +241,7 @@
 #                             file -- the new path belongs to no slice and trips
 #                             path_unassigned (23) -- so an approved series is cut from the
 #                             commit fixed at approval and a concurrent commit changes nothing.
-#                           * `status`, `next` and `reconcile` resolve the TIP
+#                           * `status` and `reconcile` resolve the TIP
 #                             (ss_resolve_work_ref_commit): `name` first, `commit` only as a
 #                             fallback. These report current reality and must track the branch,
 #                             not the approval snapshot.
@@ -389,14 +382,14 @@
 #     reviewer           string, optional, the attached reviewer's login once one has been
 #                         requested. Written only by the command's own forge step, on reviewer
 #                         attach success -- never read or written by `check`/`build`/`status`/
-#                         `next`/`abandon`/`defer`.
+#                         `abandon`/`defer`.
 #     open_deferred      boolean, optional (default absent/false), written only by the `defer`
 #                         subcommand. An operator-intent axis orthogonal to `state`: a slice can
 #                         be `built` (or `pushed`) and still carry `open_deferred=true`,
 #                         distinguishing "built and deliberately held back" from "built and not
 #                         yet considered" (the latter is the absence of this field, not a
 #                         distinct value). Never read or written by `check`/`build`/`status`/
-#                         `next`/`abandon`.
+#                         `abandon`.
 #     open_deferred_at   string, optional, an ISO-8601 timestamp set alongside `open_deferred`
 #                         and cleared alongside it by `defer --clear`.
 #     supersession       object, optional, written only by `build` when this slice was
@@ -411,7 +404,7 @@
 #                         }. Overwritten (never accumulated) on each successive repair, so it
 #                         always names only the most recent one. Absent on every slice that has
 #                         never been re-cut in place. Never read or written by
-#                         `check`/`status`/`next`/`abandon`/`defer` -- a disclosure record only,
+#                         `check`/`status`/`abandon`/`defer` -- a disclosure record only,
 #                         consulted by nothing downstream in this script.
 #
 # The pull-request body for slice <id> of series <series id> lives beside the series document
@@ -425,7 +418,6 @@
 #   slice-series.sh narrow <document-path|->
 #   slice-series.sh build [--only <id>] <document-path|->
 #   slice-series.sh status <document-path|->
-#   slice-series.sh next <document-path|->
 #   slice-series.sh defer <document-path> <id> [--clear]
 #   slice-series.sh abandon <document-path>
 #
@@ -561,7 +553,7 @@ PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 cd "$PROJECT_ROOT" || exit 1
 
 ss_usage() {
-  echo "Usage: $0 {check|narrow|status|next} <document-path|->" >&2
+  echo "Usage: $0 {check|narrow|status} <document-path|->" >&2
   echo "       $0 build [--only <id>] <document-path|->" >&2
   echo "       $0 defer <document-path> <id> [--clear]" >&2
   echo "       $0 abandon <document-path>" >&2
@@ -701,7 +693,7 @@ ss_resolve_work_ref_commit() {
 # only when no commit is recorded or the recorded one no longer resolves in this repository.
 #
 # A SEPARATE function, never a swapped preference inside ss_resolve_work_ref_commit: that
-# function's tip semantics are what `status`, `next` and `reconcile` want -- a report about
+# function's tip semantics are what `status` and `reconcile` want -- a report about
 # current reality -- and silently redefining them would make `reconcile` stop recognising a
 # series the moment one commit landed. `check` and `build` want the pin instead: a slice cut
 # from a moving tip is invalidated by any concurrent commit that adds a file, since the new path
@@ -2276,8 +2268,7 @@ ss_write_pr_body_if_absent() {
   if [ -f "$state_file" ] && jq -e 'type == "object"' "$state_file" >/dev/null 2>&1; then
     # The un-headed twin of milestone_maturity_candidate's milestone-by-id lookup in
     # lib/milestone-maturity-lib.sh -- inlined rather than sourced because sourcing that library
-    # would trip this suite's own static source assertion (Decision D7, same precedent as
-    # ss_cmd_next's own inlined milestone read above).
+    # would trip this suite's own static source assertion (Decision D7).
     m_title="$(jq -r --arg id "$id" '(.roadmap_milestones // [])[] | select((.id | tostring) == $id) | .title // ""' "$state_file" 2>/dev/null)"
   fi
 
@@ -3056,91 +3047,6 @@ ss_cmd_status() {
 
     echo "STATUS ${id} state=${state} local_ref=${local_ref_state} local_commit=${local_commit:--} local_matches_recorded=${local_match} remote_ref=${remote_ref_state} remote_commit=${remote_commit:--} remote_matches_recorded=${remote_match} merged=${merged} rebuild_due=${rebuild_due} own_path_drift=${own_path_drift} base_slice=${base_slice} base_state=${base_state} open_deferred=${open_deferred} open_deferred_at=${open_deferred_at:--}"
   done
-}
-
-# ss_cmd_next <document-path|-> -- reports the single next uncovered slice, selected by
-# specs/state.json's roadmap_milestones array order and nothing else (no ranking heuristic is
-# computed anywhere in this function). Coverage is read from the given document's own
-# slices[].state: "merged" means covered, nothing else does (D4) -- a stale request_url on an
-# "open" slice is deliberately not treated as coverage. Performs no git resolution (D8: no
-# ss_resolve_commits, no ss_check_ancestor, no ss_check_*) and writes nothing, exactly like
-# ss_cmd_status's own read-only discipline.
-# Series-order fallback: when no slice id anywhere in the document equals any open milestone
-# id (a wholly content-keyed document), the milestone walk below would report declared=no for
-# every milestone and never drive the document, so this falls back instead to the first
-# non-merged slice in the document's own array order. A milestone-keyed or mixed document (at
-# least one slice id matches an open milestone id) keeps the milestone-walk result below
-# byte-identical to before this fallback existed.
-ss_cmd_next() {
-  ss_load_document "$1"
-
-  local state_file="specs/state.json"
-  [ -f "$state_file" ] || return 0
-
-  # The un-head-ed twin of milestone_maturity_candidate in
-  # lib/milestone-maturity-lib.sh -- that function is the single other place this status
-  # literal ("closed") is also spelled. Inlined rather than sourced: sourcing that library
-  # would trip this suite's own static source assertion (Decision D7).
-  local -a milestone_ids
-  mapfile -d '' -t milestone_ids < <(jq -j '
-    (.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring) + "\u0000"
-  ' "$state_file" 2>/dev/null)
-
-  # Document-level fallback guard, computed once here -- never per milestone, never inside
-  # either loop below -- by comparing the full declared slice-id set against the full
-  # milestone_ids set in a single jq call. An absent/empty roadmap_milestones (no open
-  # milestone to compare against at all) is its own pre-existing D5 case -- "prints nothing,
-  # exits 0" -- and must keep taking the milestone-walk branch below (which trivially iterates
-  # zero times) rather than ever reaching the fallback.
-  local mids_json
-  mids_json="$(printf '%s\n' "${milestone_ids[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
-  local any_milestone_match="no"
-  if [ "${#milestone_ids[@]}" -eq 0 ]; then
-    any_milestone_match="yes"
-  elif printf '%s' "$SS_DOC" | jq -e --argjson mids "$mids_json" '
-    ([.slices[]?.id | tostring]) as $sids | any($mids[]; . as $m | $sids | index($m) != null)
-  ' >/dev/null 2>&1; then
-    any_milestone_match="yes"
-  fi
-
-  if [ "$any_milestone_match" = "yes" ]; then
-    local mid
-    for mid in "${milestone_ids[@]}"; do
-      [ -n "$mid" ] || continue
-      local declared slice_state
-      if printf '%s' "$SS_DOC" | jq -e --arg id "$mid" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
-        declared="yes"
-        slice_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$mid" '.slices[] | select(.id == $id) | .state // ""')"
-      else
-        declared="no"
-        slice_state=""
-      fi
-      if [ "$declared" = "yes" ] && [ "$slice_state" = "merged" ]; then
-        continue
-      fi
-      echo "NEXT ${mid} declared=${declared} state=${slice_state:--}"
-      return 0
-    done
-    return 0
-  fi
-
-  # Fallback path: iterate the document's own slices in array order and report the first one
-  # that is not merged.
-  local -a fallback_ids
-  mapfile -d '' -t fallback_ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
-
-  local fid
-  for fid in "${fallback_ids[@]}"; do
-    [ -n "$fid" ] || continue
-    local fallback_state
-    fallback_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$fid" '.slices[] | select(.id == $id) | .state // ""')"
-    if [ "$fallback_state" = "merged" ]; then
-      continue
-    fi
-    echo "NEXT ${fid} declared=yes state=${fallback_state:--}"
-    return 0
-  done
-  return 0
 }
 
 # ss_forge_request_reconciled <request_url> -- Decision D9's `abandon` escape: read-only
@@ -4014,11 +3920,6 @@ ss_main() {
       [ "$#" -ge 1 ] || ss_usage
       ss_cmd_status "$1"
       ;;
-    next)
-      shift
-      [ "$#" -ge 1 ] || ss_usage
-      ss_cmd_next "$1"
-      ;;
     defer)
       shift
       [ "$#" -ge 2 ] || ss_usage
@@ -4056,10 +3957,10 @@ ss_main() {
       ss_cmd_series_find "$@"
       ;;
     "")
-      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "no subcommand given; expected one of: check, narrow, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
     *)
-      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, next, defer, abandon, reconcile, landing-mode, series-find, merge-up"
+      ss_refuse 2 usage_error "unknown subcommand '${sub}'; expected one of: check, narrow, build, status, defer, abandon, reconcile, landing-mode, series-find, merge-up"
       ;;
   esac
 }

@@ -406,23 +406,36 @@ pre-rewrite command text.
 
 ---
 
-### Phase 2: Remove the orphaned `next` subcommand from `slice-series.sh` [NOT STARTED]
+### Phase 2: Remove the orphaned `next` subcommand from `slice-series.sh` [COMPLETED]
 
 **Goal**: delete `ss_cmd_next`, its dispatch arm, and its usage line, per D3.
 
 **Tasks**:
 
-- [ ] Re-run the caller survey before deleting anything: `grep -rn "slice-series.sh next\|ss_cmd_next"`
+- [x] Re-run the caller survey before deleting anything: `grep -rn "slice-series.sh next\|ss_cmd_next"`
       across `agent-system/` and the deployed `.claude/` tree. Proceed only if the sole live
       callers are `commands/slice.md` (which Phase 1 removes, and which may already be gone if
-      Phase 1 landed first) and `test-slice-series.sh:3270-3274`.
-- [ ] Remove `ss_cmd_next` and its header comment block.
-- [ ] Remove the `next)` dispatch arm from `ss_main`.
-- [ ] Remove `next` from the usage line and from both `ss_refuse 2 usage_error` subcommand lists.
-- [ ] Update the `ss_cmd_next` cross-reference comment at `slice-series.sh:2280` so it does not
-      name a function that no longer exists.
-- [ ] `bash -n agent-system/extensions/git/scripts/slice-series.sh` to confirm the file still
-      parses.
+      Phase 1 landed first) and `test-slice-series.sh:3270-3274`. *(completed: Phase 1 had
+      already removed the source-store command's own call; the survey found only the deployed
+      `.claude/commands/slice.md` mirror — stale until Phase 5 — and
+      `test-slice-series.sh:3270-3274`, confirming no other caller)*
+- [x] Remove `ss_cmd_next` and its header comment block. *(completed)*
+- [x] Remove the `next)` dispatch arm from `ss_main`. *(completed)*
+- [x] Remove `next` from the usage line and from both `ss_refuse 2 usage_error` subcommand
+      lists. *(completed)*
+- [x] Update the `ss_cmd_next` cross-reference comment at `slice-series.sh:2280` so it does not
+      name a function that no longer exists. *(completed: also corrected four further stale
+      `next` mentions in nearby schema comments — the `work_ref` pin/tip resolution note, two
+      `reviewer`/`open_deferred` field "never read or written by" lists, and the
+      `supersession` field's own list — that named the now-removed subcommand alongside
+      `status`/`check`/`build`/`abandon`/`defer`)*
+- [x] `bash -n agent-system/extensions/git/scripts/slice-series.sh` to confirm the file still
+      parses. *(completed: SYNTAX OK; the script was never directly executable from the
+      source-store path even before this change — it sources lib/common.sh and
+      deploy-root-guard.sh relative to its own dir, and the git extension's source-store
+      scripts/ carries no lib/ of its own — so the functional no-subcommand-usage check is
+      exercised via run-all.sh's deploy-tree-first test execution instead, deferred to Phase 5
+      exactly like test-slice-series.sh's own $CMD/$SS resolution)*
 
 **Timing**: 45 minutes
 
