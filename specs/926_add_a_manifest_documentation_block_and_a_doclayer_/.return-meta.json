@@ -29,21 +29,37 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["bash", "read", "IFS", "tab-separated", "field-squeeze"]
+      "suggested_keywords": [
+        "bash",
+        "read",
+        "IFS",
+        "tab-separated",
+        "field-squeeze"
+      ]
     },
     {
       "content": "check-extension-docs.sh's Rule Q (check_undeclared_scripts) requires EVERY file under an extension's scripts/ directory -- including scripts/tests/*.sh test suites, not just library/CLI scripts -- to be declared in manifest.json's provides.scripts, or it FAILs with 'script file on disk NOT in provides.scripts'. Easy to miss when adding a new test file, since provides.scripts feels like it's 'for scripts, not tests'.",
       "category": "CONFIG",
       "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["check-extension-docs", "provides.scripts", "Rule Q", "manifest"]
+      "suggested_keywords": [
+        "check-extension-docs",
+        "provides.scripts",
+        "Rule Q",
+        "manifest"
+      ]
     },
     {
       "content": "When adding a new resolve-ALL manifest block (modeled on `observers`), the cleanest path is: clone routing_resolve_observers()'s TAB-separated-line resolver shape in a new scripts/lib/*.sh, add a parallel Rule (next free letter) to check-extension-docs.sh cloning the matching Rule's fail()/advisory() deploy-timing split, and smoke-test both the resolver (against a fixture extensions/ tree via ROUTE_MANIFEST_ROOT override) and the Rule (against a malformed fixture via EXT_DIR override) before writing the committed test suite.",
       "category": "PATTERN",
       "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/summaries/01_manifest-documentation-block-doc-layers-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["manifest-block", "resolve-all", "check-extension-docs", "fixture-testing"]
+      "suggested_keywords": [
+        "manifest-block",
+        "resolve-all",
+        "check-extension-docs",
+        "fixture-testing"
+      ]
     }
   ],
   "sapience_notes": [
@@ -100,7 +116,11 @@
     "session_id": "sess_1798355639_a1c239",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }

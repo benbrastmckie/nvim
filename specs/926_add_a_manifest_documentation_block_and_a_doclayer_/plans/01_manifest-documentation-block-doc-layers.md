@@ -1,7 +1,7 @@
 # Implementation Plan: Task #926
 
 - **Task**: 926 - Add a manifest documentation block and a doc-layer registry library
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md
