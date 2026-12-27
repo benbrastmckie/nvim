@@ -57,6 +57,7 @@ test-batch-gate-pending-marker.sh	integration	invokes:verify-deploy.sh,run-all.s
 test-battery-census.sh	unit	-
 test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
+test-chapter-quality-check.sh	unit	-
 test-check-gate-evidence.sh	unit	-
 test-check-record-versioning.sh	unit	-
 test-check-staged-citations.sh	unit	-
@@ -171,6 +172,7 @@ test-literature-build-index.sh	unit	-
 test-literature-convert.sh	unit	-
 test-literature-discover-tier3.sh	unit	-
 test-literature-search.sh	unit	-
+test-logos-manual-lint.sh	unit	-
 test-manage-topics-create-order.sh	unit	-
 test-manifest-scripts-sync.sh	unit	-
 test-mcp-merge-target.sh	integration	invokes:deploy-headless.sh
@@ -214,7 +216,7 @@ test-phase-heading-patterns.sh	unit	-
 test-phase-heartbeat.sh	unit	-
 test-plan-cloud-target-harvest.sh	unit	-
 test-plan-file-scope-harvest.sh	integration	invokes:deploy-headless.sh
-test-please-grant.sh	unit	-
+test-please-grant.sh	integration	references:deploy-headless.sh (phase-boundary comment only, not a spawn)
 test-port-case-list-validate.sh	unit	-
 test-port-layering-lint.sh	unit	-
 test-postflight-deploy-gate.sh	integration	invokes:deploy-headless.sh
