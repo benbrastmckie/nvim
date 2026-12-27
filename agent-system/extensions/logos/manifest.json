@@ -52,5 +52,14 @@
       "source": "index-entries.json",
       "target": ".claude/context/index.json"
     }
+  },
+  "documentation": {
+    "logos-manual": {
+      "paths": ["typst/**/*.typ"],
+      "relative_to": "repo",
+      "standard": "context/project/logos/README.md",
+      "lint": "logos-manual-lint.sh",
+      "lint_tier": "blocking"
+    }
   }
 }

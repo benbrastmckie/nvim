@@ -116,5 +116,12 @@
       "source": "settings-hooks.json",
       "target": ".claude/settings.json"
     }
+  },
+  "documentation": {
+    "books-manual": {
+      "paths": ["**/books/*/book.typ"],
+      "relative_to": "repo",
+      "standard": ["rules/book-convention-record.md", "rules/books.md"]
+    }
   }
 }

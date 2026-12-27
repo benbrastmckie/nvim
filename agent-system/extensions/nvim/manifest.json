@@ -55,5 +55,12 @@
   },
   "hooks": {
     "context_injection": "scripts/nvim-context.sh"
+  },
+  "documentation": {
+    "nvim-directory-readmes": {
+      "paths": ["lua/**/README.md", "after/**/README.md"],
+      "relative_to": "repo",
+      "standard": "context/project/neovim/standards/documentation-policy.md"
+    }
   }
 }

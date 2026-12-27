@@ -1,7 +1,7 @@
 # Implementation Plan: Task #929
 
 - **Task**: 929 - Declare each extension's documentation layers in its manifest
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: 926 (COMPLETED -- schema, `doc-layers-lib.sh`, and Rule Y all landed and deployed)
 - **Research Inputs**: specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md
@@ -229,44 +229,49 @@ documentation-layer ownership boundary test the research recommends promoting in
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Declare Every Uncontested Extension's Documentation Layers [NOT STARTED]
+### Phase 1: Declare Every Uncontested Extension's Documentation Layers [COMPLETED]
 
 **Goal**: Twelve of the thirteen layers declared, across ten `manifest.json` files whose
 territory no in-flight sibling holds, each passing Rule Y on its own.
 
 **Tasks**:
-- [ ] Re-confirm all fourteen cited `standard` paths in the `## Decisions` roster still exist
+- [x] Re-confirm all fourteen cited `standard` paths in the `## Decisions` roster still exist
       (every path except `git`'s, which Phase 2 authors), before editing any manifest. A path
       that has moved is a plan-time citation gone stale, not a Rule Y bug: name the new path in
-      the commit message rather than silently substituting a different document.
-- [ ] Re-confirm `books`' two named checks are still absent from `provides.scripts` and still
+      the commit message rather than silently substituting a different document. *(completed:
+      all 14 confirmed present on disk, unchanged since plan time)*
+- [x] Re-confirm `books`' two named checks are still absent from `provides.scripts` and still
       absent from disk, so the no-lint declaration stays correct rather than merely inherited.
-- [ ] Add the `documentation` block to `agent-system/extensions/books/manifest.json`
-      (`books-manual`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/typst/manifest.json` as TWO
+      *(completed: `docs-stage.sh`/`book-health.sh` confirmed absent from both)*
+- [x] Add the `documentation` block to `agent-system/extensions/books/manifest.json`
+      (`books-manual`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/typst/manifest.json` as TWO
       layer keys (`typst-chapter-quality`, `typst-element-placement`), each with its own
-      `lint`/`lint_tier: blocking` pair.
-- [ ] Add the `documentation` block to `agent-system/extensions/lean/manifest.json`
-      (`lean-authorship-headers`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/literature/manifest.json`
-      (`literature-sub-index`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/sapience/manifest.json`
-      (`sapience-orientation`, `relative_to: source_store`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/logos/manifest.json`
-      (`logos-manual`, `lint: logos-manual-lint.sh`, `lint_tier: blocking`).
-- [ ] Add the `documentation` block to `agent-system/extensions/nvim/manifest.json`
-      (`nvim-directory-readmes`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/approvals/manifest.json`
-      (`approval-review-records`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/present/manifest.json`
-      (`grant-proposal-prose`, array `standard`, no lint).
-- [ ] Add the `documentation` block to `agent-system/extensions/cslib/manifest.json`
-      (`cslib-pr-description`, array `standard`, no lint).
-- [ ] After each extension's edit, confirm the manifest still parses
+      `lint`/`lint_tier: blocking` pair. *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/lean/manifest.json`
+      (`lean-authorship-headers`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/literature/manifest.json`
+      (`literature-sub-index`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/sapience/manifest.json`
+      (`sapience-orientation`, `relative_to: source_store`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/logos/manifest.json`
+      (`logos-manual`, `lint: logos-manual-lint.sh`, `lint_tier: blocking`). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/nvim/manifest.json`
+      (`nvim-directory-readmes`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/approvals/manifest.json`
+      (`approval-review-records`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/present/manifest.json`
+      (`grant-proposal-prose`, array `standard`, no lint). *(completed)*
+- [x] Add the `documentation` block to `agent-system/extensions/cslib/manifest.json`
+      (`cslib-pr-description`, array `standard`, no lint). *(completed)*
+- [x] After each extension's edit, confirm the manifest still parses
       (`jq empty <manifest>`) and that `jq '.documentation' <manifest>` renders the intended
-      block; this is each sub-step's own green criterion.
-- [ ] Run the schema validator once over the whole set and confirm zero `documentation.*`
-      findings.
+      block; this is each sub-step's own green criterion. *(completed: all ten manifests parse
+      and render the intended keys)*
+- [x] Run the schema validator once over the whole set and confirm zero `documentation.*`
+      findings. *(completed: zero `documentation.*` findings; overall exit 0, which is better
+      than the recorded baseline of exit 1/4 drift FAILs -- those cleared via a sibling's
+      redeploy between plan time and this dispatch, not a regression)*
 
 **Timing**: 1.5 hours
 

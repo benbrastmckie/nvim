@@ -74,5 +74,21 @@
       "source": "opencode-agents.json",
       "target": "opencode.json"
     }
+  },
+  "documentation": {
+    "typst-chapter-quality": {
+      "paths": ["**/*.typ"],
+      "relative_to": "repo",
+      "standard": "context/project/typst/standards/chapter-quality.md",
+      "lint": "chapter-quality-check.sh",
+      "lint_tier": "blocking"
+    },
+    "typst-element-placement": {
+      "paths": ["**/*.typ"],
+      "relative_to": "repo",
+      "standard": "context/project/typst/standards/semantic-element-usage.md",
+      "lint": "typst-element-lint.sh",
+      "lint_tier": "blocking"
+    }
   }
 }

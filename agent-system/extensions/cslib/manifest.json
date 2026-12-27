@@ -97,5 +97,15 @@
       "source": "index-entries.json",
       "target": ".claude/context/index.json"
     }
+  },
+  "documentation": {
+    "cslib-pr-description": {
+      "paths": ["specs/*/pr-description.md"],
+      "relative_to": "repo",
+      "standard": [
+        "context/project/cslib/standards/pr-description-format.md",
+        "context/project/cslib/standards/pr-conventions.md"
+      ]
+    }
   }
 }

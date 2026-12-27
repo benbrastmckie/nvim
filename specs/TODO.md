@@ -48,7 +48,7 @@ next_project_number: 934
 
 ### Scribe
 
-929 [PLANNED] — Declare each extension's documentation layers in its manifest
+929 [IMPLEMENTING] — Declare each extension's documentation layers in its manifest
 
 ### Core Agent System
 
@@ -82,7 +82,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 929. Declare each extension's documentation layers in its manifest
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 928

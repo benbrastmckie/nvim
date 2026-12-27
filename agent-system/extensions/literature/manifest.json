@@ -92,5 +92,12 @@
       "source": "index-entries.json",
       "target": ".claude/context/index.json"
     }
+  },
+  "documentation": {
+    "literature-sub-index": {
+      "paths": ["specs/literature-index.json", "specs/literature/**"],
+      "relative_to": "repo",
+      "standard": "context/project/literature/domain/literature-index.md"
+    }
   }
 }

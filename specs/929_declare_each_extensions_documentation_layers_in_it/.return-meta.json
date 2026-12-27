@@ -1,31 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md",
-      "summary": "Four-phase plan declaring thirteen documentation layers across eleven extensions, authoring git's one missing standard document, correcting the fictional worked example, and redeploying to verify the loaded-subset registry."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every cited standard path, lint registration, gate baseline and glob was re-measured at plan time, and the two open research questions (git's missing standard, nvim's glob) are resolved in the plan itself.",
-    "evidence": [
-      "All 14 pre-existing cited standard paths verified present on disk at 7a62af846",
-      "Gate baselines measured at plan time: check-extension-docs.sh exit 1 / 4 drift FAILs / 0 documentation.* findings; check-task-references.sh exit 1 / 1 occurrence; verify-deploy.sh unfiltered DEFERRED (exit 3)",
-      "suite_selection_select run once per phase over each phase's whole Files to modify set; validate-artifact.sh passes with 0 warnings"
-    ]
+  "status": "in_progress",
+  "started_at": "2026-12-27T07:17:01Z",
+  "dispatch_seq": 17,
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, parsing delegation context and plan for task 929 implement phase"
   },
-  "next_steps": "Run /orchestrate 929 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4.5,
-  "dependency_waves": [[1, 2], [3], [4]],
-  "memory_candidates": [],
   "metadata": {
-    "session_id": "sess_1798355639_a1c239_929",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 14
+    "session_id": "sess_1798355639_a1c239",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

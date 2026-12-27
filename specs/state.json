@@ -1325,7 +1325,7 @@
     {
       "project_number": 929,
       "project_name": "declare_each_extensions_documentation_layers_in_it",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Declare each extension's documentation layers in its manifest",
       "description": "With the manifest `documentation` block in place, the extensions that own documentation must declare it, or the scribe sees only core's layers.\n\nWHAT. For each extension that maintains documentation of its own, add its `documentation` block to its `manifest.json`: every layer's paths, governing standard, lint with its tier, and trigger. Each declaration cites a standard and a check that ALREADY exist in that extension; a layer with no written standard is declared with the gap named, never with an invented one.\n\nKNOWN LAYERS AT FILING, to be confirmed per extension by research: books -- `book.typ` beside `book.toml`, governed by the convention record and `rules/books.md`, checked by `docs-stage.sh` and `book-health.sh`; typst -- chapter and manual prose, governed by `standards/chapter-quality.md` and `standards/semantic-element-usage.md`, checked by `chapter-quality-check.sh` and `typst-element-lint.sh`; lean -- the copyright-header `Authors:` line under `rules/authorship-attribution.md` (a header, not a docstring; docstrings stay out of scope); literature -- the sub-index and its citations, checked by `/cite`; git -- the pull-request body files `/slice` writes; sapience -- the orientation documents under `context/project/sapience/`. Research sweeps the remaining extensions in `agent-system/extensions/` and adds any that own a layer; an extension that owns none declares nothing.\n\nSCOPE. Declarations only. No extension's standards or lints are rewritten here, and no new lint is added.\n\nDONE WHEN: every extension that owns a documentation layer declares it; every declared standard path and lint command resolves; `scripts/check-extension-docs.sh` passes over every declared block; a consumer repository loading a subset of extensions lists exactly that subset's layers plus core's; `docs/guides/creating-extensions.md` shows one worked declaration from a real extension; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1398,7 +1398,7 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T09:33:39Z",
+      "last_updated": "2026-12-27T11:41:40Z",
       "session_id": "sess_1798355639_a1c239",
       "route_verdict": {
         "verdict": "implement",

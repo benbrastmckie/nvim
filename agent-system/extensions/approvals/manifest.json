@@ -43,5 +43,12 @@
       "source": "index-entries.json",
       "target": ".claude/context/index.json"
     }
+  },
+  "documentation": {
+    "approval-review-records": {
+      "paths": ["specs/certificates/**"],
+      "relative_to": "repo",
+      "standard": "context/project/approvals/standards/approval-artifact-convention.md"
+    }
   }
 }

@@ -53,5 +53,12 @@
       "source": "settings-fragment.json",
       "target": ".claude/settings.local.json"
     }
+  },
+  "documentation": {
+    "sapience-orientation": {
+      "paths": ["context/project/sapience/domain/**"],
+      "relative_to": "source_store",
+      "standard": "context/project/sapience/README.md"
+    }
   }
 }

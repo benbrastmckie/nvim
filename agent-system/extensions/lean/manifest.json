@@ -149,5 +149,12 @@
       "source": "opencode-agents.json",
       "target": "opencode.json"
     }
+  },
+  "documentation": {
+    "lean-authorship-headers": {
+      "paths": ["**/*.lean"],
+      "relative_to": "repo",
+      "standard": "rules/authorship-attribution.md"
+    }
   }
 }

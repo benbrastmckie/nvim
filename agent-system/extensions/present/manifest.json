@@ -93,5 +93,15 @@
       "source": "opencode-agents.json",
       "target": "opencode.json"
     }
+  },
+  "documentation": {
+    "grant-proposal-prose": {
+      "paths": ["grants/**"],
+      "relative_to": "repo",
+      "standard": [
+        "context/project/present/standards/writing-standards.md",
+        "context/project/present/standards/character-limits.md"
+      ]
+    }
   }
 }
