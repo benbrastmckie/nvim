@@ -1,0 +1,43 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1798355639_a1c239_928",
+  "dispatch_seq": 11,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md",
+      "summary": "Maps scribe-agent/skill-scribe//scribe onto existing infra (doc-layer registry, scribe-prose contract, aux_pending/aux_dispatch seam); recommends sonnet tier, a new scribe/ draft directory, deferring the slice-series.sh consumption step, and flags the postflight sequencing and cost-ceiling open items with concrete options."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this agent-system, 'dispatched once per task from postflight, fixed agent, never task-type-routed, costs nothing when not triggered' already has a proven idiom: orchestrate-cycle-postflight.sh writes aux_pending[task]={kind,...}; next cycle, orchestrate-cycle-plan.sh + orchestrate-build-aux-dispatch.sh turn it into an aux_dispatch[] row with a fixed agent per kind (closed case statement). Four kinds exist (divergence-audit, drift-inspection, blocker-research, probe); adding a new one-shot kind (no escalation-cap machinery) is a minimal, structurally-identical extension.",
+      "category": "PATTERN",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["aux_pending", "aux_dispatch", "orchestrate-cycle-postflight", "orchestrate-build-aux-dispatch", "postflight-dispatch-seam"]
+    },
+    {
+      "content": "slice-series.sh's ss_write_pr_body_if_absent() writes specs/.orchestration/slices/<series_id>/<id>.md only when absent, and otherwise leaves an existing file untouched. This is the generic seam for feeding a pre-drafted PR body into /slice without a second source of truth: write the draft to the task's own directory (not into specs/.orchestration/slices/**, since no series/slice id exists at task-completion time) and let a future read-path addition in that function prefer the task-level draft before falling back to its own milestone-derived synthesis.",
+      "category": "PATTERN",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["slice-series.sh", "ss_write_pr_body_if_absent", "pr-body-draft", "write-once-guard", "slice"]
+    },
+    {
+      "content": "Model-tier convention observed across every agent file in this codebase: opus is reserved for agents that originate structure/judgment with no prior standard to check against (meta-builder-agent, planner-agent, reviser-agent, roadmap-agent, open-ended research agents); every agent that reconciles output against an already-declared standard and drafts conforming prose (every *-implementation-agent, code-reviewer-agent, scout-agent, spawn-agent) is sonnet.",
+      "category": "PATTERN",
+      "source_artifact": "specs/928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["agent-frontmatter-standard", "model-tier", "opus-vs-sonnet", "agent-design"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The two hardest design pieces (doc-layer registry, prose contract) already exist as built infrastructure; remaining work is wiring three new, small, template-shaped artifacts (agent, skill, command) onto proven seams (aux_pending/aux_dispatch, manifest provides lists) with no architectural unknowns left unresolved.",
+    "evidence": ["doc-layers-lib.sh and scribe-prose.md are complete, reusable infrastructure", "aux_pending/aux_dispatch seam is a proven, structurally-identical precedent for the one new mechanism needed", "all four OPEN FOR RESEARCH items resolved to concrete recommendations", "slice-series.sh consumption step explicitly deferred out of this task's scope to avoid territory overlap with concurrent task 933"]
+  }
+}

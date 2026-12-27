@@ -35,7 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-933 [PLANNED] — Let a typed /slice push what it just built
+933 [IMPLEMENTING] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -49,8 +49,8 @@ next_project_number: 934
 
 ### Scribe
 
-928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
-929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
+928 [RESEARCHED] — Add scribe-agent and a per-task postflight documentation pass
+929 [RESEARCHING] — Declare each extension's documentation layers in its manifest
 
 ### Core Agent System
 
@@ -59,7 +59,7 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 916, Task 926, Task 932
@@ -83,7 +83,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 929. Declare each extension's documentation layers in its manifest
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926
@@ -101,10 +101,11 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 ---
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927
+- **Research**: [928_add_scribeagent_and_a_pertask_postflight_documenta/reports/01_scribe-agent-postflight-pass.md]
 
 **Description**: Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.
 
