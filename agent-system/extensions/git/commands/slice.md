@@ -1,6 +1,6 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Edit, Glob
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/slice-ci-tracker.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), Bash(.claude/scripts/git-push-granted.sh:*), AskUserQuestion, Read, Edit, Glob
 argument-hint: "[--review] [--local-greenness] [--pr | --stack] [free-text description of what to slice]"
 model: sonnet
 ---
@@ -14,9 +14,11 @@ workflows the operator uses: `--pr` (a series of pull/merge requests against a r
 `--stack` (local commits fast-forwarded onto a local line such as `dev`).
 **User Only**: YES — Agents, skills, and lifecycle scripts MUST NOT invoke this command. It
 appears in no skill-to-agent mapping and no lifecycle script calls it; see
-`rules/pr-prohibition.md`, which this command's own design observes directly: it never pushes
-and it opens a pull request only in STEP 7, on the operator's explicit "yes" inside this same
-user-typed invocation.
+`rules/pr-prohibition.md`, which this command's own design observes directly: it pushes only
+what the operator's own typed invocation (`--pr` or `--stack`) authorizes — `hooks/please-grant.sh`
+mints the covering grant only from that literal word, and `hooks/guard-git-push.sh` still enforces
+it on every push this command performs — and it opens a pull request only in STEP 7, on the
+operator's explicit "yes" inside this same user-typed invocation.
 **Layer**: 1 (Direct execution)
 **Delegates To**: none — this command performs its own resolution, proposal, and build steps
 directly, driving `scripts/slice-series.sh` for every validated/built/reported fact and the
@@ -52,10 +54,11 @@ shown and always needs an explicit approval.
 
 `--pr` and `--stack` name this invocation's landing mode. They are mutually exclusive — naming
 both is refused by name, before STEP 1 runs. `--pr` pushes every ready slice's branch and opens
-its request. `--stack` pushes nothing at all: every ready slice is built as a local branch
-chained on its predecessor, the LOCAL target is fast-forwarded onto the last of them by
-compare-and-swap, and the invocation ends with ONE typed push line — for the target, not for any
-slice — opening no request. With neither flag named, the mode is resolved per landing line
+its request. `--stack` pushes no SLICE branch at all: every ready slice is built as a local
+branch chained on its predecessor, the LOCAL target is fast-forwarded onto the last of them by
+compare-and-swap, and the invocation ends naming ONE further typed line — `/slice --stack` —
+which performs the ONE push this mode ever makes, for the target itself, never for any slice,
+opening no request. With neither flag named, the mode is resolved per landing line
 (STEP 2): from an in-flight series on that exact line, then from that line's own remembered
 preference, then `pr`. A series already in flight keeps the mode it was started in; naming the
 other flag against it is refused with the reason.
@@ -552,48 +555,49 @@ Ask via `AskUserQuestion`:
    - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line:
      `greenness  not measured for <id> this invocation (no --local-greenness) -- see STEP 4's
      greenness line above`, and continue to item 5.
-5. Print the push lines, branching on this invocation's resolved landing mode (STEP 2).
+5. Print the push lines, branching on this invocation's resolved landing mode (STEP 2). Neither
+   branch below pushes anything in THIS invocation — a build invocation's own `UserPromptSubmit`
+   hook fires BEFORE this step runs, so it cannot mint a grant bound to a commit this same
+   invocation is only now producing (`hooks/please-grant.sh`'s header documents the structural
+   reason). Both branches instead name the exact NEXT typed line, which mints from the
+   now-advanced state and performs the push itself, inside that same later invocation (STEP 6
+   items 6/7 below).
 
-   **In `--pr` mode**: one line per built slice, and ONE typed line for the whole series:
+   **In `--pr` mode**: one informational line per built slice, naming what it will eventually
+   push to, and ONE typed line for the whole series:
    ```
    a  built  <short sha>   push: slice/<series_id>/a -> <remote>
    b  built  <short sha>   push: slice/<series_id>/b -> <remote>   (base slice a)
    grant: /slice --pr        mints one series-scoped grant per unmerged slice
-   then: /slice
+   then: /slice --pr
    ```
    **The typed line is `/slice --pr` itself, not N separate `/please push` lines.** A typed
    `/slice --pr` is `hooks/please-grant.sh`'s fourth mint prefix and mints the series-scoped
    `push_slice_series` class: one grant per unmerged slice of this series, each bound to this
-   series' `slice/<series_id>/*` ref pattern and to its PINNED work commit. `guard-git-push.sh`
-   still admits each push only on a live, matching, fresh grant: a force form, a ref outside
-   `slice/<series_id>/*`, or a ref in another series are all refused whatever is live.
+   series' `slice/<series_id>/*` ref pattern and to its PINNED work commit. The NEXT typed
+   `/slice --pr` performs every one of those pushes itself, under that grant, in that same
+   invocation (STEP 6 item 7), reporting each result — it never prints lines for the operator to
+   run by hand. `guard-git-push.sh` still admits each push only on a live, matching, fresh grant:
+   a force form, a ref outside `slice/<series_id>/*`, or a ref in another series are all refused
+   whatever is live.
 
-   **In `--stack` mode**: exactly ONE push line, for the TARGET, for the whole series:
+   **In `--stack` mode**: exactly ONE status line, for the TARGET, for the whole series — no push
+   line, because this build invocation cannot itself push:
    ```
    a  built  <short sha>   (local only, not pushed)
    b  built  <short sha>   (local only, not pushed)
    target  <target-branch>  advanced to <short sha of the last slice>
-                            /please push <remote> <target-branch>
-   then: /slice
+                            cannot push yet -- the grant mints on the NEXT invocation's own prompt
+   then: /slice --stack
    ```
-   This is the **closed** `/please push <remote> <branch>` grammar — the ref is an ordinary
-   branch name with no `src:dst` colon in it, because no slice branch is pushed in this mode at
-   all.
-
-   **Print this warning immediately beneath that push line, every time**:
-   ```
-   run that line EXACTLY as printed, with nothing appended -- a trailing redirection
-   ('2>&1', '>file', '>>file') is counted by the push guard's argv scan as a SECOND REFSPEC,
-   and a multi-refspec push is never grant-authorizable
-   ```
-   This push is a plain non-force push of a local branch the remote target is strictly behind, so
-   a target that advanced on the remote in the meantime fails loudly as a non-fast-forward — the
-   correct fail-safe. The remedy then is `slice-series.sh merge-up` followed by a fresh `/slice`,
-   never a force push.
+   The NEXT typed `/slice --stack` mints the `push_slice_stack` grant from the target's
+   now-advanced tip and performs that one push itself, in that same invocation (STEP 6 item 6),
+   reporting success, a guard refusal, or a non-fast-forward with its remedy — never printing a
+   `git push`/`/please push` line for the operator to run by hand, and never retrying with force.
 6. **Do not push. Do not invoke the forge CLI here. Do not create a pull request.**
 
-**STOP** here for this invocation. The operator now runs the printed push line and returns later
-with `/slice` to continue.
+**STOP** here for this invocation. The operator runs the typed line named above (`/slice --pr` or
+`/slice --stack`) to perform the push(es) and continue.
 
 ---
 
@@ -618,14 +622,24 @@ series exists and resolution found it unambiguous):
    `status` row reports `local_ref=absent` (a build that refused partway), run `build` over the
    whole series — not `build --only <id>` per slice, since a chain's later slices take their
    parent from the predecessor's own freshly built commit in the same invocation — and print the
-   resulting `SLICE <id> built ...` lines plus each slice's push line exactly as STEP 5 does on a
-   first build. Omit this bullet when every declared slice already carries a built commit.
+   resulting `SLICE <id> built ...` lines plus each slice's own informational push-target line
+   exactly as STEP 5 item 5 does on a first build. Omit this bullet when every declared slice
+   already carries a built commit. The ACTUAL push for any such slice happens uniformly in item
+   7's push preamble below (`--pr` mode) or item 6's landing push (`--stack` mode) — never here.
 4. **A rebuild due**: for each slice `status` reports `rebuild_due=yes`, re-run `build --only
-   <id>` (re-derive, never rebase — a fresh overlay against the current base, never a restack) and
-   print the push line again: plain if it was never pushed, `--force-with-lease` if it was.
+   <id>` (re-derive, never rebase — a fresh overlay against the current base, never a restack).
    `status`'s `own_path_drift` field names which of the two causes (the base moved, or this
    slice's own declared paths drifted) applies; the remedy is the same `build --only <id>`
-   re-derive either way.
+   re-derive either way. Branch on the PRE-rebuild `remote_ref` state `status` reported for this
+   slice:
+   - **Never pushed** (`remote_ref=absent`, `--pr` mode): no separate handling here — this slice
+     is now part of item 7's own push preamble below, pushed plainly under this invocation's
+     grant exactly like any other never-pushed eligible slice.
+   - **Already pushed** (`remote_ref=exists`, now stale after the rebuild): print the push line
+     again with `--force-with-lease` named, for the operator to run BY HAND — deliberately
+     retained unchanged. A force form is never grant-authorizable (`push-grant-lib.sh`'s
+     categorical exclusions refuse it outright), so this one case stays a typed, manual line,
+     never an automatic push.
 5. **The once-per-series merge-up** (`--stack` mode only, placed before the landing push below
    because every later cut depends on it): when `status` or a `check` reports the target is no
    longer an ancestor of the work ref (`22 target_not_ancestor`), run `slice-series.sh merge-up
@@ -635,21 +649,64 @@ series exists and resolution found it unambiguous):
 6. **The stack-mode landing push** (`--stack` mode only — takes the place of the open-selection
    question below, the reviewer apparatus, and the base-retarget bullet, for this whole
    invocation; STEP 7 is never reached on this path): print each built slice's own line as
-   local-only, then exactly ONE push line, for the TARGET, for the whole series:
+   local-only:
    ```
    a  built  <short sha>   (local only, not pushed)
    target  <target-branch>  advanced to <short sha of the last slice>
-                            /please push <remote> <target-branch>
-   then: /slice
    ```
-   with STEP 5's own undecorated-invocation warning printed immediately beneath it, every time.
-7. **The one open question** (`pr` mode only; assembled once per invocation). Build the eligible
-   set — every slice whose remote ref equals its recorded commit (`remote_matches_recorded=yes`)
-   and that has no `request_url` yet. Print the full eligible set first, one line per slice,
-   naming its id, title, derived base, head, and whether `status`'s own `open_deferred` field
-   reports `true` (`deferred last round`) or not (`not yet considered`). Then ask, via
-   `AskUserQuestion` with `multiSelect: true`, chunked to at most 4 options per question
-   (the documented 2-4 ceiling) until every eligible slice has been offered exactly once:
+   Then branch on this invocation's own named flag (STEP 1):
+   - **Flag is `--stack`** — the typed line STEP 5 or a prior STEP 6 round named, which mints the
+     `push_slice_stack` grant for this exact landing push: run the push itself —
+     ```bash
+     bash .claude/scripts/git-push-granted.sh --remote <remote> --ref <target-branch>
+     ```
+     and report the result inline:
+     - **Success**: `target  <target-branch>  pushed <old sha> -> <new remote sha>`.
+     - **Guard refusal** (no live/matching grant, an expired grant, or a categorical exclusion):
+       print the guard's own stderr verbatim and **STOP** — never retry, never append a force
+       flag.
+     - **Non-fast-forward** (the remote target advanced since this grant's `HEAD_SHA` was
+       bound): print the wrapper's own non-fast-forward output, then name the remedy: run
+       `slice-series.sh merge-up specs/.orchestration/slices/<series_id>.json`, then a fresh
+       `/slice --stack` — never a force push.
+   - **Flag is anything else** (a bare `/slice` continue mints no grant at all —
+     `hooks/please-grant.sh` recognises only a literally typed `--stack` word): skip the push
+     attempt entirely — it would certainly be refused for want of a grant — and print the typed
+     line needed instead:
+     ```
+                              not yet pushed
+     then: /slice --stack
+     ```
+7. **The per-slice pushes, then the one open question** (`pr` mode only; assembled once per
+   invocation).
+
+   **Push preamble**: build the push-eligible set — every slice that is built, unmerged, and
+   whose `status` row reports `remote_ref=absent` (never pushed at all; a rebuild-due slice that
+   was already pushed before is excluded here, per item 4's own force-with-lease path above, and
+   stays a manual line). Branch on this invocation's own named flag (STEP 1):
+   - **Flag is `--pr`** — the typed line that minted the `push_slice_series` grant this step
+     consumes: push each eligible slice ONE AT A TIME, under that grant —
+     ```bash
+     bash .claude/scripts/git-push-granted.sh --remote <remote> --ref slice/<series_id>/<id>
+     ```
+     and report each result inline: success, with the new remote SHA; a guard refusal, with the
+     guard's own stderr printed verbatim — stopping THAT SLICE only, never the whole series (the
+     loop continues to the next eligible slice). A never-pushed ref cannot itself be a
+     non-fast-forward; treat any unexpected non-fast-forward report from the wrapper the same as
+     a guard refusal. Never append a force flag on any refusal.
+   - **Flag is anything else** (a bare `/slice` continue mints no grant at all): skip every push
+     attempt in this set — each would certainly be refused for want of a grant — and print the
+     typed line needed instead, once: `then: /slice --pr`. Continue to the open question below
+     using whatever slices are ALREADY pushed from an earlier round (unaffected by this skip).
+
+   **The one open question**: build the eligible-to-open set — every slice whose remote ref NOW
+   equals its recorded commit (`remote_matches_recorded=yes` — true for a slice the preamble just
+   pushed, or one pushed in an earlier round) and that has no `request_url` yet. Print the full
+   eligible set first, one line per slice, naming its id, title, derived base, head, and whether
+   `status`'s own `open_deferred` field reports `true` (`deferred last round`) or not (`not yet
+   considered`). Then ask, via `AskUserQuestion` with `multiSelect: true`, chunked to at most 4
+   options per question (the documented 2-4 ceiling) until every eligible slice has been offered
+   exactly once:
    ```json
    {
      "question": "Which of these slices should open now?",
@@ -761,9 +818,10 @@ action, on an explicit "yes", never automatically.
 landing modes build the same way: slice *k* is one commit on slice *k-1*'s own built commit, the
 first of a chain on the target tip. What prevents a force push in `--stack` mode is not a gate
 withholding a stacked base — it is that the mode pushes NO SLICE BRANCH AT ALL. The command
-fast-forwards the LOCAL target onto the last slice by compare-and-swap and ends with one typed
-push line for the target, so there is no remote slice ref whose history a rebuilt predecessor
-could diverge from. A rebuilt dependent in `--stack` mode changes local refs only.
+fast-forwards the LOCAL target onto the last slice by compare-and-swap and names one further
+typed line — `/slice --stack` — which performs the one push this mode ever makes, for the
+target itself, so there is no remote slice ref whose history a rebuilt predecessor could diverge
+from. A rebuilt dependent in `--stack` mode changes local refs only.
 
 **Re-derive, never rebase.** Every rebuild in this command (STEP 6) is a fresh overlay against the
 then-current base. There is no restack operation, no three-way merge of slice commits, and no
@@ -828,12 +886,16 @@ skill-to-agent mapping, and no automated dispatch path names it. `scripts/slice-
 contains no push, checkout, merge, or forge-WRITE invocation (its own suite asserts this
 statically); its only forge calls at all are the two read-only queries inside `abandon`'s
 Decision D9 reconciliation (`gh pr view` / `glab mr view`, above), which mutate nothing — every
-irreversible or outward-facing action in this whole mechanism (the push the operator types via
-`/please`, and the forge call in STEP 7) happens only on this command's own, user-typed
-invocation, never autonomously. STEP 3's `Edit` and scoped-committer grants are local-only: STEP
+irreversible or outward-facing action in this whole mechanism (the pushes this command itself
+performs in STEP 6, each gated on a grant that only a literally typed `--pr`/`--stack` word
+mints; the one still-manual `--force-with-lease` push the operator types via `/please`; and the
+forge call in STEP 7) happens only on this command's own, user-typed invocation, never
+autonomously. STEP 3's `Edit` and scoped-committer grants are local-only: STEP
 3 participates in no push, no forge call, and no grant mint, so its write capability is not an
 extension of STEP 7's outward-facing path.
 
 ## Related Commands
 
-- `/please` — authorizes the one push each built slice needs, one typed line at a time.
+- `/please` — authorizes the one still-manual push this command never performs itself: a
+  `--force-with-lease` push of a rebuilt, already-pushed slice (STEP 6 item 4), and an ordinary
+  branch push outside this command's own grant classes.

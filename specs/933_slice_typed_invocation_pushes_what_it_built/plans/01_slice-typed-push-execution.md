@@ -237,35 +237,35 @@ battery.
 
 ---
 
-### Phase 2: `/slice` performs and reports its own pushes [NOT STARTED]
+### Phase 2: `/slice` performs and reports its own pushes [COMPLETED]
 
 **Goal**: STEP 5 stops printing a `/please push` line for `--stack`, and STEP 6 actually pushes —
 the landing line for `--stack`, each eligible slice branch for `--pr` — reporting every result,
 never retrying with force.
 
 **Tasks**:
-- [ ] STEP 5, `--stack` block: replace the printed `/please push <remote> <target-branch>` line
+- [x] STEP 5, `--stack` block: replace the printed `/please push <remote> <target-branch>` line
       and its undecorated-invocation warning with a short statement that this first-build
       invocation cannot itself push (the mint hook fires before the build) and a `then: /slice
       --stack` line naming the next typed line. STEP 5's "Do not push" instruction is correct
       here and stays.
-- [ ] STEP 5, `--pr` block: keep the `grant: /slice --pr` line, and state that the NEXT typed
+- [x] STEP 5, `--pr` block: keep the `grant: /slice --pr` line, and state that the NEXT typed
       `/slice --pr` performs the pushes itself rather than printing lines for the operator.
-- [ ] STEP 6, the stack-mode landing push: when this invocation was typed with `--stack`, run
+- [x] STEP 6, the stack-mode landing push: when this invocation was typed with `--stack`, run
       `bash .claude/scripts/git-push-granted.sh --remote <remote> --ref <target-branch>` and
       report the result inline — success with the new remote SHA; a guard refusal with the guard's
       own stderr printed verbatim; a non-fast-forward with the `slice-series.sh merge-up` remedy
       named, exactly as STEP 5's existing warning text already words it for the manual case.
-- [ ] STEP 6, the `--pr` per-slice pushes: for each eligible slice (built, unmerged, whose remote
+- [x] STEP 6, the `--pr` per-slice pushes: for each eligible slice (built, unmerged, whose remote
       ref does not already equal its recorded commit), push `slice/<series_id>/<id>` under the
       grant this invocation's own typed `/slice --pr` minted, one slice at a time, reporting each
       result. A refusal stops that slice only, never the series.
-- [ ] A bare `/slice` continue (no flag typed, so nothing minted): print the typed line to run
+- [x] A bare `/slice` continue (no flag typed, so nothing minted): print the typed line to run
       instead of attempting a push that would certainly be refused.
-- [ ] Leave STEP 6 item 4's rebuild-due, already-pushed slice path exactly as it stands — its own
+- [x] Leave STEP 6 item 4's rebuild-due, already-pushed slice path exactly as it stands — its own
       typed `/please push ... --force-with-lease` line is deliberately retained (WHAT item 3).
-- [ ] Add `Bash(.claude/scripts/git-push-granted.sh:*)` to the `allowed-tools` frontmatter.
-- [ ] Correct the command header's "it never pushes and it opens a pull request only in STEP 7"
+- [x] Add `Bash(.claude/scripts/git-push-granted.sh:*)` to the `allowed-tools` frontmatter.
+- [x] Correct the command header's "it never pushes and it opens a pull request only in STEP 7"
       sentence to state what is now true: it pushes only what the operator's own typed invocation
       authorizes, under a grant the guard still enforces.
 

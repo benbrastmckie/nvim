@@ -49,8 +49,8 @@ next_project_number: 934
 
 ### Scribe
 
-928 [RESEARCHED] — Add scribe-agent and a per-task postflight documentation pass
-929 [RESEARCHED] — Declare each extension's documentation layers in its manifest
+928 [PLANNING] — Add scribe-agent and a per-task postflight documentation pass
+929 [PLANNING] — Declare each extension's documentation layers in its manifest
 
 ### Core Agent System
 
@@ -83,7 +83,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 929. Declare each extension's documentation layers in its manifest
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926
@@ -102,7 +102,7 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 ---
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927

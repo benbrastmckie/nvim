@@ -1203,7 +1203,7 @@
     {
       "project_number": 928,
       "project_name": "add_scribeagent_and_a_pertask_postflight_documenta",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Add scribe-agent and a per-task postflight documentation pass",
       "description": "Add the scribe itself: one agent that looks after every declared documentation layer and drafts the prose that leaves the repository, dispatched once per task rather than once per commit.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. Contract + gate + postflight pass. The scribe is a core dimension, always on. Its scope for 'comments' is pull-request, review and issue comments -- text published to GitHub -- and NOT in-source comments or docstrings.\n\nTHE PASS. At the `[IMPLEMENTING]` -> `[COMPLETED]` transition, on both completion paths, a mechanical pre-check matches the task's changed paths against the doc-layer registry. If no layer is due, nothing is dispatched and the pass costs no agent call. Otherwise `scribe-agent` is dispatched once with the due layers and: reconciles each due layer against the standard the layer declares; runs the layer's own lint; commits the documentation changes through `scripts/git-commit-scoped.sh`; and writes DRAFT pull-request-body and comment text as task artifacts under the prose contract. The anchoring is mechanical, not instruction-dependent -- the same property `scripts/postflight-sapience-notes.sh` has in the sapience extension, and `scripts/run-task-observers.sh` has from `scripts/orchestrate-cycle-postflight.sh`.\n\nON DEMAND. A `/scribe` command and `skill-scribe`: `/scribe N` runs the pass for one task; `/scribe` with no argument reports, read-only, which declared layers are stale against the working tree.\n\nHARD BOUNDARIES. The scribe never publishes: `rules/pr-prohibition.md` holds, submission is blocked by `hooks/guard-gh-write.sh` and editing a published comment is blocked unconditionally. Drafts are files a human or `/slice` picks up; research settles how a draft reaches `/slice`'s own body files under `specs/.orchestration/slices/` without a second source of truth. The scribe writes to the layer's declared paths only, and a layer whose paths resolve under a deployed `.claude/**` tree is edited at its source store per `rules/source-store-deploy-boundary.md`. A failed or timed-out scribe pass never blocks a task's completion; it is logged through `issue-record.sh` and reported.\n\nOPEN FOR RESEARCH: where in the postflight sequence the pass sits relative to the observers and the sapience notes; the agent's model tier under `docs/reference/standards/agent-frontmatter-standard.md`; the draft artifact's path and format under `rules/artifact-formats.md`; and the per-task cost ceiling.\n\nDONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered in core's manifest and CLAUDE.md merge source; a completing task whose changed paths make a layer due gets exactly one scribe dispatch, and one that makes none due gets zero; the pass runs on both completion paths; drafts land as artifacts and nothing is published; a failing pass leaves the task completed with a logged issue; tests cover the due/not-due pre-check and the failure path; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1261,8 +1261,8 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T08:57:46Z",
-      "session_id": "sess_1798355639_a1c239",
+      "last_updated": "2026-12-27T09:15:34Z",
+      "session_id": "sess_1798355639_a1c239_928",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "The two hardest design pieces (doc-layer registry, prose contract) already exist as built infrastructure; remaining work is wiring three new, small, template-shaped artifacts (agent, skill, command) onto proven seams (aux_pending/aux_dispatch, manifest provides lists) with no architectural unknowns left unresolved.",
@@ -1282,12 +1282,17 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 11
+      }
     },
     {
       "project_number": 929,
       "project_name": "declare_each_extensions_documentation_layers_in_it",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Declare each extension's documentation layers in its manifest",
       "description": "With the manifest `documentation` block in place, the extensions that own documentation must declare it, or the scribe sees only core's layers.\n\nWHAT. For each extension that maintains documentation of its own, add its `documentation` block to its `manifest.json`: every layer's paths, governing standard, lint with its tier, and trigger. Each declaration cites a standard and a check that ALREADY exist in that extension; a layer with no written standard is declared with the gap named, never with an invented one.\n\nKNOWN LAYERS AT FILING, to be confirmed per extension by research: books -- `book.typ` beside `book.toml`, governed by the convention record and `rules/books.md`, checked by `docs-stage.sh` and `book-health.sh`; typst -- chapter and manual prose, governed by `standards/chapter-quality.md` and `standards/semantic-element-usage.md`, checked by `chapter-quality-check.sh` and `typst-element-lint.sh`; lean -- the copyright-header `Authors:` line under `rules/authorship-attribution.md` (a header, not a docstring; docstrings stay out of scope); literature -- the sub-index and its citations, checked by `/cite`; git -- the pull-request body files `/slice` writes; sapience -- the orientation documents under `context/project/sapience/`. Research sweeps the remaining extensions in `agent-system/extensions/` and adds any that own a layer; an extension that owns none declares nothing.\n\nSCOPE. Declarations only. No extension's standards or lints are rewritten here, and no new lint is added.\n\nDONE WHEN: every extension that owns a documentation layer declares it; every declared standard path and lint command resolves; `scripts/check-extension-docs.sh` passes over every declared block; a consumer repository loading a subset of extensions lists exactly that subset's layers plus core's; `docs/guides/creating-extensions.md` shows one worked declaration from a real extension; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1340,8 +1345,8 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T09:06:06Z",
-      "session_id": "sess_1798355639_a1c239",
+      "last_updated": "2026-12-27T09:15:40Z",
+      "session_id": "sess_1798355639_a1c239_929",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The change touches manifest.json in roughly ten extensions plus two required authoring-document edits (correcting creating-extensions.md's fictional worked example; possibly a new git context document to resolve the named standard gap) plus a pre/post verify-deploy.sh baseline and redeploy step that must come last -- the canonical phased_plan shape (many files across several extensions plus a shared registry plus a redeploy step).",
@@ -1361,7 +1366,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 12
+      }
     },
     {
       "project_number": 933,
@@ -1425,7 +1435,8 @@
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
         "agent-system/extensions/git/hooks/please-grant.sh",
         "agent-system/extensions/git/index-entries.json",
-        "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "audit_verdict": {
         "proposal": {

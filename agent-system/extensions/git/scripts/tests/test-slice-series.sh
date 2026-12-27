@@ -3688,22 +3688,34 @@ if [ -n "$lm_step5_line" ] && [ -n "$lm_step6_line" ]; then
     lm_stack_fence_body=""
   fi
   lm_refspec_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'slice/<series_id>/a:<target-branch>' || true)"
-  lm_closed_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'push <remote> <target-branch>' || true)"
+  # Deliberate behavior change: STEP 5 no longer prints ANY push-grammar line for
+  # --stack at all -- this build invocation's own UserPromptSubmit hook fires before this step
+  # runs, so it cannot mint a grant bound to a commit this same invocation is only now
+  # producing. It prints "cannot push yet" and names the exact next typed line instead; the
+  # actual push moved to STEP 6 item 6 (checked below), performed by this command itself via a
+  # fixed, undecorated invocation -- never operator free-typed, so the old decoration hazard no
+  # longer applies there either.
+  lm_cannot_push_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'cannot push yet' || true)"
+  lm_then_stack_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF 'then: /slice --stack' || true)"
   lm_local_only_hit="$(printf '%s\n' "$lm_stack_fence_body" | grep -cF '(local only, not pushed)' || true)"
-  if [ "$lm_refspec_hit" -eq 0 ] && [ "$lm_closed_hit" -eq 1 ] && [ "$lm_local_only_hit" -ge 1 ]; then
-    common_test_pass "static check: STEP 5's --stack branch prints exactly ONE closed-grammar target push line, no colon refspec, and marks each slice local-only"
+  if [ "$lm_refspec_hit" -eq 0 ] && [ "$lm_cannot_push_hit" -eq 1 ] && [ "$lm_then_stack_hit" -eq 1 ] \
+    && [ "$lm_local_only_hit" -ge 1 ]; then
+    common_test_pass "static check: STEP 5's --stack branch prints no push line at all (this build invocation cannot mint), no colon refspec, names the next typed /slice --stack line, and marks each slice local-only"
   else
-    common_test_fail "static check: STEP 5 stack push line" "refspec_hit=${lm_refspec_hit} closed_target_hit=${lm_closed_hit} local_only_hit=${lm_local_only_hit}"
+    common_test_fail "static check: STEP 5 stack push line" "refspec_hit=${lm_refspec_hit} cannot_push_hit=${lm_cannot_push_hit} then_stack_hit=${lm_then_stack_hit} local_only_hit=${lm_local_only_hit}"
   fi
-  # The undecorated-invocation warning accompanies that push line (Phase 1's belt-and-braces:
-  # the guard's own redirection filter makes a decorated line harmless on a current deploy, but
-  # the exclusion is checked before any grant lookup, so an older deployed hook still refuses it
-  # with a message that names refspec count rather than the decoration).
-  if printf '%s\n' "$lm_step5_body" | grep -qF 'with nothing appended' \
-    && printf '%s\n' "$lm_step5_body" | grep -qF 'SECOND REFSPEC'; then
-    common_test_pass "static check: STEP 5's --stack push line carries the run-it-undecorated warning"
+  # The undecorated-invocation hazard (Phase 1's belt-and-braces) protected an OPERATOR-TYPED
+  # push line in STEP 5; that line no longer exists (above). The landing push itself moved to
+  # STEP 6 item 6, performed by this command via a FIXED, undecorated git-push-granted.sh
+  # invocation this command's own prose never varies -- assert that invocation's exact shape
+  # and its non-fast-forward remedy instead, which is the same protective property restated at
+  # its new location.
+  lm_step6_push_hit="$(grep -cF 'bash .claude/scripts/git-push-granted.sh --remote <remote> --ref <target-branch>' "$CMD" || true)"
+  lm_step6_mergeup_remedy_hit="$(grep -cF 'then name the remedy: run' "$CMD" || true)"
+  if [ "$lm_step6_push_hit" -ge 1 ] && [ "$lm_step6_mergeup_remedy_hit" -ge 1 ]; then
+    common_test_pass "static check: STEP 6's stack-mode landing push runs a fixed, undecorated git-push-granted.sh invocation and names the merge-up remedy on a non-fast-forward"
   else
-    common_test_fail "static check: STEP 5 undecorated warning" "$lm_step5_body"
+    common_test_fail "static check: STEP 5 undecorated warning" "step6_push_hit=${lm_step6_push_hit} mergeup_remedy_hit=${lm_step6_mergeup_remedy_hit}"
   fi
 else
   common_test_fail "static check: STEP 5 stack push line" "could not locate STEP 5/STEP 6 headings in ${CMD}"
