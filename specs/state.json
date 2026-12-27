@@ -781,7 +781,7 @@
     {
       "project_number": 916,
       "project_name": "make_the_completion_consent_path_clearable_in_session",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "title": "Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation",
       "description": "Two defects make a `task_status_write` grant unusable without a terminal, and together they form a loop with no exit. Both were observed live while completing a task in a consumer repository.\n\nEFFICIENCY CLASS: (c) recurring per-dispatch cost -- `update-task-status.sh` runs at every preflight and postflight and `please-grant.sh` on every user prompt; the refusal-message remedy alone costs nothing at runtime.\n\nDEFECT 1 — the dead-end gate. `agent-system/extensions/git/commands/please.md` carries a section titled \"Non-Git Open Form (`task-status`): No Execution From This Command\", which states that `/please` never executes anything for the `task_status_write` class, so the user must run the bound invocation by hand in a terminal. Every other `/please` class executes the authorized action for the user after one `AskUserQuestion`. The stated rationale is that executing it would widen the command's `allowed-tools` to cover `update-task-status.sh`; weigh that against the fact that the user is already approving that exact argv interactively through `AskUserQuestion` before anything runs. The grant is already argv-exact and single-use, so the approval surface does not widen by executing what was just approved.\n\nDEFECT 2 — one single-use grant cannot clear two gates. For a finalizing `postflight <N> implement` write, `agent-system/extensions/core/scripts/update-task-status.sh` calls `pg_grant_consume_argv` at BOTH PHASE 0.4 (the lead-call gate) and PHASE 0.6 (the landing gate). That function deletes the grant on use. A caller that does not carry `UPDATE_TASK_STATUS_LEAD_CALL=1` therefore spends the grant at PHASE 0.4, arrives at PHASE 0.6 with nothing, and no state write happens. PHASE 0.4's own refusal text then directs the human to mint another grant via `/please`, which reproduces the identical failure indefinitely.\n\nVERIFIED EVIDENCE, not inference: after one such attempt, `specs/.push-grant/.pending-audit.jsonl` recorded exactly one `push_grant_consumed` line for the exact argv while the task remained at status `implementing`. The escape found by hand was to re-mint and re-run with `UPDATE_TASK_STATUS_LEAD_CALL=1`, so PHASE 0.4 was satisfied cooperatively and the grant survived to be consumed at PHASE 0.6 (landing refusal exit 11 overridden, not suppressed). PHASE 0.4's comment block documents that cooperative signal, but its refusal MESSAGE never mentions it — it names only the `/please` route that cannot work and the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT` hatch an agent must not set.\n\nCandidate approaches for the planner to weigh, not a prescription: make one grant cover a whole invocation rather than one gate (consume-once, check-many within a single process); or have PHASE 0.4 defer consumption to PHASE 0.6 so only the gate that actually needs the grant spends it; or have PHASE 0.4's refusal message name the cooperative signal as the first remedy.\n\nCONSTRAINT THAT DOES NOT MOVE: do not weaken what these gates protect. PHASE 0.4 exists to stop a dispatched implementer from completing a task mid-flight with phases still open, and that purpose stays exactly as it is. This task changes the approval PATH so it is clearable in-session, never the existence of the approval. `UPDATE_TASK_STATUS_ALLOW_DIRECT` stays operator-only.\n\nDONE WHEN: a user who types `/please task-status <invocation>` and approves once at the `AskUserQuestion` sees the status transition complete, with no terminal command of their own; and a single minted grant survives whatever gate sequence a finalizing `postflight implement` write traverses, demonstrated by a test that mints one grant and reaches the state write. Where the gate sequence or the grant hook changes, before-and-after timings of each are recorded, with a check that their verdicts are unchanged: every existing refusal still refuses.\n\nDEFECT 3 — the hold-lift path compounds Defect 1, measured live 2026-12-24. Lifting a `[HOLD]`\nis itself free: `preflight <N> unhold <session_id>` carries no grant requirement and restores\n`prior_status` without consulting PHASE 0.4. The dead end arrives one step later, because a held\nimplement-phase task restores to `implementing`, and the write that finishes it is exactly the\nfinalizing `postflight <N> implement` the two defects above already block. So an operator who\nonly wants to retire a held task whose work is fully landed must clear a consent gate that was\ndesigned to stop a dispatched implementer from completing a task mid-flight — a case that cannot\narise here, since the hold is being lifted precisely because the phases are closed. The status\nmodel's own claim in CLAUDE.md, that resuming a held task costs \"at most one interactive\nacceptance ... never a hand-run script\", holds for ADMITTING one dispatch\n(`orchestrate-admit-held-task.sh` is the interactive path) and has no counterpart for LIFTING.\nThat asymmetry, not the gate's existence, is the defect.\n\nA FOURTH REMEDY THE REFUSAL MESSAGE DOES NOT NAME, verified end to end. PHASE 0.4's refusal text\nnames three routes: the `/please task-status` mint (unusable per Defect 1, and self-defeating per\nDefect 2), the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1` hatch (which an agent must not\nset), and the `preflight ... --file-scope-add` no-transition call (which performs no completion).\nIt omits `reconcile-task-status.sh <N> <session_id>`, which is itself one of the enumerated\nlegitimate lead-side issuers and sets the cooperative signal at its own call sites. Measured on a\nreal stuck task: with status `implementing`, 5 of 5 phases closed and the work committed, a direct\n`postflight <N> implement` refused at PHASE 0.4, while `reconcile-task-status.sh <N> <session_id>`\npromoted `implementing -> completed` cleanly, having first verified phase accounting (5/5 closed),\nthe deploy-overlap check, and the landing proof (2 commits, 3 paths) before writing. No hatch, no\nlaundered signal, no grant.\n\nPRECONDITION, stated so this remedy is not overclaimed: that promotion fired because a summary\nartifact existed for the task — reconcile's own trigger is \"status=implementing but summary\nexists, replaying postflight\". A task with phases closed but no summary written is not reached by\nthis route, so naming it in the refusal message must carry that precondition with it. Adding this\none line to PHASE 0.4's refusal text is the cheapest candidate on this task's list: it changes no\nmechanism, weakens no gate, and converts the message from naming only routes that cannot work to\nnaming one that does.",
@@ -822,7 +822,7 @@
         }
       ],
       "created": "2026-12-23T22:16:40Z",
-      "last_updated": "2026-12-26T02:09:51Z",
+      "last_updated": "2026-12-27T07:16:23Z",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against live code re-derived during planning, with every phase's suite baseline measured green at the starting commit; no further research, revision, or division needed.",
@@ -905,7 +905,7 @@
         "overrides": 2,
         "consumed_seq": 3
       },
-      "session_id": "sess_1798237633_f97520",
+      "session_id": "sess_1798355639_a1c239",
       "completion_summary": "Made the task_status_write completion-consent path clearable in-session: one minted grant now clears both update-task-status.sh gates (PHASE 0.4 and PHASE 0.6) via a new consume-once/check-many primitive, and /please task-status runs the authorized invocation itself after one confirmation. Updated push-consent-relay.md and task-status-model.md (new hold-lift asymmetry section), recorded before/after gate timings, and redeployed clean except for one unrelated, pre-existing gap in task 888's translation extension (Reasoned Exclusion)."
     },
     {
@@ -1105,13 +1105,19 @@
     {
       "project_number": 926,
       "project_name": "add_a_manifest_documentation_block_and_a_doclayer_",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Add a manifest documentation block and a doc-layer registry",
       "description": "Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. The scribe is a core dimension, always on; extensions only ADD layers. The declaration follows the precedent of the `observers` block, which `scripts/run-task-observers.sh` reads at run time from the deployed `.claude/extensions/*/manifest.json`, so the extension loader needs no new merge target. In-source comments, script headers and docstrings are OUT OF SCOPE as layers.\n\nWHAT A LAYER DECLARES. Each entry names: an id; the paths or globs it covers, and whether they are relative to the consuming repository or to the source store; the standard that governs it, as a context-file path; an optional lint or check command with its blocking or advisory tier; and its trigger -- which changed paths make the layer due for reconciliation. Research settles the exact field set against the existing `observers` and `hooks` blocks and `docs/reference/standards/extension-slim-standard.md`; the fields above are the minimum the registry's consumers need.\n\nCORE'S OWN LAYERS. Core declares the layers it already maintains without a declaration: the per-extension README.md / EXTENSION.md pair that `scripts/check-extension-docs.sh` lints, `docs/**`, the context tree with its `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` artifacts as the layer the two no-citation rules exempt.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: a new `scripts/lib/doc-layers-lib.sh` (resolve the registry, list layers, match a set of changed paths to the layers they make due -- sourced by every consumer, never redefined); `scripts/check-extension-docs.sh`, which gains schema validation of the block (unknown field, missing standard file, unresolvable lint command); `manifest.json` (core's own block, and the new library in `provides.scripts`); and the three authoring documents plus the standard that must state the block: `docs/guides/creating-extensions.md`, `context/guides/extension-development.md`, `docs/architecture/extension-system.md`, `context/standards/documentation-standards.md`.\n\nDONE WHEN: an extension can declare its layers, and a consumer repository's registry lists them only while that extension is loaded; core's own layers are declared; a malformed block fails `check-extension-docs.sh`; the library has a test suite covering resolution across loaded and unloaded extensions and changed-path matching; the authoring documents state the block; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
       "topic": "scribe",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
+          "type": "report",
+          "summary": "Design precedent survey for the manifest documentation block and doc-layers-lib.sh registry: resolve-ALL observers-block shape, deployed-loaded-only manifest source, check-extension-docs.sh Rule W/X templates for the new schema-validation rule, coupled_generated_surfaces as the path-matching precedent, zero Lua loader changes needed, and a content plan for the four required authoring documents."
+        }
+      ],
       "milestone_disposition": {
         "disposition": "none",
         "decided_at": "2026-12-25T06:11:49Z",
@@ -1144,7 +1150,30 @@
           "semantic": true
         },
         "degradations_count": 49
-      }
+      },
+      "last_updated": "2026-12-27T07:38:00Z",
+      "session_id": "sess_1798355639_a1c239",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Design is fully settled by existing in-repo precedent (observers block, Rule W/X, coupled_generated_surfaces); remaining work is mechanical replication across manifest.json, one new lib, one new check-extension-docs.sh rule, a test suite, and four authoring-doc edits, with no open design questions beyond two flagged decisions for the plan to settle explicitly.",
+        "evidence": [
+          "observers block resolver (manifest-routing-lib.sh) is a byte-level structural template for the new resolver",
+          "check-extension-docs.sh Rules W and X are byte-level structural templates for the new validation rule",
+          "coupled_generated_surfaces + coupled-surface-lib.sh is a structural template for the changed-path matching function",
+          "Lua loader confirmed to need zero changes by direct inspection of manifest.lua's validation functions",
+          "live environment probe (.claude/extensions/ vs agent-system/extensions/) confirms the deployed-loaded-only read already satisfies the load-gating requirement with no new mechanism"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-27T07:38:00Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 928,
@@ -1256,7 +1285,7 @@
     {
       "project_number": 933,
       "project_name": "slice_typed_invocation_pushes_what_it_built",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Let a typed /slice push what it just built",
       "description": "A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.\n\nWHAT.\n1. A typed `/slice --pr` already mints the series-scoped `push_slice_series` grant. Add the matching class for `--stack`: one grant for a non-force push of the line's own branch, bound to the commit the invocation fast-forwarded it to.\n2. `/slice` performs the pushes under those grants in the same invocation and reports each result. A refused or non-fast-forward push is reported with its remedy and never retried with force.\n3. The force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line.\n4. The rule text and the consent contract state the new exception. The guard stays the enforcer, and nothing but a typed `/slice` mints the grant.\n\nEDIT TARGETS: agent-system/extensions/git/hooks/please-grant.sh and scripts/tests/test-please-grant.sh; agent-system/extensions/core/hooks/guard-git-push.sh; agent-system/extensions/core/rules/pr-prohibition.md; agent-system/extensions/core/context/standards/push-consent-relay.md; agent-system/extensions/git/commands/slice.md (the push step only); agent-system/extensions/git/commands/please.md.\n\nDONE WHEN: a typed `/slice --stack` ends with the line pushed and no further typed line; an agent-issued or untyped invocation mints nothing and its push is refused; a force push, and a push of any other branch, are refused under the new grant; the grant suite covers all three.\n\nRemoves: one typed line per stack landing and one per slice of a `--pr` series. Net: +120. No removal answers this need: the consent guard must stay, so the grant is added beside it.\n",
@@ -1266,8 +1295,8 @@
         916
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-26T22:07:54Z",
-      "session_id": "sess_1798322783_f9b235",
+      "last_updated": "2026-12-27T07:17:12Z",
+      "session_id": "sess_1798355639_a1c239_933",
       "artifacts": [],
       "milestone_disposition": {
         "disposition": "none",

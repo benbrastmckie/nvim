@@ -13,8 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,916,924,926 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,928,929,933 | 887,916,924,926 | agent-system, cloud-offload, scribe |
+| 1 | 718,808,813,815,830,887,891,905,924,926,933 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,928,929 | 887,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -35,7 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-933 [NOT STARTED] — Let a typed /slice push what it just built
+933 [RESEARCHING] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -47,13 +47,9 @@ next_project_number: 934
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
-### In Session Clearable Consent Gates
-
-916 [PARTIAL] — Make the completion-consent path clearable in-session:...
-
 ### Scribe
 
-926 [NOT STARTED] — Add a manifest documentation block and a doc-layer registry
+926 [RESEARCHED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
 
@@ -64,8 +60,7 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (partial)
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 932, Task 916
@@ -88,7 +83,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 
 ### 929. Declare each extension's documentation layers in its manifest
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (researched)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926
@@ -107,7 +102,7 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (researched)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927
@@ -129,10 +124,11 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 926. Add a manifest documentation block and a doc-layer registry
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: None
+- **Research**: [926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md]
 
 **Description**: Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.
 
@@ -204,7 +200,7 @@ Removes: the multi-block mechanical render and its three parallel option section
 ---
 
 ### 916. Make the completion-consent path clearable in-session: /please executes the task-status class, and one grant covers one invocation
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: in-session-clearable consent gates
 - **Dependencies**: Task 798, Task 896, Task 930

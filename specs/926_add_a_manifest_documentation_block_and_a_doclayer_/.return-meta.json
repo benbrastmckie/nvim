@@ -1,0 +1,53 @@
+{
+  "status": "researched",
+  "dispatch_seq": 5,
+  "findings_count": 9,
+  "metadata": {
+    "session_id": "sess_1798355639_a1c239_926",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
+      "summary": "Design precedent survey for the manifest documentation block and doc-layers-lib.sh registry: resolve-ALL observers-block shape, deployed-loaded-only manifest source, check-extension-docs.sh Rule W/X templates for the new schema-validation rule, coupled_generated_surfaces as the path-matching precedent, zero Lua loader changes needed, and a content plan for the four required authoring documents."
+    }
+  ],
+  "next_steps": "Run /orchestrate 926 to create implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Design is fully settled by existing in-repo precedent (observers block, Rule W/X, coupled_generated_surfaces); remaining work is mechanical replication across manifest.json, one new lib, one new check-extension-docs.sh rule, a test suite, and four authoring-doc edits, with no open design questions beyond two flagged decisions for the plan to settle explicitly.",
+    "evidence": [
+      "observers block resolver (manifest-routing-lib.sh) is a byte-level structural template for the new resolver",
+      "check-extension-docs.sh Rules W and X are byte-level structural templates for the new validation rule",
+      "coupled_generated_surfaces + coupled-surface-lib.sh is a structural template for the changed-path matching function",
+      "Lua loader confirmed to need zero changes by direct inspection of manifest.lua's validation functions",
+      "live environment probe (.claude/extensions/ vs agent-system/extensions/) confirms the deployed-loaded-only read already satisfies the load-gating requirement with no new mechanism"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In this agent-system codebase, a resolve-ALL (fan-out, every-match-fires) manifest block should be resolved via a structural clone of scripts/lib/manifest-routing-lib.sh's routing_resolve_observers() function: iterate ${ROUTE_MANIFEST_ROOT:-.claude}/extensions/*/manifest.json (deployed tree, loaded extensions only -- NOT agent-system/extensions/**, the full source store), emit one TAB-separated line per match via plain command substitution, never via the _ROUTE_LAST_VALUE/_ROUTE_LAST_VIA globals reserved for the separate first-match-wins routing_lookup/routing_lookup_flat ladders. This gives 'only lists while the extension is loaded' for free, with zero merge-target or Lua-loader changes, because the Lua loader (manifest.lua) never rejects an unknown top-level manifest key.",
+      "category": "PATTERN",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["manifest.json", "observers", "resolve-all", "extension-loader", "ROUTE_MANIFEST_ROOT"]
+    },
+    {
+      "content": "scripts/validate-artifact.sh's coupled_generated_surfaces consumer (reading via scripts/lib/coupled-surface-lib.sh) matches a declared trigger_glob against a changed-path list using bash's own unquoted [[ \"$path\" == $trigger_glob ]] test (ShellCheck SC2053 deliberately suppressed) because * must cross / (not POSIX pathname expansion) -- the right idiom to copy for any new 'does this changed path make a declared surface due' matching function in this codebase, rather than reaching for a glob/fnmatch library.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["glob-matching", "trigger_glob", "coupled_generated_surfaces", "bash-glob", "shellcheck"]
+    },
+    {
+      "content": "check-extension-docs.sh Rules W (check_lifecycle_hooks_resolve, top-level hooks block) and X (check_observers_resolve/_documented, observers block) share a reusable template for validating a new manifest block: an allowed-keys stray-key fail(), a required-key fail(), basename resolution against provides.scripts with fail() if absent there (never deploys regardless of redeploy) vs advisory() if present but not yet deployed/not executable (a source-store edit legitimately precedes a deploy). Any new manifest-block validation rule in this codebase should clone this fail()-vs-advisory() split rather than inventing a new severity scheme.",
+      "category": "PATTERN",
+      "source_artifact": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["check-extension-docs.sh", "manifest-validation", "fail-advisory-split", "Rule-X", "Rule-W"]
+    }
+  ]
+}
