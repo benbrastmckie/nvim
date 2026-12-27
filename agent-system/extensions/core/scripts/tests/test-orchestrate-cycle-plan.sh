@@ -1566,6 +1566,50 @@ else
 fi
 rm -f "$WORKDIR/specs/1001_g10_aux/.probe-result.json"
 
+# ── Case L: scribe-pass kind -- aux_pending=scribe-pass produces one row (agent=scribe-agent),
+# cleared at the moment it is read (no confirm-then-clear, unlike blocker-research/probe above
+# -- per the implementation plan's own Decisions: "queued at most once per carrier write, never
+# re-queued on failure"), and consumes (removes) the durable .scribe-pending.json carrier this
+# same aux_pending entry was written alongside. Also asserts no escalation/inspection counter
+# moves -- scribe-pass has no cap machinery of its own. ────────────────────────────────────────
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json"
+jq -n --arg t "1001" \
+  '{aux_pending: {($t): {kind: "scribe-pass", due_layers: [{ext_name: "core", layer_id: "readme-extension-md"}, {ext_name: "core", layer_id: "docs-tree"}]}}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json"
+jq -n '{task: 1001, due_layers: [{ext_name: "core", layer_id: "readme-extension-md"}, {ext_name: "core", layer_id: "docs-tree"}], written_at: "2026-12-27T00:00:00Z"}' \
+  > "$WORKDIR/specs/1001_g10_aux/.scribe-pending.json"
+run_sut --session g10_m -- 1001
+if [ "$(jqf '.aux_dispatch | map(select(.task == 1001 and .kind == "scribe-pass")) | length')" = "1" ] && \
+   [ "$(jqf '.aux_dispatch[0].agent')" = "scribe-agent" ]; then
+  common_test_pass "aux: scribe-pass aux_pending produces one row, agent=scribe-agent"
+else
+  common_test_fail "aux: scribe-pass row missing or malformed (stdout: $LAST_STDOUT)"
+fi
+aux_scribe_dispatch_file=$(jqf '.aux_dispatch[0].dispatch_file')
+if [ -n "$aux_scribe_dispatch_file" ] && grep -qF "core:readme-extension-md,core:docs-tree" "$aux_scribe_dispatch_file"; then
+  common_test_pass "aux: scribe-pass dispatch file carries the due-layers list, comma-joined ext_name:layer_id pairs"
+else
+  common_test_fail "aux: scribe-pass dispatch file missing or does not carry the due-layers list (file: $aux_scribe_dispatch_file)"
+fi
+if [ "$(jq -r --arg t "1001" '.aux_pending[$t] // "CLEARED"' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json")" = "CLEARED" ]; then
+  common_test_pass "aux: scribe-pass emission clears aux_pending[t] immediately (no confirm-then-clear)"
+else
+  common_test_fail "aux: scribe-pass emission did not clear aux_pending[t] (state: $(cat "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json"))"
+fi
+if [ ! -f "$WORKDIR/specs/1001_g10_aux/.scribe-pending.json" ]; then
+  common_test_pass "aux: .scribe-pending.json carrier is consumed (removed) once the row is emitted"
+else
+  common_test_fail "aux: .scribe-pending.json carrier was not removed after emission"
+fi
+if [ "$(jq -r --arg t "1001" '.blocker_escalation_count[$t] // 0' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json")" = "0" ] && \
+   [ "$(jq -r --arg t "1001" '.drift_inspection_count[$t] // 0' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json")" = "0" ]; then
+  common_test_pass "aux: emitting a scribe-pass row moves neither blocker_escalation_count nor drift_inspection_count"
+else
+  common_test_fail "aux: a counter moved on scribe-pass emission (state: $(cat "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_m.json"))"
+fi
+rm -f "$WORKDIR/specs/1001_g10_aux/.scribe-pending.json"
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Group 11: Inter-cycle redeploy checkpoint -- the three-branch (a)/(b)/(c) contract, driven with
 # a stubbed deploy-headless.sh and a call-counting stubbed verify-deploy.sh (first invocation is

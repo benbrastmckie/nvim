@@ -53,10 +53,18 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/common.sh"
-# shellcheck disable=SC1091
-source "${SCRIPT_DIR}/lib/doc-layers-lib.sh"
+PROJECT_ROOT="$(common_repo_root "$SCRIPT_DIR" 2)"
 # shellcheck disable=SC1091
 . "${SCRIPT_DIR}/deploy-root-guard.sh" || exit 0
+
+# Cwd-independent manifest root resolution (same D6 discipline run-task-observers.sh states for
+# itself): never inherit doc-layers-lib.sh's own bare relative default, so a caller whose CWD is
+# not the repo root (or a sandbox fixture exercising this script from any cwd) still resolves
+# the same tree.
+: "${ROUTE_MANIFEST_ROOT:="${PROJECT_ROOT}/.claude"}"
+export ROUTE_MANIFEST_ROOT
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/doc-layers-lib.sh"
 
 # The due-layer-count cap (Decisions: "a due-layer-count cap in the pre-check, not maxTurns").
 # Overridable only for test fixtures -- there is no operator-facing flag, deliberately: this is
@@ -138,7 +146,7 @@ if [ "${#changed_paths[@]}" -eq 0 ]; then
   exit 0
 fi
 
-due_lines="$(ROUTE_MANIFEST_ROOT="${ROUTE_MANIFEST_ROOT:-.claude}" doc_layers_resolve 2>/dev/null | doc_layers_match "${changed_paths[@]}" 2>/dev/null)" || due_lines=""
+due_lines="$(doc_layers_resolve 2>/dev/null | doc_layers_match "${changed_paths[@]}" 2>/dev/null)" || due_lines=""
 if [ -z "$due_lines" ]; then
   exit 0
 fi
