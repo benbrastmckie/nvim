@@ -1189,17 +1189,41 @@ EXEMPT from (`rules/no-task-references-in-deliverables.md`,
 `agent-system/extensions/core/manifest.json`'s own `documentation` block for the concrete
 field values.
 
-### Example: An Extension-Owned Layer with No Lint
+### Example: Two Real Declarations, With and Without a Lint
+
+Both declarations below are copied verbatim from a real extension's own `manifest.json` --
+every `standard` path and `lint` basename resolves, so you can confirm either with
+`check-extension-docs.sh` yourself.
+
+With a real, deployed, blocking lint (`logos`'s own manifest):
 
 ```json
 {
-  "name": "books",
+  "name": "logos",
   ...
   "documentation": {
-    "books-manual": {
-      "paths": ["context/domain/books-manual.md"],
-      "relative_to": "source_store",
-      "standard": "context/standards/books-house-style.md"
+    "logos-manual": {
+      "paths": ["typst/**/*.typ"],
+      "relative_to": "repo",
+      "standard": "context/project/logos/README.md",
+      "lint": "logos-manual-lint.sh",
+      "lint_tier": "blocking"
+    }
+  }
+}
+```
+
+Deliberately with no lint (`lean`'s own manifest):
+
+```json
+{
+  "name": "lean",
+  ...
+  "documentation": {
+    "lean-authorship-headers": {
+      "paths": ["**/*.lean"],
+      "relative_to": "repo",
+      "standard": "rules/authorship-attribution.md"
     }
   }
 }

@@ -406,28 +406,30 @@ finding beyond the four baseline drift FAILs; such a finding names the fourth su
 
 ---
 
-### Phase 3: Replace the Fictional Worked Example With Real Declarations [NOT STARTED]
+### Phase 3: Replace the Fictional Worked Example With Real Declarations [COMPLETED]
 
 **Goal**: `docs/guides/creating-extensions.md` shows real, verifiable declarations in both
 shapes (with a lint and without), satisfying the DONE WHEN clause that is currently unmet.
 
 **Tasks**:
-- [ ] Confirm the fictional citations are still fictional: neither
+- [x] Confirm the fictional citations are still fictional: neither
       `agent-system/extensions/books/context/domain/books-manual.md` nor
       `agent-system/extensions/books/context/standards/books-house-style.md` exists. If either has
       appeared in the interim, the example is no longer fictional and this phase's goal is
       reduced to adding the with-lint shape only; say so in the commit message rather than
-      deleting a now-valid example.
-- [ ] Replace the `### Example: An Extension-Owned Layer with No Lint` block with two real
+      deleting a now-valid example. *(completed: both confirmed absent)*
+- [x] Replace the `### Example: An Extension-Owned Layer with No Lint` block with two real
       declarations copied verbatim from the manifests Phase 1 landed: `logos`'s `logos-manual`
       (real standard plus real deployed blocking lint) and `lean`'s `lean-authorship-headers`
       (real standard, deliberately no lint), retitling the heading so it no longer promises a
-      no-lint example only.
-- [ ] Keep the existing teaching point that `lint`/`lint_tier` are optional and their absence is
+      no-lint example only. *(completed: retitled to "Two Real Declarations, With and Without a
+      Lint")*
+- [x] Keep the existing teaching point that `lint`/`lint_tier` are optional and their absence is
       never a schema violation, now carried by the `lean` half rather than by a fabricated one.
-- [ ] Leave the `### Adding a Documentation Block to Your Extension` walkthrough's illustrative
+      *(completed)*
+- [x] Leave the `### Adding a Documentation Block to Your Extension` walkthrough's illustrative
       skeleton as-is -- it is a fill-in-the-blank template, not a claim that any named file
-      exists.
+      exists. *(completed: left unchanged)*
 
 **Timing**: 0.5 hours
 
