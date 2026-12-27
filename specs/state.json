@@ -1314,7 +1314,7 @@
     {
       "project_number": 929,
       "project_name": "declare_each_extensions_documentation_layers_in_it",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Declare each extension's documentation layers in its manifest",
       "description": "With the manifest `documentation` block in place, the extensions that own documentation must declare it, or the scribe sees only core's layers.\n\nWHAT. For each extension that maintains documentation of its own, add its `documentation` block to its `manifest.json`: every layer's paths, governing standard, lint with its tier, and trigger. Each declaration cites a standard and a check that ALREADY exist in that extension; a layer with no written standard is declared with the gap named, never with an invented one.\n\nKNOWN LAYERS AT FILING, to be confirmed per extension by research: books -- `book.typ` beside `book.toml`, governed by the convention record and `rules/books.md`, checked by `docs-stage.sh` and `book-health.sh`; typst -- chapter and manual prose, governed by `standards/chapter-quality.md` and `standards/semantic-element-usage.md`, checked by `chapter-quality-check.sh` and `typst-element-lint.sh`; lean -- the copyright-header `Authors:` line under `rules/authorship-attribution.md` (a header, not a docstring; docstrings stay out of scope); literature -- the sub-index and its citations, checked by `/cite`; git -- the pull-request body files `/slice` writes; sapience -- the orientation documents under `context/project/sapience/`. Research sweeps the remaining extensions in `agent-system/extensions/` and adds any that own a layer; an extension that owns none declares nothing.\n\nSCOPE. Declarations only. No extension's standards or lints are rewritten here, and no new lint is added.\n\nDONE WHEN: every extension that owns a documentation layer declares it; every declared standard path and lint command resolves; `scripts/check-extension-docs.sh` passes over every declared block; a consumer repository loading a subset of extensions lists exactly that subset's layers plus core's; `docs/guides/creating-extensions.md` shows one worked declaration from a real extension; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1327,6 +1327,11 @@
           "path": "specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md",
           "type": "report",
           "summary": "Confirms the landed task-926 manifest/Rule-Y schema, corrects two of the six named layers (books' planned-only checks, git's missing standard), adds three high-confidence sweep findings (logos, nvim, approvals) and two lower-confidence ones (present, cslib), and finds every other extension owns no documentation layer."
+        },
+        {
+          "path": "specs/929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md",
+          "type": "plan",
+          "summary": "Four-phase plan declaring thirteen documentation layers across eleven extensions, authoring git's one missing standard document, correcting the fictional worked example, and redeploying to verify the loaded-subset registry."
         }
       ],
       "milestone_disposition": {
@@ -1342,13 +1347,24 @@
         }
       },
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/approvals/manifest.json",
         "agent-system/extensions/books/manifest.json",
-        "agent-system/extensions/typst/manifest.json",
+        "agent-system/extensions/core/docs/guides/creating-extensions.md",
+        "agent-system/extensions/cslib/manifest.json",
+        "agent-system/extensions/git/README.md",
+        "agent-system/extensions/git/context/contracts/slice-pr-body-contract.md",
+        "agent-system/extensions/git/index-entries.json",
+        "agent-system/extensions/git/manifest.json",
         "agent-system/extensions/lean/manifest.json",
         "agent-system/extensions/literature/manifest.json",
-        "agent-system/extensions/git/manifest.json",
+        "agent-system/extensions/logos/manifest.json",
+        "agent-system/extensions/nvim/manifest.json",
+        "agent-system/extensions/present/manifest.json",
         "agent-system/extensions/sapience/manifest.json",
-        "agent-system/extensions/core/docs/guides/creating-extensions.md"
+        "agent-system/extensions/typst/manifest.json",
+        "specs/929_declare_each_extensions_documentation_layers_in_it/records/registry-verification.md"
       ],
       "audit_verdict": {
         "proposal": {
@@ -1367,16 +1383,15 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T09:15:40Z",
-      "session_id": "sess_1798355639_a1c239_929",
+      "last_updated": "2026-12-27T09:33:39Z",
+      "session_id": "sess_1798355639_a1c239",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The change touches manifest.json in roughly ten extensions plus two required authoring-document edits (correcting creating-extensions.md's fictional worked example; possibly a new git context document to resolve the named standard gap) plus a pre/post verify-deploy.sh baseline and redeploy step that must come last -- the canonical phased_plan shape (many files across several extensions plus a shared registry plus a redeploy step).",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every cited standard path, lint registration, gate baseline and glob was re-measured at plan time, and the two open research questions (git's missing standard, nvim's glob) are resolved in the plan itself.",
         "evidence": [
-          "manifest edits span ~10 independent extension directories with no ordering dependency between them",
-          "git's PR-body layer has an open standard-document gap that is itself a small sub-decision (promote code comment vs. defer) distinct from the other declarations",
-          "docs/guides/creating-extensions.md's worked example is confirmed fictional and must be corrected to a real declaration, which depends on at least one other layer having already landed",
-          "verify-deploy.sh baseline must be captured before any edit and re-verified after redeploy, per the task's own DONE WHEN clause"
+          "All 14 pre-existing cited standard paths verified present on disk at 7a62af846",
+          "Gate baselines measured at plan time: check-extension-docs.sh exit 1 / 4 drift FAILs / 0 documentation.* findings; check-task-references.sh exit 1 / 1 occurrence; verify-deploy.sh unfiltered DEFERRED (exit 3)",
+          "suite_selection_select run once per phase over each phase's whole Files to modify set; validate-artifact.sh passes with 0 warnings"
         ]
       },
       "route_verdict_history": [
@@ -1385,6 +1400,13 @@
           "phase": "research",
           "dispatch_seq": 12,
           "timestamp": "2026-12-27T09:06:06Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 14,
+          "timestamp": "2026-12-27T09:33:39Z",
           "disposition": "accepted"
         }
       ],
@@ -1444,6 +1466,7 @@
       "file_scope": [
         ".claude-extensions.json",
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/push-consent-relay.md",
         "agent-system/extensions/core/hooks/guard-git-push.sh",
         "agent-system/extensions/core/index-entries.json",

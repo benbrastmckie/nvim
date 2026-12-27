@@ -1,51 +1,31 @@
 {
-  "status": "researched",
-  "dispatch_seq": 12,
-  "metadata": {
-    "session_id": "sess_1798355639_a1c239_929",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md",
-      "summary": "Confirms the landed task-926 manifest/Rule-Y schema, corrects two of the six named layers (books' planned-only checks, git's missing standard), adds three high-confidence sweep findings (logos, nvim, approvals) and two lower-confidence ones (present, cslib), and finds every other extension owns no documentation layer."
+      "type": "plan",
+      "path": "specs/929_declare_each_extensions_documentation_layers_in_it/plans/01_declare-extension-documentation-layers.md",
+      "summary": "Four-phase plan declaring thirteen documentation layers across eleven extensions, authoring git's one missing standard document, correcting the fictional worked example, and redeploying to verify the loaded-subset registry."
     }
   ],
-  "next_steps": "Run /orchestrate 929 to create an implementation plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The change touches manifest.json in roughly ten extensions plus two required authoring-document edits (correcting creating-extensions.md's fictional worked example; possibly a new git context document to resolve the named standard gap) plus a pre/post verify-deploy.sh baseline and redeploy step that must come last -- the canonical phased_plan shape (many files across several extensions plus a shared registry plus a redeploy step).",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every cited standard path, lint registration, gate baseline and glob was re-measured at plan time, and the two open research questions (git's missing standard, nvim's glob) are resolved in the plan itself.",
     "evidence": [
-      "manifest edits span ~10 independent extension directories with no ordering dependency between them",
-      "git's PR-body layer has an open standard-document gap that is itself a small sub-decision (promote code comment vs. defer) distinct from the other declarations",
-      "docs/guides/creating-extensions.md's worked example is confirmed fictional and must be corrected to a real declaration, which depends on at least one other layer having already landed",
-      "verify-deploy.sh baseline must be captured before any edit and re-verified after redeploy, per the task's own DONE WHEN clause"
+      "All 14 pre-existing cited standard paths verified present on disk at 7a62af846",
+      "Gate baselines measured at plan time: check-extension-docs.sh exit 1 / 4 drift FAILs / 0 documentation.* findings; check-task-references.sh exit 1 / 1 occurrence; verify-deploy.sh unfiltered DEFERRED (exit 3)",
+      "suite_selection_select run once per phase over each phase's whole Files to modify set; validate-artifact.sh passes with 0 warnings"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "When declaring a manifest `documentation` layer (task 926/929's schema), the `standard` field must resolve to a file inside the DECLARING extension's own source-store directory, regardless of relative_to -- an extension cannot cite another extension's (e.g. core's) standard even when topically apt. If no such file exists in that extension's own tree, the schema still requires the field (unlike `lint`, which is optional), so the gap must be closed by authoring one short new document, not by citing a wrong-extension file or omitting the layer.",
-      "category": "PATTERN",
-      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["manifest", "documentation-block", "doc-layers", "check-extension-docs", "rule-y"]
-    },
-    {
-      "content": "An extension's own EXTENSION.md/CLAUDE.md 'Scope' statement is the reliable test for whether it owns a prose-deliverable documentation layer: typst explicitly claims 'presentation quality' ownership while latex explicitly disclaims content-creation ownership ('routes to lean4/formal/general, not to latex') despite both having document-formatting standards directories. A standards/ directory alone is not evidence of a documentation layer -- most extensions' standards govern code style (lua, nix, typescript, mathlib) or agent reasoning policy, not reader-facing prose.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["extension-scope", "documentation-ownership", "typst", "latex", "manifest"]
-    },
-    {
-      "content": "books extension's README.md carries an explicit 'Landed vs. Planned (re-verify before relying on either)' section naming docs-stage.sh, book-health.sh, and the guarantee-approval script as planned-only, not yet built -- a task description's own 'known layers at filing' notes citing these as existing checks were stale and had to be corrected by research rather than taken at face value. Always grep for a script's actual file existence (not just its mention in prose/manifest external_scripts) before citing it as an existing lint.",
-      "category": "PATTERN",
-      "source_artifact": "specs/929_declare_each_extensions_documentation_layers_in_it/reports/01_declare_extension_documentation_layers.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["books-extension", "planned-vs-landed", "external_scripts", "stale-premise"]
-    }
-  ]
+  "next_steps": "Run /orchestrate 929 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 4.5,
+  "dependency_waves": [[1, 2], [3], [4]],
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1798355639_a1c239_929",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 14
 }
