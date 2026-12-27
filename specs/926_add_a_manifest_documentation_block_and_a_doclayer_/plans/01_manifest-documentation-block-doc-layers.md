@@ -85,7 +85,7 @@ sub-check; any consumer that acts on the registry (this task builds the seam onl
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Baseline, library, test suite, manifest block, Rule Y [IN PROGRESS]
+### Phase 1: Baseline, library, test suite, manifest block, Rule Y [COMPLETED]
 
 **Goal**: Record the pre-change `verify-deploy.sh` baseline, then land the registry library with
 its test suite, core's own `documentation` block and `provides.scripts` registration, and the new

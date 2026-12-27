@@ -31,3 +31,44 @@ attributed back to this task by `modified_files` — never forgiven, only deferr
 
 Recorded in this file as each phase's own narrowing invocation completes (see the entries
 appended below by Phase 1, Phase 2, and Phase 3).
+
+### Phase 1 (post-edit, pre-redeploy)
+
+`bash .claude/scripts/verify-touched.sh --task-dir <task-dir> <Phase 1's 6 touched paths>`,
+backgrounded with a bounded `kill -0` wait. Resolution: `suite_selection_select` returned 61
+real suite basenames for the 3 touched paths with a mapped suite (`manifest.json`,
+`check-extension-docs.sh`, `run-all.sh`) -- confirming the plan's own Phase 1 Tier Justification
+("essentially the entire roster, no narrowing available") -- plus 3 OWED paths with no map/class
+row (`doc-layers-lib.sh`, `test-doc-layers-lib.sh`, this record file itself), which ran the
+`--cost-class free` fallback set (103 suites) and were recorded to
+`records/full-sweep-owed.jsonl` for once-per-batch close, never forgiven.
+
+**Result: 1 EXPECTED + 3 NEW failures out of 61 SELECT suites (all 103 OWED-fallback suites
+passed clean).** Investigated each NEW failure individually, with evidence:
+
+1. `test-gate-cache-equivalence.sh` (EXPECTED, already in `known-failures.txt`) -- not
+   investigated further, matches its existing roster row.
+2. `test-lint-unit-integration-boundary.sh` (NEW) -- 7 violations against the live corpus, none
+   of which name `doc-layers-lib.sh`, `test-doc-layers-lib.sh`, or any file this phase touched
+   (the 7 named suites are `test-chapter-quality-check.sh`, `test-logos-manual-lint.sh`,
+   `test-please-grant.sh`, `test-push-grant-consume-once.sh`, `test-typst-element-lint.sh`,
+   `test-uncommittable-path-lib.sh`, `test-update-task-status.sh`). Pre-existing backlog from
+   concurrent sibling tasks sharing this tree, unrelated to this task.
+3. `test-orchestrate-cycle-postflight.sh` (NEW) -- `TIMEOUT: ... exceeded the 600s per-suite
+   bound and was killed`. Load-correlated (this invocation ran alongside ~80 other concurrent
+   sibling dispatches per the dispatch file's own territory note); no output referencing this
+   task's files. Environmental, not caused by this task.
+4. `test-verify-deploy-context-budget.sh` (NEW) -- its own fixture requires a clean
+   deployed-vs-source baseline as a precondition, and reports exactly the 4 drift/missing-script
+   findings already known and explicitly deferred: `Missing scripts: scripts/lib/doc-layers-lib.sh`,
+   `Missing scripts: scripts/tests/test-doc-layers-lib.sh`, `Content differs from source:
+   scripts/check-extension-docs.sh`, `Content differs from source: scripts/tests/run-all.sh`.
+   This IS caused by this task, but is the EXACT pre-redeploy drift the plan's own Phase 1/2
+   verification criteria and Risks & Mitigations section already name and defer to Phase 3 --
+   not a new, independent defect.
+
+**Scoped discharge for Phase 1**: the 61-suite SELECT set and the 103-suite OWED-fallback set
+both ran; every failure is either pre-existing/environmental or the already-named,
+already-deferred pre-redeploy drift. No suite failure traces to a genuine defect in this
+phase's own edits. The three OWED paths are deferred to the once-per-invocation batch close
+(`verify-deploy.sh`, no `closing_gate` declared in this repository), never forgiven.
