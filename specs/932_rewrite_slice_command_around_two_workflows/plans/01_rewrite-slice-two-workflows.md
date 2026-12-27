@@ -560,29 +560,37 @@ deferred to Phase 5 because its `$CMD` subject resolves `deploy-tree-first`.
 
 ---
 
-### Phase 4: Record the resolution order in the contract and update the README [NOT STARTED]
+### Phase 4: Record the resolution order in the contract and update the README [COMPLETED]
 
 **Goal**: close the gap research found between `slice-landing-modes.md` and the mechanism task
 931 built, and bring the extension README's Landing Modes section into agreement.
 
 **Tasks**:
 
-- [ ] Add a section to `context/contracts/slice-landing-modes.md` stating D5's resolution order
+- [x] Add a section to `context/contracts/slice-landing-modes.md` stating D5's resolution order
       verbatim: how a multi-landing-line-aware `/slice` finds "the" in-flight series before a
       target is chosen (the `batch_admission_landing_lines` enumeration, the per-pair
       `series-find` probe, the undeclaring-repository fail-open degrade), and that the
-      series-lock refusal keys on `(work ref, target)`.
-- [ ] Update the README's `## Landing Modes` section so its "remembered per landing line" sentence
+      series-lock refusal keys on `(work ref, target)`. *(completed: new "Finding 'The'
+      In-Flight Series Before a Target Is Chosen" section, 186 -> 216 lines)*
+- [x] Update the README's `## Landing Modes` section so its "remembered per landing line" sentence
       names the keyed `landing-mode` accessor and the `series-find` probe rather than leaving the
-      mechanism implicit.
-- [ ] **Registration-description review, reaching a stated conclusion on each rather than
+      mechanism implicit. *(completed)*
+- [x] **Registration-description review, reaching a stated conclusion on each rather than
       assuming either is stable**: read the `index-entries.json` `summary` for
       `contracts/slice-landing-modes.md` against the new content. That summary ENUMERATES the
       file's sections and ends at `landing-mode get`'s four-step order, so adding a resolution-order
       section makes it incomplete — extend the summary to name the new section. Then read the
       extension `README.md` row for the same note and record whether it needs a matching change.
-- [ ] Confirm `check-extension-docs.sh` Rule T (summary presence) and Rule R (`line_count` match)
-      still hold for the edited entry, or note that Rule R is reconciled in Phase 5.
+      *(completed: extended the `summary` field with a sentence naming the new section; the
+      README.md row has no separate index-entries.json catalog entry of its own — README.md is
+      not indexed in this extension's `index-entries.json`, only the three contract files are —
+      so no further JSON change applies; the README content itself was already updated above)*
+- [x] Confirm `check-extension-docs.sh` Rule T (summary presence) and Rule R (`line_count` match)
+      still hold for the edited entry, or note that Rule R is reconciled in Phase 5. *(completed:
+      Rule T holds — `jq -e` confirms the summary field is non-empty; Rule R is a known,
+      expected mismatch right now (`line_count` still reads 186 against the file's new 216)
+      and is reconciled in Phase 5 per this plan's own note, not a defect of this phase)*
 
 **Timing**: 1 hour
 

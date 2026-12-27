@@ -28,9 +28,13 @@ rewritten.
 `/slice` names its landing mode with `--pr` (push every ready slice's branch, open its request)
 or `--stack` (build every ready slice as a local branch chained on its predecessor, fast-forward
 the LOCAL target onto the last of them, push nothing, and end with one typed push line for the
-target), remembered per landing line — the `(work ref, target)` pair — when neither is named, so
-a `--pr` series against one target and a `--stack` series against another coexist from the same
-work ref. Both modes cut a tree the same way;
+target), remembered per landing line — the `(work ref, target)` pair — when neither is named: the
+in-flight-series candidate set is built by probing every declared `landing_lines` entry with
+`slice-series.sh series-find --work-ref <ref> --target <remote>/<branch>`, and the remembered
+mode itself is read and written through the keyed `landing-mode get/set --work-ref <ref> --target
+<remote>/<branch>` accessors — never the bare, work-ref-only form — so a `--pr` series against one
+target and a `--stack` series against another coexist from the same work ref. Both modes cut a
+tree the same way;
 they differ only in what is pushed. The flag spells `--stack` while the STORED value in both
 durable stores stays `"squash"` — a flag-only rename, so no series document or preference record
 written before it becomes unloadable. See `context/contracts/slice-landing-modes.md` for the full

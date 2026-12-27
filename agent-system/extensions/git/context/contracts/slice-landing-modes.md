@@ -61,6 +61,36 @@ another coexist from the same work ref: each landing line's remembered mode is i
 neither the lookup (`series-find --work-ref <ref> --target <remote>/<branch>`) nor the
 remembered-mode record binds the other line's series.
 
+## Finding "The" In-Flight Series Before a Target Is Chosen
+
+`/slice` is multi-landing-line-aware: a repository can declare more than one landing line (the
+`landing_lines` repo-level declaration, `../../../core/context/standards/repo-level-declarations.md`),
+and the in-flight-series candidate set offered at STEP 2's target prompt is built by PROBING
+every declared line, never by a single work-ref-only glob:
+
+1. Enumerate `batch_admission_landing_lines .` — the declared array of `{id, remote, branch,
+   mode}` entries, with `mode` already canonicalized `"stack"` -> `"squash"` on read.
+2. For each declared `(remote, branch)` pair, run
+   `slice-series.sh series-find --work-ref <work_ref> --target <remote>/<branch>`. Every result
+   other than `series=none` is offered as its own `continue <series_id>` candidate, one per
+   landing line that actually has a series in flight for this work ref.
+3. **Fail-open degrade for an undeclaring repository.** A repository declaring no
+   `landing_lines` at all — `batch_admission_landing_lines` then echoes nothing — degrades by
+   construction to the single-match detection `/slice` has always used: list
+   `specs/.orchestration/slices/*.json`, keep the one whose `.work_ref.name` resolves live to the
+   work ref and whose series is not fully `merged`/closed. No undeclaring repository regresses.
+
+**The series-lock refusal keys on the `(work ref, target)` survivor, never on the work ref
+alone.** Once a fresh target is chosen (not a `continue` candidate), the mode is resolved in
+order — the invocation's own named flag; else that exact target's own `series-find` result's
+`mode=` field, when a series is in flight on it; else `landing-mode get --work-ref <ref> --target
+<remote>/<branch>`'s four-step order (`last-used` -> `declared` -> `last-used-legacy` ->
+`default`) — and the refusal fires only when a flag disagrees with the in-flight series found AT
+THAT EXACT TARGET. This is what makes a `pr` series on one line and a `--stack` cut against
+another coexist: a series locked to a mode on landing line A never refuses a flag choice made
+against landing line B, because the lookup that could refuse it was never run against B's
+target at all.
+
 ## What Both Modes Share
 
 **The tree cut is identical.** Slice *k* is built as one commit on slice *k-1*'s own built
