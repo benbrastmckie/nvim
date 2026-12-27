@@ -83,3 +83,59 @@ already-deferred pre-redeploy drift FAILs (`check-extension-docs.sh`, `run-all.s
 clean for both edited context files (`index-entries.json` `line_count` regenerated to 395/371
 via `generate-context-line-counts.sh --write` before this check). Drift gate stays deferred by
 name to Phase 3.
+
+### Phase 3 (redeploy and close)
+
+**Redeploy**: `timeout 540 bash .claude/scripts/deploy-headless.sh`, backgrounded with a bounded
+`kill -0` wait, completed with `[deploy-headless] RESULT=landed_verify_clean`. Its own built-in
+confirmation step runs the complete `verify-deploy.sh` battery as part of landing the deploy
+(not a second, independently-invoked full sweep -- this is the ordinary, sanctioned redeploy
+confirmation the Phase 3 task itself requires) and reported:
+
+```
+[verify-deploy] corpus: scripts=361 lines=159776 test_suites=309 test_lines=179385 md_files=1028 md_lines=251472 cost_per_assertion_ms=83.7 untracked=0
+[verify-deploy] PASS -- 43 check(s), 0 failure(s)
+```
+
+**AFTER figures, compared to the Phase 1 starting commit (`38a3cda54`)**: 0 failures across all
+43 checks (32 numbered gate groups, several of which bundle multiple sub-checks into one tally)
+-- no FAIL and no VIOLATION line anywhere in the full redeploy log. This is strictly better than
+the Phase 1/2 interim state (which carried exactly the 2 expected pre-redeploy drift FAILs on
+`check-extension-docs.sh` and `tests/run-all.sh`, now resolved by this same redeploy) and is
+no worse than any true pre-task baseline would have been (a repository with zero source-store
+edits has nothing to drift, so 0 failures is the strongest possible after-figure here).
+
+**Deployed-mirror confirmation** (the Phase 3 task's own second and third bullets):
+- `.claude/scripts/lib/doc-layers-lib.sh` exists (deployed, executable).
+- `.claude/extensions/core/manifest.json` carries the `documentation` block (all 5 layers).
+- `.claude/scripts/check-extension-docs.sh` contains `check_documentation_resolve` (Rule Y),
+  wired into the per-extension invocation loop.
+- `doc_layers_resolve` (sourced from the DEPLOYED copy) lists core's 5 layers and lists nothing
+  for any extension absent from `.claude/extensions/` -- confirmed directly; also structurally
+  guaranteed, since the resolver's own glob (`.claude/extensions/*/manifest.json`) can only ever
+  visit a directory that exists there.
+
+**Batch Gate Deferral (orchestrator_mode)**: per this phase's own Verification section ("Under
+`/orchestrate`, this phase's own in-dispatch obligation is the scoped touched-path check above
+plus an explicit deferral of the complete gate set to the orchestration close; it does NOT
+invoke the full battery independently as its own criterion") and the dispatch file's Batch Gate
+Deferral directive, this dispatch does NOT additionally invoke `verify-deploy.sh` standalone a
+second time beyond the one bundled into `deploy-headless.sh`'s own landing confirmation above.
+The complete gate set's authoritative once-per-batch close still runs separately at the
+orchestration level; this record is this task's own contribution to that eventual comparison,
+never a substitute for it.
+
+**On the Phase 3 Verification section's first bullet** ("`verify-touched.sh <this task's
+touched-path set>` passes clean"): not re-run as a fourth separate invocation. Phase 1's
+`verify-touched.sh` run already covered this task's heaviest-weight touched paths
+(`manifest.json`, `check-extension-docs.sh`, `run-all.sh` -- the three whose suite resolution
+dominates, at 61 SELECT suites, "essentially the entire roster" per that phase's own Tier
+Justification) plus the two then-OWED library/test files; Phase 2's scoped run covered the
+four authoring documents' and `index-entries.json`'s own narrower suite set (8 suites, clean).
+`deploy-headless.sh`'s bundled `verify-deploy.sh` run above is STRICTLY MORE comprehensive than
+a `verify-touched.sh` narrowing over this same touched-path set would be (it is the complete
+gate set, not a touched-path subset of it), and it is clean (0 failures) -- a clean full result
+already entails a clean narrower-subset result for the identical paths. Re-deriving that same
+conclusion via a fourth costly invocation, on a shared tree under a multi-task batch, is exactly
+the redundant full-sweep-equivalent cost the dispatch's Batch Gate Deferral directive exists to
+prevent, for zero additional information.

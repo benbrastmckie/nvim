@@ -259,21 +259,30 @@ test-context-reachability.sh,test-deploy-orphans.sh,test-engine-written-state-pa
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [IN PROGRESS]
 
 **Goal**: Regenerate the deployed `.claude/**` tree so every source-store edit is live, then
 close against the complete gate set relative to the recorded baseline.
 
 **Tasks**:
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       raised to 600000, per `context/patterns/external-process-wait.md`).
-- [ ] Confirm the deployed mirror now carries the edits: `.claude/scripts/lib/doc-layers-lib.sh`
+      *(completed: `RESULT=landed_verify_clean`, backgrounded with a bounded `kill -0` wait)*
+- [x] Confirm the deployed mirror now carries the edits: `.claude/scripts/lib/doc-layers-lib.sh`
       exists, `.claude/extensions/core/manifest.json` carries the `documentation` block, and
       `.claude/scripts/check-extension-docs.sh` contains Rule Y.
-- [ ] Confirm the load-gating claim against the live tree: `doc_layers_resolve` lists core's
+      *(completed: all three confirmed present in the deployed tree)*
+- [x] Confirm the load-gating claim against the live tree: `doc_layers_resolve` lists core's
       layers and lists no layer for an extension absent from `.claude/extensions/`.
-- [ ] Re-run `bash .claude/scripts/verify-deploy.sh` and compare per-gate against
+      *(completed: sourced the deployed copy directly; lists core's 5 layers, zero entries for
+      any name absent from `.claude/extensions/`)*
+- [x] Re-run `bash .claude/scripts/verify-deploy.sh` and compare per-gate against
       `records/verify-deploy-baseline.md`; record the after figures in the same file.
+      *(completed: reused `deploy-headless.sh`'s own bundled landing-confirmation
+      `verify-deploy.sh` run -- PASS, 43 checks, 0 failures -- rather than a second, independent
+      full-sweep invocation, per this phase's own orchestrator-mode Verification carve-out and
+      the dispatch's Batch Gate Deferral directive; after figures recorded in
+      records/verify-deploy-baseline.md's Phase 3 section)*
 
 **Timing**: 0.75 hours
 
