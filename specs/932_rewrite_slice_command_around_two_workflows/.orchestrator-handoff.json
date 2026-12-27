@@ -1,35 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a five-phase, three-wave plan re-authoring commands/slice.md (2,356 lines, re-measured at ee62c0bb4) around the two landing workflows, with commit-range cut_commit division as the default and the per-landing-line series-find/keyed landing-mode wiring task 931 left behind. Settled the four design questions research flagged open: --plan and its whole plan-document machinery are removed, STEP 6 collapses to one multi-select with the body printed rather than gated and the reviewer apparatus dropped, the commit-range drafting algorithm is written out in eight steps including interleaving detection, and landing-mode resolution moves to after the target is known so the series lock keys on (work ref, target). Measured all plan-time baselines: test-slice-series.sh GREEN, verify-deploy.sh --only-gate 3,4 GREEN, and suite_selection_select run once per phase file set. Discovered and designed around a deploy-tree-first true-read hazard: the suite greps the DEPLOYED slice.md, so the test re-sync authors against the source store and defers its run to the redeploy phase.",
+  "summary": "Re-authored agent-system/extensions/git/commands/slice.md from 2,356 to 831 lines around --pr and --stack, with commit-range division as the default drafting grain (D4) and the per-landing-line series-find/keyed landing-mode wiring moved into STEP 2 (D5). Removed slice-series.sh's orphaned next subcommand, re-synchronized both test-slice-series.sh and test-slice-greenness.sh against the new text, recorded D5's resolution order in the landing-modes contract and updated the README, then redeployed and confirmed test-slice-series.sh/test-slice-greenness.sh GREEN and verify-deploy.sh --only-gate 3,4 PASS. Fixed forward three issues surfaced only by the live redeploy: an orphaned next-subcommand behavioral test block Phase 2 left behind, several newline-wrap mismatches in static $CMD-text assertions, and two stale '/slice --plan' references in core's repo-level-declarations.md that blocked deploy-headless.sh's own dead-command-recommendation lint.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md",
-      "summary": "Five-phase, three-wave implementation plan with measured baselines, four recorded design decisions, and the line-count budget stated without asserting conformance to the 600-line target."
+      "type": "summary",
+      "path": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+      "summary": "Full account of all five phases, the D4 mixed-draft gap found and fixed in Phase 3, and the three fix-forward issues found and fixed in Phase 5 during the live redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against stable research; every design question research flagged is settled with grounds, all baselines are measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASS with 0 warnings",
-      "plan-file-scope-harvest.sh yields 8 clean paths including the __WHOLE_TREE__ sentinel",
-      "test-slice-series.sh measured GREEN and verify-deploy.sh --only-gate 3,4 measured GREEN at starting commit ee62c0bb4",
-      "suite_selection_select run once per phase file set; per-phase Tier Justifications match those measured outputs"
-    ]
-  },
-  "user_decision": {
-    "question": "The plan removes the --plan flag and its whole plan-document machinery (STEP 4a, the plan-resume short-circuit, the carve-out, the retired-match branch, the hand-authored-plans section), which the task description names only indirectly through item 3's 'the plan carve-out logic it needs' and item 4's 'arms the two workflows do not use'. It also removes slice-series.sh's next subcommand, the one subcommand left with no caller.",
-    "options": [
-      "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
-      "Keep --plan as a trimmed 'write a division for later review' feature and leave ss_cmd_next in place unreferenced"
-    ],
-    "recommended": "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
-    "blocking": false
-  },
-  "dispatch_seq": 5
+  "continuation_path": null,
+  "dispatch_seq": 6
 }

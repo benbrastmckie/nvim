@@ -1,10 +1,108 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+      "summary": "Re-authored commands/slice.md around --pr/--stack with commit-range division as the default, removed slice-series.sh's orphaned next subcommand, re-synchronized both test-slice-series.sh and test-slice-greenness.sh, recorded the per-landing-line resolution order in the contract, and redeployed clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote agent-system/extensions/git/commands/slice.md from 2,356 to 831 lines around the two landing workflows (--pr, --stack) with commit-range division as the default drafting grain, removed the orphaned next subcommand from slice-series.sh, re-synchronized both affected test suites against the new text, updated the landing-modes contract and README, and confirmed a clean redeploy (test-slice-series.sh and test-slice-greenness.sh GREEN, verify-deploy.sh --only-gate 3,4 PASS)."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When re-synchronizing static grep-based $CMD-text assertions against a re-authored markdown command file, a literal multi-word phrase used as a grep -F anchor can silently fail even though the content is present, because the command's own prose line-wrapping splits the phrase across two lines (grep matches per-line, not across newlines). Fix by either flattening a small window of lines with `tr '\\n' ' ' | tr -s ' '` before grepping, or by choosing a shorter anchor substring guaranteed not to span a wrap boundary, or by rewording the source prose to keep the anchor phrase on one line (the more robust fix when the phrase is itself the test's anchor).",
+      "category": "PATTERN",
+      "source_artifact": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "static-assertion",
+        "grep-F",
+        "markdown-wrap",
+        "test-resync",
+        "deploy-tree-first"
+      ]
+    },
+    {
+      "content": "When a test suite's $CMD/$SS subject resolves deploy-tree-first (common_test_resolve_subject), removing a script subcommand or rewriting a command's prose can leave behavioral or static-text test coverage for the removed surface silently green until the actual redeploy happens -- because the test ran against the stale deployed copy the whole time. Before trusting a pre-redeploy 'all green' run as proof of correctness, grep the test file itself for invocations/assertions tied to the specific thing just removed or rewritten, independent of whether the suite currently passes.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "redeploy",
+        "orphaned-test",
+        "false-green",
+        "test-resync"
+      ]
+    },
+    {
+      "content": "A single command/script can be the $CMD/$SS subject of MORE THAN ONE test suite file (e.g. commands/slice.md was checked by both test-slice-series.sh and test-slice-greenness.sh). When re-synchronizing static text assertions after rewriting that command, grep every test file in the same scripts/tests/ directory for \"\\$CMD\" references, not only the one suite named in the plan's own task list -- a sibling suite's own static assertions over the same subject are easy to miss otherwise.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "test-resync",
+        "multiple-test-suites",
+        "CMD-subject",
+        "static-assertion"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-slice-series.sh / test-slice-greenness.sh CMD-text assertion resync",
+      "predicate": "finding is",
+      "value": "Of a 5,676-line test file, only ~700 lines (8 discontiguous clusters) actually grep against $CMD (the command-under-test's own markdown text); the remaining ~5,000 lines are script-behavioral tests of slice-series.sh itself and were almost entirely unaffected by a ground-up command rewrite. Surveying $CMD-reference line clusters first (via grep -n '\"$CMD\"' | cluster by proximity) made a 2,356-line command rewrite's test resync tractable rather than requiring a full-file read.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate battery",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's own post-deploy verification runs lint-dead-command-recommendations.sh, which fails the whole deploy if ANY file across the entire agent-system/extensions tree (not just the extension being worked on) documents a command flag that no longer exists -- removing a flag from one extension's command can break a cross-extension documentation reference in core and silently block deployment until that reference is also fixed.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "ss_check_locked_slice_paths mixed_series_cut_commit (exit 39)",
+      "predicate": "constraint is",
+      "value": "A series document cannot mix a cut_commit-bearing slice with a paths-bearing slice in the same document -- check refuses exit 39 mixed_series_cut_commit. When a command's default drafting algorithm produces cut_commit slices and offers path-grain narrowing as an opt-in override for some units, that override must convert the WHOLE draft to path-grain, never just the requested units, or the resulting document is unbuildable.",
+      "ko_type": "constraint",
+      "confidence": 0.9
+    },
+    {
+      "subject": "git-commit-phase.sh stage derivation",
+      "predicate": "finding is",
+      "value": "git-commit-phase.sh derives its stage list from progress-file objectives[].files_touched arrays ONLY -- a deviations[].files_touched entry recording a fix made outside the original objective list is not picked up automatically. A file edited as a deviation/fix-forward must also be added to an objective's own files_touched array (or landed via a separate git-commit-scoped.sh follow-up) or it silently stays uncommitted after the phase commit.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798323021_eb72d3",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 6
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Rewrite /slice around the two landing workflows, cut by commit range
 
 - **Task**: 932 - Rewrite /slice around the two landing workflows, cut by commit range
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: 931 (complete) — its `series-find` and keyed `landing-mode` accessors are the
   infrastructure this task consumes; see Research Integration below

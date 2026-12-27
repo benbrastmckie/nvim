@@ -4969,7 +4969,7 @@
     {
       "project_number": 932,
       "project_name": "rewrite_slice_command_around_two_workflows",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Rewrite /slice around the two landing workflows, cut by commit range",
       "description": "commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.\n\nWHAT.\n1. Division by commit range is the default. Unsliced work on the work ref is read as consecutive ranges, one per completed milestone and one per completed task for work in no milestone; each range becomes one `cut_commit` slice. Measured case (sapience-app, 2026-12-26): three tasks in no milestone, 41 + 7 + 9 commits ahead of `dev`, which milestone derivation could not divide at all. Path-grain division through `narrow` stays available on request for ranges that interleave.\n2. One proposal, one approval. The prompts that remain are the approval of the division and the one question before requests are opened.\n3. A guard that only blocks local, reversible work becomes a printed note or is removed: the milestone-maturity refusal and the plan carve-out logic it needs, the default review-and-revise pass (kept behind a flag), and the bar as anything but a printed figure.\n4. Arms the two workflows do not use are removed once research confirms no caller: the goal grain, the prep-task arm, and the append and repair arms where a re-cut on the same line does the job. Script subcommands left with no caller go with them.\n5. The command text documents the two workflows end to end, in the order the operator performs them.\n\nEDIT TARGETS: agent-system/extensions/git/commands/slice.md; agent-system/extensions/git/scripts/slice-series.sh and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/git/README.md.\n\nDONE WHEN: from a work ref with a `pr` series in flight, `/slice --stack` against a second line proposes one slice per completed range, builds them and fast-forwards the local line, with no refusal and one approval; `/slice --pr` still builds a series; the command text is under 600 lines (target, not measured); every refusal that remains names the irreversible or outward action it protects.\n\nRemoves: about 1,700 lines of command text and the script paths only the removed arms reach. Net: -1,500 or lower.\n",
@@ -4978,7 +4978,7 @@
         931
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T00:26:12Z",
+      "last_updated": "2026-12-27T02:27:22Z",
       "session_id": "sess_1798323021_eb72d3",
       "artifacts": [
         {
@@ -4990,6 +4990,11 @@
           "path": "specs/932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md",
           "type": "plan",
           "summary": "Five-phase, three-wave implementation plan with measured baselines, four recorded design decisions, and the line-count budget stated without asserting conformance to the 600-line target."
+        },
+        {
+          "path": "specs/932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md",
+          "type": "summary",
+          "summary": "Full account of all five phases, the D4 mixed-draft gap found and fixed in Phase 3, and the three fix-forward issues found and fixed in Phase 5 during the live redeploy."
         }
       ],
       "milestone_disposition": {
@@ -5008,6 +5013,7 @@
         ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/git/README.md",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
@@ -5064,7 +5070,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Rewrote agent-system/extensions/git/commands/slice.md from 2,356 to 831 lines around the two landing workflows (--pr, --stack) with commit-range division as the default drafting grain, removed the orphaned next subcommand from slice-series.sh, re-synchronized both affected test suites against the new text, updated the landing-modes contract and README, and confirmed a clean redeploy (test-slice-series.sh and test-slice-greenness.sh GREEN, verify-deploy.sh --only-gate 3,4 PASS)."
     },
     {
       "project_number": 933,

@@ -13,8 +13,8 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,916,924,926,932 | -- | extensions, neovim, orchestrator, ... |
-| 2 | 883,925,928,929,933 | 887,916,924,926,932 | agent-system, cloud-offload, scribe |
+| 1 | 718,808,813,815,830,887,891,905,916,924,926 | -- | extensions, neovim, orchestrator, ... |
+| 2 | 883,925,928,929,933 | 887,916,924,926 | agent-system, cloud-offload, scribe |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -35,8 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-932 [IMPLEMENTING] — Rewrite /slice around the two landing workflows, cut by...
-  └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
+933 [NOT STARTED] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -66,7 +65,7 @@ next_project_number: 934
 
 ### 933. Let a typed /slice push what it just built
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #932 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #916 (partial)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 932, Task 916
@@ -88,12 +87,13 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 932. Rewrite /slice around the two landing workflows, cut by commit range
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 931
 - **Research**: [932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md]
 - **Plan**: [932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md]
+- **Summary**: [932_rewrite_slice_command_around_two_workflows/summaries/01_rewrite-slice-two-workflows-summary.md]
 
 **Description**: commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.
 
