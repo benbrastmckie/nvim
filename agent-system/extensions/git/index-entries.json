@@ -76,6 +76,31 @@
         "task_types": []
       },
       "on_demand": true
+    },
+    {
+      "path": "contracts/slice-pr-body-contract.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "The pull-request body file /slice writes beside each series document, stated once: the path convention (specs/.orchestration/slices/<series-id>/<slice-id>.md), the write-once guarantee (absent-file-only, never overwriting a hand-edited body), the mechanical-assembly guarantee (jq reads plus printf, no agent dispatch, no model call, no summarization), the per-field source table for the milestone-backed case (heading/aim/gate quoted verbatim from the roadmap milestone, member bullets from each task's own title -- never description -- in the milestone's declared batches order, the closing-gate command read the same way verification_scope_closing_gate reads it), the byte-identical three-line degrade stub for a non-milestone slice id, and the two read-and-display call sites in commands/slice.md that re-Read this file from disk immediately before any forge call.",
+      "line_count": 88,
+      "keywords": [
+        "slice-pr-body",
+        "ss_write_pr_body_if_absent",
+        "pr-body-contract",
+        "roadmap-milestone",
+        "mechanical-assembly",
+        "degrade-stub"
+      ],
+      "topics": [
+        "contracts",
+        "slice",
+        "git"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": []
+      },
+      "on_demand": true
     }
   ]
 }

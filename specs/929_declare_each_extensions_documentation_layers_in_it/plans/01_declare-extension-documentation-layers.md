@@ -323,38 +323,43 @@ not that a declaration was dropped.
 
 ---
 
-### Phase 2: Author and Register `git`'s PR-Body Standard, Then Declare the Layer [NOT STARTED]
+### Phase 2: Author and Register `git`'s PR-Body Standard, Then Declare the Layer [COMPLETED]
 
 **Goal**: The one layer whose required `standard` has no existing document gets one, registered
 in all three places the git extension registers a context file, and declared.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/git/README.md` and
+- [x] Re-read `agent-system/extensions/git/README.md` and
       `agent-system/extensions/git/index-entries.json` immediately before editing either. Task
       933 is `implementing` and declares both in its own `file_scope`; if either carries a
       foreign uncommitted modification, STOP and report it rather than proceeding (per the
       dispatch's concurrency note), and close this phase `[COMPLETED WITH EXCLUSIONS]` naming
-      the contended file rather than editing over a sibling.
-- [ ] Read `scripts/slice-series.sh`'s `ss_write_pr_body_if_absent` header comment and the four
-      body-file call sites in `commands/slice.md` as the source material.
-- [ ] Author `agent-system/extensions/git/context/contracts/slice-pr-body-contract.md`: the
+      the contended file rather than editing over a sibling. *(completed: task 933 is now
+      `status: completed`, not `implementing` -- re-confirmed at dispatch time; both files clean
+      against HEAD; no contention, no exclusion needed)*
+- [x] Read `scripts/slice-series.sh`'s `ss_write_pr_body_if_absent` header comment and the four
+      body-file call sites in `commands/slice.md` as the source material. *(completed)*
+- [x] Author `agent-system/extensions/git/context/contracts/slice-pr-body-contract.md`: the
       body file's path convention, the fields `ss_write_pr_body_if_absent` assembles and from
       where, and the mechanical-assembly guarantee its header states ("no agent dispatch, no
       model call, no summarization"). Relocate the existing specification; do not author new
-      judgment about what the body ought to contain.
-- [ ] Add `contracts/slice-pr-body-contract.md` to `provides.context` in
-      `agent-system/extensions/git/manifest.json`.
-- [ ] Add the matching entry to `agent-system/extensions/git/index-entries.json`, with every
+      judgment about what the body ought to contain. *(completed: 88-line document)*
+- [x] Add `contracts/slice-pr-body-contract.md` to `provides.context` in
+      `agent-system/extensions/git/manifest.json`. *(completed, together with
+      `documentation.slice-pr-body`)*
+- [x] Add the matching entry to `agent-system/extensions/git/index-entries.json`, with every
       field the sibling `contracts/slice-landing-modes.md` entry carries: `path`, `domain`,
       `subdomain`, `summary`, `line_count`, `keywords`, `topics`, `load_when`, `on_demand: true`.
-- [ ] Add the new contract to `agent-system/extensions/git/README.md`'s context-contract list
-      (currently lines 20-21, naming the three existing contracts).
-- [ ] Reconcile the derived `line_count` in the same phase via
+      *(completed)*
+- [x] Add the new contract to `agent-system/extensions/git/README.md`'s context-contract list
+      (currently lines 20-21, naming the three existing contracts). *(completed)*
+- [x] Reconcile the derived `line_count` in the same phase via
       `bash .claude/scripts/generate-context-line-counts.sh --write`, which writes to the source
       store and needs only the already-deployed `scripts/` tree, not a redeploy of this phase's
-      own edits.
-- [ ] Add `documentation.slice-pr-body` to `agent-system/extensions/git/manifest.json`, citing
-      the document just authored.
+      own edits. *(completed: used the narrowed `--only` form; 88 already matched `wc -l`, 0
+      changed)*
+- [x] Add `documentation.slice-pr-body` to `agent-system/extensions/git/manifest.json`, citing
+      the document just authored. *(completed)*
 
 **Timing**: 1.5 hours
 

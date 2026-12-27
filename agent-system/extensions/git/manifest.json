@@ -18,7 +18,8 @@
     "context": [
       "contracts/slice-greenness-check.md",
       "contracts/slice-ci-tracker.md",
-      "contracts/slice-landing-modes.md"
+      "contracts/slice-landing-modes.md",
+      "contracts/slice-pr-body-contract.md"
     ],
     "scripts": [
       "slice-series.sh",
@@ -50,6 +51,13 @@
       "_comment": "Registers the push-grant mint hook (please-grant.sh) into the committed .claude/settings.json, NOT settings.local.json, following the books precedent: a push-grant mint path is required functionality rather than a personal MCP/permission preference, and settings.local.json is gitignored in a consumer repo and invisible to verify-deploy.sh's registration gate. The registration MUST stay bare (no `2>/dev/null || echo '{}'` wrapper): that wrapper would convert the hook's refusal exit into exit 0 and silently disable it. The fragment's matcher string MUST remain byte-identical to core's own UserPromptSubmit \"*\" block (merge-sources/settings-hooks.json): deep_merge joins per EXACT-STRING matcher, so any other spelling creates a second, permanently undeletable registration block rather than joining the existing one (the merge is add-only).",
       "source": "settings-hooks.json",
       "target": ".claude/settings.json"
+    }
+  },
+  "documentation": {
+    "slice-pr-body": {
+      "paths": ["specs/.orchestration/slices/**/*.md"],
+      "relative_to": "repo",
+      "standard": "context/contracts/slice-pr-body-contract.md"
     }
   }
 }

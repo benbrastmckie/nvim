@@ -1,8 +1,8 @@
 # Git Extension
 
 User-only git surfaces extracted from core: `/slice`, `/please`, and `/tag`, their scripts and
-test suites, the `/please` mint hook, the `skill-tag` skill, and the one `/slice`-only contract
-document. This extension holds exactly the **exception-granting mint path** for the agent
+test suites, the `/please` mint hook, the `skill-tag` skill, and the `/slice`-only contract
+documents. This extension holds exactly the **exception-granting mint path** for the agent
 system's "no agent ever pushes" prohibition; the enforcement of that prohibition stays in core
 and is unconditionally registered, independent of whether this extension is loaded.
 
@@ -18,7 +18,7 @@ and is unconditionally registered, independent of whether this extension is load
   `/slice --pr`, and `/slice --stack` issue)
 - `skills/skill-tag/SKILL.md`
 - `context/contracts/slice-greenness-check.md`, `context/contracts/slice-ci-tracker.md`,
-  `context/contracts/slice-landing-modes.md`
+  `context/contracts/slice-landing-modes.md`, `context/contracts/slice-pr-body-contract.md`
 
 Every moved surface keeps the flat deployed path it had in core: no consumer reference was
 rewritten.
