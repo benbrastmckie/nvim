@@ -6,7 +6,7 @@ next_project_number: 934
 
 ## Task Order
 
-*Updated 2026-12-26. Generated from state.json dependency graph.*
+*Updated 2026-12-27. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
@@ -35,7 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-932 [NOT STARTED] — Rewrite /slice around the two landing workflows, cut by...
+932 [RESEARCHED] — Rewrite /slice around the two landing workflows, cut by...
   └─ 933 [NOT STARTED] — Let a typed /slice push what it just built
 
 ### Cloud Offload
@@ -66,7 +66,7 @@ next_project_number: 934
 
 ### 933. Let a typed /slice push what it just built
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #932 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #932 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 932, Task 916
@@ -88,10 +88,11 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 ---
 
 ### 932. Rewrite /slice around the two landing workflows, cut by commit range
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 931
+- **Research**: [932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md]
 
 **Description**: commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.
 
