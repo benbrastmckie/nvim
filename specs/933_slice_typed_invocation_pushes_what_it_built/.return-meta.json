@@ -1,9 +1,123 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md",
+      "summary": "Added the push_slice_stack grant class, made /slice execute and report its own grant-covered pushes in both landing modes, corrected the rule/contract/registration text, and redeployed. All three phases committed; deploy-headless.sh landed verify_clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "A typed /slice --stack or /slice --pr now performs and reports its own push(es) under a grant only a literally typed invocation mints -- the push_slice_stack class (Phase 1), /slice's own STEP 5/6 execution rewrite (Phase 2), and the rule/contract/README text plus a clean redeploy (Phase 3, including a reviewed eager-load baseline move)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/core/hooks/guard-git-push.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/core/rules/pr-prohibition.md",
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
+    "agent-system/extensions/git/README.md",
+    "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
+    "agent-system/extensions/git/index-entries.json",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    ".claude-extensions.json",
+    "__WHOLE_TREE__"
+  ],
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh's underlying run-all.sh discovers and runs test FILES from the deployed .claude/scripts/tests/ tree, not the source-store copy, even with CORE_TEST_SUBJECT_MODE=source-store exported -- that env var only redirects which SUBJECT (hook/script/command) an already-selected deployed test file resolves against. Editing a test file itself in the source store produces a false read via verify-touched.sh/run-all.sh until the next redeploy; invoke the source-store copy of an edited test file directly for a true read.",
+      "category": "PATTERN",
+      "source_artifact": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "verify-touched",
+        "run-all.sh",
+        "deploy-staleness",
+        "test-subject-mode",
+        "true-read"
+      ]
+    },
+    {
+      "content": "A UserPromptSubmit mint hook (please-grant.sh) fires strictly before the agent's own turn executes, so a single invocation can never both build/advance something and mint a grant bound to the commit that same build just produced. Any push-grant class gated on a just-produced commit is structurally a two-invocation design (mint on the NEXT typed line, not an implementation gap to close by trying to mint-and-push in one turn).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "push-grant",
+        "UserPromptSubmit",
+        "two-invocation",
+        "please-grant.sh",
+        "mint-timing"
+      ]
+    },
+    {
+      "content": "orchestrator-context-budget.json's eager_load.baseline_bytes gate (Gate 20, measure-eager-context.sh --check) can trip from genuinely necessary, non-duplicative rule-file growth with no implementation defect at all. The established, repeatedly-used remedy: attempt one or two compaction passes on the new prose, then if real headroom genuinely does not exist, perform a reviewed, dated baseline move (round the new measured total up to the next 100 B) with a descriptive decision name in the note field -- never silently reset the baseline to the measured value, and never a bare task number in the note.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "eager-load",
+        "orchestrator-context-budget",
+        "Gate-20",
+        "baseline-move",
+        "compaction"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh / run-all.sh test-file discovery vs CORE_TEST_SUBJECT_MODE",
+      "predicate": "finding is",
+      "value": "run-all.sh discovers and executes test FILES from the deployed .claude/scripts/tests/ tree, never the source-store copy, regardless of CORE_TEST_SUBJECT_MODE -- that env var only redirects which SUBJECT a given, already-selected test file resolves against. A source-store edit to a test file itself is therefore invisible to verify-touched.sh/run-all.sh until the next redeploy; the only true read is a direct invocation of the source-store test file.",
+      "confidence": 0.9,
+      "source_loc": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md"
+    },
+    {
+      "subject": "push-grant mint-before-build structural constraint",
+      "predicate": "insight is",
+      "value": "A UserPromptSubmit mint hook (please-grant.sh) always fires before the agent's own turn executes, so any push-grant class whose authorization must bind to a commit the SAME invocation's build step is about to produce is structurally a two-invocation design -- the build invocation names the next typed line; that next invocation mints from the now-advanced state and performs the push itself.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/hooks/please-grant.sh"
+    },
+    {
+      "subject": "slice-series.sh landing_mode stored-value equivalence",
+      "predicate": "finding is",
+      "value": "ss_check_landing_mode accepts BOTH \"squash\" and \"stack\" as the raw stored landing_mode value and canonicalizes both to the same internal mode on read. A mint-side or consume-side filter testing for \"stack\" alone silently misses a document actually stored as \"squash\" -- both spellings must be matched.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json eager-load baseline-move remedy",
+      "predicate": "decision is",
+      "value": "When necessary, non-duplicative new content in an eager-loaded rule file trips the eager_load.baseline_bytes regression check (Gate 20), the established remedy is: one or two compaction passes on the new prose first, then a reviewed, dated baseline move (round the new measured total up to the next 100 B) with a descriptive decision name -- never a silent reset to the measured value, never a bare task number in the note (task numbers are renumbered and meaningless to a future reader).",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "measure-eager-context.sh loaded-extension sensitivity",
+      "predicate": "finding is",
+      "value": "The 'predicted assembled CLAUDE.md' byte figure measure-eager-context.sh reports depends materially on which extensions are loaded -- each loaded extension adds its whole claudemd merge source. Two eager-load measurements taken at different times are only directly comparable if the loaded-extension set is identical; a measurement taken with fourteen extensions loaded is not comparable to one taken with twelve.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1798355639_a1c239",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 10
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

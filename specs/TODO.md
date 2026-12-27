@@ -13,7 +13,7 @@ next_project_number: 934
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 718,808,813,815,830,887,891,905,924,928,929,933 | -- | extensions, neovim, orchestrator, ... |
+| 1 | 718,808,813,815,830,887,891,905,924,928,929 | -- | extensions, neovim, orchestrator, ... |
 | 2 | 883,925 | 887,924 | agent-system, cloud-offload |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -35,7 +35,6 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-933 [IMPLEMENTING] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -59,12 +58,13 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 916, Task 926, Task 932
 - **Research**: [933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md]
 - **Plan**: [933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md]
+- **Summary**: [933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md]
 
 **Description**: A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.
 

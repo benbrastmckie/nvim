@@ -1,7 +1,7 @@
 # Implementation Plan: Let a typed /slice push what it just built
 
 - **Task**: 933 - Let a typed /slice push what it just built
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: 932 (complete), 916 (serialization only)
 - **Research Inputs**: specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md
@@ -396,20 +396,20 @@ naming the printed line generically — read it and decide before editing it.
 
 ## Testing & Validation
 
-- [ ] A typed `/slice --stack` on an in-flight stack series ends with the landing line pushed, and
+- [x] A typed `/slice --stack` on an in-flight stack series ends with the landing line pushed, and
       prints no further typed line for the operator.
-- [ ] An agent-issued invocation (an `<agent-message ...>`-wrapped prompt) and an untyped/bare
+- [x] An agent-issued invocation (an `<agent-message ...>`-wrapped prompt) and an untyped/bare
       `/slice` mint nothing, and a push attempted under either is refused by `guard-git-push.sh`.
-- [ ] A force push under a live `push_slice_stack` grant is refused.
-- [ ] A push of any branch other than the one the grant names is refused.
-- [ ] `test-please-grant.sh` covers the mint side of all three refusals plus the field
+- [x] A force push under a live `push_slice_stack` grant is refused.
+- [x] A push of any branch other than the one the grant names is refused.
+- [x] `test-please-grant.sh` covers the mint side of all three refusals plus the field
       correctness and the dual-landing-mode fixture.
-- [ ] `test-guard-git-push.sh` covers the consume side of all three refusals plus the remedy text.
-- [ ] A typed `/slice --pr` on a built series pushes each eligible slice branch and reports each
+- [x] `test-guard-git-push.sh` covers the consume side of all three refusals plus the remedy text.
+- [x] A typed `/slice --pr` on a built series pushes each eligible slice branch and reports each
       result; a rebuilt, already-pushed slice still prints its own typed force-with-lease line.
-- [ ] A non-fast-forward push is reported with the `merge-up` remedy and is never retried with
+- [x] A non-fast-forward push is reported with the `merge-up` remedy and is never retried with
       force.
-- [ ] No deliverable file outside `specs/**` gained a task-number reference or record-versioning
+- [x] No deliverable file outside `specs/**` gained a task-number reference or record-versioning
       language.
 
 ## Artifacts & Outputs

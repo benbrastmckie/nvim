@@ -1420,7 +1420,7 @@
     {
       "project_number": 933,
       "project_name": "slice_typed_invocation_pushes_what_it_built",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Let a typed /slice push what it just built",
       "description": "A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.\n\nWHAT.\n1. A typed `/slice --pr` already mints the series-scoped `push_slice_series` grant. Add the matching class for `--stack`: one grant for a non-force push of the line's own branch, bound to the commit the invocation fast-forwarded it to.\n2. `/slice` performs the pushes under those grants in the same invocation and reports each result. A refused or non-fast-forward push is reported with its remedy and never retried with force.\n3. The force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line.\n4. The rule text and the consent contract state the new exception. The guard stays the enforcer, and nothing but a typed `/slice` mints the grant.\n\nEDIT TARGETS: agent-system/extensions/git/hooks/please-grant.sh and scripts/tests/test-please-grant.sh; agent-system/extensions/core/hooks/guard-git-push.sh; agent-system/extensions/core/rules/pr-prohibition.md; agent-system/extensions/core/context/standards/push-consent-relay.md; agent-system/extensions/git/commands/slice.md (the push step only); agent-system/extensions/git/commands/please.md.\n\nDONE WHEN: a typed `/slice --stack` ends with the line pushed and no further typed line; an agent-issued or untyped invocation mints nothing and its push is refused; a force push, and a push of any other branch, are refused under the new grant; the grant suite covers all three.\n\nRemoves: one typed line per stack landing and one per slice of a `--pr` series. Net: +120. No removal answers this need: the consent guard must stay, so the grant is added beside it.\n",
@@ -1431,7 +1431,7 @@
         932
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T08:47:53Z",
+      "last_updated": "2026-12-27T09:51:43Z",
       "session_id": "sess_1798355639_a1c239",
       "artifacts": [
         {
@@ -1443,6 +1443,11 @@
           "path": "specs/933_slice_typed_invocation_pushes_what_it_built/plans/01_slice-typed-push-execution.md",
           "type": "plan",
           "summary": "Three-phase plan: grant class, /slice push execution, then rule/contract text and redeploy."
+        },
+        {
+          "path": "specs/933_slice_typed_invocation_pushes_what_it_built/summaries/01_slice-typed-push-execution-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: push_slice_stack grant class, /slice push execution rewrite, rule/contract/README corrections, eager-load baseline move, clean redeploy."
         }
       ],
       "milestone_disposition": {
@@ -1545,7 +1550,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 8
-      }
+      },
+      "completion_summary": "A typed /slice --stack or /slice --pr now performs and reports its own push(es) under a grant only a literally typed invocation mints -- the push_slice_stack class (Phase 1), /slice's own STEP 5/6 execution rewrite (Phase 2), and the rule/contract/README text plus a clean redeploy (Phase 3, including a reviewed eager-load baseline move)."
     }
   ],
   "completed_projects": [],
