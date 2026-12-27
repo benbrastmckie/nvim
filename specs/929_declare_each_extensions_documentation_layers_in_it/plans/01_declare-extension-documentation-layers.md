@@ -459,34 +459,41 @@ run alongside the `prose` row's diff read-through.
 
 ---
 
-### Phase 4: Redeploy, Verify the Loaded-Subset Registry, and Close [NOT STARTED]
+### Phase 4: Redeploy, Verify the Loaded-Subset Registry, and Close [COMPLETED]
 
 **Goal**: The deployed registry lists exactly the loaded subset's layers plus core's, the four
 baseline drift FAILs are cleared by the regeneration, and the complete gate set is discharged or
 explicitly deferred.
 
 **Tasks**:
-- [ ] Check whether task 933 still holds a live `__WHOLE_TREE__` claim. If
+- [x] Check whether task 933 still holds a live `__WHOLE_TREE__` claim. If
       `orchestrate-batch-admit.sh` defers this phase on `whole_tree_claim`, wait for that
       serialization rather than regenerating concurrently -- the deferral is the designed
-      behaviour, not a blocker to work around.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+      behaviour, not a blocker to work around. *(completed: task 933 is now `status: completed`;
+      no live `__WHOLE_TREE__` claim; only this task's own lock held)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Verify the loaded-subset registry: source `.claude/scripts/lib/doc-layers-lib.sh` and run
+      *(completed: `RESULT=landed_verify_clean`, `verify-deploy.sh` PASS -- 43 check(s), 0
+      failure(s))*
+- [x] Verify the loaded-subset registry: source `.claude/scripts/lib/doc-layers-lib.sh` and run
       `doc_layers_resolve` with `ROUTE_MANIFEST_ROOT` **unset**, so it resolves against the
       deployed, loaded-only tree. Confirm the extension-name column contains exactly `core` plus
       the loaded declaring extensions (`approvals`, `git`, `lean`, `literature`, `logos`, `nvim`,
       `sapience`, `typst`), and contains **no** row for `books`, `cslib` or `present` -- the
       three declaring extensions this repository does not load, which are the built-in negative
-      control for this DONE WHEN clause.
-- [ ] Re-run `doc_layers_resolve` with `ROUTE_MANIFEST_ROOT=agent-system` and confirm the three
+      control for this DONE WHEN clause. *(completed: exact match, confirmed by grep)*
+- [x] Re-run `doc_layers_resolve` with `ROUTE_MANIFEST_ROOT=agent-system` and confirm the three
       unloaded extensions DO appear there, proving the absence above is load-state scoping and
-      not a dropped declaration.
-- [ ] Confirm every declared `lint` resolves to a deployed, executable script (Rule Y's advisory
+      not a dropped declaration. *(completed: all three appear)*
+- [x] Confirm every declared `lint` resolves to a deployed, executable script (Rule Y's advisory
       half): `chapter-quality-check.sh`, `typst-element-lint.sh`, `logos-manual-lint.sh`.
-- [ ] Re-run `bash .claude/scripts/check-extension-docs.sh` and compare against the recorded
-      baseline, expecting the four drift FAILs to have cleared.
-- [ ] Discharge the scoped touched-path check, then record the deferral of the complete set.
+      *(completed: all three present and executable under `.claude/scripts/`)*
+- [x] Re-run `bash .claude/scripts/check-extension-docs.sh` and compare against the recorded
+      baseline, expecting the four drift FAILs to have cleared. *(completed: exit 0, 0 FAILs --
+      cleared as expected; `check-task-references.sh` also improved to exit 0/0 occurrences)*
+- [x] Discharge the scoped touched-path check, then record the deferral of the complete set.
+      *(completed: `verify-touched.sh --task-dir` over `.claude-extensions.json` -- 49 suites
+      selected, 49 passed, 0 failed, 0 owed; recorded in `records/registry-verification.md`)*
 
 **Timing**: 1 hour
 
@@ -529,18 +536,25 @@ persists, it is not staleness but a real source/deploy mismatch, and the phase c
 
 ## Testing & Validation
 
-- [ ] `jq empty` parses all eleven edited `manifest.json` files.
-- [ ] `bash .claude/scripts/check-extension-docs.sh` reports zero findings beginning
-      `documentation.` across all thirteen declared layers.
-- [ ] Every declared `standard` path resolves to an existing file under its own declaring
-      extension's source-store directory (Rule Y's hardest constraint).
-- [ ] Every declared `lint` basename appears in its own extension's `provides.scripts` and
-      resolves to a deployed, executable script after Phase 4.
-- [ ] `doc_layers_resolve` with the default root lists exactly the loaded subset's layers plus
+- [x] `jq empty` parses all eleven edited `manifest.json` files. *(verified across Phases 1-2)*
+- [x] `bash .claude/scripts/check-extension-docs.sh` reports zero findings beginning
+      `documentation.` across all thirteen declared layers. *(verified in Phase 4: exit 0, 0
+      findings)*
+- [x] Every declared `standard` path resolves to an existing file under its own declaring
+      extension's source-store directory (Rule Y's hardest constraint). *(verified in Phase 1
+      for the fourteen pre-existing paths, Phase 2 for `git`'s authored document)*
+- [x] Every declared `lint` basename appears in its own extension's `provides.scripts` and
+      resolves to a deployed, executable script after Phase 4. *(verified in Phase 4: all three
+      present and executable under `.claude/scripts/`)*
+- [x] `doc_layers_resolve` with the default root lists exactly the loaded subset's layers plus
       core's; the same call with `ROUTE_MANIFEST_ROOT=agent-system` lists all of them.
-- [ ] `docs/guides/creating-extensions.md`'s worked example cites only paths that exist.
-- [ ] Gate 3 and gate 4 are no worse than their recorded baselines (4 drift FAILs, 1
-      task-reference occurrence, both at `7a62af846`).
+      *(verified in Phase 4)*
+- [x] `docs/guides/creating-extensions.md`'s worked example cites only paths that exist.
+      *(verified in Phase 3)*
+- [x] Gate 3 and gate 4 are no worse than their recorded baselines (4 drift FAILs, 1
+      task-reference occurrence, both at `7a62af846`). *(both IMPROVED to 0/0 by Phase 4 --
+      the four drift FAILs cleared on redeploy and the sibling's task-reference occurrence
+      cleared once task 933 landed its own commit)*
 
 ## Artifacts & Outputs
 
