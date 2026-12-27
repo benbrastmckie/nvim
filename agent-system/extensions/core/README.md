@@ -22,7 +22,7 @@ Core is not a domain extension and is never loaded via the extension picker. It 
 
 ## Commands
 
-All 20 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (skill/agent) -> GATE OUT (postflight) -> COMMIT. (`/please` is the one exception: it is a direct-execution, user-only confirmation surface with no GATE IN/OUT lifecycle of its own — see its own doc.)
+All 21 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (skill/agent) -> GATE OUT (postflight) -> COMMIT. (`/please` is the one exception: it is a direct-execution, user-only confirmation surface with no GATE IN/OUT lifecycle of its own — see its own doc.)
 
 | Command | Usage | Description |
 |---------|-------|-------------|
@@ -46,6 +46,7 @@ All 20 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE 
 | `/project-overview` | `/project-overview` | Interactive repo scan and project-overview.md generation |
 | `/tag` | `/tag` | Create semantic version tag (user-only) |
 | `/recap` | `/recap` | Speak the latest `/orchestrate` run's recap through piper, or print it (user-only) |
+| `/scribe` | `/scribe N` / `/scribe` | Run the per-task postflight documentation pass for task N, or report read-only which declared layers are stale against the working tree |
 | `/zulip` | `/zulip` | Fetch a Zulip thread via API and write formatted JSON to a file |
 
 Multi-task syntax: the research, plan, and implement phases (dispatched via `/orchestrate`) accept comma-separated and range task numbers (e.g., `/orchestrate 7,22-24 --research`). Flags like `--force`, `--fast`, `--hard` modify behavior.
@@ -62,6 +63,7 @@ Multi-task syntax: the research, plan, and implement phases (dispatched via `/or
 | reviser-agent | Plan revision with research synthesis |
 | spawn-agent | Blocker analysis and task decomposition |
 | scout-agent | Read-only strategic orientation brief, dispatched on demand from `/review --brief` |
+| scribe-agent | Per-task postflight documentation pass: reconciles due layers, runs their lint, commits, and drafts PR-body/comment prose |
 
 Agent definitions include an `agents/README.md` documenting the shared agent frontmatter standard.
 
@@ -75,7 +77,7 @@ core/
 ├── index-entries.json         # Context discovery entries
 ├── README.md                  # This file
 │
-├── agents/                    # 8 agent definitions
+├── agents/                    # 9 agent definitions
 │   ├── general-research-agent.md
 │   ├── general-implementation-agent.md
 │   ├── planner-agent.md
@@ -84,16 +86,18 @@ core/
 │   ├── reviser-agent.md
 │   ├── spawn-agent.md
 │   ├── scout-agent.md
+│   ├── scribe-agent.md
 │   └── README.md
 │
-├── commands/                  # 19 slash command definitions
+├── commands/                  # 20 slash command definitions
 │   ├── task.md, orchestrate.md, revise.md, review.md
 │   ├── todo.md, meta.md, roadmap.md, telemetry.md, next.md
 │   ├── fix-it.md, fix.md, refresh.md, zulip.md, recap.md
 │   ├── spawn.md, slice.md, please.md, project-overview.md, tag.md
+│   ├── scribe.md
 │   └── (each defines preflight, delegation, postflight)
 │
-├── skills/                    # 16 skill wrappers
+├── skills/                    # 17 skill wrappers
 │   ├── skill-orchestrate/     # Autonomous lifecycle state machine (/orchestrate command)
 │   ├── skill-next/            # Next-batch suggestion + one-gate edge write (/next command)
 │   ├── skill-meta/            # System building
@@ -106,6 +110,7 @@ core/
 │   ├── skill-fix-it/          # Tag scanning
 │   ├── skill-fix/             # Run-issue disposition
 │   ├── skill-roadmap/         # Milestone entry maintenance
+│   ├── skill-scribe/          # Per-task postflight documentation pass (/scribe command)
 │   ├── skill-telemetry/       # Cross-repo improvement proposals
 │   ├── skill-project-overview/ # Repository analysis
 │   ├── skill-recap/           # Spoken run recap (user-only)
