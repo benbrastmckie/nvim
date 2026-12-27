@@ -35,7 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-933 [RESEARCHING] — Let a typed /slice push what it just built
+933 [RESEARCHED] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -60,10 +60,11 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 932, Task 916
+- **Research**: [933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md]
 
 **Description**: A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.
 
