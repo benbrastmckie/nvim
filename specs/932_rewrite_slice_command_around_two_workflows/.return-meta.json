@@ -1,44 +1,41 @@
 {
-  "status": "researched",
-  "dispatch_seq": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md",
-      "summary": "Confirms no slice-series.sh subcommand is orphaned by removing the goal/prep-task/append/repair arms; finds that series-find and keyed landing-mode are pre-built, caller-less infrastructure task 931 left for this task to wire in (the opposite of dead code); maps the current slice.md STEP structure against each removal/change item; flags the multi-landing-line coexistence gap in STEP 1/STEP 2's work-ref-only lookups as a likely prerequisite for the DONE WHEN scenario; and surfaces open design questions (--plan's fate, STEP 6's consolidated question shape, the new default drafting algorithm) for the plan phase."
-    }
-  ],
-  "next_steps": "Run /orchestrate 932 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1798323021_eb72d3_932",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "When a research agent is asked to confirm 'script subcommands with no caller should be removed' as part of a described removal, do not assume the premise holds just because the removed arms are the only callers checked: grep the FULL subcommand/function set for callers across the whole repo (not just the file being rewritten) before concluding anything is orphaned. In this case (/slice task 932), two subcommands (series-find, keyed landing-mode) genuinely had no caller in commands/slice.md, but the correct disposition was to WIRE THEM IN (per the immediately-prior task's own explicit Follow-ups hand-off), not remove them -- the no-caller signal pointed the opposite direction from what a literal reading of the removal instruction would suggest.",
-      "category": "PATTERN",
-      "source_artifact": "specs/932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["no-caller-check", "task-dependency-handoff", "slice-series", "premise-verification", "dead-code-vs-pending-wiring"]
-    },
-    {
-      "content": "A command/script pair's test suite can resolve the COMMAND's own markdown file as a fourth grep subject alongside the scripts it tests, and assert statically on the command's exact prose (STEP labels, bullet wording, flag names). In agent-system/extensions/git/scripts/tests/test-slice-series.sh this produced 95 static grep-against-$CMD assertions against commands/slice.md -- any rewrite of that command's structure (STEP renumbering, reworded bullets) breaks these independent of any genuine behavior change, and is the dominant cost driver for a command-text rewrite task, not the script-level logic change.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["static-text-assertions", "test-coupling", "command-markdown-rewrite", "slice-series", "test-cost-estimation"]
+      "type": "plan",
+      "path": "specs/932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md",
+      "summary": "Five-phase, three-wave plan re-authoring commands/slice.md around --pr and --stack with commit-range division as the default, settling the four design questions research left open (--plan removal, the one-question STEP 6 shape, the commit-range drafting algorithm, the per-landing-line resolution order) and sequencing the test re-sync after the redeploy to close a deploy-tree-first true-read hazard."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Five edit-target files with real dependency order (wire series-find/keyed landing-mode before the multi-line DONE-WHEN scenario can work; sync 95 static text assertions in test-slice-series.sh to whatever STEP structure the rewrite lands on) plus several unresolved design decisions (--plan's fate, STEP 6's single-question shape, the exact commit-range drafting algorithm) that a phased plan should name and sequence explicitly rather than leaving implicit.",
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against stable research; every design question research flagged is settled with grounds, all baselines are measured, and no further research, revision, or division is needed.",
     "evidence": [
-      "5 declared EDIT TARGETS spanning command text, script, test suite, contract doc, and README",
-      "a pre-existing architectural gap (multi-landing-line coexistence in STEP1/STEP2's work-ref-only lookups) must likely be closed before the DONE WHEN scenario can pass",
-      "95 static grep-against-command-text assertions in test-slice-series.sh couple test-file changes to the exact shape of the rewritten prose",
-      "three open design questions flagged in Recommendations (--plan disposition, STEP 6 consolidated-question shape, new default drafting algorithm) with no single obviously-correct resolution"
+      "validate-artifact.sh PASS with 0 warnings",
+      "plan-file-scope-harvest.sh yields 8 clean paths including the __WHOLE_TREE__ sentinel",
+      "test-slice-series.sh measured GREEN and verify-deploy.sh --only-gate 3,4 measured GREEN at starting commit ee62c0bb4",
+      "suite_selection_select run once per phase file set; per-phase Tier Justifications match those measured outputs"
     ]
-  }
+  },
+  "user_decision": {
+    "question": "The plan removes the --plan flag and its whole plan-document machinery (STEP 4a, the plan-resume short-circuit, the carve-out, the retired-match branch, the hand-authored-plans section), which the task description names only indirectly through item 3's 'the plan carve-out logic it needs' and item 4's 'arms the two workflows do not use'. It also removes slice-series.sh's next subcommand, the one subcommand left with no caller.",
+    "options": [
+      "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
+      "Keep --plan as a trimmed 'write a division for later review' feature and leave ss_cmd_next in place unreferenced"
+    ],
+    "recommended": "Remove --plan and the next subcommand entirely, as planned (Decisions D1 and D3)",
+    "blocking": false
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 932 to execute the plan",
+  "phase_count": 5,
+  "estimated_hours": 11,
+  "dependency_waves": [[1, 2], [3, 4], [5]],
+  "metadata": {
+    "session_id": "sess_1798323021_eb72d3_932",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
 }

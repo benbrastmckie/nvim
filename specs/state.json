@@ -4969,7 +4969,7 @@
     {
       "project_number": 932,
       "project_name": "rewrite_slice_command_around_two_workflows",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Rewrite /slice around the two landing workflows, cut by commit range",
       "description": "commands/slice.md is 2,356 lines for a command the operator uses two ways. Re-author it as a short command over those two: `--pr` (a series of requests against a release line) and `--stack` (squash commits fast-forwarded onto a local line such as `dev`), each resolving its target and mode from the landing line.\n\nWHAT.\n1. Division by commit range is the default. Unsliced work on the work ref is read as consecutive ranges, one per completed milestone and one per completed task for work in no milestone; each range becomes one `cut_commit` slice. Measured case (sapience-app, 2026-12-26): three tasks in no milestone, 41 + 7 + 9 commits ahead of `dev`, which milestone derivation could not divide at all. Path-grain division through `narrow` stays available on request for ranges that interleave.\n2. One proposal, one approval. The prompts that remain are the approval of the division and the one question before requests are opened.\n3. A guard that only blocks local, reversible work becomes a printed note or is removed: the milestone-maturity refusal and the plan carve-out logic it needs, the default review-and-revise pass (kept behind a flag), and the bar as anything but a printed figure.\n4. Arms the two workflows do not use are removed once research confirms no caller: the goal grain, the prep-task arm, and the append and repair arms where a re-cut on the same line does the job. Script subcommands left with no caller go with them.\n5. The command text documents the two workflows end to end, in the order the operator performs them.\n\nEDIT TARGETS: agent-system/extensions/git/commands/slice.md; agent-system/extensions/git/scripts/slice-series.sh and tests/test-slice-series.sh; agent-system/extensions/git/context/contracts/slice-landing-modes.md; agent-system/extensions/git/README.md.\n\nDONE WHEN: from a work ref with a `pr` series in flight, `/slice --stack` against a second line proposes one slice per completed range, builds them and fast-forwards the local line, with no refusal and one approval; `/slice --pr` still builds a series; the command text is under 600 lines (target, not measured); every refusal that remains names the irreversible or outward action it protects.\n\nRemoves: about 1,700 lines of command text and the script paths only the removed arms reach. Net: -1,500 or lower.\n",
@@ -4978,13 +4978,18 @@
         931
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T00:09:31Z",
+      "last_updated": "2026-12-27T00:22:58Z",
       "session_id": "sess_1798323021_eb72d3",
       "artifacts": [
         {
           "path": "specs/932_rewrite_slice_command_around_two_workflows/reports/01_rewrite-slice-two-workflows.md",
           "type": "report",
           "summary": "Confirms no slice-series.sh subcommand is orphaned by removing the goal/prep-task/append/repair arms; finds that series-find and keyed landing-mode are pre-built, caller-less infrastructure task 931 left for this task to wire in (the opposite of dead code); maps the current slice.md STEP structure against each removal/change item; flags the multi-landing-line coexistence gap in STEP 1/STEP 2's work-ref-only lookups as a likely prerequisite for the DONE WHEN scenario; and surfaces open design questions (--plan's fate, STEP 6's consolidated question shape, the new default drafting algorithm) for the plan phase."
+        },
+        {
+          "path": "specs/932_rewrite_slice_command_around_two_workflows/plans/01_rewrite-slice-two-workflows.md",
+          "type": "plan",
+          "summary": "Five-phase, three-wave implementation plan with measured baselines, four recorded design decisions, and the line-count budget stated without asserting conformance to the 600-line target."
         }
       ],
       "milestone_disposition": {
@@ -5000,11 +5005,14 @@
         }
       },
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/git/README.md",
         "agent-system/extensions/git/commands/slice.md",
-        "agent-system/extensions/git/scripts/slice-series.sh",
-        "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
         "agent-system/extensions/git/context/contracts/slice-landing-modes.md",
-        "agent-system/extensions/git/README.md"
+        "agent-system/extensions/git/index-entries.json",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "audit_verdict": {
         "proposal": {
@@ -5024,13 +5032,13 @@
         "degradations_count": 48
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Five edit-target files with real dependency order (wire series-find/keyed landing-mode before the multi-line DONE-WHEN scenario can work; sync 95 static text assertions in test-slice-series.sh to whatever STEP structure the rewrite lands on) plus several unresolved design decisions (--plan's fate, STEP 6's single-question shape, the exact commit-range drafting algorithm) that a phased plan should name and sequence explicitly rather than leaving implicit.",
+        "verdict": "implement",
+        "rationale": "The plan is fully scoped against stable research; every design question research flagged is settled with grounds, all baselines are measured, and no further research, revision, or division is needed.",
         "evidence": [
-          "5 declared EDIT TARGETS spanning command text, script, test suite, contract doc, and README",
-          "a pre-existing architectural gap (multi-landing-line coexistence in STEP1/STEP2's work-ref-only lookups) must likely be closed before the DONE WHEN scenario can pass",
-          "95 static grep-against-command-text assertions in test-slice-series.sh couple test-file changes to the exact shape of the rewritten prose",
-          "three open design questions flagged in Recommendations (--plan disposition, STEP 6 consolidated-question shape, new default drafting algorithm) with no single obviously-correct resolution"
+          "validate-artifact.sh PASS with 0 warnings",
+          "plan-file-scope-harvest.sh yields 8 clean paths including the __WHOLE_TREE__ sentinel",
+          "test-slice-series.sh measured GREEN and verify-deploy.sh --only-gate 3,4 measured GREEN at starting commit ee62c0bb4",
+          "suite_selection_select run once per phase file set; per-phase Tier Justifications match those measured outputs"
         ]
       },
       "route_verdict_history": [
@@ -5040,9 +5048,21 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-27T00:09:31Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-27T00:22:58Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 933,
