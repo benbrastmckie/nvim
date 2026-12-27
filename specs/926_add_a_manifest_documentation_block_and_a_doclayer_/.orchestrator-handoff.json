@@ -1,0 +1,27 @@
+{
+  "task_number": 926,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1798355639_a1c239_926",
+  "dispatch_seq": 7,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase light-tier implementation plan for the manifest documentation block and doc-layer registry library. Phase 1 records the verify-deploy baseline then lands doc-layers-lib.sh, its test suite, core's provides.scripts and documentation-block manifest edits, and check-extension-docs.sh Rule Y. Phase 2 updates the four authoring documents and regenerates the coupled index-entries.json line_count surface. Phase 3 redeploys the .claude tree (declaring __WHOLE_TREE__) and closes against the recorded baseline.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/plans/01_manifest-documentation-block-doc-layers.md",
+      "summary": "Three-phase light-tier plan covering the registry library, manifest block, Rule Y, four authoring documents, and the redeploy close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a settled research report; the two flagged open design questions are decided in the plan's Decisions section, and no further research, revision, or division is needed.",
+    "evidence": [
+      "route_verdict light_plan persisted in specs/state.json for this task",
+      "Both carried description figures re-checked against live state and unchanged",
+      "suite_selection_select run once per non-final phase path set to ground both Tier Justification lines"
+    ]
+  }
+}

@@ -1105,7 +1105,7 @@
     {
       "project_number": 926,
       "project_name": "add_a_manifest_documentation_block_and_a_doclayer_",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Add a manifest documentation block and a doc-layer registry",
       "description": "Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.\n\nDESIGN DECIDED BY THE OWNER, 2026-12-24. The scribe is a core dimension, always on; extensions only ADD layers. The declaration follows the precedent of the `observers` block, which `scripts/run-task-observers.sh` reads at run time from the deployed `.claude/extensions/*/manifest.json`, so the extension loader needs no new merge target. In-source comments, script headers and docstrings are OUT OF SCOPE as layers.\n\nWHAT A LAYER DECLARES. Each entry names: an id; the paths or globs it covers, and whether they are relative to the consuming repository or to the source store; the standard that governs it, as a context-file path; an optional lint or check command with its blocking or advisory tier; and its trigger -- which changed paths make the layer due for reconciliation. Research settles the exact field set against the existing `observers` and `hooks` blocks and `docs/reference/standards/extension-slim-standard.md`; the fields above are the minimum the registry's consumers need.\n\nCORE'S OWN LAYERS. Core declares the layers it already maintains without a declaration: the per-extension README.md / EXTENSION.md pair that `scripts/check-extension-docs.sh` lints, `docs/**`, the context tree with its `index-entries.json`, the generated CLAUDE.md sections, and `specs/**` artifacts as the layer the two no-citation rules exempt.\n\nSURFACES, all in the core extension source store (`agent-system/extensions/core/`), never the deployed `.claude/` mirror: a new `scripts/lib/doc-layers-lib.sh` (resolve the registry, list layers, match a set of changed paths to the layers they make due -- sourced by every consumer, never redefined); `scripts/check-extension-docs.sh`, which gains schema validation of the block (unknown field, missing standard file, unresolvable lint command); `manifest.json` (core's own block, and the new library in `provides.scripts`); and the three authoring documents plus the standard that must state the block: `docs/guides/creating-extensions.md`, `context/guides/extension-development.md`, `docs/architecture/extension-system.md`, `context/standards/documentation-standards.md`.\n\nDONE WHEN: an extension can declare its layers, and a consumer repository's registry lists them only while that extension is loaded; core's own layers are declared; a malformed block fails `check-extension-docs.sh`; the library has a test suite covering resolution across loaded and unloaded extensions and changed-path matching; the authoring documents state the block; and `bash .claude/scripts/verify-deploy.sh` is no worse than its pre-change baseline, measured and recorded before any edit.",
@@ -1116,6 +1116,11 @@
           "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md",
           "type": "report",
           "summary": "Design precedent survey for the manifest documentation block and doc-layers-lib.sh registry: resolve-ALL observers-block shape, deployed-loaded-only manifest source, check-extension-docs.sh Rule W/X templates for the new schema-validation rule, coupled_generated_surfaces as the path-matching precedent, zero Lua loader changes needed, and a content plan for the four required authoring documents."
+        },
+        {
+          "path": "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/plans/01_manifest-documentation-block-doc-layers.md",
+          "type": "plan",
+          "summary": "Three-phase light-tier plan covering the registry library, manifest block, Rule Y, four authoring documents, and the redeploy close."
         }
       ],
       "milestone_disposition": {
@@ -1125,14 +1130,18 @@
         "rationale": "new scribe dimension; no open milestone covers it; /roadmap to author one"
       },
       "file_scope": [
-        "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh",
-        "agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh",
-        "agent-system/extensions/core/scripts/check-extension-docs.sh",
-        "agent-system/extensions/core/manifest.json",
-        "agent-system/extensions/core/docs/guides/creating-extensions.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/guides/extension-development.md",
+        "agent-system/extensions/core/context/standards/documentation-standards.md",
         "agent-system/extensions/core/docs/architecture/extension-system.md",
-        "agent-system/extensions/core/context/standards/documentation-standards.md"
+        "agent-system/extensions/core/docs/guides/creating-extensions.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/check-extension-docs.sh",
+        "agent-system/extensions/core/scripts/lib/doc-layers-lib.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/test-doc-layers-lib.sh",
+        "specs/926_add_a_manifest_documentation_block_and_a_doclayer_/records/verify-deploy-baseline.md"
       ],
       "audit_verdict": {
         "proposal": {
@@ -1151,17 +1160,15 @@
         },
         "degradations_count": 49
       },
-      "last_updated": "2026-12-27T07:38:00Z",
+      "last_updated": "2026-12-27T07:53:07Z",
       "session_id": "sess_1798355639_a1c239",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Design is fully settled by existing in-repo precedent (observers block, Rule W/X, coupled_generated_surfaces); remaining work is mechanical replication across manifest.json, one new lib, one new check-extension-docs.sh rule, a test suite, and four authoring-doc edits, with no open design questions beyond two flagged decisions for the plan to settle explicitly.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a settled research report; the two flagged open design questions are decided in the plan's Decisions section, and no further research, revision, or division is needed.",
         "evidence": [
-          "observers block resolver (manifest-routing-lib.sh) is a byte-level structural template for the new resolver",
-          "check-extension-docs.sh Rules W and X are byte-level structural templates for the new validation rule",
-          "coupled_generated_surfaces + coupled-surface-lib.sh is a structural template for the changed-path matching function",
-          "Lua loader confirmed to need zero changes by direct inspection of manifest.lua's validation functions",
-          "live environment probe (.claude/extensions/ vs agent-system/extensions/) confirms the deployed-loaded-only read already satisfies the load-gating requirement with no new mechanism"
+          "route_verdict light_plan persisted in specs/state.json for this task",
+          "Both carried description figures re-checked against live state and unchanged",
+          "suite_selection_select run once per non-final phase path set to ground both Tier Justification lines"
         ]
       },
       "route_verdict_history": [
@@ -1171,9 +1178,21 @@
           "dispatch_seq": 5,
           "timestamp": "2026-12-27T07:38:00Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 7,
+          "timestamp": "2026-12-27T07:53:07Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 5
+      }
     },
     {
       "project_number": 928,
@@ -1285,7 +1304,7 @@
     {
       "project_number": 933,
       "project_name": "slice_typed_invocation_pushes_what_it_built",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Let a typed /slice push what it just built",
       "description": "A `--stack` run ends by printing `/please push <remote> <branch>` for the operator to type, and a `--pr` run prints one push line per slice. Operator's ruling, 2026-12-26: a typed `/slice --stack` or `/slice --pr` authorizes the pushes of what that invocation built, with no separate `/please` line. Opening requests still asks once.\n\nWHAT.\n1. A typed `/slice --pr` already mints the series-scoped `push_slice_series` grant. Add the matching class for `--stack`: one grant for a non-force push of the line's own branch, bound to the commit the invocation fast-forwarded it to.\n2. `/slice` performs the pushes under those grants in the same invocation and reports each result. A refused or non-fast-forward push is reported with its remedy and never retried with force.\n3. The force-with-lease push of a rebuilt, already-pushed slice keeps its own typed line.\n4. The rule text and the consent contract state the new exception. The guard stays the enforcer, and nothing but a typed `/slice` mints the grant.\n\nEDIT TARGETS: agent-system/extensions/git/hooks/please-grant.sh and scripts/tests/test-please-grant.sh; agent-system/extensions/core/hooks/guard-git-push.sh; agent-system/extensions/core/rules/pr-prohibition.md; agent-system/extensions/core/context/standards/push-consent-relay.md; agent-system/extensions/git/commands/slice.md (the push step only); agent-system/extensions/git/commands/please.md.\n\nDONE WHEN: a typed `/slice --stack` ends with the line pushed and no further typed line; an agent-issued or untyped invocation mints nothing and its push is refused; a force push, and a push of any other branch, are refused under the new grant; the grant suite covers all three.\n\nRemoves: one typed line per stack landing and one per slice of a `--pr` series. Net: +120. No removal answers this need: the consent guard must stay, so the grant is added beside it.\n",
@@ -1295,8 +1314,8 @@
         916
       ],
       "created": "2026-12-26T22:07:54Z",
-      "last_updated": "2026-12-27T07:38:11Z",
-      "session_id": "sess_1798355639_a1c239",
+      "last_updated": "2026-12-27T07:38:46Z",
+      "session_id": "sess_1798355639_a1c239_933",
       "artifacts": [
         {
           "path": "specs/933_slice_typed_invocation_pushes_what_it_built/reports/01_slice-stack-push-grant.md",
@@ -1380,7 +1399,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 6
+      }
     }
   ],
   "completed_projects": [],

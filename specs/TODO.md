@@ -35,7 +35,7 @@ next_project_number: 934
 
 924 [PARTIAL] — Next-batch surfaces lead with the milestone's aim and the...
   └─ 925 [PARTIAL] — Suggest the dependency-closed sequence batch, not only the...
-933 [RESEARCHED] — Let a typed /slice push what it just built
+933 [PLANNING] — Let a typed /slice push what it just built
 
 ### Cloud Offload
 
@@ -49,7 +49,7 @@ next_project_number: 934
 
 ### Scribe
 
-926 [RESEARCHED] — Add a manifest documentation block and a doc-layer registry
+926 [PLANNED] — Add a manifest documentation block and a doc-layer registry
   └─ 928 [NOT STARTED] — Add scribe-agent and a per-task postflight documentation pass
   └─ 929 [NOT STARTED] — Declare each extension's documentation layers in its manifest
 
@@ -60,7 +60,7 @@ next_project_number: 934
 ## Tasks
 
 ### 933. Let a typed /slice push what it just built
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 932, Task 916
@@ -84,7 +84,7 @@ Removes: one typed line per stack landing and one per slice of a `--pr` series. 
 
 ### 929. Declare each extension's documentation layers in its manifest
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (planned)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926
@@ -103,7 +103,7 @@ DONE WHEN: every extension that owns a documentation layer declares it; every de
 
 ### 928. Add scribe-agent and a per-task postflight documentation pass
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #926 (planned)
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: Task 926, Task 927
@@ -125,11 +125,12 @@ DONE WHEN: `scribe-agent`, `skill-scribe` and `/scribe` exist and are registered
 ---
 
 ### 926. Add a manifest documentation block and a doc-layer registry
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: scribe
 - **Dependencies**: None
 - **Research**: [926_add_a_manifest_documentation_block_and_a_doclayer_/reports/01_manifest_documentation_block_and_doc_layer_registry.md]
+- **Plan**: [926_add_a_manifest_documentation_block_and_a_doclayer_/plans/01_manifest-documentation-block-doc-layers.md]
 
 **Description**: Documentation in the agent system has no single owner, and an extension has no way to say which documentation it is responsible for. This task adds the seam a scribe stands on: a `documentation` block in an extension's `manifest.json` declaring that extension's documentation layers, and one library that resolves the declared layers of every loaded extension into a registry.
 
