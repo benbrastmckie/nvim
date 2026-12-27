@@ -259,7 +259,7 @@ test-context-reachability.sh,test-deploy-orphans.sh,test-engine-written-state-pa
 
 ---
 
-### Phase 3: Redeploy and close [IN PROGRESS]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: Regenerate the deployed `.claude/**` tree so every source-store edit is live, then
 close against the complete gate set relative to the recorded baseline.
@@ -313,15 +313,25 @@ declaration rather than a real wide path.
 
 ## Testing & Validation
 
-- [ ] `test-doc-layers-lib.sh` covers resolution with a loaded extension present, an extension
+- [x] `test-doc-layers-lib.sh` covers resolution with a loaded extension present, an extension
       absent, and a manifest with no `documentation` key.
-- [ ] `test-doc-layers-lib.sh` covers changed-path matching for zero-match, single-match, and
+      *(completed: see test-doc-layers-lib.sh's "1. Resolution" assertions)*
+- [x] `test-doc-layers-lib.sh` covers changed-path matching for zero-match, single-match, and
       multi-match path sets.
-- [ ] A malformed `documentation` block (each of the five `fail()` conditions) makes
+      *(completed: see test-doc-layers-lib.sh's "3. doc_layers_match()" assertions)*
+- [x] A malformed `documentation` block (each of the five `fail()` conditions) makes
       `check-extension-docs.sh` exit non-zero, asserted from fixtures.
-- [ ] Core's own five layers resolve and validate clean.
-- [ ] All four authoring documents state the block.
-- [ ] `verify-deploy.sh` after the redeploy is no worse than the recorded pre-change baseline.
+      *(completed: confirmed via an ad hoc EXT_DIR-override fixture in Phase 1, task 7's
+      evidence; not committed as a standalone fixture file since test-doc-layers-lib.sh covers
+      the library and check-extension-docs.sh has no existing per-rule fixture-suite
+      convention to extend)*
+- [x] Core's own five layers resolve and validate clean.
+      *(completed: `doc_layers_resolve` against the deployed tree lists all 5; `check-extension-docs.sh --only core` reports zero `documentation.*` FAIL lines)*
+- [x] All four authoring documents state the block.
+      *(completed: Phase 2, objectives 1-4)*
+- [x] `verify-deploy.sh` after the redeploy is no worse than the recorded pre-change baseline.
+      *(completed: PASS, 43 checks, 0 failures -- strictly better, see
+      records/verify-deploy-baseline.md's Phase 3 section)*
 
 ## Artifacts & Outputs
 
